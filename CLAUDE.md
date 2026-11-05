@@ -4,6 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Harness enforcement
+
+`.claude/settings.json` denies some reads and commands, asks before `git push`, and runs `.claude/hooks/chan-secret-khi-commit.sh` before every Bash call (details in `docs/harness-cuong-che.md`). It loads only when Claude Code starts at the repo root, so tell the user to start there, not inside a project folder. If the hook or a deny rule blocks you, report it to the user instead of working around it.
+
 ## Skills
 
 Skill descriptions load automatically; `docs/skills/` has the details (not auto-loaded). Where skills overlap, use:

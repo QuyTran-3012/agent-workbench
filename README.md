@@ -18,4 +18,5 @@ Mỗi dự án chia thành nhiều phần, mỗi phần có checklist `- [ ]`. L
 
 - `docs/skills/`: giải thích các skill Claude dùng trong repo này
 - `docs/setup-may-moi.md`: các bước dựng lại repo trên máy mới (SSH, tác giả commit, plugin, memory, MCP)
+- `docs/harness-cuong-che.md`: những việc Claude bị chặn hẳn (permissions, hook chặn commit secret)
 - `.claude/`: skill và cấu hình Claude dùng chung cho các dự án khác

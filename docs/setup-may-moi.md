@@ -51,7 +51,8 @@ git -C <repo> config user.name "QuyTran-3012" && git -C <repo> config user.email
 
 - [ ] Cài Claude Code và đăng nhập.
 - [ ] Tạo lại `~/.claude/settings.json` **bằng tay**. File này có token API và cấu hình riêng của máy. Không copy qua git, kể cả repo private.
-- [ ] Mở Claude Code trong `<repo>` và chọn tin thư mục này. Claude Code sẽ đề nghị cài các marketplace và plugin khai báo trong `.claude/settings.json` (superpowers, claude-code-setup, ponytail). Nếu không thấy đề nghị thì gõ `/plugin` để cài tay.
+- [ ] Cài `jq` (hook chặn commit secret cần nó): `sudo apt install jq`.
+- [ ] Mở Claude Code ở **gốc** `<repo>`, không mở trong thư mục dự án con (nếu không sẽ mất plugin và [lớp cưỡng chế](harness-cuong-che.md)), rồi chọn tin thư mục này. Claude Code sẽ đề nghị cài các marketplace và plugin khai báo trong `.claude/settings.json` (superpowers, claude-code-setup, ponytail). Nếu không thấy đề nghị thì gõ `/plugin` để cài tay.
 - [ ] Kiểm tra: gõ `/context all`. Mục **Memory files** phải có `CLAUDE.md`. `AGENTS.md` được nạp qua `@AGENTS.md` (đường dẫn của nó hiện trong `/memory`).
 
 ## 4. Những thứ chỉ có trên máy cũ
@@ -74,7 +75,7 @@ rsync -a may-cu:~/.claude/CLAUDE.md ~/.claude/ && rsync -a may-cu:~/.claude/skil
 rsync -a may-cu:~/.claude/projects/-home-user-Yuki-claude-containers/memory/ ~/.claude/projects/<ten-moi>/memory/
 ```
 
-Không commit memory vào repo này: tài khoản Claude đang dùng chung, mà memory chứa thông tin cá nhân.
+Không commit auto memory vào repo này: tài khoản Claude đang dùng chung, mà auto memory chứa thông tin cá nhân. `memory.md` của từng dự án thì nằm trong git, clone về là có.
 
 ## 5. MCP (nếu dùng)
 
@@ -100,3 +101,4 @@ claude mcp add google-sheets -s user -e SERVICE_ACCOUNT_PATH=$HOME/.config/mcp-g
 - [ ] `git -C <repo> config user.email` ra địa chỉ noreply của QuyTran-3012
 - [ ] `git -C <repo> remote get-url origin` có `github-2`
 - [ ] Trong Claude Code, hỏi "push repo này thì dùng SSH host nào?" mà chưa cho Claude đọc file. Claude trả lời `github-2` nghĩa là `AGENTS.md` đã được nạp
+- [ ] `bash <repo>/.claude/hooks/test-chan-secret-khi-commit.sh` ra toàn `ok`

@@ -10,11 +10,17 @@ The user's personal repo, with three roles:
 2. **Web apps:** the user builds their web apps inside this repo. None exist yet, so there is no build, lint or test setup. When an app is added, record its run/build/test commands here.
 3. **Shared agent setup for other projects:** skills in `.claude/skills/` and plugin config in `.claude/settings.json` are the source of truth that other projects reuse. Keep them project-agnostic, and remember a change here affects every project that uses them. `.agents/skills` is a symlink to `.claude/skills`, so Antigravity and Claude Code share one set (`find-skills`, `grilling`, `humanizer`, `agy-delegate`, `codex-delegate`, `delegate-setup`); edit skills under `.claude/skills/` only. `docs/skills/` explains each skill in Vietnamese; when a skill or plugin is added or removed, update its doc and the list in `docs/skills/README.md`.
 
-About the roadmap:
+## Per-project rules
 
-- The roadmap has 8 parts (Python basics → backend/DB → LLM API → prompting → RAG → agents → evaluation → production). Each part has `- [ ]` checklists and one exercise. Tick items (`- [x]`) as the user finishes them rather than rewriting the plan.
-- The roadmap suggests growing the exercises into **one project** across parts (e.g. the Part 2 notes API/DB is reused by the Part 6 agent). When adding exercise code, build on earlier parts instead of starting separate throwaway projects, and record any new build/run/test commands in this file.
-- Stack named in the roadmap: Python with `uv`/`venv`, FastAPI + Pydantic, PostgreSQL (+ pgvector), Docker / docker-compose.
+Each project folder (`ai-engineer-roadmap/`, `youtube-channel/`, `cv-job-search/`, `english-learning/`, `claude-ai-learning/`) has its own brain:
+
+- `AGENTS.md`: rules for that project only. It may add or tighten the rules in this file, never loosen them; on conflict this file wins. Roadmap rules (one growing exercise project, stack, commands) live in `ai-engineer-roadmap/AGENTS.md`.
+- `CLAUDE.md`: imports `@AGENTS.md`, `@context.md`, `@memory.md` for Claude Code.
+- `context.md`: an index of the folder's files.
+- `memory.md`: dated lessons for that project, committed to git, so no personal data in it.
+- `.claude/skills/`: project-only skills, created only when one exists.
+
+When a project is added, give it the same files.
 
 ## Conventions
 
