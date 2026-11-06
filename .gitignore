@@ -2,3 +2,4 @@
 .env
 /tg-bot/tg.env
 /tg-bot/tg.offset
+/tg-bot/tg.lock
