@@ -1,2 +1,4 @@
 .claude/settings.local.json
 .env
+/tg-bot/tg.env
+/tg-bot/tg.offset

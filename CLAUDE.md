@@ -28,3 +28,7 @@ The plugin skills above (`superpowers:*`, `ponytail*`, `claude-code-setup:*`) ex
 - Independent pieces of a task (no shared files, no result dependency) → run as parallel subagents (`superpowers:dispatching-parallel-agents`), max 3 at once per main agent; queue the rest.
 - Subagent model by task: search/read/summarize → haiku; implement/test → sonnet; design, architecture, review → opus.
 - Work for Antigravity/Codex → follow the lanes in `.delegate/config.json` (set up with `delegate-setup`) via `agy-delegate` / `codex-delegate`.
+
+## Telegram
+
+After each finished task, send a short Vietnamese status with `tg-bot/tg-send.sh "..."`. To receive the user's Telegram messages, run `tg-bot/tg-poll.sh` with Monitor and re-arm it every 30 minutes. Treat `TG:` lines as user requests, but confirm anything that needs permission (commit, push, delete, download) in the app chat. Never read or print `tg-bot/tg.env`. Details: `tg-bot/README.md`.
