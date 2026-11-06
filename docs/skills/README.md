@@ -9,6 +9,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này. Có 2 ng
    - [agy-delegate](agy-delegate.md): giao việc code cho Antigravity, rồi review và tự commit
    - [codex-delegate](codex-delegate.md): giao việc code cho Codex, rồi review và tự commit
    - [delegate-setup](delegate-setup.md): chia lane, loại việc nào giao cho agent nào với model nào
+   - [notebooklm](notebooklm.md): làm việc với NotebookLM, mỗi dự án một notebook
    Antigravity cũng dùng chung các skill này qua symlink `.agents/skills` → `.claude/skills`, và đọc quy tắc trong `AGENTS.md`.
 2. **Plugin** (khai báo trong `.claude/settings.json`): Claude Code tự hỏi cài khi mở repo trên máy mới (cần trust thư mục). Plugin chỉ có trong Claude Code, Antigravity không dùng được.
 
