@@ -8,5 +8,3 @@
 # CV chứa thông tin cá nhân (số điện thoại, địa chỉ), không commit
 cv-job-search/cv/
 
-# File Blender sinh ra (blend, ảnh, video nháp)
-youtube-channel/videos/*/blender/out/

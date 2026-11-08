@@ -1,0 +1,11 @@
+# Công cụ cài riêng và kết quả Graphify có thể tạo lại.
+.tools/
+graphify-out/
+# Biên nhận kiểm tra của Archify chứa đường dẫn tuyệt đối trên máy; chỉ commit candidate.json và .html.
+.archify/**/*.json
+!.archify/**/candidate.json
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example

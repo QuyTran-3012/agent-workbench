@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Personal Workspace: kiến trúc mục tiêu (đề xuất v0.1)",
+    "locale": "vi",
+    "output": ".archify/architecture-personal-workspace-20261108-210115/personal-workspace-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "browser", "type": "external", "label": "Trình duyệt", "sublabel": "một người dùng chính", "pos": [40, 200], "size": [130, 64] },
+    { "id": "proxy", "type": "cloud", "label": "Reverse proxy", "sublabel": "HTTPS", "pos": [240, 200], "size": [140, 64] },
+    { "id": "web", "type": "backend", "label": "Next.js: UI và API", "sublabel": "learning · youtube · content-links · assets", "pos": [440, 200], "size": [320, 64], "tag": "mốc B" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "Prisma", "pos": [440, 40], "size": [140, 60] },
+    { "id": "files", "type": "database", "label": "Kho file riêng tư", "sublabel": "S3-compatible", "pos": [620, 40], "size": [140, 60] },
+    { "id": "queue", "type": "messagebus", "label": "Redis / hàng đợi", "sublabel": "không mở công khai", "pos": [880, 200], "size": [140, 64], "tag": "sau · GĐ7" },
+    { "id": "worker", "type": "backend", "label": "Worker video", "sublabel": "tiến trình tách riêng", "pos": [1080, 200], "size": [140, 64], "tag": "sau · GĐ7" },
+    { "id": "aigw", "type": "cloud", "label": "Cổng gọi model AI", "sublabel": "hạn mức chi phí", "pos": [460, 380], "size": [150, 64], "tag": "sau · GĐ8" },
+    { "id": "orch", "type": "backend", "label": "Điều phối AI Studio", "sublabel": "đề xuất từ commit", "pos": [640, 380], "size": [150, 64], "tag": "sau · GĐ9–10" },
+    { "id": "sandbox", "type": "security", "label": "Môi trường code cô lập", "sublabel": "giới hạn mạng, CPU, thời gian", "pos": [880, 380], "size": [170, 64] },
+    { "id": "review", "type": "frontend", "label": "Diff, kiểm thử, preview", "sublabel": "preview ở origin riêng", "pos": [880, 560], "size": [170, 64] },
+    { "id": "approve", "type": "external", "label": "Người dùng duyệt", "sublabel": "bắt buộc trước khi merge", "pos": [640, 560], "size": [150, 64] },
+    { "id": "git", "type": "external", "label": "Git / pull request", "pos": [440, 560], "size": [140, 64] },
+    { "id": "ci", "type": "cloud", "label": "CI/CD", "sublabel": "GitHub Actions + GHCR", "pos": [240, 380], "size": [140, 64] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "Không Docker socket, credential Git thật hay DB production", "wraps": ["sandbox"] }
+  ],
+  "connections": [
+    { "id": "browser-proxy", "from": "browser", "to": "proxy", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "proxy-web", "from": "proxy", "to": "web", "variant": "emphasis" },
+    { "id": "web-db", "from": "web", "to": "db", "label": "SQL", "fromSide": "top", "toSide": "bottom" },
+    { "id": "web-files", "from": "web", "to": "files", "label": "URL có hạn", "variant": "security", "fromSide": "top", "toSide": "bottom" },
+    { "id": "web-queue", "from": "web", "to": "queue", "label": "tác vụ (sau)", "variant": "dashed" },
+    { "id": "queue-worker", "from": "queue", "to": "worker", "variant": "dashed" },
+    { "id": "worker-files", "from": "worker", "to": "files", "label": "tải kết quả lên", "variant": "dashed", "fromSide": "top", "toSide": "right" },
+    { "id": "web-aigw", "from": "web", "to": "aigw", "label": "sau", "variant": "dashed", "fromSide": "bottom", "toSide": "top" },
+    { "id": "web-orch", "from": "web", "to": "orch", "label": "sau", "variant": "dashed", "fromSide": "bottom", "toSide": "top" },
+    { "id": "orch-sandbox", "from": "orch", "to": "sandbox", "label": "chạy" },
+    { "id": "sandbox-review", "from": "sandbox", "to": "review", "label": "lưu diff + kết quả", "fromSide": "bottom", "toSide": "top" },
+    { "id": "review-approve", "from": "review", "to": "approve", "label": "xem" },
+    { "id": "approve-git", "from": "approve", "to": "git", "label": "duyệt", "variant": "security" },
+    { "id": "git-ci", "from": "git", "to": "ci", "label": "PR", "fromSide": "left", "toSide": "bottom" },
+    { "id": "ci-web", "from": "ci", "to": "web", "label": "image theo commit", "fromSide": "right", "toSide": "bottom" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Mốc B (bản đầu)", "items": ["Một app Next.js chia module, PostgreSQL + Prisma", "File lớn ở kho S3-compatible, không lưu video trong DB", "Docker Compose trên một VPS: điểm lỗi chung"] },
+    { "dot": "amber", "title": "Thêm sau", "items": ["Worker video và hàng đợi từ giai đoạn 7, cần outbox hoặc đối soát", "Cổng model AI ở giai đoạn 8", "AI Studio và sandbox ở giai đoạn 9–10"] },
+    { "dot": "rose", "title": "Ranh giới tin cậy", "items": ["Mọi đọc/ghi kiểm tra phiên và quyền workspace trên server", "Worker video và sandbox không dùng chung quyền", "Không tự upload, đăng hay bình luận YouTube"] }
+  ]
+}

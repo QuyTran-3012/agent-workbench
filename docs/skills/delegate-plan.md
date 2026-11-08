@@ -1,0 +1,36 @@
+# delegate-plan
+
+Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-delegate`.
+
+**Làm gì:** biến một yêu cầu thô thành file plan giao việc: chia task, chấm độ phức tạp L1–L4, đề xuất agent và model cho từng task. Sau khi bạn duyệt, Claude giao từng task qua `codex-delegate` hoặc `agy-delegate`, đọc báo cáo, review diff rồi tự commit.
+
+**Khi nào dùng:** "lên plan giao việc", "chia việc cho các agent", "việc nào giao cho con nào". Nếu chỉ có một việc và đã biết giao cho ai thì dùng thẳng `agy-delegate` hoặc `codex-delegate`.
+
+**Nơi làm việc chung:** `.delegate/tasks/YYYY-MM-DD-<tên-việc>/`
+
+| File | Ai ghi | Nội dung |
+|---|---|---|
+| `plan.md` | Claude | Bảng giao việc và trạng thái |
+| `T1.brief.md` | Claude | Đề bài, tất cả những gì agent nhận được |
+| `T1.report.md` | Claude | Báo cáo của agent cộng với ghi chú review |
+| `runs/T1/` | relay | `result.json` và log, không commit |
+
+Agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
+
+**Quy trình:**
+1. Viết plan và brief. Viết plan không cần cài CLI.
+2. Dừng chờ duyệt. Bạn chọn model cho từng task ở bước này, cột agent và model trước đó chỉ là đề xuất.
+3. Commit thư mục task, rồi giao lần lượt từng task theo thứ tự phụ thuộc.
+4. Mỗi task: đọc báo cáo, chạy lại lệnh kiểm tra, đọc diff, commit riêng.
+5. Kiểm tra toàn bộ lần cuối và báo lại.
+
+**Cấu hình:**
+- Lane: `.delegate/config.json` (sửa bằng `delegate-setup`).
+- Quy ước mức độ và model: `.delegate/model-conventions.md`. Có file này thì nó thắng bảng mặc định trong skill.
+
+**Lưu ý:**
+- Mặc định chạy tuần tự. Chỉ chạy song song khi bạn yêu cầu và các task không chung file.
+- Skill không tự push.
+- Chi tiết: `.claude/skills/delegate-plan/SKILL.md`.
+
+**Ví dụ:** "thêm trang đăng nhập có test, lên plan giao việc cho Codex với Gemini".

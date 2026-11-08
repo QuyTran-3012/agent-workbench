@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Personal Workspace: điều hướng và màn hình (đề xuất v0.1)",
+    "locale": "vi",
+    "output": ".archify/tree-personal-workspace-screens-20261108-210115/personal-workspace-screens.html",
+    "quality_profile": "showcase"
+  },
+  "nodes": [
+    { "id": "app", "label": "Personal Workspace", "sublabel": "sidebar 240px · drawer trên mobile" },
+    { "id": "today", "label": "Hôm nay", "parent": "app", "sublabel": "Tiếp tục việc đang làm" },
+    { "id": "jobs", "label": "Tác vụ nền", "parent": "today", "sublabel": "Xem kết quả / thử lại / hủy" },
+    { "id": "learn", "label": "AI Engineer", "parent": "app", "sublabel": "Module học" },
+    { "id": "roadmap", "label": "Lộ trình", "parent": "learn", "sublabel": "Mở bài tiếp theo" },
+    { "id": "lesson", "label": "Chi tiết bài học", "parent": "roadmap", "sublabel": "Ghi kết quả học" },
+    { "id": "yt", "label": "YouTube", "parent": "app", "sublabel": "Module video" },
+    { "id": "board", "label": "Bảng video", "parent": "yt", "sublabel": "Tạo video · kanban + danh sách" },
+    { "id": "video", "label": "Chi tiết video", "parent": "board", "sublabel": "Lưu hoặc chuyển bước" },
+    { "id": "studio", "label": "AI Studio", "parent": "app", "sublabel": "Tạo đề xuất thay đổi · sau" },
+    { "id": "calendar", "label": "Lịch", "parent": "app", "sublabel": "chưa có quy tắc màn hình" },
+    { "id": "assets", "label": "Tài nguyên", "parent": "app", "sublabel": "chưa có quy tắc màn hình" },
+    { "id": "settings", "label": "Cài đặt", "parent": "app", "sublabel": "chưa có quy tắc màn hình" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Token chính (sáng)", "items": ["primary #0F766E, background #F8FAFC, surface #FFFFFF", "Font Be Vietnam Pro, nội dung 16/24px", "Bo góc input/button 8px, card/dialog 12px"] },
+    { "dot": "cyan", "title": "Bố cục", "items": ["Dưới 768px một cột, từ 1024px sidebar đầy đủ", "Một hành động chính mỗi màn hình", "Ẩn module chưa triển khai"] },
+    { "dot": "amber", "title": "Bắt buộc khi làm UI", "items": ["Kanban chuyển trạng thái được bằng nút/menu", "Đủ trạng thái loading, empty, error, saving, permission", "AI không tự đánh dấu học xong hay đăng video"] }
+  ]
+}

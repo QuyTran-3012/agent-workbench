@@ -1,0 +1,82 @@
+import { describe, expect, test } from "vitest"
+
+import { canAccess } from "@/modules/access/can-access"
+import {
+  ADMIN_ROUTES,
+  ALWAYS_ON,
+  isToggleable,
+  TOGGLEABLE,
+} from "@/modules/access/modules"
+
+describe("module access", () => {
+  test("new users can open only Today and Settings", () => {
+    const user = { role: "user", modules: [] }
+    expect(ALWAYS_ON).toEqual(["", "settings"])
+    expect(canAccess(user, "")).toBe(true)
+    expect(canAccess(user, "settings")).toBe(true)
+    for (const slug of TOGGLEABLE) expect(canAccess(user, slug)).toBe(false)
+    expect(canAccess(user, "user-management")).toBe(false)
+    expect(canAccess(user, "knowledge-graph")).toBe(false)
+  })
+
+  test("a user can open precisely the enabled optional modules", () => {
+    expect(canAccess({ role: "user", modules: ["youtube"] }, "youtube")).toBe(
+      true
+    )
+    expect(canAccess({ role: "user", modules: ["youtube"] }, "ai-studio")).toBe(
+      false
+    )
+  })
+
+  test("admin can open every registered route, including user management", () => {
+    for (const slug of [...ALWAYS_ON, ...TOGGLEABLE, ...ADMIN_ROUTES]) {
+      expect(canAccess({ role: "admin", modules: [] }, slug)).toBe(true)
+    }
+  })
+
+  test("unregistered routes and injected permissions do not grant access", () => {
+    expect(canAccess({ role: "admin", modules: [] }, "unknown")).toBe(false)
+    expect(canAccess({ role: "user", modules: ["unknown"] }, "unknown")).toBe(
+      false
+    )
+    expect(
+      canAccess(
+        { role: "user", modules: ["user-management"] },
+        "user-management"
+      )
+    ).toBe(false)
+    expect(
+      canAccess({ role: "unexpected", modules: ["youtube"] }, "youtube")
+    ).toBe(false)
+  })
+
+  test("only five optional modules can be assigned", () => {
+    expect([...TOGGLEABLE].sort()).toEqual([
+      "ai-engineer",
+      "ai-studio",
+      "calendar",
+      "resources",
+      "youtube",
+    ])
+    for (const slug of TOGGLEABLE) expect(isToggleable(slug)).toBe(true)
+    for (const slug of [
+      "",
+      "settings",
+      "admin",
+      "user-management",
+      "knowledge-graph",
+      "unknown",
+    ]) {
+      expect(isToggleable(slug)).toBe(false)
+    }
+  })
+
+  test("a stored module flag cannot grant Knowledge Graph to a regular user", () => {
+    expect(
+      canAccess(
+        { role: "user", modules: ["knowledge-graph"] },
+        "knowledge-graph"
+      )
+    ).toBe(false)
+  })
+})

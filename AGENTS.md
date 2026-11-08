@@ -6,26 +6,58 @@ Shared rules for every coding agent in this repository. Antigravity and Codex re
 
 The user's personal repo, with three roles:
 
-1. **Self-development:** learning material and exercises, starting with the AI Engineer study plan in `ai-engineer-roadmap/lo-trinh-ai-engineer.md`. Four more plans use the same format (parts with `- [ ]` checklists, tick as done, don't rewrite): `youtube-channel/ke-hoach-kenh-youtube.md` (starting a YouTube channel), `cv-job-search/ke-hoach-cv-tim-viec.md` (updating the CV and job hunting), `english-learning/lo-trinh-tieng-anh-mat-goc.md` (English from zero) and `claude-ai-learning/lo-trinh-hoc-claude.md` (using and configuring Claude: Claude Code, skills, MCP, hooks, Agent SDK). Each ends with a tracking table the user fills in. `README.md` lists every project with a count in its heading; when a project is added or removed, update that table and the count.
-2. **Web apps:** the user builds their web apps inside this repo. None exist yet, so there is no build, lint or test setup. When an app is added, record its run/build/test commands here.
-3. **Shared agent setup for other projects:** skills in `.claude/skills/` and plugin config in `.claude/settings.json` are the source of truth that other projects reuse. Keep them project-agnostic, and remember a change here affects every project that uses them. `.agents/skills` is a symlink to `.claude/skills`, so Antigravity and Claude Code share one set (`find-skills`, `grilling`, `humanizer`, `agy-delegate`, `codex-delegate`, `delegate-setup`, `notebooklm`); edit skills under `.claude/skills/` only. `docs/skills/` explains each skill in Vietnamese; when a skill or plugin is added or removed, update its doc and the list in `docs/skills/README.md`.
+1. **Self-development:** learning material and exercises, starting with the AI Engineer study plan in `ai-engineer-roadmap/ai-engineer-study-plan.md`. Four more plans use the same format (parts with `- [ ]` checklists, tick as done, don't rewrite): `youtube-channel/youtube-channel-plan.md` (starting a YouTube channel), `cv-job-search/cv-job-search-plan.md` (updating the CV and job hunting), `english-learning/english-from-scratch-study-plan.md` (English from zero) and `claude-ai-learning/learn-claude-study-plan.md` (using and configuring Claude: Claude Code, skills, MCP, hooks, Agent SDK). Each ends with a tracking table the user fills in. `README.md` lists every project with a count in its heading; when a project is added or removed, update that table and the count.
+2. **Web apps:** the user builds their web apps inside this repo. `personal-workspace/app/` uses Next.js (Node 22): `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`. Auth uses Better Auth + PostgreSQL/Prisma; database commands and environment setup are in `personal-workspace/AGENTS.md`. Integration tests must use `personal_workspace_test`, never the development database.
+3. **Shared agent setup for other projects:** skills in `.claude/skills/` and plugin config in `.claude/settings.json` are the source of truth that other projects reuse. Keep them project-agnostic, and remember a change here affects every project that uses them. `.agents/skills` is a symlink to `.claude/skills`, so Antigravity and Claude Code share one set (`find-skills`, `grilling`, `humanizer`, `agy-delegate`, `codex-delegate`, `delegate-setup`, `delegate-plan`, `delegate-quota`, `notebooklm`); edit skills under `.claude/skills/` only. `docs/skills/` explains each skill in Vietnamese; when a skill or plugin is added or removed, update its doc and the list in `docs/skills/README.md`.
 
 ## Per-project rules
 
-Each project folder (`ai-engineer-roadmap/`, `youtube-channel/`, `cv-job-search/`, `english-learning/`, `claude-ai-learning/`) has its own brain:
+Skill API/database dùng chung bổ sung tại `.claude/skills/`: `api-design-principles` và `supabase-postgres-best-practices`. Bộ UI/React/Prisma/shadcn riêng cho web nằm ở `personal-workspace/.claude/skills/`; xem danh sách và cách dùng trong `personal-workspace/AGENTS.md`, tài liệu tiếng Việt ở `docs/skills/README.md`. Các agent không tự phát hiện skill lồng phải đọc SKILL.md theo các đường dẫn này khi làm việc liên quan.
+
+Each project folder (`ai-engineer-roadmap/`, `youtube-channel/`, `cv-job-search/`, `english-learning/`, `claude-ai-learning/`, `personal-workspace/`) has its own brain:
 
 - `AGENTS.md`: rules for that project only. It may add or tighten the rules in this file, never loosen them; on conflict this file wins. Roadmap rules (one growing exercise project, stack, commands) live in `ai-engineer-roadmap/AGENTS.md`.
 - `CLAUDE.md`: imports `@AGENTS.md`, `@context.md`, `@memory.md` for Claude Code.
 - `context.md`: an index of the folder's files.
 - `memory.md`: dated lessons for that project, committed to git, so no personal data in it.
 - `.claude/skills/`: project-only skills, created only when one exists.
-- NotebookLM: each project uses exactly one notebook, whose ID is in a `## NotebookLM` section of that project's `AGENTS.md`. Pass `-n <that id>` on every `notebooklm` command for the project, never `notebooklm use`, and never touch another project's notebook. If the section is missing, ask before creating a notebook named after the folder, then record its ID there.
+- NotebookLM: each project uses one main notebook, plus topic notebooks only when the user asks for one; every ID is listed in a `## NotebookLM` section of that project's `AGENTS.md`. Pass `-n <the matching id>` on every `notebooklm` command for the project, never `notebooklm use`, and never touch another project's notebook. If the section is missing, ask before creating a notebook named after the folder, then record its ID there.
 
 When a project is added, give it the same files.
+
+## Picking skills
+
+Pick skills yourself for every request; the user doesn't have to name one. This applies at the root and inside every project folder.
+
+1. Before starting, match the request against, in this order: the project's own `<project>/.claude/skills/` (when working inside a project folder), the repo's shared `.claude/skills/` (usable from every project, not only at the root), and, for Claude Code, the plugin skills listed in `CLAUDE.md`. Use `docs/skills/README.md` (and the per-skill docs it links) as the catalogue to match against. Read the matching `SKILL.md` and follow it, even when the tool does not auto-discover nested skills.
+2. For every request from the user, open your reply with a skill suggestion based on `docs/skills/`: the skill you will use, or "no skill fits" in one line. When more than one skill could apply, show a table (skill | why it fits | recommended?) and mark your pick; if the choice changes the work, wait for the user's answer, otherwise go on with the pick.
+3. Say which skill you are using before you start the work, not after.
+4. When a project skill and a shared skill cover the same thing, the project one wins. When several match, process skills (brainstorming, debugging) come before domain skills; load only the ones the task needs.
+5. When nothing matches, just do the work. If a capability is missing that deserves a skill, search with `find-skills` and propose it; install only after the user agrees.
+
+## Lessons (memory.md)
+
+Agents don't learn between sessions; only files carry knowledge forward. So:
+
+- Before starting work, read the `memory.md` that applies: the project's own for work inside a project folder, the root `memory.md` for everything else (tooling, agents, skills, git, setup). Claude Code loads them through `CLAUDE.md`; other agents read them by hand.
+- Before ending a task that taught something reusable, append a dated lesson (`## YYYY-MM-DD: topic`, short bullets) to that same file without being asked: a tool's limit or quirk, a command that works, an approach that failed and why, a fix, a user preference. Skip what the code, git history or docs already record.
+- Never write personal data or secrets there; facts about the user go to Claude's auto memory. Keep each file under 100 lines by merging or dropping stale lessons.
+- A delegated agent (see below) doesn't edit `memory.md`; it lists its lessons in its report and the orchestrator writes them.
+
+## Delegated tasks
+
+`.delegate/tasks/YYYY-MM-DD-<slug>/` is the shared workspace for work split across agents (created by `delegate-plan`). If you were dispatched a task from it:
+
+- Your brief (`Tn.brief.md`) is the whole job. Change only the files it allows.
+- Don't edit anything under `.delegate/`, and don't run `git add` or `git commit`. The orchestrator reviews and commits.
+- End your reply with the report the brief asks for. The orchestrator saves it as `Tn.report.md`.
+- If the task can't be finished within the brief, stop and say so in the report instead of widening the scope.
 
 ## Conventions
 
 - Write docs and replies in Vietnamese (the user writes in Vietnamese).
+- File and folder names must be English (lowercase kebab-case, ASCII, no spaces or Vietnamese words), in every project, including URL routes, composition IDs and asset names. File contents may stay Vietnamese. Rename with `git mv` where the path is tracked, then fix every reference.
+- Never read a `.pdf` or `.docx` directly. Convert it to Markdown first with the `markitdown` skill (`markitdown <file> -o <file>.md`) and read the `.md`, which costs far fewer tokens. If the file holds personal data (a CV, an ID), write the `.md` somewhere git-ignored or outside the repo.
 - Never commit secrets or account files: API keys and tokens, service-account JSON, `~/.claude/settings.json`, Antigravity login files (`antigravity-oauth-token`, `google_accounts.json`, anything under `~/.gemini` or `~/.agy-profiles`). Each machine logs in by itself.
 
 ## Git
@@ -33,4 +65,4 @@ When a project is added, give it the same files.
 - Remote `origin` is `git@github-2:QuyTran-3012/Claude-storage.git`. `github-2` is an SSH host alias in `~/.ssh/config` that uses key `~/.ssh/id_ed25519_github2` (GitHub account QuyTran-3012). Keep the alias: switching to `git@github.com:` would push with this machine's other account (`yukitran30121997`).
 - Commit author is set in this repo's local git config to `QuyTran-3012 <351791911+QuyTran-3012@users.noreply.github.com>`. The global git config on this machine belongs to the other account, so don't override the local setting.
 - Default branch: `main`.
-- Setting up a new machine: follow `docs/setup-may-moi.md`.
+- Setting up a new machine: follow `docs/new-machine-setup.md`.

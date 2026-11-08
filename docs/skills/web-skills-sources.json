@@ -1,0 +1,143 @@
+[
+  {
+    "name": "api-design-principles",
+    "scope": "shared",
+    "repository": "https://github.com/wshobson/agents",
+    "commit": "4bde3168b43c0655c4d00ea2726e631719908a6d",
+    "sourcePath": "plugins/backend-development/skills/api-design-principles",
+    "installedPath": ".claude/skills/api-design-principles",
+    "sourceFileCount": 6,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "supabase-postgres-best-practices",
+    "scope": "shared",
+    "repository": "https://github.com/supabase/agent-skills",
+    "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+    "sourcePath": "skills/supabase-postgres-best-practices",
+    "installedPath": ".claude/skills/supabase-postgres-best-practices",
+    "sourceFileCount": 36,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "ui-ux-pro-max",
+    "scope": "project",
+    "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+    "commit": "4f2dbb67e64969a9a30ab00742f2d55d66ddec2b",
+    "sourcePath": ".claude/skills/ui-ux-pro-max",
+    "installedPath": "personal-workspace/.claude/skills/ui-ux-pro-max",
+    "sourceFileCount": 75,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "frontend-design",
+    "scope": "project",
+    "repository": "https://github.com/anthropics/skills",
+    "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
+    "sourcePath": "skills/frontend-design",
+    "installedPath": "personal-workspace/.claude/skills/frontend-design",
+    "sourceFileCount": 2,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "vercel-react-best-practices",
+    "scope": "project",
+    "repository": "https://github.com/vercel-labs/agent-skills",
+    "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+    "sourcePath": "skills/react-best-practices",
+    "installedPath": "personal-workspace/.claude/skills/vercel-react-best-practices",
+    "sourceFileCount": 76,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "web-design-guidelines",
+    "scope": "project",
+    "repository": "https://github.com/vercel-labs/agent-skills",
+    "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+    "sourcePath": "skills/web-design-guidelines",
+    "installedPath": "personal-workspace/.claude/skills/web-design-guidelines",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "prisma-client-api",
+    "scope": "project",
+    "repository": "https://github.com/prisma/skills",
+    "commit": "8ea289b730c2e89f7ff1f518af128b113d842a92",
+    "sourcePath": "prisma-client-api",
+    "installedPath": "personal-workspace/.claude/skills/prisma-client-api",
+    "sourceFileCount": 9,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "shadcn",
+    "scope": "project",
+    "repository": "https://github.com/shadcn-ui/ui",
+    "commit": "8ab27715521cbd4f87ae6886cd989cbb678f6de7",
+    "sourcePath": "skills/shadcn",
+    "installedPath": "personal-workspace/.claude/skills/shadcn",
+    "sourceFileCount": 21,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "graphify",
+    "scope": "project",
+    "repository": "https://github.com/graphify-labs/graphify",
+    "commit": "6c8002eca4acad58db6160eabcb466e61fc35afb",
+    "sourcePath": "graphify/skill-windows.md + graphify/skills/windows/references",
+    "installedPath": "personal-workspace/.claude/skills/graphify",
+    "sourceFileCount": 21,
+    "installedOn": "2026-11-08",
+    "variant": "Windows entry + Codex guide with matching references",
+    "runtimePackage": "graphifyy==0.9.104",
+    "runtimeInstalled": true,
+    "runtimeRequirements": "personal-workspace/tools/graphify-requirements.txt"
+  },
+  {
+    "name": "archify",
+    "scope": "project",
+    "repository": "https://github.com/tt-a1i/archify",
+    "commit": "a4065941f12be7967436261d9934784e381d423c",
+    "sourcePath": "archify",
+    "installedPath": "personal-workspace/.claude/skills/archify",
+    "sourceFileCount": 206,
+    "installedOn": "2026-11-08",
+    "runtimePackage": "archify 3.2.0",
+    "runtimeInstalled": true
+  },
+  {
+    "name": "paperclip",
+    "scope": "project",
+    "repository": "https://github.com/paperclipai/paperclip",
+    "commit": "d5cbe70636faf8e759916f3d3a3e1f784a2c92ec",
+    "sourcePath": "skills/paperclip",
+    "installedPath": "personal-workspace/.claude/skills/paperclip",
+    "sourceFileCount": 14,
+    "installedOn": "2026-11-08",
+    "runtimePackage": "paperclipai@2026.1106.0",
+    "runtimeInstalled": true,
+    "runtimeNode": "24.22.2",
+    "runtimeAppCommit": "d69631b01b9c658f80bf8bed389863dce82643e1",
+    "runtimeLocation": "sibling:claude-storage-local/paperclip"
+  },
+  {
+    "name": "prisma-orm-setup",
+    "scope": "project",
+    "repository": "https://github.com/prisma/skills",
+    "commit": "8ea289b730c2e89f7ff1f518af128b113d842a92",
+    "sourcePath": "prisma-orm-setup",
+    "installedPath": "personal-workspace/.claude/skills/prisma-orm-setup",
+    "sourceFileCount": 9,
+    "installedOn": "2026-11-08"
+  },
+  {
+    "name": "prisma-cli",
+    "scope": "project",
+    "repository": "https://github.com/prisma/skills",
+    "commit": "8ea289b730c2e89f7ff1f518af128b113d842a92",
+    "sourcePath": "prisma-cli",
+    "installedPath": "personal-workspace/.claude/skills/prisma-cli",
+    "sourceFileCount": 21,
+    "installedOn": "2026-11-08"
+  }
+]

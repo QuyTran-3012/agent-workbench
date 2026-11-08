@@ -1,0 +1,33 @@
+# Plan: <tên công việc>
+
+- Ngày tạo: <YYYY-MM-DD>
+- Yêu cầu gốc: <lời của người dùng>
+- Trạng thái plan: chờ duyệt <!-- chờ duyệt | đã duyệt | xong -->
+
+## Mục tiêu
+
+<Một đến ba câu: xong việc thì cái gì đúng.>
+
+## Quyết định thiết kế đã chốt
+
+<Những điều implementer phải tuân theo, không tự quyết lại.>
+
+## Bảng giao việc
+
+Agent và model là đề xuất cho tới khi người dùng duyệt.
+
+| ID | Việc | Mức | Lane | Agent | Model / effort | File được sửa | Phụ thuộc | Trạng thái | Commit |
+|---|---|---|---|---|---|---|---|---|---|
+| T1 | | L1 | | | | | – | pending | |
+
+## Lệnh kiểm tra
+
+<Lệnh test, lint, build thật của repo. Không có thì ghi rõ "không có".>
+
+## Cần người dùng quyết định
+
+- <Model cho từng task, và các câu hỏi còn mở.>
+
+## Nhật ký review
+
+<Sau mỗi task: đã kiểm tra gì, kết quả, implementer tự quyết điều gì.>
