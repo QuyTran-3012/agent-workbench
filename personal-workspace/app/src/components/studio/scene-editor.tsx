@@ -416,7 +416,7 @@ export function SceneEditor({
 
       {/* Sticky Bottom Action Toolbar */}
       <div className="sticky bottom-4 z-20 rounded-xl border border-border bg-card/95 p-3.5 shadow-lg backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             {isVi
               ? `Tổng cộng: ${scenes.length} cảnh (ước tính ${scenes.length * 10}s)`
@@ -424,7 +424,7 @@ export function SceneEditor({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Rewrite with AI */}
           <Button
             type="button"

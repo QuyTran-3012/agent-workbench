@@ -32,7 +32,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-08: PostgreSQL trên Windows
 
-- Máy không có Docker/WSL. Cài PostgreSQL bằng `winget install --id PostgreSQL.PostgreSQL.17 --exact --override "--mode unattended --unattendedmodeui none --superpassword <pw> --datadir <D:\...> --servicename postgresql-17 --enable-components server,commandlinetools --disable-components pgAdmin,stackbuilder"`: chạy nền, không cần khởi động lại, dữ liệu để được trên ổ D.
+- Lúc đó máy chưa có Docker/WSL (nay đã có, xem mục 2026-11-09). Cài PostgreSQL bằng `winget install --id PostgreSQL.PostgreSQL.17 --exact --override "--mode unattended --unattendedmodeui none --superpassword <pw> --datadir <D:\...> --servicename postgresql-17 --enable-components server,commandlinetools --disable-components pgAdmin,stackbuilder"`: chạy nền, không cần khởi động lại, dữ liệu để được trên ổ D.
 - `.gitignore` của template Next bỏ qua `.env*`, kể cả `.env.example`; thêm `!.env.example`.
 
 ## 2026-11-08: Better Auth, Prisma và kiểm tra quyền
@@ -63,3 +63,20 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-08: avatar
 - `authClient.updateUser` của Better Auth cho client tự ghi `image` bất kỳ (URL ngoài, svg). Đã chặn `image` ở hook `/update-user`; avatar chỉ lưu qua action `setAvatar` (data URL png/jpeg/webp ≤ 300k ký tự, trình duyệt cắt vuông 256px), nằm ở cột `users.image` có sẵn nên không cần migration.
+
+## 2026-11-09: Docker Compose
+- `app/docker-compose.yml` chạy web (cổng 3000) + Postgres 17 riêng trong volume `app_db-data`; db không mở cổng ra host để khỏi đụng `postgresql-17` ở 5432. Compose tự đọc `app/.env` để lấy `BETTER_AUTH_SECRET`; `.dockerignore` chặn `.env*` vào image.
+- `prisma.config.ts` gọi `env("DATABASE_URL")` nên `prisma generate`/`next build` trong Dockerfile cần một URL giả. Web chạy `db:deploy` trước `next start` mỗi lần khởi động.
+
+## 2026-11-09: tùy biến thanh cuộn (scrollbar) và gộp form tài khoản
+- Tắt mũi tên trên Chromium bằng `::-webkit-scrollbar-button { display: none !important; }`; tạo thanh cuộn mỏng 8px bằng `background-clip: padding-box` + `border: 2px solid transparent`. Tách `scrollbar-width: thin` vào `@supports not selector(::-webkit-scrollbar)` cho Firefox để không vô hiệu hóa `::-webkit-scrollbar*` trên Chrome >=121.
+- Gộp ảnh đại diện và hồ sơ vào một Card, nút lưu ở CardFooter (`bg-muted/20`); thêm `Switch` ẩn/hiện form đổi mật khẩu, lưới 2 cột `sm:grid-cols-2`, input `h-9` và sub-nav mobile dạng tab pill.
+
+## 2026-11-09: đồng bộ theme vào iframe sandbox (Knowledge Graph)
+- Iframe sandbox của `graph.html` không có `allow-same-origin` nên truyền `?theme=light|dark|system` qua query param lúc khởi tạo và gửi `postMessage` `{ type: 'THEME_CHANGE', theme }` khi bấm toggle ở header.
+- Thay thế theme trên thẻ `<html>` phải khớp đúng `/<html\b([^>]*)>/i` (tránh khớp nhầm `[data-theme="light"]` trong `<style>`); khóa `initialTheme` ở `useState` cho `src` để toggle không reload iframe. Dùng `useSyncExternalStore` thay cho `useEffect` + `setState` để tránh lỗi lint `react-hooks/set-state-in-effect`.
+
+## 2026-11-10: YouTube Studio phần 1 (Turbopack, Prisma JSON, hàng đợi)
+- Client Component (`"use client"`) không được import giá trị runtime từ module có top-level `import { prisma } from "@/server/db"`: Turbopack sẽ lần theo đồ thị import kéo `pg` (`dns`, `fs`, `net`, `tls`) vào bundle trình duyệt. Chỉ dùng `import type` hoặc tách hằng số thuần client, kết hợp `serverExternalPackages: ["pg"]` trong `next.config.ts`.
+- Cột JSON nullable của Prisma 7 (`scriptIssues`) không nhận `null` thuần của TypeScript khi `update`; phải truyền `Prisma.DbNull`.
+- Khi cần reset state của dialog theo `item` đang chọn trong React 19 mà không vi phạm `react-hooks/set-state-in-effect`, khởi tạo state trực tiếp từ prop và truyền `key` phụ thuộc `item.id` + `open` ở component cha.

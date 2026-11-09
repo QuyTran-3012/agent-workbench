@@ -4,7 +4,14 @@ import { Box, Captions, Check, Newspaper, Sparkles, type LucideIcon } from "luci
 
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { PIPELINES, type PipelineId } from "@/modules/studio/videos"
+import type { PipelineId } from "@/modules/studio/videos"
+
+const CLIENT_PIPELINES: ReadonlyArray<{ id: PipelineId; enabled: boolean }> = [
+  { id: "ai_muse", enabled: true },
+  { id: "vietsub", enabled: false },
+  { id: "news", enabled: false },
+  { id: "blender", enabled: false },
+]
 
 export interface PipelinePickerProps {
   locale?: Locale
@@ -64,7 +71,7 @@ export function PipelinePicker({
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {PIPELINES.map((pipeline) => {
+      {CLIENT_PIPELINES.map((pipeline) => {
         const info = PIPELINE_INFO[pipeline.id]
         const Icon = info.icon
         const isSelected = value === pipeline.id
