@@ -19,11 +19,130 @@ model User {
   banExpires    DateTime? @map("ban_expires") @db.Timestamptz(6)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  sessions      Session[]
-  accounts      Account[]
-  modules       UserModule[]
+  sessions           Session[]
+  accounts           Account[]
+  modules            UserModule[]
+  studioAiSettings   StudioAiSettings?
+  studioAssets       StudioAsset[]
+  studioLibraryItems StudioLibraryItem[]
+  studioVideos       StudioVideo[]
+  studioJobs         StudioJob[]
 
   @@map("users")
+}
+
+model StudioAiSettings {
+  userId          String   @id @map("user_id") @db.Text
+  baseUrl         String   @map("base_url") @db.Text
+  model           String   @db.Text
+  apiKeyEnc       String?  @map("api_key_enc") @db.Text
+  apiKeyLast4     String?  @map("api_key_last4") @db.Text
+  defaultLanguage String   @default("vi") @map("default_language") @db.Text
+  clipTimeoutSec  Int      @default(180) @map("clip_timeout_sec")
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("studio_ai_settings")
+}
+
+model StudioAsset {
+  id           String              @id @default(uuid()) @db.Text
+  userId       String              @map("user_id") @db.Text
+  kind         String              @db.Text
+  mime         String              @db.Text
+  size         Int
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  libraryItems StudioLibraryItem[]
+
+  @@index([userId])
+  @@map("studio_assets")
+}
+
+model StudioLibraryItem {
+  id           String       @id @default(uuid()) @db.Text
+  userId       String       @map("user_id") @db.Text
+  kind         String       @db.Text
+  slug         String       @db.Text
+  name         String       @db.Text
+  description  String       @db.Text
+  imageAssetId String?      @map("image_asset_id") @db.Text
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageAsset   StudioAsset? @relation(fields: [imageAssetId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, kind, slug])
+  @@index([userId])
+  @@index([imageAssetId])
+  @@map("studio_library_items")
+}
+
+model StudioVideo {
+  id            String        @id @default(uuid()) @db.Text
+  userId        String        @map("user_id") @db.Text
+  index         Int
+  name          String        @db.Text
+  pipeline      String        @db.Text
+  idea          String        @db.Text
+  style         String        @db.Text
+  aspect        String        @db.Text
+  language      String        @db.Text
+  museAccountId String?       @map("muse_account_id") @db.Text
+  status        String        @default("draft") @db.Text
+  scriptIssues  Json?         @map("script_issues")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenes        StudioScene[]
+  jobs          StudioJob[]
+
+  @@unique([userId, index])
+  @@index([userId])
+  @@map("studio_videos")
+}
+
+model StudioScene {
+  id           String      @id @default(uuid()) @db.Text
+  videoId      String      @map("video_id") @db.Text
+  position     Int
+  action       String      @db.Text
+  characterIds String[]    @map("character_ids")
+  settingId    String?     @map("setting_id") @db.Text
+  dialogue     Json
+  needsFix     Boolean     @default(false) @map("needs_fix")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  video        StudioVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, position])
+  @@map("studio_scenes")
+}
+
+model StudioJob {
+  id              String       @id @default(uuid()) @db.Text
+  userId          String       @map("user_id") @db.Text
+  videoId         String?      @map("video_id") @db.Text
+  type            String       @db.Text
+  lane            String       @db.Text
+  status          String       @default("queued") @db.Text
+  payload         Json         @default("{}")
+  result          Json?
+  log             Json         @default("[]")
+  error           String?      @db.Text
+  attempts        Int          @default(0)
+  cancelRequested Boolean      @default(false) @map("cancel_requested")
+  heartbeatAt     DateTime?    @map("heartbeat_at") @db.Timestamptz(6)
+  startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([lane, status, createdAt])
+  @@index([userId])
+  @@index([videoId])
+  @@map("studio_jobs")
 }
 
 model Session {
