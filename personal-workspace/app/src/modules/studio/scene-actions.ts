@@ -1,0 +1,259 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import type { Prisma } from "@/generated/prisma/client"
+import { prisma } from "@/server/db"
+import { getStudioUser } from "./access"
+import { enqueueJob, requestCancel } from "./jobs"
+import {
+  SceneInputSchema,
+  validateDialogue,
+  type SceneInput,
+} from "./script-schema"
+
+export type SaveScenesResult =
+  | { ok: true }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "INVALID_STATUS" }
+  | { ok: false; code: "INVALID"; scene: number; field: string; reason?: string }
+
+export type RewriteScriptResult =
+  | { ok: true; jobId: string }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" }
+
+export type CancelJobResult =
+  | { ok: true }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }
+
+/**
+ * Lưu danh sách cảnh của video theo đúng thứ tự.
+ * Cảnh có id thuộc video sẽ update, cảnh không có id sẽ create, cảnh cũ không còn sẽ delete.
+ */
+export async function saveScenes(
+  videoId: string,
+  scenes: Array<SceneInput & { id?: string }>
+): Promise<SaveScenesResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  if (!videoId || typeof videoId !== "string") {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  const video = await prisma.studioVideo.findFirst({
+    where: { id: videoId, userId: user.id },
+    include: { scenes: { select: { id: true } } },
+  })
+
+  if (!video) {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  if (video.status !== "awaiting_review" && video.status !== "draft") {
+    return { ok: false, code: "INVALID_STATUS" }
+  }
+
+  if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > 30) {
+    return { ok: false, code: "INVALID", scene: 0, field: "scenes" }
+  }
+
+  const libItems = await prisma.studioLibraryItem.findMany({
+    where: { userId: user.id },
+    select: { id: true, kind: true },
+  })
+
+  const validCharIds = new Set(
+    libItems.filter((x) => x.kind === "character").map((x) => x.id)
+  )
+  const validSettingIds = new Set(
+    libItems.filter((x) => x.kind === "setting").map((x) => x.id)
+  )
+
+  for (let i = 0; i < scenes.length; i++) {
+    const sc = scenes[i]
+    if (!sc || typeof sc !== "object") {
+      return { ok: false, code: "INVALID", scene: i, field: "scene" }
+    }
+
+    // 1. Kiểm tra dialogue trước
+    if (!Array.isArray(sc.dialogue)) {
+      return { ok: false, code: "INVALID", scene: i, field: "dialogue" }
+    }
+    const dRes = validateDialogue(sc.dialogue)
+    if (!dRes.ok) {
+      return {
+        ok: false,
+        code: "INVALID",
+        scene: i,
+        field: "dialogue",
+        reason: dRes.reason,
+      }
+    }
+
+    // 2. Kiểm tra schema tổng thể (action độ dài, characterIds độ dài...)
+    const parsed = SceneInputSchema.safeParse(sc)
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      const field = String(issue?.path?.[0] ?? "scene")
+      const reason = issue?.message
+      return {
+        ok: false,
+        code: "INVALID",
+        scene: i,
+        field,
+        ...(reason ? { reason } : {}),
+      }
+    }
+
+    // 3. Mọi characterId phải thuộc thư viện nhân vật của người dùng
+    for (const charId of sc.characterIds) {
+      if (!validCharIds.has(charId)) {
+        return {
+          ok: false,
+          code: "INVALID",
+          scene: i,
+          field: "characterIds",
+        }
+      }
+    }
+
+    // 4. settingId nếu có phải thuộc thư viện bối cảnh của người dùng
+    if (sc.settingId !== null && sc.settingId !== undefined) {
+      if (!validSettingIds.has(sc.settingId)) {
+        return {
+          ok: false,
+          code: "INVALID",
+          scene: i,
+          field: "settingId",
+        }
+      }
+    }
+  }
+
+  const existingSceneIds = new Set(video.scenes.map((s) => s.id))
+  const keptIds = new Set(
+    scenes
+      .map((s) => s.id)
+      .filter((id): id is string => Boolean(id && existingSceneIds.has(id)))
+  )
+
+  await prisma.$transaction(async (tx) => {
+    // Xóa các cảnh không còn được giữ
+    await tx.studioScene.deleteMany({
+      where: {
+        videoId: video.id,
+        id: { notIn: Array.from(keptIds) },
+      },
+    })
+
+    // Cập nhật hoặc tạo mới từng cảnh theo position
+    for (let i = 0; i < scenes.length; i++) {
+      const sc = scenes[i]
+      if (sc.id && existingSceneIds.has(sc.id)) {
+        await tx.studioScene.update({
+          where: { id: sc.id },
+          data: {
+            position: i,
+            action: sc.action.trim(),
+            characterIds: sc.characterIds,
+            settingId: sc.settingId ?? null,
+            dialogue: sc.dialogue as Prisma.InputJsonValue,
+          },
+        })
+      } else {
+        await tx.studioScene.create({
+          data: {
+            videoId: video.id,
+            position: i,
+            action: sc.action.trim(),
+            characterIds: sc.characterIds,
+            settingId: sc.settingId ?? null,
+            dialogue: sc.dialogue as Prisma.InputJsonValue,
+          },
+        })
+      }
+    }
+  })
+
+  revalidatePath(`/youtube/videos/${video.id}`)
+  return { ok: true }
+}
+
+/**
+ * Enqueue lại job ai_script để AI viết lại kịch bản cho video.
+ */
+export async function rewriteScript(
+  videoId: string
+): Promise<RewriteScriptResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  if (!videoId || typeof videoId !== "string") {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  const video = await prisma.studioVideo.findFirst({
+    where: { id: videoId, userId: user.id },
+  })
+  if (!video) {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  const activeJob = await prisma.studioJob.findFirst({
+    where: {
+      videoId: video.id,
+      userId: user.id,
+      type: "ai_script",
+      status: { in: ["queued", "running"] },
+    },
+  })
+  if (activeJob) {
+    return { ok: false, code: "BUSY" }
+  }
+
+  const settings = await prisma.studioAiSettings.findUnique({
+    where: { userId: user.id },
+    select: { apiKeyEnc: true },
+  })
+  if (!settings?.apiKeyEnc) {
+    return { ok: false, code: "NO_AI_KEY" }
+  }
+
+  await prisma.studioVideo.update({
+    where: { id: video.id },
+    data: { status: "writing_script" },
+  })
+
+  const { id: jobId } = await enqueueJob(prisma, {
+    userId: user.id,
+    type: "ai_script",
+    videoId: video.id,
+  })
+
+  revalidatePath(`/youtube/videos/${video.id}`)
+  return { ok: true, jobId }
+}
+
+/**
+ * Hủy job đang chạy hoặc trong hàng đợi.
+ */
+export async function cancelJob(jobId: string): Promise<CancelJobResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  if (!jobId || typeof jobId !== "string") {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  const cancelled = await requestCancel(prisma, user.id, jobId)
+  if (!cancelled) {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  return { ok: true }
+}

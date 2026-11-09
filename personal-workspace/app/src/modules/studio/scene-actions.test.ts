@@ -1,0 +1,468 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { PrismaClient } from "@/generated/prisma/client"
+
+const mocks = vi.hoisted(() => ({
+  getStudioUser: vi.fn(),
+  revalidatePath: vi.fn(),
+  enqueueJob: vi.fn(),
+  requestCancel: vi.fn(),
+  findFirstVideo: vi.fn(),
+  updateVideo: vi.fn(),
+  findManyLibraryItem: vi.fn(),
+  findFirstJob: vi.fn(),
+  findUniqueAiSettings: vi.fn(),
+  deleteManyScene: vi.fn(),
+  updateScene: vi.fn(),
+  createScene: vi.fn(),
+}))
+
+vi.mock("@/modules/studio/access", () => ({
+  getStudioUser: mocks.getStudioUser,
+}))
+
+vi.mock("next/cache", () => ({
+  revalidatePath: mocks.revalidatePath,
+}))
+
+vi.mock("./jobs", () => ({
+  enqueueJob: mocks.enqueueJob,
+  requestCancel: mocks.requestCancel,
+}))
+
+const mockTx = {
+  studioScene: {
+    deleteMany: mocks.deleteManyScene,
+    update: mocks.updateScene,
+    create: mocks.createScene,
+  },
+  studioVideo: {
+    update: mocks.updateVideo,
+  },
+}
+
+vi.mock("@/server/db", () => ({
+  prisma: {
+    studioVideo: {
+      findFirst: mocks.findFirstVideo,
+      update: mocks.updateVideo,
+    },
+    studioLibraryItem: {
+      findMany: mocks.findManyLibraryItem,
+    },
+    studioScene: {
+      deleteMany: mocks.deleteManyScene,
+      update: mocks.updateScene,
+      create: mocks.createScene,
+    },
+    studioJob: {
+      findFirst: mocks.findFirstJob,
+    },
+    studioAiSettings: {
+      findUnique: mocks.findUniqueAiSettings,
+    },
+    $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => {
+      if (typeof cb === "function") {
+        return await cb(mockTx)
+      }
+      return cb
+    }),
+  },
+}))
+
+import { cancelJob, rewriteScript, saveScenes } from "./scene-actions"
+import { getVideoForUser } from "./videos"
+
+describe("Task 9: Scene actions & getVideoForUser", () => {
+  const mockUser = {
+    id: "user-1",
+    name: "Tester",
+    email: "tester@example.com",
+    role: "user",
+    banned: false,
+    image: null,
+  }
+
+  const validLibraryItems = [
+    { id: "char-1", kind: "character", slug: "linh", name: "Linh", description: "Cô gái trẻ tóc dài" },
+    { id: "char-2", kind: "character", slug: "nam", name: "Nam", description: "Chàng trai đeo kính" },
+    { id: "set-1", kind: "setting", slug: "quan-cafe", name: "Quán cafe", description: "Quán cafe phong cách vintage ấm cúng" },
+  ]
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mocks.getStudioUser.mockResolvedValue(mockUser)
+    mocks.findManyLibraryItem.mockResolvedValue(validLibraryItems)
+  })
+
+  describe("saveScenes", () => {
+    it("returns FORBIDDEN when user is not logged in or lacks permission", async () => {
+      mocks.getStudioUser.mockResolvedValue(null)
+      const res = await saveScenes("vid-1", [
+        { action: "Action 1", characterIds: [], settingId: null, dialogue: [] },
+      ])
+      expect(res).toEqual({ ok: false, code: "FORBIDDEN" })
+      expect(mocks.findFirstVideo).not.toHaveBeenCalled()
+    })
+
+    it("returns NOT_FOUND when videoId belongs to another user or doesn't exist", async () => {
+      mocks.findFirstVideo.mockResolvedValue(null)
+      const res = await saveScenes("vid-not-found", [
+        { action: "Action 1", characterIds: [], settingId: null, dialogue: [] },
+      ])
+      expect(res).toEqual({ ok: false, code: "NOT_FOUND" })
+      expect(mocks.findFirstVideo).toHaveBeenCalledWith({
+        where: { id: "vid-not-found", userId: "user-1" },
+        include: { scenes: { select: { id: true } } },
+      })
+    })
+
+    it("returns INVALID_STATUS when video status is not awaiting_review or draft", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "ready",
+        scenes: [],
+      })
+      const res = await saveScenes("vid-1", [
+        { action: "Action 1", characterIds: [], settingId: null, dialogue: [] },
+      ])
+      expect(res).toEqual({ ok: false, code: "INVALID_STATUS" })
+    })
+
+    it("returns INVALID for empty scenes or more than 30 scenes", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "draft",
+        scenes: [],
+      })
+
+      const emptyRes = await saveScenes("vid-1", [])
+      expect(emptyRes).toEqual({ ok: false, code: "INVALID", scene: 0, field: "scenes" })
+
+      const tooMany = Array.from({ length: 31 }, () => ({
+        action: "Action",
+        characterIds: [],
+        settingId: null,
+        dialogue: [],
+      }))
+      const tooManyRes = await saveScenes("vid-1", tooMany)
+      expect(tooManyRes).toEqual({ ok: false, code: "INVALID", scene: 0, field: "scenes" })
+    })
+
+    it("returns INVALID with scene index and OVERLAP reason when dialogue overlaps, and writes nothing to DB", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "awaiting_review",
+        scenes: [],
+      })
+
+      const overlappingDialogue = [
+        { speaker: "A", text: "Hi", start: 0, end: 4 },
+        { speaker: "B", text: "Yo", start: 3, end: 6 },
+      ]
+
+      const res = await saveScenes("vid-1", [
+        {
+          action: "Hai người nói chuyện",
+          characterIds: ["char-1"],
+          settingId: "set-1",
+          dialogue: overlappingDialogue,
+        },
+      ])
+
+      expect(res).toEqual({
+        ok: false,
+        code: "INVALID",
+        scene: 0,
+        field: "dialogue",
+        reason: "OVERLAP",
+      })
+      expect(mocks.deleteManyScene).not.toHaveBeenCalled()
+      expect(mocks.updateScene).not.toHaveBeenCalled()
+      expect(mocks.createScene).not.toHaveBeenCalled()
+    })
+
+    it("returns INVALID when characterIds contains an ID not in the user's character library", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "awaiting_review",
+        scenes: [],
+      })
+
+      const res = await saveScenes("vid-1", [
+        {
+          action: "Cảnh 1",
+          characterIds: ["other-user-char-id"],
+          settingId: "set-1",
+          dialogue: [],
+        },
+      ])
+
+      expect(res).toEqual({
+        ok: false,
+        code: "INVALID",
+        scene: 0,
+        field: "characterIds",
+      })
+      expect(mocks.deleteManyScene).not.toHaveBeenCalled()
+    })
+
+    it("returns INVALID when settingId is not in the user's setting library", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "awaiting_review",
+        scenes: [],
+      })
+
+      const res = await saveScenes("vid-1", [
+        {
+          action: "Cảnh 1",
+          characterIds: ["char-1"],
+          settingId: "other-user-setting-id",
+          dialogue: [],
+        },
+      ])
+
+      expect(res).toEqual({
+        ok: false,
+        code: "INVALID",
+        scene: 0,
+        field: "settingId",
+      })
+      expect(mocks.deleteManyScene).not.toHaveBeenCalled()
+    })
+
+    it("updates scene positions, updates existing scenes, creates new ones, and deletes removed scenes", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        status: "awaiting_review",
+        scenes: [{ id: "scene-a" }, { id: "scene-b" }, { id: "scene-c" }],
+      })
+
+      // We reorder scene-b to position 0, create a brand new scene at position 1, keep scene-a at position 2, and scene-c is dropped
+      const inputScenes = [
+        {
+          id: "scene-b",
+          action: "Cảnh B diễn ra",
+          characterIds: ["char-2"],
+          settingId: "set-1",
+          dialogue: [{ speaker: "Nam", text: "Xin chào", start: 0, end: 3 }],
+        },
+        {
+          action: "Cảnh mới toanh",
+          characterIds: ["char-1"],
+          settingId: null,
+          dialogue: [],
+        },
+        {
+          id: "scene-a",
+          action: "Cảnh A diễn ra",
+          characterIds: ["char-1", "char-2"],
+          settingId: "set-1",
+          dialogue: [],
+        },
+      ]
+
+      const res = await saveScenes("vid-1", inputScenes)
+
+      expect(res).toEqual({ ok: true })
+
+      // Dropped scenes should be deleted
+      expect(mocks.deleteManyScene).toHaveBeenCalledWith({
+        where: {
+          videoId: "vid-1",
+          id: { notIn: ["scene-b", "scene-a"] },
+        },
+      })
+
+      // scene-b updated with position 0
+      expect(mocks.updateScene).toHaveBeenCalledWith({
+        where: { id: "scene-b" },
+        data: {
+          position: 0,
+          action: "Cảnh B diễn ra",
+          characterIds: ["char-2"],
+          settingId: "set-1",
+          dialogue: [{ speaker: "Nam", text: "Xin chào", start: 0, end: 3 }],
+        },
+      })
+
+      // new scene created with position 1
+      expect(mocks.createScene).toHaveBeenCalledWith({
+        data: {
+          videoId: "vid-1",
+          position: 1,
+          action: "Cảnh mới toanh",
+          characterIds: ["char-1"],
+          settingId: null,
+          dialogue: [],
+        },
+      })
+
+      // scene-a updated with position 2
+      expect(mocks.updateScene).toHaveBeenCalledWith({
+        where: { id: "scene-a" },
+        data: {
+          position: 2,
+          action: "Cảnh A diễn ra",
+          characterIds: ["char-1", "char-2"],
+          settingId: "set-1",
+          dialogue: [],
+        },
+      })
+
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
+    })
+  })
+
+  describe("rewriteScript", () => {
+    it("returns FORBIDDEN when user is not authorized", async () => {
+      mocks.getStudioUser.mockResolvedValue(null)
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "FORBIDDEN" })
+    })
+
+    it("returns NOT_FOUND when video doesn't exist", async () => {
+      mocks.findFirstVideo.mockResolvedValue(null)
+      const res = await rewriteScript("vid-not-found")
+      expect(res).toEqual({ ok: false, code: "NOT_FOUND" })
+    })
+
+    it("returns BUSY when there is already a queued or running ai_script job", async () => {
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstJob.mockResolvedValue({ id: "job-active", status: "running" })
+
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "BUSY" })
+      expect(mocks.enqueueJob).not.toHaveBeenCalled()
+    })
+
+    it("returns NO_AI_KEY when user has no apiKeyEnc in studioAiSettings", async () => {
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.findUniqueAiSettings.mockResolvedValue(null)
+
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "NO_AI_KEY" })
+      expect(mocks.enqueueJob).not.toHaveBeenCalled()
+    })
+
+    it("enqueues ai_script job, sets video status to writing_script, and returns jobId", async () => {
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.enqueueJob.mockResolvedValue({ id: "new-job-123" })
+
+      const res = await rewriteScript("vid-1")
+
+      expect(res).toEqual({ ok: true, jobId: "new-job-123" })
+      expect(mocks.updateVideo).toHaveBeenCalledWith({
+        where: { id: "vid-1" },
+        data: { status: "writing_script" },
+      })
+      expect(mocks.enqueueJob).toHaveBeenCalledWith(expect.anything(), {
+        userId: "user-1",
+        type: "ai_script",
+        videoId: "vid-1",
+      })
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
+    })
+  })
+
+  describe("cancelJob", () => {
+    it("returns FORBIDDEN when user is not logged in", async () => {
+      mocks.getStudioUser.mockResolvedValue(null)
+      const res = await cancelJob("job-1")
+      expect(res).toEqual({ ok: false, code: "FORBIDDEN" })
+    })
+
+    it("returns NOT_FOUND when requestCancel returns false", async () => {
+      mocks.requestCancel.mockResolvedValue(false)
+      const res = await cancelJob("job-not-found")
+      expect(res).toEqual({ ok: false, code: "NOT_FOUND" })
+    })
+
+    it("returns ok: true when requestCancel succeeds", async () => {
+      mocks.requestCancel.mockResolvedValue(true)
+      const res = await cancelJob("job-1")
+      expect(res).toEqual({ ok: true })
+      expect(mocks.requestCancel).toHaveBeenCalledWith(expect.anything(), "user-1", "job-1")
+    })
+  })
+
+  describe("getVideoForUser", () => {
+    it("returns null if video is not found", async () => {
+      const mockDb = {
+        studioVideo: { findFirst: vi.fn().mockResolvedValue(null) },
+        studioLibraryItem: { findMany: vi.fn().mockResolvedValue([]) },
+      } as unknown as PrismaClient
+
+      const result = await getVideoForUser(mockDb, "user-1", "non-existent")
+      expect(result).toBeNull()
+    })
+
+    it("returns video with prompt computed for each scene and latest job", async () => {
+      const mockDb = {
+        studioVideo: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: "vid-1",
+            userId: "user-1",
+            index: 1,
+            name: "video-muse-ai-1",
+            pipeline: "ai_muse",
+            idea: "Chuyến dã ngoại",
+            style: "Anime hoạ nước",
+            aspect: "16:9",
+            language: "vi",
+            status: "awaiting_review",
+            scriptIssues: [{ scene: 1, unknown: ["ghost-char"] }],
+            scenes: [
+              {
+                id: "sc-1",
+                videoId: "vid-1",
+                position: 0,
+                action: "Cô gái ngắm cảnh hồ",
+                characterIds: ["char-1"],
+                settingId: "set-1",
+                dialogue: [{ speaker: "Linh", text: "Hồ đẹp quá!", start: 0, end: 3 }],
+                needsFix: false,
+              },
+            ],
+            jobs: [
+              {
+                id: "job-latest",
+                status: "succeeded",
+                createdAt: new Date(),
+              },
+            ],
+          }),
+        },
+        studioLibraryItem: {
+          findMany: vi.fn().mockResolvedValue(validLibraryItems),
+        },
+      } as unknown as PrismaClient
+
+      const result = await getVideoForUser(mockDb, "user-1", "vid-1")
+      expect(result).not.toBeNull()
+      expect(result?.id).toBe("vid-1")
+      expect(result?.latestJob?.id).toBe("job-latest")
+      expect(result?.scriptIssues).toEqual([{ scene: 1, unknown: ["ghost-char"] }])
+      expect(result?.scenes).toHaveLength(1)
+
+      const scene = result!.scenes[0]
+      expect(scene.id).toBe("sc-1")
+      expect(scene.prompt).toContain("Cô gái ngắm cảnh hồ.")
+      expect(scene.prompt).toContain("Nhân vật: Cô gái trẻ tóc dài.")
+      expect(scene.prompt).toContain("Bối cảnh: Quán cafe phong cách vintage ấm cúng.")
+      expect(scene.prompt).toContain('Lời thoại bằng tiếng Việt, nói rõ ràng: Linh nói "Hồ đẹp quá!".')
+      expect(scene.prompt).toContain("Phong cách: Anime hoạ nước.")
+      expect(scene.prompt).toContain("Khung hình ngang 16:9.")
+      expect(scene.prompt).toContain("Yêu cầu: tạo VIDEO 10 giây có chuyển động và tiếng, không tạo ảnh tĩnh.")
+    })
+  })
+})

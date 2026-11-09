@@ -1,5 +1,8 @@
-import type { PrismaClient } from "@/generated/prisma/client"
+import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
+import { buildScenePrompt } from "./prompt"
+import type { DialogueLine } from "./script-schema"
+import type { ScriptIssue } from "./script-job"
 
 export const PIPELINES = [
   { id: "ai_muse", enabled: true },
@@ -140,3 +143,115 @@ export async function listVideos(
     orderBy: [{ createdAt: "desc" }, { index: "desc" }],
   })
 }
+
+export type VideoForUser = {
+  id: string
+  userId: string
+  index: number
+  name: string
+  pipeline: string
+  idea: string
+  style: string
+  aspect: string
+  language: string
+  museAccountId: string | null
+  status: string
+  createdAt: Date
+  updatedAt: Date
+  scenes: Array<{
+    id: string
+    videoId: string
+    position: number
+    action: string
+    characterIds: string[]
+    settingId: string | null
+    dialogue: DialogueLine[]
+    needsFix: boolean
+    prompt: string
+    createdAt: Date
+    updatedAt: Date
+  }>
+  latestJob: StudioJob | null
+  scriptIssues: ScriptIssue[]
+}
+
+/**
+ * Lấy chi tiết video kèm danh sách cảnh đã sắp theo position, job mới nhất và scriptIssues.
+ * Prompt của từng cảnh được tự động tính toán qua buildScenePrompt dựa vào mô tả nhân vật và bối cảnh trong thư viện.
+ */
+export async function getVideoForUser(
+  db: PrismaClient,
+  userId: string,
+  id: string
+): Promise<VideoForUser | null> {
+  if (!userId || !id) return null
+
+  const video = await db.studioVideo.findFirst({
+    where: { id, userId },
+    include: {
+      scenes: { orderBy: { position: "asc" } },
+      jobs: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  })
+
+  if (!video) return null
+
+  const libraryItems = await db.studioLibraryItem.findMany({
+    where: { userId },
+  })
+
+  const itemMap = new Map(libraryItems.map((item) => [item.id, item]))
+
+  const language = video.language === "en" ? "en" : "vi"
+  const aspect = video.aspect === "9:16" ? "9:16" : "16:9"
+
+  const mappedScenes = video.scenes.map((scene) => {
+    const characters: Array<{ description: string }> = []
+    for (const charId of scene.characterIds) {
+      const item = itemMap.get(charId)
+      if (item && item.kind === "character") {
+        characters.push({ description: item.description })
+      }
+    }
+
+    let setting: { description: string } | null = null
+    if (scene.settingId) {
+      const item = itemMap.get(scene.settingId)
+      if (item && item.kind === "setting") {
+        setting = { description: item.description }
+      }
+    }
+
+    const dialogue: DialogueLine[] = Array.isArray(scene.dialogue)
+      ? (scene.dialogue as unknown as DialogueLine[])
+      : []
+
+    const prompt = buildScenePrompt({
+      action: scene.action,
+      characters,
+      setting,
+      dialogue,
+      language,
+      style: video.style,
+      aspect,
+    })
+
+    return {
+      ...scene,
+      dialogue,
+      prompt,
+    }
+  })
+
+  const { jobs, ...videoData } = video
+
+  return {
+    ...videoData,
+    scenes: mappedScenes,
+    latestJob: jobs[0] ?? null,
+    scriptIssues: Array.isArray(video.scriptIssues)
+      ? (video.scriptIssues as unknown as ScriptIssue[])
+      : [],
+  }
+}
+
