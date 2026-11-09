@@ -11,6 +11,7 @@ import {
   isCancelRequested,
   requeueStale,
 } from "@/modules/studio/jobs"
+import { runAiCheckJob, runScriptJob } from "@/modules/studio/script-job"
 
 export type JobContext = {
   db: PrismaClient
@@ -23,7 +24,10 @@ export type JobHandler = (
   ctx: JobContext
 ) => Promise<Record<string, unknown> | void>
 
-export const HANDLERS: Partial<Record<string, JobHandler>> = {}
+export const HANDLERS: Partial<Record<string, JobHandler>> = {
+  ai_script: (ctx) => runScriptJob(ctx),
+  ai_check: (ctx) => runAiCheckJob(ctx),
+}
 
 const DATABASE_URL = process.env.DATABASE_URL
 if (!DATABASE_URL) {

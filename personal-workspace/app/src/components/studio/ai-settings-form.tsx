@@ -1,7 +1,7 @@
 "use client"
 
-import { Check, LoaderCircle } from "lucide-react"
-import { useState, type FormEvent } from "react"
+import { AlertCircle, AlertTriangle, Check, LoaderCircle } from "lucide-react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -22,7 +22,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
-import { saveAiSettings } from "@/modules/studio/ai-settings-actions"
+import {
+  checkAiConnection,
+  pollAiCheckJob,
+  saveAiSettings,
+} from "@/modules/studio/ai-settings-actions"
 
 export function AiSettingsForm({
   locale,
@@ -53,6 +57,13 @@ export function AiSettingsForm({
         errorGeneric?: string
         errorForbidden?: string
         invalidTimeout?: string
+        checkConnectionButton?: string
+        checkingConnection?: string
+        checkSuccessModelFound?: string
+        checkSuccessModelNotFound?: string
+        checkFailed?: string
+        checkCancelled?: string
+        checkNoKey?: string
       }
     }
   }
@@ -139,6 +150,37 @@ export function AiSettingsForm({
       (locale === "vi"
         ? "Thời gian chờ phải là số nguyên từ 60 đến 900 giây."
         : "Timeout must be an integer between 60 and 900 seconds."),
+    checkConnectionButton:
+      dict?.studio?.aiSettings?.checkConnectionButton ??
+      (locale === "vi" ? "Kiểm tra kết nối" : "Check connection"),
+    checkingConnection:
+      dict?.studio?.aiSettings?.checkingConnection ??
+      (locale === "vi" ? "Đang kiểm tra kết nối…" : "Checking connection…"),
+    checkSuccessModelFound:
+      dict?.studio?.aiSettings?.checkSuccessModelFound ??
+      (locale === "vi"
+        ? "Kết nối thành công! Đã tìm thấy model trong danh sách."
+        : "Connection successful! Model found in list."),
+    checkSuccessModelNotFound:
+      dict?.studio?.aiSettings?.checkSuccessModelNotFound ??
+      (locale === "vi"
+        ? "Kết nối thành công tới endpoint nhưng không tìm thấy model đã cấu hình."
+        : "Connected to endpoint, but configured model was not found."),
+    checkFailed:
+      dict?.studio?.aiSettings?.checkFailed ??
+      (locale === "vi"
+        ? "Kiểm tra kết nối thất bại: "
+        : "Connection check failed: "),
+    checkCancelled:
+      dict?.studio?.aiSettings?.checkCancelled ??
+      (locale === "vi"
+        ? "Đã hủy kiểm tra kết nối."
+        : "Connection check cancelled."),
+    checkNoKey:
+      dict?.studio?.aiSettings?.checkNoKey ??
+      (locale === "vi"
+        ? "Chưa có API key. Vui lòng nhập và lưu cài đặt trước khi kiểm tra."
+        : "No API key configured. Please enter and save settings before checking."),
   }
 
   const [baseUrl, setBaseUrl] = useState(initialSettings.baseUrl)
@@ -156,6 +198,21 @@ export function AiSettingsForm({
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const [checkPending, setCheckPending] = useState(false)
+  const [checkResult, setCheckResult] = useState<{
+    type: "success" | "warning" | "error" | "info"
+    message: string
+  } | null>(null)
+  const pollTimerRef = useRef<NodeJS.Timeout | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current)
+      }
+    }
+  }, [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -200,6 +257,96 @@ export function AiSettingsForm({
     }
   }
 
+  async function handleCheckConnection() {
+    setCheckResult(null)
+
+    if (!keyLast4 && !apiKey.trim()) {
+      setCheckResult({ type: "error", message: s.checkNoKey })
+      return
+    }
+
+    setCheckPending(true)
+    try {
+      const res = await checkAiConnection()
+      if (!res.ok) {
+        setCheckPending(false)
+        if (res.code === "NO_AI_KEY") {
+          setCheckResult({ type: "error", message: s.checkNoKey })
+        } else {
+          setCheckResult({ type: "error", message: s.errorForbidden })
+        }
+        return
+      }
+
+      const jobId = res.jobId
+
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current)
+      }
+
+      pollTimerRef.current = setInterval(async () => {
+        try {
+          const pollRes = await pollAiCheckJob(jobId)
+          if (!pollRes.ok) {
+            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            setCheckPending(false)
+            setCheckResult({
+              type: "error",
+              message: `${s.checkFailed}${pollRes.code}`,
+            })
+            return
+          }
+
+          if (pollRes.status === "succeeded") {
+            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            setCheckPending(false)
+            const resultData = pollRes.result as
+              | { modelFound?: boolean; models?: number }
+              | null
+            if (resultData?.modelFound) {
+              setCheckResult({
+                type: "success",
+                message: `${s.checkSuccessModelFound} (${resultData.models ?? 0} models)`,
+              })
+            } else {
+              setCheckResult({
+                type: "warning",
+                message: `${s.checkSuccessModelNotFound} (${resultData?.models ?? 0} models)`,
+              })
+            }
+          } else if (pollRes.status === "failed") {
+            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            setCheckPending(false)
+            setCheckResult({
+              type: "error",
+              message: `${s.checkFailed}${pollRes.error || "UNKNOWN"}`,
+            })
+          } else if (pollRes.status === "cancelled") {
+            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            setCheckPending(false)
+            setCheckResult({
+              type: "info",
+              message: s.checkCancelled,
+            })
+          }
+        } catch {
+          if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+          setCheckPending(false)
+          setCheckResult({
+            type: "error",
+            message: `${s.checkFailed}Network error`,
+          })
+        }
+      }, 2000)
+    } catch {
+      setCheckPending(false)
+      setCheckResult({
+        type: "error",
+        message: `${s.checkFailed}Network error`,
+      })
+    }
+  }
+
   const keyPlaceholder = keyLast4
     ? `••••••••••••${keyLast4}`
     : s.apiKeyPlaceholder
@@ -222,7 +369,7 @@ export function AiSettingsForm({
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="https://api.shopaikey.com/v1"
-                disabled={pending}
+                disabled={pending || checkPending}
               />
               <FieldDescription>{s.baseUrlDescription}</FieldDescription>
             </Field>
@@ -236,7 +383,7 @@ export function AiSettingsForm({
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder="gpt-5"
-                disabled={pending}
+                disabled={pending || checkPending}
               />
               <FieldDescription>{s.modelDescription}</FieldDescription>
             </Field>
@@ -250,7 +397,7 @@ export function AiSettingsForm({
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={keyPlaceholder}
                 autoComplete="off"
-                disabled={pending}
+                disabled={pending || checkPending}
               />
               <FieldDescription>{s.apiKeyDescription}</FieldDescription>
             </Field>
@@ -265,7 +412,7 @@ export function AiSettingsForm({
                 onChange={(e) =>
                   setDefaultLanguage(e.target.value as "vi" | "en")
                 }
-                disabled={pending}
+                disabled={pending || checkPending}
                 className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed md:text-sm dark:bg-input/30"
               >
                 <option
@@ -297,7 +444,7 @@ export function AiSettingsForm({
                 required
                 value={clipTimeoutSec}
                 onChange={(e) => setClipTimeoutSec(e.target.value)}
-                disabled={pending}
+                disabled={pending || checkPending}
               />
               <FieldDescription>{s.timeoutDescription}</FieldDescription>
             </Field>
@@ -305,23 +452,66 @@ export function AiSettingsForm({
             {errorMessage && <FieldError>{errorMessage}</FieldError>}
           </FieldGroup>
         </CardContent>
-        <CardFooter className="flex items-center gap-3 border-t pt-4">
-          <Button type="submit" disabled={pending}>
-            {pending ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" />
-                {s.savingNotice}
-              </>
-            ) : (
-              s.saveButton
-            )}
-          </Button>
+        <CardFooter className="flex flex-col items-start gap-4 border-t pt-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={pending || checkPending}>
+              {pending ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" />
+                  {s.savingNotice}
+                </>
+              ) : (
+                s.saveButton
+              )}
+            </Button>
 
-          {saved && (
-            <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
-              <Check className="size-4" />
-              <span>{s.savedNotice}</span>
-            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCheckConnection}
+              disabled={pending || checkPending}
+            >
+              {checkPending ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" />
+                  {s.checkingConnection}
+                </>
+              ) : (
+                s.checkConnectionButton
+              )}
+            </Button>
+
+            {saved && (
+              <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
+                <Check className="size-4" />
+                <span>{s.savedNotice}</span>
+              </p>
+            )}
+          </div>
+
+          {checkResult && (
+            <div
+              className={`flex items-center gap-2 rounded-md p-2.5 text-sm ${
+                checkResult.type === "success"
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+                  : checkResult.type === "warning"
+                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+                    : checkResult.type === "error"
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {checkResult.type === "success" && (
+                <Check className="size-4 shrink-0" />
+              )}
+              {checkResult.type === "warning" && (
+                <AlertTriangle className="size-4 shrink-0" />
+              )}
+              {checkResult.type === "error" && (
+                <AlertCircle className="size-4 shrink-0" />
+              )}
+              <span>{checkResult.message}</span>
+            </div>
           )}
         </CardFooter>
       </form>

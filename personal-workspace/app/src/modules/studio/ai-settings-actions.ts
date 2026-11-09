@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { getStudioUser } from "@/modules/studio/access"
+import { enqueueJob, getJobStatus } from "@/modules/studio/jobs"
 import { encryptSecret, last4 } from "@/modules/studio/secret"
 import { prisma } from "@/server/db"
 
@@ -137,3 +138,58 @@ export async function saveAiSettings(
   revalidatePath("/youtube/settings")
   return { ok: true }
 }
+
+export type CheckAiConnectionResult =
+  | { ok: true; jobId: string }
+  | { ok: false; code: "FORBIDDEN" | "NO_AI_KEY" }
+
+export async function checkAiConnection(): Promise<CheckAiConnectionResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  const settings = await prisma.studioAiSettings.findUnique({
+    where: { userId: user.id },
+    select: { apiKeyEnc: true },
+  })
+
+  if (!settings || !settings.apiKeyEnc) {
+    return { ok: false, code: "NO_AI_KEY" }
+  }
+
+  const { id } = await enqueueJob(prisma, {
+    userId: user.id,
+    type: "ai_check",
+  })
+
+  return { ok: true, jobId: id }
+}
+
+export type PollAiCheckJobResult =
+  | { ok: true; status: string; error: string | null; result: unknown }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }
+
+export async function pollAiCheckJob(
+  jobId: string
+): Promise<PollAiCheckJobResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  const job = await getJobStatus(prisma, user.id, jobId)
+  if (!job) {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  return {
+    ok: true,
+    status: job.status,
+    error: job.error,
+    result: job.result,
+  }
+}
+
+export const getAiCheckJobStatus = pollAiCheckJob
+
