@@ -3,6 +3,9 @@
 | File | Nội dung |
 |---|---|
 | `build-roadmap.md` | Mục tiêu, kiến trúc, mô hình dữ liệu, 13 giai đoạn (0–12) và bảng theo dõi |
+| `menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
+| `youtube-studio-preview-plan.md` | Nhu cầu đã xác nhận: xem bản dựng Remotion và video đầu ra trong web; phương án tích hợp còn chờ duyệt |
+| `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local và máy chủ tại nhà; chưa duyệt triển khai |
 | `AGENTS.md` | Quy tắc riêng, stack dự kiến, lệnh và quy tắc NotebookLM |
 | `CLAUDE.md` | Nạp quy tắc, context và memory cho Claude Code |
 | `memory.md` | Bài học kỹ thuật riêng của dự án |

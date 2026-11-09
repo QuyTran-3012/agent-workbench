@@ -257,7 +257,12 @@ File nặng nằm trong kho file; database lưu metadata và khóa truy cập đ
 | 11 — Mở rộng | | | | |
 | 12 — Duy trì | | | | |
 
-### Tài liệu kỹ thuật khởi đầu
+### Nguồn tham khảo giao diện
+
+- [Uiverse.io](https://uiverse.io/)
+- [Uinest.in](https://uinest.in/)
+
+### Tài liệu kỹ thuật
 
 Đây là nguồn tham khảo, cần đọc lại phiên bản hiện hành khi bắt đầu từng phần:
 
