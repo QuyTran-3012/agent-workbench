@@ -287,119 +287,128 @@ export function NewVideoForm({
               </FieldDescription>
             </Field>
 
-            {/* Tỷ lệ khung hình */}
-            <Field>
-              <FieldLabel>
-                {isVi ? "Tỷ lệ khung hình" : "Aspect ratio"}
-              </FieldLabel>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setAspect("16:9")}
-                  aria-pressed={aspect === "16:9"}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg border p-3.5 text-left transition-all",
-                    aspect === "16:9"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                      : "border-border bg-card hover:border-foreground/30",
-                    isPending && "pointer-events-none opacity-50"
-                  )}
-                >
-                  <div className="flex h-10 w-12 items-center justify-center rounded-md border border-border bg-muted">
-                    <div className="h-4 w-7 rounded-xs border-2 border-current text-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">16:9</span>
-                      {aspect === "16:9" && <Check className="h-4 w-4 text-primary" />}
+            {/* Tỷ lệ khung hình & Ngôn ngữ thoại trên lưới 2 cột */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Field>
+                <FieldLabel>
+                  {isVi ? "Tỷ lệ khung hình" : "Aspect ratio"}
+                </FieldLabel>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setAspect("16:9")}
+                    aria-pressed={aspect === "16:9"}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg border p-3 text-left transition-all",
+                      aspect === "16:9"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-2xs"
+                        : "border-border bg-card hover:border-foreground/30",
+                      isPending && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                      <div className="h-3.5 w-6 rounded-xs border-2 border-current text-foreground" />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {isVi ? "Khung ngang (YouTube standard, TV, PC)" : "Landscape (Standard YouTube, TV)"}
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setAspect("9:16")}
-                  aria-pressed={aspect === "9:16"}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg border p-3.5 text-left transition-all",
-                    aspect === "9:16"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                      : "border-border bg-card hover:border-foreground/30",
-                    isPending && "pointer-events-none opacity-50"
-                  )}
-                >
-                  <div className="flex h-10 w-12 items-center justify-center rounded-md border border-border bg-muted">
-                    <div className="h-6 w-3.5 rounded-xs border-2 border-current text-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">9:16</span>
-                      {aspect === "9:16" && <Check className="h-4 w-4 text-primary" />}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold">16:9</span>
+                        {aspect === "16:9" && (
+                          <Check className="h-3.5 w-3.5 text-primary" />
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {isVi ? "Ngang (YouTube/PC)" : "Landscape (YouTube)"}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {isVi ? "Khung dọc (Shorts, TikTok, Reels)" : "Portrait (Shorts, TikTok, Reels)"}
-                    </p>
-                  </div>
-                </button>
-              </div>
-            </Field>
+                  </button>
 
-            {/* Ngôn ngữ thoại */}
-            <Field>
-              <FieldLabel>
-                {isVi ? "Ngôn ngữ thoại & Kịch bản" : "Dialogue & Script language"}
-              </FieldLabel>
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setLanguage("vi")}
-                  aria-pressed={language === "vi"}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
-                    language === "vi"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                      : "border-border bg-card hover:border-foreground/30",
-                    isPending && "pointer-events-none opacity-50"
-                  )}
-                >
-                  <div>
-                    <span className="text-sm font-semibold">Tiếng Việt</span>
-                    <p className="text-xs text-muted-foreground">vi</p>
-                  </div>
-                  {language === "vi" && <Check className="h-4 w-4 text-primary" />}
-                </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setAspect("9:16")}
+                    aria-pressed={aspect === "9:16"}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg border p-3 text-left transition-all",
+                      aspect === "9:16"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-2xs"
+                        : "border-border bg-card hover:border-foreground/30",
+                      isPending && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                      <div className="h-5 w-3 rounded-xs border-2 border-current text-foreground" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold">9:16</span>
+                        {aspect === "9:16" && (
+                          <Check className="h-3.5 w-3.5 text-primary" />
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {isVi ? "Dọc (Shorts/TikTok)" : "Portrait (Shorts)"}
+                      </p>
+                    </div>
+                  </button>
+                </div>
+              </Field>
 
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setLanguage("en")}
-                  aria-pressed={language === "en"}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
-                    language === "en"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
-                      : "border-border bg-card hover:border-foreground/30",
-                    isPending && "pointer-events-none opacity-50"
-                  )}
-                >
-                  <div>
-                    <span className="text-sm font-semibold">English</span>
-                    <p className="text-xs text-muted-foreground">en</p>
-                  </div>
-                  {language === "en" && <Check className="h-4 w-4 text-primary" />}
-                </button>
-              </div>
-            </Field>
+              <Field>
+                <FieldLabel>
+                  {isVi ? "Ngôn ngữ thoại & Kịch bản" : "Dialogue & Script language"}
+                </FieldLabel>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setLanguage("vi")}
+                    aria-pressed={language === "vi"}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
+                      language === "vi"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-2xs"
+                        : "border-border bg-card hover:border-foreground/30",
+                      isPending && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <div>
+                      <span className="text-sm font-semibold">Tiếng Việt</span>
+                      <p className="text-[11px] text-muted-foreground">vi-VN</p>
+                    </div>
+                    {language === "vi" && (
+                      <Check className="h-3.5 w-3.5 text-primary" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setLanguage("en")}
+                    aria-pressed={language === "en"}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
+                      language === "en"
+                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-2xs"
+                        : "border-border bg-card hover:border-foreground/30",
+                      isPending && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <div>
+                      <span className="text-sm font-semibold">English</span>
+                      <p className="text-[11px] text-muted-foreground">en-US</p>
+                    </div>
+                    {language === "en" && (
+                      <Check className="h-3.5 w-3.5 text-primary" />
+                    )}
+                  </button>
+                </div>
+              </Field>
+            </div>
           </FieldGroup>
         </CardContent>
 
-        <CardFooter className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t pt-4">
+        <CardFooter className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t bg-muted/20 px-4 py-3 sm:px-6">
           <p className="text-xs text-muted-foreground">
             {isVi
               ? "Sau khi tạo, hệ thống sẽ kích hoạt AI để phân tích và viết kịch bản."

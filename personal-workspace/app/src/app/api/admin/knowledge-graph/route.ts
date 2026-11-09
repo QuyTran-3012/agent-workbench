@@ -11,14 +11,76 @@ const privateHeaders = {
   "X-Content-Type-Options": "nosniff",
 }
 
-export async function GET() {
+export async function GET(request?: Request) {
   if (!isAdmin(await getSessionUser())) {
     return new Response(null, { status: 404, headers: privateHeaders })
   }
-  const html = await readKnowledgeGraph()
-  if (html === null) {
+  const rawHtml = await readKnowledgeGraph()
+  if (rawHtml === null) {
     return new Response(null, { status: 404, headers: privateHeaders })
   }
+
+  let html = rawHtml
+
+  // Enable URL theme query parameter (?theme=light|dark|system) on initial script execution
+  if (html.includes("try { pref = localStorage.getItem('graphify-theme'); }")) {
+    html = html.replace(
+      "try { pref = localStorage.getItem('graphify-theme'); }",
+      "try { pref = new URLSearchParams(window.location.search).get('theme') || localStorage.getItem('graphify-theme'); }"
+    )
+  }
+
+  // Enable URL theme query parameter in themePref()
+  if (html.includes("try { p = localStorage.getItem(THEME_KEY); }")) {
+    html = html.replace(
+      "try { p = localStorage.getItem(THEME_KEY); }",
+      "try { p = new URLSearchParams(window.location.search).get('theme') || localStorage.getItem(THEME_KEY); }"
+    )
+  }
+
+  // Add message listener for parent page real-time theme synchronization
+  const syncScript = `<script id="parent-theme-sync">
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'THEME_CHANGE') return;
+    var nextTheme = event.data.theme;
+    if (nextTheme !== 'light' && nextTheme !== 'dark' && nextTheme !== 'system') return;
+    try { localStorage.setItem('graphify-theme', nextTheme); } catch (e) {}
+    var btn = document.querySelector('button[data-theme-choice="' + nextTheme + '"]');
+    if (btn) {
+      btn.click();
+    } else if (typeof applyTheme === 'function') {
+      applyTheme(nextTheme);
+    }
+  });
+})();
+</script>`
+
+  if (html.includes("</body>")) {
+    html = html.replace("</body>", `${syncScript}\n</body>`)
+  } else {
+    html += syncScript
+  }
+
+  // If request URL has explicit theme, we can also ensure initial paint theme
+  // by setting data-theme attribute on <html> without corrupting CSS selectors in <style>
+  if (request) {
+    try {
+      const url = new URL(request.url)
+      const themeParam = url.searchParams.get("theme")
+      if (themeParam === "light" || themeParam === "dark") {
+        html = html.replace(/<html\b([^>]*)>/i, (match, attrs) => {
+          if (/data-theme="[^"]*"/.test(attrs)) {
+            return `<html${attrs.replace(/data-theme="[^"]*"/, `data-theme="${themeParam}"`)}>`
+          }
+          return `<html${attrs} data-theme="${themeParam}">`
+        })
+      }
+    } catch {
+      // Ignore invalid URL
+    }
+  }
+
   return new Response(html, {
     headers: {
       ...privateHeaders,

@@ -31,10 +31,10 @@ export default async function AppLayout({
     .map((item) => item.slug)
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="h-svh overflow-hidden">
       <AppSidebar locale={locale} visibleSlugs={visibleSlugs} />
-      <SidebarInset className="min-w-0">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+      <SidebarInset className="flex h-svh flex-col overflow-hidden min-w-0">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger
             className="max-md:size-11"
             aria-label={dictionaries[locale].toggleMenu}
@@ -55,7 +55,9 @@ export default async function AppLayout({
             </Link>
           </div>
         </header>
-        {children}
+        <div className="flex-1 overflow-y-auto min-w-0">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

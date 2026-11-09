@@ -1,5 +1,4 @@
-import { config } from "dotenv"
-config({ path: ".env", quiet: true })
+import "dotenv/config"
 
 import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
 import { createDatabaseClient } from "@/server/db"

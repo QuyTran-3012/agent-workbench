@@ -257,38 +257,108 @@ export function AiSettingsForm({
     }
   }
 
+  function applyCheckOutcome(
+    status: string,
+    result: unknown,
+    error: string | null
+  ): boolean {
+    if (status === "succeeded") {
+      const resultData = result as
+        | { modelFound?: boolean; models?: number }
+        | null
+      if (resultData?.modelFound) {
+        setCheckResult({
+          type: "success",
+          message: `${s.checkSuccessModelFound} (${resultData.models ?? 0} models)`,
+        })
+      } else {
+        setCheckResult({
+          type: "warning",
+          message: `${s.checkSuccessModelNotFound} (${resultData?.models ?? 0} models)`,
+        })
+      }
+      return true
+    }
+    if (status === "failed") {
+      setCheckResult({
+        type: "error",
+        message: `${s.checkFailed}${error || "UNKNOWN"}`,
+      })
+      return true
+    }
+    if (status === "cancelled") {
+      setCheckResult({
+        type: "info",
+        message: s.checkCancelled,
+      })
+      return true
+    }
+    return false
+  }
+
   async function handleCheckConnection() {
     setCheckResult(null)
+    setErrorMessage(null)
 
-    if (!keyLast4 && !apiKey.trim()) {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current)
+      pollTimerRef.current = null
+    }
+
+    const trimmedKey = apiKey.trim()
+    if (!keyLast4 && !trimmedKey) {
       setCheckResult({ type: "error", message: s.checkNoKey })
+      return
+    }
+
+    const numTimeout = Number(clipTimeoutSec)
+    if (!Number.isInteger(numTimeout) || numTimeout < 60 || numTimeout > 900) {
+      setCheckResult({ type: "error", message: s.invalidTimeout })
       return
     }
 
     setCheckPending(true)
     try {
-      const res = await checkAiConnection()
+      const res = await checkAiConnection({
+        baseUrl: baseUrl.trim(),
+        model: model.trim(),
+        apiKey: trimmedKey || undefined,
+        defaultLanguage,
+        clipTimeoutSec: numTimeout,
+      })
       if (!res.ok) {
         setCheckPending(false)
         if (res.code === "NO_AI_KEY") {
           setCheckResult({ type: "error", message: s.checkNoKey })
+        } else if (res.code === "INVALID") {
+          setCheckResult({ type: "error", message: s.errorGeneric })
         } else {
           setCheckResult({ type: "error", message: s.errorForbidden })
         }
         return
       }
 
-      const jobId = res.jobId
-
-      if (pollTimerRef.current) {
-        clearInterval(pollTimerRef.current)
+      if (trimmedKey) {
+        setKeyLast4(trimmedKey.slice(-4))
+        setApiKey("")
       }
 
+      if (applyCheckOutcome(res.status, res.result, res.error)) {
+        setCheckPending(false)
+        return
+      }
+
+      const jobId = res.jobId
+      let attempts = 0
+      const maxPollAttempts = 15
+
       pollTimerRef.current = setInterval(async () => {
+        attempts += 1
         try {
           const pollRes = await pollAiCheckJob(jobId)
           if (!pollRes.ok) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            pollTimerRef.current = null
             setCheckPending(false)
             setCheckResult({
               type: "error",
@@ -297,40 +367,27 @@ export function AiSettingsForm({
             return
           }
 
-          if (pollRes.status === "succeeded") {
+          if (
+            applyCheckOutcome(pollRes.status, pollRes.result, pollRes.error)
+          ) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            pollTimerRef.current = null
             setCheckPending(false)
-            const resultData = pollRes.result as
-              | { modelFound?: boolean; models?: number }
-              | null
-            if (resultData?.modelFound) {
-              setCheckResult({
-                type: "success",
-                message: `${s.checkSuccessModelFound} (${resultData.models ?? 0} models)`,
-              })
-            } else {
-              setCheckResult({
-                type: "warning",
-                message: `${s.checkSuccessModelNotFound} (${resultData?.models ?? 0} models)`,
-              })
-            }
-          } else if (pollRes.status === "failed") {
+            return
+          }
+
+          if (attempts >= maxPollAttempts) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+            pollTimerRef.current = null
             setCheckPending(false)
             setCheckResult({
               type: "error",
-              message: `${s.checkFailed}${pollRes.error || "UNKNOWN"}`,
-            })
-          } else if (pollRes.status === "cancelled") {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-            setCheckPending(false)
-            setCheckResult({
-              type: "info",
-              message: s.checkCancelled,
+              message: `${s.checkFailed}TIMEOUT`,
             })
           }
         } catch {
           if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+          pollTimerRef.current = null
           setCheckPending(false)
           setCheckResult({
             type: "error",
@@ -353,40 +410,74 @@ export function AiSettingsForm({
 
   return (
     <Card className="max-w-2xl">
-      <form onSubmit={handleSubmit}>
-        <CardHeader>
-          <CardTitle>{s.cardTitle}</CardTitle>
-          <CardDescription>{s.cardDescription}</CardDescription>
+      <form onSubmit={handleSubmit} className="flex flex-col">
+        <CardHeader className="border-b border-border/60 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>{s.cardTitle}</CardTitle>
+              <CardDescription className="mt-1">
+                {s.cardDescription}
+              </CardDescription>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                keyLast4
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-border bg-muted/60 text-muted-foreground"
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  keyLast4 ? "bg-emerald-500" : "bg-muted-foreground/60"
+                }`}
+              />
+              {keyLast4
+                ? locale === "vi"
+                  ? `Đã lưu key (••••${keyLast4})`
+                  : `Key saved (••••${keyLast4})`
+                : locale === "vi"
+                  ? "Chưa lưu API key"
+                  : "No API key saved"}
+            </span>
+          </div>
         </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="ai-base-url">{s.baseUrlLabel}</FieldLabel>
-              <Input
-                id="ai-base-url"
-                type="text"
-                required
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-                placeholder="https://api.shopaikey.com/v1"
-                disabled={pending || checkPending}
-              />
-              <FieldDescription>{s.baseUrlDescription}</FieldDescription>
-            </Field>
+        <CardContent className="space-y-5 pt-5 pb-6">
+          <FieldGroup className="gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field className="sm:col-span-2">
+                <FieldLabel htmlFor="ai-base-url">{s.baseUrlLabel}</FieldLabel>
+                <Input
+                  id="ai-base-url"
+                  type="text"
+                  required
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder="https://api.shopaikey.com/v1"
+                  disabled={pending || checkPending}
+                  className="h-9"
+                />
+                <FieldDescription className="text-xs">
+                  {s.baseUrlDescription}
+                </FieldDescription>
+              </Field>
 
-            <Field>
-              <FieldLabel htmlFor="ai-model">{s.modelLabel}</FieldLabel>
-              <Input
-                id="ai-model"
-                type="text"
-                required
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder="gpt-5"
-                disabled={pending || checkPending}
-              />
-              <FieldDescription>{s.modelDescription}</FieldDescription>
-            </Field>
+              <Field>
+                <FieldLabel htmlFor="ai-model">{s.modelLabel}</FieldLabel>
+                <Input
+                  id="ai-model"
+                  type="text"
+                  required
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder="gpt-5"
+                  disabled={pending || checkPending}
+                  className="h-9 font-mono"
+                />
+                <FieldDescription className="text-xs">
+                  {s.modelDescription}
+                </FieldDescription>
+              </Field>
+            </div>
 
             <Field>
               <FieldLabel htmlFor="ai-api-key">{s.apiKeyLabel}</FieldLabel>
@@ -398,107 +489,80 @@ export function AiSettingsForm({
                 placeholder={keyPlaceholder}
                 autoComplete="off"
                 disabled={pending || checkPending}
+                className="h-9 font-mono"
               />
-              <FieldDescription>{s.apiKeyDescription}</FieldDescription>
+              <FieldDescription className="text-xs">
+                {s.apiKeyDescription}
+              </FieldDescription>
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor="ai-default-lang">
-                {s.languageLabel}
-              </FieldLabel>
-              <select
-                id="ai-default-lang"
-                value={defaultLanguage}
-                onChange={(e) =>
-                  setDefaultLanguage(e.target.value as "vi" | "en")
-                }
-                disabled={pending || checkPending}
-                className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed md:text-sm dark:bg-input/30"
-              >
-                <option
-                  value="vi"
-                  className="bg-popover text-popover-foreground"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="ai-default-lang">
+                  {s.languageLabel}
+                </FieldLabel>
+                <select
+                  id="ai-default-lang"
+                  value={defaultLanguage}
+                  onChange={(e) =>
+                    setDefaultLanguage(e.target.value as "vi" | "en")
+                  }
+                  disabled={pending || checkPending}
+                  className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed md:text-sm dark:bg-input/30"
                 >
-                  Tiếng Việt
-                </option>
-                <option
-                  value="en"
-                  className="bg-popover text-popover-foreground"
-                >
-                  English
-                </option>
-              </select>
-              <FieldDescription>{s.languageDescription}</FieldDescription>
-            </Field>
+                  <option
+                    value="vi"
+                    className="bg-popover text-popover-foreground"
+                  >
+                    Tiếng Việt
+                  </option>
+                  <option
+                    value="en"
+                    className="bg-popover text-popover-foreground"
+                  >
+                    English
+                  </option>
+                </select>
+                <FieldDescription className="text-xs">
+                  {s.languageDescription}
+                </FieldDescription>
+              </Field>
 
-            <Field>
-              <FieldLabel htmlFor="ai-clip-timeout">
-                {s.timeoutLabel}
-              </FieldLabel>
-              <Input
-                id="ai-clip-timeout"
-                type="number"
-                min={60}
-                max={900}
-                step={1}
-                required
-                value={clipTimeoutSec}
-                onChange={(e) => setClipTimeoutSec(e.target.value)}
-                disabled={pending || checkPending}
-              />
-              <FieldDescription>{s.timeoutDescription}</FieldDescription>
-            </Field>
+              <Field>
+                <FieldLabel htmlFor="ai-clip-timeout">
+                  {s.timeoutLabel}
+                </FieldLabel>
+                <Input
+                  id="ai-clip-timeout"
+                  type="number"
+                  min={60}
+                  max={900}
+                  step={1}
+                  required
+                  value={clipTimeoutSec}
+                  onChange={(e) => setClipTimeoutSec(e.target.value)}
+                  disabled={pending || checkPending}
+                  className="h-9 tabular-nums"
+                />
+                <FieldDescription className="text-xs">
+                  {s.timeoutDescription}
+                </FieldDescription>
+              </Field>
+            </div>
 
             {errorMessage && <FieldError>{errorMessage}</FieldError>}
           </FieldGroup>
-        </CardContent>
-        <CardFooter className="flex flex-col items-start gap-4 border-t pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={pending || checkPending}>
-              {pending ? (
-                <>
-                  <LoaderCircle className="size-4 animate-spin" />
-                  {s.savingNotice}
-                </>
-              ) : (
-                s.saveButton
-              )}
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCheckConnection}
-              disabled={pending || checkPending}
-            >
-              {checkPending ? (
-                <>
-                  <LoaderCircle className="size-4 animate-spin" />
-                  {s.checkingConnection}
-                </>
-              ) : (
-                s.checkConnectionButton
-              )}
-            </Button>
-
-            {saved && (
-              <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
-                <Check className="size-4" />
-                <span>{s.savedNotice}</span>
-              </p>
-            )}
-          </div>
 
           {checkResult && (
             <div
-              className={`flex items-center gap-2 rounded-md p-2.5 text-sm ${
+              className={`flex items-center gap-2 rounded-lg border p-3 text-xs font-medium ${
                 checkResult.type === "success"
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   : checkResult.type === "warning"
-                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     : checkResult.type === "error"
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-muted text-muted-foreground"
+                      ? "border-destructive/30 bg-destructive/10 text-destructive"
+                      : "border-border bg-muted text-muted-foreground"
               }`}
             >
               {checkResult.type === "success" && (
@@ -513,6 +577,52 @@ export function AiSettingsForm({
               <span>{checkResult.message}</span>
             </div>
           )}
+        </CardContent>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/20 px-4 py-3 sm:px-6">
+          <div>
+            {saved ? (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <Check className="size-3.5" />
+                <span>{s.savedNotice}</span>
+              </p>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {locale === "vi"
+                  ? "Mọi khóa API đều được mã hóa trước khi ghi vào cơ sở dữ liệu."
+                  : "All API keys are encrypted before database storage."}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCheckConnection}
+              disabled={pending || checkPending}
+            >
+              {checkPending ? (
+                <>
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                  {s.checkingConnection}
+                </>
+              ) : (
+                s.checkConnectionButton
+              )}
+            </Button>
+
+            <Button type="submit" size="sm" disabled={pending || checkPending}>
+              {pending ? (
+                <>
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                  {s.savingNotice}
+                </>
+              ) : (
+                s.saveButton
+              )}
+            </Button>
+          </div>
         </CardFooter>
       </form>
     </Card>

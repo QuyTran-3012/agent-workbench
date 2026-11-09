@@ -2,7 +2,6 @@
 
 import { LoaderCircle } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -26,7 +25,6 @@ type SignUpErrors = {
 
 export function SignUpForm({ locale }: { locale: Locale }) {
   const t = dictionaries[locale]
-  const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -77,9 +75,10 @@ export function SignUpForm({ locale }: { locale: Locale }) {
           })
         return
       }
-      router.replace("/")
-      router.refresh()
-    } catch {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/"
+    } catch (err) {
+      console.error("Sign-up exception:", err)
       setErrors({ form: t.auth.genericError })
     } finally {
       setPending(false)
@@ -95,7 +94,9 @@ export function SignUpForm({ locale }: { locale: Locale }) {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.name}>
-          <FieldLabel htmlFor="sign-up-name">{t.auth.name}</FieldLabel>
+          <FieldLabel htmlFor="sign-up-name" className="text-foreground dark:text-slate-200">
+            {t.auth.name}
+          </FieldLabel>
           <Input
             id="sign-up-name"
             autoComplete="name"
@@ -105,14 +106,16 @@ export function SignUpForm({ locale }: { locale: Locale }) {
             disabled={pending}
             aria-invalid={!!errors.name}
             aria-describedby={errors.name ? "sign-up-name-error" : undefined}
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.name && (
             <FieldError id="sign-up-name-error">{errors.name}</FieldError>
           )}
         </Field>
         <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="sign-up-email">{t.auth.email}</FieldLabel>
+          <FieldLabel htmlFor="sign-up-email" className="text-foreground dark:text-slate-200">
+            {t.auth.email}
+          </FieldLabel>
           <Input
             id="sign-up-email"
             type="email"
@@ -123,14 +126,16 @@ export function SignUpForm({ locale }: { locale: Locale }) {
             disabled={pending}
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "sign-up-email-error" : undefined}
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.email && (
             <FieldError id="sign-up-email-error">{errors.email}</FieldError>
           )}
         </Field>
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="sign-up-password">{t.auth.password}</FieldLabel>
+          <FieldLabel htmlFor="sign-up-password" className="text-foreground dark:text-slate-200">
+            {t.auth.password}
+          </FieldLabel>
           <Input
             id="sign-up-password"
             type="password"
@@ -143,7 +148,7 @@ export function SignUpForm({ locale }: { locale: Locale }) {
             aria-describedby={
               errors.password ? "sign-up-password-error" : undefined
             }
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.password && (
             <FieldError id="sign-up-password-error">
@@ -152,7 +157,7 @@ export function SignUpForm({ locale }: { locale: Locale }) {
           )}
         </Field>
         <Field data-invalid={!!errors.confirmPassword}>
-          <FieldLabel htmlFor="sign-up-confirm-password">
+          <FieldLabel htmlFor="sign-up-confirm-password" className="text-foreground dark:text-slate-200">
             {t.auth.confirmPassword}
           </FieldLabel>
           <Input
@@ -167,7 +172,7 @@ export function SignUpForm({ locale }: { locale: Locale }) {
             aria-describedby={
               errors.confirmPassword ? "sign-up-confirm-error" : undefined
             }
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.confirmPassword && (
             <FieldError id="sign-up-confirm-error">
@@ -181,17 +186,21 @@ export function SignUpForm({ locale }: { locale: Locale }) {
           {errors.form}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="min-h-11 w-full">
+      <Button
+        type="submit"
+        disabled={pending}
+        className="min-h-11 w-full font-semibold bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 shadow-md shadow-primary/20 dark:shadow-teal-500/25 transition-all active:scale-[0.99]"
+      >
         {pending && (
           <LoaderCircle data-icon="inline-start" className="animate-spin" />
         )}
         {pending ? t.auth.pending : t.auth.signUp}
       </Button>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground dark:text-slate-400">
         {t.auth.haveAccount}{" "}
         <Link
           href="/sign-in"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-primary underline-offset-4 hover:underline dark:text-teal-400 dark:hover:text-teal-300"
         >
           {t.auth.signIn}
         </Link>

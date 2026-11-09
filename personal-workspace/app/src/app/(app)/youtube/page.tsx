@@ -1,5 +1,13 @@
 import Link from "next/link"
-import { Film, Plus, Sparkles, Video as VideoIcon } from "lucide-react"
+import {
+  ArrowRight,
+  Calendar,
+  Film,
+  Monitor,
+  Plus,
+  Smartphone,
+  Sparkles,
+} from "lucide-react"
 
 import { StudioNav } from "@/components/studio/studio-nav"
 import { buttonVariants } from "@/components/ui/button"
@@ -19,37 +27,43 @@ import { listVideos } from "@/modules/studio/videos"
 type StatusBadgeConfig = {
   label: { vi: string; en: string }
   className: string
+  dotClassName: string
 }
 
 const STATUS_CONFIG: Record<string, StatusBadgeConfig> = {
   draft: {
     label: { vi: "Bản nháp", en: "Draft" },
-    className: "border-border bg-muted text-muted-foreground",
+    className: "border-border bg-muted/60 text-muted-foreground",
+    dotClassName: "bg-muted-foreground/70",
   },
   writing_script: {
     label: { vi: "Đang viết kịch bản", en: "Writing script" },
     className:
       "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    dotClassName: "bg-amber-500 animate-pulse",
   },
   awaiting_review: {
     label: { vi: "Chờ duyệt kịch bản", en: "Awaiting review" },
     className:
-      "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+      "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
+    dotClassName: "bg-teal-500",
   },
   generating_clips: {
     label: { vi: "Đang tạo clips", en: "Generating clips" },
     className:
       "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
+    dotClassName: "bg-purple-500 animate-pulse",
   },
   ready: {
     label: { vi: "Hoàn tất", en: "Ready" },
     className:
       "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    dotClassName: "bg-emerald-500",
   },
   failed: {
     label: { vi: "Thất bại", en: "Failed" },
-    className:
-      "border-destructive/30 bg-destructive/10 text-destructive",
+    className: "border-destructive/30 bg-destructive/10 text-destructive",
+    dotClassName: "bg-destructive",
   },
 }
 
@@ -142,7 +156,9 @@ export default async function StudioVideosPage() {
                 STATUS_CONFIG[video.status] ?? {
                   label: { vi: video.status, en: video.status },
                   className: "border-border bg-muted text-muted-foreground",
+                  dotClassName: "bg-muted-foreground",
                 }
+              const isPortrait = video.aspect === "9:16"
 
               return (
                 <Link
@@ -150,39 +166,61 @@ export default async function StudioVideosPage() {
                   href={`/youtube/videos/${video.id}`}
                   className="group block focus-visible:outline-none"
                 >
-                  <Card className="h-full transition-all group-hover:border-primary/50 group-hover:shadow-sm">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <CardTitle className="text-base font-medium tracking-tight group-hover:text-primary transition-colors">
-                          {video.name}
-                        </CardTitle>
+                  <Card className="h-full justify-between transition-all hover:border-primary/40 hover:shadow-md">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/40 text-primary">
+                            {isPortrait ? (
+                              <Smartphone className="size-4" />
+                            ) : (
+                              <Monitor className="size-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <CardTitle className="truncate font-mono text-sm font-semibold tracking-tight group-hover:text-primary transition-colors">
+                              {video.name}
+                            </CardTitle>
+                            <CardDescription className="mt-0.5 flex items-center gap-1 text-xs">
+                              <Calendar className="size-3 shrink-0" />
+                              <span>{formatDate(video.createdAt, locale)}</span>
+                            </CardDescription>
+                          </div>
+                        </div>
+
                         <span
                           className={cn(
-                            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                             status.className
                           )}
                         >
+                          <span
+                            className={cn("size-1.5 rounded-full", status.dotClassName)}
+                          />
                           {status.label[locale]}
                         </span>
                       </div>
-                      <CardDescription className="text-xs">
-                        {formatDate(video.createdAt, locale)}
-                      </CardDescription>
                     </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1 rounded bg-muted/60 px-2 py-0.5 font-medium">
-                          <VideoIcon className="h-3 w-3" />
-                          {video.aspect}
-                        </span>
-                        <span>
-                          {video.aspect === "16:9"
-                            ? isVi
-                              ? "Ngang"
-                              : "Landscape"
-                            : isVi
-                              ? "Dọc"
-                              : "Portrait"}
+
+                    <CardContent className="pt-2">
+                      <div className="flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 font-medium text-foreground/80">
+                            {video.aspect}
+                          </span>
+                          <span>
+                            {isPortrait
+                              ? isVi
+                                ? "Khung dọc (Shorts)"
+                                : "Portrait (Shorts)"
+                              : isVi
+                                ? "Khung ngang (Standard)"
+                                : "Landscape (Standard)"}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 font-medium text-primary opacity-80 transition-all group-hover:translate-x-0.5 group-hover:opacity-100">
+                          <span>{isVi ? "Mở" : "Open"}</span>
+                          <ArrowRight className="size-3.5" />
                         </span>
                       </div>
                     </CardContent>

@@ -414,12 +414,12 @@ export function SceneEditor({
         </Button>
       )}
 
-      {/* Sticky Bottom Action Toolbar */}
-      <div className="sticky bottom-4 z-20 rounded-xl border border-border bg-card/95 p-3.5 shadow-lg backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">
+      {/* Action Toolbar */}
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 p-3.5 shadow-lg backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
             {isVi
-              ? `Tổng cộng: ${scenes.length} cảnh (ước tính ${scenes.length * 10}s)`
+              ? `Tổng cộng: ${scenes.length} cảnh (ước tính ~${scenes.length * 10}s)`
               : `Total: ${scenes.length} scenes (~${scenes.length * 10}s)`}
           </span>
         </div>

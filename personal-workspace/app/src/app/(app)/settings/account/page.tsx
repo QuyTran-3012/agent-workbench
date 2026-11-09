@@ -11,9 +11,11 @@ export default async function AccountPage() {
       className="flex max-w-2xl flex-col gap-6"
       aria-labelledby="account-title"
     >
-      <h2 id="account-title" className="text-xl font-semibold">
-        {dictionaries[locale].account.title}
-      </h2>
+      <div>
+        <h2 id="account-title" className="text-lg font-semibold tracking-tight">
+          {dictionaries[locale].account.title}
+        </h2>
+      </div>
       <AccountForm
         key={locale}
         locale={locale}

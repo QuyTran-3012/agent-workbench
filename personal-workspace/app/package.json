@@ -18,7 +18,8 @@
     "db:seed": "prisma db seed --config prisma.config.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
     "worker": "tsx worker/main.ts",
-    "studio:import-library": "tsx scripts/import-muse-library.ts"
+    "studio:import-library": "tsx scripts/import-muse-library.ts",
+    "studio:test-ai": "tsx scripts/test-ai-key.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

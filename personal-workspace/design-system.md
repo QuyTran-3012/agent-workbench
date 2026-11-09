@@ -22,6 +22,19 @@ Website phục vụ làm việc hằng ngày: học AI Engineer, sản xuất vi
 
 Theo yêu cầu có hai tài liệu thiết kế chính, file này thay vai trò `design-system/.../MASTER.md` trong ví dụ upstream. Không tạo thêm bản MASTER trùng nội dung. Các trang có khác biệt ghi ngay tại mục quy tắc màn hình bên dưới. File [design-architecture.md](design-architecture.md) quản lý kỹ thuật và ranh giới nghiệp vụ.
 
+### Nguồn tham khảo component (index)
+
+Khi làm UI cần một chi tiết trang trí (loader, toggle, nút hiệu ứng, card, tooltip), tra kho Uiverse trước khi tự viết. Component nền vẫn lấy từ shadcn.
+
+| Nguồn | Vị trí | Giấy phép |
+|---|---|---|
+| Uiverse Galaxy (~3800 phần tử) | `../claude-storage-local/references/uiverse-galaxy/` tính từ gốc repo (git-ignored; máy mới: `git clone --depth 1 https://github.com/uiverse-io/galaxy.git` vào đó). Xem trực quan: https://uiverse.io/ | MIT, giữ ghi công tác giả |
+| Uinest | https://uinest.in/ (chỉ xem trên web, không có repo xác nhận) | Chưa có văn bản giấy phép; hỏi hoặc kiểm tra từng component trước khi dùng |
+
+Thư mục trong Galaxy (số file): `Buttons` 1231, `Cards` 726, `loaders` 718, `Toggle-switches` 260, `Inputs` 226, `Forms` 180, `Checkboxes` 171, `Patterns` 103, `Radio-buttons` 102, `Tooltips` 62, `Notifications` 23. Mỗi file là một phần tử HTML + CSS tên `<tác-giả>_<tên>.html`; dòng chú thích đầu CSS ghi `Tags:`, nên tìm bằng `grep -il "tags:.*<từ khóa>" <thư mục>/*`.
+
+Quy tắc dùng: chọn bản gần nhất với yêu cầu, chuyển thành component React trong `src/components/` (không dán HTML thô), đổi màu/font/bo góc sang token ở mục 4–5, kiểm tra sáng/tối và `prefers-reduced-motion`, giữ dòng ghi công tác giả. Không dùng cho form, bảng hay điều hướng chính.
+
 ## 3. Bố cục và điều hướng
 
 | Khu vực | Máy tính | Điện thoại |
@@ -123,3 +136,4 @@ Chuyển động 120–200ms cho phản hồi ngắn, ưu tiên opacity/transfor
 | Ngày | Bản | Nội dung | Trạng thái |
 |---|---|---|---|
 | 2026-11-08 | 0.1 | Bố cục, token, component và quy tắc màn hình ban đầu | Đề xuất để review trước khi code |
+| 2026-11-09 | 0.2 | Thêm index nguồn tham khảo component (Uiverse Galaxy, Uinest) ở mục 2 | Đề xuất |

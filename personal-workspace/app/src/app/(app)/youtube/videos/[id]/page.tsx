@@ -26,35 +26,41 @@ interface PageProps {
 
 const STATUS_CONFIG: Record<
   string,
-  { label: { vi: string; en: string }; className: string }
+  { label: { vi: string; en: string }; className: string; dotClassName: string }
 > = {
   draft: {
     label: { vi: "Bản nháp", en: "Draft" },
-    className: "border-border bg-muted text-muted-foreground",
+    className: "border-border bg-muted/60 text-muted-foreground",
+    dotClassName: "bg-muted-foreground/70",
   },
   writing_script: {
     label: { vi: "Đang viết kịch bản", en: "Writing script" },
     className:
       "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    dotClassName: "bg-amber-500 animate-pulse",
   },
   awaiting_review: {
     label: { vi: "Chờ duyệt kịch bản", en: "Awaiting review" },
     className:
-      "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+      "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
+    dotClassName: "bg-teal-500",
   },
   generating_clips: {
     label: { vi: "Đang tạo clips", en: "Generating clips" },
     className:
       "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
+    dotClassName: "bg-purple-500 animate-pulse",
   },
   ready: {
     label: { vi: "Hoàn tất", en: "Ready" },
     className:
       "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    dotClassName: "bg-emerald-500",
   },
   failed: {
     label: { vi: "Thất bại", en: "Failed" },
     className: "border-destructive/30 bg-destructive/10 text-destructive",
+    dotClassName: "bg-destructive",
   },
 }
 
@@ -78,12 +84,10 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
   const statusLabel = isVi ? statusConfig.label.vi : statusConfig.label.en
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-      {/* Studio Navigation Bar */}
-      <StudioNav locale={locale} />
-
-      {/* Back button */}
-      <div>
+    <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5 p-4 md:p-6">
+      {/* Top Bar: Studio Navigation + Back link */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <StudioNav locale={locale} />
         <Link
           href="/youtube"
           className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -98,15 +102,18 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="font-mono text-xl md:text-2xl font-bold tracking-tight text-foreground">
                 {video.name}
               </h1>
               <span
                 className={cn(
-                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide",
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
                   statusConfig.className
                 )}
               >
+                <span
+                  className={cn("size-1.5 rounded-full", statusConfig.dotClassName)}
+                />
                 {statusLabel}
               </span>
             </div>
@@ -119,15 +126,15 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {/* Aspect */}
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
               {video.aspect === "9:16" ? (
-                <Smartphone className="h-3.5 w-3.5 text-purple-500" />
+                <Smartphone className="h-3.5 w-3.5 text-primary" />
               ) : (
-                <Monitor className="h-3.5 w-3.5 text-blue-500" />
+                <Monitor className="h-3.5 w-3.5 text-primary" />
               )}
               {video.aspect === "9:16"
                 ? isVi
-                  ? "Dọc (9:16 Shorts/Reels)"
+                  ? "Dọc (9:16 Shorts)"
                   : "Vertical (9:16)"
                 : isVi
                   ? "Ngang (16:9 Standard)"
@@ -135,8 +142,8 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
             </span>
 
             {/* Language */}
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
-              <Globe className="h-3.5 w-3.5 text-emerald-500" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
+              <Globe className="h-3.5 w-3.5 text-primary" />
               {video.language === "en"
                 ? isVi
                   ? "Tiếng Anh"
@@ -147,31 +154,31 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
             </span>
 
             {/* Pipeline */}
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
               AI Muse
             </span>
           </div>
         </div>
 
         {/* Video Idea & Style details */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-border/60">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-border/60">
           <div className="md:col-span-2 space-y-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {isVi ? "Ý tưởng video:" : "Video idea:"}
+            <span className="text-xs font-medium text-muted-foreground">
+              {isVi ? "Ý tưởng video" : "Video idea"}
             </span>
-            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
+            <p className="text-sm text-foreground/95 leading-relaxed whitespace-pre-wrap">
               {video.idea}
             </p>
           </div>
 
           {video.style && (
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Palette className="h-3.5 w-3.5 text-muted-foreground" />
-                {isVi ? "Phong cách nghệ thuật:" : "Art style:"}
+                {isVi ? "Phong cách nghệ thuật" : "Art style"}
               </span>
-              <p className="text-sm text-foreground/90 leading-relaxed">
+              <p className="text-sm text-foreground/95 leading-relaxed">
                 {video.style}
               </p>
             </div>

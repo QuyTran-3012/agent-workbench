@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { KnowledgeGraphFrame } from "@/components/admin/knowledge-graph-frame"
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
@@ -21,13 +22,7 @@ export default async function KnowledgeGraphPage() {
         <p className="text-muted-foreground">{t.graph.description}</p>
       </header>
       {available ? (
-        <iframe
-          src="/api/admin/knowledge-graph"
-          title={t.nav.knowledgeGraph}
-          sandbox="allow-scripts allow-downloads"
-          referrerPolicy="no-referrer"
-          className="h-[calc(100svh-13rem)] min-h-[30rem] w-full rounded-xl border bg-card"
-        />
+        <KnowledgeGraphFrame title={t.nav.knowledgeGraph} />
       ) : (
         <div className="rounded-xl border bg-card p-6">
           <h2 className="font-medium">{t.graph.unavailable}</h2>

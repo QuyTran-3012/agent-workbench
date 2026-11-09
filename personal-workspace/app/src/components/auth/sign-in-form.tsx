@@ -2,7 +2,6 @@
 
 import { LoaderCircle } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -18,7 +17,6 @@ import { dictionaries, type Locale } from "@/lib/i18n"
 
 export function SignInForm({ locale }: { locale: Locale }) {
   const t = dictionaries[locale]
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [pending, setPending] = useState(false)
@@ -45,6 +43,7 @@ export function SignInForm({ locale }: { locale: Locale }) {
         password,
       })
       if (result.error) {
+        console.error("Sign-in error:", result.error)
         setErrors({
           password:
             result.error.status === 429
@@ -55,9 +54,10 @@ export function SignInForm({ locale }: { locale: Locale }) {
         })
         return
       }
-      router.replace("/")
-      router.refresh()
-    } catch {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/"
+    } catch (err) {
+      console.error("Sign-in exception:", err)
       setErrors({ form: t.auth.genericError })
     } finally {
       setPending(false)
@@ -73,7 +73,9 @@ export function SignInForm({ locale }: { locale: Locale }) {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="sign-in-email">{t.auth.email}</FieldLabel>
+          <FieldLabel htmlFor="sign-in-email" className="text-foreground dark:text-slate-200">
+            {t.auth.email}
+          </FieldLabel>
           <Input
             id="sign-in-email"
             type="email"
@@ -84,14 +86,16 @@ export function SignInForm({ locale }: { locale: Locale }) {
             disabled={pending}
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "sign-in-email-error" : undefined}
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.email && (
             <FieldError id="sign-in-email-error">{errors.email}</FieldError>
           )}
         </Field>
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="sign-in-password">{t.auth.password}</FieldLabel>
+          <FieldLabel htmlFor="sign-in-password" className="text-foreground dark:text-slate-200">
+            {t.auth.password}
+          </FieldLabel>
           <Input
             id="sign-in-password"
             type="password"
@@ -104,7 +108,7 @@ export function SignInForm({ locale }: { locale: Locale }) {
             aria-describedby={
               errors.password ? "sign-in-password-error" : undefined
             }
-            className="min-h-11"
+            className="min-h-11 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-primary dark:border-slate-700 dark:bg-[#070B14] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus-visible:border-teal-400 dark:focus-visible:ring-teal-400/25"
           />
           {errors.password && (
             <FieldError id="sign-in-password-error">
@@ -118,17 +122,21 @@ export function SignInForm({ locale }: { locale: Locale }) {
           {errors.form}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="min-h-11 w-full">
+      <Button
+        type="submit"
+        disabled={pending}
+        className="min-h-11 w-full font-semibold bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 shadow-md shadow-primary/20 dark:shadow-teal-500/25 transition-all active:scale-[0.99]"
+      >
         {pending && (
           <LoaderCircle data-icon="inline-start" className="animate-spin" />
         )}
         {pending ? t.auth.pending : t.auth.signIn}
       </Button>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground dark:text-slate-400">
         {t.auth.noAccount}{" "}
         <Link
           href="/sign-up"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-primary underline-offset-4 hover:underline dark:text-teal-400 dark:hover:text-teal-300"
         >
           {t.auth.signUp}
         </Link>

@@ -223,12 +223,12 @@ export function SceneCard({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
       className={cn(
-        "group relative transition-all duration-150 border-border bg-card",
+        "group relative gap-0 py-0 transition-all duration-150 border-border bg-card",
         isDragging && "opacity-40 scale-[0.99] border-dashed border-primary ring-2 ring-primary/20",
         scene.needsFix && "border-amber-500/50 dark:border-amber-500/40"
       )}
     >
-      <CardHeader className="py-3 px-4 border-b border-border/60 bg-muted/20 flex flex-row items-center justify-between space-y-0 gap-2">
+      <CardHeader className="py-2.5 px-4 border-b border-border/60 bg-muted/20 flex flex-row items-center justify-between space-y-0 gap-2">
         <div className="flex items-center gap-2">
           {/* Drag handle */}
           <div
@@ -238,6 +238,9 @@ export function SceneCard({
             <GripVertical className="h-4 w-4" />
           </div>
 
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+            {index + 1}
+          </span>
           <span className="font-semibold text-sm">
             {isVi ? `Cảnh ${index + 1}` : `Scene ${index + 1}`}
           </span>
@@ -477,7 +480,7 @@ export function SceneCard({
               {scene.dialogue.map((line, lIdx) => (
                 <div
                   key={lIdx}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-muted/15 p-2 rounded-md border border-border/60"
+                  className="grid grid-cols-1 gap-2 rounded-lg border border-border/70 bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
                 >
                   {/* Speaker */}
                   <div className="sm:col-span-3">
@@ -487,7 +490,7 @@ export function SceneCard({
                         handleUpdateDialogue(lIdx, "speaker", e.target.value)
                       }
                       placeholder={isVi ? "Người nói" : "Speaker"}
-                      className="h-8 text-xs"
+                      className="h-8 text-xs font-medium"
                     />
                   </div>
 
@@ -503,50 +506,53 @@ export function SceneCard({
                     />
                   </div>
 
-                  {/* Start time */}
-                  <div className="sm:col-span-3 flex items-center gap-1.5 text-xs">
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="10"
-                      value={Number.isNaN(line.start) ? "" : line.start}
-                      onChange={(e) =>
-                        handleUpdateDialogue(
-                          lIdx,
-                          "start",
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
-                      className="h-8 w-16 text-xs text-center"
-                    />
-                    <span className="text-muted-foreground">→</span>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="10"
-                      value={Number.isNaN(line.end) ? "" : line.end}
-                      onChange={(e) =>
-                        handleUpdateDialogue(
-                          lIdx,
-                          "end",
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
-                      className="h-8 w-16 text-xs text-center"
-                    />
-                    <span className="text-[11px] text-muted-foreground">s</span>
-                  </div>
+                  {/* Start / End time + Delete line */}
+                  <div className="flex items-center justify-between gap-1.5 sm:col-span-4 sm:justify-end">
+                    <div className="flex items-center gap-1 text-xs">
+                      <span className="text-[11px] text-muted-foreground sm:hidden">
+                        {isVi ? "Giây:" : "Time:"}
+                      </span>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="10"
+                        value={Number.isNaN(line.start) ? "" : line.start}
+                        onChange={(e) =>
+                          handleUpdateDialogue(
+                            lIdx,
+                            "start",
+                            parseFloat(e.target.value) || 0
+                          )
+                        }
+                        className="h-8 w-16 text-center text-xs tabular-nums"
+                      />
+                      <span className="text-muted-foreground">→</span>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="10"
+                        value={Number.isNaN(line.end) ? "" : line.end}
+                        onChange={(e) =>
+                          handleUpdateDialogue(
+                            lIdx,
+                            "end",
+                            parseFloat(e.target.value) || 0
+                          )
+                        }
+                        className="h-8 w-16 text-center text-xs tabular-nums"
+                      />
+                      <span className="text-[11px] text-muted-foreground">s</span>
+                    </div>
 
-                  {/* Delete line */}
-                  <div className="sm:col-span-1 flex justify-end">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       onClick={() => handleRemoveDialogue(lIdx)}
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      title={isVi ? "Xóa câu thoại" : "Delete dialogue line"}
+                      className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

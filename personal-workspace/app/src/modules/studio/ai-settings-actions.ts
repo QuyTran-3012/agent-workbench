@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache"
 
 import { getStudioUser } from "@/modules/studio/access"
-import { enqueueJob, getJobStatus } from "@/modules/studio/jobs"
+import {
+  appendLog,
+  enqueueJob,
+  finishJob,
+  getJobStatus,
+} from "@/modules/studio/jobs"
+import { runAiCheckJob } from "@/modules/studio/script-job"
 import { encryptSecret, last4 } from "@/modules/studio/secret"
 import { prisma } from "@/server/db"
 
@@ -139,14 +145,88 @@ export async function saveAiSettings(
   return { ok: true }
 }
 
-export type CheckAiConnectionResult =
-  | { ok: true; jobId: string }
-  | { ok: false; code: "FORBIDDEN" | "NO_AI_KEY" }
+async function executeAiCheckJob(
+  userId: string,
+  jobId: string
+): Promise<{
+  status: "succeeded" | "failed"
+  result: { modelFound: boolean; models: number } | null
+  error: string | null
+}> {
+  const now = new Date()
+  await prisma.studioJob.updateMany({
+    where: { id: jobId, userId, status: "queued" },
+    data: {
+      status: "running",
+      attempts: { increment: 1 },
+      startedAt: now,
+      heartbeatAt: now,
+    },
+  })
 
-export async function checkAiConnection(): Promise<CheckAiConnectionResult> {
+  try {
+    const result = await runAiCheckJob({
+      db: prisma,
+      job: { id: jobId, userId, videoId: null },
+      log: (msg: string) => appendLog(prisma, jobId, msg),
+      cancelled: async () => false,
+    })
+
+    await finishJob(prisma, jobId, {
+      status: "succeeded",
+      result,
+    })
+
+    return {
+      status: "succeeded",
+      result,
+      error: null,
+    }
+  } catch (err: unknown) {
+    const errorCode =
+      err &&
+      typeof err === "object" &&
+      "code" in err &&
+      typeof (err as { code: unknown }).code === "string"
+        ? (err as { code: string }).code
+        : "INTERNAL"
+
+    await finishJob(prisma, jobId, {
+      status: "failed",
+      error: errorCode,
+    })
+
+    return {
+      status: "failed",
+      result: null,
+      error: errorCode,
+    }
+  }
+}
+
+export type CheckAiConnectionResult =
+  | {
+      ok: true
+      jobId: string
+      status: "succeeded" | "failed"
+      result: { modelFound: boolean; models: number } | null
+      error: string | null
+    }
+  | { ok: false; code: "FORBIDDEN" | "NO_AI_KEY" | "INVALID" }
+
+export async function checkAiConnection(
+  draft?: SaveAiSettingsInput
+): Promise<CheckAiConnectionResult> {
   const user = await getStudioUser()
   if (!user) {
     return { ok: false, code: "FORBIDDEN" }
+  }
+
+  if (draft) {
+    const saved = await saveAiSettings(draft)
+    if (!saved.ok) {
+      return saved
+    }
   }
 
   const settings = await prisma.studioAiSettings.findUnique({
@@ -163,7 +243,15 @@ export async function checkAiConnection(): Promise<CheckAiConnectionResult> {
     type: "ai_check",
   })
 
-  return { ok: true, jobId: id }
+  const outcome = await executeAiCheckJob(user.id, id)
+
+  return {
+    ok: true,
+    jobId: id,
+    status: outcome.status,
+    result: outcome.result,
+    error: outcome.error,
+  }
 }
 
 export type PollAiCheckJobResult =
@@ -181,6 +269,16 @@ export async function pollAiCheckJob(
   const job = await getJobStatus(prisma, user.id, jobId)
   if (!job) {
     return { ok: false, code: "NOT_FOUND" }
+  }
+
+  if (job.status === "queued") {
+    const outcome = await executeAiCheckJob(user.id, jobId)
+    return {
+      ok: true,
+      status: outcome.status,
+      error: outcome.error,
+      result: outcome.result,
+    }
   }
 
   return {

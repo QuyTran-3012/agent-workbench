@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Clapperboard, FolderHeart, SlidersHorizontal } from "lucide-react"
 
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -31,32 +32,53 @@ export function StudioNav({ locale }: { locale: Locale }) {
   const isVideos = !isSettings && !isLibrary
 
   const tabs = [
-    { href: "/youtube", label: labels.videos, active: isVideos },
-    { href: "/youtube/library", label: labels.library, active: isLibrary },
-    { href: "/youtube/settings", label: labels.settings, active: isSettings },
+    {
+      href: "/youtube",
+      label: labels.videos,
+      active: isVideos,
+      icon: Clapperboard,
+    },
+    {
+      href: "/youtube/library",
+      label: labels.library,
+      active: isLibrary,
+      icon: FolderHeart,
+    },
+    {
+      href: "/youtube/settings",
+      label: labels.settings,
+      active: isSettings,
+      icon: SlidersHorizontal,
+    },
   ]
 
   return (
-    <nav
-      aria-label="Studio navigation"
-      className="flex border-b border-border"
-    >
-      <div className="flex gap-1 overflow-x-auto">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={tab.active ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex h-9 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors",
-              tab.active
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
-            )}
-          >
-            {tab.label}
-          </Link>
-        ))}
+    <nav aria-label="Studio navigation" className="flex items-center">
+      <div className="inline-flex gap-1 overflow-x-auto rounded-lg border border-border bg-muted/40 p-1">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.active ? "page" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-all",
+                tab.active
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/60"
+                  : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
+              )}
+            >
+              <Icon
+                className={cn(
+                  "size-4 shrink-0",
+                  tab.active ? "text-primary" : "text-muted-foreground"
+                )}
+              />
+              <span>{tab.label}</span>
+            </Link>
+          )
+        })}
       </div>
     </nav>
   )

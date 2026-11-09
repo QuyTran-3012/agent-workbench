@@ -51,6 +51,8 @@ Key nhập ở trang cài đặt có kiểm quyền, hiển thị dạng che; ba
 
 ### 4.1 AI / Muse
 
+Danh sách cấu hình chi tiết đang bàn ở `youtube-studio-muse-config.md`.
+
 **Nên có trên web:** thư viện nhân vật/bối cảnh (mô tả + ảnh), phong cách, danh sách cảnh, hành động, lời thoại vi/en, ghi chú nối cảnh, xem prompt cuối trước gửi; tạo cảnh chọn, xem clip, giữ bản cũ khi tạo lại, chọn clip dùng để ghép.
 
 **Đã có nền:** JSON `phong_cach`, `canh`, `hanh_dong`, `nhan_vat`, `boi_canh`, `loi_thoai`; ảnh mẫu tự đính kèm; CLI có timeout và ngôn ngữ.
@@ -150,3 +152,9 @@ Không tự đăng, upload, lên lịch đăng hoặc bình luận YouTube. Ngư
 | 2026-11-09 | Mọi cấu hình sản xuất thao tác trên web; Remotion nhận dữ liệu để dựng/render; preview/demo trước khi xuất cuối | Nhu cầu đã xác nhận |
 | 2026-11-09 | Kho local và PC dual Xeon 32 GB thay VPS thuê | Phương án cần khảo sát phần cứng |
 | 2026-11-09 | Đối chiếu bốn pipeline; phân cấu hình web, quản trị và phần cần sửa/xây mới | Đề xuất chờ duyệt |
+| 2026-11-09 | Pipeline đầu tiên: AI / Muse (thay đề xuất tin tức ở mục 8) | Đã xác nhận |
+| 2026-11-09 | Tạm chạy trên máy hiện tại (Windows dev); chưa chốt máy dual Xeon | Đã xác nhận |
+| 2026-11-09 | Chưa cần chạy 24/7 hay truy cập từ xa | Đã xác nhận |
+| 2026-11-09 | API key: mỗi người tự thêm key của mình | Đã xác nhận |
+| 2026-11-09 | Mọi cấu hình theo từng tài khoản, kể cả đăng nhập Muse (mỗi tài khoản một profile Chrome riêng; hiện code dùng một profile chung `claude-storage-local/muse-profile`) | Đã xác nhận |
+| 2026-11-09 | `youtube-channel` là phòng lab, được thử tự do. Code chạy thật (worker, adapter Muse, composition mẫu) đặt trong `personal-workspace`; phần nào đã ổn ở lab thì chép sang, không import chéo. Thay cho đoạn "chưa quyết định di chuyển thư mục" ở mục 6 | Đã chốt |

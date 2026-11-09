@@ -195,53 +195,70 @@ export function LibraryList({
           </CardHeader>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
             <Card
               key={item.id}
               onClick={() => handleEdit(item)}
-              className="group relative flex cursor-pointer flex-col overflow-hidden transition-all hover:border-primary/50 hover:shadow-md"
+              className="group relative flex cursor-pointer flex-col gap-0 overflow-hidden py-0 transition-all hover:border-primary/40 hover:shadow-md"
             >
               {/* Image banner / placeholder */}
-              <div className="relative aspect-video w-full overflow-hidden bg-muted">
+              <div
+                className={cn(
+                  "relative aspect-video w-full overflow-hidden border-b border-border/60",
+                  item.kind === "character"
+                    ? "bg-muted/35 p-2"
+                    : "bg-muted"
+                )}
+              >
                 {item.imageAssetId ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={`/api/studio/assets/${item.imageAssetId}`}
                     alt={item.name}
-                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    className={cn(
+                      "size-full transition-transform duration-300 group-hover:scale-[1.03]",
+                      item.kind === "character"
+                        ? "rounded-lg object-contain"
+                        : "object-cover"
+                    )}
                   />
                 ) : (
-                  <div className="flex size-full items-center justify-center text-muted-foreground/50">
-                    {item.kind === "character" ? (
-                      <User className="size-10" />
-                    ) : (
-                      <MapPin className="size-10" />
-                    )}
+                  <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
+                    <div className="flex size-11 items-center justify-center rounded-full border border-border/60 bg-background/70">
+                      {item.kind === "character" ? (
+                        <User className="size-5" />
+                      ) : (
+                        <MapPin className="size-5" />
+                      )}
+                    </div>
+                    <span className="text-[11px] font-medium">
+                      {locale === "vi" ? "Chưa có ảnh mẫu" : "No reference image"}
+                    </span>
                   </div>
                 )}
                 {/* Usage badge */}
-                <div className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-foreground backdrop-blur-xs">
-                  <Video className="size-3 text-muted-foreground" />
-                  <span>{item.usedBy}</span>
+                <div className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/90 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-2xs backdrop-blur-xs">
+                  <Video className="size-3 text-primary" />
+                  <span className="tabular-nums">{item.usedBy}</span>
                 </div>
               </div>
 
               {/* Card content */}
               <CardContent className="flex flex-1 flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                       {item.name}
                     </h3>
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="mt-0.5 inline-block rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                       {item.slug}
                     </span>
                   </div>
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                    className="shrink-0 text-muted-foreground opacity-80 transition-opacity hover:text-foreground group-hover:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation()
                       handleEdit(item)
@@ -252,12 +269,15 @@ export function LibraryList({
                   </Button>
                 </div>
 
-                <p className="line-clamp-2 text-xs text-muted-foreground">
+                <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>
 
-                <div className="mt-auto pt-2 text-xs text-muted-foreground">
-                  {s.usedByCount(item.usedBy)}
+                <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5 text-[11px] text-muted-foreground">
+                  <span>{s.usedByCount(item.usedBy)}</span>
+                  <span className="font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                    {s.editBtn} →
+                  </span>
                 </div>
               </CardContent>
             </Card>

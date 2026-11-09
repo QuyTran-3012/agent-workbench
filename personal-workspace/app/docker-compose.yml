@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: personal_workspace
+      # shortcut: mật khẩu mặc định chỉ dùng local, db không mở cổng ra host; đặt POSTGRES_PASSWORD trước khi deploy thật.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-personal_workspace}
+      POSTGRES_DB: personal_workspace
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U personal_workspace"]
+      interval: 2s
+      retries: 30
+
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://personal_workspace:${POSTGRES_PASSWORD:-personal_workspace}@db:5432/personal_workspace
+      BETTER_AUTH_URL: http://localhost:3000
+      # Lấy từ app/.env (compose tự đọc file này), không ghi secret vào đây.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?đặt BETTER_AUTH_SECRET trong app/.env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

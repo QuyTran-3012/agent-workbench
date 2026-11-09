@@ -1,6 +1,6 @@
 "use client"
 
-import { ImageUp, LoaderCircle, Trash2 } from "lucide-react"
+import { Check, ImageUp, LoaderCircle, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
 
@@ -8,8 +8,10 @@ import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -21,6 +23,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
 import { authClient } from "@/lib/auth-client"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { AVATAR_SIZE, isValidAvatar } from "@/modules/account/avatar"
@@ -76,6 +80,7 @@ export function AccountForm({
   const [passwordPending, setPasswordPending] = useState(false)
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({})
   const [passwordSaved, setPasswordSaved] = useState(false)
+  const [showPasswordChange, setShowPasswordChange] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const [avatarPending, setAvatarPending] = useState(false)
   const [avatarError, setAvatarError] = useState("")
@@ -206,89 +211,95 @@ export function AccountForm({
       <Card>
         <CardHeader>
           <CardTitle>
-            <h3>{t.account.avatarTitle}</h3>
+            <h3>{t.account.profileTitle}</h3>
           </CardTitle>
-          <CardDescription id="account-avatar-description">
-            {t.account.avatarDescription}
-          </CardDescription>
+          <CardDescription>{t.account.profileDescription}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="space-y-5">
           <div
-            className="flex flex-wrap items-center gap-4"
+            className="flex items-center gap-4"
             aria-busy={avatarPending}
           >
             <UserAvatar
               name={user.name}
               image={user.image}
-              className="size-20 text-2xl"
+              className="size-16 shrink-0 text-xl ring-2 ring-border/50"
             />
-            <input
-              ref={fileInput}
-              id="account-avatar"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              aria-describedby="account-avatar-description"
-              onChange={pickAvatar}
-              disabled={avatarPending}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={avatarPending}
-              onClick={() => fileInput.current?.click()}
-            >
-              {avatarPending ? (
-                <LoaderCircle
-                  data-icon="inline-start"
-                  className="animate-spin"
+            <div className="flex flex-1 flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInput}
+                  id="account-avatar"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  aria-describedby="account-avatar-description"
+                  onChange={pickAvatar}
+                  disabled={avatarPending}
                 />
-              ) : (
-                <ImageUp data-icon="inline-start" />
-              )}
-              {avatarPending ? t.auth.pending : t.account.chooseAvatar}
-            </Button>
-            {user.image && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-11"
-                disabled={avatarPending}
-                onClick={() => saveAvatar(null)}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={avatarPending}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  {avatarPending ? (
+                    <LoaderCircle
+                      data-icon="inline-start"
+                      className="size-3.5 animate-spin"
+                    />
+                  ) : (
+                    <ImageUp data-icon="inline-start" className="size-3.5" />
+                  )}
+                  {avatarPending ? t.auth.pending : t.account.chooseAvatar}
+                </Button>
+                {user.image && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-destructive"
+                    disabled={avatarPending}
+                    onClick={() => saveAvatar(null)}
+                  >
+                    <Trash2 data-icon="inline-start" className="size-3.5" />
+                    {t.account.removeAvatar}
+                  </Button>
+                )}
+              </div>
+              <p
+                id="account-avatar-description"
+                className="text-xs text-muted-foreground"
               >
-                <Trash2 data-icon="inline-start" />
-                {t.account.removeAvatar}
-              </Button>
-            )}
+                {t.account.avatarDescription}
+              </p>
+              {avatarError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {avatarError}
+                </p>
+              )}
+              {avatarSaved && (
+                <p
+                  role="status"
+                  className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                >
+                  <Check className="size-3.5" />
+                  {t.account.avatarSaved}
+                </p>
+              )}
+            </div>
           </div>
-          {avatarError && (
-            <p role="alert" className="text-sm text-destructive">
-              {avatarError}
-            </p>
-          )}
-          {avatarSaved && (
-            <p role="status" className="text-sm">
-              {t.account.avatarSaved}
-            </p>
-          )}
         </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h3>{t.account.profileTitle}</h3>
-          </CardTitle>
-          <CardDescription>{t.account.profileDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={saveName}
-            noValidate
-            aria-busy={namePending}
-            className="flex flex-col gap-6"
-          >
-            <FieldGroup>
+        <Separator />
+        <form
+          onSubmit={saveName}
+          noValidate
+          aria-busy={namePending}
+          className="flex flex-col"
+        >
+          <CardContent className="space-y-4 pt-4 pb-6">
+            <FieldGroup className="gap-4">
               <Field data-invalid={!!nameError}>
                 <FieldLabel htmlFor="account-name">{t.auth.name}</FieldLabel>
                 <Input
@@ -302,7 +313,7 @@ export function AccountForm({
                   aria-describedby={
                     nameError ? "account-name-error" : undefined
                   }
-                  className="min-h-11"
+                  className="h-9 max-w-md"
                 />
                 {nameError && (
                   <FieldError id="account-name-error">{nameError}</FieldError>
@@ -317,153 +328,177 @@ export function AccountForm({
                   type="email"
                   autoComplete="username"
                   aria-describedby="account-email-description"
-                  className="min-h-11"
+                  className="h-9 max-w-md bg-muted/40 text-muted-foreground"
                 />
-                <FieldDescription id="account-email-description">
+                <FieldDescription
+                  id="account-email-description"
+                  className="text-xs"
+                >
                   {t.account.emailDescription}
                 </FieldDescription>
               </Field>
             </FieldGroup>
-            {nameSaved && (
-              <p role="status" className="text-sm">
-                {t.account.saved}
-              </p>
-            )}
-            <Button
-              type="submit"
-              disabled={namePending}
-              className="min-h-11 self-start"
-            >
+          </CardContent>
+          <CardFooter className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 sm:px-6">
+            <div>
+              {nameSaved && (
+                <p
+                  role="status"
+                  className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                >
+                  <Check className="size-3.5" />
+                  {t.account.saved}
+                </p>
+              )}
+            </div>
+            <Button type="submit" size="sm" disabled={namePending}>
               {namePending && (
                 <LoaderCircle
                   data-icon="inline-start"
-                  className="animate-spin"
+                  className="size-3.5 animate-spin"
                 />
               )}
               {namePending ? t.auth.pending : t.account.saveName}
             </Button>
-          </form>
-        </CardContent>
+          </CardFooter>
+        </form>
       </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>
             <h3>{t.account.changePassword}</h3>
           </CardTitle>
           <CardDescription>{t.account.passwordDescription}</CardDescription>
+          <CardAction>
+            <Switch
+              id="toggle-change-password"
+              checked={showPasswordChange}
+              onCheckedChange={setShowPasswordChange}
+              aria-label={t.account.changePassword}
+            />
+          </CardAction>
         </CardHeader>
-        <CardContent>
+        {showPasswordChange && (
           <form
             onSubmit={changePassword}
             noValidate
             aria-busy={passwordPending}
-            className="flex flex-col gap-6"
+            className="flex flex-col"
           >
-            <FieldGroup>
-              <Field data-invalid={!!passwordErrors.current}>
-                <FieldLabel htmlFor="account-current-password">
-                  {t.account.currentPassword}
-                </FieldLabel>
-                <Input
-                  id="account-current-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                  disabled={passwordPending}
-                  aria-invalid={!!passwordErrors.current}
-                  aria-describedby={
-                    passwordErrors.current
-                      ? "account-current-password-error"
-                      : undefined
-                  }
-                  className="min-h-11"
-                />
-                {passwordErrors.current && (
-                  <FieldError id="account-current-password-error">
-                    {passwordErrors.current}
-                  </FieldError>
-                )}
-              </Field>
-              <Field data-invalid={!!passwordErrors.password}>
-                <FieldLabel htmlFor="account-new-password">
-                  {t.account.newPassword}
-                </FieldLabel>
-                <Input
-                  id="account-new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  disabled={passwordPending}
-                  aria-invalid={!!passwordErrors.password}
-                  aria-describedby={
-                    passwordErrors.password
-                      ? "account-new-password-error"
-                      : undefined
-                  }
-                  className="min-h-11"
-                />
-                {passwordErrors.password && (
-                  <FieldError id="account-new-password-error">
-                    {passwordErrors.password}
-                  </FieldError>
-                )}
-              </Field>
-              <Field data-invalid={!!passwordErrors.confirm}>
-                <FieldLabel htmlFor="account-confirm-password">
-                  {t.auth.confirmPassword}
-                </FieldLabel>
-                <Input
-                  id="account-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  disabled={passwordPending}
-                  aria-invalid={!!passwordErrors.confirm}
-                  aria-describedby={
-                    passwordErrors.confirm
-                      ? "account-confirm-password-error"
-                      : undefined
-                  }
-                  className="min-h-11"
-                />
-                {passwordErrors.confirm && (
-                  <FieldError id="account-confirm-password-error">
-                    {passwordErrors.confirm}
-                  </FieldError>
-                )}
-              </Field>
-            </FieldGroup>
-            {passwordErrors.form && (
-              <p role="alert" className="text-sm text-destructive">
-                {passwordErrors.form}
-              </p>
-            )}
-            {passwordSaved && (
-              <p role="status" className="text-sm">
-                {t.account.passwordUpdated}
-              </p>
-            )}
-            <Button
-              type="submit"
-              disabled={passwordPending}
-              className="min-h-11 self-start"
-            >
-              {passwordPending && (
-                <LoaderCircle
-                  data-icon="inline-start"
-                  className="animate-spin"
-                />
+            <CardContent className="space-y-4 pb-6">
+              <FieldGroup className="gap-4">
+                <Field data-invalid={!!passwordErrors.current}>
+                  <FieldLabel htmlFor="account-current-password">
+                    {t.account.currentPassword}
+                  </FieldLabel>
+                  <Input
+                    id="account-current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    disabled={passwordPending}
+                    aria-invalid={!!passwordErrors.current}
+                    aria-describedby={
+                      passwordErrors.current
+                        ? "account-current-password-error"
+                        : undefined
+                    }
+                    className="h-9 max-w-md"
+                  />
+                  {passwordErrors.current && (
+                    <FieldError id="account-current-password-error">
+                      {passwordErrors.current}
+                    </FieldError>
+                  )}
+                </Field>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!passwordErrors.password}>
+                    <FieldLabel htmlFor="account-new-password">
+                      {t.account.newPassword}
+                    </FieldLabel>
+                    <Input
+                      id="account-new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      disabled={passwordPending}
+                      aria-invalid={!!passwordErrors.password}
+                      aria-describedby={
+                        passwordErrors.password
+                          ? "account-new-password-error"
+                          : undefined
+                      }
+                      className="h-9"
+                    />
+                    {passwordErrors.password && (
+                      <FieldError id="account-new-password-error">
+                        {passwordErrors.password}
+                      </FieldError>
+                    )}
+                  </Field>
+                  <Field data-invalid={!!passwordErrors.confirm}>
+                    <FieldLabel htmlFor="account-confirm-password">
+                      {t.auth.confirmPassword}
+                    </FieldLabel>
+                    <Input
+                      id="account-confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      disabled={passwordPending}
+                      aria-invalid={!!passwordErrors.confirm}
+                      aria-describedby={
+                        passwordErrors.confirm
+                          ? "account-confirm-password-error"
+                          : undefined
+                      }
+                      className="h-9"
+                    />
+                    {passwordErrors.confirm && (
+                      <FieldError id="account-confirm-password-error">
+                        {passwordErrors.confirm}
+                      </FieldError>
+                    )}
+                  </Field>
+                </div>
+              </FieldGroup>
+              {passwordErrors.form && (
+                <p role="alert" className="text-xs text-destructive">
+                  {passwordErrors.form}
+                </p>
               )}
-              {passwordPending ? t.auth.pending : t.account.changePassword}
-            </Button>
+            </CardContent>
+            <CardFooter className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 sm:px-6">
+              <div>
+                {passwordSaved && (
+                  <p
+                    role="status"
+                    className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                  >
+                    <Check className="size-3.5" />
+                    {t.account.passwordUpdated}
+                  </p>
+                )}
+              </div>
+              <Button type="submit" size="sm" disabled={passwordPending}>
+                {passwordPending && (
+                  <LoaderCircle
+                    data-icon="inline-start"
+                    className="size-3.5 animate-spin"
+                  />
+                )}
+                {passwordPending ? t.auth.pending : t.account.changePassword}
+              </Button>
+            </CardFooter>
           </form>
-        </CardContent>
+        )}
       </Card>
     </div>
   )

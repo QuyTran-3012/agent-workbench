@@ -7,7 +7,7 @@
 | `youtube-studio-preview-plan.md` | Nhu cầu đã xác nhận: xem bản dựng Remotion và video đầu ra trong web; phương án tích hợp còn chờ duyệt |
 | `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local và máy chủ tại nhà; chưa duyệt triển khai |
 | `youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
-| `dev-local.bat` | Chạy web `next dev` (hot reload, cổng 3010) với PostgreSQL 17 local: bật service nếu tắt, `npm ci` nếu thiếu, generate và migrate rồi chạy |
+| `dev-local.bat` | Chạy web `next dev` (hot reload, cổng 3010) và tiến trình nền `npm run worker` với PostgreSQL 17 local: bật service nếu tắt, `npm ci` nếu thiếu, generate và migrate rồi chạy |
 | `AGENTS.md` | Quy tắc riêng, stack dự kiến, lệnh và quy tắc NotebookLM |
 | `CLAUDE.md` | Nạp quy tắc, context và memory cho Claude Code |
 | `memory.md` | Bài học kỹ thuật riêng của dự án |

@@ -11,6 +11,7 @@
 - Không sửa tiến độ hoặc nội dung các dự án nguồn khi nhập dữ liệu nếu chưa được yêu cầu. Dữ liệu cá nhân, file nặng và secret không đưa vào Git.
 - Tuân thủ giới hạn của dự án YouTube: chỉ chuẩn bị bản nháp, không upload, đăng, lên lịch đăng hay bình luận thay người dùng.
 - Code do AI tạo phải chạy trong môi trường tách biệt, không có secret hay quyền truy cập production. Triển khai ứng dụng có sẵn và chạy code không tin cậy là hai phạm vi khác nhau.
+- Sau khi code hoặc sửa UI, phải dùng Playwright CLI (ví dụ `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, thêm `--color-scheme=dark` cho theme tối) mở lại trang thật và xem ảnh: kiểm desktop và mobile, sáng và tối, rồi mới báo xong. Ảnh chụp để ngoài Git (thư mục tạm hoặc `../../claude-storage-local/`).
 - Skill riêng chỉ tạo khi cần tại `.claude/skills/`; ghi bài học kỹ thuật vào `memory.md`, giữ dưới 100 dòng.
 
 ## Skills
