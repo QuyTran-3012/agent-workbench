@@ -16,6 +16,8 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [markitdown](shared/markitdown.md): đổi PDF, Word, Excel... sang Markdown cho AI đọc đỡ tốn token
    - [api-design-principles](shared/api-design-principles.md): thiết kế và review API, dùng chung cho các dự án
    - [supabase-postgres-best-practices](shared/supabase-postgres-best-practices.md): thiết kế và tối ưu PostgreSQL, dùng chung cả database tự quản lý
+   - [last30days](shared/last30days.md): nghiên cứu xu hướng và thảo luận 30 ngày gần đây trên Reddit, X, YouTube, HN, web
+   - [prompt-master](shared/prompt-master.md): viết và tối ưu prompt cho từng công cụ AI
    Antigravity cũng dùng chung các skill này qua symlink `.agents/skills` → `.claude/skills`, và đọc quy tắc trong `AGENTS.md`.
 
    Skill riêng của một project nằm trong `<project>/.claude/skills/`, chỉ có tác dụng khi làm việc trong thư mục đó:
