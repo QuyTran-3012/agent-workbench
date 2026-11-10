@@ -6,10 +6,17 @@ import {
   Check,
   KeyRound,
   LoaderCircle,
+  Plus,
   Sparkles,
 } from "lucide-react"
-import { useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent } from "react"
 
+import {
+  CharacterPickerDialog,
+  LibraryAvatar,
+  LibraryItemDetailDialog,
+  SettingPickerDialog,
+} from "@/components/studio/library-picker-dialog"
 import { PipelinePicker } from "@/components/studio/pipeline-picker"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -29,6 +36,11 @@ import {
 import { Input } from "@/components/ui/input"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import {
+  formatTargetDuration,
+  parseTargetDuration,
+} from "@/modules/studio/duration"
+import type { LibraryItemView } from "@/modules/studio/library"
 import { createVideoAction } from "@/modules/studio/video-actions"
 import type { PipelineId } from "@/modules/studio/videos"
 
@@ -36,25 +48,60 @@ export interface NewVideoFormProps {
   locale: Locale
   defaultLanguage: "vi" | "en"
   hasApiKey: boolean
+  characters?: LibraryItemView[]
+  settings?: LibraryItemView[]
 }
 
 export function NewVideoForm({
   locale,
   defaultLanguage,
   hasApiKey,
+  characters = [],
+  settings = [],
 }: NewVideoFormProps) {
   const [pipeline, setPipeline] = useState<PipelineId>("ai_muse")
+  const [sourceKind, setSourceKind] = useState<"idea" | "script">("idea")
   const [idea, setIdea] = useState("")
+  const [durationText, setDurationText] = useState("")
   const [style, setStyle] = useState("")
   const [aspect, setAspect] = useState<"16:9" | "9:16">("16:9")
   const [language, setLanguage] = useState<"vi" | "en">(defaultLanguage)
+  const [selectedCharIds, setSelectedCharIds] = useState<string[]>([])
+  const [selectedSettingId, setSelectedSettingId] = useState<string | null>(null)
+  const [showCharPicker, setShowCharPicker] = useState(false)
+  const [showSettingPicker, setShowSettingPicker] = useState(false)
+  const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
   const [isPending, setIsPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [errorCode, setErrorCode] = useState<
     "FORBIDDEN" | "INVALID" | "NO_AI_KEY" | null
   >(null)
 
+  const charMap = useMemo(
+    () => new Map(characters.map((c) => [c.id, c])),
+    [characters]
+  )
+  const settingMap = useMemo(
+    () => new Map(settings.map((s) => [s.id, s])),
+    [settings]
+  )
+
+  const selectedCharacters = selectedCharIds
+    .map((id) => charMap.get(id))
+    .filter(Boolean) as LibraryItemView[]
+  const currentSetting = selectedSettingId
+    ? settingMap.get(selectedSettingId)
+    : null
+
   const isVi = locale === "vi"
+
+  const parsedDuration = useMemo(() => {
+    const trimmed = durationText.trim()
+    if (!trimmed) return { valid: true, seconds: null }
+    const s = parseTargetDuration(trimmed)
+    if (s === null) return { valid: false, seconds: null }
+    return { valid: true, seconds: s }
+  }, [durationText])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -65,17 +112,31 @@ export function NewVideoForm({
     if (!trimmedIdea) {
       setErrorMessage(
         isVi
-          ? "Vui lòng nhập ý tưởng kịch bản video."
-          : "Please enter a video script idea."
+          ? sourceKind === "script"
+            ? "Vui lòng nhập kịch bản chi tiết."
+            : "Vui lòng nhập ý tưởng kịch bản video."
+          : sourceKind === "script"
+            ? "Please enter your detailed script."
+            : "Please enter a video script idea."
       )
       return
     }
 
-    if (trimmedIdea.length > 4000) {
+    const maxLen = sourceKind === "script" ? 20000 : 4000
+    if (trimmedIdea.length > maxLen) {
       setErrorMessage(
         isVi
-          ? "Ý tưởng không được vượt quá 4000 ký tự."
-          : "Idea must not exceed 4000 characters."
+          ? `Nội dung không được vượt quá ${maxLen} ký tự.`
+          : `Content must not exceed ${maxLen} characters.`
+      )
+      return
+    }
+
+    if (durationText.trim() && !parsedDuration.valid) {
+      setErrorMessage(
+        isVi
+          ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 7p30s)."
+          : "Invalid video duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 7m30s)."
       )
       return
     }
@@ -96,6 +157,10 @@ export function NewVideoForm({
         style: style.trim(),
         aspect,
         language,
+        characterIds: selectedCharIds,
+        settingIds: selectedSettingId ? [selectedSettingId] : [],
+        targetSeconds: parsedDuration.seconds,
+        sourceKind,
       })
 
       if (res && !res.ok) {
@@ -115,8 +180,8 @@ export function NewVideoForm({
         } else {
           setErrorMessage(
             isVi
-              ? "Thông tin không hợp lệ. Vui lòng kiểm tra lại ý tưởng (1 - 4000 ký tự)."
-              : "Invalid input. Please verify the idea length (1 - 4000 characters)."
+              ? `Thông tin không hợp lệ. Vui lòng kiểm tra lại (tối đa ${maxLen} ký tự).`
+              : `Invalid input. Please verify the content length (max ${maxLen} characters).`
           )
         }
         setIsPending(false)
@@ -219,42 +284,130 @@ export function NewVideoForm({
           </CardTitle>
           <CardDescription>
             {isVi
-              ? "Cung cấp ý tưởng cốt lõi và định dạng để AI Muse tự động phát triển kịch bản chi tiết."
-              : "Provide your core idea and format preferences for AI Muse to write the full script."}
+              ? "Cung cấp ý tưởng cốt lõi hoặc kịch bản chi tiết để AI Muse tự động sản xuất các phân cảnh."
+              : "Provide your core idea or detailed script for AI Muse to produce all scenes."}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-6">
           <FieldGroup>
-            {/* Ý tưởng video */}
+            {/* Chế độ nhập & Ý tưởng / Kịch bản chi tiết */}
             <Field>
-              <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="video-idea">
-                  {isVi ? "Ý tưởng nội dung" : "Video idea"}{" "}
-                  <span className="text-destructive">*</span>
-                </FieldLabel>
-                <span className="text-[11px] text-muted-foreground">
-                  {idea.trim().length} / 4000
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <FieldLabel htmlFor="video-idea">
+                    {sourceKind === "idea"
+                      ? isVi
+                        ? "Ý tưởng nội dung"
+                        : "Video idea"
+                      : isVi
+                        ? "Kịch bản chi tiết"
+                        : "Detailed script"}{" "}
+                    <span className="text-destructive">*</span>
+                  </FieldLabel>
+
+                  {/* Nút chuyển chế độ Ý tưởng / Kịch bản chi tiết */}
+                  <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => setSourceKind("idea")}
+                      className={cn(
+                        "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                        sourceKind === "idea"
+                          ? "bg-background text-foreground shadow-xs font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {isVi ? "Ý tưởng" : "Idea"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => setSourceKind("script")}
+                      className={cn(
+                        "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                        sourceKind === "script"
+                          ? "bg-background text-foreground shadow-xs font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {isVi ? "Kịch bản chi tiết" : "Detailed script"}
+                    </button>
+                  </div>
+                </div>
+
+                <span className="text-[11px] text-muted-foreground font-mono">
+                  {idea.trim().length} / {sourceKind === "script" ? 20000 : 4000}
                 </span>
               </div>
+
               <textarea
                 id="video-idea"
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
                 disabled={isPending}
-                rows={4}
-                maxLength={4000}
+                rows={sourceKind === "script" ? 8 : 4}
+                maxLength={sourceKind === "script" ? 20000 : 4000}
                 placeholder={
-                  isVi
-                    ? "Ví dụ: Kể câu chuyện một chú mèo robot làm việc trong quán cà phê tương lai ở Sài Gòn năm 2050..."
-                    : "e.g. Tell a story of a robot cat working in a futuristic coffee shop in 2050..."
+                  sourceKind === "script"
+                    ? isVi
+                      ? "Dán kịch bản chi tiết của bạn vào đây (bao gồm các cảnh, hành động và lời thoại)..."
+                      : "Paste your detailed script here (including scenes, actions, and dialogues)..."
+                    : isVi
+                      ? "Ví dụ: Kể câu chuyện một chú mèo robot làm việc trong quán cà phê tương lai ở Sài Gòn năm 2050..."
+                      : "e.g. Tell a story of a robot cat working in a futuristic coffee shop in 2050..."
                 }
-                className="flex min-h-[120px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(
+                  "flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+                  sourceKind === "script" ? "min-h-[200px]" : "min-h-[120px]"
+                )}
               />
+
+              <FieldDescription>
+                {sourceKind === "script"
+                  ? isVi
+                    ? "AI giữ nguyên nội dung, chỉ chia cảnh thành JSON."
+                    : "AI keeps content intact, splitting it into scene JSON."
+                  : isVi
+                    ? "Mô tả cốt truyện, chủ đề hoặc thông điệp chính mà bạn muốn truyền tải."
+                    : "Describe the storyline, theme, or message you want to convey."}
+              </FieldDescription>
+            </Field>
+
+            {/* Thời lượng video (tùy chọn) */}
+            <Field>
+              <div className="flex items-center justify-between">
+                <FieldLabel htmlFor="video-duration">
+                  {isVi ? "Thời lượng video (tùy chọn)" : "Video length (optional)"}
+                </FieldLabel>
+                {durationText.trim() !== "" &&
+                  parsedDuration.valid &&
+                  parsedDuration.seconds !== null && (
+                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 font-mono">
+                      = {parsedDuration.seconds} {isVi ? "giây" : "seconds"} (
+                      {formatTargetDuration(parsedDuration.seconds)})
+                    </span>
+                  )}
+              </div>
+              <Input
+                id="video-duration"
+                value={durationText}
+                onChange={(e) => setDurationText(e.target.value)}
+                disabled={isPending}
+                placeholder={isVi ? "Ví dụ: 30s, 1p45s" : "e.g. 30s, 1m45s"}
+              />
+              {durationText.trim() !== "" && !parsedDuration.valid && (
+                <p className="text-xs text-destructive font-medium">
+                  {isVi
+                    ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 7p30s)."
+                    : "Invalid duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 7m30s)."}
+                </p>
+              )}
               <FieldDescription>
                 {isVi
-                  ? "Mô tả cốt truyện, chủ đề hoặc thông điệp chính mà bạn muốn truyền tải."
-                  : "Describe the storyline, theme, or message you want to convey."}
+                  ? "AI sẽ cân đối số lượng cảnh và độ dài câu thoại cho khớp với thời lượng bạn mong muốn."
+                  : "AI will balance the scene count and dialogue length to match your target duration."}
               </FieldDescription>
             </Field>
 
@@ -405,6 +558,83 @@ export function NewVideoForm({
                 </div>
               </Field>
             </div>
+
+            {/* Dàn nhân vật & Bối cảnh chính (Tùy chọn) */}
+            <div className="rounded-xl border border-border bg-muted/10 p-4 space-y-3">
+              <div>
+                <FieldLabel className="text-sm font-semibold">
+                  {isVi
+                    ? "Dàn nhân vật & Bối cảnh chính (Tùy chọn)"
+                    : "Main Cast & Settings (Optional)"}
+                </FieldLabel>
+                <FieldDescription className="text-xs">
+                  {isVi
+                    ? "Chọn trước các nhân vật và bối cảnh sẽ xuất hiện trong video để AI viết kịch bản khớp và giữ hình ảnh nhất quán."
+                    : "Pre-select characters and settings to ensure consistent AI script writing and character appearances."}
+                </FieldDescription>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                {/* Characters selection */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {isVi ? "Nhân vật chính:" : "Main cast:"}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      {selectedCharacters.length} / 6
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 min-h-[44px]">
+                    {selectedCharacters.map((c) => (
+                      <LibraryAvatar
+                        key={c.id}
+                        item={c}
+                        onClick={() => setDetailItem(c)}
+                      />
+                    ))}
+                    {selectedCharacters.length < 6 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowCharPicker(true)}
+                        title={isVi ? "Chọn nhân vật chính" : "Pick cast"}
+                        aria-label={isVi ? "Chọn nhân vật chính" : "Pick cast"}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Setting selection */}
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {isVi ? "Bối cảnh chủ đạo:" : "Primary setting:"}
+                  </span>
+
+                  <div className="flex items-center gap-2 min-h-[44px]">
+                    {currentSetting ? (
+                      <LibraryAvatar
+                        item={currentSetting}
+                        onClick={() => setDetailItem(currentSetting)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowSettingPicker(true)}
+                        title={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
+                        aria-label={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
+                        className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </FieldGroup>
         </CardContent>
 
@@ -434,6 +664,63 @@ export function NewVideoForm({
           </Button>
         </CardFooter>
       </Card>
+
+      {/* Character Picker Dialog */}
+      <CharacterPickerDialog
+        open={showCharPicker}
+        onOpenChange={setShowCharPicker}
+        characters={characters}
+        selectedIds={selectedCharIds}
+        maxSelectable={6}
+        onConfirm={setSelectedCharIds}
+        title={isVi ? "Chọn nhân vật cho video" : "Select characters for video"}
+        description={
+          isVi
+            ? "Chọn tối đa 6 nhân vật chính sẽ xuất hiện trong kịch bản."
+            : "Choose up to 6 main characters for your script."
+        }
+        locale={locale}
+      />
+
+      {/* Setting Picker Dialog */}
+      <SettingPickerDialog
+        open={showSettingPicker}
+        onOpenChange={setShowSettingPicker}
+        settings={settings}
+        selectedId={selectedSettingId}
+        onConfirm={setSelectedSettingId}
+        title={isVi ? "Chọn bối cảnh cho video" : "Select setting for video"}
+        description={
+          isVi
+            ? "Chọn bối cảnh chủ đạo cho video."
+            : "Choose the primary setting for your video."
+        }
+        locale={locale}
+      />
+
+      {/* Detail Dialog */}
+      <LibraryItemDetailDialog
+        item={detailItem}
+        onOpenChange={(open) => !open && setDetailItem(null)}
+        onRemove={
+          detailItem
+            ? () => {
+                const id = detailItem.id
+                if (detailItem.kind === "setting") {
+                  setSelectedSettingId(null)
+                } else {
+                  setSelectedCharIds((ids) => ids.filter((x) => x !== id))
+                }
+              }
+            : undefined
+        }
+        onChange={
+          detailItem?.kind === "setting"
+            ? () => setShowSettingPicker(true)
+            : () => setShowCharPicker(true)
+        }
+        locale={locale}
+      />
     </form>
   )
 }

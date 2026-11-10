@@ -1,5 +1,6 @@
 import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
+import { TARGET_SECONDS_MAX, TARGET_SECONDS_MIN } from "./duration"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
 import type { ScriptIssue } from "./script-job"
@@ -18,6 +19,31 @@ export type CreateVideoInput = {
   style: string
   aspect: "16:9" | "9:16"
   language: "vi" | "en"
+  characterIds?: string[]
+  settingIds?: string[]
+  /** Wanted output length in seconds; null lets the AI decide. */
+  targetSeconds?: number | null
+  /** "idea": AI writes the story; "script": AI converts a detailed script to JSON. */
+  sourceKind?: SourceKind
+}
+
+export type SourceKind = "idea" | "script"
+export const IDEA_MAX_CHARS = 4000
+export const SCRIPT_MAX_CHARS = 20000
+
+export function isValidVideoSource(
+  text: string,
+  sourceKind: SourceKind,
+  targetSeconds: number | null
+): boolean {
+  const max = sourceKind === "script" ? SCRIPT_MAX_CHARS : IDEA_MAX_CHARS
+  if (text.length < 1 || text.length > max) return false
+  if (targetSeconds === null) return true
+  return (
+    Number.isInteger(targetSeconds) &&
+    targetSeconds >= TARGET_SECONDS_MIN &&
+    targetSeconds <= TARGET_SECONDS_MAX
+  )
 }
 
 export type VideoListItem = {
@@ -66,8 +92,10 @@ export async function createVideo(
 
   const trimmedIdea = input.idea.trim()
   const trimmedStyle = input.style.trim()
+  const sourceKind: SourceKind = input.sourceKind === "script" ? "script" : "idea"
+  const targetSeconds = input.targetSeconds ?? null
 
-  if (trimmedIdea.length < 1 || trimmedIdea.length > 4000) {
+  if (!isValidVideoSource(trimmedIdea, sourceKind, targetSeconds)) {
     throw new Error("INVALID_VIDEO_INPUT")
   }
 
@@ -104,6 +132,10 @@ export async function createVideo(
             style: trimmedStyle,
             aspect: input.aspect,
             language: input.language,
+            characterIds: input.characterIds ?? [],
+            settingIds: input.settingIds ?? [],
+            targetSeconds,
+            sourceKind,
             status: "draft",
           },
           select: { id: true, name: true },
@@ -122,6 +154,16 @@ export async function createVideo(
   }
 
   throw new Error("FAILED_TO_CREATE_VIDEO")
+}
+
+/** Deletes a user's video; scenes and jobs go with it (onDelete: Cascade). */
+export async function deleteVideo(
+  db: PrismaClient,
+  userId: string,
+  id: string
+): Promise<boolean> {
+  const { count } = await db.studioVideo.deleteMany({ where: { id, userId } })
+  return count > 0
 }
 
 /**
@@ -154,6 +196,10 @@ export type VideoForUser = {
   style: string
   aspect: string
   language: string
+  characterIds: string[]
+  settingIds: string[]
+  targetSeconds: number | null
+  sourceKind: string
   museAccountId: string | null
   status: string
   createdAt: Date
@@ -162,6 +208,7 @@ export type VideoForUser = {
     id: string
     videoId: string
     position: number
+    duration: number
     action: string
     characterIds: string[]
     settingId: string | null
@@ -234,10 +281,12 @@ export async function getVideoForUser(
       language,
       style: video.style,
       aspect,
+      duration: (scene.duration as 5 | 10 | 15) ?? 10,
     })
 
     return {
       ...scene,
+      duration: scene.duration ?? 10,
       dialogue,
       prompt,
     }

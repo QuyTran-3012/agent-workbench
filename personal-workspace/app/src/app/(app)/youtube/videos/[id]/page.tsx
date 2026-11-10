@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { JobStatus } from "@/components/studio/job-status"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { StudioNav } from "@/components/studio/studio-nav"
@@ -158,6 +159,14 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
               <Sparkles className="h-3.5 w-3.5 text-primary" />
               AI Muse
             </span>
+
+            {/* Delete Video Button */}
+            <DeleteVideoButton
+              videoId={video.id}
+              videoName={video.name}
+              locale={locale}
+              mode="detail"
+            />
           </div>
         </div>
 

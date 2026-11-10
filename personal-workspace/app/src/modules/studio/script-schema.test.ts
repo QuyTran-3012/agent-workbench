@@ -7,6 +7,7 @@ import {
   SceneInput,
   AiScriptSchema,
   AiScript,
+  AiSceneSchema,
 } from "./script-schema";
 
 describe("script-schema: validateDialogue", () => {
@@ -203,5 +204,53 @@ describe("script-schema: AiScriptSchema", () => {
       ],
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it("AiSceneSchema allows up to 10 dialogue lines with text up to 1000 chars, rejects 11 lines", () => {
+    const scene4Lines = {
+      action: "Nhiều người nói",
+      characters: [],
+      setting: null,
+      dialogue: [
+        { speaker: "A", text: "1", start: 0, end: 1 },
+        { speaker: "B", text: "2", start: 1, end: 2 },
+        { speaker: "C", text: "3", start: 2, end: 3 },
+        { speaker: "D", text: "4", start: 3, end: 4 },
+      ],
+    };
+    expect(AiSceneSchema.safeParse(scene4Lines).success).toBe(true);
+
+    const sceneLongLine = {
+      action: "Nói câu dài",
+      characters: [],
+      setting: null,
+      dialogue: [{ speaker: "A", text: "a".repeat(300), start: 0, end: 5 }],
+    };
+    expect(AiSceneSchema.safeParse(sceneLongLine).success).toBe(true);
+
+    const scene11Lines = {
+      action: "Quá nhiều câu",
+      characters: [],
+      setting: null,
+      dialogue: Array.from({ length: 11 }, (_, i) => ({
+        speaker: "A",
+        text: `Câu ${i}`,
+        start: i,
+        end: i + 0.5,
+      })),
+    };
+    expect(AiSceneSchema.safeParse(scene11Lines).success).toBe(false);
+
+    const sceneInput3Lines = {
+      action: "3 câu",
+      characterIds: [],
+      settingId: null,
+      dialogue: [
+        { speaker: "A", text: "1", start: 0, end: 1 },
+        { speaker: "B", text: "2", start: 1, end: 2 },
+        { speaker: "C", text: "3", start: 2, end: 3 },
+      ],
+    };
+    expect(SceneInputSchema.safeParse(sceneInput3Lines).success).toBe(false);
   });
 });

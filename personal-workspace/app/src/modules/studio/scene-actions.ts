@@ -24,13 +24,49 @@ export type CancelJobResult =
   | { ok: true }
   | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }
 
+export type UpdateVideoCastResult =
+  | { ok: true }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }
+
+/**
+ * Cập nhật danh sách nhân vật và bối cảnh chính cho toàn bộ video.
+ */
+export async function updateVideoCast(
+  videoId: string,
+  characterIds: string[],
+  settingIds: string[]
+): Promise<UpdateVideoCastResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+
+  const video = await prisma.studioVideo.findFirst({
+    where: { id: videoId, userId: user.id },
+  })
+  if (!video) {
+    return { ok: false, code: "NOT_FOUND" }
+  }
+
+  await prisma.studioVideo.update({
+    where: { id: video.id },
+    data: {
+      characterIds,
+      settingIds,
+    },
+  })
+
+  revalidatePath(`/youtube/videos/${video.id}`)
+  return { ok: true }
+}
+
 /**
  * Lưu danh sách cảnh của video theo đúng thứ tự.
  * Cảnh có id thuộc video sẽ update, cảnh không có id sẽ create, cảnh cũ không còn sẽ delete.
  */
 export async function saveScenes(
   videoId: string,
-  scenes: Array<SceneInput & { id?: string }>
+  scenes: Array<SceneInput & { id?: string; duration?: 5 | 10 | 15 }>
 ): Promise<SaveScenesResult> {
   const user = await getStudioUser()
   if (!user) {
@@ -155,6 +191,7 @@ export async function saveScenes(
           where: { id: sc.id },
           data: {
             position: i,
+            duration: sc.duration ?? 10,
             action: sc.action.trim(),
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
@@ -166,6 +203,7 @@ export async function saveScenes(
           data: {
             videoId: video.id,
             position: i,
+            duration: sc.duration ?? 10,
             action: sc.action.trim(),
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
@@ -184,7 +222,8 @@ export async function saveScenes(
  * Enqueue lại job ai_script để AI viết lại kịch bản cho video.
  */
 export async function rewriteScript(
-  videoId: string
+  videoId: string,
+  castOptions?: { characterIds?: string[]; settingIds?: string[] }
 ): Promise<RewriteScriptResult> {
   const user = await getStudioUser()
   if (!user) {
@@ -224,7 +263,13 @@ export async function rewriteScript(
 
   await prisma.studioVideo.update({
     where: { id: video.id },
-    data: { status: "writing_script" },
+    data: {
+      status: "writing_script",
+      ...(castOptions?.characterIds
+        ? { characterIds: castOptions.characterIds }
+        : {}),
+      ...(castOptions?.settingIds ? { settingIds: castOptions.settingIds } : {}),
+    },
   })
 
   const { id: jobId } = await enqueueJob(prisma, {

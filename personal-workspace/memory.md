@@ -81,3 +81,8 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Cột JSON nullable của Prisma 7 (`scriptIssues`) không nhận `null` thuần của TypeScript khi `update`; phải truyền `Prisma.DbNull`.
 - Khi cần reset state của dialog theo `item` đang chọn trong React 19 mà không vi phạm `react-hooks/set-state-in-effect`, khởi tạo state trực tiếp từ prop và truyền `key` phụ thuộc `item.id` + `open` ở component cha.
 - Trong script/worker ESM (`worker/main.ts`, `scripts/test-ai-key.ts`) có import `@/server/db`, phải đặt `import "dotenv/config"` ở dòng đầu tiên thay vì gọi `config()` sau `import`, vì static import được đánh giá trước code thực thi. Tác vụ `ai_check` chạy trực tiếp ngay trong `checkAiConnection` (và tự lưu bản nháp form nếu có) để phản hồi trong 1 request mà không spam polling `pollAiCheckJob`.
+
+## 2026-11-10: Muse AI review UI & schema (5/10/15s, popup thoại, Remotion JSON)
+- Muse AI giới hạn thời lượng cảnh là 5s, 10s hoặc 15s (`thoi_luong`); prompt sinh cảnh cần kèm yêu cầu thời lượng cụ thể, lời thoại phải ràng buộc mốc `start`/`end` nằm gọn trong clip.
+- Định dạng Remotion AI Muse (`leaf-picnic.json`) dùng schema `{ ten, phong_cach, canh: [{ id, nhan_vat, boi_canh, hanh_dong, thoi_luong, noi_tiep, thoai: [{ nguoi_noi, noi_dung, bat_dau, ket_thuc }] }] }`.
+- Chọn dàn nhân vật & bối cảnh chính ở cấp video (`characterIds`, `settingIds`) giúp AI ưu tiên nhất quán ngoại hình nhân vật xuyên suốt các cảnh.

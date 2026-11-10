@@ -285,6 +285,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
         where: { id: "scene-b" },
         data: {
           position: 0,
+          duration: 10,
           action: "Cảnh B diễn ra",
           characterIds: ["char-2"],
           settingId: "set-1",
@@ -297,6 +298,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
         data: {
           videoId: "vid-1",
           position: 1,
+          duration: 10,
           action: "Cảnh mới toanh",
           characterIds: ["char-1"],
           settingId: null,
@@ -309,6 +311,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
         where: { id: "scene-a" },
         data: {
           position: 2,
+          duration: 10,
           action: "Cảnh A diễn ra",
           characterIds: ["char-1", "char-2"],
           settingId: "set-1",

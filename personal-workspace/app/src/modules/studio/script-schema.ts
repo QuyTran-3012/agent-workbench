@@ -21,6 +21,7 @@ function hasAtMostOneDecimal(n: number): boolean {
 
 export function validateDialogue(
   lines: Array<{ start: number; end: number }>,
+  maxSeconds: number = CLIP_SECONDS,
 ): DialogueValidationResult {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -33,9 +34,9 @@ export function validateDialogue(
       !hasAtMostOneDecimal(line.start) ||
       !hasAtMostOneDecimal(line.end) ||
       line.start < 0 ||
-      line.start > CLIP_SECONDS ||
+      line.start > maxSeconds ||
       line.end < 0 ||
-      line.end > CLIP_SECONDS
+      line.end > maxSeconds
     ) {
       return { ok: false, index: i, reason: "RANGE" };
     }
@@ -75,9 +76,10 @@ export const SceneInputSchema = z
     characterIds: z.array(z.string().min(1)).max(6),
     settingId: z.string().min(1).nullable(),
     dialogue: z.array(DialogueLineSchema).max(2),
+    duration: z.union([z.literal(5), z.literal(10), z.literal(15)]).optional(),
   })
   .superRefine((val, ctx) => {
-    const res = validateDialogue(val.dialogue);
+    const res = validateDialogue(val.dialogue, val.duration ?? CLIP_SECONDS);
     if (!res.ok) {
       ctx.addIssue({
         code: "custom",
@@ -91,6 +93,15 @@ export const SceneInputSchema = z
 export const SceneInput = SceneInputSchema;
 export type SceneInput = z.infer<typeof SceneInputSchema>;
 
+export const AiDialogueLineSchema = z.object({
+  speaker: z.string().trim().min(1).max(60),
+  text: z.string().trim().min(1).max(1000),
+  start: z.number(),
+  end: z.number(),
+});
+
+export type AiDialogueLine = z.infer<typeof AiDialogueLineSchema>;
+
 export const AiSceneSchema = z.object({
   action: z.string().trim().min(1).max(1000),
   characters: z.array(z.string().trim().min(1)).max(6),
@@ -102,7 +113,8 @@ export const AiSceneSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? null),
-  dialogue: z.array(DialogueLineSchema).max(2),
+  dialogue: z.array(AiDialogueLineSchema).max(10),
+  duration: z.union([z.literal(5), z.literal(10), z.literal(15)]).optional(),
 });
 
 export type AiScene = z.infer<typeof AiSceneSchema>;

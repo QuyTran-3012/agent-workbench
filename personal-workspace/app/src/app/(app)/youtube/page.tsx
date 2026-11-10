@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { StudioNav } from "@/components/studio/studio-nav"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -188,17 +189,26 @@ export default async function StudioVideosPage() {
                           </div>
                         </div>
 
-                        <span
-                          className={cn(
-                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
-                            status.className
-                          )}
-                        >
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <span
-                            className={cn("size-1.5 rounded-full", status.dotClassName)}
+                            className={cn(
+                              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                              status.className
+                            )}
+                          >
+                            <span
+                              className={cn("size-1.5 rounded-full", status.dotClassName)}
+                            />
+                            {status.label[locale]}
+                          </span>
+
+                          <DeleteVideoButton
+                            videoId={video.id}
+                            videoName={video.name}
+                            locale={locale}
+                            mode="list"
                           />
-                          {status.label[locale]}
-                        </span>
+                        </div>
                       </div>
                     </CardHeader>
 

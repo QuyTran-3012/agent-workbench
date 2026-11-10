@@ -1,31 +1,43 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  FileCode2,
+  ImageIcon,
   Info,
   Loader2,
   Plus,
   Save,
   Send,
   Sparkles,
+  Users,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { formatTargetDuration } from "@/modules/studio/duration"
 import type { LibraryItemView } from "@/modules/studio/library"
 import {
   rewriteScript,
   saveScenes,
+  updateVideoCast,
   type SaveScenesResult,
 } from "@/modules/studio/scene-actions"
 import { validateDialogue } from "@/modules/studio/script-schema"
 import type { VideoForUser } from "@/modules/studio/videos"
+import {
+  CharacterPickerDialog,
+  LibraryAvatar,
+  LibraryItemDetailDialog,
+  SettingPickerDialog,
+} from "./library-picker-dialog"
 import { SceneCard, type SceneCardData } from "./scene-card"
+import { ScriptJsonDialog } from "./script-json-dialog"
 
 export interface SceneEditorProps {
   video: VideoForUser
@@ -43,11 +55,22 @@ export function SceneEditor({
   const router = useRouter()
   const isVi = locale === "vi"
 
+  // Maps for quick lookup
+  const charMap = useMemo(
+    () => new Map(characters.map((c) => [c.id, c])),
+    [characters]
+  )
+  const settingMap = useMemo(
+    () => new Map(settings.map((s) => [s.id, s])),
+    [settings]
+  )
+
   // Initialize state from props (React 19 compliant, reset controlled by parent key)
   const [scenes, setScenes] = useState<SceneCardData[]>(() =>
     video.scenes.map((s, idx) => ({
       id: s.id,
       position: idx,
+      duration: (s.duration as 5 | 10 | 15) ?? 10,
       action: s.action,
       characterIds: s.characterIds,
       settingId: s.settingId,
@@ -56,62 +79,36 @@ export function SceneEditor({
     }))
   )
 
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
+  // Video-level characters & settings (chosen cast for consistency)
+  const [videoCharIds, setVideoCharIds] = useState<string[]>(() => {
+    if (video.characterIds && video.characterIds.length > 0) {
+      return video.characterIds
+    }
+    // Fallback: collect distinct characters across all scenes
+    return Array.from(new Set(video.scenes.flatMap((s) => s.characterIds)))
+  })
+
+  const [videoSettingIds, setVideoSettingIds] = useState<string[]>(() => {
+    if (video.settingIds && video.settingIds.length > 0) {
+      return video.settingIds
+    }
+    return Array.from(
+      new Set(video.scenes.map((s) => s.settingId).filter(Boolean) as string[])
+    )
+  })
+
   const [saveStatus, setSaveStatus] = useState<
     | { type: "success"; message: string }
     | { type: "error"; message: string }
     | null
   >(null)
   const [isConfirmingRewrite, setIsConfirmingRewrite] = useState(false)
+  const [showJsonDialog, setShowJsonDialog] = useState(false)
+  const [showVideoCastPicker, setShowVideoCastPicker] = useState(false)
+  const [showVideoSettingPicker, setShowVideoSettingPicker] = useState(false)
+  const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
   const [isSaving, startSaveTransition] = useTransition()
   const [isRewriting, startRewriteTransition] = useTransition()
-
-  // Drag and drop handlers
-  function handleDragStart(index: number) {
-    setDraggedIndex(index)
-  }
-
-  function handleDragOver(e: React.DragEvent) {
-    e.preventDefault()
-  }
-
-  function handleDrop(dropIndex: number) {
-    if (draggedIndex === null || draggedIndex === dropIndex) {
-      setDraggedIndex(null)
-      return
-    }
-
-    const next = [...scenes]
-    const [moved] = next.splice(draggedIndex, 1)
-    next.splice(dropIndex, 0, moved)
-
-    const reindexed = next.map((s, idx) => ({ ...s, position: idx }))
-    setScenes(reindexed)
-    setDraggedIndex(null)
-  }
-
-  function handleDragEnd() {
-    setDraggedIndex(null)
-  }
-
-  // Move Up / Move Down handlers
-  function handleMoveUp(index: number) {
-    if (index === 0) return
-    const next = [...scenes]
-    const temp = next[index - 1]
-    next[index - 1] = next[index]
-    next[index] = temp
-    setScenes(next.map((s, idx) => ({ ...s, position: idx })))
-  }
-
-  function handleMoveDown(index: number) {
-    if (index === scenes.length - 1) return
-    const next = [...scenes]
-    const temp = next[index + 1]
-    next[index + 1] = next[index]
-    next[index] = temp
-    setScenes(next.map((s, idx) => ({ ...s, position: idx })))
-  }
 
   // Scene update / add / delete
   function handleSceneChange(index: number, updated: SceneCardData) {
@@ -124,9 +121,10 @@ export function SceneEditor({
     if (scenes.length >= 30) return
     const newScene: SceneCardData = {
       position: scenes.length,
+      duration: 10,
       action: "",
-      characterIds: [],
-      settingId: null,
+      characterIds: videoCharIds.slice(0, 3), // default to first 3 video cast members
+      settingId: videoSettingIds[0] ?? null,
       dialogue: [],
     }
     setScenes([...scenes, newScene])
@@ -173,7 +171,7 @@ export function SceneEditor({
         return
       }
 
-      const dRes = validateDialogue(sc.dialogue)
+      const dRes = validateDialogue(sc.dialogue, sc.duration ?? 10)
       if (!dRes.ok) {
         setSaveStatus({
           type: "error",
@@ -186,13 +184,17 @@ export function SceneEditor({
     }
 
     startSaveTransition(async () => {
+      // 1. Save scenes
       const res: SaveScenesResult = await saveScenes(video.id, scenes)
+      // 2. Also update video cast
+      await updateVideoCast(video.id, videoCharIds, videoSettingIds)
+
       if (res.ok) {
         setSaveStatus({
           type: "success",
           message: isVi
-            ? "Đã lưu kịch bản phân cảnh thành công!"
-            : "Scenes saved successfully!",
+            ? "Đã lưu kịch bản phân cảnh và dàn nhân vật thành công!"
+            : "Scenes and video cast saved successfully!",
         })
         router.refresh()
       } else {
@@ -228,7 +230,10 @@ export function SceneEditor({
     setIsConfirmingRewrite(false)
 
     startRewriteTransition(async () => {
-      const res = await rewriteScript(video.id)
+      const res = await rewriteScript(video.id, {
+        characterIds: videoCharIds,
+        settingIds: videoSettingIds,
+      })
       if (res.ok) {
         router.refresh()
       } else {
@@ -259,9 +264,75 @@ export function SceneEditor({
   }
 
   const scriptIssues = video.scriptIssues ?? []
+  const selectedVideoChars = videoCharIds
+    .map((id) => charMap.get(id))
+    .filter(Boolean) as LibraryItemView[]
+  const selectedVideoSettings = videoSettingIds
+    .map((id) => settingMap.get(id))
+    .filter(Boolean) as LibraryItemView[]
+
+  const totalCalculatedDuration = scenes.reduce(
+    (acc, s) => acc + (s.duration ?? 10),
+    0
+  )
 
   return (
     <div className="space-y-6">
+      {/* Video cast & settings: compact thumbnails, click for details */}
+      <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">
+              {isVi ? "Nhân vật" : "Cast"}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {selectedVideoChars.map((c) => (
+                <LibraryAvatar
+                  key={c.id}
+                  item={c}
+                  onClick={() => setDetailItem(c)}
+                />
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowVideoCastPicker(true)}
+                title={isVi ? "Chọn nhân vật chính" : "Pick cast"}
+                aria-label={isVi ? "Chọn nhân vật chính" : "Pick cast"}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">
+              {isVi ? "Bối cảnh" : "Setting"}
+            </span>
+            {selectedVideoSettings.map((st) => (
+              <LibraryAvatar
+                key={st.id}
+                item={st}
+                onClick={() => setDetailItem(st)}
+              />
+            ))}
+            {selectedVideoSettings.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setShowVideoSettingPicker(true)}
+                title={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
+                aria-label={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
+                className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Script Issues Banner */}
       {scriptIssues.length > 0 && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-100">
@@ -276,25 +347,45 @@ export function SceneEditor({
               <ul className="list-disc list-inside space-y-0.5 text-xs text-amber-800 dark:text-amber-200">
                 {scriptIssues.map((issue, idx) => (
                   <li key={idx}>
-                    <span className="font-medium">
-                      {isVi ? `Cảnh ${issue.scene + 1}: ` : `Scene ${issue.scene + 1}: `}
-                    </span>
-                    {issue.unknown && issue.unknown.length > 0 && (
+                    {issue.total !== undefined ? (
                       <span>
                         {isVi
-                          ? `Bỏ các nhân vật/bối cảnh lạ không có trong thư viện (${issue.unknown.join(", ")})`
-                          : `Omitted unknown characters/settings (${issue.unknown.join(", ")})`}
+                          ? `Tổng thời lượng ${formatTargetDuration(issue.total)}, mục tiêu ${formatTargetDuration(issue.target ?? 0)}. Thêm/bớt cảnh hoặc đổi thời lượng cảnh.`
+                          : `Total length ${formatTargetDuration(issue.total)}, target ${formatTargetDuration(issue.target ?? 0)}. Add/remove scenes or change scene duration.`}
                       </span>
-                    )}
-                    {issue.dialogue !== undefined && (
-                      <span>
-                        {isVi
-                          ? `Bỏ câu thoại #${issue.dialogue + 1} do sai mốc giây (${issue.reason})`
-                          : `Omitted dialogue line #${issue.dialogue + 1} due to timing issue (${issue.reason})`}
-                      </span>
-                    )}
-                    {!issue.unknown && issue.dialogue === undefined && issue.reason && (
-                      <span>{issue.reason}</span>
+                    ) : (
+                      <>
+                        <span className="font-medium">
+                          {isVi
+                            ? `Cảnh ${issue.scene}: `
+                            : `Scene ${issue.scene}: `}
+                        </span>
+                        {issue.unknown && issue.unknown.length > 0 && (
+                          <span>
+                            {isVi
+                              ? `Bỏ các nhân vật/bối cảnh lạ không có trong thư viện (${issue.unknown.join(", ")})`
+                              : `Omitted unknown characters/settings (${issue.unknown.join(", ")})`}
+                          </span>
+                        )}
+                        {issue.dialogue !== undefined && (
+                          <span>
+                            {issue.reason === "TOO_LONG"
+                              ? isVi
+                                ? `Bỏ câu thoại #${issue.dialogue + 1} vì dài quá 200 ký tự`
+                                : `Omitted dialogue line #${issue.dialogue + 1} longer than 200 characters`
+                              : issue.reason === "TOO_MANY"
+                              ? isVi
+                                ? `Bỏ câu thoại #${issue.dialogue + 1} vì mỗi cảnh tối đa 2 câu`
+                                : `Omitted dialogue line #${issue.dialogue + 1} max 2 lines per scene`
+                              : isVi
+                              ? `Bỏ câu thoại #${issue.dialogue + 1} do sai mốc giây (${issue.reason})`
+                              : `Omitted dialogue line #${issue.dialogue + 1} due to timing issue (${issue.reason})`}
+                          </span>
+                        )}
+                        {!issue.unknown &&
+                          issue.dialogue === undefined &&
+                          issue.reason && <span>{issue.reason}</span>}
+                      </>
                     )}
                   </li>
                 ))}
@@ -336,8 +427,8 @@ export function SceneEditor({
               </h4>
               <p className="text-xs text-muted-foreground">
                 {isVi
-                  ? "Toàn bộ cảnh và các chỉnh sửa hiện tại sẽ bị ghi đè bằng kịch bản mới từ AI. Hành động này không thể hoàn tác."
-                  : "All current scenes and manual edits will be overwritten by the new AI script. This action cannot be undone."}
+                  ? `AI sẽ phát triển lại các cảnh dựa theo ý tưởng, phong cách và ưu tiên dàn nhân vật (${selectedVideoChars.map((c) => c.name).join(", ") || "trong thư viện"}). Mọi chỉnh sửa thủ công hiện tại sẽ được thay thế.`
+                  : "All current scenes will be rewritten by AI focusing on your selected cast. This action cannot be undone."}
               </p>
             </div>
           </div>
@@ -379,22 +470,14 @@ export function SceneEditor({
             key={scene.id ?? `scene-${idx}`}
             scene={scene}
             index={idx}
-            totalScenes={scenes.length}
             locale={locale}
             availableCharacters={characters}
             availableSettings={settings}
             videoLanguage={video.language === "en" ? "en" : "vi"}
             videoStyle={video.style}
             videoAspect={video.aspect === "9:16" ? "9:16" : "16:9"}
-            isDragging={draggedIndex === idx}
             onChange={(updated) => handleSceneChange(idx, updated)}
             onDelete={() => handleDeleteScene(idx)}
-            onMoveUp={() => handleMoveUp(idx)}
-            onMoveDown={() => handleMoveDown(idx)}
-            onDragStart={() => handleDragStart(idx)}
-            onDragOver={handleDragOver}
-            onDrop={() => handleDrop(idx)}
-            onDragEnd={handleDragEnd}
           />
         ))}
       </div>
@@ -419,12 +502,24 @@ export function SceneEditor({
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground tabular-nums">
             {isVi
-              ? `Tổng cộng: ${scenes.length} cảnh (ước tính ~${scenes.length * 10}s)`
-              : `Total: ${scenes.length} scenes (~${scenes.length * 10}s)`}
+              ? `Tổng cộng: ${scenes.length} cảnh (thời lượng ~${totalCalculatedDuration}s)`
+              : `Total: ${scenes.length} scenes (~${totalCalculatedDuration}s)`}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Requirement 6: Button show leaf-picnic.json */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowJsonDialog(true)}
+            className="h-9 font-medium"
+          >
+            <FileCode2 className="mr-1.5 h-4 w-4 text-primary" />
+            {isVi ? "Xem JSON Muse" : "View Muse JSON"}
+          </Button>
+
           {/* Rewrite with AI */}
           <Button
             type="button"
@@ -478,6 +573,81 @@ export function SceneEditor({
           </div>
         </div>
       </div>
+
+      {/* Script JSON Viewer Modal (Requirement 6) */}
+      <ScriptJsonDialog
+        open={showJsonDialog}
+        onOpenChange={setShowJsonDialog}
+        video={video}
+        scenes={scenes}
+        characters={characters}
+        settings={settings}
+        locale={locale}
+      />
+
+      {/* Video-Level Character Picker (Requirement 1) */}
+      <CharacterPickerDialog
+        open={showVideoCastPicker}
+        onOpenChange={setShowVideoCastPicker}
+        characters={characters}
+        selectedIds={videoCharIds}
+        maxSelectable={6}
+        onConfirm={setVideoCharIds}
+        title={
+          isVi
+            ? "Chọn dàn nhân vật chính cho video"
+            : "Select main cast for video"
+        }
+        description={
+          isVi
+            ? "Dàn nhân vật chính sẽ được AI ưu tiên sử dụng xuyên suốt các phân cảnh để đảm bảo tính nhất quán của kịch bản và hình ảnh."
+            : "The main cast will be prioritized by AI across scenes to ensure consistent storyline and character appearance."
+        }
+        locale={locale}
+      />
+
+      {/* Video-Level Setting Picker (Requirement 1) */}
+      <SettingPickerDialog
+        open={showVideoSettingPicker}
+        onOpenChange={setShowVideoSettingPicker}
+        settings={settings}
+        selectedId={videoSettingIds[0] ?? null}
+        onConfirm={(id) => setVideoSettingIds(id ? [id] : [])}
+        title={
+          isVi
+            ? "Chọn bối cảnh chính cho video"
+            : "Select main setting for video"
+        }
+        description={
+          isVi
+            ? "Bối cảnh chính được chọn sẽ là không gian chủ đạo để AI phát triển cốt truyện."
+            : "The main setting will serve as the primary environment for the AI script."
+        }
+        locale={locale}
+      />
+
+      <LibraryItemDetailDialog
+        item={detailItem}
+        onOpenChange={(open) => !open && setDetailItem(null)}
+        onRemove={
+          detailItem
+            ? () => {
+                const id = detailItem.id
+                if (detailItem.kind === "setting") {
+                  setVideoSettingIds((ids) => ids.filter((x) => x !== id))
+                } else {
+                  setVideoCharIds((ids) => ids.filter((x) => x !== id))
+                }
+              }
+            : undefined
+        }
+        onChange={
+          detailItem?.kind === "setting"
+            ? () => setShowVideoSettingPicker(true)
+            : () => setShowVideoCastPicker(true)
+        }
+        locale={locale}
+      />
     </div>
   )
 }

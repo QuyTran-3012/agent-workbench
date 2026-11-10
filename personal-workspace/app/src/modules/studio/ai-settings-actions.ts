@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { getStudioUser } from "@/modules/studio/access"
+import { DEFAULT_AI_SETTINGS } from "@/modules/studio/ai-settings"
 import {
   appendLog,
   enqueueJob,
@@ -17,8 +18,9 @@ export type SaveAiSettingsInput = {
   baseUrl: string
   model: string
   apiKey?: string
-  defaultLanguage: string
-  clipTimeoutSec: number
+  // Kept optional for old callers; the AI form no longer sends them.
+  defaultLanguage?: string
+  clipTimeoutSec?: number
 }
 
 export type SaveAiSettingsResult =
@@ -76,21 +78,32 @@ export async function saveAiSettings(
     return { ok: false, code: "INVALID" }
   }
 
-  if (input.defaultLanguage !== "vi" && input.defaultLanguage !== "en") {
+  if (
+    input.defaultLanguage !== undefined &&
+    input.defaultLanguage !== "vi" &&
+    input.defaultLanguage !== "en"
+  ) {
     return { ok: false, code: "INVALID" }
   }
 
   if (
-    typeof input.clipTimeoutSec !== "number" ||
-    !Number.isInteger(input.clipTimeoutSec) ||
-    input.clipTimeoutSec < 60 ||
-    input.clipTimeoutSec > 900
+    input.clipTimeoutSec !== undefined &&
+    !isValidClipTimeout(input.clipTimeoutSec)
   ) {
     return { ok: false, code: "INVALID" }
   }
 
   if (input.apiKey !== undefined && typeof input.apiKey !== "string") {
     return { ok: false, code: "INVALID" }
+  }
+
+  const optionalFields = {
+    ...(input.defaultLanguage !== undefined
+      ? { defaultLanguage: input.defaultLanguage }
+      : {}),
+    ...(input.clipTimeoutSec !== undefined
+      ? { clipTimeoutSec: input.clipTimeoutSec }
+      : {}),
   }
 
   const rawKey = input.apiKey?.trim() ?? ""
@@ -108,16 +121,14 @@ export async function saveAiSettings(
         userId: user.id,
         baseUrl: normalizedBaseUrl,
         model: trimmedModel,
-        defaultLanguage: input.defaultLanguage,
-        clipTimeoutSec: input.clipTimeoutSec,
+        ...optionalFields,
         apiKeyEnc,
         apiKeyLast4,
       },
       update: {
         baseUrl: normalizedBaseUrl,
         model: trimmedModel,
-        defaultLanguage: input.defaultLanguage,
-        clipTimeoutSec: input.clipTimeoutSec,
+        ...optionalFields,
         apiKeyEnc,
         apiKeyLast4,
       },
@@ -129,17 +140,51 @@ export async function saveAiSettings(
         userId: user.id,
         baseUrl: normalizedBaseUrl,
         model: trimmedModel,
-        defaultLanguage: input.defaultLanguage,
-        clipTimeoutSec: input.clipTimeoutSec,
+        ...optionalFields,
       },
       update: {
         baseUrl: normalizedBaseUrl,
         model: trimmedModel,
-        defaultLanguage: input.defaultLanguage,
-        clipTimeoutSec: input.clipTimeoutSec,
+        ...optionalFields,
       },
     })
   }
+
+  revalidatePath("/youtube/settings")
+  return { ok: true }
+}
+
+function isValidClipTimeout(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 60 &&
+    value <= 900
+  )
+}
+
+/** Lưu cài đặt Muse (hiện chỉ có thời gian chờ tối đa mỗi clip). */
+export async function saveMuseSettings(input: {
+  clipTimeoutSec: number
+}): Promise<SaveAiSettingsResult> {
+  const user = await getStudioUser()
+  if (!user) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+  if (!input || !isValidClipTimeout(input.clipTimeoutSec)) {
+    return { ok: false, code: "INVALID" }
+  }
+
+  await prisma.studioAiSettings.upsert({
+    where: { userId: user.id },
+    create: {
+      userId: user.id,
+      baseUrl: DEFAULT_AI_SETTINGS.baseUrl,
+      model: DEFAULT_AI_SETTINGS.model,
+      clipTimeoutSec: input.clipTimeoutSec,
+    },
+    update: { clipTimeoutSec: input.clipTimeoutSec },
+  })
 
   revalidatePath("/youtube/settings")
   return { ok: true }

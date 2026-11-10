@@ -47,16 +47,11 @@ export function AiSettingsForm({
         apiKeyLabel?: string
         apiKeyDescription?: string
         apiKeyPlaceholder?: string
-        languageLabel?: string
-        languageDescription?: string
-        timeoutLabel?: string
-        timeoutDescription?: string
         saveButton?: string
         savedNotice?: string
         savingNotice?: string
         errorGeneric?: string
         errorForbidden?: string
-        invalidTimeout?: string
         checkConnectionButton?: string
         checkingConnection?: string
         checkSuccessModelFound?: string
@@ -106,24 +101,6 @@ export function AiSettingsForm({
       (locale === "vi"
         ? "Nhập API key mới (sk-...)"
         : "Enter new API key (sk-...)"),
-    languageLabel:
-      dict?.studio?.aiSettings?.languageLabel ??
-      (locale === "vi" ? "Ngôn ngữ thoại mặc định" : "Default Language"),
-    languageDescription:
-      dict?.studio?.aiSettings?.languageDescription ??
-      (locale === "vi"
-        ? "Ngôn ngữ ưu tiên cho kịch bản và lời thoại khi tạo video mới."
-        : "Preferred language for video scripts and spoken dialogues."),
-    timeoutLabel:
-      dict?.studio?.aiSettings?.timeoutLabel ??
-      (locale === "vi"
-        ? "Thời gian chờ tối đa mỗi clip (giây)"
-        : "Max clip timeout (seconds)"),
-    timeoutDescription:
-      dict?.studio?.aiSettings?.timeoutDescription ??
-      (locale === "vi"
-        ? "Giới hạn thời gian tạo mỗi đoạn clip (từ 60 đến 900 giây, mặc định 180s)."
-        : "Maximum generation timeout per clip (60 to 900 seconds, default 180s)."),
     saveButton:
       dict?.studio?.aiSettings?.saveButton ??
       (locale === "vi" ? "Lưu cài đặt" : "Save settings"),
@@ -145,11 +122,6 @@ export function AiSettingsForm({
       (locale === "vi"
         ? "Bạn không có quyền thực hiện thao tác này."
         : "You do not have permission to perform this action."),
-    invalidTimeout:
-      dict?.studio?.aiSettings?.invalidTimeout ??
-      (locale === "vi"
-        ? "Thời gian chờ phải là số nguyên từ 60 đến 900 giây."
-        : "Timeout must be an integer between 60 and 900 seconds."),
     checkConnectionButton:
       dict?.studio?.aiSettings?.checkConnectionButton ??
       (locale === "vi" ? "Kiểm tra kết nối" : "Check connection"),
@@ -189,12 +161,6 @@ export function AiSettingsForm({
   const [keyLast4, setKeyLast4] = useState<string | null>(
     initialSettings.keyLast4
   )
-  const [defaultLanguage, setDefaultLanguage] = useState<"vi" | "en">(
-    initialSettings.defaultLanguage
-  )
-  const [clipTimeoutSec, setClipTimeoutSec] = useState<number | string>(
-    initialSettings.clipTimeoutSec
-  )
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -219,20 +185,12 @@ export function AiSettingsForm({
     setErrorMessage(null)
     setSaved(false)
 
-    const numTimeout = Number(clipTimeoutSec)
-    if (!Number.isInteger(numTimeout) || numTimeout < 60 || numTimeout > 900) {
-      setErrorMessage(s.invalidTimeout)
-      return
-    }
-
     setPending(true)
     try {
       const res = await saveAiSettings({
         baseUrl: baseUrl.trim(),
         model: model.trim(),
         apiKey: apiKey.trim() || undefined,
-        defaultLanguage,
-        clipTimeoutSec: numTimeout,
       })
 
       if (!res.ok) {
@@ -311,20 +269,12 @@ export function AiSettingsForm({
       return
     }
 
-    const numTimeout = Number(clipTimeoutSec)
-    if (!Number.isInteger(numTimeout) || numTimeout < 60 || numTimeout > 900) {
-      setCheckResult({ type: "error", message: s.invalidTimeout })
-      return
-    }
-
     setCheckPending(true)
     try {
       const res = await checkAiConnection({
         baseUrl: baseUrl.trim(),
         model: model.trim(),
         apiKey: trimmedKey || undefined,
-        defaultLanguage,
-        clipTimeoutSec: numTimeout,
       })
       if (!res.ok) {
         setCheckPending(false)
@@ -495,60 +445,6 @@ export function AiSettingsForm({
                 {s.apiKeyDescription}
               </FieldDescription>
             </Field>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="ai-default-lang">
-                  {s.languageLabel}
-                </FieldLabel>
-                <select
-                  id="ai-default-lang"
-                  value={defaultLanguage}
-                  onChange={(e) =>
-                    setDefaultLanguage(e.target.value as "vi" | "en")
-                  }
-                  disabled={pending || checkPending}
-                  className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed md:text-sm dark:bg-input/30"
-                >
-                  <option
-                    value="vi"
-                    className="bg-popover text-popover-foreground"
-                  >
-                    Tiếng Việt
-                  </option>
-                  <option
-                    value="en"
-                    className="bg-popover text-popover-foreground"
-                  >
-                    English
-                  </option>
-                </select>
-                <FieldDescription className="text-xs">
-                  {s.languageDescription}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="ai-clip-timeout">
-                  {s.timeoutLabel}
-                </FieldLabel>
-                <Input
-                  id="ai-clip-timeout"
-                  type="number"
-                  min={60}
-                  max={900}
-                  step={1}
-                  required
-                  value={clipTimeoutSec}
-                  onChange={(e) => setClipTimeoutSec(e.target.value)}
-                  disabled={pending || checkPending}
-                  className="h-9 tabular-nums"
-                />
-                <FieldDescription className="text-xs">
-                  {s.timeoutDescription}
-                </FieldDescription>
-              </Field>
-            </div>
 
             {errorMessage && <FieldError>{errorMessage}</FieldError>}
           </FieldGroup>

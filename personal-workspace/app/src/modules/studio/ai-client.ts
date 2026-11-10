@@ -223,18 +223,42 @@ export async function listModels(
  * Xây dựng prompt system và user gửi cho mô hình AI để sinh kịch bản.
  */
 export function buildScriptMessages(
-  video: { idea: string; style: string; aspect: string; language: string },
-  library: Array<{ kind: string; slug: string; name: string; description: string }>
+  video: {
+    idea: string
+    style: string
+    aspect: string
+    language: string
+    characterIds?: string[]
+    settingIds?: string[]
+    targetSeconds?: number | null
+    sourceKind?: string
+  },
+  library: Array<{ id?: string; kind: string; slug: string; name: string; description: string }>
 ): ChatMessage[] {
   const characters = library.filter((item) => item.kind === "character")
   const settings = library.filter((item) => item.kind === "setting")
+
+  const selectedChars = characters.filter(
+    (c) =>
+      video.characterIds?.includes(c.id ?? "") ||
+      video.characterIds?.includes(c.slug)
+  )
+  const selectedSettings = settings.filter(
+    (s) =>
+      video.settingIds?.includes(s.id ?? "") ||
+      video.settingIds?.includes(s.slug)
+  )
 
   const charListText =
     characters.length > 0
       ? characters
           .map(
             (c) =>
-              `- slug: "${c.slug}" | Tên: ${c.name} | Mô tả: ${c.description}`
+              `- slug: "${c.slug}" | Tên: ${c.name} | Mô tả: ${c.description}${
+                selectedChars.some((sc) => sc.slug === c.slug)
+                  ? " [★ NHÂN VẬT CHÍNH CỦA VIDEO]"
+                  : ""
+              }`
           )
           .join("\n")
       : "(Chưa có nhân vật nào trong thư viện)"
@@ -244,7 +268,11 @@ export function buildScriptMessages(
       ? settings
           .map(
             (s) =>
-              `- slug: "${s.slug}" | Tên: ${s.name} | Mô tả: ${s.description}`
+              `- slug: "${s.slug}" | Tên: ${s.name} | Mô tả: ${s.description}${
+                selectedSettings.some((ss) => ss.slug === s.slug)
+                  ? " [★ BỐI CẢNH CHÍNH CỦA VIDEO]"
+                  : ""
+              }`
           )
           .join("\n")
       : "(Chưa có bối cảnh nào trong thư viện)"
@@ -259,6 +287,7 @@ YÊU CẦU BẮT BUỘC:
       "action": "Mô tả hành động sinh động bằng tiếng Việt...",
       "characters": ["slug-nhan-vat-1"],
       "setting": "slug-boi-canh" | null,
+      "duration": 10,
       "dialogue": [
         {
           "speaker": "Tên nhân vật",
@@ -276,22 +305,43 @@ YÊU CẦU BẮT BUỘC:
 - Trong trường "setting": CHỈ sử dụng "slug" bối cảnh có trong danh sách. Nếu không có bối cảnh phù hợp thì đặt là null.
 
 3. VỀ PHÂN CẢNH VÀ THỜI LƯỢNG:
-- Mỗi cảnh tương ứng một clip video dài đúng 10 giây (từ 1 đến 30 cảnh).
+- Mỗi cảnh là một clip video; trường "duration" chỉ được là 5, 10 hoặc 15 (giây). Từ 1 đến 30 cảnh.
 - Trường "action" LUÔN LUÔN viết bằng tiếng Việt, miêu tả hành động rõ ràng, trực quan, sinh động như chỉ dẫn đạo diễn phim.
 
 4. VỀ LỜI THOẠI (DIALOGUE):
-- Mỗi cảnh có từ 0 đến 2 câu thoại ngắn.
+- Mỗi cảnh có từ 0 đến 2 câu thoại ngắn. Mỗi câu thoại tối đa 200 ký tự.
 - Ngôn ngữ câu thoại phải theo đúng ngôn ngữ của video (${
     video.language === "en" ? "Tiếng Anh (en)" : "Tiếng Việt (vi)"
   }).
-- Mốc giây start và end: 0 <= start < end <= 10, tối đa 1 chữ số thập phân (ví dụ: 0, 1.5, 3.2).
+- Mốc giây start và end: 0 <= start < end <= duration của cảnh đó, tối đa 1 chữ số thập phân (ví dụ: 0, 1.5, 3.2).
 - Các câu thoại trong cùng một cảnh tuyệt đối KHÔNG được chồng chéo mốc thời gian (câu sau start >= câu trước end).`
 
+  let castEmphasis = ""
+  if (selectedChars.length > 0) {
+    castEmphasis += `\nNHÂN VẬT CHÍNH ĐÃ CHỌN CHO VIDEO (ƯU TIÊN XUYÊN SUỐT CÁC CẢNH ĐỂ ĐẢM BẢO NHẤT QUÁN):\n${selectedChars
+      .map((c) => `- slug: "${c.slug}" (${c.name}): ${c.description}`)
+      .join("\n")}\n`
+  }
+  if (selectedSettings.length > 0) {
+    castEmphasis += `\nBỐI CẢNH CHÍNH ĐÃ CHỌN CHO VIDEO (ƯU TIÊN DÙNG):\n${selectedSettings
+      .map((s) => `- slug: "${s.slug}" (${s.name}): ${s.description}`)
+      .join("\n")}\n`
+  }
+
+  const isScript = video.sourceKind === "script"
+  const target = video.targetSeconds
+  const targetLine = target
+    ? `\n- Tổng thời lượng mong muốn: ${target} giây. Chọn số cảnh và duration (5/10/15) sao cho tổng duration các cảnh xấp xỉ ${target} giây (lệch tối đa 5 giây).`
+    : ""
+  const sourceBlock = isScript
+    ? `- Kịch bản chi tiết của người dùng (chuyển thành JSON, GIỮ NGUYÊN nội dung, thứ tự và lời thoại; chỉ chia cảnh, gán nhân vật/bối cảnh và tính mốc giây. Nếu một đoạn có hơn 2 câu thoại hoặc câu quá dài, TÁCH thành nhiều cảnh liên tiếp (vẫn giữ nguyên chữ), không gộp, không cắt bớt):\n"""\n${video.idea}\n"""`
+    : `- Ý tưởng: ${video.idea}`
+
   const userContent = `THÔNG TIN VIDEO:
-- Ý tưởng: ${video.idea}
+${sourceBlock}${targetLine}
 - Phong cách chung: ${video.style || "Tự nhiên, điện ảnh"}
 - Tỷ lệ khung hình: ${video.aspect}
-- Ngôn ngữ thoại: ${video.language === "en" ? "Tiếng Anh (en)" : "Tiếng Việt (vi)"}
+- Ngôn ngữ thoại: ${video.language === "en" ? "Tiếng Anh (en)" : "Tiếng Việt (vi)"}${castEmphasis}
 
 DANH SÁCH NHÂN VẬT TRONG THƯ VIỆN (CHỈ DÙNG SLUG DƯỚI ĐÂY):
 ${charListText}
@@ -299,7 +349,11 @@ ${charListText}
 DANH SÁCH BỐI CẢNH TRONG THƯ VIỆN (CHỈ DÙNG SLUG DƯỚI ĐÂY, HOẶC NULL NẾU KHÔNG CÓ):
 ${settingListText}
 
-Hãy viết kịch bản chi tiết và xuất ra duy nhất một khối JSON hợp lệ theo định dạng đã quy định.`
+${
+    isScript
+      ? "Hãy chuyển kịch bản trên thành"
+      : "Hãy viết kịch bản chi tiết và xuất ra"
+  } duy nhất một khối JSON hợp lệ theo định dạng đã quy định.`
 
   return [
     { role: "system", content: systemContent },

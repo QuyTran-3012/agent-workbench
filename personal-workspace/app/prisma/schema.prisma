@@ -88,6 +88,10 @@ model StudioVideo {
   style         String        @db.Text
   aspect        String        @db.Text
   language      String        @db.Text
+  characterIds  String[]      @default([]) @map("character_ids")
+  settingIds    String[]      @default([]) @map("setting_ids")
+  targetSeconds Int?          @map("target_seconds")
+  sourceKind    String        @default("idea") @map("source_kind") @db.Text
   museAccountId String?       @map("muse_account_id") @db.Text
   status        String        @default("draft") @db.Text
   scriptIssues  Json?         @map("script_issues")
@@ -106,6 +110,7 @@ model StudioScene {
   id           String      @id @default(uuid()) @db.Text
   videoId      String      @map("video_id") @db.Text
   position     Int
+  duration     Int         @default(10)
   action       String      @db.Text
   characterIds String[]    @map("character_ids")
   settingId    String?     @map("setting_id") @db.Text

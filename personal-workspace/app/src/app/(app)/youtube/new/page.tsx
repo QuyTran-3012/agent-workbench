@@ -7,11 +7,16 @@ import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { requireStudioUser } from "@/modules/studio/access"
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
+import { listLibrary } from "@/modules/studio/library"
 
 export default async function NewStudioVideoPage() {
   const user = await requireStudioUser()
   const locale = await getLocale()
-  const settings = await getAiSettingsView(user.id)
+  const [settings, characters, librarySettings] = await Promise.all([
+    getAiSettingsView(user.id),
+    listLibrary(user.id, "character"),
+    listLibrary(user.id, "setting"),
+  ])
 
   const dict = dictionaries[locale] as unknown as {
     studio?: {
@@ -55,6 +60,8 @@ export default async function NewStudioVideoPage() {
           locale={locale}
           defaultLanguage={settings.defaultLanguage}
           hasApiKey={Boolean(settings.keyLast4)}
+          characters={characters}
+          settings={librarySettings}
         />
       </main>
     </div>

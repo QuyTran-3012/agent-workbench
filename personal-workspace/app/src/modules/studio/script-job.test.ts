@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { Prisma } from "@/generated/prisma/client"
 import { AiError } from "./ai-client"
 import {
   runAiCheckJob,
@@ -27,6 +28,7 @@ describe("script-job", () => {
     language: string
     status: string
     scriptIssues: unknown
+    targetSeconds?: number | null
   }
 
   type MockLibraryItem = {
@@ -70,6 +72,7 @@ describe("script-job", () => {
       language: "vi",
       status: "writing_script",
       scriptIssues: null,
+      targetSeconds: null,
     }
 
     mockLibrary = [
@@ -245,6 +248,13 @@ describe("script-job", () => {
 
       // Log không được chứa apiKey
       expect(JSON.stringify(logs)).not.toContain(TEST_API_KEY)
+
+      // Lần gọi thứ 2 phải gửi kèm duration và hướng dẫn chi tiết
+      const secondCallBody = JSON.parse(mockFetch.mock.calls[1][1].body)
+      const lastMessage =
+        secondCallBody.messages[secondCallBody.messages.length - 1].content
+      expect(lastMessage).toContain('"duration"')
+      expect(lastMessage).toContain("5, 10 hoặc 15")
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {
@@ -331,6 +341,147 @@ describe("script-job", () => {
       )
 
       expect(JSON.stringify(logs)).not.toContain(TEST_API_KEY)
+    })
+
+    it("cảnh có 4 câu thoại và câu dài: chỉ giữ 2 câu hợp lệ, ghi scriptIssues TOO_LONG và TOO_MANY", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [
+                    {
+                      action: "Hội thoại dài trong phòng",
+                      characters: ["fat-cat"],
+                      setting: null,
+                      duration: 15,
+                      dialogue: [
+                        { speaker: "Mèo", text: "Câu 1 ngắn", start: 0, end: 2 },
+                        { speaker: "Mèo", text: "x".repeat(250), start: 2, end: 5 },
+                        { speaker: "Mèo", text: "Câu 3 ngắn", start: 5, end: 7 },
+                        { speaker: "Mèo", text: "Câu 4 ngắn", start: 7, end: 9 },
+                      ],
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      const res = await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+
+      expect(res.scenes).toBe(1)
+      expect(mockVideo.status).toBe("awaiting_review")
+      expect(mockScenes).toHaveLength(1)
+
+      expect(mockScenes[0].dialogue).toHaveLength(2)
+      expect(mockScenes[0].dialogue![0].text).toBe("Câu 1 ngắn")
+      expect(mockScenes[0].dialogue![1].text).toBe("Câu 3 ngắn")
+
+      expect(mockVideo.scriptIssues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            scene: 1,
+            dialogue: 1,
+            reason: "TOO_LONG",
+          }),
+          expect.objectContaining({
+            scene: 1,
+            dialogue: 3,
+            reason: "TOO_MANY",
+          }),
+        ])
+      )
+    })
+
+    it("target 60s nhưng AI trả 3 cảnh x 10s (30s) -> có issue TOTAL_DURATION, status awaiting_review", async () => {
+      mockVideo.targetSeconds = 60
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [
+                    { action: "C1", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C2", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C3", characters: [], setting: null, duration: 10, dialogue: [] },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      const res = await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      expect(res.scenes).toBe(3)
+      expect(mockVideo.status).toBe("awaiting_review")
+      expect(mockVideo.scriptIssues).toEqual(
+        expect.arrayContaining([
+          {
+            scene: 0,
+            reason: "TOTAL_DURATION",
+            total: 30,
+            target: 60,
+          },
+        ])
+      )
+    })
+
+    it("target 35s, AI trả 3 cảnh x 10s (lệch 5s) -> không có issue TOTAL_DURATION", async () => {
+      mockVideo.targetSeconds = 35
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [
+                    { action: "C1", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C2", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C3", characters: [], setting: null, duration: 10, dialogue: [] },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      expect(mockVideo.scriptIssues).toBe(Prisma.DbNull)
+    })
+
+    it("targetSeconds: null -> không có issue TOTAL_DURATION", async () => {
+      mockVideo.targetSeconds = null
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [
+                    { action: "C1", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C2", characters: [], setting: null, duration: 10, dialogue: [] },
+                    { action: "C3", characters: [], setting: null, duration: 10, dialogue: [] },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      expect(mockVideo.scriptIssues).toBe(Prisma.DbNull)
     })
   })
 

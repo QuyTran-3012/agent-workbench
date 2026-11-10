@@ -1,10 +1,15 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { getStudioUser } from "@/modules/studio/access"
 import { enqueueJob } from "@/modules/studio/jobs"
-import { createVideo } from "@/modules/studio/videos"
+import {
+  createVideo,
+  deleteVideo,
+  isValidVideoSource,
+} from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
 
 export type CreateVideoActionResult = {
@@ -17,6 +22,10 @@ export type CreateVideoActionInput = {
   style: string
   aspect: string
   language: string
+  characterIds?: string[]
+  settingIds?: string[]
+  targetSeconds?: number | null
+  sourceKind?: "idea" | "script"
 }
 
 export async function createVideoAction(
@@ -37,8 +46,10 @@ export async function createVideoAction(
 
   const trimmedIdea = input.idea.trim()
   const trimmedStyle = input.style.trim()
+  const sourceKind = input.sourceKind === "script" ? "script" : "idea"
+  const targetSeconds = input.targetSeconds ?? null
 
-  if (trimmedIdea.length < 1 || trimmedIdea.length > 4000) {
+  if (!isValidVideoSource(trimmedIdea, sourceKind, targetSeconds)) {
     return { ok: false, code: "INVALID" }
   }
 
@@ -68,6 +79,10 @@ export async function createVideoAction(
     style: trimmedStyle,
     aspect: input.aspect,
     language: input.language,
+    characterIds: input.characterIds,
+    settingIds: input.settingIds,
+    targetSeconds,
+    sourceKind,
   })
 
   await prisma.studioVideo.update({
@@ -82,4 +97,16 @@ export async function createVideoAction(
   })
 
   redirect(`/youtube/videos/${video.id}`)
+}
+
+export async function deleteVideoAction(
+  id: string
+): Promise<{ ok: true } | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }> {
+  const user = await getStudioUser()
+  if (!user) return { ok: false, code: "FORBIDDEN" }
+  if (typeof id !== "string" || !id) return { ok: false, code: "NOT_FOUND" }
+  const deleted = await deleteVideo(prisma, user.id, id)
+  if (!deleted) return { ok: false, code: "NOT_FOUND" }
+  revalidatePath("/youtube")
+  return { ok: true }
 }

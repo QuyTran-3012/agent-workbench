@@ -1,4 +1,5 @@
 import { AiSettingsForm } from "@/components/studio/ai-settings-form"
+import { MuseSettingsForm } from "@/components/studio/muse-settings-form"
 import { StudioNav } from "@/components/studio/studio-nav"
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
@@ -35,8 +36,12 @@ export default async function StudioSettingsPage() {
 
       <StudioNav locale={locale} />
 
-      <main className="min-w-0">
+      <main className="flex min-w-0 flex-col gap-6">
         <AiSettingsForm locale={locale} initialSettings={settings} />
+        <MuseSettingsForm
+          locale={locale}
+          initialClipTimeoutSec={settings.clipTimeoutSec}
+        />
       </main>
     </div>
   )

@@ -32,6 +32,8 @@ export type ScriptIssue = {
   unknown?: string[]
   dialogue?: number
   reason?: string
+  total?: number
+  target?: number
 }
 
 export type RunScriptJobResult = {
@@ -84,6 +86,10 @@ export async function runScriptJob(
       style: video.style,
       aspect: video.aspect,
       language: video.language,
+      characterIds: video.characterIds ?? [],
+      settingIds: video.settingIds ?? [],
+      targetSeconds: video.targetSeconds,
+      sourceKind: video.sourceKind,
     },
     library
   )
@@ -130,7 +136,7 @@ export async function runScriptJob(
       {
         role: "user",
         content:
-          "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }.",
+          "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": 5 | 10 | 15, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration chỉ được là 5, 10 hoặc 15; tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
       },
     ]
 
@@ -188,6 +194,7 @@ export async function runScriptJob(
   const issues: ScriptIssue[] = []
   const scenesToCreate: Array<{
     position: number
+    duration: number
     action: string
     characterIds: string[]
     settingId: string | null
@@ -231,7 +238,26 @@ export async function runScriptJob(
     const validDialogues: DialogueLine[] = []
     for (let dIndex = 0; dIndex < rawScene.dialogue.length; dIndex++) {
       const line = rawScene.dialogue[dIndex]
-      const check = validateDialogue([...validDialogues, line])
+      if (line.text.length > 200) {
+        issues.push({
+          scene: sceneNumber,
+          dialogue: dIndex,
+          reason: "TOO_LONG",
+        })
+        continue
+      }
+      if (validDialogues.length >= 2) {
+        issues.push({
+          scene: sceneNumber,
+          dialogue: dIndex,
+          reason: "TOO_MANY",
+        })
+        continue
+      }
+      const check = validateDialogue(
+        [...validDialogues, line],
+        rawScene.duration ?? 10
+      )
       if (!check.ok) {
         issues.push({
           scene: sceneNumber,
@@ -245,10 +271,26 @@ export async function runScriptJob(
 
     scenesToCreate.push({
       position: i,
+      duration: rawScene.duration ?? 10,
       action: rawScene.action,
       characterIds: validCharIds,
       settingId,
       dialogue: validDialogues,
+    })
+  }
+
+  // Kiểm tra tổng thời lượng so với mục tiêu
+  const totalDuration = scenesToCreate.reduce((acc, s) => acc + s.duration, 0)
+  if (
+    video.targetSeconds !== null &&
+    video.targetSeconds !== undefined &&
+    Math.abs(totalDuration - video.targetSeconds) > 5
+  ) {
+    issues.push({
+      scene: 0,
+      reason: "TOTAL_DURATION",
+      total: totalDuration,
+      target: video.targetSeconds,
     })
   }
 
@@ -263,6 +305,7 @@ export async function runScriptJob(
         data: {
           videoId: video.id,
           position: sc.position,
+          duration: sc.duration,
           action: sc.action,
           characterIds: sc.characterIds,
           settingId: sc.settingId,

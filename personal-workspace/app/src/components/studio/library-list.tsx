@@ -1,9 +1,12 @@
 "use client"
 
 import {
+  AlertCircle,
+  LoaderCircle,
   MapPin,
   Pencil,
   Plus,
+  Trash2,
   User,
   Video,
 } from "lucide-react"
@@ -18,9 +21,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { LibraryItemView, LibraryKind } from "@/modules/studio/library"
+import { deleteLibraryItem } from "@/modules/studio/library-actions"
 import { LibraryItemDialog } from "./library-item-dialog"
 
 export type LibraryListProps = {
@@ -38,6 +50,11 @@ export function LibraryList({
   const [activeTab, setActiveTab] = useState<LibraryKind>("character")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<LibraryItemView | null>(null)
+
+  // Direct card delete confirmation state
+  const [deletingItem, setDeletingItem] = useState<LibraryItemView | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const dict = dictionaries[locale] as unknown as {
     studio?: {
@@ -103,6 +120,59 @@ export function LibraryList({
   const handleEdit = (item: LibraryItemView) => {
     setEditingItem(item)
     setDialogOpen(true)
+  }
+
+  const handlePromptDelete = (e: React.MouseEvent, item: LibraryItemView) => {
+    e.stopPropagation()
+    setDeleteError(null)
+    setDeletingItem(item)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return
+    setIsDeleting(true)
+    setDeleteError(null)
+    try {
+      const res = await deleteLibraryItem(deletingItem.id)
+      if (res.ok) {
+        setDeletingItem(null)
+        router.refresh()
+      } else {
+        if (res.code === "IN_USE") {
+          setDeleteError(
+            locale === "vi"
+              ? "Đang được dùng trong cảnh, không xóa được"
+              : "Item is in use in scenes, cannot delete"
+          )
+        } else if (res.code === "FORBIDDEN") {
+          setDeleteError(
+            locale === "vi"
+              ? "Bạn không có quyền thực hiện thao tác này."
+              : "You do not have permission to perform this action."
+          )
+        } else if (res.code === "NOT_FOUND") {
+          setDeleteError(
+            locale === "vi"
+              ? "Không tìm thấy mục thư viện."
+              : "Library item not found."
+          )
+        } else {
+          setDeleteError(
+            locale === "vi"
+              ? "Có lỗi xảy ra khi xóa."
+              : "An error occurred while deleting."
+          )
+        }
+      }
+    } catch {
+      setDeleteError(
+        locale === "vi"
+          ? "Có lỗi xảy ra khi xóa."
+          : "An error occurred while deleting."
+      )
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   const handleDialogSaved = () => {
@@ -255,18 +325,31 @@ export function LibraryList({
                       {item.slug}
                     </span>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="shrink-0 text-muted-foreground opacity-80 transition-opacity hover:text-foreground group-hover:opacity-100"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleEdit(item)
-                    }}
-                    title={s.editBtn}
-                  >
-                    <Pencil className="size-3.5" />
-                  </Button>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="text-muted-foreground opacity-80 transition-opacity hover:text-foreground group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleEdit(item)
+                      }}
+                      title={s.editBtn}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="text-muted-foreground opacity-80 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                      onClick={(e) => handlePromptDelete(e, item)}
+                      title={locale === "vi" ? "Xóa" : "Delete"}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
 
                 <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -296,6 +379,87 @@ export function LibraryList({
         onSaved={handleDialogSaved}
         onDeleted={handleDialogDeleted}
       />
+
+      {/* Direct Delete Confirmation Dialog */}
+      <Dialog
+        open={deletingItem !== null}
+        onOpenChange={(open) => !open && setDeletingItem(null)}
+      >
+        <DialogContent
+          onClick={(e) => e.stopPropagation()}
+          className="max-w-[calc(100%-2rem)] sm:max-w-md p-5"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              {locale === "vi"
+                ? deletingItem?.kind === "character"
+                  ? "Xóa nhân vật"
+                  : "Xóa bối cảnh"
+                : deletingItem?.kind === "character"
+                  ? "Delete Character"
+                  : "Delete Setting"}
+            </DialogTitle>
+            <DialogDescription className="text-xs pt-1 leading-relaxed">
+              {locale === "vi"
+                ? `Bạn có chắc chắn muốn xóa "${deletingItem?.name}"?`
+                : `Are you sure you want to delete "${deletingItem?.name}"?`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Warning if currently in use */}
+          {(deletingItem?.usedBy ?? 0) > 0 && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:text-amber-200">
+              {locale === "vi"
+                ? `Mục này đang được dùng ở ${deletingItem?.usedBy} video/phân cảnh.`
+                : `This item is currently used in ${deletingItem?.usedBy} video(s)/scene(s).`}
+            </div>
+          )}
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{deleteError}</span>
+            </div>
+          )}
+
+          <DialogFooter className="mt-2 flex flex-row items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => setDeletingItem(null)}
+              className="h-8 text-xs"
+            >
+              {locale === "vi" ? "Hủy" : "Cancel"}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+              className="h-8 text-xs gap-1.5"
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  <span>{locale === "vi" ? "Đang xóa..." : "Deleting..."}</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{locale === "vi" ? "Xác nhận xóa" : "Delete"}</span>
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

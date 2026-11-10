@@ -252,5 +252,25 @@ describe("ai-client", () => {
       expect(messages[1].content).toContain("lap-trinh-vien-nam")
       expect(messages[1].content).toContain("van-phong-cong-nghe")
     })
+
+    it("sourceKind: 'script' thì chứa hướng dẫn TÁCH thành nhiều cảnh, sourceKind: 'idea' thì không", () => {
+      const baseVideo = {
+        idea: "Thoại dài cần chia cảnh",
+        style: "Điện ảnh",
+        aspect: "16:9",
+        language: "vi",
+      }
+      const scriptMsgs = buildScriptMessages(
+        { ...baseVideo, sourceKind: "script" },
+        []
+      )
+      expect(scriptMsgs[1].content).toContain("TÁCH thành nhiều cảnh")
+
+      const ideaMsgs = buildScriptMessages(
+        { ...baseVideo, sourceKind: "idea" },
+        []
+      )
+      expect(ideaMsgs[1].content).not.toContain("TÁCH thành nhiều cảnh")
+    })
   })
 })

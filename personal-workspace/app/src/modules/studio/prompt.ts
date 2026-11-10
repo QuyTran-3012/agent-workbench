@@ -8,6 +8,7 @@ export interface BuildScenePromptInput {
   language: "vi" | "en";
   style: string;
   aspect: "16:9" | "9:16";
+  duration?: 5 | 10 | 15;
 }
 
 function cleanText(s: string): string {
@@ -66,8 +67,9 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
   parts.push(aspectText);
 
   // 7. Final requirement (fixed)
+  const durationSec = input.duration ?? 10;
   parts.push(
-    "Yêu cầu: tạo VIDEO 10 giây có chuyển động và tiếng, không tạo ảnh tĩnh",
+    `Yêu cầu: tạo VIDEO ${durationSec} giây có chuyển động và tiếng, không tạo ảnh tĩnh`,
   );
 
   return parts.map((p) => p.replace(/\.+$/, "") + ".").join(" ");
