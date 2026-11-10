@@ -2,7 +2,7 @@
 
 Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-delegate`.
 
-**Làm gì:** biến một yêu cầu thô thành file plan giao việc: chia task, chấm độ phức tạp L1–L4, đề xuất agent và model cho từng task. Sau khi bạn duyệt, Claude giao từng task qua `codex-delegate` hoặc `agy-delegate`, đọc báo cáo, review diff rồi tự commit.
+**Làm gì:** biến một yêu cầu thô thành file plan giao việc: chia task, chấm độ phức tạp L1–L4, đề xuất agent và model cho từng task. Sau khi bạn duyệt, người lập plan (Claude hoặc Codex) giao từng task qua `codex-delegate` hoặc `agy-delegate`, đọc báo cáo, review diff rồi tự commit.
 
 **Khi nào dùng:** "lên plan giao việc", "chia việc cho các agent", "việc nào giao cho con nào". Nếu chỉ có một việc và đã biết giao cho ai thì dùng thẳng `agy-delegate` hoặc `codex-delegate`.
 
@@ -10,15 +10,15 @@ Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-dele
 
 | File | Ai ghi | Nội dung |
 |---|---|---|
-| `plan.md` | Claude | Bảng giao việc và trạng thái |
-| `T1.brief.md` | Claude | Đề bài, tất cả những gì agent nhận được |
-| `T1.report.md` | Claude (task `cli`) / agent nhận việc (task `ide`) | Báo cáo của agent cộng với ghi chú review |
+| `plan.md` | Người lập plan | Bảng giao việc và trạng thái |
+| `T1.brief.md` | Người lập plan | Đề bài, tất cả những gì agent nhận được |
+| `T1.report.md` | Người lập plan (task `cli`) / agent nhận việc (task `ide`) | Báo cáo của agent cộng với ghi chú review |
 | `runs/T1/` | relay | `result.json` và log, không commit |
 
 Với task `cli`, agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
 
 **Hai cách giao** (cột `Giao qua` trong bảng giao việc, bạn đổi được lúc duyệt):
-- `cli`: chạy bằng `codex-delegate` / `agy-delegate`. Relay lấy báo cáo, Claude ghi `T1.report.md`.
+- `cli`: chạy bằng `codex-delegate` / `agy-delegate`. Relay lấy báo cáo, người lập plan ghi `T1.report.md`.
 - `ide`: người lập plan gọi `delegate-handoff` (xem [delegate-handoff.md](delegate-handoff.md)), in prompt để bạn dán sang IDE; agent nhận việc tự ghi `T1.report.md`. Task giao Claude luôn là `ide`.
 
 **Quy trình:**

@@ -1,4 +1,4 @@
-Fill `<...>` from `plan.md`. Take model and effort verbatim from the `Model / effort` column; if the column has only a model, drop ", effort <effort>".
+Fill `<...>` from `plan.md`. The `Model / effort` cell is `<model> / <effort>` or just `<model>`; with no effort, drop ", effort <effort>".
 
 ```
 [Cho người dùng: dán vào <Claude Code | Codex | Antigravity>. Chọn model <model>, effort <effort>.]

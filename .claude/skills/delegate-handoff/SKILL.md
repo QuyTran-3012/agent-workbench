@@ -16,28 +16,33 @@ Usage: `delegate-handoff <agent> <Tn> [job]`. `agent` is `claude`, `codex` or `a
 case-insensitive. `job` is a folder name under `.delegate/tasks/`.
 
 This skill runs in the planner's session (Claude or Codex), never in the session of the agent receiving the
-work. It prints a prompt and changes one cell of `plan.md`. It writes no other file.
+work. It prints a prompt and edits only `plan.md` (the task's status cell, plus old review notes on a
+re-hand). It writes no other file.
 
 ## Steps
 
 1. **Find the job.** With `job`, use `.delegate/tasks/<job>/`. Without it, take the folders whose `plan.md`
-   has a row `<Tn>` with `Giao qua` = `ide`. Exactly one: use it. None or several: list them and ask.
+   has a row `<Tn>` with `Giao qua` = `ide`. Skip plans whose `Trạng thái plan` is `xong`. Exactly one: use
+   it. None or several: list them and ask.
 2. **Check before printing.** Stop on the first failure, say why, and say what the user must do:
    - `- Trạng thái plan:` does not start with `đã duyệt`: the plan is not approved.
    - The `Agent` column of `<Tn>` is not the agent asked for (`codex` = `Codex`, `agy` = `Antigravity`,
-     `claude` = `Claude`).
+     `claude` = `Claude`). Name both: the agent asked for and the one in the plan.
    - `Giao qua` is not `ide`: that task runs through `codex-delegate` / `agy-delegate`.
    - `<Tn>.brief.md` is missing in the job folder.
-   - A task in `Phụ thuộc` is not `done`.
 
-   Also: if `<Tn>.report.md` exists, remind the user to copy its review notes into "Nhật ký review" first
-   (re-handing overwrites it); `review` and `blocked` may then continue. A task already `done` needs an
-   explicit yes before re-handing.
-3. **Clean job folder.** If the job folder has uncommitted changes, commit them first as in Phase 3 step 1 of
-   `delegate-plan`, so the later diff holds only the agent's work.
+   Also:
+   - `Phụ thuộc` lists a task that is not `done` (`–` or empty means none): name that task and its status,
+     and ask whether to hand off anyway. Continue only on an explicit yes.
+   - If `<Tn>.report.md` exists, copy the review notes at its end into "Nhật ký review" of `plan.md`
+     first (re-handing overwrites the report), then continue whatever the status is. A task already `done`
+     needs an explicit yes before re-handing.
+3. **Clean tree.** Commit the job folder if it has uncommitted changes (as in the `ide` part of Phase 3
+   of `delegate-plan`, step a). If a file in the brief's allowed list already has uncommitted changes,
+   stop and ask, since the later diff would mix them with the agent's work.
 4. **Print the prompt.** Fill `assets/prompt-template.md` from `plan.md` and print it in one code block in
    the chat. First-line name: `claude` = Claude Code, `codex` = Codex, `agy` = Antigravity. Create no file.
-5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`. Change nothing else.
+5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`. Change nothing else in `plan.md` (the review-notes copy in step 2 aside).
 6. **Tell the user** in one line which IDE to paste the prompt into, and to report back when the agent is
    done so you can review it as in the `ide` part of Phase 3 in `delegate-plan`.
 

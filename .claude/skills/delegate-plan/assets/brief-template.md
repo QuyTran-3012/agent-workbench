@@ -26,11 +26,11 @@ results into one report.
 </subagents>
 
 <structured_output_contract>
-For an `ide` task, write the report to the file the handoff prompt names; its first line is
-`Trạng thái: xong` or `Trạng thái: blocked — <lý do>`. For a `cli` task, end your reply with the report.
-End with a report in this exact shape:
+Write the report in this exact shape:
   1. What changed and why
   2. Files touched
   3. Gate outcomes (paste the test/lint counts)
   4. Anything you deviated on, left open, or want a decision on
+For an `ide` task, write it to the report file the handoff prompt names, with the first line
+`Trạng thái: xong` or `Trạng thái: blocked — <lý do>` above part 1. For a `cli` task, end your reply with it.
 </structured_output_contract>

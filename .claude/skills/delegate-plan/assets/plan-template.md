@@ -14,7 +14,7 @@
 
 ## Bảng giao việc
 
-Agent và model là đề xuất cho tới khi người dùng duyệt. Giao qua `cli` = chạy bằng `codex-delegate` / `agy-delegate`; `ide` = người lập plan gọi `delegate-handoff`, người dùng dán prompt sang IDE. Task giao Claude luôn là `ide`.
+Agent và model là đề xuất cho tới khi người dùng duyệt. Giao qua `cli` = chạy bằng `codex-delegate` / `agy-delegate`; `ide` = người lập plan gọi `delegate-handoff`, người dùng dán prompt sang IDE. Task giao Claude luôn là `ide`. Cột Model / effort ghi `<model> / <effort>`, hoặc chỉ `<model>`.
 
 | ID | Việc | Mức | Lane | Agent | Model / effort | Giao qua | File được sửa | Phụ thuộc | Trạng thái | Commit |
 |---|---|---|---|---|---|---|---|---|---|---|

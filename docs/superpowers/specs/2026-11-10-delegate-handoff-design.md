@@ -1,7 +1,7 @@
 # Thiết kế: skill `delegate-handoff` (giao việc qua IDE bằng prompt copy)
 
 - Ngày: 2026-11-10
-- Trạng thái: **spec đầy đủ, chờ người dùng duyệt**. Đã chốt cách A, phần 1/3 và các quyết định cho phần 2, 3 (2026-11-10). Chưa viết code hay skill nào.
+- Trạng thái: **đã duyệt, đã làm** trên branch `feat/delegate-handoff` (2026-11-10).
 - Quy trình: `superpowers:brainstorming` (loại architectural) → spec duyệt → `superpowers:writing-plans` → thực hiện.
 
 ## Cách tiếp tục trên máy khác

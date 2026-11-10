@@ -10,16 +10,17 @@ Nguồn: viết riêng cho repo này, đi cùng `delegate-plan`.
 
 **Kết quả:**
 - Một khối code trong chat chứa prompt, không tạo file prompt. Dòng đầu cho bạn biết dán vào IDE nào, chọn model và effort nào.
-- Trạng thái task trong `plan.md` đổi thành `running` (chỉ ô đó).
+- Trạng thái task trong `plan.md` đổi thành `running` (ô đó, cộng ghi chú review cũ nếu giao lại).
 - Agent nhận việc ghi `Tn.report.md` vào thư mục job (file duy nhất nó được ghi trong `.delegate/`), không `git add`, không `git commit`. Xong thì bạn báo lại để người lập plan review.
 
-**5 trường hợp skill dừng lại** (nói lý do và việc bạn cần làm):
+**4 trường hợp skill dừng lại** (nói lý do và việc bạn cần làm):
 1. Plan chưa duyệt (dòng `Trạng thái plan` không bắt đầu bằng `đã duyệt`).
 2. Agent bạn gọi không khớp cột `Agent` của task.
 3. Cột `Giao qua` không phải `ide`.
 4. Thiếu `Tn.brief.md`.
-5. Có task trong cột `Phụ thuộc` chưa `done`.
 
-Ngoài ra: đã có `Tn.report.md` thì skill nhắc chép ghi chú review sang "Nhật ký review" trước khi giao lại; task đang `done` thì hỏi trước.
+Có task trong cột `Phụ thuộc` chưa `done`: skill nêu tên task đó và hỏi bạn có giao luôn không.
+
+Ngoài ra: đã có `Tn.report.md` thì skill tự chép ghi chú review sang "Nhật ký review" rồi mới giao lại; task đang `done` thì hỏi trước.
 
 Thiết kế: `docs/superpowers/specs/2026-11-10-delegate-handoff-design.md`. Chi tiết: `.claude/skills/delegate-handoff/SKILL.md`.

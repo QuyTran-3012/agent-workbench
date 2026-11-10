@@ -82,8 +82,9 @@ itself.
 ## Phase 2: Stop for approval
 
 Show the assignment table and ask the user to approve it or change it, including the model and the
-`Giao qua` value (`cli` or `ide`) for each task. Do not dispatch until they answer. A wrong dispatch spends their quota and can edit the wrong files,
-while waiting costs one message. Record the approved agent and model in `plan.md`.
+`Giao qua` value (`cli` or `ide`) for each task. Do not dispatch until they answer. A wrong dispatch
+spends their quota and can edit the wrong files, while waiting costs one message. Record the approved
+agent, model and `Giao qua` in `plan.md`, and set `Trạng thái plan` to `đã duyệt <date>`.
 
 ## Phase 3: Dispatch and collect
 
@@ -91,7 +92,7 @@ Run this only after approval.
 
 ### `cli` tasks
 
-Steps 0-6 below, as before. Follow `codex-delegate` or `agy-delegate` for each task, reading that skill
+Steps 0-6 below. Follow `codex-delegate` or `agy-delegate` for each task, reading that skill
 for flags and review steps rather than relying on this summary.
 
 0. Check quota with `delegate-quota` when the plan has several L3/L4 tasks. If a window is mostly used,
@@ -109,17 +110,23 @@ for flags and review steps rather than relying on this summary.
 5. Carry forward what later tasks need. A fresh run has no memory of earlier ones, so add newly named
    helpers or interfaces to the next brief before dispatching it.
 6. After the last task, run the full gates once more on the final tree and report to the user: what
-   landed, what was verified, and what needs their decision.
+   landed, what was verified, and what needs their decision. Then set `Trạng thái plan` to `xong`.
 
 ### `ide` tasks
 
 a. Commit the job folder first, as in step 1.
 b. Call `delegate-handoff <agent> <Tn>`; the skill prints the prompt and sets the task to `running`.
-c. When the user says it is done, or `Tn.report.md` appears, read the report, set the task to `review`,
-   and re-check as in step 3: re-run the gates, read the diff, compare the changed files with the
-   brief's allowed list.
-d. Files outside the allowed list: tell the user the file names, then `git checkout -- <file>`.
-e. Commit as in step 4. A `blocked` report is handled as in "Stop and ask".
+c. When the user says it is done, or `Tn.report.md` appears, read the report (its first line may start
+   with a UTF-8 BOM; ignore it), set the task to `review`, and re-check as in step 3: re-run the gates,
+   read the diff, compare the changed files with the brief's allowed list. `plan.md` and `Tn.report.md`
+   are expected and not part of that comparison.
+d. Other files outside the allowed list: tell the user the file names, then revert them (`git checkout --
+   <file>` for tracked files, delete new untracked ones). If the remaining work is unusable without
+   them, fix the brief and hand the task out again.
+e. Commit as in step 4 and set `done` with the hash. If it needs changes, fix the brief and call
+   `delegate-handoff` again (there is no `--resume-last` here). A `blocked` report: mark `blocked` and tell
+   the user why; a brief problem → fix the brief and hand it out again; a plan problem → "Stop and ask".
+f. Steps 5 and 6 apply to `ide` tasks too.
 
 **Stop and ask** when a task cannot be finished within its brief, when a review calls the plan itself
 into question, or when a run fails twice. Mark the task `blocked` in `plan.md` and say what you need.
@@ -138,9 +145,9 @@ Input: "Thêm trang đăng nhập, có test, lên plan giao việc cho Codex v�
 
 Output, after reading the code:
 
-| ID | Việc | Mức | Đề xuất | File được sửa | Phụ thuộc |
-|---|---|---|---|---|---|
-| T1 | Form đăng nhập theo thiết kế đã chốt | L4 (auth) | lane `complex` | `src/pages/login.tsx`, `src/api/auth.ts` | – |
-| T2 | Test cho form đăng nhập | L2 | lane `tests` | `tests/login.test.tsx` | T1 |
+| ID | Việc | Mức | Lane | Agent | Model / effort | Giao qua | File được sửa | Phụ thuộc |
+|---|---|---|---|---|---|---|---|---|
+| T1 | Form đăng nhập theo thiết kế đã chốt | L4 (auth) | `complex` | Codex | gpt-6.1-sol / high | cli | `src/pages/login.tsx`, `src/api/auth.ts` | – |
+| T2 | Test cho form đăng nhập | L2 | `tests` | Codex | gpt-6-luna | cli | `tests/login.test.tsx` | T1 |
 
 Then: "Bạn duyệt hay đổi model cho task nào?" and no dispatch until the answer.
