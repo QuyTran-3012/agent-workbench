@@ -1,0 +1,46 @@
+---
+name: delegate-handoff
+description: >-
+  Print a copy-paste prompt that hands one task of an approved delegate-plan job to an IDE agent (Claude Code,
+  Codex or Antigravity), and mark the task `running`. Use this whenever the user wants to hand a planned task
+  to an agent in its IDE, in phrasings like "giao task qua IDE", "in prompt cho codex T2", "handoff T3 cho agy",
+  "delegate-handoff codex T2", or when delegate-plan reaches a task whose `Giao qua` is `ide`. DO NOT USE to
+  write the plan (delegate-plan) or to dispatch through the CLI (codex-delegate / agy-delegate).
+license: MIT
+compatibility: Requires git.
+---
+
+# Delegate Handoff
+
+Usage: `delegate-handoff <agent> <Tn> [job]`. `agent` is `claude`, `codex` or `agy` (`antigravity` = `agy`),
+case-insensitive. `job` is a folder name under `.delegate/tasks/`.
+
+This skill runs in the planner's session (Claude or Codex), never in the session of the agent receiving the
+work. It prints a prompt and changes one cell of `plan.md`. It writes no other file.
+
+## Steps
+
+1. **Find the job.** With `job`, use `.delegate/tasks/<job>/`. Without it, take the folders whose `plan.md`
+   has a row `<Tn>` with `Giao qua` = `ide`. Exactly one: use it. None or several: list them and ask.
+2. **Check before printing.** Stop on the first failure, say why, and say what the user must do:
+   - `- Trạng thái plan:` does not start with `đã duyệt`: the plan is not approved.
+   - The `Agent` column of `<Tn>` is not the agent asked for (`codex` = `Codex`, `agy` = `Antigravity`,
+     `claude` = `Claude`).
+   - `Giao qua` is not `ide`: that task runs through `codex-delegate` / `agy-delegate`.
+   - `<Tn>.brief.md` is missing in the job folder.
+   - A task in `Phụ thuộc` is not `done`.
+
+   Also: if `<Tn>.report.md` exists, remind the user to copy its review notes into "Nhật ký review" first
+   (re-handing overwrites it); `review` and `blocked` may then continue. A task already `done` needs an
+   explicit yes before re-handing.
+3. **Clean job folder.** If the job folder has uncommitted changes, commit them first as in Phase 3 step 1 of
+   `delegate-plan`, so the later diff holds only the agent's work.
+4. **Print the prompt.** Fill `assets/prompt-template.md` from `plan.md` and print it in one code block in
+   the chat. First-line name: `claude` = Claude Code, `codex` = Codex, `agy` = Antigravity. Create no file.
+5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`. Change nothing else.
+6. **Tell the user** in one line which IDE to paste the prompt into, and to report back when the agent is
+   done so you can review it as in the `ide` part of Phase 3 in `delegate-plan`.
+
+Status values: `pending` → `running` → `review` → `done`, plus `blocked`. Only the planner edits `plan.md`.
+Implementers never `git add` or `git commit`; under `.delegate/` they write only
+`.delegate/tasks/<job>/<Tn>.report.md`, and only for `ide` tasks.

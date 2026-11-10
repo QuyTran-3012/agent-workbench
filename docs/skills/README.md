@@ -10,6 +10,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [codex-delegate](shared/codex-delegate.md): giao việc code cho Codex, rồi review và tự commit
    - [delegate-setup](shared/delegate-setup.md): chia lane, loại việc nào giao cho agent nào với model nào
    - [delegate-plan](shared/delegate-plan.md): lên file plan giao việc nào cho agent nào, chờ duyệt rồi giao và thu báo cáo
+   - [delegate-handoff](shared/delegate-handoff.md): in prompt giao một task qua IDE cho Claude, Codex hoặc Antigravity
    - [delegate-quota](shared/delegate-quota.md): xem quota còn lại của Codex và agy trước khi giao nhiều việc
    - [notebooklm](shared/notebooklm.md): làm việc với NotebookLM, mỗi dự án một notebook
    - [markitdown](shared/markitdown.md): đổi PDF, Word, Excel... sang Markdown cho AI đọc đỡ tốn token
