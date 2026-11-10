@@ -47,9 +47,10 @@ Agents don't learn between sessions; only files carry knowledge forward. So:
 `.delegate/tasks/YYYY-MM-DD-<slug>/` is the shared workspace for work split across agents (created by `delegate-plan`). If you were dispatched a task from it:
 
 - Your brief (`Tn.brief.md`) is the whole job. Change only the files it allows.
-- Don't edit anything under `.delegate/`, and don't run `git add` or `git commit`. The orchestrator reviews and commits.
-- End your reply with the report the brief asks for. The orchestrator saves it as `Tn.report.md`.
+- Don't edit anything under `.delegate/`, and don't run `git add` or `git commit`. The orchestrator reviews and commits. The one exception: when the prompt that handed you the task names a report file (`.delegate/tasks/<job>/Tn.report.md`), write exactly that file and no other.
+- End your reply with the report the brief asks for, or write it to the report file the prompt names. Otherwise the orchestrator saves your reply as `Tn.report.md`.
 - If the task can't be finished within the brief, stop and say so in the report instead of widening the scope.
+- Subagents (any agent, delegated or not): fan out only when the parts are independent (no shared files, no dependency on each other's results), max 3 at once per main agent, queue the rest. Subagents edit only files the brief allows; the main agent merges their results into one report.
 
 ## Conventions
 

@@ -28,7 +28,7 @@ The plugin skills above (`superpowers:*`, `ponytail*`, `claude-code-setup:*`) ex
 
 ## Delegation
 
-- Independent pieces of a task (no shared files, no result dependency) → run as parallel subagents (`superpowers:dispatching-parallel-agents`), max 3 at once per main agent; queue the rest.
+- Independent pieces of a task → parallel subagents via `superpowers:dispatching-parallel-agents`, within the limits in `AGENTS.md` (Delegated tasks).
 - Subagent model by task: search/read/summarize → haiku; implement/test → sonnet; design, architecture, review → opus.
 - Work for Antigravity/Codex → follow the lanes in `.delegate/config.json` (set up with `delegate-setup`) via `agy-delegate` / `codex-delegate`.
 
