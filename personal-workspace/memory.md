@@ -53,7 +53,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-08: chạy Graphify lần đầu
 
 - Bỏ `.claude/` (skill chép từ ngoài, ~1,8 triệu chữ) bằng `.graphifyignore`, còn ~79 file. Graphify tự đọc `.gitignore` nên `node_modules`, `.next`, `.env` đã bị loại sẵn.
-- Windows PowerShell 5.1 không đọc được `tools/graphify.ps1` (UTF-8 không BOM, có chữ Việt) và báo lỗi cú pháp; gọi thẳng `.tools/graphify/.venv/Scripts/python.exe -m graphify ...` với `PYTHONIOENCODING=utf-8`.
+- Windows PowerShell 5.1 không đọc được file .ps1 UTF-8 không BOM nếu có dấu tiếng Việt. Đã chuyển chuỗi thông báo trong `tools/graphify.ps1` sang ASCII không dấu để script gọi được trực tiếp từ PowerShell mà không lỗi cú pháp.
 
 ## 2026-11-08: diễn giải chỉ số Graphify
 
