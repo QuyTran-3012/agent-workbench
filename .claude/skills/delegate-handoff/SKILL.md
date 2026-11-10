@@ -46,6 +46,6 @@ re-hand). It writes no other file.
 6. **Tell the user** in one line which IDE to paste the prompt into, and to report back when the agent is
    done so you can review it as in the `ide` part of Phase 3 in `delegate-plan`.
 
-Status values: `pending` → `running` → `review` → `done`, plus `blocked`. Only the planner edits `plan.md`.
+Status values: `pending` → `running` → `review` → `done`, plus `blocked`; a re-hand moves the task back to `running`. Only the planner edits `plan.md`.
 Implementers never `git add` or `git commit`; under `.delegate/` they write only
 `.delegate/tasks/<job>/<Tn>.report.md`, and only for `ide` tasks.

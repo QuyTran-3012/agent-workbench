@@ -23,4 +23,6 @@ Có task trong cột `Phụ thuộc` chưa `done`: skill nêu tên task đó và
 
 Ngoài ra: đã có `Tn.report.md` thì skill tự chép ghi chú review sang "Nhật ký review" rồi mới giao lại; task đang `done` thì hỏi trước.
 
+Trước khi giao, nếu một file trong danh sách brief cho phép đang có thay đổi chưa commit thì skill hỏi bạn trước (để không lẫn với phần agent sửa).
+
 Thiết kế: `docs/superpowers/specs/2026-11-10-delegate-handoff-design.md`. Chi tiết: `.claude/skills/delegate-handoff/SKILL.md`.
