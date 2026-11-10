@@ -1,14 +1,14 @@
 # Thiết kế: skill `delegate-handoff` (giao việc qua IDE bằng prompt copy)
 
 - Ngày: 2026-11-10
-- Trạng thái: **bản nháp, đang brainstorm**. Đã chốt cách làm A và phần 1/3 của thiết kế (chưa duyệt). Chưa viết code hay skill nào.
+- Trạng thái: **spec đầy đủ, chờ người dùng duyệt**. Đã chốt cách A, phần 1/3 và các quyết định cho phần 2, 3 (2026-11-10). Chưa viết code hay skill nào.
 - Quy trình: `superpowers:brainstorming` (loại architectural) → spec duyệt → `superpowers:writing-plans` → thực hiện.
 
 ## Cách tiếp tục trên máy khác
 
 Mở Claude Code ở gốc repo, dán:
 
-> Đọc `docs/superpowers/specs/2026-11-10-delegate-handoff-design.md` và tiếp tục brainstorm skill delegate-handoff từ mục "Việc còn lại": duyệt phần 1, rồi trình bày phần 2 và 3.
+> Đọc `docs/superpowers/specs/2026-11-10-delegate-handoff-design.md`; nếu spec đã duyệt thì gọi `superpowers:writing-plans` cho skill delegate-handoff.
 
 ## 1. Mục tiêu
 
@@ -36,7 +36,7 @@ Thành công khi: plan xong là có prompt dán được ngay; agent nhận vi�
 - Hiện brief không ghi model (CLI nhận `--model`). `AGENTS.md` mục "Delegated tasks" cấm agent nhận việc sửa bất cứ gì trong `.delegate/`, nên phải nới đúng một file báo cáo.
 - Lỗi phát hiện: `delegate-plan/SKILL.md` trỏ tới `.delegate/quy-uoc-model.md`, file thật là `.delegate/model-conventions.md`. Sửa cùng đợt này.
 
-## 4. Thiết kế phần 1/3: file và luồng (đã trình bày, chờ duyệt)
+## 4. Thiết kế phần 1/3: file và luồng (đã duyệt)
 
 Luồng:
 
@@ -73,10 +73,40 @@ Giữ nguyên: `codex-delegate`, `agy-delegate` và script, `.delegate/config.js
 
 Mặc định cột "Giao qua": task cho Claude luôn `ide` (không có CLI gọi Claude); task cho Codex/agy đề xuất `cli`, người dùng đổi khi duyệt.
 
-## 5. Việc còn lại
+## 5. Thiết kế phần 2/3: prompt
 
-1. Người dùng duyệt phần 1 (hoặc sửa).
-2. Phần 2: định dạng prompt cho từng agent. Ý đã có: dòng đầu cho người dùng (agent, model, effort); dặn agent đọc `AGENTS.md` (Codex, Antigravity không đọc `CLAUDE.md`) và `memory.md` liên quan; trỏ tới file brief thay vì chép đề bài; đoạn subagent; đường dẫn file báo cáo. Cần quyết: prompt chép nguyên brief hay chỉ trỏ đường dẫn.
-3. Phần 3: báo cáo và xử lý lỗi. Cần quyết: với `ide`, ai ghi báo cáo (dự kiến agent tự ghi `Tn.report.md`), trạng thái trong `plan.md` (dự kiến dùng lại `running` → `review` → `done`, `blocked`), làm gì khi agent làm sai phạm vi hoặc báo `blocked`, người lập plan kiểm lại thế nào.
-4. Viết spec chính thức vào file này (bỏ chữ "bản nháp"), tự rà, người dùng duyệt.
-5. Gọi `superpowers:writing-plans`.
+Prompt **chỉ trỏ đường dẫn** tới brief, không chép nội dung: brief có một bản duy nhất, sửa một chỗ là đủ, prompt ngắn. Cả 3 agent đều đọc được file trong repo.
+
+`assets/prompt-template.md` dùng chung cho 3 agent, chỉ khác dòng đầu. `<...>` do skill điền từ `plan.md`:
+
+```
+[Cho người dùng: dán vào <Claude Code | Codex | Antigravity>. Chọn model <model>, effort <effort>.]
+
+Bạn nhận task <Tn> của job .delegate/tasks/<job>/.
+
+1. Đọc AGENTS.md ở gốc repo và memory.md áp dụng (của thư mục dự án nếu task nằm trong dự án, không thì memory.md gốc).
+2. Đọc .delegate/tasks/<job>/<Tn>.brief.md. Brief là toàn bộ việc của bạn; chỉ sửa các file brief cho phép.
+3. Phần nào độc lập (không sửa chung file, không cần kết quả của nhau) thì được chạy song song bằng subagent, tối đa 3 cùng lúc. Subagent cũng chỉ sửa file brief cho phép. Bạn gộp kết quả thành một báo cáo.
+4. Không git add, không git commit. Trong .delegate/ chỉ được ghi đúng một file: .delegate/tasks/<job>/<Tn>.report.md.
+5. Xong (hoặc kẹt) thì ghi báo cáo theo mẫu trong brief vào file đó, dòng đầu là "Trạng thái: xong" hoặc "Trạng thái: blocked — <lý do>".
+```
+
+- Dòng đầu nằm trong ngoặc vuông để người dùng đọc; agent bỏ qua cũng không sao.
+- Bước 1 cần vì Codex và Antigravity không đọc `CLAUDE.md`.
+- Skill in prompt ra chat trong một khối code để copy một lần, không tạo file prompt. Đã cân nhắc cách tag thẳng file brief bằng `@` rồi bỏ (2026-11-10): brief phải gánh thêm các dặn dò, và dán prompt thì IDE nào cũng làm được.
+
+## 6. Thiết kế phần 3/3: báo cáo và xử lý lỗi
+
+- **Ai ghi báo cáo:** với `ide`, agent nhận việc tự ghi `Tn.report.md` (với `cli` giữ như cũ: người lập plan lưu báo cáo từ output). Người lập plan ghi thêm ghi chú review vào cuối file đó.
+- **Trạng thái trong `plan.md`:** dùng lại `pending` → `running` → `review` → `done`, cộng `blocked`. Chỉ người lập plan sửa `plan.md`:
+  - `delegate-handoff` đổi task sang `running` khi in prompt.
+  - Người dùng báo agent đã xong (hoặc người lập plan thấy `Tn.report.md` xuất hiện) → đọc báo cáo, đổi sang `review`.
+  - Kiểm xong và commit → `done`, ghi hash commit.
+- **Người lập plan kiểm lại thế nào:** như luồng `cli` hiện nay: xem `git diff`, so file đã sửa với danh sách file brief cho phép, chạy lệnh kiểm tra trong `plan.md`, rồi commit mỗi task một commit.
+- **Agent sửa vượt phạm vi:** revert các file nằm ngoài danh sách cho phép (`git checkout -- <file>`, sau khi nói cho người dùng biết file nào), giữ phần đúng. Nếu phần đúng không dùng được khi thiếu phần bị revert, sửa brief cho rõ rồi giao lại.
+- **Agent báo `blocked`:** đánh dấu `blocked` trong `plan.md`, nêu lý do cho người dùng. Lỗi do brief thì sửa brief và gọi lại `delegate-handoff`; lỗi do plan thì dừng và hỏi người dùng, như quy tắc "Stop and ask" hiện có của `delegate-plan`.
+- **Giao lại:** gọi lại `delegate-handoff <agent> <Tn>` sẽ in prompt mới và đưa trạng thái về `running`. Báo cáo cũ bị ghi đè; người lập plan chép ghi chú review cũ sang "Nhật ký review" của `plan.md` trước khi giao lại.
+
+## 7. Bước tiếp
+
+Người dùng duyệt spec này → gọi `superpowers:writing-plans`.
