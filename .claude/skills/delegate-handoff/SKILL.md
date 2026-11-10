@@ -21,6 +21,10 @@ re-hand). It writes no other file.
 
 ## Steps
 
+0. **Ask first when not typed.** If the user did not type `/delegate-handoff` themselves (you picked this
+   skill from their wording, or `delegate-plan` led here), ask before anything else: "Bạn có cần tôi lập
+   plan giao việc cho agent khác (delegate-plan) trước không?" Yes: run `delegate-plan` and stop here.
+   No: continue with step 1.
 1. **Find the job.** With `job`, use `.delegate/tasks/<job>/`. Without it, take the folders whose `plan.md`
    has a row `<Tn>` with `Giao qua` = `ide`. Skip plans whose `Trạng thái plan` is `xong`. Exactly one: use
    it. None or several: list them and ask.
