@@ -1,21 +1,8 @@
-# Next.js template
+# Personal Workspace app
 
-This is a Next.js template with shadcn/ui.
+Next.js 16 + shadcn/ui (base-nova), Better Auth và Prisma trên PostgreSQL. Cần Node 22.
 
-## Adding components
-
-To add components to your app, run the following command:
-
-```bash
-npx shadcn@latest add button
-```
-
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
-```
+- Lệnh chạy, biến môi trường và database: mục "Commands" trong [`../AGENTS.md`](../AGENTS.md).
+- Chỉ mục file và module: [`../context.md`](../context.md).
+- Chạy local một lệnh (web + worker): `../dev-local.bat`.
+- Thêm component: `npx shadcn@latest add <tên>`, import từ `@/components/ui/<tên>`.

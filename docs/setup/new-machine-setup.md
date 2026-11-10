@@ -52,7 +52,7 @@ git -C <repo> config user.name "QuyTran-3012" && git -C <repo> config user.email
 - [ ] Cài Claude Code và đăng nhập.
 - [ ] Tạo lại `~/.claude/settings.json` **bằng tay**. File này có token API và cấu hình riêng của máy. Không copy qua git, kể cả repo private.
 - [ ] Cài `jq` (hook chặn commit secret cần nó): `sudo apt install jq`.
-- [ ] Mở Claude Code ở **gốc** `<repo>`, không mở trong thư mục dự án con (nếu không sẽ mất plugin và [lớp cưỡng chế](harness-enforcement.md)), rồi chọn tin thư mục này. Claude Code sẽ đề nghị cài các marketplace và plugin khai báo trong `.claude/settings.json` (superpowers, claude-code-setup, ponytail). Nếu không thấy đề nghị thì gõ `/plugin` để cài tay.
+- [ ] Mở Claude Code ở **gốc** `<repo>`, không mở trong thư mục dự án con (nếu không sẽ mất plugin và [lớp cưỡng chế](../harness-enforcement.md)), rồi chọn tin thư mục này. Claude Code sẽ đề nghị cài các marketplace và plugin khai báo trong `.claude/settings.json` (superpowers, claude-code-setup, ponytail). Nếu không thấy đề nghị thì gõ `/plugin` để cài tay.
 - [ ] Kiểm tra: gõ `/context all`. Mục **Memory files** phải có `CLAUDE.md`. `AGENTS.md` được nạp qua `@AGENTS.md` (đường dẫn của nó hiện trong `/memory`).
 
 ## 4. Những thứ chỉ có trên máy cũ

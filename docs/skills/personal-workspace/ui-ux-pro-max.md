@@ -21,4 +21,4 @@ Chỉ khi đã đối chiếu kết quả đúng loại sản phẩm mới lưu 
 
 Skill này phụ trách UI/UX, không thay thế skill backend hoặc vận hành. `frontend-design` hỗ trợ trau chuốt thẩm mỹ; nếu có nhiều gợi ý khác nhau thì bộ thiết kế đã chốt của dự án là nguồn thống nhất.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

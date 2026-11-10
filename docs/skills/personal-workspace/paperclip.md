@@ -4,7 +4,7 @@
 
 - Ứng dụng chính thức [paperclipai/paperclip](https://github.com/paperclipai/paperclip), gói npm `paperclipai@2026.1106.0`.
 - Node.js portable `v24.22.2`, tải từ nodejs.org và kiểm tra SHA256 theo SHASUMS256.txt. Không thay Node/PATH mặc định của máy.
-- Skill và references tại `personal-workspace/.claude/skills/paperclip/`, nguồn và commit trong [web-skills-sources.json](web-skills-sources.json). Bản skill và bản phát hành ứng dụng được khóa độc lập, cần đối chiếu API khi dùng.
+- Skill và references tại `personal-workspace/.claude/skills/paperclip/`, nguồn và commit trong [web-skills-sources.json](../web-skills-sources.json). Bản skill và bản phát hành ứng dụng được khóa độc lập, cần đối chiếu API khi dùng.
 - Chế độ local_trusted, chỉ bind loopback; giao diện tại [Paperclip cục bộ](http://127.0.0.1:3100).
 - PostgreSQL embedded và file storage riêng, không dùng database của website Personal Workspace.
 

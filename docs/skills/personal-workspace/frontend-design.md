@@ -8,4 +8,4 @@
 - Kết quả vẫn cần kiểm tra responsive, khả năng đọc tiếng Việt và thao tác bàn phím.
 - Giữ nguyên `LICENSE.txt` đi kèm và đọc điều khoản khi tái sử dụng.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

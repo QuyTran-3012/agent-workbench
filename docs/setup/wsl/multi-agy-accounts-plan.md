@@ -6,7 +6,7 @@ Ngày lập: 2026-11-09. Trạng thái: kế hoạch, chưa triển khai hoặc 
 
 Agent Windows gọi nhiều tài khoản `agy` trong WSL qua `wsl.exe`, nhận kết quả và review. Mỗi tài khoản cần tách cả cấu hình lẫn thông tin đăng nhập.
 
-Hoàn thành phần cài Ubuntu trong [kế hoạch sử dụng WSL](wsl-development-plan.md) trước khi bắt đầu. Tài liệu này chưa có bộ lệnh tách keyring đã kiểm chứng; cần xác minh cơ chế của phiên bản agy đang cài trước khi chọn phương án.
+Hoàn thành phần cài Ubuntu trong [kế hoạch sử dụng WSL](development-plan.md) trước khi bắt đầu. Tài liệu này chưa có bộ lệnh tách keyring đã kiểm chứng; cần xác minh cơ chế của phiên bản agy đang cài trước khi chọn phương án.
 
 ## 1. Chuẩn bị phương án tách tài khoản
 
@@ -72,4 +72,4 @@ Nếu triển khai delegation qua các skill của repo, đọc lại skill tạ
 
 - [Cài và xác thực Antigravity CLI](https://antigravity.google/docs/cli/install)
 - [Windows gọi lệnh Linux](https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop)
-- [Kế hoạch sử dụng WSL](wsl-development-plan.md)
+- [Kế hoạch sử dụng WSL](development-plan.md)

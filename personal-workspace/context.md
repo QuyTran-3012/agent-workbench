@@ -4,11 +4,10 @@
 |---|---|
 | `build-roadmap.md` | Mục tiêu, kiến trúc, mô hình dữ liệu, 13 giai đoạn (0–12) và bảng theo dõi |
 | `menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
-| `youtube-studio-preview-plan.md` | Nhu cầu đã xác nhận: xem bản dựng Remotion và video đầu ra trong web; phương án tích hợp còn chờ duyệt |
-| `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local và máy chủ tại nhà; chưa duyệt triển khai |
+| `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
 | `youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
 | `dev-local.bat` | Chạy web `next dev` (hot reload, cổng 3010) và tiến trình nền `npm run worker` với PostgreSQL 17 local: bật service nếu tắt, `npm ci` nếu thiếu, generate và migrate rồi chạy |
-| `AGENTS.md` | Quy tắc riêng, stack dự kiến, lệnh và quy tắc NotebookLM |
+| `AGENTS.md` | Quy tắc riêng, stack, bảng skill, lệnh (gồm Docker Compose) và quy tắc NotebookLM |
 | `CLAUDE.md` | Nạp quy tắc, context và memory cho Claude Code |
 | `memory.md` | Bài học kỹ thuật riêng của dự án |
 | `design-system.md` | Nguồn chuẩn UI/UX: bố cục, màu, font, component và tiêu chí kiểm tra; bản đề xuất |
@@ -29,7 +28,7 @@
 | `tools/graphify-requirements.txt` | Bộ phiên bản Python đã cài và kiểm tra cho Graphify |
 | `tools/archify.ps1` | Chạy Archify trong phạm vi dự án |
 | `tools/paperclip.ps1` | Chạy Paperclip bằng Node và dữ liệu riêng ngoài repo |
-| `../docs/skills/paperclip.md` | Cấu trúc cài Paperclip, địa chỉ dashboard, cách chạy lại và phạm vi quyền |
+| `../docs/skills/personal-workspace/paperclip.md` | Cấu trúc cài Paperclip, địa chỉ dashboard, cách chạy lại và phạm vi quyền |
 | `../docs/skills/README.md` | Hướng dẫn tiếng Việt và liên kết tài liệu từng skill |
 | `../docs/skills/web-skills-sources.json` | Repo nguồn, commit và phạm vi của 13 skill đã cài |
 

@@ -4,7 +4,7 @@
 
 - Skill riêng: `personal-workspace/.claude/skills/graphify/SKILL.md`, dùng biến thể Windows của upstream.
 - Hướng dẫn Codex: `personal-workspace/.claude/skills/graphify/hosts/codex/guide.md`, có thư mục references tương ứng. Codex đọc guide này khi thực hiện tác vụ Graphify.
-- Nguồn: [Graphify Labs](https://github.com/graphify-labs/graphify). Commit và phạm vi ở [web-skills-sources.json](web-skills-sources.json).
+- Nguồn: [Graphify Labs](https://github.com/graphify-labs/graphify). Commit và phạm vi ở [web-skills-sources.json](../web-skills-sources.json).
 - Dùng để tạo/tra cứu đồ thị quan hệ giữa code và tài liệu, lần theo đường liên kết và tìm phần cần đọc kỹ. Không dùng thay bản thiết kế kiến trúc hoặc kiểm thử.
 
 ## Công cụ chạy riêng

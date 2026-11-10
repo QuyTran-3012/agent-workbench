@@ -18,6 +18,10 @@ Mỗi dự án chia thành nhiều phần, mỗi phần có checklist `- [ ]`. L
 ## Khác
 
 - `docs/skills/`: giải thích các skill Claude dùng trong repo này
-- `docs/new-machine-setup.md`: các bước dựng lại repo trên máy mới (SSH, tác giả commit, plugin, memory, MCP)
+- `docs/setup/new-machine-setup.md`: các bước dựng lại repo trên máy mới (SSH, tác giả commit, plugin, memory, MCP)
 - `docs/harness-enforcement.md`: những việc Claude bị chặn hẳn (permissions, hook chặn commit secret)
+- `docs/setup/wsl/`: kế hoạch dùng WSL để phát triển và cài nhiều tài khoản agy (chưa triển khai)
+- `docs/superpowers/`: spec và plan đã duyệt (auth của Personal Workspace, pipeline Muse của YouTube Studio)
+- `tg-bot/`: bot Telegram báo tiến độ phiên làm việc (đang tắt)
+- `.delegate/`: cấu hình và lịch sử giao việc cho Codex/Antigravity
 - `.claude/`: skill và cấu hình Claude dùng chung cho các dự án khác

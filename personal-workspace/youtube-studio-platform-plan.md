@@ -11,9 +11,9 @@ Ngày: 2026-11-09. Trạng thái: **đang bàn, chưa duyệt triển khai**.
 - Xem quy trình, cảnh, bản dựng và demo; người dùng chốt rồi mới xuất video cuối.
 - Remotion nhận dữ liệu và tài nguyên đã chuẩn bị để dựng/render; các tác vụ AI, tải nguồn, tạo giọng, OCR, Blender do adapter/worker chuyên biệt thực hiện.
 - Có kho lưu trữ local. Đang xem xét máy dual Xeon, RAM 32 GB chạy web, database và toàn bộ xử lý để không thuê VPS.
-- Xem được cả bản dựng và video đầu ra; chi tiết yêu cầu trước đó ở `youtube-studio-preview-plan.md`.
+- Xem được cả bản dựng và video đầu ra; chi tiết ở mục 11.
 
-Chưa chốt hệ điều hành, cấu hình CPU/GPU/ổ, cách truy cập từ xa, monorepo hay hai dự án độc lập, ngân sách API và pipeline triển khai đầu tiên. Kế hoạch 3D trang trí giao diện ở `threejs-blender-plan.md` là phạm vi riêng.
+Chưa chốt hệ điều hành, cấu hình CPU/GPU/ổ, cách truy cập từ xa, monorepo hay hai dự án độc lập, ngân sách API và pipeline triển khai đầu tiên.
 
 ## 2. Căn cứ khảo sát pipeline hiện tại
 
@@ -158,3 +158,58 @@ Không tự đăng, upload, lên lịch đăng hoặc bình luận YouTube. Ngư
 | 2026-11-09 | API key: mỗi người tự thêm key của mình | Đã xác nhận |
 | 2026-11-09 | Mọi cấu hình theo từng tài khoản, kể cả đăng nhập Muse (mỗi tài khoản một profile Chrome riêng; hiện code dùng một profile chung `claude-storage-local/muse-profile`) | Đã xác nhận |
 | 2026-11-09 | `youtube-channel` là phòng lab, được thử tự do. Code chạy thật (worker, adapter Muse, composition mẫu) đặt trong `personal-workspace`; phần nào đã ổn ở lab thì chép sang, không import chéo. Thay cho đoạn "chưa quyết định di chuyển thư mục" ở mục 6 | Đã chốt |
+
+## 11. Xem trước video (gộp từ `youtube-studio-preview-plan.md` ngày 2026-11-10)
+
+Người dùng đã xác nhận cần xem cả bản dựng và video đầu ra; phương án triển khai còn chờ duyệt. Đây là module của Personal Workspace, không phải YouTube Studio của Google. Spec Muse mục 8 đã chọn hai tab "Bản dựng" (Player) và "Video đã render".
+
+### 11.1 Yêu cầu
+
+Trang chi tiết video cần có khu vực Preview ngay trong web, với hai chế độ:
+
+| Chế độ | Nội dung muốn xem | Hướng tích hợp đề xuất |
+|---|---|---|
+| Bản dựng | Cảnh, chữ, âm thanh và chuyển động trước khi render | Remotion Player với composition được chọn |
+| Video đầu ra | File video đã render hoặc xử lý qua quy trình Remotion/FFmpeg | Trình phát video của trình duyệt |
+
+FFmpeg là công cụ xử lý video được nhắc tới trong cuộc trao đổi. Yêu cầu này không có nghĩa phải chạy FFmpeg trong trình duyệt. Cần kiểm tra pipeline thực tế trước khi chọn cách kết nối.
+
+### 11.2 Trải nghiệm đề xuất
+
+- Hai tab: **Bản dựng** và **Video đã render**, tên được dịch theo ngôn ngữ của app.
+- Có phát/tạm dừng, tua, thời lượng và điều chỉnh âm lượng; toàn màn hình khi trình duyệt hỗ trợ.
+- Hiển thị rõ phiên bản đầu vào của bản dựng và phiên bản video đầu ra; cảnh báo khi video đầu ra thuộc bản cũ.
+- Có trạng thái chưa có bản dựng, chưa render, đang tải và lỗi tải; không tự tạo dữ liệu hoặc tiến độ giả.
+- Bản đầu chỉ xem trước, chưa bao gồm trình chỉnh sửa timeline hoặc nút chạy render trên web.
+
+### 11.3 Các bước sau khi duyệt
+
+- [ ] Khảo sát composition, props, font, âm thanh, phụ đề và file đầu ra đang có trong `youtube-channel`; đọc quy tắc và skill Remotion trước khi khảo sát kỹ thuật.
+- [ ] Kiểm tra tài liệu Remotion Player hiện hành, tương thích React/Next.js và giấy phép theo cách sử dụng thực tế.
+- [ ] Chọn một video mẫu và xác định composition có chạy được trong Player hay cần tách phần phụ thuộc môi trường render.
+- [ ] Chốt nơi lưu/cấp quyền truy cập tài nguyên và video; không giả định website từ xa đọc được đường dẫn local.
+- [ ] Chốt cách nhận diện phiên bản, cách đưa bản dựng và file đã render vào trang chi tiết video.
+- [ ] Triển khai hai chế độ xem và xử lý lỗi; kiểm tra desktop/mobile, bàn phím, tiếng Việt/Anh và Light/Dark.
+- [ ] Đối chiếu hình, thời điểm chuyển cảnh, phụ đề và âm thanh giữa bản xem trước và video đầu ra; ghi rõ khác biệt nếu có.
+
+### 11.4 Điểm còn bàn
+
+| Điểm cần chốt | Các lựa chọn cần đánh giá |
+|---|---|
+| Nơi dùng web | Chỉ máy cá nhân hay truy cập từ xa |
+| Tài nguyên | File local qua dịch vụ có kiểm quyền, upload thủ công hoặc kho file riêng tư |
+| Composition | Chọn một số composition đã kiểm tra hay hỗ trợ nhiều dự án |
+| Cập nhật | Nhập từng phiên bản thủ công hay tự động đồng bộ |
+| Render | Tiếp tục chạy ngoài web; nếu cần nút render trên web thì lập phạm vi worker riêng |
+| Chi phí | Giấy phép Remotion theo điều kiện hiện hành, lưu trữ/băng thông và máy render nếu bổ sung |
+
+Không khẳng định bản xem trước giống tuyệt đối video render trước khi kiểm tra với pipeline thực tế. Không chạy code composition tùy ý có quyền truy cập secret hoặc dữ liệu thật.
+
+### 11.5 Tiêu chí nghiệm thu
+
+- Mở một video mẫu và xem được cả bản dựng lẫn file đầu ra trong trang chi tiết.
+- Tua và phát âm thanh hoạt động; kiểm tra phụ đề, font và tỷ lệ khung hình.
+- Tải lỗi hoặc thiếu file có thông báo và cách thử lại.
+- Người không có quyền không truy cập được tài nguyên/video qua URL trực tiếp.
+- Ghi rõ phiên bản đang xem; có thể phân biệt bản dựng mới với video đầu ra cũ.
+- Mobile không tràn ngang; nội dung quản lý video vẫn dùng được khi player lỗi.

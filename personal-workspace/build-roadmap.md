@@ -1,6 +1,6 @@
 # Lộ trình xây dựng Personal Workspace
 
-> Ngày lập: 2026-11-08. Trạng thái: đề xuất, chưa triển khai.
+> Ngày lập: 2026-11-08. Trạng thái: đang triển khai (2026-11-10: đã có auth/database local, Docker Compose, YouTube Studio phần 1). Bảng theo dõi ở mục 17 do người dùng điền.
 >
 > Mục tiêu: xây một website phục vụ học AI Engineer, sản xuất nội dung YouTube và dùng AI để phát triển website ngay trong hệ thống. Có database, Docker, CI/CD và đường mở rộng rõ ràng.
 >

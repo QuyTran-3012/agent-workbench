@@ -9,4 +9,4 @@
 - Tên thư mục upstream là `react-best-practices`; tên skill trong frontmatter là `vercel-react-best-practices`.
 - Đối chiếu phiên bản React/Next.js thực tế trước khi áp dụng; không thêm memoization chỉ để làm theo checklist.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

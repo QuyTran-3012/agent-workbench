@@ -8,4 +8,4 @@
 - Chỉ dùng các nguyên tắc phù hợp; không thêm GraphQL hoặc kiến trúc phức tạp nếu dự án không cần.
 - Đây là hướng dẫn thiết kế, không cung cấp sẵn máy chủ hoặc thay thế kiểm thử phân quyền.
 
-Phiên bản và đường dẫn nguồn đã cài: [web-skills-sources.json](web-skills-sources.json). Giữ file license đi kèm.
+Phiên bản và đường dẫn nguồn đã cài: [web-skills-sources.json](../web-skills-sources.json). Giữ file license đi kèm.

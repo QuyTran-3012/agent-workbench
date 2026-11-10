@@ -1,6 +1,6 @@
 # Lớp cưỡng chế của harness
 
-> Mức 3 trong [phân tích bộ não 4 file](../claude-ai-learning/phan-tich-bo-nao-4-file-va-harness.md): những việc Claude **không thể** làm, dù quên lời dặn trong `AGENTS.md`. Đã đối chiếu với docs [Settings](https://code.claude.com/docs/en/settings), [Permissions](https://code.claude.com/docs/en/permissions), [Hooks](https://code.claude.com/docs/en/hooks) ngày 2026-11-05, Claude Code 2.1.241.
+> Mức 3 trong [phân tích bộ não 4 file](../claude-ai-learning/four-file-brain-and-harness-analysis.md): những việc Claude **không thể** làm, dù quên lời dặn trong `AGENTS.md`. Đã đối chiếu với docs [Settings](https://code.claude.com/docs/en/settings), [Permissions](https://code.claude.com/docs/en/permissions), [Hooks](https://code.claude.com/docs/en/hooks) ngày 2026-11-05, Claude Code 2.1.241.
 
 Tất cả nằm trong `.claude/settings.json` (commit vào repo). Script hook nằm ở `.claude/hooks/`. Một thư mục script đứng riêng không có tác dụng gì: harness chỉ chạy script khi `settings.json` trỏ tới nó.
 

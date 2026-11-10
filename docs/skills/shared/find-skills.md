@@ -9,6 +9,6 @@
 2. Lọc chất lượng: ưu tiên skill trên 1K lượt cài, nguồn uy tín (`anthropics`, `vercel-labs`, `microsoft`), repo nhiều sao.
 3. Đưa ra lựa chọn kèm lệnh cài `npx skills add <owner/repo@skill>`.
 
-**Lưu ý:** lệnh cài mẫu trong skill dùng `-g` (cài global, vào `~/.claude`). Muốn skill đi theo repo này thì copy nó vào `.claude/skills/` và ghi lại trong [README](README.md). Cần có Node.js để chạy `npx`.
+**Lưu ý:** lệnh cài mẫu trong skill dùng `-g` (cài global, vào `~/.claude`). Muốn skill đi theo repo này thì copy nó vào `.claude/skills/` và ghi lại trong [README](../README.md). Cần có Node.js để chạy `npx`.
 
 **Ví dụ:** "tìm skill giúp viết test Playwright".

@@ -1,6 +1,6 @@
 # Design Architecture — Personal Workspace
 
-> Bản đề xuất v0.1, ngày 2026-11-08. Kiến trúc mục tiêu theo [roadmap](build-roadmap.md), chưa phải mô tả hệ thống đang chạy. Giao diện theo [design-system.md](design-system.md).
+> Bản đề xuất v0.1, ngày 2026-11-08. Kiến trúc mục tiêu theo [roadmap](build-roadmap.md); phần đã chạy ghi ở các dòng cập nhật bên dưới. Giao diện theo [design-system.md](design-system.md).
 
 **Cập nhật triển khai auth (2026-11-08):** đã có Better Auth 1.7.18 + Prisma7.10.1 trên PostgreSQL local. Theo [spec đã duyệt](../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md), đăng ký email/mật khẩu mở công khai, user chỉ có Hôm nay/Cài đặt mặc định; một admin bật/tắt module. Workspace/Membership trong kiến trúc mục tiêu bên dưới chưa triển khai. Chưa có Docker/CI/CD/production trong phần auth này.
 
@@ -138,7 +138,7 @@ Môi trường code không được gắn Docker socket, thư mục máy chủ, 
 
 **Graphify:** cài riêng tại `.claude/skills/graphify/`; công cụ chạy trong `.tools/graphify/.venv/`, không cài global. Graph chỉ quét phạm vi dự án được chọn, loại trừ skill vendored, môi trường cài đặt, secret và file sinh tự động. Phân biệt quan hệ trích xuất với quan hệ suy luận, ghi phiên bản/thời điểm tạo graph. Cài đặt không đồng nghĩa tự quét toàn repo hoặc gửi tài liệu cho model.
 
-Nguồn đã kiểm tra ngày 2026-11-08: [Archify](https://github.com/tt-a1i/archify), [Graphify](https://github.com/graphify-labs/graphify). Chi tiết cài đặt và biến thể agent xem [tài liệu Graphify](../docs/skills/graphify.md).
+Nguồn đã kiểm tra ngày 2026-11-08: [Archify](https://github.com/tt-a1i/archify), [Graphify](https://github.com/graphify-labs/graphify). Chi tiết cài đặt và biến thể agent xem [tài liệu Graphify](../docs/skills/personal-workspace/graphify.md).
 
 ## 10. Điểm chưa chốt và kiểm chứng
 

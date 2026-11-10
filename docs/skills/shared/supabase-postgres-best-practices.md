@@ -8,4 +8,4 @@
 - Không yêu cầu chuyển sang dịch vụ Supabase; các hướng dẫn riêng dịch vụ hoặc RLS chỉ áp dụng khi kiến trúc có dùng.
 - Mọi thay đổi schema vẫn cần migration, kiểm thử và kế hoạch phục hồi phù hợp.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

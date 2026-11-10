@@ -1,64 +1,63 @@
 # AGENTS.md: personal-workspace
 
-Áp dụng thêm các quy tắc ở `../AGENTS.md`; khi xung đột, quy tắc gốc thắng.
+Rules for `personal-workspace/`. Everything in the repo-root `AGENTS.md` still applies; this file may only add or tighten rules, never loosen them. If the two conflict, the root file wins.
 
-- Đọc `context.md` và `memory.md` trước khi làm việc.
-- Roadmap là `build-roadmap.md`. Hoàn thành đến đâu tick đến đó; không tự viết lại kế hoạch hoặc đánh dấu hoàn thành chỉ vì đã tạo code.
-- Hai nguồn thiết kế chính: `design-system.md` cho UI/UX và `design-architecture.md` cho kỹ thuật. Đọc phần tương ứng trước khi triển khai, ghi rõ đề xuất so với thực trạng; sơ đồ/graph chỉ là bản dẫn xuất. Không tạo bản MASTER.md trùng nội dung design-system.md.
-- Xây một sản phẩm phát triển dần: không tạo app riêng cho từng giai đoạn.
-- Ba module: YouTube, AI Engineer và AI Studio; dùng chung nền tảng, tách nghiệp vụ rõ ràng.
-- Stack dự kiến: Next.js, TypeScript, PostgreSQL, Prisma, Docker Compose, GitHub Actions và GHCR. Chọn phiên bản được hỗ trợ khi bắt đầu triển khai rồi khóa phiên bản.
-- Không sửa tiến độ hoặc nội dung các dự án nguồn khi nhập dữ liệu nếu chưa được yêu cầu. Dữ liệu cá nhân, file nặng và secret không đưa vào Git.
-- Tuân thủ giới hạn của dự án YouTube: chỉ chuẩn bị bản nháp, không upload, đăng, lên lịch đăng hay bình luận thay người dùng.
-- Code do AI tạo phải chạy trong môi trường tách biệt, không có secret hay quyền truy cập production. Triển khai ứng dụng có sẵn và chạy code không tin cậy là hai phạm vi khác nhau.
-- Sau khi code hoặc sửa UI, phải dùng Playwright CLI (ví dụ `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, thêm `--color-scheme=dark` cho theme tối) mở lại trang thật và xem ảnh: kiểm desktop và mobile, sáng và tối, rồi mới báo xong. Ảnh chụp để ngoài Git (thư mục tạm hoặc `../../claude-storage-local/`).
-- Skill riêng chỉ tạo khi cần tại `.claude/skills/`; ghi bài học kỹ thuật vào `memory.md`, giữ dưới 100 dòng.
+Files, lessons and skills follow "Per-project rules" and "Picking skills" in the root `AGENTS.md`: read `context.md` and `memory.md` first, project skills go in `personal-workspace/.claude/skills/` with a doc in `docs/skills/personal-workspace/`.
+
+## Project rules
+
+- The roadmap is `build-roadmap.md`. Tick items as they are really finished; don't rewrite the plan, and don't mark something done just because code for it exists.
+- Two design sources: `design-system.md` for UI/UX and `design-architecture.md` for the technical side. Read the matching part before building, and say clearly what is proposed versus what exists. Diagrams and graphs are derived from these files, never the source. Don't create a MASTER.md that repeats `design-system.md`.
+- Build one product that grows: no separate app per phase.
+- Three modules (YouTube, AI Engineer, AI Studio) share one platform with clearly separated business logic.
+- Stack: Next.js, TypeScript, PostgreSQL, Prisma, Docker Compose, GitHub Actions and GHCR. Pick supported versions when adding a dependency, then pin them.
+- When importing data from the source projects, don't change their progress or content unless asked. Personal data, heavy files and secrets stay out of git.
+- Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.
+- AI-generated code runs in an isolated environment with no secrets and no production access. Deploying the app and running untrusted code are two separate scopes.
+- After writing or changing UI, reopen the real page with the Playwright CLI (e.g. `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, add `--color-scheme=dark` for the dark theme) and look at the screenshots: desktop and mobile, light and dark, before saying it's done. Keep screenshots out of git (a temp folder or `../../claude-storage-local/`).
 
 ## Skills
 
-Skill riêng nằm ở `.claude/skills/` tính từ thư mục dự án này. Agent đọc `SKILL.md` tương ứng trước khi dùng, kể cả khi công cụ không tự phát hiện skill lồng trong dự án.
+Project skills live in `.claude/skills/` under this folder. Read the matching `SKILL.md` before using one, even when the tool doesn't discover nested skills. Pick them first, then the shared skills in `../.claude/skills/` (`api-design-principles` for APIs, `supabase-postgres-best-practices` for PostgreSQL). Vietnamese docs: `../docs/skills/README.md`.
 
-Tự chọn skill theo mục "Picking skills" trong `../AGENTS.md`: skill riêng dưới đây trước, rồi skill dùng chung của repo gốc ở `../.claude/skills/`.
-
-| Skill | Khi dùng |
+| Skill | Use for |
 |---|---|
-| `ui-ux-pro-max` | Thiết kế chính: quy chuẩn chung, UX, responsive; gọi search.py bằng đường dẫn tuyệt đối của bản copy |
-| `frontend-design` | Hướng thẩm mỹ và trau chuốt màn hình theo quy chuẩn đã chốt |
-| `vercel-react-best-practices` | Viết/review React, Next.js và hiệu năng |
-| `web-design-guidelines` | Rà soát UI và accessibility; tải guidelines hiện hành khi dùng |
-| `prisma-client-api` | CRUD, query quan hệ và transaction bằng Prisma |
-| `prisma-orm-setup` | Cài Prisma, nối PostgreSQL, sửa lỗi kết nối; khóa phiên bản |
-| `prisma-cli` | migrate, generate, seed; hỏi trước lệnh xóa dữ liệu |
-| `shadcn` | Tìm/thêm/ghép component; chỉ chạy CLI khi có tác vụ UI liên quan |
-| `graphify` | Lập/tra cứu graph code và tài liệu trong phạm vi dự án; Codex đọc thêm `hosts/codex/guide.md` bên trong skill |
-| `archify` | Tạo sơ đồ kiến trúc/luồng HTML từ mô tả hoặc bằng chứng code; tài liệu thiết kế vẫn là nguồn chuẩn |
-| `paperclip` | Làm việc với task/heartbeat Paperclip khi được giao; không tự tạo đội, gửi comment hoặc chạy agent |
+| `ui-ux-pro-max` | Main design work: shared standards, UX, responsive; call `search.py` by the absolute path of the copied skill |
+| `frontend-design` | Visual direction and polishing screens within the agreed standards |
+| `vercel-react-best-practices` | Writing or reviewing React/Next.js code and performance |
+| `web-design-guidelines` | UI and accessibility review; fetch the current guidelines when used |
+| `prisma-client-api` | CRUD, relation queries and transactions with Prisma |
+| `prisma-orm-setup` | Installing Prisma, connecting PostgreSQL, fixing connection errors; pin versions |
+| `prisma-cli` | migrate, generate, seed; ask before any command that deletes data |
+| `shadcn` | Finding, adding and composing components; run the CLI only for a related UI task |
+| `graphify` | Building or querying the code and docs graph for this project; Codex also reads `hosts/codex/guide.md` inside the skill |
+| `archify` | HTML architecture or flow diagrams from a description or code evidence; the design docs stay the source |
+| `paperclip` | Paperclip tasks and heartbeats when assigned; never create teams, post comments or run agents on its own |
 
-Skill dùng chung ở `../.claude/skills/`: `api-design-principles` cho API, `supabase-postgres-best-practices` cho PostgreSQL. Tài liệu tiếng Việt ở `../docs/skills/README.md`.
-
-UI UX Pro Max và frontend-design không tự thay đổi quy chuẩn của nhau. Thiết kế đã được chốt và quy tắc repo ưu tiên hơn gợi ý trong skill. Chỉ nạp skill cần thiết cho công việc, không đọc toàn bộ bộ quy tắc cùng lúc.
+`ui-ux-pro-max` and `frontend-design` don't override each other's standards. Agreed designs and repo rules win over skill suggestions. Load only the skills the task needs, not the whole rule set at once.
 
 ## Commands
 
-Ứng dụng nằm ở `app/` (Next.js 16, React 19, Tailwind v4, shadcn base-nova); code trong `app/src/`, alias `@/*` trỏ vào `src/`. Module nghiệp vụ đặt ở `src/modules/<tên>/`, hạ tầng (Prisma client, auth) ở `src/server/`; chỉ tạo thư mục khi có code. Import thẳng từng file, không tạo `index.ts` gom export. Cần Node 22; Node 20.3.1 mặc định quá cũ. Trong Git Bash, chạy từ `app/`:
+The app is in `app/` (Next.js 16, React 19, Tailwind v4, shadcn base-nova); code in `app/src/`, alias `@/*` points to `src/`. Business modules go in `src/modules/<name>/`, infrastructure (Prisma client, auth) in `src/server/`; create a folder only when it has code. Import each file directly, no `index.ts` barrels. Needs Node 22 (the default Node 20.3.1 is too old). In Git Bash on Windows, run from `app/`:
 
-- `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"` trước mọi lệnh dưới.
-- `npm run dev` (chạy thử, mặc định cổng 3000; `npx next dev -p 3010` để đổi cổng), `npm run build`, `npm run typecheck`, `npm run lint`.
-- `npm test`: Vitest, gồm test thuần và test tích hợp Better Auth/Prisma trên database test riêng. Có `DATABASE_URL_TEST` thì chạy đủ integration; thiếu thì integration bỏ qua và test runner không được fallback database dev.
-- `npm run db:generate`, `npm run db:migrate -- --name <ten>` (migration local không phá dữ liệu), `npm run db:deploy`, `npm run db:status`, `npm run db:seed` (chỉ local). Không dùng reset/accept-data-loss nếu chưa có yêu cầu rõ ràng.
-- `npm run admin:promote -- <email>`: người dùng tự đăng ký tài khoản trước, sau đó chạy lệnh một lần để cấp admin; từ chối nếu đã có bất kỳ admin nào. Không có UI đổi vai trò.
-- Auth dùng Better Auth 1.7.18 và Prisma/client/adapter 7.10.1 (fallback đã duyệt vì Better Auth Prisma adapter chưa hỗ trợ ORM8). Prisma client được generate tại `src/generated/prisma/`, git-ignored; cần generate sau khi clone/cài dependency.
-- Biến môi trường: `DATABASE_URL`, `BETTER_AUTH_SECRET` (random tối thiểu 32 ký tự), `BETTER_AUTH_URL` (local hiện tại `http://localhost:3010`), `DATABASE_URL_TEST` trỏ database `personal_workspace_test`, `SEED_USER_PASSWORD` chỉ phục vụ seed local. Không in giá trị thật. Mẫu ở `.env.example`.
-- Database: PostgreSQL 17 cài thẳng trên Windows, dịch vụ `postgresql-17` (cổng 5432), dữ liệu ở `D:\claude-storage-local\postgres\17\data`. App dùng database/role `personal_workspace`, kết nối qua `DATABASE_URL` trong `app/.env` (không commit; mẫu ở `.env.example`). `psql` ở `/c/Program Files/PostgreSQL/17/bin/psql.exe`. Mật khẩu superuser nằm ở `D:\claude-storage-local\postgres\superuser.secret`: không in ra.
+- `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"` before every command below.
+- `npm run dev` (default port 3000; `npx next dev -p 3010` for another port), `npm run build`, `npm run typecheck`, `npm run lint`. `../dev-local.bat` starts web (port 3010) and `npm run worker` against the local PostgreSQL.
+- `npm test`: Vitest, unit tests plus Better Auth/Prisma integration tests on a separate test database. With `DATABASE_URL_TEST` set the integration tests run; without it they are skipped, and the runner must never fall back to the dev database.
+- `npm run db:generate`, `npm run db:migrate -- --name <name>` (non-destructive local migration), `npm run db:deploy`, `npm run db:status`, `npm run db:seed` (local only). Don't use reset or accept-data-loss unless clearly asked.
+- `npm run admin:promote -- <email>`: the user signs up first, then this runs once to grant admin; it refuses if any admin already exists. There is no UI for changing roles.
+- `docker compose up` (from `app/`): web on port 3000 plus its own Postgres 17 in volume `app_db-data`. The db port is not published, so it doesn't clash with the Windows `postgresql-17` on 5432. Compose reads `app/.env`; the web container runs `db:deploy` before `next start`.
+- Auth uses Better Auth 1.7.18 with Prisma/client/adapter 7.10.1 (approved fallback: the Better Auth Prisma adapter doesn't support Prisma 8 yet). The Prisma client is generated into `src/generated/prisma/` (git-ignored); generate it after cloning or installing dependencies.
+- Environment: `DATABASE_URL`, `BETTER_AUTH_SECRET` (random, at least 32 characters), `BETTER_AUTH_URL` (local: `http://localhost:3010`), `DATABASE_URL_TEST` pointing at `personal_workspace_test`, `SEED_USER_PASSWORD` for local seeding only. Never print real values. Template: `.env.example`.
+- Database: PostgreSQL 17 installed directly on Windows, service `postgresql-17` (port 5432), data in `D:\claude-storage-local\postgres\17\data`. The app uses database/role `personal_workspace` through `DATABASE_URL` in `app/.env` (not committed). `psql` is at `/c/Program Files/PostgreSQL/17/bin/psql.exe`. The superuser password is in `D:\claude-storage-local\postgres\superuser.secret`: never print it.
 
-Auth đã triển khai theo spec duyệt `../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md`: đăng ký công khai bằng email/mật khẩu; user mới chỉ có Hôm nay/Cài đặt, một admin quản lý năm module còn lại. Kiểm quyền nằm ở server page/action, không chỉ sidebar hoặc proxy. Workspace/Membership chưa thuộc lần triển khai này. Chỉ điều phối viên cập nhật memory/tài liệu sau review.
+Auth follows the approved spec `../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md`: public email/password sign-up; new users only get Today and Settings, and one admin manages the other five modules. Permission checks live in server pages and actions, not only in the sidebar or proxy. Workspace/Membership is not part of this round. Only the orchestrator updates memory and docs after review.
 
-Công cụ Graphify riêng (từ thư mục dự án): `./tools/graphify.ps1 --help`. Wrapper dùng `.tools/graphify/.venv/`, không thay cấu hình global. Skill nguồn có hướng dẫn tự cài/nâng cấp; với repo này luôn dùng môi trường đã chốt, không tự nâng cấp hoặc cài vào Python chung. Chưa tạo graph, hook, MCP hoặc watch nền. Tuân thủ quy tắc markitdown khi đầu vào có PDF/DOCX và kiểm tra tập loại trừ trước khi quét.
+Graphify (from this folder): `./tools/graphify.ps1 --help`. The wrapper uses `.tools/graphify/.venv/` and leaves global config alone. The skill has its own install/upgrade steps; in this repo always use the pinned environment, never upgrade it or install into the shared Python. No graph hooks, MCP or background watch yet. Follow the markitdown rule for PDF/DOCX input and check the ignore list before a scan.
 
-Archify: `./tools/archify.ps1 doctor`, chạy runtime của skill trong dự án.
+Archify: `./tools/archify.ps1 doctor` runs the skill's runtime inside this project.
 
-Paperclip: `./tools/paperclip.ps1 --version`, `./tools/paperclip.ps1 doctor`, `./tools/paperclip.ps1 run` (foreground khi instance chưa chạy). Ứng dụng, Node portable, config, secret và database nằm ngoài Git ở `../claude-storage-local/paperclip/` tính từ gốc repo. Dashboard chỉ mở loopback tại `http://127.0.0.1:3100`. Không đọc/in secret hoặc đưa log/config vào Git. Xem `../docs/skills/paperclip.md` trước khi đổi cấu hình hoặc quản lý tiến trình.
+Paperclip: `./tools/paperclip.ps1 --version`, `./tools/paperclip.ps1 doctor`, `./tools/paperclip.ps1 run` (foreground when no instance is running). The app, portable Node, config, secrets and database live outside git in `../claude-storage-local/paperclip/` from the repo root. The dashboard listens on loopback only, `http://127.0.0.1:3100`. Never read or print secrets, and keep logs and config out of git. Read `../docs/skills/personal-workspace/paperclip.md` before changing its config or managing its process.
 
 ## NotebookLM
 
-Chưa tạo notebook cho dự án. Chỉ tạo sau khi hỏi và được người dùng đồng ý; ghi ID vào đây. Mọi lệnh phải truyền `-n <id>` đúng dự án, không dùng `notebooklm use`.
+No notebook for this project yet. Create one only after asking the user, then record its ID here. Every command passes `-n <id>` for this project; never `notebooklm use`.

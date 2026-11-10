@@ -7,4 +7,4 @@
 - App mới mặc định Prisma ORM 8; hướng dẫn chi tiết của bản 8 nằm trong gói Prisma, lấy bằng `prisma skills sync` rồi đọc `prisma-8/SKILL.md`. Phải khóa phiên bản Prisma, không dùng `latest`.
 - Không tự tạo database đám mây; dùng database đã chọn của dự án.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

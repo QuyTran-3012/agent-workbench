@@ -1,6 +1,6 @@
 # Thiết kế: pipeline AI / Muse trên web (YouTube Studio)
 
-Ngày: 2026-11-09. Trạng thái: **bản nháp, chờ người dùng duyệt**.
+Ngày: 2026-11-09. Trạng thái: phần 1 đã triển khai (2026-11-10) theo `../plans/2026-11-09-youtube-studio-muse-part-1-script.md`; mục 5.3, 8, 9.1, 9.2 (Muse, ghép, render) chưa có plan.
 
 Nguồn: các quyết định trong `personal-workspace/youtube-studio-muse-config.md` (file bàn, có nhật ký) và `personal-workspace/youtube-studio-platform-plan.md`. Code lab đọc ngày 2026-11-09: `youtube-channel/remotion/pipeline/ai-muse/muse_video.py`, `script/example-morning.json`, `src/videos/ai/hide-and-seek-by-log/Composition.tsx`.
 
@@ -142,7 +142,7 @@ Toàn video:
 
 Thông số lưu ở database theo revision; sửa tạo revision mới, render luôn tham chiếu một revision cụ thể. Clip gốc không bị đụng. Web không có ô lệnh FFmpeg; FFmpeg (nếu cần) chỉ chạy trong worker với tham số cố định.
 
-Xem trước: hai tab "Bản dựng" (Player) và "Video đã render", theo `personal-workspace/youtube-studio-preview-plan.md`. File clip phục vụ qua route có kiểm quyền, hỗ trợ tua (HTTP Range).
+Xem trước: hai tab "Bản dựng" (Player) và "Video đã render", theo `personal-workspace/youtube-studio-platform-plan.md` mục 11. File clip phục vụ qua route có kiểm quyền, hỗ trợ tua (HTTP Range).
 
 ## 9. Worker và job
 

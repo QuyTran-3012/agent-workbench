@@ -12,7 +12,7 @@ $paperclipNode = Join-Path $paperclipNodeRoot 'node.exe'
 $paperclipEntry = Join-Path $paperclipLocalRoot 'app/node_modules/paperclipai/dist/index.js'
 $paperclipState = Join-Path $paperclipLocalRoot 'state'
 if (-not (Test-Path -LiteralPath $paperclipNode) -or -not (Test-Path -LiteralPath $paperclipEntry)) {
-    throw 'Chưa có Paperclip hoặc Node riêng. Xem docs/skills/paperclip.md để cài lại.'
+    throw 'Chưa có Paperclip hoặc Node riêng. Xem docs/skills/personal-workspace/paperclip.md để cài lại.'
 }
 if (-not $PaperclipArguments -or $PaperclipArguments.Count -eq 0) {
     $PaperclipArguments = @('--help')

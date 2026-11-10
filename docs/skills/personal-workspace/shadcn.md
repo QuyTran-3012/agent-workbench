@@ -9,4 +9,4 @@
 - Dùng package runner đúng dự án và xem thay đổi trước khi chấp nhận preset/registry bên ngoài.
 - Frontmatter đặt `user-invocable: false`; agent dùng khi phù hợp, không trông chờ lệnh slash ở mọi công cụ.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

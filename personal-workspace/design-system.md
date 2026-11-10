@@ -1,6 +1,6 @@
 # Design System — Personal Workspace
 
-> Bản đề xuất v0.1, ngày 2026-11-08. Nguồn chuẩn cho giao diện của dự án; chưa phải UI đã triển khai hoặc được kiểm tra trên trình duyệt.
+> Bản đề xuất v0.1, ngày 2026-11-08. Nguồn chuẩn cho giao diện của dự án. Một phần đã triển khai, xem các dòng cập nhật bên dưới; phần còn lại vẫn là đề xuất.
 
 **Cập nhật 2026-11-08:** đã triển khai ngôn ngữ mặc định English và Light/Dark theo yêu cầu mới. Nút chuyển theme ở header auth/app; lựa chọn lưu bằng next-themes. Đã kiểm tra chuyển theme, tải lại, đổi vi/en và ảnh mobile375px trên các trang đăng nhập/tài khoản.
 

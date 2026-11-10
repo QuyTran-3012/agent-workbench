@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Cầu nối Claude Code cho `personal-workspace/`. Các quy tắc ở gốc repo vẫn áp dụng.
+Claude Code bridge for `personal-workspace/`. The repo-root `CLAUDE.md` (and the root `AGENTS.md` it imports) still applies; the files below only add rules for this folder.
 
 @AGENTS.md
 @context.md

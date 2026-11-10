@@ -18,4 +18,4 @@ Chạy từ gốc repo:
 
 Trước khi chạy cần đọc phiên bản SKILL.md thực tế. Chỉ báo sơ đồ đã được xác minh khi các bước kiểm tra tương ứng chạy thành công; kiểm tra tự động không đồng nghĩa đã xem xét chất lượng hình ảnh.
 
-Nguồn và commit đã cài nằm ở [web-skills-sources.json](web-skills-sources.json). Bản copy trong dự án là nguồn chạy cho các agent; agent không tự phát hiện skill lồng cần đọc SKILL.md theo đường dẫn này. Không cài global hoặc sửa cấu hình các agent. Khi tạo sơ đồ, dùng thư mục output bên trong dự án và phân biệt bản mô tả mục tiêu với sơ đồ có bằng chứng từ code.
+Nguồn và commit đã cài nằm ở [web-skills-sources.json](../web-skills-sources.json). Bản copy trong dự án là nguồn chạy cho các agent; agent không tự phát hiện skill lồng cần đọc SKILL.md theo đường dẫn này. Không cài global hoặc sửa cấu hình các agent. Khi tạo sơ đồ, dùng thư mục output bên trong dự án và phân biệt bản mô tả mục tiêu với sơ đồ có bằng chứng từ code.

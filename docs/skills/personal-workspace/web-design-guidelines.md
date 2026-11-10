@@ -7,4 +7,4 @@
 - Skill yêu cầu tải bộ quy tắc hiện hành từ nguồn Vercel trước khi review; cần mạng. Nếu không tải được, báo giới hạn, không nói đã kiểm tra theo bản mới nhất.
 - Đây là bước rà soát bổ sung; kiểm tra code không thay thế việc thử tương tác và xem giao diện thực tế.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

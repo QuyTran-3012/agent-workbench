@@ -8,4 +8,4 @@
 - Skill này tập trung Client API; không thay thế quy trình migration hoặc kiểm tra quyền theo workspace.
 - Phối hợp với skill PostgreSQL dùng chung khi thiết kế index hoặc xem kế hoạch truy vấn.
 
-Phiên bản đã cài: [web-skills-sources.json](web-skills-sources.json).
+Phiên bản đã cài: [web-skills-sources.json](../web-skills-sources.json).

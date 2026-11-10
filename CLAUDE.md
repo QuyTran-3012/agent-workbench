@@ -21,7 +21,7 @@ Skill descriptions load automatically; `docs/skills/` has the details (not auto-
 - Hand a coding task to Antigravity or Codex → `agy-delegate` / `codex-delegate`, only when the user asks; you stay the reviewer and make the commit
 - Plan who does what across several agents → `delegate-plan`, only when the user asks; it stops for approval before dispatching
 - Quota left on Codex / agy before a big dispatch → `delegate-quota`
-- Missing capability → `find-skills`, but install into `.claude/skills/` (not `-g`) and add a doc in `docs/skills/`
+- Missing capability → `find-skills`, but install into `.claude/skills/` (not `-g`) and add a doc in `docs/skills/shared/`
 - Before saying "done" → `superpowers:verification-before-completion`
 
 The plugin skills above (`superpowers:*`, `ponytail*`, `claude-code-setup:*`) exist only in Claude Code, which is why they live here and not in `AGENTS.md`.

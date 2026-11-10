@@ -4,7 +4,7 @@ Ngày lập: 2026-11-09. Trạng thái: kế hoạch, chưa triển khai trên m
 
 ## Mục tiêu
 
-Dùng WSL 2 + Ubuntu làm môi trường Linux trên Windows để chạy thử web, backend, web bán hàng và render Remotion. Phần cài nhiều tài khoản `agy` và kết nối agent Windows nằm trong [kế hoạch multi-agy riêng](wsl-multi-agy-plan.md).
+Dùng WSL 2 + Ubuntu làm môi trường Linux trên Windows để chạy thử web, backend, web bán hàng và render Remotion. Phần cài nhiều tài khoản `agy` và kết nối agent Windows nằm trong [kế hoạch multi-agy riêng](multi-agy-accounts-plan.md).
 
 “Store” trong kế hoạch đang hiểu là web bán hàng/storefront. Nếu là Microsoft Store, Android hoặc iOS thì cần bổ sung kế hoạch theo nền tảng.
 
@@ -71,7 +71,7 @@ sudo apt install -y curl git ca-certificates
 - [ ] Cài Node.js 22 trong Ubuntu cho `personal-workspace`; kiểm tra `node --version` và `npm --version`.
 - [ ] Tạo thư mục source, ví dụ `~/projects/`; clone repo vào đó bằng tài khoản Git phù hợp.
 - [ ] Thiết lập Git theo `AGENTS.md`: giữ remote dùng alias `github-2`, cấu hình SSH alias trên WSL và đúng commit author ở local repo. WSL cần thiết lập đăng nhập riêng.
-- [ ] Kiểm tra repo lồng `personal-workspace/app/` và đưa đủ source sang WSL; không giả định clone repo gốc sẽ mang theo repo lồng.
+- [ ] Clone repo gốc vào WSL; `personal-workspace/app/` nằm trong repo gốc nên đi theo luôn, chỉ cần tạo lại `app/.env` (không có trong git).
 - [ ] Cài lại dependencies trong Linux theo lockfile; không dùng chung `node_modules` hoặc Python venv với Windows.
 - [ ] Tạo lại biến môi trường và secret bên WSL; không commit thông tin đăng nhập.
 
@@ -108,4 +108,4 @@ sudo apt install -y curl git ca-certificates
 - [Cấu hình RAM và swap](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)
 - [Quản lý dung lượng WSL](https://learn.microsoft.com/en-us/windows/wsl/disk-space)
 - [Windows gọi lệnh Linux và tích hợp filesystem](https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop)
-- [Kế hoạch cài nhiều tài khoản agy](wsl-multi-agy-plan.md)
+- [Kế hoạch cài nhiều tài khoản agy](multi-agy-accounts-plan.md)
