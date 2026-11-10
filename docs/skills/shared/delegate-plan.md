@@ -15,7 +15,7 @@ Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-dele
 | `T1.report.md` | Claude (task `cli`) / agent nhận việc (task `ide`) | Báo cáo của agent cộng với ghi chú review |
 | `runs/T1/` | relay | `result.json` và log, không commit |
 
-Agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
+Với task `cli`, agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
 
 **Hai cách giao** (cột `Giao qua` trong bảng giao việc, bạn đổi được lúc duyệt):
 - `cli`: chạy bằng `codex-delegate` / `agy-delegate`. Relay lấy báo cáo, Claude ghi `T1.report.md`.
