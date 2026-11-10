@@ -2,9 +2,10 @@
 name: delegate-plan
 description: >-
   Turn a rough request into a written assignment plan: split the work into tasks, score each task's
-  complexity, propose which agent (Codex, Antigravity/Gemini) and model should do it, and create a shared
-  task folder the agents work from. After the user approves, dispatch each task through codex-delegate or
-  agy-delegate and collect the reports. Use this whenever the user wants to plan who does what across
+  complexity, propose which agent (Claude, Codex, Antigravity/Gemini) and model should do it, and create a
+  shared task folder the agents work from. The planner can be Claude or Codex. After the user approves,
+  dispatch each task through codex-delegate or agy-delegate (CLI), or hand it to an IDE agent with
+  delegate-handoff, and collect the reports. Use this whenever the user wants to plan who does what across
   several agents, in phrasings like "lên plan giao việc", "chia việc cho các agent", "việc nào giao cho
   con nào", "tạo file plan giao việc", "assign this across Codex and Gemini", or "plan the delegation".
   DO NOT USE for one task the user has already assigned to a named agent (go straight to agy-delegate or
@@ -30,13 +31,14 @@ Everything for one job lives in one git-tracked folder, so any agent can pick it
 .delegate/tasks/YYYY-MM-DD-<slug>/
   plan.md        status board; only the orchestrator edits it
   T1.brief.md    all the implementer gets; one task per brief
-  T1.report.md   the implementer's report plus your review notes
+  T1.report.md   the implementer's report plus your review notes; for `ide` tasks the implementer writes it
   runs/T1/       relay artifacts (result.json, logs); gitignored
 ```
 
-The orchestrator writes each report from the relay's `finalMessage`. Implementers do not write it
-themselves because read-only runs discard their writes and a report file would pollute the diff under
-review.
+For `cli` tasks the orchestrator writes each report from the relay's `finalMessage`. Those implementers
+do not write it themselves because read-only runs discard their writes and a report file would pollute
+the diff under review. For `ide` tasks there is no relay, so the receiving agent writes `Tn.report.md`
+itself.
 
 ## Phase 1: Write the plan
 
@@ -44,7 +46,7 @@ review.
    - The lanes: `<git-root>/.delegate/config.json` overrides the global
      `~/.config/delegate-skills/config.json`. No lanes anywhere: still write the plan, name the agent
      as "chưa gán", and suggest `delegate-setup`.
-   - The convention: `.delegate/quy-uoc-model.md`, if present, overrides the default rubric below.
+   - The convention: `.delegate/model-conventions.md`, if present, overrides the default rubric below.
    - The repo's real gate commands, from its `AGENTS.md`, `CLAUDE.md` or package files.
    - Enough of the code to know which files each task touches. A plan that guesses paths produces
      tasks that collide.
@@ -66,6 +68,10 @@ review.
    are proposals, because the user chooses the model at approval. Use only labels found in the config,
    the convention file or `agy models`. If the CLI is missing or a label is unverified, say so in the
    table instead of presenting it as fact.
+
+   Roles: the planner is Claude or Codex. The receiving agent is Codex or Antigravity (`cli` or `ide`) or
+   Claude (`ide` only); Antigravity does not plan. Propose `cli` for Codex/Antigravity; the user can
+   change it at approval.
 5. **Create the folder.** Fill [assets/plan-template.md](assets/plan-template.md) and
    [assets/brief-template.md](assets/brief-template.md). Add `.delegate/tasks/*/runs/` to `.gitignore` if
    it is not covered.
@@ -75,13 +81,17 @@ review.
 
 ## Phase 2: Stop for approval
 
-Show the assignment table and ask the user to approve it or change it, including the model for each
-task. Do not dispatch until they answer. A wrong dispatch spends their quota and can edit the wrong files,
+Show the assignment table and ask the user to approve it or change it, including the model and the
+`Giao qua` value (`cli` or `ide`) for each task. Do not dispatch until they answer. A wrong dispatch spends their quota and can edit the wrong files,
 while waiting costs one message. Record the approved agent and model in `plan.md`.
 
 ## Phase 3: Dispatch and collect
 
-Run this only after approval. Follow `codex-delegate` or `agy-delegate` for each task, reading that skill
+Run this only after approval.
+
+### `cli` tasks
+
+Steps 0-6 below, as before. Follow `codex-delegate` or `agy-delegate` for each task, reading that skill
 for flags and review steps rather than relying on this summary.
 
 0. Check quota with `delegate-quota` when the plan has several L3/L4 tasks. If a window is mostly used,
@@ -100,6 +110,16 @@ for flags and review steps rather than relying on this summary.
    helpers or interfaces to the next brief before dispatching it.
 6. After the last task, run the full gates once more on the final tree and report to the user: what
    landed, what was verified, and what needs their decision.
+
+### `ide` tasks
+
+a. Commit the job folder first, as in step 1.
+b. Call `delegate-handoff <agent> <Tn>`; the skill prints the prompt and sets the task to `running`.
+c. When the user says it is done, or `Tn.report.md` appears, read the report, set the task to `review`,
+   and re-check as in step 3: re-run the gates, read the diff, compare the changed files with the
+   brief's allowed list.
+d. Files outside the allowed list: tell the user the file names, then `git checkout -- <file>`.
+e. Commit as in step 4. A `blocked` report is handled as in "Stop and ask".
 
 **Stop and ask** when a task cannot be finished within its brief, when a review calls the plan itself
 into question, or when a run fails twice. Mark the task `blocked` in `plan.md` and say what you need.

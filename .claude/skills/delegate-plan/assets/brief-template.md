@@ -16,10 +16,18 @@ Confirm the working tree shows only the intended changes.
 <action_safety>
 Stay within the files listed above. No unrelated refactors, renames or cleanup. Do NOT run git add or
 git commit; leave the work uncommitted for the orchestrator to review. Do not edit anything under
-.delegate/. If the task cannot be finished within this scope, stop and say so in your report.
+.delegate/, except the report file the handoff prompt names (only in `ide` tasks). If the task cannot be finished within this scope, stop and say so in your report.
 </action_safety>
 
+<subagents>
+Use subagents only when parts of the task are independent (no shared files, no dependency on each
+other's results), at most 3 at once. Subagents edit only files this brief allows. You merge their
+results into one report.
+</subagents>
+
 <structured_output_contract>
+For an `ide` task, write the report to the file the handoff prompt names; its first line is
+`Trạng thái: xong` or `Trạng thái: blocked — <lý do>`. For a `cli` task, end your reply with the report.
 End with a report in this exact shape:
   1. What changed and why
   2. Files touched

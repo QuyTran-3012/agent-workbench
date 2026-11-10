@@ -12,16 +12,20 @@ Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-dele
 |---|---|---|
 | `plan.md` | Claude | Bảng giao việc và trạng thái |
 | `T1.brief.md` | Claude | Đề bài, tất cả những gì agent nhận được |
-| `T1.report.md` | Claude | Báo cáo của agent cộng với ghi chú review |
+| `T1.report.md` | Claude (task `cli`) / agent nhận việc (task `ide`) | Báo cáo của agent cộng với ghi chú review |
 | `runs/T1/` | relay | `result.json` và log, không commit |
 
 Agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
 
+**Hai cách giao** (cột `Giao qua` trong bảng giao việc, bạn đổi được lúc duyệt):
+- `cli`: chạy bằng `codex-delegate` / `agy-delegate`. Relay lấy báo cáo, Claude ghi `T1.report.md`.
+- `ide`: người lập plan gọi `delegate-handoff` (xem [delegate-handoff.md](delegate-handoff.md)), in prompt để bạn dán sang IDE; agent nhận việc tự ghi `T1.report.md`. Task giao Claude luôn là `ide`.
+
 **Quy trình:**
 1. Viết plan và brief. Viết plan không cần cài CLI.
 2. Dừng chờ duyệt. Bạn chọn model cho từng task ở bước này, cột agent và model trước đó chỉ là đề xuất.
-3. Commit thư mục task, rồi giao lần lượt từng task theo thứ tự phụ thuộc.
-4. Mỗi task: đọc báo cáo, chạy lại lệnh kiểm tra, đọc diff, commit riêng.
+3. Commit thư mục task, rồi giao lần lượt từng task theo thứ tự phụ thuộc: task `cli` qua relay, task `ide` qua `delegate-handoff` (bạn dán prompt sang IDE rồi báo xong).
+4. Mỗi task: đọc báo cáo, chạy lại lệnh kiểm tra, đọc diff, so file đã sửa với danh sách brief cho phép, commit riêng.
 5. Kiểm tra toàn bộ lần cuối và báo lại.
 
 **Cấu hình:**
