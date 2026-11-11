@@ -30,6 +30,7 @@ model User {
   museAccounts       StudioMuseAccount[]
   studioClips        StudioClip[]
   tasks              Task[]
+  taskApiTokens      TaskApiToken[]
   taskLabels         TaskLabel[]
   taskComments          TaskComment[]
   taskHistoryEvents     TaskHistory[]
@@ -275,7 +276,26 @@ model UserModule {
   @@map("user_modules")
 }
 
+model TaskApiToken {
+  id         String    @id @default(uuid()) @db.Text
+  ownerId    String    @map("owner_id") @db.Text
+  name       String    @db.Text
+  role       String    @db.Text
+  agent      String?   @db.Text
+  tokenHash  String    @unique @map("token_hash") @db.Text
+  prefix     String    @db.Text
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@map("task_api_tokens")
+}
+
 model Task {
+  assignedAgent String? @map("assigned_agent") @db.Text
   id             String              @id @default(uuid()) @db.Text
   ownerId        String              @map("owner_id") @db.Text
   ticketNumber   BigInt              @unique @default(autoincrement()) @map("ticket_number")
@@ -301,6 +321,7 @@ model Task {
   @@index([ownerId, archivedAt, status, updatedAt(sort: Desc), ticketNumber(sort: Desc)])
   @@index([ownerId, archivedAt, status, dueDate])
   @@index([ownerId, archivedAt, dueDate, priorityRank(sort: Desc), ticketNumber(sort: Asc)])
+  @@index([ownerId, assignedAgent, archivedAt, status])
   @@map("tasks")
 }
 

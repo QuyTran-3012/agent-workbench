@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, LoaderCircle, Plus, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 
+import { TaskAgentField } from "./task-agent-field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -42,7 +43,10 @@ import {
   type TaskStatus,
   type TaskType,
 } from "@/modules/tasks/types"
-import { CreateTaskInputSchema, validateWithSchema } from "@/modules/tasks/validation"
+import {
+  CreateTaskInputSchema,
+  validateWithSchema,
+} from "@/modules/tasks/validation"
 
 export type TaskCreateDialogProps = {
   locale: Locale
@@ -75,6 +79,7 @@ export function TaskCreateDialog({
 
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
+  const [assignedAgent, setAssignedAgent] = useState("")
   const [type, setType] = useState<TaskType>("task")
   const [status, setStatus] = useState<TaskStatus>("to_do")
   const [priority, setPriority] = useState<TaskPriority>("medium")
@@ -92,6 +97,7 @@ export function TaskCreateDialog({
     createdTask === null &&
     (title !== "" ||
       description !== "" ||
+      assignedAgent !== "" ||
       type !== "task" ||
       status !== "to_do" ||
       priority !== "medium" ||
@@ -109,6 +115,7 @@ export function TaskCreateDialog({
   function resetDraft() {
     setTitle("")
     setDescription("")
+    setAssignedAgent("")
     setType("task")
     setStatus("to_do")
     setPriority("medium")
@@ -233,6 +240,7 @@ export function TaskCreateDialog({
       priority,
       dueDate: dueDate.trim() === "" ? null : dueDate.trim(),
       labels: finalLabels,
+      assignedAgent: assignedAgent || null,
     }
 
     const clientCheck = validateWithSchema(CreateTaskInputSchema, rawPayload)
@@ -286,10 +294,7 @@ export function TaskCreateDialog({
           type="button"
           variant="default"
           onClick={openFresh}
-          className={cn(
-            "min-h-11 gap-2 px-4 md:min-h-9",
-            triggerClassName
-          )}
+          className={cn("min-h-11 gap-2 px-4 md:min-h-9", triggerClassName)}
         >
           <Plus className="size-4" aria-hidden="true" />
           <span>{t.createButton}</span>
@@ -324,8 +329,13 @@ export function TaskCreateDialog({
             <div className="flex flex-col gap-4 py-2">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-primary">
-                  <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
-                  <span>{t.createDialog.success.heading(createdTask.ticketKey)}</span>
+                  <CheckCircle2
+                    className="size-5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {t.createDialog.success.heading(createdTask.ticketKey)}
+                  </span>
                 </DialogTitle>
                 <DialogDescription>
                   {t.createDialog.success.body(createdTask.title)}
@@ -372,7 +382,9 @@ export function TaskCreateDialog({
             <>
               <DialogHeader>
                 <DialogTitle>{t.createDialog.title}</DialogTitle>
-                <DialogDescription>{t.createDialog.description}</DialogDescription>
+                <DialogDescription>
+                  {t.createDialog.description}
+                </DialogDescription>
               </DialogHeader>
 
               {showDiscardConfirm ? (
@@ -429,7 +441,11 @@ export function TaskCreateDialog({
                 </div>
               ) : null}
 
-              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex flex-col gap-4"
+              >
                 <FieldGroup className="gap-4">
                   {/* Title */}
                   <Field data-invalid={!!fieldErrors.title}>
@@ -450,7 +466,9 @@ export function TaskCreateDialog({
                       placeholder={t.createDialog.fields.titlePlaceholder}
                       aria-invalid={!!fieldErrors.title}
                       aria-describedby={
-                        fieldErrors.title ? "create-task-title-error" : undefined
+                        fieldErrors.title
+                          ? "create-task-title-error"
+                          : undefined
                       }
                       onChange={(e) => {
                         setTitle(e.target.value)
@@ -472,6 +490,13 @@ export function TaskCreateDialog({
                       {fieldErrors.title}
                     </FieldError>
                   </Field>
+
+                  <TaskAgentField
+                    locale={locale}
+                    value={assignedAgent}
+                    disabled={isPending}
+                    onChange={setAssignedAgent}
+                  />
 
                   {/* Description */}
                   <Field data-invalid={!!fieldErrors.description}>
@@ -667,12 +692,14 @@ export function TaskCreateDialog({
                         {labels.map((item) => (
                           <span
                             key={item}
-                            className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary py-0.5 pl-2.5 pr-1 text-xs font-medium text-secondary-foreground"
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary py-0.5 pr-1 pl-2.5 text-xs font-medium text-secondary-foreground"
                           >
                             <span>{item}</span>
                             <button
                               type="button"
-                              aria-label={t.createDialog.fields.removeLabel(item)}
+                              aria-label={t.createDialog.fields.removeLabel(
+                                item
+                              )}
                               disabled={isPending}
                               onClick={() => handleRemoveLabel(item)}
                               className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"

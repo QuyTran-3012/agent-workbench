@@ -278,6 +278,7 @@ export type TasksMessages = {
     fields: {
       title: string
       description: string
+      assignedAgent: string
       type: string
       status: string
       priority: string
@@ -470,12 +471,13 @@ const viMessages: TasksMessages = {
   },
   createDialog: {
     title: "Tạo ticket mới",
-    description: "Điền thông tin công việc mới. Các trường có dấu * là bắt buộc.",
+    description:
+      "Điền thông tin công việc mới. Các trường có dấu * là bắt buộc.",
     fields: {
       titleLabel: "Tiêu đề",
       titleRequiredHint: "*",
       titlePlaceholder: "Ví dụ: Sửa lỗi không đồng bộ ngày đến hạn",
-      descriptionLabel: "Mô tả",
+      descriptionLabel: "Prompt thực thi",
       descriptionPlaceholder:
         "Mô tả ngữ cảnh, tiêu chí hoặc ghi chú cần nhớ (tùy chọn)...",
       typeLabel: "Loại",
@@ -494,7 +496,8 @@ const viMessages: TasksMessages = {
     submitting: "Đang tạo...",
     cancel: "Hủy",
     discardConfirm: {
-      message: "Bạn có nội dung chưa lưu. Bạn chắc chắn muốn đóng và bỏ bản nháp?",
+      message:
+        "Bạn có nội dung chưa lưu. Bạn chắc chắn muốn đóng và bỏ bản nháp?",
       keepEditing: "Tiếp tục sửa",
       discard: "Bỏ bản nháp",
     },
@@ -552,7 +555,7 @@ const viMessages: TasksMessages = {
     descriptionPlaceholder:
       "Thêm mô tả chi tiết (hỗ trợ xuống dòng và liên kết an toàn)...",
     noDescription: "Chưa có mô tả.",
-    descriptionLabel: "Mô tả",
+    descriptionLabel: "Prompt thực thi",
     titleLabel: "Tiêu đề",
     dueDateLabel: "Hạn xử lý",
     clearDueDate: "Xóa hạn",
@@ -613,7 +616,8 @@ const viMessages: TasksMessages = {
     },
     fields: {
       title: "tiêu đề",
-      description: "mô tả",
+      description: "prompt",
+      assignedAgent: "agent được giao",
       type: "loại",
       status: "trạng thái",
       priority: "độ ưu tiên",
@@ -638,8 +642,7 @@ const viMessages: TasksMessages = {
         : "Ticket đã được cập nhật trước đó. Vui lòng tải lại danh sách và thử lại.",
     archivedConflict:
       "Ticket đang ở trạng thái Đã lưu trữ nên không thể thực hiện thao tác này.",
-    notArchivedConflict:
-      "Ticket đã được khôi phục về Đang hoạt động trước đó.",
+    notArchivedConflict: "Ticket đã được khôi phục về Đang hoạt động trước đó.",
     network: "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
     unknown: "Đã có lỗi xảy ra. Vui lòng thử lại.",
     validation: {
@@ -653,7 +656,8 @@ const viMessages: TasksMessages = {
       INVALID_TASK_INPUT: "Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
       CHECKLIST_TITLE_REQUIRED: "Tiêu chí không được để trống.",
       CHECKLIST_TITLE_TOO_LONG: "Tiêu chí không được vượt quá 500 ký tự.",
-      CHECKLIST_UPDATE_EMPTY: "Vui lòng nhập nội dung hoặc trạng thái tiêu chí.",
+      CHECKLIST_UPDATE_EMPTY:
+        "Vui lòng nhập nội dung hoặc trạng thái tiêu chí.",
       COMMENT_REQUIRED: "Nội dung bình luận không được để trống.",
       COMMENT_TOO_LONG: "Bình luận không được vượt quá 5.000 ký tự.",
       TASK_CHECKLIST_FULL: "Không thể thêm quá 100 tiêu chí cho một công việc.",
@@ -831,7 +835,7 @@ const enMessages: TasksMessages = {
       titleLabel: "Title",
       titleRequiredHint: "*",
       titlePlaceholder: "e.g. Fix due-date timezone formatting",
-      descriptionLabel: "Description",
+      descriptionLabel: "Execution prompt",
       descriptionPlaceholder:
         "Add context, acceptance criteria, or notes (optional)...",
       typeLabel: "Type",
@@ -908,7 +912,7 @@ const enMessages: TasksMessages = {
     descriptionPlaceholder:
       "Add a detailed description (supports line breaks and safe links)...",
     noDescription: "No description provided.",
-    descriptionLabel: "Description",
+    descriptionLabel: "Execution prompt",
     titleLabel: "Title",
     dueDateLabel: "Due date",
     clearDueDate: "Clear date",
@@ -969,7 +973,8 @@ const enMessages: TasksMessages = {
     },
     fields: {
       title: "title",
-      description: "description",
+      description: "prompt",
+      assignedAgent: "assigned agent",
       type: "type",
       status: "status",
       priority: "priority",
@@ -1064,12 +1069,12 @@ export function normalizeQueryArray<T extends string>(
 export function hasActiveTaskFilters(query: TaskListQuery): boolean {
   return Boolean(
     query.q ||
-      normalizeQueryArray(query.type).length > 0 ||
-      normalizeQueryArray(query.status).length > 0 ||
-      normalizeQueryArray(query.priority).length > 0 ||
-      query.label ||
-      (query.due && query.due !== "all") ||
-      query.attention
+    normalizeQueryArray(query.type).length > 0 ||
+    normalizeQueryArray(query.status).length > 0 ||
+    normalizeQueryArray(query.priority).length > 0 ||
+    query.label ||
+    (query.due && query.due !== "all") ||
+    query.attention
   )
 }
 

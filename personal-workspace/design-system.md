@@ -6,6 +6,12 @@
 
 ## 1. Mục tiêu và nguyên tắc
 
+Cập nhật Tasks 2026-11-11: form tạo/chi tiết có “Giao cho agent” với gợi ý Antigravity/Codex/Claude, hỗ trợ slug agent khác hoặc để trống. Description hiển thị là “Prompt thực thi” để có thể dùng nguyên văn khi agent nhận việc. Dùng token và trạng thái lưu/lỗi/xung đột hiện có.
+
+Cài đặt → API token Tasks: form tên/quyền/agent/hạn, mặc định quyền thực thi. Token mới chỉ hiện một lần, ban đầu che nội dung, có nút Hiện/Sao chép/Đã lưu và hướng dẫn connect. Danh sách chỉ hiện prefix, vai trò, agent, hạn/trạng thái và nút Thu hồi; không lấy lại được token gốc sau tải trang. Chỉ hiện mục này khi tài khoản có quyền Tasks.
+
+Form tạo token chỉ khóa trong lúc gửi yêu cầu, không khóa khi đang hiển thị token vừa tạo. Sau khi tạo thành công, xóa ô tên để nhập tiếp; mỗi token mới có phần lưu riêng, giữ nguyên cho tới khi người dùng đóng hoặc rời trang. Tạo token tiếp theo không ghi đè token trước.
+
 Website phục vụ làm việc hằng ngày: học AI Engineer, sản xuất video YouTube và học tiếng Anh với agent English theo hướng mới ngày 2026-11-11. English thay phạm vi AI Studio trong thiết kế tiếp theo; code điều hướng hiện chưa đổi. Thiết kế ưu tiên đọc và thao tác nhanh, rõ trạng thái, ít nhiễu; song ngữ Anh/Việt, mặc định tiếng Anh khi chưa lưu lựa chọn.
 
 - Một hành động chính nổi bật trên mỗi màn hình, ví dụ “Bắt đầu học” hoặc “Tạo video”.

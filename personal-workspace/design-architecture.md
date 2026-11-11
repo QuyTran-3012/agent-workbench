@@ -6,6 +6,10 @@
 
 ## 1. Mục tiêu và ranh giới
 
+Cập nhật Tasks 2026-11-11: Description giữ prompt thực thi, `assignedAgent` là slug nullable độc lập với chủ sở hữu. Agent dùng tool repo để đọc theo mã ticket, claim bằng expectedVersion trong transaction rồi nộp báo cáo cho review. Tên agent chỉ định tuyến; API vẫn xác thực session và cô lập theo owner. Không có worker tự thực thi ticket hoặc tự mở IDE.
+
+Cập nhật API token Tasks: session trình duyệt phát hành/thu hồi token; database lưu hash SHA-256, quyền planner/executor, agent và hạn dùng. API bearer kiểm user/module/owner hiện tại; executor chỉ thao tác task đúng assignment và không được Done/đổi prompt/giao lại. Điều kiện assignment được kiểm dưới khóa transaction khi ghi. Tool lưu token local bằng Windows DPAPI ngoài Git hoặc đọc biến môi trường; không tự tìm cookie trình duyệt.
+
 Một ứng dụng phục vụ ba module: YouTube, AI Engineer và AI Studio. Bản đầu đạt mốc B: học theo lộ trình, quản lý video và tạo ý tưởng từ bài học; thêm xử lý nền và AI ở các mốc sau.
 
 Ưu tiên một người dùng chính, có nhiều kênh. Chuẩn bị ranh giới workspace, chưa triển khai mọi chức năng cộng tác. Không tự upload, đăng, lên lịch đăng hoặc bình luận YouTube.

@@ -63,6 +63,7 @@ export type TaskHistoryAction = (typeof TASK_HISTORY_ACTIONS)[number]
 export const TASK_HISTORY_FIELDS = [
   "title",
   "description",
+  "assignedAgent",
   "type",
   "status",
   "priority",
@@ -106,6 +107,7 @@ export function normalizeTicketKey(raw: string): string | null {
 }
 
 export type TaskSummaryDTO = {
+  assignedAgent: string | null
   id: string
   ticketNumber: number
   ticketKey: string
@@ -190,6 +192,7 @@ export type TaskDetailDTO = TaskSummaryDTO & {
 }
 
 export type TaskListQuery = {
+  assignedAgent?: string
   q?: string
   type?: TaskType | TaskType[]
   status?: TaskStatus | TaskStatus[]
@@ -246,6 +249,7 @@ export type TodayTasksSummaryDTO = {
 }
 
 export type CreateTaskInput = {
+  assignedAgent?: string | null
   title: string
   description?: string
   type?: TaskType
@@ -256,6 +260,7 @@ export type CreateTaskInput = {
 }
 
 export type UpdateTaskInput = {
+  assignedAgent?: string | null
   expectedVersion: number
   title?: string
   description?: string
@@ -311,7 +316,7 @@ export type TaskMutationVersionInfo = {
 
 export type TaskRepoErrorCode = "VALIDATION" | "NOT_FOUND" | "CONFLICT"
 export type TaskConflictReason =
-  "VERSION_MISMATCH" | "ARCHIVED" | "NOT_ARCHIVED"
+  "VERSION_MISMATCH" | "ARCHIVED" | "NOT_ARCHIVED" | "NOT_READY"
 
 export type TaskRepoFailure =
   | {

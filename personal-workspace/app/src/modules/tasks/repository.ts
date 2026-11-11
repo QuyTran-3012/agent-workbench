@@ -72,6 +72,7 @@ import {
 type DbOrTx = PrismaClient | Prisma.TransactionClient
 
 type LockedTaskRow = {
+  assignedAgent: string | null
   id: string
   ownerId: string
   ticketNumber: bigint
@@ -90,6 +91,7 @@ type LockedTaskRow = {
 }
 
 type TaskRowWithRelations = {
+  assignedAgent: string | null
   id: string
   ticketNumber: bigint
   ticketKey: string
@@ -221,6 +223,8 @@ function buildTaskWhere(
   todayDate: string
 ): Prisma.TaskWhereInput {
   const conditions: Prisma.TaskWhereInput[] = [{ ownerId }]
+  if (query.assignedAgent)
+    conditions.push({ assignedAgent: query.assignedAgent })
   const todayDb = dateOnlyToDbDate(todayDate)
 
   if (query.attention) {
@@ -327,6 +331,7 @@ function mapSummaryRow(
     ticketNumber: Number(row.ticketNumber),
     ticketKey: row.ticketKey,
     title: row.title,
+    assignedAgent: row.assignedAgent,
     type: row.type as TaskType,
     status: row.status as TaskStatus,
     priority: row.priority as TaskPriority,
@@ -343,6 +348,7 @@ function mapSummaryRow(
 }
 
 const taskSummarySelect = {
+  assignedAgent: true,
   id: true,
   ticketNumber: true,
   ticketKey: true,
@@ -378,6 +384,7 @@ async function lockTaskForUpdate(
     SELECT
       id,
       owner_id AS "ownerId",
+      assigned_agent AS "assignedAgent",
       ticket_number AS "ticketNumber",
       ticket_key AS "ticketKey",
       title,
@@ -595,6 +602,7 @@ async function readTaskDetailSequential(
       ticketKey: true,
       title: true,
       description: true,
+      assignedAgent: true,
       type: true,
       status: true,
       priority: true,
@@ -666,6 +674,7 @@ async function readTaskDetailSequential(
     ticketKey: task.ticketKey,
     title: task.title,
     description: task.description,
+    assignedAgent: task.assignedAgent,
     type: task.type as TaskType,
     status: task.status as TaskStatus,
     priority: task.priority as TaskPriority,
@@ -715,6 +724,7 @@ export async function createTask(
         ticketKey,
         title: data.title,
         description: data.description,
+        assignedAgent: data.assignedAgent,
         type: data.type,
         status: data.status,
         priority: data.priority,
@@ -1041,7 +1051,9 @@ export async function updateTask(
   db: PrismaClient,
   ownerId: string,
   taskId: string,
-  input: UpdateTaskInput
+  input: UpdateTaskInput,
+  claimAgent?: string,
+  executorAgent?: string
 ): Promise<TaskRepoResult<TaskDetailDTO>> {
   assertOwnerId(ownerId)
 
@@ -1053,6 +1065,11 @@ export async function updateTask(
   return await db.$transaction(async (tx) => {
     const task = await lockTaskForUpdate(tx, ownerId, taskId)
     if (!task) return { ok: false, code: "NOT_FOUND" }
+    if (
+      executorAgent &&
+      (task.assignedAgent !== executorAgent || task.status !== "in_progress")
+    )
+      return { ok: false, code: "NOT_FOUND" }
     if (task.archivedAt !== null) {
       return {
         ok: false,
@@ -1066,6 +1083,20 @@ export async function updateTask(
         ok: false,
         code: "CONFLICT",
         reason: "VERSION_MISMATCH",
+        currentVersion: task.version,
+      }
+    }
+
+    if (
+      claimAgent &&
+      (task.status !== "to_do" ||
+        task.assignedAgent !== claimAgent ||
+        !task.description.trim())
+    ) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "NOT_READY",
         currentVersion: task.version,
       }
     }
@@ -1111,6 +1142,21 @@ export async function updateTask(
         field: "description",
         oldValue: null,
         newValue: null,
+      })
+    }
+
+    if (
+      next.assignedAgent !== undefined &&
+      next.assignedAgent !== task.assignedAgent
+    ) {
+      updateData.assignedAgent = next.assignedAgent
+      historyEntries.push({
+        taskId,
+        actorId: ownerId,
+        action: "field_changed",
+        field: "assignedAgent",
+        oldValue: task.assignedAgent,
+        newValue: next.assignedAgent,
       })
     }
 
@@ -1731,7 +1777,8 @@ export async function addTaskComment(
   db: PrismaClient,
   ownerId: string,
   taskId: string,
-  input: AddTaskCommentInput
+  input: AddTaskCommentInput,
+  executorAgent?: string
 ): Promise<
   TaskRepoResult<{
     comment: TaskCommentDTO
@@ -1749,6 +1796,11 @@ export async function addTaskComment(
   return await db.$transaction(async (tx) => {
     const task = await lockTaskForUpdate(tx, ownerId, taskId)
     if (!task) return { ok: false, code: "NOT_FOUND" }
+    if (
+      executorAgent &&
+      (task.assignedAgent !== executorAgent || task.status !== "in_progress")
+    )
+      return { ok: false, code: "NOT_FOUND" }
     if (task.archivedAt !== null) {
       return {
         ok: false,

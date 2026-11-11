@@ -39,6 +39,14 @@ const TaskDueFilterSchema = z.enum(TASK_DUE_FILTERS)
 const TaskArchiveFilterSchema = z.enum(TASK_ARCHIVE_FILTERS)
 const TaskAttentionFilterSchema = z.enum(TASK_ATTENTION_FILTERS)
 
+export const AssignedAgentSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(64)
+  .regex(/^[a-z][a-z0-9-]*$/)
+  .nullable()
+
 export const ExpectedVersionSchema = z.number().int().min(1)
 
 export const TaskTitleSchema = z
@@ -85,6 +93,7 @@ export const TaskLabelsSchema = z
   })
 
 export const CreateTaskInputSchema = z.object({
+  assignedAgent: AssignedAgentSchema.optional().default(null),
   title: TaskTitleSchema,
   description: TaskDescriptionSchema.optional().default(""),
   type: TaskTypeSchema.optional().default("task"),
@@ -95,6 +104,7 @@ export const CreateTaskInputSchema = z.object({
 })
 
 export const UpdateTaskInputSchema = z.object({
+  assignedAgent: AssignedAgentSchema.optional(),
   expectedVersion: ExpectedVersionSchema,
   title: TaskTitleSchema.optional(),
   description: TaskDescriptionSchema.optional(),
@@ -153,6 +163,7 @@ export const AddTaskCommentInputSchema = z.object({
 })
 
 export const TaskListQuerySchema = z.object({
+  assignedAgent: AssignedAgentSchema.unwrap().optional(),
   q: z.string().trim().max(TASK_SEARCH_MAX_LENGTH).optional(),
   type: z.union([TaskTypeSchema, z.array(TaskTypeSchema)]).optional(),
   status: z.union([TaskStatusSchema, z.array(TaskStatusSchema)]).optional(),
@@ -200,8 +211,7 @@ export function validateWithSchema<T>(
   const parsed = schema.safeParse(raw)
   if (!parsed.success) {
     const fieldErrors = zodErrorsToMap(parsed.error)
-    const firstMessage =
-      parsed.error.issues[0]?.message ?? "INVALID_TASK_INPUT"
+    const firstMessage = parsed.error.issues[0]?.message ?? "INVALID_TASK_INPUT"
     return {
       ok: false,
       code: "VALIDATION",
@@ -265,7 +275,9 @@ function pickSingleEnum<T extends string>(
  */
 export function sanitizeTaskListQuery(
   raw: Record<string, string | string[] | undefined>
-): Required<Pick<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize">> &
+): Required<
+  Pick<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize">
+> &
   Omit<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize"> {
   const rawQ = firstParam(raw.q)?.trim()
   const q = rawQ ? rawQ.slice(0, TASK_SEARCH_MAX_LENGTH) : undefined
@@ -293,8 +305,7 @@ export function sanitizeTaskListQuery(
     pickSingleEnum<TaskSort>(raw.sort, TASK_SORT_OPTIONS) ?? "updated_desc"
 
   const rawPage = Number(firstParam(raw.page))
-  const page =
-    Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
+  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
 
   const rawPageSize = Number(firstParam(raw.pageSize))
   const pageSize =

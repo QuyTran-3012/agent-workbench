@@ -59,6 +59,66 @@ describe.skipIf(!enabled)("Tasks repository (isolated test database)", () => {
       },
     })
 
+  it("keeps agent assignment owner-scoped and allows only one versioned claim", async () => {
+    const owner = await createUser("agent-owner")
+    const other = await createUser("agent-other")
+    const created = await createTask(prisma, owner.id, {
+      title: "Agent work",
+      description: "Read the rules and implement only the brief.",
+      assignedAgent: "Codex",
+    })
+    if (!created.ok) throw new Error("create failed")
+    expect(created.data.assignedAgent).toBe("codex")
+    const list = await listTasks(prisma, owner.id, { assignedAgent: "codex" })
+    expect(list.items.map((task) => task.id)).toContain(created.data.id)
+    expect(
+      (await listTasks(prisma, other.id, { assignedAgent: "codex" })).items
+    ).toEqual([])
+    const wrong = await updateTask(
+      prisma,
+      owner.id,
+      created.data.id,
+      { expectedVersion: 1, status: "in_progress" },
+      "claude"
+    )
+    expect(wrong).toMatchObject({ ok: false, reason: "NOT_READY" })
+    const results = await Promise.all([
+      updateTask(
+        prisma,
+        owner.id,
+        created.data.id,
+        { expectedVersion: 1, status: "in_progress" },
+        "codex"
+      ),
+      updateTask(
+        prisma,
+        owner.id,
+        created.data.id,
+        { expectedVersion: 1, status: "in_progress" },
+        "codex"
+      ),
+    ])
+    expect(results.filter((value) => value.ok)).toHaveLength(1)
+    expect(
+      results.filter((value) => !value.ok && value.code === "CONFLICT")
+    ).toHaveLength(1)
+    const updated = await updateTask(prisma, owner.id, created.data.id, {
+      expectedVersion: 2,
+      assignedAgent: "custom-agent",
+    })
+    expect(updated).toMatchObject({
+      ok: true,
+      data: { assignedAgent: "custom-agent" },
+    })
+    const history = await listTaskHistory(prisma, owner.id, created.data.id)
+    expect(
+      history?.items.some(
+        (row) =>
+          row.field === "assignedAgent" && row.newValue === "custom-agent"
+      )
+    ).toBe(true)
+  })
+
   it("bounds comments in details and mutations while preserving counts and owner-only pagination", async () => {
     const owner = await createUser("comments-owner")
     const other = await createUser("comments-other")

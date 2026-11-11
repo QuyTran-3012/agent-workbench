@@ -68,11 +68,8 @@ import {
   type TaskType,
 } from "@/modules/tasks/types"
 
-import {
-  TaskDueDateBadge,
-  TaskStatusBadge,
-  TaskTypeBadge,
-} from "./task-badge"
+import { TaskDueDateBadge, TaskStatusBadge, TaskTypeBadge } from "./task-badge"
+import { TaskAgentField } from "./task-agent-field"
 import { TaskChecklist } from "./task-checklist"
 import { TaskComments } from "./task-comments"
 import { TaskHistory } from "./task-history"
@@ -88,6 +85,7 @@ export type TaskDetailProps = {
 type DraftState = {
   title: string
   description: string
+  assignedAgent: string | null
   type: TaskType
   status: TaskStatus
   priority: TaskPriority
@@ -99,6 +97,7 @@ function taskToDraft(task: TaskDetailDTO): DraftState {
   return {
     title: task.title,
     description: task.description,
+    assignedAgent: task.assignedAgent,
     type: task.type,
     status: task.status,
     priority: task.priority,
@@ -119,6 +118,7 @@ function isDraftDifferent(draft: DraftState, task: TaskDetailDTO) {
   if ((draft.description || "").trim() !== (task.description || "").trim()) {
     return true
   }
+  if (draft.assignedAgent !== task.assignedAgent) return true
   if (draft.type !== task.type) return true
   if (draft.status !== task.status) return true
   if (draft.priority !== task.priority) return true
@@ -249,6 +249,7 @@ export function TaskDetail({
         expectedVersion: task.version,
         title: trimmedTitle,
         description: draft.description,
+        assignedAgent: draft.assignedAgent,
         type: draft.type,
         status: draft.status,
         priority: draft.priority,
@@ -492,9 +493,7 @@ export function TaskDetail({
                   <Save className="size-4" />
                 )}
                 <span>
-                  {isSaving
-                    ? t.detail.savingButton
-                    : t.detail.saveButton}
+                  {isSaving ? t.detail.savingButton : t.detail.saveButton}
                 </span>
               </Button>
 
@@ -543,7 +542,7 @@ export function TaskDetail({
             variant="outline"
             size="sm"
             onClick={() => setShowRestoreDialog(true)}
-            className="h-8 gap-1.5 px-3 text-xs bg-background shrink-0"
+            className="h-8 shrink-0 gap-1.5 bg-background px-3 text-xs"
           >
             <RotateCcw className="size-3.5" />
             <span>{t.detail.restoreButton}</span>
@@ -584,7 +583,8 @@ export function TaskDetail({
             <span>{t.detail.conflictTitle}</span>
           </div>
           <p className="text-destructive/90">
-            {t.detail.conflictDescription} {t.detail.conflictKeepDraftExplanation}
+            {t.detail.conflictDescription}{" "}
+            {t.detail.conflictKeepDraftExplanation}
           </p>
           <div className="mt-1 flex items-center gap-2">
             <Button
@@ -631,6 +631,15 @@ export function TaskDetail({
               />
             </div>
 
+            <TaskAgentField
+              locale={locale}
+              value={draft.assignedAgent ?? ""}
+              disabled={isArchived || isSaving}
+              onChange={(value) =>
+                handleDraftChange("assignedAgent", value || null)
+              }
+            />
+
             {/* Description Area */}
             <div className="mt-2 flex flex-col gap-1.5">
               <label
@@ -649,7 +658,7 @@ export function TaskDetail({
                 onChange={(e) =>
                   handleDraftChange("description", e.target.value)
                 }
-                className="w-full resize-y rounded-lg border border-input bg-background p-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full resize-y rounded-lg border border-input bg-background p-3 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
           </section>
@@ -695,7 +704,7 @@ export function TaskDetail({
         {/* Right Column: Attributes & Details Card */}
         <aside className="flex flex-col gap-4">
           <Card className="rounded-xl border-border bg-card">
-            <CardHeader className="pb-3 border-b border-border/80">
+            <CardHeader className="border-b border-border/80 pb-3">
               <CardTitle className="text-sm font-semibold">
                 {t.detail.attributesSectionTitle}
               </CardTitle>
@@ -780,7 +789,7 @@ export function TaskDetail({
                     <button
                       type="button"
                       onClick={() => handleDraftChange("dueDate", null)}
-                      className="text-[11px] text-muted-foreground hover:text-foreground underline"
+                      className="text-[11px] text-muted-foreground underline hover:text-foreground"
                     >
                       {t.detail.clearDueDate}
                     </button>
@@ -828,7 +837,7 @@ export function TaskDetail({
                           <button
                             type="button"
                             onClick={() => handleRemoveLabel(lbl)}
-                            className="size-4 hover:text-destructive text-muted-foreground inline-flex items-center justify-center rounded"
+                            className="inline-flex size-4 items-center justify-center rounded text-muted-foreground hover:text-destructive"
                           >
                             <X className="size-3" />
                           </button>
@@ -838,8 +847,7 @@ export function TaskDetail({
                   </div>
                 ) : null}
 
-                {!isArchived &&
-                draft.labels.length < TASK_LABELS_MAX_COUNT ? (
+                {!isArchived && draft.labels.length < TASK_LABELS_MAX_COUNT ? (
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <Input
@@ -854,7 +862,7 @@ export function TaskDetail({
                             handleAddLabel(labelInput)
                           }
                         }}
-                        className="h-8 flex-1 text-xs bg-background"
+                        className="h-8 flex-1 bg-background text-xs"
                       />
                       <Button
                         type="button"
@@ -868,9 +876,8 @@ export function TaskDetail({
                       </Button>
                     </div>
 
-                    {availableLabels.filter(
-                      (l) => !draft.labels.includes(l)
-                    ).length > 0 ? (
+                    {availableLabels.filter((l) => !draft.labels.includes(l))
+                      .length > 0 ? (
                       <div className="flex flex-wrap items-center gap-1 pt-1">
                         {availableLabels
                           .filter((l) => !draft.labels.includes(l))
@@ -880,7 +887,7 @@ export function TaskDetail({
                               key={suggestion}
                               type="button"
                               onClick={() => handleAddLabel(suggestion)}
-                              className="rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                              className="rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                             >
                               +{suggestion}
                             </button>
@@ -911,7 +918,7 @@ export function TaskDetail({
                   <Clock className="size-3.5" />
                   <span>{t.detail.createdDateLabel}</span>
                 </span>
-                <span className="tabular-nums text-foreground">
+                <span className="text-foreground tabular-nums">
                   {formatDateTimeInVietnam(task.createdAt, locale)}
                 </span>
               </div>
@@ -921,7 +928,7 @@ export function TaskDetail({
                   <Calendar className="size-3.5" />
                   <span>{t.detail.updatedDateLabel}</span>
                 </span>
-                <span className="tabular-nums text-foreground">
+                <span className="text-foreground tabular-nums">
                   {formatDateTimeInVietnam(task.updatedAt, locale)}
                 </span>
               </div>
@@ -932,7 +939,7 @@ export function TaskDetail({
                     <Archive className="size-3.5" />
                     <span>{t.detail.archivedDateLabel}</span>
                   </span>
-                  <span className="tabular-nums text-destructive">
+                  <span className="text-destructive tabular-nums">
                     {formatDateTimeInVietnam(task.archivedAt, locale)}
                   </span>
                 </div>
@@ -1066,9 +1073,7 @@ export function TaskDetail({
               disabled={isPending}
               onClick={handleConfirmArchive}
             >
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               <span>{t.confirmArchive.confirm}</span>
             </Button>
           </DialogFooter>
@@ -1101,9 +1106,7 @@ export function TaskDetail({
               disabled={isPending}
               onClick={handleConfirmRestore}
             >
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               <span>{t.confirmRestore.confirm}</span>
             </Button>
           </DialogFooter>
