@@ -31,3 +31,7 @@ Agent và model là đề xuất cho tới khi người dùng duyệt. Giao qua 
 ## Nhật ký review
 
 <Sau mỗi task: đã kiểm tra gì, kết quả, implementer tự quyết điều gì.>
+
+## Tasks sync
+
+<Chỉ dùng nếu repo cấu hình task tool. Ghi ID task, ticket ID/key/link, version mới nhất và trạng thái sync; không ghi cookie/token. Nếu lỗi: sync pending + mã lỗi.>

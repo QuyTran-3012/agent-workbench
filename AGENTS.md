@@ -44,6 +44,31 @@ Agents don't learn between sessions; only files carry knowledge forward. So:
 
 ## Delegated tasks
 
+### Receiving a task from the local Tasks app
+
+When the user asks to work on a ticket such as `TASK-123`, first read `docs/delegate-tasks-tool.md`
+and use this repository's `tools/delegate-tasks.mjs` to retrieve that exact ticket. The ticket's
+Description is the execution prompt; read it with the applicable repository/project rules and any
+linked brief before working. Use your own agent slug (`antigravity`, `codex`, `claude`, or the
+configured custom name); do not impersonate the assigned agent or change assignment to claim work.
+The tool may decrypt its own saved Windows connection profile after the user connects it through
+`node tools/delegate-tasks.mjs connect <profile>`, or use `DELEGATE_TASKS_TOKEN` from the environment.
+Never print, copy into plans, or extract that token into chat. This permission covers only this tool's
+own credential profile, not arbitrary browser cookies, other applications' secrets or account files.
+If no key is given, list ready tasks assigned to your agent and ask which one when ambiguous.
+No task is selected merely by listing. Do not execute backlog, archived, done, or unassigned work
+without the user's direction and a ready assignment. Missing authentication is a blocker, not
+permission to read credential files or write the database directly.
+
+Claim the current version before editing; a failed claim means do not begin. Check dependencies and
+approval recorded in the prompt/plan. After implementation, write the report allowed by the brief
+and submit a concise result through the tool for review, not Done. An authorized reviewer closes it
+after verification. These get/start/report tool calls are allowed for receiving agents; the planner
+retains responsibility for plan edits, assignment, general synchronization and final acceptance.
+For IDE handoff, the linked ticket remains `to_do` until the receiver successfully claims it. The
+local plan may already say `running` to record that the handoff was issued. A running remote ticket
+must not be reset or claimed by another session without resolving the existing run with the user.
+
 `.delegate/tasks/YYYY-MM-DD-<slug>/` is the shared workspace for work split across agents (created by `delegate-plan`). If you were dispatched a task from it:
 
 - Your brief (`Tn.brief.md`) is the whole job. Change only the files it allows.

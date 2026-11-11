@@ -9,7 +9,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [agy-delegate](shared/agy-delegate.md): giao việc code cho Antigravity, rồi review và tự commit
    - [codex-delegate](shared/codex-delegate.md): giao việc code cho Codex, rồi review và tự commit
    - [delegate-setup](shared/delegate-setup.md): chia lane, loại việc nào giao cho agent nào với model nào
-   - [delegate-plan](shared/delegate-plan.md): lên file plan giao việc nào cho agent nào, chờ duyệt rồi giao và thu báo cáo
+   - [delegate-plan](shared/delegate-plan.md): lên file plan giao việc, đồng bộ qua tool riêng nếu repo cấu hình, chờ duyệt rồi giao và thu báo cáo
    - [delegate-handoff](shared/delegate-handoff.md): in prompt giao một task qua IDE cho Claude, Codex hoặc Antigravity
    - [delegate-quota](shared/delegate-quota.md): xem quota còn lại của Codex và agy trước khi giao nhiều việc
    - [notebooklm](shared/notebooklm.md): làm việc với NotebookLM, mỗi dự án một notebook
@@ -37,6 +37,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
    - [tech-resume-optimizer](cv-job-search/tech-resume-optimizer.md) (`cv-job-search`): viết và tối ưu CV cho vị trí kỹ thuật
+   - [linkedin-profile-optimizer](cv-job-search/linkedin-profile-optimizer.md) (`cv-job-search`): cập nhật hồ sơ LinkedIn (headline, About, kinh nghiệm, kỹ năng)
 2. **Plugin** (khai báo trong `.claude/settings.json`): Claude Code tự hỏi cài khi mở repo trên máy mới (cần trust thư mục). Plugin chỉ có trong Claude Code, Antigravity không dùng được.
 
 ## Plugin

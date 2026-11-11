@@ -16,8 +16,31 @@ Usage: `delegate-handoff <agent> <Tn> [job]`. `agent` is `claude`, `codex` or `a
 case-insensitive. `job` is a folder name under `.delegate/tasks/`.
 
 This skill runs in the planner's session (Claude or Codex), never in the session of the agent receiving the
-work. It prints a prompt and edits only `plan.md` (the task's status cell, plus old review notes on a
-re-hand). It writes no other file.
+work. It prints a prompt and edits only `plan.md` (the task's status cell, old review notes on a
+re-hand, and task-tool sync metadata). It writes no other file itself; an optional repository tool
+may mirror the task to the repository's task application as described below.
+
+## Optional repository task tool
+
+If `<git-root>/.delegate/tasks-tool.json` exists and its tool supports the target agent, read the configured
+`instructions` file and invoke its `command`, using the existing job/task reference. Keep application
+URLs, endpoints, credentials and sync implementation in the repository tool, not this shared skill.
+No config: use the ordinary file workflow. Follow the repository tool's claim protocol: when it has
+an explicit receiver claim step, handoff makes the ticket ready and the receiver's successful claim
+moves it to running. Otherwise mirror running at handoff. Reconcile or create through the tool if
+the plan has no ticket yet. Never reset an already running ticket just to let a second agent claim
+it; resolve the active run first. Record returned ID/link/version in the
+`Tasks sync` section of `plan.md`. Never create a second ticket for a re-handoff.
+
+Keep the receiving implementer's prompt focused on its brief/report: only the orchestrator invokes
+the general synchronization operations of the task tool. If the repository tool supports receiving
+agents, include its get/claim/report instructions and ticket key in the handoff; those bounded calls
+are allowed for the implementer. The ticket Description holds the complete execution prompt, and the
+assignment is a separate tool field. The orchestrator later syncs blocked and verified done under
+delegate-plan's review rules; an implementer may submit for review, never self-approve Done.
+On failure keep the handoff and report `sync pending`; do not report remote success, read credential
+files, bypass ownership, or retry an uncertain create without reconciliation. Existing dispatch and
+dependency approvals still apply; syncing a ticket does not approve implementation.
 
 ## Steps
 
@@ -46,7 +69,7 @@ re-hand). It writes no other file.
    stop and ask, since the later diff would mix them with the agent's work.
 4. **Print the prompt.** Fill `assets/prompt-template.md` from `plan.md` and print it in one code block in
    the chat. First-line name: `claude` = Claude Code, `codex` = Codex, `agy` = Antigravity. Create no file.
-5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`. Change nothing else in `plan.md` (the review-notes copy in step 2 aside).
+5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`, then synchronize through the optional repository tool above. Apart from sync metadata and the review-notes copy in step 2, change nothing else in `plan.md`.
 6. **Tell the user** in one line which IDE to paste the prompt into, and to report back when the agent is
    done so you can review it as in the `ide` part of Phase 3 in `delegate-plan`.
 
