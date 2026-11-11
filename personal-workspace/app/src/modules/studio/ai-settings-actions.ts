@@ -21,6 +21,7 @@ export type SaveAiSettingsInput = {
   // Kept optional for old callers; the AI form no longer sends them.
   defaultLanguage?: string
   clipTimeoutSec?: number
+  museBrowserHidden?: boolean
 }
 
 export type SaveAiSettingsResult =
@@ -93,6 +94,13 @@ export async function saveAiSettings(
     return { ok: false, code: "INVALID" }
   }
 
+  if (
+    input.museBrowserHidden !== undefined &&
+    typeof input.museBrowserHidden !== "boolean"
+  ) {
+    return { ok: false, code: "INVALID" }
+  }
+
   if (input.apiKey !== undefined && typeof input.apiKey !== "string") {
     return { ok: false, code: "INVALID" }
   }
@@ -103,6 +111,9 @@ export async function saveAiSettings(
       : {}),
     ...(input.clipTimeoutSec !== undefined
       ? { clipTimeoutSec: input.clipTimeoutSec }
+      : {}),
+    ...(input.museBrowserHidden !== undefined
+      ? { museBrowserHidden: input.museBrowserHidden }
       : {}),
   }
 
@@ -163,9 +174,10 @@ function isValidClipTimeout(value: unknown): value is number {
   )
 }
 
-/** Lưu cài đặt Muse (hiện chỉ có thời gian chờ tối đa mỗi clip). */
+/** Lưu cài đặt Muse (thời gian chờ tối đa mỗi clip & chế độ ẩn/hiện Chrome). */
 export async function saveMuseSettings(input: {
   clipTimeoutSec: number
+  museBrowserHidden?: boolean
 }): Promise<SaveAiSettingsResult> {
   const user = await getStudioUser()
   if (!user) {
@@ -174,6 +186,17 @@ export async function saveMuseSettings(input: {
   if (!input || !isValidClipTimeout(input.clipTimeoutSec)) {
     return { ok: false, code: "INVALID" }
   }
+  if (
+    input.museBrowserHidden !== undefined &&
+    typeof input.museBrowserHidden !== "boolean"
+  ) {
+    return { ok: false, code: "INVALID" }
+  }
+
+  const hiddenField =
+    input.museBrowserHidden !== undefined
+      ? { museBrowserHidden: input.museBrowserHidden }
+      : {}
 
   await prisma.studioAiSettings.upsert({
     where: { userId: user.id },
@@ -182,8 +205,12 @@ export async function saveMuseSettings(input: {
       baseUrl: DEFAULT_AI_SETTINGS.baseUrl,
       model: DEFAULT_AI_SETTINGS.model,
       clipTimeoutSec: input.clipTimeoutSec,
+      ...hiddenField,
     },
-    update: { clipTimeoutSec: input.clipTimeoutSec },
+    update: {
+      clipTimeoutSec: input.clipTimeoutSec,
+      ...hiddenField,
+    },
   })
 
   revalidatePath("/youtube/settings")

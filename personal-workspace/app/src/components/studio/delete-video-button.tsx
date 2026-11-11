@@ -119,7 +119,7 @@ export function DeleteVideoButton({
             setOpen(true)
           }}
           className={cn(
-            "h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30",
+            "h-9 sm:h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30",
             className
           )}
         >

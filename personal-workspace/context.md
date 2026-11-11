@@ -3,6 +3,7 @@
 | File | Nội dung |
 |---|---|
 | `build-roadmap.md` | Mục tiêu, kiến trúc, mô hình dữ liệu, 13 giai đoạn (0–12) và bảng theo dõi |
+| `english-agent-plan.md` | Đề xuất thay AI Studio bằng English, agent học tiếng Anh dùng DeepSeek, kiểm tra lại lộ trình và các mốc triển khai; chưa triển khai |
 | `menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
 | `prompt-crawl-management-plan.md` | Kế hoạch nhập và chuẩn hóa kho prompt từ 4 nguồn, quản lý crawl/batch/lịch hằng ngày trên web, media ngoài Git qua env; tạm hoãn tích hợp YouTube Studio, chưa triển khai |
 | `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
@@ -23,8 +24,8 @@
 | `app/scripts/import-muse-library.ts` | Nhập thư viện nhân vật và bối cảnh từ lab `youtube-channel/remotion/pipeline/ai-muse` vào tài khoản Studio của người dùng |
 | `app/prisma/` | Schema PostgreSQL, migration có ràng buộc một admin, bảng Studio phần 1 và phần 2 (`StudioMuseAccount`, `StudioClip`), seed local |
 | `app/scripts/promote-admin.ts` | Cấp admin cho tài khoản đã đăng ký; chỉ thành công khi chưa có admin |
-| `../docs/superpowers/plans/2026-11-08-personal-workspace-auth-progress.md` | Phân công subagent, quyết định tích hợp và kết quả kiểm chứng auth |
 | `crawlers/` | Tài liệu giao thức IPC (`protocol.md`), kiểm toán 4 nguồn (`audit.md`), lockfile Python 3.12 (`requirements.lock`) và vector kiểm thử tổng hợp (`hash-vectors.json`) cùng cấp `app/`; adapter Python triển khai ở T3 |
+| `../docs/superpowers/plans/2026-11-08-personal-workspace-auth-progress.md` | Phân công subagent, quyết định tích hợp và kết quả kiểm chứng auth |
 | `.claude/skills/` | 11 skill riêng: UI UX Pro Max, frontend-design, React best practices, web guidelines, Prisma Client, Prisma ORM setup, Prisma CLI, shadcn, Graphify, Archify, Paperclip |
 | `tools/graphify.ps1` | Chạy CLI Graphify bằng môi trường riêng, từ đúng thư mục dự án |
 | `tools/graphify-requirements.txt` | Bộ phiên bản Python đã cài và kiểm tra cho Graphify |

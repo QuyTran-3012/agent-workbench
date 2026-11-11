@@ -47,6 +47,9 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
         findFirst: vi.fn(),
         update: vi.fn(),
       },
+      studioAiSettings: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
     }
 
     const mockBrowser: MuseBrowser = {
@@ -171,6 +174,9 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
         findFirst: vi.fn(),
         update: vi.fn(),
       },
+      studioAiSettings: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
     }
 
     const mockBrowser: MuseBrowser = {
@@ -228,7 +234,10 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
 
       expect(res).toEqual({ sessionState: "ok" })
       expect(mockBrowser.login).not.toHaveBeenCalled()
-      expect(mockBrowser.check).toHaveBeenCalledWith(expect.stringContaining("acc-1"))
+      expect(mockBrowser.check).toHaveBeenCalledWith(
+        expect.stringContaining("acc-1"),
+        { hidden: true }
+      )
       expect(mockDb.studioMuseAccount.update).toHaveBeenCalledWith({
         where: { id: "acc-1" },
         data: {
@@ -237,6 +246,25 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
         },
       })
       expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-check-1")
+    })
+
+    it("passes hidden: false to browser.check when museBrowserHidden is false", async () => {
+      const ctx = createCtx("acc-1", "user-1")
+      mockDb.studioMuseAccount.findFirst.mockResolvedValue({ id: "acc-1", userId: "user-1" })
+      mockDb.studioAiSettings.findUnique.mockResolvedValueOnce({
+        museBrowserHidden: false,
+      })
+      mocks.acquireProfile.mockResolvedValue(true)
+      vi.mocked(mockBrowser.check).mockResolvedValue("ok")
+      mockDb.studioMuseAccount.update.mockResolvedValue({ id: "acc-1" })
+
+      const res = await runMuseCheckJob(ctx, mockBrowser)
+
+      expect(res).toEqual({ sessionState: "ok" })
+      expect(mockBrowser.check).toHaveBeenCalledWith(
+        expect.stringContaining("acc-1"),
+        { hidden: false }
+      )
     })
 
     it("releases profile even when check throws error", async () => {

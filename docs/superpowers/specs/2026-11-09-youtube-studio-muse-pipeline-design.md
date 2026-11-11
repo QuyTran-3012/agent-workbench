@@ -185,7 +185,7 @@ Database chỉ giữ metadata và asset ID; đường dẫn thật không lộ r
 
 - Schema Prisma cụ thể, tên bảng/trường, cách lưu revision (bảng riêng hay JSON có version).
 - Worker viết bằng Node/TypeScript (Playwright Node) hay Python (chép gần nguyên `muse_video.py`); cách worker đọc database và gọi renderer.
-- Composition mẫu nằm ở đâu trong `personal-workspace` và cách chia sẻ cho Player và worker (cùng package, khóa phiên bản).
+- Vị trí composition đã chốt ngày 2026-11-11: `personal-workspace/remotion/`, cùng cấp `app/` và `crawlers/`; cách chia sẻ cho Player và worker (cùng package, khóa phiên bản) còn để builder quyết. Chưa di chuyển lab cũ.
 - Thư viện kéo thả, component UI (theo shadcn base-nova và design-system).
 - Thư viện mã hóa key (ví dụ AES-256-GCM của Node `crypto`).
 - Cách web nhận cập nhật tiến độ (poll vài giây là đủ).

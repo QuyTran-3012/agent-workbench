@@ -10,6 +10,19 @@ export type JobContext = {
   cancelled?: () => Promise<boolean>
 }
 
+async function resolveMuseBrowserHidden(
+  db: PrismaClient,
+  userId: string
+): Promise<boolean> {
+  const settings = db.studioAiSettings?.findUnique
+    ? await db.studioAiSettings.findUnique({
+        where: { userId },
+        select: { museBrowserHidden: true },
+      })
+    : null
+  return settings?.museBrowserHidden ?? true
+}
+
 export async function runMuseLoginJob(
   ctx: JobContext,
   browser: MuseBrowser
@@ -54,7 +67,8 @@ export async function runMuseLoginJob(
       return { sessionState: fallbackState, cancelled: true }
     }
 
-    const sessionState = await browser.check(dir)
+    const hidden = await resolveMuseBrowserHidden(ctx.db, ctx.job.userId)
+    const sessionState = await browser.check(dir, { hidden })
 
     await ctx.db.studioMuseAccount.update({
       where: { id: accountId },
@@ -96,8 +110,14 @@ export async function runMuseCheckJob(
   }
 
   try {
+    const hidden = await resolveMuseBrowserHidden(ctx.db, ctx.job.userId)
+    await ctx.log(
+      hidden
+        ? "Đang kiểm tra phiên Muse (Chrome chạy ngầm)"
+        : "Đang kiểm tra phiên Muse (mở cửa sổ Chrome)"
+    )
     const dir = museProfileDir(ctx.job.userId, accountId)
-    const sessionState = await browser.check(dir)
+    const sessionState = await browser.check(dir, { hidden })
 
     await ctx.db.studioMuseAccount.update({
       where: { id: accountId },

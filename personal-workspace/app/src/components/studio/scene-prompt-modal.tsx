@@ -48,9 +48,9 @@ export function ScenePromptModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6">
+      <DialogContent className="flex max-h-[85vh] max-w-[calc(100%-2rem)] flex-col p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <div className="flex items-center justify-between gap-2 pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
               <Sparkles className="h-5 w-5 text-amber-500" />
               {isVi
@@ -87,7 +87,7 @@ export function ScenePromptModal({
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 border-t pt-3">
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <span className="text-[11px] text-muted-foreground">
             {isVi
               ? `Độ dài: ${prompt.length} ký tự`

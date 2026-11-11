@@ -3,11 +3,13 @@ import {
   CHAT_UI_JS,
   CONFIRM_TEXT,
   LOADING_JS,
+  LOGIN_PANE_JS,
   MARK_JS,
   NEW_VIDEO_JS,
   PLUS,
   PREFIX,
   QUICK_JS,
+  REPLY_JS,
   ROW,
   SEND_FAILED_JS,
   SWITCHER,
@@ -19,26 +21,90 @@ import {
   type MuseSession,
 } from "./types"
 
+const HIDDEN_CHROME_ARGS = [
+  "--window-size=1280,800",
+  "--disable-backgrounding-occluded-windows",
+  "--disable-renderer-backgrounding",
+  "--disable-background-timer-throttling",
+]
+
+// User-Agent Chrome desktop chuẩn thay cho "HeadlessChrome/..." mặc định khi chạy ẩn.
+const HIDDEN_CHROME_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+
+// Đặt tọa độ & kích thước rõ ràng trên màn hình chính khi mở cửa sổ hiện:
+// Chrome ghi đè window_placement (-32000,-32000 hoặc sát mép màn hình) vào
+// Default/Preferences sau các lần chạy ẩn trước đây, nên mở không kèm vị trí sẽ kẹt ngoài mép.
+const VISIBLE_CHROME_ARGS = [
+  "--window-position=80,60",
+  "--window-size=1200,800",
+]
+
+function buildLaunchOptions(hidden: boolean) {
+  return {
+    channel: "chrome" as const,
+    headless: hidden,
+    acceptDownloads: true,
+    viewport: hidden ? { width: 1280, height: 800 } : null,
+    args: hidden ? [...HIDDEN_CHROME_ARGS] : [...VISIBLE_CHROME_ARGS],
+    ...(hidden ? { userAgent: HIDDEN_CHROME_UA } : {}),
+  }
+}
+
+async function launchMuseContext(
+  profileDir: string,
+  hidden: boolean
+): Promise<BrowserContext> {
+  const options = buildLaunchOptions(hidden)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await chromium.launchPersistentContext(profileDir, options)
+    } catch (err) {
+      // Chrome trên Windows đôi khi chưa nhả SingletonLock ngay khi vừa đóng cửa sổ login.
+      if (attempt >= 2) throw err
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+  }
+}
+
+function compilePageFunction(fn: unknown): unknown {
+  if (
+    typeof fn === "string" &&
+    (fn.includes("=>") || fn.trimStart().startsWith("function"))
+  ) {
+    return eval(`(${fn})`)
+  }
+  return fn
+}
+
 export function patchPage(page: Page): void {
-  const orig = page.evaluate.bind(page)
+  const origEvaluate = page.evaluate.bind(page)
   page.evaluate = (<R, Arg>(
-    pageFunction: Parameters<typeof orig>[0],
+    pageFunction: Parameters<typeof origEvaluate>[0],
     arg?: Arg
   ): Promise<R> => {
-    if (
-      typeof pageFunction === "string" &&
-      (pageFunction.includes("=>") || pageFunction.startsWith("function"))
-    ) {
-      return (orig as (fn: unknown, a?: unknown) => Promise<R>)(
-        eval(pageFunction),
-        arg
-      )
-    }
-    return (orig as (fn: unknown, a?: unknown) => Promise<R>)(
-      pageFunction,
+    return (origEvaluate as (fn: unknown, a?: unknown) => Promise<R>)(
+      compilePageFunction(pageFunction),
       arg
     )
   }) as typeof page.evaluate
+
+  if (typeof page.waitForFunction === "function") {
+    const origWaitForFunction = page.waitForFunction.bind(page)
+    page.waitForFunction = ((
+      pageFunction: Parameters<typeof origWaitForFunction>[0],
+      arg?: unknown,
+      options?: Parameters<typeof origWaitForFunction>[2]
+    ) => {
+      return origWaitForFunction(
+        compilePageFunction(pageFunction) as Parameters<
+          typeof origWaitForFunction
+        >[0],
+        arg,
+        options
+      )
+    }) as typeof page.waitForFunction
+  }
 }
 
 async function pause(page: Page, lo = 1.0, hi = 2.5): Promise<void> {
@@ -179,6 +245,7 @@ async function generateVideo(
     delayMs: [number, number]
     timeoutMs: number
     chatName?: string
+    onLog?: (msg: string) => Promise<void> | void
   }
 ): Promise<GenerateResult> {
   const box = page.getByRole("textbox").last()
@@ -218,6 +285,7 @@ async function generateVideo(
 
   const startTime = Date.now()
   let src: string | null = null
+  let seenReply = ""
   let wasLoading = false
   let idleSince: number | null = null
   let confirmed = false
@@ -235,18 +303,24 @@ async function generateVideo(
       }
     }
 
-    const failed = await page.evaluate(SEND_FAILED_JS)
-    if (failed) {
-      throw new MuseError(
-        "DELIVERY_NOT_CONFIRMED",
-        "Muse báo 'Delivery not confirmed'"
-      )
-    }
-
+    const reply = ((await page.evaluate(REPLY_JS)) as string) ?? ""
     const loading = (await page.evaluate(LOADING_JS)) as boolean
     if (loading !== wasLoading) {
+      await input.onLog?.(
+        loading ? "Muse đang xử lý..." : "Muse hết loading, kiểm tra video"
+      )
       wasLoading = loading
       idleSince = loading ? null : Date.now()
+    }
+    if (reply && reply !== seenReply) {
+      const delta = reply.startsWith(seenReply)
+        ? reply.slice(seenReply.length)
+        : reply
+      const cleanDelta = delta.replace(/^\s*\|\s*/, "").trim()
+      if (cleanDelta) {
+        await input.onLog?.(`Muse: ${cleanDelta}`)
+      }
+      seenReply = reply
     }
 
     if (!loading) {
@@ -256,6 +330,9 @@ async function generateVideo(
     if (!src && !loading && !confirmed) {
       const opts = (await page.evaluate(QUICK_JS)) as string[]
       if (opts && opts.length > 0) {
+        await input.onLog?.(
+          `Muse hỏi lại (${opts.join(" / ")}), gửi: "${CONFIRM_TEXT}"`
+        )
         await humanClick(page, box)
         await box.fill(CONFIRM_TEXT)
         await pause(page)
@@ -268,6 +345,13 @@ async function generateVideo(
 
     if (!src && idleSince && Date.now() - idleSince > 90_000) {
       return { kind: "no_video" }
+    }
+
+    if (!src && (await page.evaluate(SEND_FAILED_JS))) {
+      throw new MuseError(
+        "DELIVERY_NOT_CONFIRMED",
+        "Muse báo 'Delivery not confirmed'"
+      )
     }
   }
 
@@ -326,26 +410,52 @@ async function generateVideo(
   }
 }
 
+async function detectLoginPaneQuickly(
+  page: Page,
+  stopSignal: { aborted: boolean; wake: (() => void) | null }
+): Promise<"expired" | "stopped"> {
+  let seenAt: number | null = null
+  while (!stopSignal.aborted) {
+    try {
+      const onLogin = Boolean(await page.evaluate(LOGIN_PANE_JS))
+      if (onLogin) {
+        if (seenAt === null) {
+          seenAt = Date.now()
+        } else if (Date.now() - seenAt >= 2_500) {
+          return "expired"
+        }
+      } else {
+        seenAt = null
+      }
+    } catch {
+      // Trang có thể đang điều hướng hoặc đóng.
+    }
+    if (stopSignal.aborted) break
+    await new Promise<void>((resolve) => {
+      if (stopSignal.aborted) {
+        resolve()
+        return
+      }
+      const timer = setTimeout(() => {
+        stopSignal.wake = null
+        resolve()
+      }, 500)
+      stopSignal.wake = () => {
+        stopSignal.wake = null
+        clearTimeout(timer)
+        resolve()
+      }
+    })
+  }
+  return "stopped"
+}
+
 export const playwrightMuse: MuseBrowser = {
   async open(
     profileDir: string,
     opts: { hidden: boolean }
   ): Promise<MuseSession> {
-    const args = opts.hidden
-      ? [
-          "--window-position=-32000,-32000",
-          "--disable-backgrounding-occluded-windows",
-          "--disable-renderer-backgrounding",
-          "--disable-background-timer-throttling",
-        ]
-      : []
-
-    const context = await chromium.launchPersistentContext(profileDir, {
-      channel: "chrome",
-      headless: false,
-      acceptDownloads: true,
-      args,
-    })
+    const context = await launchMuseContext(profileDir, opts.hidden)
 
     try {
       const pages = context.pages()
@@ -392,12 +502,7 @@ export const playwrightMuse: MuseBrowser = {
     let isClosed = false
     let onCloseWake: (() => void) | null = null
     try {
-      context = await chromium.launchPersistentContext(profileDir, {
-        channel: "chrome",
-        headless: false,
-        acceptDownloads: true,
-        args: [],
-      })
+      context = await launchMuseContext(profileDir, false)
       context.on("close", () => {
         isClosed = true
         onCloseWake?.()
@@ -409,9 +514,20 @@ export const playwrightMuse: MuseBrowser = {
 
       const pollMs = opts.pollMs ?? 2_000
       const deadline = Date.now() + opts.maxMs
+      let panelKept = false
       while (!isClosed && Date.now() < deadline) {
         if (opts.shouldStop && (await opts.shouldStop())) {
           break
+        }
+        if (!panelKept) {
+          try {
+            if (await page.evaluate(CHAT_UI_JS)) {
+              panelKept = true
+              await keepChatPanel(page).catch(() => {})
+            }
+          } catch {
+            // Trang có thể đang chuyển hướng OAuth hoặc cửa sổ đang đóng.
+          }
         }
         const waitMs = Math.min(pollMs, Math.max(0, deadline - Date.now()))
         if (waitMs <= 0) break
@@ -440,28 +556,38 @@ export const playwrightMuse: MuseBrowser = {
     }
   },
 
-  async check(profileDir: string): Promise<"ok" | "expired"> {
-    const args = [
-      "--window-position=-32000,-32000",
-      "--disable-backgrounding-occluded-windows",
-      "--disable-renderer-backgrounding",
-      "--disable-background-timer-throttling",
-    ]
+  async check(
+    profileDir: string,
+    opts?: { hidden?: boolean }
+  ): Promise<"ok" | "expired"> {
+    const hidden = opts?.hidden ?? true
     let context: BrowserContext | null = null
     try {
-      context = await chromium.launchPersistentContext(profileDir, {
-        channel: "chrome",
-        headless: false,
-        acceptDownloads: true,
-        args,
-      })
+      context = await launchMuseContext(profileDir, hidden)
       const pages = context.pages()
       const page = pages.length > 0 ? pages[0] : await context.newPage()
       patchPage(page)
       await page.goto("https://muse.ai/")
-      await page.waitForFunction(CHAT_UI_JS, undefined, { timeout: 30_000 })
-      return "ok"
-    } catch {
+      const stopSignal: { aborted: boolean; wake: (() => void) | null } = {
+        aborted: false,
+        wake: null,
+      }
+      const chatReady = page
+        .waitForFunction(CHAT_UI_JS, undefined, { timeout: 30_000 })
+        .then(() => "ok" as const)
+      const loginDetected = detectLoginPaneQuickly(page, stopSignal)
+      try {
+        const outcome = await Promise.race([chatReady, loginDetected])
+        return outcome === "ok" ? "ok" : "expired"
+      } finally {
+        stopSignal.aborted = true
+        stopSignal.wake?.()
+        chatReady.catch(() => {})
+      }
+    } catch (err: unknown) {
+      if (!isTimeoutError(err)) {
+        console.warn("[muse] check failed before CHAT_UI_JS timeout:", err)
+      }
       return "expired"
     } finally {
       if (context) {

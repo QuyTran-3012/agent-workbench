@@ -211,7 +211,7 @@ export function NewVideoForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-8 max-w-4xl">
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-8">
       {/* Bước 1: Chọn Pipeline */}
       <section className="flex flex-col gap-3">
         <div>
@@ -601,6 +601,7 @@ export function NewVideoForm({
                       <LibraryAvatar
                         key={c.id}
                         item={c}
+                        showLabel
                         onClick={() => setDetailItem(c)}
                       />
                     ))}
@@ -624,12 +625,24 @@ export function NewVideoForm({
                     {isVi ? "Bối cảnh chủ đạo:" : "Primary setting:"}
                   </span>
 
-                  <div className="flex items-center gap-2 min-h-[44px]">
+                  <div className="flex flex-wrap items-center gap-2 min-h-[44px]">
                     {currentSetting ? (
-                      <LibraryAvatar
-                        item={currentSetting}
-                        onClick={() => setDetailItem(currentSetting)}
-                      />
+                      <>
+                        <LibraryAvatar
+                          item={currentSetting}
+                          showLabel
+                          onClick={() => setDetailItem(currentSetting)}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setShowSettingPicker(true)}
+                          className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          {isVi ? "Đổi" : "Change"}
+                        </Button>
+                      </>
                     ) : (
                       <button
                         type="button"

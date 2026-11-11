@@ -275,7 +275,8 @@ export function LibraryList({
               {/* Image banner / placeholder */}
               <div
                 className={cn(
-                  "relative aspect-video w-full overflow-hidden border-b border-border/60",
+                  "relative w-full overflow-hidden border-b border-border/60",
+                  item.imageAssetId ? "h-40" : "h-28",
                   item.kind === "character"
                     ? "bg-muted/35 p-2"
                     : "bg-muted"
@@ -316,51 +317,50 @@ export function LibraryList({
 
               {/* Card content */}
               <CardContent className="flex flex-1 flex-col gap-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                      {item.name}
-                    </h3>
-                    <span className="mt-0.5 inline-block rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                      {item.slug}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      className="text-muted-foreground opacity-80 transition-opacity hover:text-foreground group-hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleEdit(item)
-                      }}
-                      title={s.editBtn}
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      className="text-muted-foreground opacity-80 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
-                      onClick={(e) => handlePromptDelete(e, item)}
-                      title={locale === "vi" ? "Xóa" : "Delete"}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="line-clamp-1 text-sm font-semibold text-foreground group-hover:text-primary transition-colors" title={item.name}>
+                    {item.name}
+                  </h3>
+                  <span className="mt-1 inline-block rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    {item.slug}
+                  </span>
                 </div>
 
                 <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>
 
-                <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5 text-[11px] text-muted-foreground">
-                  <span>{s.usedByCount(item.usedBy)}</span>
-                  <span className="font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                    {s.editBtn} →
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2 text-xs text-muted-foreground">
+                  <span className="truncate text-[11px]">
+                    {s.usedByCount(item.usedBy)}
                   </span>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleEdit(item)
+                      }}
+                      title={s.editBtn}
+                      aria-label={s.editBtn}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      onClick={(e) => handlePromptDelete(e, item)}
+                      title={locale === "vi" ? "Xóa" : "Delete"}
+                      aria-label={locale === "vi" ? "Xóa" : "Delete"}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>

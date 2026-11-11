@@ -112,7 +112,7 @@ Web quản lý thao tác và quyền; tác vụ dài không chạy trong request
 
 Remotion nhận manifest đã validate: template/version, cảnh, asset ID, giọng đã tạo, timing, font/style và preset xuất. Provider key không nằm trong manifest. Sửa dữ liệu tạo revision mới; preview, demo và final luôn tham chiếu revision cụ thể. Sửa sau duyệt làm bản mới chưa duyệt; final cũ vẫn được giữ.
 
-Hai ứng dụng có thể độc lập hoặc cùng workspace. Dù chọn cách nào, code composition dùng cho Player và renderer phải được phân phối/khóa cùng phiên bản. Chưa quyết định di chuyển thư mục hoặc chuyển monorepo.
+Chốt vị trí mã nguồn ngày 2026-11-11: `personal-workspace/app/` chứa web và worker, `personal-workspace/remotion/` chứa composition dùng chung cho Player/renderer, `personal-workspace/crawlers/` chứa adapter Python. Ba thư mục cùng cấp. Đây là vị trí mục tiêu; chưa tạo Remotion mới hay di chuyển lab `youtube-channel/remotion/`. Cách đóng gói/chia sẻ composition và khóa phiên bản vẫn cần triển khai, chưa tự chuyển monorepo.
 
 Trạng thái đề xuất: nháp → duyệt kịch bản → chuẩn bị tài nguyên → xem bản dựng → render demo → duyệt demo → xuất cuối → kiểm tra kết quả. Lỗi/hủy lưu riêng theo từng job, không tự đánh dấu video đã hoàn thành.
 

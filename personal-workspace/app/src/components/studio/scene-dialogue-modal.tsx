@@ -121,9 +121,9 @@ export function SceneDialogueModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6">
+      <DialogContent className="flex max-h-[85vh] max-w-[calc(100%-2rem)] flex-col p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <div className="flex items-center justify-between gap-2 pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
               <MessageSquare className="h-5 w-5 text-primary" />
               {isVi
@@ -390,7 +390,7 @@ export function SceneDialogueModal({
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 border-t pt-3">
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted-foreground">
             {isVi ? `${lines.length}/2 câu thoại` : `${lines.length}/2 lines`}
           </span>

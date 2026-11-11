@@ -6,7 +6,7 @@
 
 ## 1. Mục tiêu và nguyên tắc
 
-Website phục vụ làm việc hằng ngày: học AI Engineer, sản xuất video YouTube và sau này phát triển website bằng AI Studio. Thiết kế ưu tiên đọc và thao tác nhanh, rõ trạng thái, ít nhiễu; song ngữ Anh/Việt, mặc định tiếng Anh khi chưa lưu lựa chọn.
+Website phục vụ làm việc hằng ngày: học AI Engineer, sản xuất video YouTube và học tiếng Anh với agent English theo hướng mới ngày 2026-11-11. English thay phạm vi AI Studio trong thiết kế tiếp theo; code điều hướng hiện chưa đổi. Thiết kế ưu tiên đọc và thao tác nhanh, rõ trạng thái, ít nhiễu; song ngữ Anh/Việt, mặc định tiếng Anh khi chưa lưu lựa chọn.
 
 - Một hành động chính nổi bật trên mỗi màn hình, ví dụ “Bắt đầu học” hoặc “Tạo video”.
 - Nội dung thật và tiến độ quan trọng xuất hiện trước thống kê trang trí.
@@ -46,7 +46,7 @@ Quy tắc dùng: chọn bản gần nhất với yêu cầu, chuyển thành com
 
 Mốc bố cục đề xuất: dưới 768px một cột; 768–1023px gọn; từ 1024px có sidebar đầy đủ. Đây là quy tắc thiết kế, sẽ điều chỉnh theo nội dung thực tế.
 
-Điều hướng: Hôm nay → AI Engineer → YouTube → AI Studio → Lịch → Tài nguyên → Cài đặt. Ẩn module chưa triển khai. Giữ bộ lọc/tìm kiếm trong URL khi hữu ích; quay lại danh sách phải giữ ngữ cảnh.
+Điều hướng mục tiêu: Hôm nay → AI Engineer → YouTube → English → Lịch → Tài nguyên → Cài đặt. Code hiện vẫn có AI Studio; việc đổi quyền và URL thực hiện theo [kế hoạch English](english-agent-plan.md). Ẩn module chưa triển khai. Giữ bộ lọc/tìm kiếm trong URL khi hữu ích; quay lại danh sách phải giữ ngữ cảnh.
 
 ## 4. Màu sắc và semantic token
 
@@ -104,10 +104,10 @@ Target tương tác trên mobile tối thiểu đề xuất 44×44px. Nút xóa 
 | Chi tiết bài học | Nội dung, bài tập, ghi chú, nhật ký và liên kết video | Ghi kết quả học |
 | Bảng video | Kanban và chế độ danh sách; trạng thái và hạn | Tạo video |
 | Chi tiết video | Kịch bản phiên bản, tài nguyên, checklist và lịch dự kiến | Lưu hoặc chuyển bước |
-| AI Studio | Danh sách file, yêu cầu, diff, kết quả kiểm tra và preview | Tạo đề xuất thay đổi |
+| English — đề xuất mới | Buổi học, bài tập, gia sư, ôn tập và tiến độ; chi tiết mục 10 | Bắt đầu hoặc tiếp tục học |
 | Tác vụ nền | Trạng thái, bước đang chạy, log tóm tắt, kết quả | Xem kết quả/thử lại/hủy khi hợp lệ |
 
-Kanban phải có phương án chuyển trạng thái bằng menu/nút cho bàn phím và mobile, không chỉ kéo thả. AI Studio trên mobile dùng tab File/Chat/Diff/Preview thay vì ép ba cột.
+Kanban phải có phương án chuyển trạng thái bằng menu/nút cho bàn phím và mobile, không chỉ kéo thả. English trên mobile hiển thị nhiệm vụ trước, hỗ trợ gia sư mở theo yêu cầu; không ép bố cục hai cột.
 
 ## 8. Trạng thái và phản hồi
 
@@ -131,9 +131,155 @@ Chuyển động 120–200ms cho phản hồi ngắn, ưu tiên opacity/transfor
 - [ ] Thử mất kết nối khi lưu kịch bản và đổi trạng thái video.
 - [ ] Review thực tế trước khi bật theme tối; kiểm tra cả hover, focus và disabled.
 
-## 10. Lịch sử thay đổi
+## 10. English — thiết kế luồng học và màn hình v0.1
+
+Ngày 2026-11-11. **Đề xuất thiết kế, chưa triển khai UI**. Nghiệp vụ và quy trình agent theo [english-agent-plan.md](english-agent-plan.md). Đây là nguồn chuẩn giao diện English; không tạo thêm MASTER hoặc bộ màu riêng.
+
+### 10.1. Hướng thiết kế
+
+Đã đọc UI UX Pro Max, hướng dẫn accessibility/tương tác và dữ liệu sản phẩm đi kèm. Mục Language Learning App phù hợp về cấu trúc bài, tiến độ và luyện nói; mục LMS phù hợp cách bố trí phẳng, dễ đọc. Chỉ dùng các ý phù hợp người lớn mới học, giữ token/theme/font mục 4–5. Không áp dụng landing page, bảng xếp hạng hoặc phong cách đồ chơi. Script tìm kiếm chưa chạy được vì môi trường không tìm thấy Python; đây là đối chiếu trực tiếp dữ liệu, không phải kết quả sinh design system.
+
+Một nhiệm vụ mỗi lượt, một hành động chính mỗi màn hình. Câu tiếng Anh trong bài 18–20px, line-height khoảng 1.6; giải thích tiếng Việt 16px. Kiểm tra font có đủ ký tự IPA trên trình duyệt thật. Nhãn app theo vi/en đã chọn; ngôn ngữ giải thích của gia sư là cài đặt riêng, ban đầu tiếng Việt. Không đổi ngôn ngữ toàn app khi mở English.
+
+### 10.2. Các trang và trách nhiệm
+
+Sidebar chung thay AI Studio bằng English. Trong English có năm điểm đến chính, không trải tám chức năng nghiệp vụ thành tám tab.
+
+| Mục vi / en | URL đề xuất | Nội dung | Hành động chính |
+|---|---|---|---|
+| Học hôm nay / Today | `/english` | Bài dở, thời lượng 15/30/45 phút, mục đến hạn | Tiếp tục học hoặc Bắt đầu học |
+| Lộ trình / Roadmap | `/english/roadmap` | Bảy phần gốc, bài con, điều kiện qua bài | Mở bài tiếp theo |
+| Ôn tập / Review | `/english/review` | Từ vựng và lỗi đến hạn; một câu hỏi mỗi lần | Ôn ngay |
+| Hội thoại / Conversation | `/english/conversation` | Chủ đề sinh hoạt, mục tiêu ngắn, chat chữ | Bắt đầu hội thoại |
+| Tiến độ / Progress | `/english/progress` | Bài đã làm, lỗi còn lặp lại, từ đến hạn | Ôn lỗi thường gặp |
+
+Bài học mở trang riêng `/english/lessons/[lessonId]`, giữ phiên để tiếp tục. Cài đặt nằm ở nút có nhãn trên đầu module, dẫn `/english/settings`: thời lượng, ngôn ngữ giải thích, kết nối DeepSeek, lưu/xóa dữ liệu. Audio bổ sung vào bài học/hội thoại sau; bản đầu không có nút micro không hoạt động.
+
+### 10.3. Luồng sử dụng
+
+```mermaid
+flowchart TD
+    A[Mở English và kiểm tra quyền] --> B{Đã thiết lập học?}
+    B -->|Chưa| C[Thời lượng, cách bắt đầu, tùy chọn lưu]
+    C --> D[Bắt đầu từ số 0 hoặc khảo sát ngắn]
+    B -->|Rồi| E[Học hôm nay: bài dở và mục đến hạn]
+    D --> E
+    E --> F[Một nhiệm vụ mỗi lần]
+    F --> G[Người học trả lời]
+    G --> H[Nhận sửa lỗi và thử lại]
+    H --> I[Tiếp tục hoặc kết thúc buổi]
+    I --> J[Tổng kết kết quả đã lưu và lịch ôn]
+```
+
+Thiết lập lần đầu chỉ hỏi thời lượng, bắt đầu từ số 0 hay khảo sát, tùy chọn lưu tiến độ. Không bắt khảo sát hoặc hỏi đời tư. Nếu không lưu, giải thích rằng buổi sau không tiếp tục được lịch sử; không ngầm lưu bài làm vào localStorage.
+
+Chưa có key: hiện “Gia sư chưa được kết nối” và nút Cài đặt kết nối; vẫn xem giáo trình/kết quả cũ. Chưa có quyền: thông báo từ chối, không tải nội dung riêng. Không giả lập phản hồi AI.
+
+### 10.4. Phác thảo Học hôm nay
+
+```text
+┌─────────────┬──────────────────────────────────────────────────┐
+│ Sidebar app │ English                         Cài đặt học      │
+│             │ Hôm nay · Lộ trình · Ôn tập · Hội thoại · Tiến độ│
+├─────────────┼──────────────────────────────────────────────────┤
+│ AI Engineer │ Học một ít, dùng được ngay                        │
+│ YouTube     │ Thời lượng: [15 phút] [30 phút ●] [45 phút]       │
+│ English ●   │                                                  │
+│ ...         │ TIẾP TỤC BÀI HỌC              CẦN ÔN             │
+│             │ Giới thiệu bản thân           Mục đến hạn        │
+│             │ Mục tiêu: 3 câu với to be      Từ dữ liệu thật    │
+│             │ [Tiếp tục học]                [Xem mục cần ôn]   │
+│             │                                                  │
+│             │ LẦN TRƯỚC: đã làm gì, lỗi cần ôn, trạng thái lưu │
+└─────────────┴──────────────────────────────────────────────────┘
+```
+
+Tên bài là ví dụ thiết kế. Không có dữ liệu thì hiện bước bắt đầu, không hiện số liệu mẫu như thật. Có bài dở thì ưu tiên tiếp tục; ôn đến hạn được đề nghị ở đầu buổi. Không tạo phần trăm thành thạo hoặc điểm CEFR từ số tin nhắn.
+
+### 10.5. Phác thảo trang học
+
+```text
+DESKTOP
+┌──────────────────────────────────────────────────────────────┐
+│ ← Học hôm nay   Giới thiệu bản thân   Đã lưu       Kết thúc   │
+├────────────────────────────────────┬─────────────────────────┤
+│ Hoạt động: Luyện câu               │ Gia sư tiếng Anh · AI   │
+│ Mục tiêu: dùng am / is / are        │ Giải thích ngắn theo bài│
+│                                    │                         │
+│ Viết: Tôi là một lập trình viên.    │ [Gợi ý tiếng Việt]      │
+│ Câu trả lời của bạn                 │ [Cho ví dụ khác]        │
+│ [                                ] │                         │
+│ [Kiểm tra câu trả lời]              │ Hỏi thêm về bài này     │
+│                                    │ [                     ] │
+│ Phản hồi ngay dưới câu vừa làm      │ [Gửi câu hỏi]           │
+│ [Làm lại] hoặc [Câu tiếp theo]      │                         │
+└────────────────────────────────────┴─────────────────────────┘
+
+MOBILE
+┌─────────────────────────────┐
+│ ← English        Kết thúc   │
+│ Giới thiệu bản thân         │
+│ Hoạt động: Luyện câu        │
+│ Đã lưu                      │
+│ Mục tiêu và một câu hỏi     │
+│ Câu trả lời của bạn         │
+│ [                         ] │
+│ [Kiểm tra câu trả lời]      │
+│ Phản hồi / Làm lại          │
+│ [Cần gia sư giúp?]          │
+│ Mở giải thích ngay tại đây  │
+└─────────────────────────────┘
+```
+
+Từ 1024px: nội dung tối đa 1200px, nhiệm vụ khoảng 2/3, gia sư 1/3 với chiều rộng tối thiểu khoảng 300px; dòng bài đọc tối đa 680px. Dưới 1024px chuyển một cột. Mobile mở phần gia sư ngay trong trang bằng disclosure có trạng thái mở/đóng, không làm mất câu đang nhập hoặc buộc đổi tab mới thấy lỗi.
+
+### 10.6. Tương tác và phản hồi
+
+| Trạng thái | Thiết kế và hành vi |
+|---|---|
+| Chưa trả lời | Label luôn hiện; Enter xuống dòng; Ctrl/Cmd+Enter gửi khi không đang gõ tổ hợp IME |
+| Đang kiểm tra | Hiện Đang kiểm tra, chặn gửi trùng; giữ câu đã nhập; có Dừng khi có thể hủy |
+| Cần sửa | Câu đúng trước → một lý do tiếng Việt → Làm lại; nhãn Thử lại kèm biểu tượng, không chỉ dùng màu |
+| Đúng | Phản hồi ngắn; nút Câu tiếp theo; không tự nhảy khi người học đang đọc |
+| Xin gợi ý | Gợi ý tăng dần; đáp án sau thao tác riêng; ghi nhận dùng gợi ý thay vì tính tự làm đúng |
+| Chưa chắc lời giải | Nhãn Cần đối chiếu và Báo lời giải sai; không biến nhận xét AI thành đáp án chuẩn |
+| Kết thúc | Tổng kết những gì đã lưu; cảnh báo phần chưa lưu; không tự hoàn thành cả bài |
+
+Nội dung ghi rõ Bài học đã kiểm tra hoặc Ví dụ do AI tạo thêm. Bài cố định do code chấm, hội thoại là nhận xét AI. Giảng streaming không thông báo từng token cho screen reader; dùng trạng thái bắt đầu/kết thúc. Không tự cuộn khi người dùng đang đọc phía trên, có nút Xem phản hồi mới.
+
+### 10.7. Quy tắc các trang phụ và lỗi
+
+Lộ trình dùng danh sách bảy phần mở rộng, trạng thái Chưa học/Đang học/Đạt tiêu chí, giải thích điều kiện bằng chữ và cho xem trước. Ôn tập hiển thị câu hỏi trước, thử trả lời rồi mới xem đáp án; cho dừng sớm. Tiến độ lấy số liệu từ bài làm, dùng bảng/danh sách khi dữ liệu ít, chưa cần biểu đồ trang trí.
+
+Cài đặt chia Cách học và Kết nối/Dữ liệu. API key nhập dạng password, sau lưu chỉ hiện hậu tố. Trạng thái kết nối có thời điểm kiểm tra. Xóa lịch sử cần xác nhận cụ thể phần sẽ xóa.
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Chưa học hoặc chưa có mục đến hạn | Một hướng dẫn bắt đầu hoặc thông báo đã ôn xong; không dùng dữ liệu mẫu |
+| Đang tải | Skeleton đúng vùng, không che bài đã đọc được |
+| API lỗi/hết hạn mức | Giữ câu vừa nhập; lỗi cạnh yêu cầu; Thử lại hoặc Quay về bài học |
+| Lưu lỗi | Chưa lưu được; thử lại chống trùng; không hiển thị Đã lưu |
+| Mất mạng | Giữ bản nháp trong bộ nhớ tab, nêu rõ chưa lưu và có thể mất khi đóng tab |
+| Phiên hết hạn | Yêu cầu đăng nhập lại; không tiếp tục gửi với phiên cũ |
+| Bài đổi phiên bản | Giữ phiên bản của lượt đang làm, không âm thầm thay câu/đáp án |
+
+### 10.8. Điều kiện nghiệm thu thiết kế khi triển khai
+
+- Kiểm tra trang thật ở 375/768/1440px, sáng/tối; không tràn ngang. Bản phác thảo chưa thay thế ảnh QA.
+- Mobile giữ sidebar drawer chung, không có thanh cố định che ô nhập khi mở bàn phím; nếu sticky phải chừa khoảng trống/safe area.
+- Vùng bấm ưu tiên 44×44 CSS px, khoảng cách 8px; focus rõ, label đủ, dùng được bàn phím và zoom 200%.
+- Đúng/sai có chữ hoặc biểu tượng; chữ thường tương phản ít nhất 4.5:1 ở cả hai theme khi đo thực tế.
+- Thứ tự đọc: nhiệm vụ → nhập → phản hồi → gia sư; đánh dấu ngôn ngữ cho nội dung Anh/Việt, không tự chuyển focus khi AI trả lời.
+- Tôn trọng reduced motion; không bộ đếm áp lực hoặc animation lặp ngăn đọc.
+
+### 10.9. Bước triển khai tiếp theo
+
+Làm lát cắt **Học hôm nay → một bài học → tổng kết**, bằng dữ liệu minh họa có nhãn rõ, ghép vào shell/component hiện tại. Sau đó nối DeepSeek, tool và lưu tiến độ theo kế hoạch nghiệp vụ. Không đánh dấu backend hoặc bài học đã xong chỉ vì có màn hình mẫu. Chụp và xem trang thật desktop/mobile sáng/tối trước nghiệm thu UI.
+
+## 11. Lịch sử thay đổi
 
 | Ngày | Bản | Nội dung | Trạng thái |
 |---|---|---|---|
 | 2026-11-08 | 0.1 | Bố cục, token, component và quy tắc màn hình ban đầu | Đề xuất để review trước khi code |
 | 2026-11-09 | 0.2 | Thêm index nguồn tham khảo component (Uiverse Galaxy, Uinest) ở mục 2 | Đề xuất |
+| 2026-11-11 | 0.3 | Thiết kế English thay phạm vi AI Studio, luồng học, màn hình, trạng thái và tiêu chí nghiệm thu ở mục 10 | Đề xuất; chưa đổi code |

@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   Check,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   Loader2,
   Plus,
   RefreshCw,
@@ -49,17 +51,20 @@ export interface MuseAccountsCardProps {
   accounts: MuseAccountView[]
   locale: Locale
   initialClipTimeoutSec?: number
+  initialMuseBrowserHidden?: boolean
 }
 
 export function MuseAccountsCard({
   accounts,
   locale,
   initialClipTimeoutSec = 180,
+  initialMuseBrowserHidden = true,
 }: MuseAccountsCardProps) {
   const router = useRouter()
   const isVi = locale === "vi"
 
   const [timeoutSec, setTimeoutSec] = useState(String(initialClipTimeoutSec))
+  const [browserHidden, setBrowserHidden] = useState(initialMuseBrowserHidden)
   const [timeoutPending, setTimeoutPending] = useState(false)
   const [timeoutSaved, setTimeoutSaved] = useState(false)
   const [timeoutError, setTimeoutError] = useState<string | null>(null)
@@ -83,13 +88,22 @@ export function MuseAccountsCard({
     (a) => a.pendingJob !== null || a.busy
   )
   const hasPendingLogin = accounts.some((a) => a.pendingJob === "login")
+  const hadPendingJobRef = useRef(hasPendingJob)
 
-  // Auto-refresh every 3 seconds while pending jobs are active
+  // Clear stale "queued" notice once the background job completes
+  useEffect(() => {
+    if (hadPendingJobRef.current && !hasPendingJob) {
+      setStatusNotice(null)
+    }
+    hadPendingJobRef.current = hasPendingJob
+  }, [hasPendingJob])
+
+  // Auto-refresh every 1.5 seconds while pending jobs are active
   useEffect(() => {
     if (!hasPendingJob) return
     const timer = setInterval(() => {
       router.refresh()
-    }, 3000)
+    }, 1500)
     return () => clearInterval(timer)
   }, [hasPendingJob, router])
 
@@ -136,7 +150,10 @@ export function MuseAccountsCard({
     setTimeoutError(null)
     setTimeoutPending(true)
     try {
-      const res = await saveMuseSettings({ clipTimeoutSec: val })
+      const res = await saveMuseSettings({
+        clipTimeoutSec: val,
+        museBrowserHidden: browserHidden,
+      })
       if (res.ok) {
         setTimeoutSaved(true)
         router.refresh()
@@ -321,71 +338,124 @@ export function MuseAccountsCard({
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {/* Section: Clip timeout parameter setting */}
-          <div className="rounded-lg border border-border/70 bg-muted/20 p-4 space-y-3">
+          {/* Section: Clip timeout & Chrome visibility parameter settings */}
+          <div className="rounded-lg border border-border/70 bg-muted/20 p-3.5 sm:p-4 space-y-4">
             <div className="flex flex-col gap-0.5">
               <h4 className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
                 <Clock className="size-4 text-primary" />
-                {isVi ? "Thông số tạo clip" : "Clip generation parameter"}
+                {isVi ? "Thông số trình duyệt & tạo clip" : "Browser & clip parameters"}
               </h4>
               <p className="text-xs text-muted-foreground">
                 {isVi
-                  ? "Thời gian chờ tối đa khi worker gửi prompt và chờ Muse trả về video."
-                  : "Maximum timeout per clip when generating video with Muse."}
+                  ? "Cấu hình cách mở Chrome khi kiểm tra phiên / tạo clip và thời gian chờ tối đa."
+                  : "Configure Chrome window visibility during checks/runs and max clip timeout."}
               </p>
             </div>
 
-            <form noValidate onSubmit={handleSaveTimeout} className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="muse-clip-timeout-input"
-                  className="text-xs font-medium text-muted-foreground whitespace-nowrap"
-                >
-                  {isVi ? "Thời gian chờ tối đa (giây):" : "Max wait per clip (seconds):"}
-                </label>
-                <Input
-                  id="muse-clip-timeout-input"
-                  type="number"
-                  inputMode="numeric"
-                  min={60}
-                  max={900}
-                  className="w-28 h-8 text-sm bg-background"
-                  value={timeoutSec}
-                  onChange={(e) => {
-                    setTimeoutSec(e.target.value)
-                    setTimeoutSaved(false)
-                  }}
-                />
+            <form noValidate onSubmit={handleSaveTimeout} className="space-y-4">
+              {/* Chrome visibility selector */}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-muted-foreground">
+                  {isVi ? "Chế độ Chrome khi kiểm tra & tạo clip:" : "Chrome mode for check & clip runs:"}
+                </span>
+                <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1 sm:inline-flex sm:w-auto">
+                  <button
+                    type="button"
+                    aria-pressed={browserHidden}
+                    onClick={() => {
+                      setBrowserHidden(true)
+                      setTimeoutSaved(false)
+                    }}
+                    className={cn(
+                      "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:px-3",
+                      browserHidden
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <EyeOff className="size-3.5 shrink-0" />
+                    <span>{isVi ? "Chạy ngầm (ẩn)" : "Hidden (background)"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!browserHidden}
+                    onClick={() => {
+                      setBrowserHidden(false)
+                      setTimeoutSaved(false)
+                    }}
+                    className={cn(
+                      "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:px-3",
+                      !browserHidden
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Eye className="size-3.5 shrink-0" />
+                    <span>{isVi ? "Mở cửa sổ (hiện)" : "Open window (visible)"}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {isVi
+                    ? "Chọn 'Mở cửa sổ' khi muốn quan sát trực tiếp Chrome lúc kiểm tra phiên hoặc tạo clip. Cửa sổ Đăng nhập luôn mở hiển thị."
+                    : "Choose 'Open window' to watch Chrome directly during session checks or clip runs. Login windows are always visible."}
+                </p>
               </div>
 
-              <Button
-                type="submit"
-                size="sm"
-                variant="outline"
-                disabled={timeoutPending}
-                className="h-8 text-xs font-medium cursor-pointer"
-              >
-                {timeoutPending ? <Loader2 className="size-3.5 mr-1.5 animate-spin" /> : null}
-                {isVi ? "Lưu thông số" : "Save parameter"}
-              </Button>
+              {/* Timeout + Submit */}
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="muse-clip-timeout-input"
+                      className="text-xs font-medium text-muted-foreground whitespace-nowrap"
+                    >
+                      {isVi ? "Thời gian chờ tối đa (giây):" : "Max wait per clip (seconds):"}
+                    </label>
+                    <Input
+                      id="muse-clip-timeout-input"
+                      type="number"
+                      inputMode="numeric"
+                      min={60}
+                      max={900}
+                      className="w-28 h-9 sm:h-8 text-sm bg-background"
+                      value={timeoutSec}
+                      onChange={(e) => {
+                        setTimeoutSec(e.target.value)
+                        setTimeoutSaved(false)
+                      }}
+                    />
+                  </div>
 
-              {timeoutSaved && (
-                <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                  <Check className="size-3.5" />
-                  {isVi ? "Đã lưu thành công" : "Saved successfully"}
-                </span>
-              )}
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={timeoutPending}
+                    className="h-9 sm:h-8 text-xs font-medium cursor-pointer"
+                  >
+                    {timeoutPending ? <Loader2 className="size-3.5 mr-1.5 animate-spin" /> : null}
+                    {isVi ? "Lưu thông số" : "Save parameters"}
+                  </Button>
 
-              {timeoutError && (
-                <span className="text-xs text-destructive font-medium">{timeoutError}</span>
-              )}
+                  {timeoutSaved && (
+                    <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                      <Check className="size-3.5" />
+                      {isVi ? "Đã lưu thành công" : "Saved successfully"}
+                    </span>
+                  )}
+
+                  {timeoutError && (
+                    <span className="text-xs text-destructive font-medium">{timeoutError}</span>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-muted-foreground">
+                  {isVi
+                    ? "Giới hạn từ 60 đến 900 giây (mặc định 180 giây = 3 phút). Worker sẽ bỏ cuộc nếu quá thời gian này."
+                    : "Between 60 and 900 seconds (default 180 seconds = 3 minutes). The worker gives up if this timeout is exceeded."}
+                </p>
+              </div>
             </form>
-
-            <p className="text-[11px] text-muted-foreground">
-              {isVi
-                ? "Giới hạn từ 60 đến 900 giây (mặc định 180 giây = 3 phút). Worker sẽ bỏ cuộc nếu quá thời gian này."
-                : "Between 60 and 900 seconds (default 180 seconds = 3 minutes). The worker gives up if this timeout is exceeded."}
-            </p>
           </div>
 
           <div className="border-t border-border/60" />
@@ -561,7 +631,7 @@ export function MuseAccountsCard({
                           size="sm"
                           disabled={isAccountBusy}
                           onClick={() => handleCheck(acc)}
-                          className="h-8 text-xs px-2.5"
+                          className="h-9 sm:h-8 text-xs px-2.5"
                           title={
                             isVi
                             ? "Kiểm tra trạng thái phiên đăng nhập trên máy chủ"
@@ -583,7 +653,7 @@ export function MuseAccountsCard({
                           size="sm"
                           disabled={isAccountBusy}
                           onClick={() => handleRelogin(acc)}
-                          className="h-8 text-xs px-2.5"
+                          className="h-9 sm:h-8 text-xs px-2.5"
                           title={
                             isVi
                               ? "Mở cửa sổ Chrome để đăng nhập lại"
@@ -601,7 +671,7 @@ export function MuseAccountsCard({
                             size="sm"
                             disabled={isAccountBusy}
                             onClick={() => handleSetDefault(acc)}
-                            className="h-8 text-xs px-2.5 text-muted-foreground hover:text-foreground"
+                            className="h-9 sm:h-8 text-xs px-2.5 text-muted-foreground hover:text-foreground"
                             title={
                               isVi
                                 ? "Đặt làm tài khoản ưu tiên khi tạo video"
@@ -620,8 +690,9 @@ export function MuseAccountsCard({
                           size="icon"
                           disabled={isAccountBusy}
                           onClick={() => setAccountToDelete(acc)}
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                           title={isVi ? "Xóa tài khoản này" : "Delete account"}
+                          aria-label={isVi ? "Xóa tài khoản này" : "Delete account"}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

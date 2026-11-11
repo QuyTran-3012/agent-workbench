@@ -34,6 +34,7 @@ export interface SceneClipsProps {
   clips: ClipView[]
   selectedClipId: string | null
   clipState: SceneClipStatus
+  videoAspect?: "16:9" | "9:16"
   locale: Locale
   disabled?: boolean
   isDirty?: boolean
@@ -55,6 +56,7 @@ export function SceneClips({
   clips,
   selectedClipId,
   clipState,
+  videoAspect = "16:9",
   locale,
   disabled = false,
   isDirty = false,
@@ -175,13 +177,15 @@ export function SceneClips({
   const currentBadge = statusConfig[clipState] ?? statusConfig.none
 
   return (
-    <div className="rounded-lg border border-border/80 bg-muted/15 p-3.5 space-y-3">
+    <div className="rounded-lg border border-border/80 bg-muted/15 p-3 sm:p-3.5 space-y-3">
       {/* Header bar: clipState badge + Regenerate scene button */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Film className="h-4 w-4 text-primary" />
-          <span className="text-xs font-semibold">
-            {isVi ? "Clip Muse" : "Muse Clip"}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Film className="h-4 w-4 shrink-0 text-primary" />
+            <span className="text-xs font-semibold">
+              {isVi ? "Clip Muse" : "Muse Clip"}
+            </span>
           </span>
 
           <span
@@ -191,7 +195,7 @@ export function SceneClips({
             )}
           >
             <span
-              className={cn("size-1.5 rounded-full", currentBadge.dotClass)}
+              className={cn("size-1.5 shrink-0 rounded-full", currentBadge.dotClass)}
             />
             {currentBadge.label}
           </span>
@@ -204,7 +208,7 @@ export function SceneClips({
             size="sm"
             disabled={isActionDisabled}
             onClick={() => setShowRegenConfirm(true)}
-            className="h-7 text-xs px-2.5"
+            className="h-8 text-xs px-2.5"
             title={
               isDirty
                 ? isVi
@@ -271,12 +275,17 @@ export function SceneClips({
           )}
 
           {/* Video Player */}
-          <div className="overflow-hidden rounded-md border border-border/80 bg-black">
+          <div className="flex justify-center overflow-hidden rounded-md border border-border/80 bg-black">
             <video
               controls
               preload="metadata"
               src={`/api/studio/clips/${selectedClip.id}`}
-              className="w-full rounded-md max-h-60 bg-black object-contain aspect-video"
+              className={cn(
+                "rounded-md bg-black object-contain",
+                videoAspect === "9:16"
+                  ? "aspect-[9/16] w-full max-w-[260px] max-h-80"
+                  : "aspect-video w-full max-h-60"
+              )}
             />
           </div>
         </div>
@@ -294,13 +303,13 @@ export function SceneClips({
       {/* Version list (v1, v2...) */}
       {clips.length > 0 && (
         <div className="space-y-1.5 pt-1 border-t border-border/40">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
             <span>
               {isVi
                 ? `Các phiên bản đã tạo (${clips.length}):`
                 : `Generated versions (${clips.length}):`}
             </span>
-            <span>
+            <span className="text-[11px]">
               {isVi
                 ? "Click phiên bản để chọn làm clip hiển thị"
                 : "Click version to select active clip"}
@@ -367,7 +376,7 @@ export function SceneClips({
 
       {/* Confirmation Dialog for Scene Regeneration */}
       <Dialog open={showRegenConfirm} onOpenChange={setShowRegenConfirm}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
@@ -382,7 +391,7 @@ export function SceneClips({
             </DialogDescription>
           </DialogHeader>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"

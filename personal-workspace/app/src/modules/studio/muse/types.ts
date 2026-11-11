@@ -23,6 +23,7 @@ export interface MuseSession {
     delayMs: [number, number]
     timeoutMs: number
     chatName?: string
+    onLog?: (msg: string) => Promise<void> | void
   }): Promise<GenerateResult>
   close(): Promise<void>
 }
@@ -37,5 +38,5 @@ export interface MuseBrowser {
       shouldStop?: () => Promise<boolean> | boolean
     }
   ): Promise<void>
-  check(profileDir: string): Promise<"ok" | "expired">
+  check(profileDir: string, opts?: { hidden?: boolean }): Promise<"ok" | "expired">
 }

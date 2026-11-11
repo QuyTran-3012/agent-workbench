@@ -107,10 +107,14 @@ describe.skipIf(!process.env.STUDIO_BROWSER_TESTS)("driver browser selftest", ()
       )
       expect(await ensureName(page, "video-demo")).toBe(true)
 
-      // 11. CHAT_UI_JS check
+      // 11. CHAT_UI_JS check via evaluate & waitForFunction
       expect(await page.evaluate(CHAT_UI_JS)).toBe(false)
+      await expect(
+        page.waitForFunction(CHAT_UI_JS, undefined, { timeout: 250 })
+      ).rejects.toThrow(/Timeout/i)
       await page.setContent('<div data-testid="hatch-chat-compose">New</div>')
       expect(await page.evaluate(CHAT_UI_JS)).toBe(true)
+      await page.waitForFunction(CHAT_UI_JS, undefined, { timeout: 500 })
 
       await page.close()
     } finally {

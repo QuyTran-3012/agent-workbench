@@ -5,7 +5,7 @@
 - Vai trò chính: chọn bộ quy chuẩn màu/font/bố cục, thiết kế tương tác và giữ UI nhất quán giữa YouTube, AI Engineer và AI Studio.
 - Có `scripts/`, `data/` và `references/` đi kèm; không chỉ chép riêng SKILL.md.
 - Công cụ tra cứu dùng Python 3, không cần cài thư viện ngoài. Gọi `scripts/search.py` bằng đường dẫn tuyệt đối tới skill đang cài.
-- Bản nguồn có ví dụ dùng `${CLAUDE_PLUGIN_ROOT}` cho kiểu cài plugin. Repo này cài bản copy, nên thay bằng thư mục dự án thực tế khi thực thi; không giả định biến đó đã tồn tại.
+- Lệnh trong `SKILL.md` gọi `scripts/search.py` tính từ thư mục skill (`personal-workspace/.claude/skills/ui-ux-pro-max/`): `cd` vào đó trước khi chạy. Bản gốc dùng `${CLAUDE_PLUGIN_ROOT}` cho kiểu cài plugin; repo này cài bản copy nên biến đó rỗng (đã sửa ngày 2026-11-11).
 
 ## Ví dụ chạy từ gốc repo
 

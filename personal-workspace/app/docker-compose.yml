@@ -26,5 +26,12 @@ services:
       db:
         condition: service_healthy
 
+  # Ghi chú vận hành Docker cho Prompt Worker (T7):
+  # Hiện tại Dockerfile và compose chỉ phục vụ Next.js web + PostgreSQL.
+  # Prompt Worker chạy crawler phụ thuộc Python 3.12, venv, Playwright Chromium dependencies
+  # (libnss3, libatk-bridge, etc.) và kho media mount chung với web.
+  # Trong môi trường hiện tại, Prompt Worker được thiết kế chạy Native qua 'npm run worker:prompts'.
+  # Kế hoạch container hóa worker sẽ được triển khai khi có Dockerfile multi-stage riêng.
+
 volumes:
   db-data:

@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Check, ImageOff, Search, User, Users } from "lucide-react"
+import { Check, ImageOff, MapPin, Search, User, Users } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -134,7 +134,7 @@ export function CharacterPickerDialog({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
               {filtered.map((c) => {
                 const isSelected = tempSelected.includes(c.id)
                 const isMaxReached =
@@ -177,10 +177,13 @@ export function CharacterPickerDialog({
                       )}
                     </div>
 
-                    <div className="px-2 py-1.5 min-w-0">
-                      <h4 className="font-medium text-xs text-foreground truncate" title={c.name}>
+                    <div className="px-2.5 py-2 min-w-0 space-y-0.5">
+                      <h4 className="font-medium text-xs text-foreground line-clamp-2 leading-snug" title={c.name}>
                         {c.name}
                       </h4>
+                      <p className="font-mono text-[10px] text-muted-foreground truncate">
+                        {c.slug}
+                      </p>
                     </div>
                   </button>
                 )
@@ -189,7 +192,7 @@ export function CharacterPickerDialog({
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 border-t pt-3 mt-2">
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 mt-2">
           <span className="text-xs text-muted-foreground">
             {isVi
               ? `Đã chọn ${tempSelected.length}/${maxSelectable} nhân vật`
@@ -280,7 +283,7 @@ export function SettingPickerDialog({
       <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
-            <ImageOff className="h-5 w-5 text-primary" />
+            <MapPin className="h-5 w-5 text-primary" />
             {title ??
               (isVi ? "Chọn bối cảnh cho cảnh" : "Select setting for scene")}
           </DialogTitle>
@@ -362,7 +365,7 @@ export function SettingPickerDialog({
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-muted-foreground/50">
-                        <ImageOff className="h-8 w-8" />
+                        <MapPin className="h-7 w-7" />
                       </div>
                     )}
 
@@ -373,10 +376,13 @@ export function SettingPickerDialog({
                     )}
                   </div>
 
-                  <div className="px-2 py-1.5 min-w-0">
-                    <h4 className="font-medium text-xs text-foreground truncate" title={s.name}>
+                  <div className="px-2.5 py-2 min-w-0 space-y-0.5">
+                    <h4 className="font-medium text-xs text-foreground line-clamp-2 leading-snug" title={s.name}>
                       {s.name}
                     </h4>
+                    <p className="font-mono text-[10px] text-muted-foreground truncate">
+                      {s.slug}
+                    </p>
                   </div>
                 </button>
               )
@@ -384,7 +390,7 @@ export function SettingPickerDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 border-t pt-3 mt-2">
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 mt-2">
           <span className="text-xs text-muted-foreground">
             {tempSelected
               ? isVi
@@ -523,12 +529,31 @@ export function LibraryAvatar({
   item,
   onClick,
   size = "md",
+  showLabel = false,
 }: {
   item: LibraryItemView
   onClick: () => void
   size?: "sm" | "md"
+  showLabel?: boolean
 }) {
   const isSetting = item.kind === "setting"
+
+  const thumbSizeClass = showLabel
+    ? size === "sm"
+      ? isSetting
+        ? "h-7 w-10"
+        : "h-7 w-7"
+      : isSetting
+        ? "h-8 w-12"
+        : "h-8 w-8"
+    : size === "sm"
+      ? isSetting
+        ? "h-8 w-12"
+        : "h-8 w-8"
+      : isSetting
+        ? "h-10 w-16"
+        : "h-10 w-10"
+
   return (
     <button
       type="button"
@@ -536,25 +561,42 @@ export function LibraryAvatar({
       title={item.name}
       aria-label={item.name}
       className={cn(
-        "relative shrink-0 overflow-hidden border border-border bg-muted/40 transition hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        isSetting ? "rounded-md" : "rounded-full",
-        size === "sm"
-          ? isSetting ? "h-8 w-12" : "h-8 w-8"
-          : isSetting ? "h-10 w-16" : "h-10 w-10"
+        "relative shrink-0 overflow-hidden border border-border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        showLabel
+          ? cn(
+              "inline-flex max-w-[180px] items-center gap-1.5 bg-muted/30 p-0.5 pr-2.5 text-xs font-medium text-foreground hover:border-primary/50 hover:bg-muted/60",
+              isSetting ? "rounded-lg" : "rounded-full"
+            )
+          : cn(
+              "bg-muted/40 hover:ring-2 hover:ring-primary/50",
+              thumbSizeClass,
+              isSetting ? "rounded-md" : "rounded-full"
+            )
       )}
     >
-      {item.imageAssetId ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/api/studio/assets/${item.imageAssetId}`}
-          alt=""
-          className={cn("h-full w-full", isSetting ? "object-cover" : "object-cover object-top")}
-        />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-muted-foreground">
-          {item.name.slice(0, 2).toUpperCase()}
-        </span>
-      )}
+      <span
+        className={cn(
+          "relative block shrink-0 overflow-hidden bg-muted/40",
+          showLabel ? cn("border border-border", thumbSizeClass, isSetting ? "rounded-md" : "rounded-full") : "size-full"
+        )}
+      >
+        {item.imageAssetId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/studio/assets/${item.imageAssetId}`}
+            alt=""
+            className={cn(
+              "h-full w-full",
+              isSetting ? "object-cover" : "object-cover object-top"
+            )}
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-muted-foreground">
+            {item.name.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+      </span>
+      {showLabel ? <span className="truncate">{item.name}</span> : null}
     </button>
   )
 }

@@ -1528,5 +1528,54 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
 
       await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
     })
+
+    it("19. truyền { hidden } vào browser.open theo cấu hình museBrowserHidden của người dùng", async () => {
+      const user = await createUser("c19")
+      await createAccount(user.id, "Acc_HiddenSetting", 0)
+      const video = await createVideoWithScenes(user.id, 1)
+
+      await prisma.studioAiSettings.create({
+        data: {
+          userId: user.id,
+          baseUrl: "https://api.shopaikey.com/v1",
+          model: "gpt-5",
+          museBrowserHidden: false,
+        },
+      })
+
+      const job = await createJob(user.id, video.id)
+      const mockSession: MuseSession = {
+        newChat: vi.fn().mockResolvedValue(undefined),
+        reload: vi.fn().mockResolvedValue({ freshChat: false }),
+        generate: vi.fn().mockResolvedValue({
+          kind: "video" as const,
+          bytes: Buffer.from("video-bytes"),
+          width: 1280,
+          height: 720,
+          genMs: 10000,
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }
+      const mockBrowser: MuseBrowser = {
+        open: vi.fn().mockResolvedValue(mockSession),
+        login: vi.fn().mockResolvedValue(undefined),
+        check: vi.fn().mockResolvedValue("ok"),
+      }
+
+      const ctx: ClipsJobContext = {
+        db: prisma,
+        job,
+        log: async () => {},
+        cancelled: async () => false,
+      }
+
+      await runMuseClipsJob(ctx, mockBrowser)
+      expect(mockBrowser.open).toHaveBeenCalledWith(
+        expect.any(String),
+        { hidden: false }
+      )
+
+      await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
   })
 })

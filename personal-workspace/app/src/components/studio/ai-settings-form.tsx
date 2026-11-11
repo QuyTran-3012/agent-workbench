@@ -359,7 +359,7 @@ export function AiSettingsForm({
     : s.apiKeyPlaceholder
 
   return (
-    <Card className="max-w-2xl">
+    <Card className="w-full">
       <form onSubmit={handleSubmit} className="flex flex-col">
         <CardHeader className="border-b border-border/60 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

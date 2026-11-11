@@ -1,6 +1,6 @@
 # Skill của project
 
-Tài liệu giải thích các skill Claude Code dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
+Tài liệu giải thích các skill Claude Code dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/`, `cv-job-search/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
 
 1. **Skill trong repo** (`.claude/skills/`): code nằm ngay trong repo, clone về là có. Mỗi skill có một file giải thích riêng:
    - [find-skills](shared/find-skills.md): tìm và cài thêm skill
@@ -36,6 +36,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [graphify](personal-workspace/graphify.md) (`personal-workspace`): tra cứu quan hệ code/tài liệu; CLI chạy trong môi trường Python riêng
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
+   - [tech-resume-optimizer](cv-job-search/tech-resume-optimizer.md) (`cv-job-search`): viết và tối ưu CV cho vị trí kỹ thuật
 2. **Plugin** (khai báo trong `.claude/settings.json`): Claude Code tự hỏi cài khi mở repo trên máy mới (cần trust thư mục). Plugin chỉ có trong Claude Code, Antigravity không dùng được.
 
 ## Plugin

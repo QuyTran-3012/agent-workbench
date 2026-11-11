@@ -66,5 +66,6 @@ export const SEND_FAILED_JS = `() => {
 export const PLUS = '[data-testid="hatch-chat-compose"]'
 export const SWITCHER = '[data-testid="hatch-chat-switcher-trigger"]'
 export const CHAT_UI_JS = `() => [...document.querySelectorAll('${PLUS}, ${SWITCHER}')].some(e => e.offsetParent)`
+export const LOGIN_PANE_JS = `() => { const el = document.querySelector('[data-testid="native-auth-access-pane"]'); return Boolean(el && el.offsetParent) }`
 
 export const ROW = '[data-testid="hatch-thread-row"]'

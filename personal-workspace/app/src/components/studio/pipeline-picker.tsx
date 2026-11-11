@@ -70,7 +70,7 @@ export function PipelinePicker({
   const comingSoonLabel = locale === "vi" ? "Sắp có" : "Coming soon"
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
       {CLIENT_PIPELINES.map((pipeline) => {
         const info = PIPELINE_INFO[pipeline.id]
         const Icon = info.icon
@@ -89,7 +89,7 @@ export function PipelinePicker({
             }}
             aria-pressed={pipeline.enabled ? isSelected : undefined}
             className={cn(
-              "relative flex flex-col items-start rounded-lg border p-4 text-left transition-all",
+              "relative flex flex-col items-start rounded-lg border p-3 sm:p-4 text-left transition-all",
               pipeline.enabled
                 ? isSelected
                   ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
@@ -125,11 +125,11 @@ export function PipelinePicker({
               )}
             </div>
 
-            <div className="mt-3 flex flex-col gap-1">
-              <span className="text-sm font-semibold tracking-tight text-foreground">
+            <div className="mt-2.5 sm:mt-3 flex flex-col gap-1">
+              <span className="text-xs sm:text-sm font-semibold tracking-tight text-foreground">
                 {info.title[locale]}
               </span>
-              <p className="text-xs text-muted-foreground line-clamp-3">
+              <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-2 sm:line-clamp-3">
                 {info.description[locale]}
               </p>
             </div>

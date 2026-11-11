@@ -42,7 +42,7 @@ import {
   getAiCredentials,
   getAiSettingsView,
 } from "./ai-settings"
-import { saveAiSettings } from "./ai-settings-actions"
+import { saveAiSettings, saveMuseSettings } from "./ai-settings-actions"
 import { encryptSecret } from "./secret"
 
 describe("Task 3: Studio access & AI settings", () => {
@@ -281,6 +281,7 @@ describe("Task 3: Studio access & AI settings", () => {
       expect(view.keyLast4).toBeNull()
       expect(view.defaultLanguage).toBe("vi")
       expect(view.clipTimeoutSec).toBe(180)
+      expect(view.museBrowserHidden).toBe(true)
     })
 
     it("getAiSettingsView trả thông tin an toàn, tuyệt đối không lộ apiKeyEnc hay apiKey", async () => {
@@ -292,6 +293,7 @@ describe("Task 3: Studio access & AI settings", () => {
         apiKeyLast4: "9999",
         defaultLanguage: "en",
         clipTimeoutSec: 240,
+        museBrowserHidden: false,
         updatedAt: new Date(),
       })
       const view = await getAiSettingsView("user-1")
@@ -301,9 +303,27 @@ describe("Task 3: Studio access & AI settings", () => {
         keyLast4: "9999",
         defaultLanguage: "en",
         clipTimeoutSec: 240,
+        museBrowserHidden: false,
       })
       expect("apiKeyEnc" in (view as unknown as Record<string, unknown>)).toBe(false)
       expect("apiKey" in (view as unknown as Record<string, unknown>)).toBe(false)
+    })
+
+    it("saveMuseSettings lưu clipTimeoutSec và museBrowserHidden", async () => {
+      const res = await saveMuseSettings({
+        clipTimeoutSec: 240,
+        museBrowserHidden: false,
+      })
+      expect(res).toEqual({ ok: true })
+      expect(mocks.upsertAiSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: "user-1" },
+          update: expect.objectContaining({
+            clipTimeoutSec: 240,
+            museBrowserHidden: false,
+          }),
+        })
+      )
     })
 
     it("getAiCredentials trả null khi không có record hoặc không có apiKeyEnc", async () => {

@@ -131,6 +131,7 @@ export async function runMuseClipsJob(
     where: { userId: ctx.job.userId },
   })
   const clipTimeoutSec = aiSettings?.clipTimeoutSec ?? 180
+  const museBrowserHidden = aiSettings?.museBrowserHidden ?? true
 
   const libraryItems = await ctx.db.studioLibraryItem.findMany({
     where: { userId: ctx.job.userId },
@@ -200,7 +201,7 @@ export async function runMuseClipsJob(
       let session: MuseSession | null = null
       try {
         const profileDir = museProfileDir(ctx.job.userId, nextAcc.id)
-        session = await browser.open(profileDir, { hidden: false })
+        session = await browser.open(profileDir, { hidden: museBrowserHidden })
         await session.newChat()
 
         currentSession = session
@@ -325,8 +326,8 @@ export async function runMuseClipsJob(
         try {
           if (attempt > 1) {
             const reloadRes = await currentSession!.reload()
-            if (reloadRes.freshChat) {
-              freshChat = true
+            freshChat = reloadRes.freshChat
+            if (freshChat) {
               sentInCurrentSession.clear()
             }
           }
@@ -349,6 +350,7 @@ export async function runMuseClipsJob(
             delayMs,
             timeoutMs: clipTimeoutSec * 1000,
             chatName: freshChat ? video.name : undefined,
+            onLog: (msg) => ctx.log(`Cảnh ${scene.position + 1}: ${msg}`),
           })
           for (const file of imagesToSend) {
             sentInCurrentSession.add(file)

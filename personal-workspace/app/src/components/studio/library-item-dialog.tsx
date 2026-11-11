@@ -318,7 +318,7 @@ export function LibraryItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto p-4 sm:max-w-xl sm:p-6">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{s.dialogDesc}</DialogDescription>
@@ -421,7 +421,7 @@ export function LibraryItemDialog({
             </div>
           )}
 
-          <DialogFooter className="mt-2 flex items-center justify-between gap-2">
+          <DialogFooter className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               {isEditing && (
                 <Button

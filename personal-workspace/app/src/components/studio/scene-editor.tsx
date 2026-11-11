@@ -469,7 +469,7 @@ export function SceneEditor({
       )}
 
       {/* Video cast, settings & Muse Account: compact thumbnails, click for details */}
-      <div className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-4">
+      <div className="rounded-xl border border-border bg-card p-3 sm:p-4 shadow-2xs space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           {/* Cast */}
           <div className="flex items-center gap-2">
@@ -482,6 +482,8 @@ export function SceneEditor({
                 <LibraryAvatar
                   key={c.id}
                   item={c}
+                  size="sm"
+                  showLabel
                   onClick={() => setDetailItem(c)}
                 />
               ))}
@@ -492,7 +494,7 @@ export function SceneEditor({
                 title={isVi ? "Chọn nhân vật chính" : "Pick cast"}
                 aria-label={isVi ? "Chọn nhân vật chính" : "Pick cast"}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
+                  "flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
                   isJobActive && "pointer-events-none opacity-50"
                 )}
               >
@@ -502,7 +504,7 @@ export function SceneEditor({
           </div>
 
           {/* Setting */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary" />
             <span className="text-sm font-semibold">
               {isVi ? "Bối cảnh" : "Setting"}
@@ -511,10 +513,23 @@ export function SceneEditor({
               <LibraryAvatar
                 key={st.id}
                 item={st}
+                size="sm"
+                showLabel
                 onClick={() => setDetailItem(st)}
               />
             ))}
-            {selectedVideoSettings.length === 0 && (
+            {selectedVideoSettings.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isJobActive}
+                onClick={() => setShowVideoSettingPicker(true)}
+                className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+              >
+                {isVi ? "Đổi" : "Change"}
+              </Button>
+            ) : (
               <button
                 type="button"
                 disabled={isJobActive}
@@ -522,7 +537,7 @@ export function SceneEditor({
                 title={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
                 aria-label={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
                 className={cn(
-                  "flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
+                  "flex h-9 w-14 sm:h-8 sm:w-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
                   isJobActive && "pointer-events-none opacity-50"
                 )}
               >
@@ -532,7 +547,7 @@ export function SceneEditor({
           </div>
 
           {/* Muse Account Picker */}
-          <div className="flex items-center gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto">
             <UserCheck className="h-4 w-4 text-primary shrink-0" />
             <span className="text-sm font-semibold whitespace-nowrap">
               {isVi ? "Tài khoản Muse:" : "Muse Account:"}
@@ -544,7 +559,7 @@ export function SceneEditor({
                   value={currentMuseAccountId ?? ""}
                   onChange={(e) => handleMuseAccountChange(e.target.value)}
                   disabled={isJobActive || isChangingAccount}
-                  className="flex h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex h-9 rounded-lg border border-input bg-background px-3 py-1.5 text-xs shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 >
                   <option value="">
                     {isVi
@@ -751,7 +766,7 @@ export function SceneEditor({
       )}
 
       {/* Action Toolbar */}
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 p-3.5 shadow-lg backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 sm:p-3.5 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground tabular-nums">
             {isVi
@@ -803,7 +818,7 @@ export function SceneEditor({
                   : "Video has clips, cannot rewrite entire script."
                 : undefined
             }
-            className="h-9"
+            className="h-9 disabled:opacity-65"
           >
             {isRewriting ? (
               <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />

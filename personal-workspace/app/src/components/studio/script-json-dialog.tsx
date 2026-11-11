@@ -122,10 +122,10 @@ export function ScriptJsonDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-6">
+      <DialogContent className="flex max-h-[90vh] max-w-[calc(100%-2rem)] flex-col p-4 sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base md:text-lg">
-            <FileCode2 className="h-5 w-5 text-primary" />
+          <DialogTitle className="flex items-center gap-2 pr-6 text-base md:text-lg">
+            <FileCode2 className="h-5 w-5 shrink-0 text-primary" />
             {isVi
               ? "Kịch bản định dạng AI Muse (Remotion JSON)"
               : "AI Muse Pipeline Script (Remotion JSON)"}
@@ -137,13 +137,13 @@ export function ScriptJsonDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 my-3 rounded-lg border border-border bg-muted/60 p-3 overflow-y-auto">
+        <div className="my-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-muted/60 p-3">
           <pre className="font-mono text-xs text-foreground/90 whitespace-pre leading-relaxed select-all">
             {formattedJson}
           </pre>
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 border-t pt-3">
+        <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <div className="text-xs text-muted-foreground">
             {isVi
               ? `${scenes.length} phân cảnh • Tổng thời lượng: ~${scenes.reduce((acc, s) => acc + (s.duration ?? 10), 0)}s`

@@ -7,6 +7,7 @@ export type AiSettingsView = {
   keyLast4: string | null
   defaultLanguage: "vi" | "en"
   clipTimeoutSec: number
+  museBrowserHidden: boolean
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettingsView = {
@@ -15,6 +16,7 @@ export const DEFAULT_AI_SETTINGS: AiSettingsView = {
   keyLast4: null,
   defaultLanguage: "vi",
   clipTimeoutSec: 180,
+  museBrowserHidden: true,
 }
 
 /**
@@ -38,6 +40,7 @@ export async function getAiSettingsView(
     keyLast4: row.apiKeyLast4 ?? null,
     defaultLanguage: row.defaultLanguage === "en" ? "en" : "vi",
     clipTimeoutSec: row.clipTimeoutSec,
+    museBrowserHidden: row.museBrowserHidden ?? true,
   }
 }
 

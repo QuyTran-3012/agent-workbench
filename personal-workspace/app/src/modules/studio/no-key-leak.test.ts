@@ -98,6 +98,7 @@ describe("Studio API key leak prevention", () => {
       apiKeyLast4: "abcd",
       defaultLanguage: "vi",
       clipTimeoutSec: 180,
+      museBrowserHidden: true,
       updatedAt: new Date(),
     })
 
@@ -108,6 +109,7 @@ describe("Studio API key leak prevention", () => {
       keyLast4: "abcd",
       defaultLanguage: "vi",
       clipTimeoutSec: 180,
+      museBrowserHidden: true,
     })
     expect("apiKeyEnc" in (view as Record<string, unknown>)).toBe(false)
     expect("apiKey" in (view as Record<string, unknown>)).toBe(false)

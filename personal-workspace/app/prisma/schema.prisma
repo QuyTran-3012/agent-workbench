@@ -31,22 +31,28 @@ model User {
   studioClips        StudioClip[]
   tasks              Task[]
   taskLabels         TaskLabel[]
-  taskComments       TaskComment[]
-  taskHistoryEvents  TaskHistory[]
+  taskComments          TaskComment[]
+  taskHistoryEvents     TaskHistory[]
+  promptUserStates      PromptUserState[]
+  promptAdminOverrides  PromptAdminOverride[]
+  archivedPromptEntries PromptEntry[]         @relation("PromptArchiveActor")
+  crawlBatchesTriggered CrawlBatch[]          @relation("CrawlBatchTriggerUser")
+  crawlBatchesCancelled CrawlBatch[]          @relation("CrawlBatchCancelUser")
 
   @@map("users")
 }
 
 model StudioAiSettings {
-  userId          String   @id @map("user_id") @db.Text
-  baseUrl         String   @map("base_url") @db.Text
-  model           String   @db.Text
-  apiKeyEnc       String?  @map("api_key_enc") @db.Text
-  apiKeyLast4     String?  @map("api_key_last4") @db.Text
-  defaultLanguage String   @default("vi") @map("default_language") @db.Text
-  clipTimeoutSec  Int      @default(180) @map("clip_timeout_sec")
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String   @id @map("user_id") @db.Text
+  baseUrl           String   @map("base_url") @db.Text
+  model             String   @db.Text
+  apiKeyEnc         String?  @map("api_key_enc") @db.Text
+  apiKeyLast4       String?  @map("api_key_last4") @db.Text
+  defaultLanguage   String   @default("vi") @map("default_language") @db.Text
+  clipTimeoutSec    Int      @default(180) @map("clip_timeout_sec")
+  museBrowserHidden Boolean  @default(true) @map("muse_browser_hidden")
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("studio_ai_settings")
 }
@@ -368,4 +374,412 @@ model TaskHistory {
   @@index([taskId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([actorId])
   @@map("task_history")
+}
+
+model PromptSource {
+  id                   String           @id @default(uuid()) @db.Text
+  key                  String           @unique @db.Text
+  name                 String           @db.Text
+  baseUrl              String           @map("base_url") @db.Text
+  enabled              Boolean          @default(false)
+  scheduleEnabled      Boolean          @default(false) @map("schedule_enabled")
+  scheduleCron         String?          @map("schedule_cron") @db.Text
+  scheduleHour         Int?             @map("schedule_hour")
+  scheduleMinute       Int?             @map("schedule_minute")
+  scheduleTimezone     String           @default("Asia/Ho_Chi_Minh") @map("schedule_timezone") @db.Text
+  downloadImagesOnSync Boolean          @default(false) @map("download_images_on_sync")
+  cursorJson           Json?            @map("cursor_json")
+  cursorUpdatedAt      DateTime?        @map("cursor_updated_at") @db.Timestamptz(6)
+  lastCheckedAt        DateTime?        @map("last_checked_at") @db.Timestamptz(6)
+  lastSuccessfulSyncAt DateTime?        @map("last_successful_sync_at") @db.Timestamptz(6)
+  lastNewFoundAt       DateTime?        @map("last_new_found_at") @db.Timestamptz(6)
+  nextRunAt            DateTime?        @map("next_run_at") @db.Timestamptz(6)
+  lastErrorSummary     String?          @map("last_error_summary") @db.Text
+  configJson           Json?            @map("config_json")
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  entries              PromptEntry[]
+  sourceRuns           CrawlSourceRun[]
+  events               CrawlEvent[]
+
+  @@index([enabled, nextRunAt])
+  @@map("prompt_sources")
+}
+
+model PromptEntry {
+  id                       String                @id @default(uuid()) @db.Text
+  sourceId                 String                @map("source_id") @db.Text
+  sourceIdentity           String                @map("source_identity") @db.Text
+  identityKind             String                @map("identity_kind") @db.Text
+  identityReviewStatus     String                @default("ok") @map("identity_review_status") @db.Text
+  legacyId                 String?               @map("legacy_id") @db.Text
+  canonicalUrl             String                @map("canonical_url") @db.Text
+  sourceUrls               Json                  @default("[]") @map("source_urls")
+  originalPostUrl          String?               @map("original_post_url") @db.Text
+  slug                     String                @db.Text
+  collectionPackSlug       String?               @map("collection_pack_slug") @db.Text
+  collectionTitle          String?               @map("collection_title") @db.Text
+  collectionUrl            String?               @map("collection_url") @db.Text
+  collectionChildKey       String?               @map("collection_child_key") @db.Text
+  collectionChildKeySource String?               @map("collection_child_key_source") @db.Text
+  collectionChildUrl       String?               @map("collection_child_url") @db.Text
+  rawTitle                 String                @map("raw_title") @db.Text
+  titleGenerated           Boolean               @default(false) @map("title_generated")
+  displayTitle             String                @map("display_title") @db.Text
+  sourceType               String                @map("source_type") @db.Text
+  autoNormalizedType       String                @map("auto_normalized_type") @db.Text
+  normalizedType           String                @map("normalized_type") @db.Text
+  sourceModel              String?               @map("source_model") @db.Text
+  sourceModels             Json                  @default("[]") @map("source_models")
+  autoNormalizedModel      String?               @map("auto_normalized_model") @db.Text
+  normalizedModel          String?               @map("normalized_model") @db.Text
+  language                 String?               @db.Text
+  authorName               String?               @map("author_name") @db.Text
+  authorUrl                String?               @map("author_url") @db.Text
+  promptExcerpt            String                @default("") @map("prompt_excerpt") @db.Text
+  searchText               String                @default("") @map("search_text") @db.Text
+  autoContentStatus        String                @default("valid") @map("auto_content_status") @db.Text
+  contentStatus            String                @default("valid") @map("content_status") @db.Text
+  contentWarnings          Json                  @default("[]") @map("content_warnings")
+  mediaSummaryStatus       String                @default("none") @map("media_summary_status") @db.Text
+  hasLocalMedia            Boolean               @default(false) @map("has_local_media")
+  currentRevisionId        String?               @unique @map("current_revision_id") @db.Text
+  currentRevisionNumber    Int                   @default(0) @map("current_revision_number")
+  currentContentHash       String?               @map("current_content_hash") @db.Text
+  sourceCreatedAt          DateTime?             @map("source_created_at") @db.Timestamptz(6)
+  sourceUpdatedAt          DateTime?             @map("source_updated_at") @db.Timestamptz(6)
+  firstSeenAt              DateTime              @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  isBaselineImport         Boolean               @default(false) @map("is_baseline_import")
+  lastSeenAt               DateTime              @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  archivedAt               DateTime?             @map("archived_at") @db.Timestamptz(6)
+  archivedById             String?               @map("archived_by_id") @db.Text
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  source                   PromptSource          @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  archivedBy               User?                 @relation("PromptArchiveActor", fields: [archivedById], references: [id], onDelete: SetNull)
+  currentRevision          PromptRevision?       @relation("CurrentPromptRevision", fields: [currentRevisionId], references: [id], onDelete: SetNull)
+  revisions                PromptRevision[]      @relation("PromptRevisions")
+  adminOverride            PromptAdminOverride?
+  categories               PromptEntryCategory[]
+  tags                     PromptEntryTag[]
+  userStates               PromptUserState[]
+
+  @@unique([sourceId, sourceIdentity])
+  @@index([sourceId, normalizedType, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, firstSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, sourceId, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, normalizedType, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, normalizedModel, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, contentStatus, mediaSummaryStatus, lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([archivedAt, sourceCreatedAt(sort: Desc), lastSeenAt(sort: Desc), id(sort: Desc)])
+  @@index([identityReviewStatus])
+  @@index([sourceId, legacyId])
+  @@index([collectionPackSlug, collectionChildKey])
+  @@index([currentContentHash])
+  @@index([archivedById])
+  @@map("prompt_entries")
+}
+
+model PromptRevision {
+  id                 String          @id @default(uuid()) @db.Text
+  promptId           String          @map("prompt_id") @db.Text
+  version            Int
+  promptText         String          @map("prompt_text") @db.Text
+  description        String?         @db.Text
+  contentHash        String          @map("content_hash") @db.Text
+  contentHashVersion Int             @default(1) @map("content_hash_version")
+  rawMetadata        Json            @map("raw_metadata")
+  sourceCreatedAt    DateTime?       @map("source_created_at") @db.Timestamptz(6)
+  sourceCreatedAtRaw String?         @map("source_created_at_raw") @db.Text
+  sourceUpdatedAt    DateTime?       @map("source_updated_at") @db.Timestamptz(6)
+  sourceUpdatedAtRaw String?         @map("source_updated_at_raw") @db.Text
+  scrapedAt          DateTime        @map("scraped_at") @db.Timestamptz(6)
+  scrapedAtRaw       String?         @map("scraped_at_raw") @db.Text
+  batchId            String?         @map("batch_id") @db.Text
+  sourceRunId        String?         @map("source_run_id") @db.Text
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  prompt             PromptEntry     @relation("PromptRevisions", fields: [promptId], references: [id], onDelete: Cascade)
+  currentForEntry    PromptEntry?    @relation("CurrentPromptRevision")
+  batch              CrawlBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  sourceRun          CrawlSourceRun? @relation(fields: [sourceRunId], references: [id], onDelete: SetNull)
+  media              PromptMedia[]
+
+  @@unique([promptId, version])
+  @@index([promptId, createdAt(sort: Desc)])
+  @@index([contentHash])
+  @@index([batchId])
+  @@index([sourceRunId])
+  @@map("prompt_revisions")
+}
+
+model PromptAdminOverride {
+  promptId              String      @id @map("prompt_id") @db.Text
+  titleOverride         String?     @map("title_override") @db.Text
+  typeOverride          String?     @map("type_override") @db.Text
+  modelOverride         String?     @map("model_override") @db.Text
+  contentStatusOverride String?     @map("content_status_override") @db.Text
+  reason                String?     @db.Text
+  updatedById           String?     @map("updated_by_id") @db.Text
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  prompt                PromptEntry @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  updatedBy             User?       @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("prompt_admin_overrides")
+}
+
+model PromptCategory {
+  id             String                @id @default(uuid()) @db.Text
+  name           String                @db.Text
+  nameNormalized String                @unique @map("name_normalized") @db.Text
+  slug           String                @unique @db.Text
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  entries        PromptEntryCategory[]
+
+  @@map("prompt_categories")
+}
+
+model PromptEntryCategory {
+  promptId   String         @map("prompt_id") @db.Text
+  categoryId String         @map("category_id") @db.Text
+  isManual   Boolean        @default(false) @map("is_manual")
+  position   Int            @default(0)
+  prompt     PromptEntry    @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  category   PromptCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([promptId, categoryId])
+  @@index([categoryId, promptId])
+  @@map("prompt_entry_categories")
+}
+
+model PromptTag {
+  id             String           @id @default(uuid()) @db.Text
+  name           String           @db.Text
+  nameNormalized String           @unique @map("name_normalized") @db.Text
+  slug           String           @unique @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  entries        PromptEntryTag[]
+
+  @@map("prompt_tags")
+}
+
+model PromptEntryTag {
+  promptId String      @map("prompt_id") @db.Text
+  tagId    String      @map("tag_id") @db.Text
+  isManual Boolean     @default(false) @map("is_manual")
+  position Int         @default(0)
+  prompt   PromptEntry @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  tag      PromptTag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([promptId, tagId])
+  @@index([tagId, promptId])
+  @@map("prompt_entry_tags")
+}
+
+model PromptUserState {
+  userId        String      @map("user_id") @db.Text
+  promptId      String      @map("prompt_id") @db.Text
+  isFavorite    Boolean     @default(false) @map("is_favorite")
+  favoritedAt   DateTime?   @map("favorited_at") @db.Timestamptz(6)
+  note          String?     @db.Text
+  noteUpdatedAt DateTime?   @map("note_updated_at") @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt        PromptEntry @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@id([userId, promptId])
+  @@index([promptId])
+  @@index([userId, isFavorite, updatedAt(sort: Desc)])
+  @@map("prompt_user_states")
+}
+
+model MediaAsset {
+  id             String        @id @default(uuid()) @db.Text
+  storageKey     String        @unique @map("storage_key") @db.Text
+  mediaKind      String        @map("media_kind") @db.Text
+  mimeType       String?       @map("mime_type") @db.Text
+  byteSize       BigInt?       @map("byte_size")
+  sha256         String?       @db.Text
+  status         String        @default("pending") @db.Text
+  lastError      String?       @map("last_error") @db.Text
+  lastCheckedAt  DateTime?     @map("last_checked_at") @db.Timestamptz(6)
+  idempotencyKey String?       @unique @map("idempotency_key") @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  promptMedia    PromptMedia[]
+
+  @@index([status, lastCheckedAt])
+  @@index([sha256])
+  @@map("media_assets")
+}
+
+model PromptMedia {
+  id                 String         @id @default(uuid()) @db.Text
+  revisionId         String         @map("revision_id") @db.Text
+  assetId            String?        @map("asset_id") @db.Text
+  mediaKey           String         @map("media_key") @db.Text
+  role               String         @db.Text
+  position           Int            @default(0)
+  remoteUrl          String?        @map("remote_url") @db.Text
+  rawRemoteUrl       String?        @map("raw_remote_url") @db.Text
+  cdnOriginalUrl     String?        @map("cdn_original_url") @db.Text
+  legacyRelativePath String?        @map("legacy_relative_path") @db.Text
+  expectedMime       String?        @map("expected_mime") @db.Text
+  status             String         @default("pending") @db.Text
+  mappingConfidence  String         @default("exact") @map("mapping_confidence") @db.Text
+  errorMessage       String?        @map("error_message") @db.Text
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  revision           PromptRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  asset              MediaAsset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@unique([revisionId, mediaKey])
+  @@index([revisionId, role, position])
+  @@index([assetId])
+  @@index([mappingConfidence, status])
+  @@map("prompt_media")
+}
+
+model CrawlBatch {
+  id                  String           @id @default(uuid()) @db.Text
+  mode                String           @db.Text
+  triggerType         String           @default("manual") @map("trigger_type") @db.Text
+  triggeredById       String?          @map("triggered_by_id") @db.Text
+  status              String           @default("queued") @db.Text
+  idempotencyKey      String?          @unique @map("idempotency_key") @db.Text
+  scheduledSlot       DateTime?        @map("scheduled_slot") @db.Timestamptz(6)
+  cancelRequestedAt   DateTime?        @map("cancel_requested_at") @db.Timestamptz(6)
+  cancelRequestedById String?          @map("cancel_requested_by_id") @db.Text
+  discoveredCount     Int              @default(0) @map("discovered_count")
+  processedCount      Int              @default(0) @map("processed_count")
+  createdCount        Int              @default(0) @map("created_count")
+  updatedCount        Int              @default(0) @map("updated_count")
+  unchangedCount      Int              @default(0) @map("unchanged_count")
+  needsReviewCount    Int              @default(0) @map("needs_review_count")
+  mediaReadyCount     Int              @default(0) @map("media_ready_count")
+  mediaPendingCount   Int              @default(0) @map("media_pending_count")
+  mediaMissingCount   Int              @default(0) @map("media_missing_count")
+  mediaFailedCount    Int              @default(0) @map("media_failed_count")
+  errorCount          Int              @default(0) @map("error_count")
+  restrictedCount     Int              @default(0) @map("restricted_count")
+  requestJson         Json?            @map("request_json")
+  errorSummary        String?          @map("error_summary") @db.Text
+  startedAt           DateTime?        @map("started_at") @db.Timestamptz(6)
+  finishedAt          DateTime?        @map("finished_at") @db.Timestamptz(6)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  triggeredBy         User?            @relation("CrawlBatchTriggerUser", fields: [triggeredById], references: [id], onDelete: SetNull)
+  cancelRequestedBy   User?            @relation("CrawlBatchCancelUser", fields: [cancelRequestedById], references: [id], onDelete: SetNull)
+  sourceRuns          CrawlSourceRun[]
+  events              CrawlEvent[]
+  revisions           PromptRevision[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([mode, createdAt(sort: Desc)])
+  @@index([triggeredById])
+  @@index([cancelRequestedById])
+  @@map("crawl_batches")
+}
+
+model CrawlSourceRun {
+  id                String           @id @default(uuid()) @db.Text
+  batchId           String           @map("batch_id") @db.Text
+  sourceId          String           @map("source_id") @db.Text
+  mode              String           @db.Text
+  status            String           @default("queued") @db.Text
+  phase             String           @default("discovery") @db.Text
+  scheduledSlot     DateTime?        @map("scheduled_slot") @db.Timestamptz(6)
+  cursorJson        Json?            @map("cursor_json")
+  checkpointJson    Json?            @map("checkpoint_json")
+  leaseToken        String?          @map("lease_token") @db.Text
+  leaseExpiresAt    DateTime?        @map("lease_expires_at") @db.Timestamptz(6)
+  heartbeatAt       DateTime?        @map("heartbeat_at") @db.Timestamptz(6)
+  workerId          String?          @map("worker_id") @db.Text
+  discoveredCount   Int              @default(0) @map("discovered_count")
+  processedCount    Int              @default(0) @map("processed_count")
+  createdCount      Int              @default(0) @map("created_count")
+  updatedCount      Int              @default(0) @map("updated_count")
+  unchangedCount    Int              @default(0) @map("unchanged_count")
+  needsReviewCount  Int              @default(0) @map("needs_review_count")
+  mediaReadyCount   Int              @default(0) @map("media_ready_count")
+  mediaPendingCount Int              @default(0) @map("media_pending_count")
+  mediaMissingCount Int              @default(0) @map("media_missing_count")
+  mediaFailedCount  Int              @default(0) @map("media_failed_count")
+  errorCount        Int              @default(0) @map("error_count")
+  restrictedCount   Int              @default(0) @map("restricted_count")
+  errorCode         String?          @map("error_code") @db.Text
+  errorSummary      String?          @map("error_summary") @db.Text
+  startedAt         DateTime?        @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime?        @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  batch             CrawlBatch       @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  source            PromptSource     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  workItems         CrawlWorkItem[]
+  events            CrawlEvent[]
+  revisions         PromptRevision[]
+
+  @@unique([batchId, sourceId])
+  @@unique([sourceId, scheduledSlot])
+  @@index([sourceId, status, createdAt(sort: Desc)])
+  @@index([status, leaseExpiresAt])
+  @@map("crawl_source_runs")
+}
+
+model CrawlWorkItem {
+  id             String         @id @default(uuid()) @db.Text
+  sourceRunId    String         @map("source_run_id") @db.Text
+  itemKey        String         @map("item_key") @db.Text
+  sourceIdentity String?        @map("source_identity") @db.Text
+  targetUrl      String?        @map("target_url") @db.Text
+  operation      String         @db.Text
+  status         String         @default("queued") @db.Text
+  attempt        Int            @default(0)
+  maxAttempts    Int            @default(3) @map("max_attempts")
+  nextAttemptAt  DateTime       @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  leaseToken     String?        @map("lease_token") @db.Text
+  leaseExpiresAt DateTime?      @map("lease_expires_at") @db.Timestamptz(6)
+  errorCode      String?        @map("error_code") @db.Text
+  errorMessage   String?        @map("error_message") @db.Text
+  payloadJson    Json?          @map("payload_json")
+  resultJson     Json?          @map("result_json")
+  startedAt      DateTime?      @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?      @map("finished_at") @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sourceRun      CrawlSourceRun @relation(fields: [sourceRunId], references: [id], onDelete: Cascade)
+  events         CrawlEvent[]
+
+  @@unique([sourceRunId, itemKey, operation])
+  @@index([status, nextAttemptAt])
+  @@index([sourceRunId, status, nextAttemptAt])
+  @@index([sourceIdentity])
+  @@map("crawl_work_items")
+}
+
+model CrawlEvent {
+  id          String          @id @default(uuid()) @db.Text
+  batchId     String          @map("batch_id") @db.Text
+  sourceRunId String?         @map("source_run_id") @db.Text
+  sourceId    String?         @map("source_id") @db.Text
+  workItemId  String?         @map("work_item_id") @db.Text
+  level       String          @db.Text
+  eventCode   String          @map("event_code") @db.Text
+  message     String          @db.Text
+  detailsJson Json?           @map("details_json")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  batch       CrawlBatch      @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sourceRun   CrawlSourceRun? @relation(fields: [sourceRunId], references: [id], onDelete: Cascade)
+  source      PromptSource?   @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  workItem    CrawlWorkItem?  @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+
+  @@index([batchId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([sourceRunId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([sourceId, createdAt(sort: Desc)])
+  @@index([workItemId, createdAt(sort: Desc)])
+  @@index([level, createdAt(sort: Desc)])
+  @@map("crawl_events")
 }

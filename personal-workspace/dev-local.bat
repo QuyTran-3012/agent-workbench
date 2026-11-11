@@ -30,9 +30,13 @@ if not exist "node_modules" call npm ci || exit /b 1
 call npm run db:generate || exit /b 1
 call npm run db:deploy || exit /b 1
 
-rem 3. Studio background worker + Web with watch mode.
+rem 3. Studio background worker + Prompt crawler worker + Web with watch mode.
 echo Worker: starting Studio job queue worker in background...
 start "Studio Worker" /b cmd /c "npm run worker"
+if not "%PROMPT_WORKER_DISABLED%"=="1" (
+  echo Worker: starting Prompt crawler worker in background...
+  start "Prompt Worker" /b cmd /c "npm run worker:prompts"
+)
 echo Web: http://localhost:%PORT%  (hot reload on file save)
 call npx next dev -p %PORT%
 endlocal

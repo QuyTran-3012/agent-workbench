@@ -194,18 +194,15 @@ export function SceneCard({
           scene.needsFix && "border-amber-500/50 dark:border-amber-500/40"
         )}
       >
-        <CardHeader className="py-2.5 px-4 border-b border-border/60 bg-muted/20 flex flex-wrap items-center justify-between space-y-0 gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
-              {index + 1}
-            </span>
-            <span className="font-semibold text-sm">
+        <CardHeader className="py-2.5 px-3 sm:px-4 border-b border-border/60 bg-muted/20 flex flex-wrap items-center justify-between space-y-0 gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex h-6 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary tabular-nums">
               {isVi ? `Cảnh ${index + 1}` : `Scene ${index + 1}`}
             </span>
 
             {/* Duration setting buttons: 5s, 10s, 15s */}
-            <div className="flex items-center gap-1 ml-1 rounded-lg border border-border bg-background p-0.5">
-              <span className="text-[10px] font-medium text-muted-foreground px-1.5 hidden sm:inline flex items-center gap-0.5">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5">
+              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 text-[11px] font-medium text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 {isVi ? "Thời lượng:" : "Time:"}
               </span>
@@ -245,14 +242,15 @@ export function SceneCard({
               disabled={disabled}
               onClick={onDelete}
               title={isVi ? "Xóa cảnh này" : "Delete scene"}
-              className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+              aria-label={isVi ? "Xóa cảnh này" : "Delete scene"}
+              className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="p-4 space-y-4">
+        <CardContent className="p-3 sm:p-4 space-y-3.5">
           {/* Action description */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs">
@@ -287,7 +285,7 @@ export function SceneCard({
 
           {/* Characters & setting: compact thumbnails, click for details */}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Label className="text-xs font-medium flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-muted-foreground" />
                 {isVi ? "Nhân vật" : "Characters"}
@@ -298,6 +296,7 @@ export function SceneCard({
                     key={c.id}
                     item={c}
                     size="sm"
+                    showLabel
                     onClick={() => setDetailItem(c)}
                   />
                 ))}
@@ -309,7 +308,7 @@ export function SceneCard({
                     title={isVi ? "Chọn nhân vật" : "Pick characters"}
                     aria-label={isVi ? "Chọn nhân vật" : "Pick characters"}
                     className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
+                      "flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
                       disabled && "pointer-events-none opacity-50"
                     )}
                   >
@@ -319,17 +318,30 @@ export function SceneCard({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Label className="text-xs font-medium flex items-center gap-1.5">
                 <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 {isVi ? "Bối cảnh" : "Setting"}
               </Label>
               {currentSetting ? (
-                <LibraryAvatar
-                  item={currentSetting}
-                  size="sm"
-                  onClick={() => setDetailItem(currentSetting)}
-                />
+                <div className="flex items-center gap-1.5">
+                  <LibraryAvatar
+                    item={currentSetting}
+                    size="sm"
+                    showLabel
+                    onClick={() => setDetailItem(currentSetting)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => setShowSettingPicker(true)}
+                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    {isVi ? "Đổi" : "Change"}
+                  </Button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -338,7 +350,7 @@ export function SceneCard({
                   title={isVi ? "Chọn bối cảnh" : "Pick setting"}
                   aria-label={isVi ? "Chọn bối cảnh" : "Pick setting"}
                   className={cn(
-                    "flex h-8 w-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
+                    "flex h-9 w-12 sm:h-8 sm:w-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
                     disabled && "pointer-events-none opacity-50"
                   )}
                 >
@@ -373,13 +385,13 @@ export function SceneCard({
                 size="sm"
                 disabled={disabled}
                 onClick={() => setShowDialogueModal(true)}
-                className="h-7 text-xs px-2.5"
+                className="h-8 text-xs px-2.5"
               >
                 <MessageSquare className="mr-1 h-3.5 w-3.5 text-primary" />
                 {scene.dialogue.length === 0
                   ? isVi
-                    ? "Thêm lời thoại (Popup)"
-                    : "Add dialogue (Popup)"
+                    ? "Thêm lời thoại"
+                    : "Add dialogue"
                   : isVi
                     ? "Xem & Chỉnh sửa thoại"
                     : "Edit dialogue lines"}
@@ -440,10 +452,10 @@ export function SceneCard({
                 variant="outline"
                 size="sm"
                 onClick={() => setShowPromptModal(true)}
-                className="h-7 px-2.5 text-xs"
+                className="h-8 px-2.5 text-xs"
               >
                 <Sparkles className="mr-1 h-3.5 w-3.5 text-amber-500" />
-                {isVi ? "Xem Prompt Muse (Popup)" : "Review Prompt (Popup)"}
+                {isVi ? "Xem Prompt Muse" : "View Muse Prompt"}
               </Button>
 
               <Button
@@ -451,7 +463,7 @@ export function SceneCard({
                 variant="ghost"
                 size="sm"
                 onClick={handleCopyPrompt}
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
               >
                 {copiedPrompt ? (
                   <>
@@ -476,6 +488,7 @@ export function SceneCard({
               clips={scene.clips ?? []}
               selectedClipId={scene.selectedClipId ?? null}
               clipState={scene.clipState ?? "none"}
+              videoAspect={videoAspect}
               locale={locale}
               disabled={disabled}
               isDirty={isDirty}
