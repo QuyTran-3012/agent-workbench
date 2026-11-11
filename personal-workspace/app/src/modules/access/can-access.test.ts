@@ -50,12 +50,13 @@ describe("module access", () => {
     ).toBe(false)
   })
 
-  test("only five optional modules can be assigned", () => {
+  test("only six optional modules can be assigned", () => {
     expect([...TOGGLEABLE].sort()).toEqual([
       "ai-engineer",
       "ai-studio",
       "calendar",
       "resources",
+      "tasks",
       "youtube",
     ])
     for (const slug of TOGGLEABLE) expect(isToggleable(slug)).toBe(true)
@@ -69,6 +70,12 @@ describe("module access", () => {
     ]) {
       expect(isToggleable(slug)).toBe(false)
     }
+  })
+
+  test("tasks module obeys user module assignment and admin override", () => {
+    expect(canAccess({ role: "user", modules: [] }, "tasks")).toBe(false)
+    expect(canAccess({ role: "user", modules: ["tasks"] }, "tasks")).toBe(true)
+    expect(canAccess({ role: "admin", modules: [] }, "tasks")).toBe(true)
   })
 
   test("a stored module flag cannot grant Knowledge Graph to a regular user", () => {

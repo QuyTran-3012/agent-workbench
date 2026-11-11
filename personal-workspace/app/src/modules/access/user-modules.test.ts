@@ -34,6 +34,20 @@ describe("module persistence boundary", () => {
     })
   })
 
+  test("can enable and disable the tasks module", async () => {
+    await setModule("u1", "tasks", true)
+    expect(db.upsert).toHaveBeenCalledWith({
+      where: { userId_module: { userId: "u1", module: "tasks" } },
+      create: { userId: "u1", module: "tasks" },
+      update: {},
+    })
+
+    await setModule("u1", "tasks", false)
+    expect(db.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "u1", module: "tasks" },
+    })
+  })
+
   test("disabling is idempotent and scoped to one user", async () => {
     await setModule("u1", "youtube", false)
     expect(db.deleteMany).toHaveBeenCalledWith({
@@ -44,9 +58,10 @@ describe("module persistence boundary", () => {
   test("unknown stored permissions cannot grant access", async () => {
     db.findMany.mockResolvedValue([
       { module: "youtube" },
+      { module: "tasks" },
       { module: "user-management" },
     ])
-    expect(await getEnabledModules("u1")).toEqual(["youtube"])
+    expect(await getEnabledModules("u1")).toEqual(["youtube", "tasks"])
     expect(db.findMany).toHaveBeenCalledWith({
       where: { userId: "u1" },
       select: { module: true },

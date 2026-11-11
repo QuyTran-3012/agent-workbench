@@ -3,6 +3,7 @@ import {
   Clapperboard,
   FolderOpen,
   GraduationCap,
+  ListTodo,
   Network,
   Settings,
   Sparkles,
@@ -15,6 +16,7 @@ import type { NavKey } from "@/lib/i18n"
 // Thứ tự theo personal-workspace/design-system.md. slug rỗng là trang chủ; tên hiển thị lấy từ lib/i18n.ts.
 export const navItems: { slug: string; key: NavKey; icon: typeof Sun }[] = [
   { slug: "", key: "home", icon: Sun },
+  { slug: "tasks", key: "tasks", icon: ListTodo },
   { slug: "ai-engineer", key: "aiEngineer", icon: GraduationCap },
   { slug: "youtube", key: "youtube", icon: Clapperboard },
   { slug: "ai-studio", key: "aiStudio", icon: Sparkles },
