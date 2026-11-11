@@ -1,6 +1,9 @@
 export const TASK_TYPES = ["task", "bug", "improvement"] as const
 export type TaskType = (typeof TASK_TYPES)[number]
 
+export const TASK_VIEWS = ["list", "board"] as const
+export type TaskView = (typeof TASK_VIEWS)[number]
+
 export const TASK_STATUSES = [
   "backlog",
   "to_do",
@@ -199,6 +202,8 @@ export type TaskListQuery = {
   page?: number
   pageSize?: number
   todayDate?: string
+  view?: TaskView
+  mobileStatus?: TaskStatus
 }
 
 export type TaskListResult = {
@@ -211,7 +216,7 @@ export type TaskListResult = {
 
 export type TaskBoardFilters = Omit<
   TaskListQuery,
-  "archive" | "attention" | "page" | "pageSize"
+  "archive" | "page" | "pageSize" | "view" | "mobileStatus"
 >
 
 export type TaskBoardColumnDTO = {

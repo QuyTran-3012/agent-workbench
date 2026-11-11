@@ -205,7 +205,6 @@ const TaskHistoryOptionsSchema = z
 
 const TaskBoardFiltersSchema = TaskListQuerySchema.omit({
   archive: true,
-  attention: true,
   page: true,
   pageSize: true,
 })

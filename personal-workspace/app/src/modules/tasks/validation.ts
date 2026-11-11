@@ -18,6 +18,7 @@ import {
   TASK_STATUSES,
   TASK_TITLE_MAX_LENGTH,
   TASK_TYPES,
+  TASK_VIEWS,
   type TaskArchiveFilter,
   type TaskAttentionFilter,
   type TaskDueFilter,
@@ -26,9 +27,11 @@ import {
   type TaskSort,
   type TaskStatus,
   type TaskType,
+  type TaskView,
 } from "./types"
 
 const TaskTypeSchema = z.enum(TASK_TYPES)
+const TaskViewSchema = z.enum(TASK_VIEWS)
 const TaskStatusSchema = z.enum(TASK_STATUSES)
 const TaskPrioritySchema = z.enum(TASK_PRIORITIES)
 const TaskSortSchema = z.enum(TASK_SORT_OPTIONS)
@@ -167,6 +170,8 @@ export const TaskListQuerySchema = z.object({
     .string()
     .refine(isValidDateOnly, { message: "INVALID_TODAY_DATE" })
     .optional(),
+  view: TaskViewSchema.optional(),
+  mobileStatus: TaskStatusSchema.optional(),
 })
 
 export type ValidationSuccess<T> = { ok: true; data: T }
@@ -299,6 +304,12 @@ export function sanitizeTaskListQuery(
       ? rawPageSize
       : TASK_LIST_DEFAULT_PAGE_SIZE
 
+  const view = pickSingleEnum<TaskView>(raw.view, TASK_VIEWS)
+  const mobileStatus = pickSingleEnum<TaskStatus>(
+    raw.mobileStatus,
+    TASK_STATUSES
+  )
+
   return {
     q,
     type,
@@ -311,5 +322,7 @@ export function sanitizeTaskListQuery(
     sort,
     page,
     pageSize,
+    ...(view ? { view } : {}),
+    ...(mobileStatus ? { mobileStatus } : {}),
   }
 }

@@ -117,6 +117,21 @@ export type TasksMessages = {
     restoredSuccess: (ticketKey: string) => string
     createdBanner: (ticketKey: string, title: string) => string
   }
+  board: {
+    viewBoardLabel: string
+    viewListLabel: string
+    columnTotal: (count: number) => string
+    loadMore: string
+    loadingMore: string
+    emptyColumn: string
+    moveTo: string
+    movedSuccessAnnouncement: (ticketKey: string, statusLabel: string) => string
+    moveError: string
+    moveConflict: string
+    mobileStatusSelectLabel: string
+    dragHandleLabel: string
+    archivedNotice: string
+  }
   confirmArchive: {
     title: (ticketKey: string) => string
     description: (title: string) => string
@@ -167,6 +182,116 @@ export type TasksMessages = {
       createAnother: string
       close: string
     }
+  }
+  detail: {
+    saveButton: string
+    savingButton: string
+    cancelButton: string
+    savedSuccess: string
+    conflictTitle: string
+    conflictDescription: string
+    conflictKeepDraftExplanation: string
+    reloadLatestButton: string
+    confirmReloadDiscardTitle: string
+    confirmReloadDiscardDescription: string
+    confirmDiscardDraftButton: string
+    keepEditingDraftButton: string
+    attributesSectionTitle: string
+    ownerSectionTitle: string
+    datesSectionTitle: string
+    ownerYou: string
+    createdDateLabel: string
+    updatedDateLabel: string
+    archivedDateLabel: string
+    archivedBanner: string
+    restoreButton: string
+    archiveButton: string
+    archiveActionConfirmTitle: (ticketKey: string) => string
+    archiveActionConfirmDescription: string
+    restoreActionConfirmTitle: (ticketKey: string) => string
+    restoreActionConfirmDescription: string
+    dirtyLockedHint: string
+    dirtyLeaveConfirm: string
+    doneChecklistWarningTitle: string
+    doneChecklistWarningDescription: (remaining: number) => string
+    doneChecklistConfirm: string
+    doneChecklistCancel: string
+    titlePlaceholder: string
+    descriptionPlaceholder: string
+    noDescription: string
+    descriptionLabel: string
+    titleLabel: string
+    dueDateLabel: string
+    clearDueDate: string
+    labelsLabel: string
+    addLabel: string
+    typeLabel: string
+    statusLabel: string
+    priorityLabel: string
+  }
+  checklist: {
+    title: string
+    progress: (done: number, total: number) => string
+    empty: string
+    addItemPlaceholder: string
+    addItemButton: string
+    addingItem: string
+    deleteItemAria: (title: string) => string
+    maxReached: string
+    editItemTitle: string
+    saveItem: string
+    cancelEdit: string
+  }
+  comments: {
+    title: string
+    count: (count: number) => string
+    empty: string
+    inputPlaceholder: string
+    submitButton: string
+    submitting: string
+    pagination: (page: number, totalPages: number, total: number) => string
+    prevPage: string
+    nextPage: string
+    loadingComments: string
+    loadError: string
+  }
+  history: {
+    title: string
+    empty: string
+    pagination: (page: number, totalPages: number, total: number) => string
+    prevPage: string
+    nextPage: string
+    loadingHistory: string
+    loadError: string
+    syncError: string
+    actions: {
+      created: string
+      field_changed: string
+      archived: string
+      restored: string
+      checklist_added: string
+      checklist_updated: string
+      checklist_toggled: string
+      checklist_deleted: string
+      comment_added: string
+    }
+    fields: {
+      title: string
+      description: string
+      type: string
+      status: string
+      priority: string
+      dueDate: string
+      labels: string
+    }
+    fromTo: (oldVal: string, newVal: string) => string
+    setInitial: (newVal: string) => string
+    cleared: (oldVal: string) => string
+  }
+  detailNotFound: {
+    title: string
+    description: string
+    backButton: string
   }
   errors: {
     forbidden: string
@@ -308,6 +433,23 @@ const viMessages: TasksMessages = {
     restoredSuccess: (ticketKey) => `Đã khôi phục ${ticketKey}.`,
     createdBanner: (ticketKey, title) => `Đã tạo ${ticketKey}: ${title}`,
   },
+  board: {
+    viewBoardLabel: "Bảng",
+    viewListLabel: "Danh sách",
+    columnTotal: (count) => `(${count})`,
+    loadMore: "Tải thêm",
+    loadingMore: "Đang tải thêm...",
+    emptyColumn: "Không có công việc ở cột này",
+    moveTo: "Chuyển sang",
+    movedSuccessAnnouncement: (ticketKey, statusLabel) =>
+      `Đã chuyển ${ticketKey} sang ${statusLabel}`,
+    moveError: "Không thể chuyển trạng thái công việc. Đang hoàn tác...",
+    moveConflict:
+      "Xung đột phiên bản: công việc đã được cập nhật ở nơi khác. Đang làm mới...",
+    mobileStatusSelectLabel: "Chọn trạng thái xem",
+    dragHandleLabel: "Kéo để chuyển cột",
+    archivedNotice: "Bảng chỉ hiển thị công việc đang hoạt động",
+  },
   confirmArchive: {
     title: (ticketKey) => `Lưu trữ ${ticketKey}?`,
     description: (title) =>
@@ -364,6 +506,129 @@ const viMessages: TasksMessages = {
       close: "Đóng",
     },
   },
+  detail: {
+    saveButton: "Lưu thay đổi",
+    savingButton: "Đang lưu...",
+    cancelButton: "Hủy thay đổi",
+    savedSuccess: "Đã lưu thay đổi thành công",
+    conflictTitle: "Xung đột phiên bản",
+    conflictDescription:
+      "Công việc này đã được chỉnh sửa ở một phiên khác hoặc bởi một thao tác gần đây.",
+    conflictKeepDraftExplanation:
+      "Bản nháp bạn đang sửa vẫn được giữ nguyên bên dưới. Bạn có thể sao chép dữ liệu cần thiết hoặc tải bản mới nhất.",
+    reloadLatestButton: "Tải bản mới nhất",
+    confirmReloadDiscardTitle: "Bỏ bản nháp để tải bản mới?",
+    confirmReloadDiscardDescription:
+      "Nội dung bạn đang chỉnh sửa nhưng chưa lưu sẽ bị hủy.",
+    confirmDiscardDraftButton: "Bỏ bản nháp",
+    keepEditingDraftButton: "Tiếp tục sửa",
+    attributesSectionTitle: "Thuộc tính",
+    ownerSectionTitle: "Chủ sở hữu",
+    datesSectionTitle: "Thời gian",
+    ownerYou: "Bạn",
+    createdDateLabel: "Tạo lúc",
+    updatedDateLabel: "Cập nhật",
+    archivedDateLabel: "Lưu trữ lúc",
+    archivedBanner:
+      "Công việc này đã được lưu trữ. Mọi chỉnh sửa, tiêu chí và bình luận đều ở chế độ chỉ xem.",
+    restoreButton: "Khôi phục công việc",
+    archiveButton: "Lưu trữ công việc",
+    archiveActionConfirmTitle: (ticketKey) => `Lưu trữ ${ticketKey}?`,
+    archiveActionConfirmDescription:
+      "Công việc sẽ được chuyển vào mục Đã lưu trữ và chỉ có thể chỉnh sửa sau khi khôi phục.",
+    restoreActionConfirmTitle: (ticketKey) => `Khôi phục ${ticketKey}?`,
+    restoreActionConfirmDescription:
+      "Công việc sẽ được đưa trở lại danh sách đang hoạt động để bạn tiếp tục xử lý.",
+    dirtyLockedHint:
+      "Lưu hoặc hủy thay đổi ở nội dung chính trước khi tiếp tục.",
+    dirtyLeaveConfirm:
+      "Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn rời đi?",
+    doneChecklistWarningTitle: "Chưa hoàn thành hết tiêu chí",
+    doneChecklistWarningDescription: (remaining) =>
+      `Còn ${remaining} tiêu chí chưa hoàn thành. Bạn có chắc chắn muốn đánh dấu Hoàn thành?`,
+    doneChecklistConfirm: "Vẫn hoàn thành",
+    doneChecklistCancel: "Tiếp tục làm",
+    titlePlaceholder: "Nhập tiêu đề công việc...",
+    descriptionPlaceholder:
+      "Thêm mô tả chi tiết (hỗ trợ xuống dòng và liên kết an toàn)...",
+    noDescription: "Chưa có mô tả.",
+    descriptionLabel: "Mô tả",
+    titleLabel: "Tiêu đề",
+    dueDateLabel: "Hạn xử lý",
+    clearDueDate: "Xóa hạn",
+    labelsLabel: "Nhãn",
+    addLabel: "Thêm nhãn",
+    typeLabel: "Loại",
+    statusLabel: "Trạng thái",
+    priorityLabel: "Ưu tiên",
+  },
+  checklist: {
+    title: "Tiêu chí hoàn thành",
+    progress: (done, total) => `${done}/${total} hoàn thành`,
+    empty:
+      "Chưa có tiêu chí nào. Thêm tiêu chí bên dưới để theo dõi tiến độ hoàn thành.",
+    addItemPlaceholder: "Thêm tiêu chí cần làm...",
+    addItemButton: "Thêm",
+    addingItem: "Đang thêm...",
+    deleteItemAria: (title) => `Xóa tiêu chí "${title}"`,
+    maxReached: "Đã đạt tối đa 100 tiêu chí.",
+    editItemTitle: "Sửa tiêu chí",
+    saveItem: "Lưu",
+    cancelEdit: "Hủy",
+  },
+  comments: {
+    title: "Bình luận",
+    count: (count) => `(${count})`,
+    empty: "Chưa có bình luận nào. Hãy để lại ghi chú hoặc trao đổi đầu tiên.",
+    inputPlaceholder: "Viết bình luận (hỗ trợ xuống dòng và liên kết)...",
+    submitButton: "Gửi bình luận",
+    submitting: "Đang gửi...",
+    pagination: (page, totalPages, total) =>
+      `Trang ${page} / ${totalPages} (${total} bình luận)`,
+    prevPage: "Trước",
+    nextPage: "Sau",
+    loadingComments: "Đang tải bình luận...",
+    loadError: "Không thể tải danh sách bình luận.",
+  },
+  history: {
+    title: "Lịch sử thay đổi",
+    empty: "Chưa có lịch sử thay đổi.",
+    pagination: (page, totalPages, total) =>
+      `Trang ${page} / ${totalPages} (${total} sự kiện)`,
+    prevPage: "Trước",
+    nextPage: "Sau",
+    loadingHistory: "Đang tải lịch sử...",
+    loadError: "Không thể tải lịch sử thay đổi.",
+    syncError: "Không thể đồng bộ lịch sử mới nhất. Vui lòng thử lại.",
+    actions: {
+      created: "đã tạo công việc",
+      field_changed: "đã thay đổi",
+      archived: "đã lưu trữ công việc",
+      restored: "đã khôi phục công việc",
+      checklist_added: "đã thêm tiêu chí",
+      checklist_updated: "đã cập nhật tiêu chí",
+      checklist_toggled: "đã đổi trạng thái tiêu chí",
+      checklist_deleted: "đã xóa tiêu chí",
+      comment_added: "đã thêm bình luận",
+    },
+    fields: {
+      title: "tiêu đề",
+      description: "mô tả",
+      type: "loại",
+      status: "trạng thái",
+      priority: "độ ưu tiên",
+      dueDate: "hạn xử lý",
+      labels: "nhãn",
+    },
+    fromTo: (oldVal, newVal) => `từ "${oldVal}" sang "${newVal}"`,
+    setInitial: (newVal) => `thành "${newVal}"`,
+    cleared: (oldVal) => `đã xóa giá trị cũ "${oldVal}"`,
+  },
+  detailNotFound: {
+    title: "Không tìm thấy công việc",
+    description: "Công việc không tồn tại hoặc bạn không có quyền truy cập.",
+    backButton: "Quay lại danh sách",
+  },
   errors: {
     forbidden: "Bạn không có quyền truy cập module Công việc.",
     notFound: "Không tìm thấy ticket hoặc dữ liệu không còn tồn tại.",
@@ -386,6 +651,12 @@ const viMessages: TasksMessages = {
       LABEL_TOO_LONG: "Mỗi nhãn không được vượt quá 40 ký tự.",
       LABELS_TOO_MANY: "Chỉ được gắn tối đa 10 nhãn.",
       INVALID_TASK_INPUT: "Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
+      CHECKLIST_TITLE_REQUIRED: "Tiêu chí không được để trống.",
+      CHECKLIST_TITLE_TOO_LONG: "Tiêu chí không được vượt quá 500 ký tự.",
+      CHECKLIST_UPDATE_EMPTY: "Vui lòng nhập nội dung hoặc trạng thái tiêu chí.",
+      COMMENT_REQUIRED: "Nội dung bình luận không được để trống.",
+      COMMENT_TOO_LONG: "Bình luận không được vượt quá 5.000 ký tự.",
+      TASK_CHECKLIST_FULL: "Không thể thêm quá 100 tiêu chí cho một công việc.",
     },
   },
 }
@@ -518,6 +789,23 @@ const enMessages: TasksMessages = {
     restoredSuccess: (ticketKey) => `Restored ${ticketKey}.`,
     createdBanner: (ticketKey, title) => `Created ${ticketKey}: ${title}`,
   },
+  board: {
+    viewBoardLabel: "Board",
+    viewListLabel: "List",
+    columnTotal: (count) => `(${count})`,
+    loadMore: "Load more",
+    loadingMore: "Loading more...",
+    emptyColumn: "No tickets in this column",
+    moveTo: "Move to",
+    movedSuccessAnnouncement: (ticketKey, statusLabel) =>
+      `Moved ${ticketKey} to ${statusLabel}`,
+    moveError: "Failed to change ticket status. Reverting...",
+    moveConflict:
+      "Version conflict: the ticket was updated elsewhere. Refreshing...",
+    mobileStatusSelectLabel: "Select column to view",
+    dragHandleLabel: "Drag to move column",
+    archivedNotice: "Board only displays active tickets",
+  },
   confirmArchive: {
     title: (ticketKey) => `Archive ${ticketKey}?`,
     description: (title) =>
@@ -574,6 +862,130 @@ const enMessages: TasksMessages = {
       close: "Close",
     },
   },
+  detail: {
+    saveButton: "Save changes",
+    savingButton: "Saving...",
+    cancelButton: "Discard changes",
+    savedSuccess: "Changes saved successfully",
+    conflictTitle: "Version conflict",
+    conflictDescription:
+      "This ticket was modified in another session or by a recent action.",
+    conflictKeepDraftExplanation:
+      "Your active draft is preserved below. You can copy your edits or reload the latest version.",
+    reloadLatestButton: "Reload latest version",
+    confirmReloadDiscardTitle: "Discard draft and reload latest?",
+    confirmReloadDiscardDescription:
+      "Unsaved edits in your active draft will be lost.",
+    confirmDiscardDraftButton: "Discard draft",
+    keepEditingDraftButton: "Keep editing",
+    attributesSectionTitle: "Attributes",
+    ownerSectionTitle: "Owner",
+    datesSectionTitle: "Dates",
+    ownerYou: "You",
+    createdDateLabel: "Created",
+    updatedDateLabel: "Updated",
+    archivedDateLabel: "Archived at",
+    archivedBanner:
+      "This ticket is archived. Edits, checklist, and comments are read-only.",
+    restoreButton: "Restore ticket",
+    archiveButton: "Archive ticket",
+    archiveActionConfirmTitle: (ticketKey) => `Archive ${ticketKey}?`,
+    archiveActionConfirmDescription:
+      "This ticket will be moved to Archived and can only be modified once restored.",
+    restoreActionConfirmTitle: (ticketKey) => `Restore ${ticketKey}?`,
+    restoreActionConfirmDescription:
+      "This ticket will be returned to the active list so you can continue working on it.",
+    dirtyLockedHint:
+      "Save or discard draft changes in the main content before proceeding.",
+    dirtyLeaveConfirm:
+      "You have unsaved changes. Are you sure you want to leave?",
+    doneChecklistWarningTitle: "Incomplete checklist items",
+    doneChecklistWarningDescription: (remaining) =>
+      `There are ${remaining} incomplete checklist items. Are you sure you want to mark this ticket as Done?`,
+    doneChecklistConfirm: "Mark as Done anyway",
+    doneChecklistCancel: "Keep working",
+    titlePlaceholder: "Enter ticket title...",
+    descriptionPlaceholder:
+      "Add a detailed description (supports line breaks and safe links)...",
+    noDescription: "No description provided.",
+    descriptionLabel: "Description",
+    titleLabel: "Title",
+    dueDateLabel: "Due date",
+    clearDueDate: "Clear date",
+    labelsLabel: "Labels",
+    addLabel: "Add label",
+    typeLabel: "Type",
+    statusLabel: "Status",
+    priorityLabel: "Priority",
+  },
+  checklist: {
+    title: "Definition of done",
+    progress: (done, total) => `${done}/${total} completed`,
+    empty:
+      "No checklist items yet. Add items below to track completion progress.",
+    addItemPlaceholder: "Add a checklist item...",
+    addItemButton: "Add",
+    addingItem: "Adding...",
+    deleteItemAria: (title) => `Delete checklist item "${title}"`,
+    maxReached: "Maximum 100 checklist items reached.",
+    editItemTitle: "Edit checklist item",
+    saveItem: "Save",
+    cancelEdit: "Cancel",
+  },
+  comments: {
+    title: "Comments",
+    count: (count) => `(${count})`,
+    empty: "No comments yet. Leave the first note or update.",
+    inputPlaceholder: "Write a comment (supports line breaks and links)...",
+    submitButton: "Send comment",
+    submitting: "Sending...",
+    pagination: (page, totalPages, total) =>
+      `Page ${page} of ${totalPages} (${total} comments)`,
+    prevPage: "Previous",
+    nextPage: "Next",
+    loadingComments: "Loading comments...",
+    loadError: "Failed to load comments.",
+  },
+  history: {
+    title: "History",
+    empty: "No history records yet.",
+    pagination: (page, totalPages, total) =>
+      `Page ${page} of ${totalPages} (${total} events)`,
+    prevPage: "Previous",
+    nextPage: "Next",
+    loadingHistory: "Loading history...",
+    loadError: "Failed to load audit history.",
+    syncError: "Failed to synchronize latest history. Please retry.",
+    actions: {
+      created: "created the ticket",
+      field_changed: "updated",
+      archived: "archived the ticket",
+      restored: "restored the ticket",
+      checklist_added: "added checklist item",
+      checklist_updated: "updated checklist item",
+      checklist_toggled: "toggled checklist item",
+      checklist_deleted: "deleted checklist item",
+      comment_added: "posted a comment",
+    },
+    fields: {
+      title: "title",
+      description: "description",
+      type: "type",
+      status: "status",
+      priority: "priority",
+      dueDate: "due date",
+      labels: "labels",
+    },
+    fromTo: (oldVal, newVal) => `from "${oldVal}" to "${newVal}"`,
+    setInitial: (newVal) => `to "${newVal}"`,
+    cleared: (oldVal) => `cleared previous value "${oldVal}"`,
+  },
+  detailNotFound: {
+    title: "Ticket not found",
+    description:
+      "This ticket does not exist or you do not have permission to view it.",
+    backButton: "Back to tasks",
+  },
   errors: {
     forbidden: "You do not have permission to access Tasks.",
     notFound: "Ticket not found or no longer accessible.",
@@ -595,6 +1007,13 @@ const enMessages: TasksMessages = {
       LABEL_TOO_LONG: "Each label must be 40 characters or less.",
       LABELS_TOO_MANY: "You can attach up to 10 labels.",
       INVALID_TASK_INPUT: "Invalid input. Please check the highlighted fields.",
+      CHECKLIST_TITLE_REQUIRED: "Checklist item title is required.",
+      CHECKLIST_TITLE_TOO_LONG:
+        "Checklist item title must be 500 characters or less.",
+      CHECKLIST_UPDATE_EMPTY: "Please enter a title or change completed state.",
+      COMMENT_REQUIRED: "Comment body cannot be empty.",
+      COMMENT_TOO_LONG: "Comment must be 5,000 characters or less.",
+      TASK_CHECKLIST_FULL: "Cannot add more than 100 checklist items.",
     },
   },
 }
@@ -700,6 +1119,14 @@ export function buildTasksUrl(query: Partial<TaskListQuery>): string {
 
   if (query.pageSize && query.pageSize !== 20) {
     params.set("pageSize", String(query.pageSize))
+  }
+
+  if (query.view && query.view !== "list") {
+    params.set("view", query.view)
+  }
+
+  if (query.mobileStatus) {
+    params.set("mobileStatus", query.mobileStatus)
   }
 
   const qs = params.toString()

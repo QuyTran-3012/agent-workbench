@@ -2,6 +2,8 @@
 
 Ngày lập: 2026-11-09. Trạng thái: đề xuất để bàn và theo dõi, chưa triển khai.
 
+**Cập nhật triển khai 2026-11-11:** đã nghiệm thu bản đầu Công việc (ticket cá nhân, danh sách, chi tiết, Kanban) và Hôm nay (ticket cần chú ý, video gần đây, job Studio), theo job `.delegate/tasks/2026-11-11-today-tickets/`. Phần Lịch, liên kết bài học/video với ticket và các nguồn học/lịch chưa hoạt động vẫn để sau. Không coi các mục bao gồm cả Lịch bên dưới là hoàn thành chỉ vì đã nối Hôm nay.
+
 Mục tiêu: giải thích từng mục menu đang có, xác định phần đã có kế hoạch và bổ sung công việc còn thiếu. Danh sách đối chiếu từ `app/src/lib/nav.ts`, tên tiếng Việt từ `app/src/lib/i18n.ts` và chức năng từ các route hiện tại. Menu hiển thị khác nhau theo quyền tài khoản.
 
 Không viết lại các kế hoạch hiện có hoặc tự tick tiến độ trong `build-roadmap.md`. Các phần bổ sung dưới đây làm rõ phạm vi của roadmap; `design-system.md` và `design-architecture.md` vẫn là nguồn thiết kế chuẩn.

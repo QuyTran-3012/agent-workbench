@@ -288,6 +288,8 @@ export function TaskFilters({
         archive: query.archive === "archived" ? "archived" : "active",
         sort: query.sort ?? "updated_desc",
         pageSize: query.pageSize,
+        view: query.view,
+        mobileStatus: query.mobileStatus,
       },
       false,
       ""
@@ -339,6 +341,11 @@ export function TaskFilters({
       archive: mobileDraft.attention ? "active" : mobileDraft.archive,
       attention: mobileDraft.attention,
       sort: mobileDraft.sort,
+      view:
+        !mobileDraft.attention && mobileDraft.archive === "archived"
+          ? "list"
+          : query.view,
+      mobileStatus: query.mobileStatus,
     })
   }
 
@@ -365,43 +372,94 @@ export function TaskFilters({
       className="flex flex-col gap-3"
       data-pending={isPending ? "true" : undefined}
     >
-      {/* Top row: Active / Archived switcher (+ reserved slot on right for T5 view tabs) */}
+      {/* Top row: View Switcher (List / Board) + Active / Archived switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Left: View switcher [List | Board] */}
         <div
           role="group"
-          aria-label={t.filters.archiveLabel}
+          aria-label={t.board.viewBoardLabel}
           className="inline-flex rounded-lg border border-border bg-card p-1"
         >
-          {TASK_ARCHIVE_FILTERS.map((archiveMode) => {
-            const active = activeArchive === archiveMode
-            return (
-              <button
-                key={archiveMode}
-                type="button"
-                aria-pressed={active}
-                disabled={isPending}
-                onClick={() =>
-                  navigateTo({
-                    ...query,
-                    archive: archiveMode,
-                    attention:
-                      archiveMode === "archived" ? undefined : query.attention,
-                  })
-                }
-                className={cn(
-                  "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                {t.archiveFilters[archiveMode]}
-              </button>
-            )
-          })}
+          <button
+            type="button"
+            aria-pressed={query.view !== "board"}
+            disabled={isPending}
+            onClick={() =>
+              navigateTo({
+                ...query,
+                view: "list",
+              })
+            }
+            className={cn(
+              "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
+              query.view !== "board"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            {t.board.viewListLabel}
+          </button>
+          <button
+            type="button"
+            aria-pressed={query.view === "board"}
+            disabled={isPending}
+            onClick={() =>
+              navigateTo({
+                ...query,
+                view: "board",
+                archive: "active",
+              })
+            }
+            className={cn(
+              "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
+              query.view === "board"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            {t.board.viewBoardLabel}
+          </button>
         </div>
 
-        {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
+        {/* Right: Active / Archived switcher */}
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label={t.filters.archiveLabel}
+            className="inline-flex rounded-lg border border-border bg-card p-1"
+          >
+            {TASK_ARCHIVE_FILTERS.map((archiveMode) => {
+              const active = activeArchive === archiveMode
+              return (
+                <button
+                  key={archiveMode}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={isPending}
+                  onClick={() =>
+                    navigateTo({
+                      ...query,
+                      archive: archiveMode,
+                      view: archiveMode === "archived" ? "list" : query.view,
+                      attention:
+                        archiveMode === "archived" ? undefined : query.attention,
+                    })
+                  }
+                  className={cn(
+                    "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {t.archiveFilters[archiveMode]}
+                </button>
+              )
+            })}
+          </div>
+
+          {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
+        </div>
       </div>
 
       {/* Main toolbar row: search + desktop filter popover / mobile filter sheet + sort */}
