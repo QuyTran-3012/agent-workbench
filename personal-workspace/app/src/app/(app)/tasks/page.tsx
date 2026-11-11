@@ -1,108 +1,129 @@
-import { ListTodo } from "lucide-react"
-import { notFound } from "next/navigation"
+import { AlertCircle } from "lucide-react"
+import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
 
+import { TaskCreateDialog } from "@/components/tasks/task-create-dialog"
+import { TaskFilters } from "@/components/tasks/task-filters"
+import { TaskList } from "@/components/tasks/task-list"
+import { buttonVariants } from "@/components/ui/button"
 import { getLocale } from "@/lib/get-locale"
+import { cn } from "@/lib/utils"
 import { requireTasksUser } from "@/modules/tasks/access"
-import { listTasksForUser } from "@/modules/tasks/service"
+import { getTodayDateOnly } from "@/modules/tasks/date"
+import {
+  buildTasksUrl,
+  getTasksMessages,
+  translateTaskErrorResult,
+} from "@/modules/tasks/messages"
+import { listTaskLabelsForUser, listTasksForUser } from "@/modules/tasks/service"
 import { sanitizeTaskListQuery } from "@/modules/tasks/validation"
 
 interface TasksPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-const copy = {
-  vi: {
-    title: "Công việc",
-    subtitle: "Quản lý ticket và công việc cá nhân.",
-    count: (n: number) => `${n} công việc đang hiển thị`,
-    emptyTitle: "Chưa có công việc nào",
-    emptyBody:
-      "Module Công việc đã được kích hoạt cho tài khoản của bạn. Dữ liệu thực sẽ hiển thị tại đây khi bạn tạo công việc.",
-  },
-  en: {
-    title: "Tasks",
-    subtitle: "Manage your personal tickets and work items.",
-    count: (n: number) =>
-      n === 1 ? "1 task matching filters" : `${n} tasks matching filters`,
-    emptyTitle: "No tasks yet",
-    emptyBody:
-      "The Tasks module is enabled for your account. Real work items will appear here once created.",
-  },
-} as const
-
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   await requireTasksUser()
-  const locale = await getLocale()
-  const t = copy[locale]
-  const query = sanitizeTaskListQuery(await searchParams)
-  const result = await listTasksForUser(query)
 
-  if (!result.ok) {
-    notFound()
+  const [locale, rawSearchParams] = await Promise.all([
+    getLocale(),
+    searchParams,
+  ])
+  const t = getTasksMessages(locale)
+  const query = sanitizeTaskListQuery(rawSearchParams)
+  const todayDate = getTodayDateOnly()
+
+  const [tasksResult, labelsResult] = await Promise.all([
+    listTasksForUser(query),
+    listTaskLabelsForUser({ archive: query.archive }),
+  ])
+
+  if (!tasksResult.ok) {
+    if (tasksResult.code === "FORBIDDEN") {
+      notFound()
+    }
+
+    const message = translateTaskErrorResult(tasksResult, locale)
+    return (
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-4 md:px-6 md:py-6 lg:px-8">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-foreground">
+            {t.pageTitle}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t.pageSubtitle}</p>
+        </header>
+
+        <section
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-destructive/40 bg-card p-6"
+        >
+          <div className="flex items-center gap-2 text-destructive">
+            <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold">{t.errorTitle}</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">{message}</p>
+          <Link
+            href={buildTasksUrl(query)}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "min-h-11 px-4 md:min-h-9"
+            )}
+          >
+            {t.errorRetry}
+          </Link>
+        </section>
+      </div>
+    )
   }
 
-  const { items, total } = result.data
+  const availableLabels = labelsResult.ok ? labelsResult.data : []
+
+  if (
+    tasksResult.data.items.length === 0 &&
+    tasksResult.data.total > 0 &&
+    query.page > tasksResult.data.totalPages
+  ) {
+    redirect(
+      buildTasksUrl({
+        ...query,
+        page: tasksResult.data.totalPages,
+      })
+    )
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground">
-            <ListTodo className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {t.title}
-            </h1>
-            <p className="text-sm text-muted-foreground">{t.subtitle}</p>
-          </div>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-4 md:px-6 md:py-6 lg:px-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-foreground">
+            {t.pageTitle}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t.pageSubtitle}
+          </p>
         </div>
-        <p className="text-sm font-medium text-muted-foreground tabular-nums">
-          {t.count(total)}
-        </p>
+
+        <div className="shrink-0">
+          <TaskCreateDialog
+            locale={locale}
+            availableLabels={availableLabels}
+          />
+        </div>
       </header>
 
-      {items.length === 0 ? (
-        <section className="rounded-xl border border-border bg-card p-8 text-center">
-          <h2 className="text-base font-medium text-foreground">
-            {t.emptyTitle}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            {t.emptyBody}
-          </p>
-        </section>
-      ) : (
-        <section
-          aria-label={t.title}
-          className="overflow-hidden rounded-xl border border-border bg-card"
-        >
-          <ul className="divide-y divide-border">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0 font-mono text-xs font-medium text-muted-foreground">
-                    {item.ticketKey}
-                  </span>
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {item.title}
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-md border border-border bg-background px-2 py-0.5 capitalize">
-                    {item.status.replace("_", " ")}
-                  </span>
-                  <span className="rounded-md border border-border bg-background px-2 py-0.5 capitalize">
-                    {item.priority}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <TaskFilters
+        locale={locale}
+        query={query}
+        availableLabels={availableLabels}
+      />
+
+      <TaskList
+        locale={locale}
+        query={query}
+        data={tasksResult.data}
+        todayDate={todayDate}
+        availableLabels={availableLabels}
+      />
     </div>
   )
 }
