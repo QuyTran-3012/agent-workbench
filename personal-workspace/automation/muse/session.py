@@ -206,10 +206,13 @@ def generate_video(
     images: List[str],
     delay_ms: tuple,
     timeout_ms: int,
+    out_path: str,
     chat_name: Optional[str] = None,
-    out_path: Optional[str] = None,
     on_log: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
+    if not out_path:
+        raise ValueError("generate_video requires a non-empty out_path to write video bytes to")
+
     box = page.get_by_role("textbox").last
     box.wait_for(timeout=60_000)
 
@@ -335,9 +338,8 @@ def generate_video(
             raise RuntimeError(f"Tải video lỗi HTTP {resp.status}: {src}")
         video_bytes = resp.body()
 
-    if out_path:
-        with open(out_path, "wb") as f:
-            f.write(video_bytes)
+    with open(out_path, "wb") as f:
+        f.write(video_bytes)
 
     return {
         "kind": "video",
@@ -372,8 +374,8 @@ class MuseSession:
         images: List[str],
         delay_ms: tuple,
         timeout_ms: int,
+        out_path: str,
         chat_name: Optional[str] = None,
-        out_path: Optional[str] = None,
         on_log: Optional[Callable[[str], None]] = None,
     ) -> Dict[str, Any]:
         return generate_video(
@@ -383,8 +385,8 @@ class MuseSession:
             images,
             delay_ms,
             timeout_ms,
+            out_path,
             chat_name=chat_name,
-            out_path=out_path,
             on_log=on_log,
         )
 
@@ -407,6 +409,63 @@ def open_session(profile_dir: str, hidden: bool) -> MuseSession:
     except Exception:
         bsession.close()
         raise
+
+
+def run_login(
+    profile_dir: str,
+    max_ms: int,
+    poll_ms: int = 2000,
+    should_stop: Optional[Callable[[], bool]] = None,
+    on_log: Optional[Callable[[str], None]] = None,
+) -> None:
+    """Ports `driver.ts`'s `playwrightMuse.login` (user-facing login window).
+
+    Always headful and on-screen (never the off-screen "hidden" launch options —
+    this path exists specifically so the user can see and interact with the
+    real Chrome window). Polls every `poll_ms` until the user closes the
+    window, `should_stop()` returns True, or `max_ms` elapses; keeps the chat
+    panel pinned once the chat UI first appears, same as the TS driver.
+    """
+    bsession = launch_browser_session(
+        **_build_launch_kwargs(profile_dir, False, _OPEN_SESSION_TIMEOUT_SEC)
+    )
+    is_closed = False
+
+    def _on_close(*_args: Any) -> None:
+        nonlocal is_closed
+        is_closed = True
+
+    try:
+        try:
+            bsession.context.on("close", _on_close)
+        except Exception:
+            pass
+
+        page = _first_page(bsession)
+        bsession.goto(page, "https://muse.ai/")
+
+        deadline = time.time() + max_ms / 1000
+        panel_kept = False
+        while not is_closed and time.time() < deadline:
+            if should_stop and should_stop():
+                break
+            if not panel_kept:
+                try:
+                    if page.evaluate(CHAT_UI_JS):
+                        panel_kept = True
+                        try:
+                            keep_chat_panel(page)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass  # trang có thể đang chuyển hướng OAuth hoặc cửa sổ đang đóng
+            wait_s = min(poll_ms / 1000, max(0.0, deadline - time.time()))
+            if wait_s <= 0:
+                break
+            page.wait_for_timeout(wait_s * 1000)
+    finally:
+        if not is_closed:
+            bsession.close()
 
 
 def check_session(profile_dir: str, hidden: bool = True) -> str:

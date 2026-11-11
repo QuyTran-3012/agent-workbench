@@ -7,7 +7,13 @@ from unittest.mock import MagicMock, patch
 
 from automation.muse import pages
 from automation.muse.errors import MuseError
-from automation.muse.session import MuseSession, check_session, generate_video, open_session
+from automation.muse.session import (
+    MuseSession,
+    check_session,
+    generate_video,
+    open_session,
+    run_login,
+)
 
 
 class FakeLocator:
@@ -72,11 +78,15 @@ class FakePage:
     `wait_ok` controls whether `wait_for_function` succeeds or raises a timeout.
     """
 
-    def __init__(self, eval_map=None, wait_ok=True, url="https://muse.ai/thread/new"):
+    def __init__(
+        self, eval_map=None, wait_ok=True, url="https://muse.ai/thread/new", on_wait_timeout=None
+    ):
         self.eval_map = eval_map or {}
         self.wait_ok = wait_ok
         self.url = url
         self.keyboard = MagicMock()
+        self.on_wait_timeout = on_wait_timeout
+        self.wait_timeout_calls = 0
 
     def evaluate(self, expr, *args):
         value = self.eval_map.get(expr)
@@ -90,7 +100,9 @@ class FakePage:
         return None
 
     def wait_for_timeout(self, ms):
-        pass
+        self.wait_timeout_calls += 1
+        if self.on_wait_timeout:
+            self.on_wait_timeout()
 
     def wait_for_url(self, pattern, timeout=None):
         pass
@@ -109,12 +121,21 @@ class FakeContext:
     def __init__(self, pages=None):
         self.pages = pages or []
         self.request = MagicMock()
+        self._close_handlers = []
+
+    def on(self, event, handler):
+        if event == "close":
+            self._close_handlers.append(handler)
+
+    def fire_close(self):
+        for handler in list(self._close_handlers):
+            handler()
 
 
 class FakeBrowserSession:
-    def __init__(self, page=None):
+    def __init__(self, page=None, context=None):
         self._page = page or FakePage()
-        self.context = FakeContext(pages=[self._page])
+        self.context = context or FakeContext(pages=[self._page])
         self.closed = False
 
     def new_page(self):
@@ -197,6 +218,24 @@ class TestCheckSession(unittest.TestCase):
             result = check_session("D:/fake/profile")
         self.assertEqual(result, "ok")
 
+    def test_check_session_expired_on_sustained_login_pane(self):
+        # CHAT_UI_JS stays falsy; LOGIN_PANE_JS is truthy on every poll, so the
+        # 2.5s-sustained-login-pane branch should fire well before the 30s overall
+        # chat-UI timeout would.
+        page = FakePage(eval_map={pages.LOGIN_PANE_JS: True})
+        fake_time = _stepping_clock(step=0.5)  # 500ms per call, matching the real poll interval
+        with patch(
+            "automation.muse.session.launch_browser_session",
+            return_value=FakeBrowserSession(page),
+        ), patch("automation.muse.session.time.time", side_effect=fake_time) as mock_time:
+            result = check_session("D:/fake/profile", hidden=True)
+        self.assertEqual(result, "expired")
+        # The loop calls time.time() at least twice per iteration (the overall-timeout
+        # check plus the "now" used for the 2.5s threshold); it must have returned
+        # "expired" well before accumulating 30s of simulated time.
+        total_simulated_ms = mock_time.call_count * 0.5 * 1000
+        self.assertLess(total_simulated_ms, 30_000)
+
 
 class TestGenerateVideo(unittest.TestCase):
     def test_generate_raises_delivery_not_confirmed(self):
@@ -210,7 +249,7 @@ class TestGenerateVideo(unittest.TestCase):
             }
         )
         with self.assertRaises(MuseError) as ctx:
-            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000)
+            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000, "D:/fake/out.mp4")
         self.assertEqual(ctx.exception.code, "DELIVERY_NOT_CONFIRMED")
 
     def test_generate_returns_no_video_after_90s_idle(self):
@@ -225,14 +264,23 @@ class TestGenerateVideo(unittest.TestCase):
             }
         )
         with patch("automation.muse.session.time.time", side_effect=_stepping_clock(step=10.0)):
-            result = generate_video(MagicMock(), page, "prompt", [], (0, 0), 10**9)
+            result = generate_video(
+                MagicMock(), page, "prompt", [], (0, 0), 10**9, "D:/fake/out.mp4"
+            )
         self.assertEqual(result, {"kind": "no_video"})
 
     def test_generate_not_sent_when_box_stays_filled(self):
         page = FakePage(wait_ok=False)
         with self.assertRaises(MuseError) as ctx:
-            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000)
+            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000, "D:/fake/out.mp4")
         self.assertEqual(ctx.exception.code, "NOT_SENT")
+
+    def test_generate_raises_without_out_path(self):
+        page = FakePage()
+        with self.assertRaises(ValueError):
+            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000, None)
+        with self.assertRaises(ValueError):
+            generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000, "")
 
 
 class TestMuseSessionReload(unittest.TestCase):
@@ -245,6 +293,42 @@ class TestMuseSessionReload(unittest.TestCase):
         page = FakePage(url="https://muse.ai/thread/abc123")
         session = MuseSession(FakeBrowserSession(page), page)
         self.assertEqual(session.reload(), {"fresh_chat": False})
+
+
+class TestRunLogin(unittest.TestCase):
+    def test_run_login_returns_when_user_closes_window(self):
+        context = FakeContext()
+        page = FakePage(
+            eval_map={pages.CHAT_UI_JS: False}, on_wait_timeout=context.fire_close
+        )
+        context.pages = [page]
+        bsession = FakeBrowserSession(page, context)
+        with patch("automation.muse.session.launch_browser_session", return_value=bsession):
+            run_login("D:/fake/profile", max_ms=60_000, poll_ms=10)
+        # The context "closed" itself (user closed the window); run_login must not
+        # call bsession.close() a second time, and it must have returned promptly
+        # (one poll tick), not kept polling.
+        self.assertFalse(bsession.closed)
+        self.assertEqual(page.wait_timeout_calls, 1)
+
+    def test_run_login_stops_promptly_when_should_stop_returns_true(self):
+        page = FakePage(eval_map={pages.CHAT_UI_JS: False})
+        bsession = FakeBrowserSession(page)
+        with patch("automation.muse.session.launch_browser_session", return_value=bsession):
+            run_login("D:/fake/profile", max_ms=60_000, poll_ms=2000, should_stop=lambda: True)
+        # should_stop breaks the loop before any wait; run_login closes the browser itself.
+        self.assertTrue(bsession.closed)
+        self.assertEqual(page.wait_timeout_calls, 0)
+
+    def test_run_login_returns_at_deadline_without_hanging(self):
+        page = FakePage(eval_map={pages.CHAT_UI_JS: False})
+        bsession = FakeBrowserSession(page)
+        with patch(
+            "automation.muse.session.launch_browser_session", return_value=bsession
+        ), patch("automation.muse.session.time.time", side_effect=_stepping_clock(step=1.0)):
+            run_login("D:/fake/profile", max_ms=1)  # 1ms deadline; clock jumps 1s/call
+        self.assertTrue(bsession.closed)
+        self.assertEqual(page.wait_timeout_calls, 0)
 
 
 if __name__ == "__main__":

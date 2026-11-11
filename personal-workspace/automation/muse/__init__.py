@@ -3,7 +3,7 @@
 """
 
 from .errors import MUSE_ERROR_CODES, MuseError
-from .session import MuseSession, check_session, open_session
+from .session import MuseSession, check_session, open_session, run_login
 
 __all__ = [
     "MUSE_ERROR_CODES",
@@ -11,4 +11,5 @@ __all__ = [
     "MuseSession",
     "check_session",
     "open_session",
+    "run_login",
 ]
