@@ -1,9 +1,13 @@
+import fs from "node:fs"
 import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
+import { type ClipView, sceneClipState } from "./clips"
 import { TARGET_SECONDS_MAX, TARGET_SECONDS_MIN } from "./duration"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
 import type { ScriptIssue } from "./script-job"
+import { videoDir } from "./storage"
+import { withVideoLock } from "./video-lock"
 
 export const PIPELINES = [
   { id: "ai_muse", enabled: true },
@@ -25,6 +29,7 @@ export type CreateVideoInput = {
   targetSeconds?: number | null
   /** "idea": AI writes the story; "script": AI converts a detailed script to JSON. */
   sourceKind?: SourceKind
+  museAccountId?: string | null
 }
 
 export type SourceKind = "idea" | "script"
@@ -115,6 +120,24 @@ export async function createVideo(
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const created = await db.$transaction(async (tx) => {
+        let resolvedMuseAccountId: string | null = null
+        if (input.museAccountId !== undefined && input.museAccountId !== null) {
+          const acc = await tx.studioMuseAccount.findFirst({
+            where: { id: input.museAccountId, userId },
+            select: { id: true },
+          })
+          if (!acc) {
+            throw new Error("INVALID_MUSE_ACCOUNT")
+          }
+          resolvedMuseAccountId = acc.id
+        } else if (input.museAccountId === undefined) {
+          const def = await tx.studioMuseAccount.findFirst({
+            where: { userId, isDefault: true },
+            select: { id: true },
+          })
+          resolvedMuseAccountId = def?.id ?? null
+        }
+
         const agg = await tx.studioVideo.aggregate({
           where: { userId },
           _max: { index: true },
@@ -136,6 +159,7 @@ export async function createVideo(
             settingIds: input.settingIds ?? [],
             targetSeconds,
             sourceKind,
+            museAccountId: resolvedMuseAccountId,
             status: "draft",
           },
           select: { id: true, name: true },
@@ -156,14 +180,39 @@ export async function createVideo(
   throw new Error("FAILED_TO_CREATE_VIDEO")
 }
 
-/** Deletes a user's video; scenes and jobs go with it (onDelete: Cascade). */
+export type DeleteVideoResult =
+  | { ok: true }
+  | { ok: false; code: "NOT_FOUND" | "BUSY" }
+
+/** Deletes a user's video; scenes and jobs go with it (onDelete: Cascade). Rejects BUSY if active jobs exist. */
 export async function deleteVideo(
   db: PrismaClient,
   userId: string,
   id: string
-): Promise<boolean> {
-  const { count } = await db.studioVideo.deleteMany({ where: { id, userId } })
-  return count > 0
+): Promise<DeleteVideoResult> {
+  const result = await withVideoLock(db, id, async (tx) => {
+    const activeJob = await tx.studioJob.findFirst({
+      where: {
+        videoId: id,
+        userId,
+        status: { in: ["queued", "running"] },
+      },
+      select: { id: true },
+    })
+    if (activeJob) {
+      return { ok: false, code: "BUSY" } as const
+    }
+
+    const { count } = await tx.studioVideo.deleteMany({ where: { id, userId } })
+    return count > 0
+      ? ({ ok: true } as const)
+      : ({ ok: false, code: "NOT_FOUND" } as const)
+  })
+
+  if (result.ok) {
+    await fs.promises.rm(videoDir(userId, id), { recursive: true, force: true })
+  }
+  return result
 }
 
 /**
@@ -217,8 +266,12 @@ export type VideoForUser = {
     prompt: string
     createdAt: Date
     updatedAt: Date
+    clips: ClipView[]
+    selectedClipId: string | null
+    clipState: "none" | "ok" | "stale" | "needs_fix"
   }>
   latestJob: StudioJob | null
+  activeJob: { id: string; type: string; status: string } | null
   scriptIssues: ScriptIssue[]
 }
 
@@ -236,12 +289,35 @@ export async function getVideoForUser(
   const video = await db.studioVideo.findFirst({
     where: { id, userId },
     include: {
-      scenes: { orderBy: { position: "asc" } },
+      scenes: {
+        orderBy: { position: "asc" },
+        include: {
+          selectedClip: true,
+          clips: {
+            orderBy: { version: "desc" },
+            include: {
+              museAccount: { select: { name: true } },
+            },
+          },
+        },
+      },
       jobs: { orderBy: { createdAt: "desc" }, take: 1 },
     },
   })
 
   if (!video) return null
+
+  const activeJob = db.studioJob
+    ? await db.studioJob.findFirst({
+        where: {
+          videoId: video.id,
+          userId,
+          status: { in: ["queued", "running"] },
+        },
+        select: { id: true, type: true, status: true },
+        orderBy: { createdAt: "desc" },
+      })
+    : null
 
   const libraryItems = await db.studioLibraryItem.findMany({
     where: { userId },
@@ -284,11 +360,59 @@ export async function getVideoForUser(
       duration: (scene.duration as 5 | 10 | 15) ?? 10,
     })
 
+    const rawClips = Array.isArray((scene as { clips?: unknown[] }).clips)
+      ? (
+          scene as {
+            clips: Array<{
+              id: string
+              version: number
+              width: number
+              height: number
+              sizeBytes: number
+              genMs: number
+              attempts: number
+              orientationWarning: boolean
+              createdAt: Date
+              museAccount?: { name: string } | null
+            }>
+          }
+        ).clips
+      : []
+
+    const clips: ClipView[] = rawClips.map((c) => ({
+      id: c.id,
+      version: c.version,
+      width: c.width,
+      height: c.height,
+      sizeBytes: c.sizeBytes,
+      genMs: c.genMs,
+      attempts: c.attempts,
+      orientationWarning: c.orientationWarning,
+      createdAt: c.createdAt,
+      accountName: c.museAccount?.name ?? null,
+    }))
+
+    const selectedClip =
+      (scene as { selectedClip?: { prompt: string } | null }).selectedClip ?? null
+    const needsFix = Boolean(scene.needsFix)
+    const clipState = sceneClipState({ needsFix }, selectedClip, prompt)
+
     return {
-      ...scene,
+      id: scene.id,
+      videoId: scene.videoId,
+      position: scene.position,
       duration: scene.duration ?? 10,
+      action: scene.action,
+      characterIds: scene.characterIds,
+      settingId: scene.settingId ?? null,
       dialogue,
+      needsFix,
       prompt,
+      createdAt: scene.createdAt,
+      updatedAt: scene.updatedAt,
+      clips,
+      selectedClipId: scene.selectedClipId ?? null,
+      clipState,
     }
   })
 
@@ -298,6 +422,7 @@ export async function getVideoForUser(
     ...videoData,
     scenes: mappedScenes,
     latestJob: jobs[0] ?? null,
+    activeJob: activeJob ?? null,
     scriptIssues: Array.isArray(video.scriptIssues)
       ? (video.scriptIssues as unknown as ScriptIssue[])
       : [],

@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto"
+import fs from "node:fs/promises"
+import path from "node:path"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "@/server/db"
-import { createVideo } from "./videos"
+import { videoDir } from "./storage"
+import { createVideo, deleteVideo } from "./videos"
 
 const enabled = Boolean(process.env.DATABASE_URL_TEST)
 const prefix = `studio-video-${randomUUID()}`
@@ -102,6 +105,173 @@ describe.skipIf(!enabled)(
           language: "vi",
         })
       ).rejects.toThrow("INVALID_VIDEO_INPUT")
+    })
+
+    it("automatically picks default muse account (isDefault: true) when museAccountId is not passed", async () => {
+      const user = await createUser("u-default-acc")
+      const defAcc = await prisma.studioMuseAccount.create({
+        data: {
+          userId: user.id,
+          name: "default-muse",
+          position: 0,
+          isDefault: true,
+          sessionState: "valid",
+        },
+      })
+      await prisma.studioMuseAccount.create({
+        data: {
+          userId: user.id,
+          name: "secondary-muse",
+          position: 1,
+          isDefault: false,
+          sessionState: "valid",
+        },
+      })
+
+      const video = await createVideo(prisma, user.id, {
+        idea: "Default account test",
+        style: "realistic",
+        aspect: "16:9",
+        language: "vi",
+      })
+
+      const stored = await prisma.studioVideo.findUnique({
+        where: { id: video.id },
+      })
+      expect(stored?.museAccountId).toBe(defAcc.id)
+    })
+
+    it("assigns passed museAccountId if valid, rejects INVALID_MUSE_ACCOUNT if not found or belongs to another user", async () => {
+      const user1 = await createUser("u-acc-1")
+      const user2 = await createUser("u-acc-2")
+      const acc1 = await prisma.studioMuseAccount.create({
+        data: {
+          userId: user1.id,
+          name: "u1-muse",
+          position: 0,
+          isDefault: false,
+          sessionState: "valid",
+        },
+      })
+      const acc2 = await prisma.studioMuseAccount.create({
+        data: {
+          userId: user2.id,
+          name: "u2-muse",
+          position: 0,
+          isDefault: true,
+          sessionState: "valid",
+        },
+      })
+
+      // Valid account of user1
+      const video = await createVideo(prisma, user1.id, {
+        idea: "Specific account test",
+        style: "realistic",
+        aspect: "16:9",
+        language: "vi",
+        museAccountId: acc1.id,
+      })
+      const stored = await prisma.studioVideo.findUnique({
+        where: { id: video.id },
+      })
+      expect(stored?.museAccountId).toBe(acc1.id)
+
+      // Trying to assign user2's account to user1 video -> rejects
+      await expect(
+        createVideo(prisma, user1.id, {
+          idea: "Illegal account test",
+          style: "realistic",
+          aspect: "16:9",
+          language: "vi",
+          museAccountId: acc2.id,
+        })
+      ).rejects.toThrow("INVALID_MUSE_ACCOUNT")
+
+      // Non-existent account
+      await expect(
+        createVideo(prisma, user1.id, {
+          idea: "Nonexistent account test",
+          style: "realistic",
+          aspect: "16:9",
+          language: "vi",
+          museAccountId: "random-uuid-nonexistent",
+        })
+      ).rejects.toThrow("INVALID_MUSE_ACCOUNT")
+    })
+
+    it("deleteVideo removes video from DB and deletes video storage directory", async () => {
+      const user = await createUser("u-delete")
+      const video = await createVideo(prisma, user.id, {
+        idea: "Video to delete",
+        style: "realistic",
+        aspect: "16:9",
+        language: "vi",
+      })
+
+      const dir = videoDir(user.id, video.id)
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(path.join(dir, "temp.txt"), "hello")
+
+      const dirExistsBefore = await fs
+        .stat(dir)
+        .then(() => true)
+        .catch(() => false)
+      expect(dirExistsBefore).toBe(true)
+
+      const deleted = await deleteVideo(prisma, user.id, video.id)
+      expect(deleted).toEqual({ ok: true })
+
+      const inDb = await prisma.studioVideo.findUnique({
+        where: { id: video.id },
+      })
+      expect(inDb).toBeNull()
+
+      const dirExistsAfter = await fs
+        .stat(dir)
+        .then(() => true)
+        .catch(() => false)
+      expect(dirExistsAfter).toBe(false)
+    })
+
+    it("deleteVideo returns BUSY when video has queued or running jobs, and does not delete DB record or file", async () => {
+      const user = await createUser("u-delete-busy")
+      const video = await createVideo(prisma, user.id, {
+        idea: "Video busy to delete",
+        style: "realistic",
+        aspect: "16:9",
+        language: "vi",
+      })
+
+      const dir = videoDir(user.id, video.id)
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(path.join(dir, "temp.txt"), "hello")
+
+      // Add a running job for this video
+      await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          videoId: video.id,
+          type: "muse_clips",
+          lane: "main",
+          status: "running",
+          payload: {},
+        },
+      })
+
+      const res = await deleteVideo(prisma, user.id, video.id)
+      expect(res).toEqual({ ok: false, code: "BUSY" })
+
+      // Verify video is still in DB and file still exists
+      const inDb = await prisma.studioVideo.findUnique({
+        where: { id: video.id },
+      })
+      expect(inDb).not.toBeNull()
+
+      const dirExists = await fs
+        .stat(dir)
+        .then(() => true)
+        .catch(() => false)
+      expect(dirExists).toBe(true)
     })
   }
 )

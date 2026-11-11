@@ -14,23 +14,51 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { sendToMuse, type SendToMuseResult } from "@/modules/studio/clip-actions"
+import { formatSendToMuseError } from "@/modules/studio/clips"
 import { cancelJob, rewriteScript } from "@/modules/studio/scene-actions"
+
+const RELOGIN_MUSE_ERRORS = new Set([
+  "SESSION_EXPIRED",
+  "EXPIRED",
+  "ALL_ACCOUNTS_FAILED",
+])
+
+/**
+ * Thực thi gửi lại Muse cho job clip lỗi và chuẩn hóa thông báo kết quả.
+ */
+export async function resendMuseForJob(
+  videoId: string,
+  locale: Locale,
+  sendAction: (id: string) => Promise<SendToMuseResult> = sendToMuse
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await sendAction(videoId)
+  if (res.ok) {
+    return { ok: true }
+  }
+  return {
+    ok: false,
+    error: formatSendToMuseError(res.code, locale === "en" ? "en" : "vi"),
+  }
+}
 
 export interface JobStatusProps {
   videoId: string
   videoStatus: string
   latestJob: {
     id: string
+    type?: string
     status: string
     error?: string | null
     log?: unknown
+    payload?: unknown
     attempts?: number
     createdAt?: Date | string
   } | null
   locale: Locale
 }
 
-function formatJobError(
+export function formatJobError(
   error: string | null | undefined,
   locale: Locale
 ): { text: string; showSettingsLink: boolean } {
@@ -40,6 +68,86 @@ function formatJobError(
         locale === "vi"
           ? "Đã xảy ra lỗi không xác định."
           : "An unknown error occurred.",
+      showSettingsLink: false,
+    }
+  }
+
+  if (error === "DELIVERY_NOT_CONFIRMED") {
+    return {
+      text:
+        locale === "vi"
+          ? "Muse báo 'Delivery not confirmed' (tài khoản đã bị tạm hạn chế)."
+          : "Muse reported 'Delivery not confirmed' (account temporarily restricted).",
+      showSettingsLink: true,
+    }
+  }
+
+  if (error === "ALL_ACCOUNTS_FAILED") {
+    return {
+      text:
+        locale === "vi"
+          ? "Tất cả tài khoản Muse đều thất bại hoặc hết phiên đăng nhập."
+          : "All Muse accounts failed or their sessions expired.",
+      showSettingsLink: true,
+    }
+  }
+
+  if (error === "SESSION_EXPIRED" || error === "EXPIRED") {
+    return {
+      text:
+        locale === "vi"
+          ? "Phiên đăng nhập Muse đã hết hạn. Vui lòng vào Cài đặt để đăng nhập lại."
+          : "Muse session expired. Please visit Settings to log in again.",
+      showSettingsLink: true,
+    }
+  }
+
+  if (error === "NO_MUSE_ACCOUNT") {
+    return {
+      text:
+        locale === "vi"
+          ? "Chưa có tài khoản Muse khả dụng. Vui lòng vào Cài đặt để thêm hoặc kích hoạt tài khoản."
+          : "No active Muse account available. Please visit Settings to add or enable an account.",
+      showSettingsLink: true,
+    }
+  }
+
+  if (error === "PROFILE_BUSY") {
+    return {
+      text:
+        locale === "vi"
+          ? "Tài khoản Muse đang bận ở tác vụ khác. Vui lòng thử lại sau."
+          : "Muse profile is busy with another job. Please try again later.",
+      showSettingsLink: false,
+    }
+  }
+
+  if (error === "NOT_SENT") {
+    return {
+      text:
+        locale === "vi"
+          ? "Không thể gửi prompt đến Muse (chữ vẫn nằm trong ô nhập)."
+          : "Could not send prompt to Muse (text remained in input box).",
+      showSettingsLink: false,
+    }
+  }
+
+  if (error === "STALE") {
+    return {
+      text:
+        locale === "vi"
+          ? "Tác vụ bị gián đoạn quá lâu do worker mất kết nối."
+          : "Job became stale because worker connection was lost.",
+      showSettingsLink: false,
+    }
+  }
+
+  if (error === "INTERNAL") {
+    return {
+      text:
+        locale === "vi"
+          ? "Lỗi hệ thống nội bộ khi xử lý tác vụ."
+          : "Internal system error while processing job.",
       showSettingsLink: false,
     }
   }
@@ -94,7 +202,13 @@ function formatJobError(
     }
   }
 
-  return { text: error, showSettingsLink: false }
+  return {
+    text:
+      locale === "vi"
+        ? `Đã xảy ra lỗi: ${error}`
+        : `An error occurred: ${error}`,
+    showSettingsLink: false,
+  }
 }
 
 export function JobStatus({
@@ -109,12 +223,19 @@ export function JobStatus({
   const [showLogs, setShowLogs] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const isWritingScript = videoStatus === "writing_script"
+  const isFailed = latestJob?.status === "failed" || videoStatus === "failed"
   const isJobActive =
     latestJob?.status === "queued" || latestJob?.status === "running"
-  const isFailed = latestJob?.status === "failed" || videoStatus === "failed"
+  const isWritingScript =
+    videoStatus === "writing_script" ||
+    (latestJob?.type === "ai_script" && isJobActive)
+  const isGeneratingClips =
+    videoStatus === "generating_clips" ||
+    (latestJob?.type === "muse_clips" && isJobActive)
 
-  const shouldPoll = isWritingScript || isJobActive
+  const isRunning =
+    (isWritingScript || isGeneratingClips || isJobActive) && !isFailed
+  const shouldPoll = isRunning
 
   useEffect(() => {
     if (!shouldPoll) return
@@ -124,7 +245,7 @@ export function JobStatus({
     return () => clearInterval(timer)
   }, [shouldPoll, router])
 
-  if (!isWritingScript && !isJobActive && !isFailed) {
+  if (!isRunning && !isFailed) {
     return null
   }
 
@@ -171,6 +292,23 @@ export function JobStatus({
     })
   }
 
+  async function handleResendMuse() {
+    setActionError(null)
+    startTransition(async () => {
+      const res = await resendMuseForJob(videoId, locale)
+      if (!res.ok) {
+        setActionError(res.error)
+      } else {
+        router.refresh()
+      }
+    })
+  }
+
+  const isMuseClipsJob = latestJob?.type === "muse_clips"
+  const needsRelogin =
+    isMuseClipsJob &&
+    Boolean(latestJob?.error && RELOGIN_MUSE_ERRORS.has(latestJob.error))
+
   const logs = Array.isArray(latestJob?.log)
     ? (latestJob.log as Array<{ at?: string; msg?: string } | string>)
     : []
@@ -183,7 +321,7 @@ export function JobStatus({
     <Card
       className={cn(
         "border",
-        isWritingScript || isJobActive
+        isRunning
           ? "border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/10"
           : "border-destructive/30 bg-destructive/5 dark:bg-destructive/10"
       )}
@@ -191,26 +329,38 @@ export function JobStatus({
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            {isWritingScript || isJobActive ? (
+            {isRunning ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin text-amber-600 dark:text-amber-400" />
                 <CardTitle className="text-base font-semibold text-amber-900 dark:text-amber-100">
-                  {latestJob?.status === "queued"
-                    ? isVi
-                      ? "Đang xếp hàng chờ AI..."
-                      : "Job queued, waiting for AI worker..."
-                    : isVi
-                      ? "AI đang viết kịch bản..."
-                      : "AI is writing script..."}
+                  {isGeneratingClips
+                    ? latestJob?.status === "queued"
+                      ? isVi
+                        ? "Đang xếp hàng chờ Muse tạo clip..."
+                        : "Queued, waiting for Muse clip worker..."
+                      : isVi
+                        ? "Muse đang tạo video clip các cảnh..."
+                        : "Muse is generating video clips..."
+                    : latestJob?.status === "queued"
+                      ? isVi
+                        ? "Đang xếp hàng chờ AI..."
+                        : "Job queued, waiting for AI worker..."
+                      : isVi
+                        ? "AI đang viết kịch bản..."
+                        : "AI is writing script..."}
                 </CardTitle>
               </>
             ) : (
               <>
                 <XCircle className="h-5 w-5 text-destructive" />
                 <CardTitle className="text-base font-semibold text-destructive">
-                  {isVi
-                    ? "Tạo kịch bản không thành công"
-                    : "Script generation failed"}
+                  {latestJob?.type === "muse_clips"
+                    ? isVi
+                      ? "Tạo clip Muse không thành công"
+                      : "Muse clip generation failed"
+                    : isVi
+                      ? "Tạo kịch bản không thành công"
+                      : "Script generation failed"}
                 </CardTitle>
               </>
             )}
@@ -232,11 +382,11 @@ export function JobStatus({
               </Button>
             )}
 
-            {isFailed && (
+            {isFailed && !needsRelogin && (
               <Button
                 variant="default"
                 size="sm"
-                onClick={handleRetry}
+                onClick={isMuseClipsJob ? handleResendMuse : handleRetry}
                 disabled={isPending}
                 className="h-8"
               >
@@ -245,7 +395,13 @@ export function JobStatus({
                 ) : (
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                {isVi ? "Thử lại kịch bản" : "Retry script"}
+                {isMuseClipsJob
+                  ? isVi
+                    ? "Gửi lại Muse"
+                    : "Resend to Muse"
+                  : isVi
+                    ? "Thử lại kịch bản"
+                    : "Retry script"}
               </Button>
             )}
           </div>
@@ -262,7 +418,7 @@ export function JobStatus({
                   href="/youtube/settings"
                   className="font-semibold underline underline-offset-2 hover:opacity-80"
                 >
-                  {isVi ? "Đi tới Cài đặt AI →" : "Go to AI Settings →"}
+                  {isVi ? "Đi tới Cài đặt →" : "Go to Settings →"}
                 </Link>
               </div>
             )}

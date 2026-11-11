@@ -8,6 +8,7 @@ import {
   Palette,
   Smartphone,
   Sparkles,
+  UserCheck,
 } from "lucide-react"
 
 import { DeleteVideoButton } from "@/components/studio/delete-video-button"
@@ -18,6 +19,7 @@ import { getLocale } from "@/lib/get-locale"
 import { cn } from "@/lib/utils"
 import { requireStudioUser } from "@/modules/studio/access"
 import { listLibrary } from "@/modules/studio/library"
+import { listMuseAccounts } from "@/modules/studio/muse-accounts"
 import { getVideoForUser } from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
 
@@ -76,10 +78,13 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
     notFound()
   }
 
-  const [characters, settings] = await Promise.all([
+  const [characters, settings, museAccounts] = await Promise.all([
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
+    listMuseAccounts(user.id),
   ])
+
+  const assignedAccount = museAccounts.find((a) => a.id === video.museAccountId)
 
   const statusConfig = STATUS_CONFIG[video.status] ?? STATUS_CONFIG.draft
   const statusLabel = isVi ? statusConfig.label.vi : statusConfig.label.en
@@ -126,6 +131,16 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            {/* Muse Account */}
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
+              <UserCheck className="h-3.5 w-3.5 text-primary" />
+              {assignedAccount
+                ? assignedAccount.name
+                : isVi
+                  ? "Chưa chọn tài khoản Muse"
+                  : "No Muse account"}
+            </span>
+
             {/* Aspect */}
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-muted-foreground font-medium">
               {video.aspect === "9:16" ? (
@@ -209,6 +224,7 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
           video={video}
           characters={characters}
           settings={settings}
+          accounts={museAccounts}
           locale={locale}
           key={`${video.id}-${video.updatedAt.getTime()}`}
         />

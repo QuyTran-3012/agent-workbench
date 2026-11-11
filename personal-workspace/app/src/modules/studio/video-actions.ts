@@ -26,6 +26,7 @@ export type CreateVideoActionInput = {
   settingIds?: string[]
   targetSeconds?: number | null
   sourceKind?: "idea" | "script"
+  museAccountId?: string | null
 }
 
 export async function createVideoAction(
@@ -65,6 +66,23 @@ export async function createVideoAction(
     return { ok: false, code: "INVALID" }
   }
 
+  let resolvedMuseAccountId: string | null | undefined = undefined
+  if (input.museAccountId !== undefined && input.museAccountId !== null) {
+    const trimmedAccount = input.museAccountId.trim()
+    if (trimmedAccount !== "") {
+      const acc = await prisma.studioMuseAccount.findFirst({
+        where: { id: trimmedAccount, userId: user.id },
+        select: { id: true },
+      })
+      if (!acc) {
+        return { ok: false, code: "INVALID" }
+      }
+      resolvedMuseAccountId = acc.id
+    } else {
+      resolvedMuseAccountId = null
+    }
+  }
+
   const settings = await prisma.studioAiSettings.findUnique({
     where: { userId: user.id },
     select: { apiKeyEnc: true },
@@ -83,6 +101,7 @@ export async function createVideoAction(
     settingIds: input.settingIds,
     targetSeconds,
     sourceKind,
+    museAccountId: resolvedMuseAccountId,
   })
 
   await prisma.studioVideo.update({
@@ -101,12 +120,12 @@ export async function createVideoAction(
 
 export async function deleteVideoAction(
   id: string
-): Promise<{ ok: true } | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }> {
+): Promise<{ ok: true } | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" }> {
   const user = await getStudioUser()
   if (!user) return { ok: false, code: "FORBIDDEN" }
   if (typeof id !== "string" || !id) return { ok: false, code: "NOT_FOUND" }
-  const deleted = await deleteVideo(prisma, user.id, id)
-  if (!deleted) return { ok: false, code: "NOT_FOUND" }
+  const res = await deleteVideo(prisma, user.id, id)
+  if (!res.ok) return res
   revalidatePath("/youtube")
   return { ok: true }
 }

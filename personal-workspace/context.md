@@ -4,6 +4,7 @@
 |---|---|
 | `build-roadmap.md` | Mục tiêu, kiến trúc, mô hình dữ liệu, 13 giai đoạn (0–12) và bảng theo dõi |
 | `menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
+| `prompt-crawl-management-plan.md` | Kế hoạch nhập và chuẩn hóa kho prompt từ 4 nguồn, quản lý crawl/batch/lịch hằng ngày trên web, media ngoài Git qua env; tạm hoãn tích hợp YouTube Studio, chưa triển khai |
 | `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
 | `youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
 | `dev-local.bat` | Chạy web `next dev` (hot reload, cổng 3010) và tiến trình nền `npm run worker` với PostgreSQL 17 local: bật service nếu tắt, `npm ci` nếu thiếu, generate và migrate rồi chạy |
@@ -12,15 +13,15 @@
 | `memory.md` | Bài học kỹ thuật riêng của dự án |
 | `design-system.md` | Nguồn chuẩn UI/UX: bố cục, màu, font, component và tiêu chí kiểm tra; bản đề xuất |
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng xử lý, triển khai; có đánh giá Archify/Graphify |
-| `app/` | Next.js với Better Auth email/mật khẩu, đăng ký công khai, sidebar lọc quyền; trang đăng nhập/đăng ký, tài khoản cá nhân, quản lý người dùng vi/en và module YouTube Studio phần 1 (`/youtube`, `/youtube/new`, `/youtube/library`, `/youtube/settings`, `/youtube/videos/[id]`) |
+| `app/` | Next.js với Better Auth email/mật khẩu, đăng ký công khai, sidebar lọc quyền; trang đăng nhập/đăng ký, tài khoản cá nhân, quản lý người dùng vi/en và module YouTube Studio phần 1+2 (`/youtube`, `/youtube/new`, `/youtube/library`, `/youtube/settings`, `/youtube/videos/[id]`, route clip `/api/studio/clips/[id]`) |
 | `app/src/server/` | Prisma client dùng chung, cấu hình/hook Better Auth, kiểm tra phiên thật và test đổi mật khẩu/thu hồi phiên |
 | `app/src/components/theme-toggle.tsx` | Chuyển Light/Dark ở đầu trang auth và app; next-themes lưu lựa chọn trong trình duyệt |
 | `app/src/modules/account/` | Kiểm tra và lưu ảnh đại diện (`setAvatar`) |
 | `app/src/modules/access/` | Quyền module, server action admin, hook bảo vệ admin duy nhất, promotion và test |
-| `app/src/modules/studio/` | YouTube Studio phần 1: kho lưu ngoài Git (`storage.ts`), mã hóa API key AES-256-GCM (`secret.ts`), cài đặt AI (`ai-settings*`), thư viện nhân vật/bối cảnh (`library*`, `assets.ts`), hàng đợi công việc (`jobs.ts`), viết kịch bản AI (`ai-client.ts`, `script-job.ts`, `script-schema.ts`, `prompt.ts`), quản lý video/cảnh (`videos.ts`, `video-actions.ts`, `scene-actions.ts`) và bộ test cô lập dữ liệu/chặn rò key |
-| `app/worker/main.ts` | Tiến trình worker riêng xử lý hàng đợi `studio_jobs` (`ai_script`, `ai_check`) với cơ chế thu hồi job mồ côi |
+| `app/src/modules/studio/` | YouTube Studio phần 1+2: kho lưu ngoài Git (`storage.ts`), mã hóa API key AES-256-GCM (`secret.ts`), cài đặt AI (`ai-settings*`), thư viện nhân vật/bối cảnh (`library*`, `assets.ts`), hàng đợi công việc hai làn (`jobs.ts`), viết kịch bản AI (`ai-client.ts`, `script-job.ts`, `script-schema.ts`, `prompt.ts`), quản lý video/cảnh (`videos.ts`, `video-actions.ts`, `scene-actions.ts`); phần 2 Muse: tài khoản Muse (`muse-accounts.ts`, `muse-account-actions.ts`), clip (`clips.ts`, `clip-actions.ts`), khóa video dùng chung (`video-lock.ts`), HTTP Range (`range.ts`) và driver Playwright + job đăng nhập/tạo clip/dọn profile mồ côi (`muse/`); bộ test cô lập dữ liệu/chặn rò key |
+| `app/worker/main.ts` | Tiến trình worker hai làn (`main`, `login`) xử lý hàng đợi `studio_jobs` (`ai_script`, `ai_check`, `muse_login`, `muse_check`, `muse_clips`), thu hồi job mồ côi và dọn thư mục profile Muse mồ côi lúc khởi động |
 | `app/scripts/import-muse-library.ts` | Nhập thư viện nhân vật và bối cảnh từ lab `youtube-channel/remotion/pipeline/ai-muse` vào tài khoản Studio của người dùng |
-| `app/prisma/` | Schema PostgreSQL, migration có ràng buộc một admin và bảng Studio, seed local |
+| `app/prisma/` | Schema PostgreSQL, migration có ràng buộc một admin, bảng Studio phần 1 và phần 2 (`StudioMuseAccount`, `StudioClip`), seed local |
 | `app/scripts/promote-admin.ts` | Cấp admin cho tài khoản đã đăng ký; chỉ thành công khi chưa có admin |
 | `../docs/superpowers/plans/2026-11-08-personal-workspace-auth-progress.md` | Phân công subagent, quyết định tích hợp và kết quả kiểm chứng auth |
 | `.claude/skills/` | 11 skill riêng: UI UX Pro Max, frontend-design, React best practices, web guidelines, Prisma Client, Prisma ORM setup, Prisma CLI, shadcn, Graphify, Archify, Paperclip |
@@ -38,4 +39,4 @@
 - `../youtube-channel/context.md`: chỉ mục quy trình video, Remotion, Blender, phụ đề và thuyết minh hiện có.
 - `../youtube-channel/AGENTS.md`: giới hạn thao tác với YouTube.
 
-Hiện có UI, auth/database local và module YouTube Studio phần 1 trong `app/`; chưa có hạ tầng production hay notebook. Spec auth và spec YouTube Studio đã duyệt là nguồn bổ sung cho hai bản thiết kế. Tên `personal-workspace` là tên làm việc. Archify có hai sơ đồ mục tiêu trong `.archify/`; chưa phản ánh đầy đủ phần auth mới, cần tạo lại khi cần sơ đồ cập nhật. Graphify đã tạo graph ở `graphify-out/` (git-ignored) ngày 2026-11-08, loại `.claude/`, `.archify/`, `tools/` qua `.graphifyignore`; chạy `graphify update` khi code đổi nhiều. Paperclip đã tắt theo yêu cầu người dùng, giữ nguyên bản cài và database ngoài repo; không tự khởi động lại.
+Hiện có UI, auth/database local và module YouTube Studio phần 1+2 (Muse) trong `app/`; chưa chạy thử Muse thật trên máy người dùng, chưa có hạ tầng production hay notebook. Spec auth và spec YouTube Studio đã duyệt là nguồn bổ sung cho hai bản thiết kế. Tên `personal-workspace` là tên làm việc. Archify có hai sơ đồ mục tiêu trong `.archify/`; chưa phản ánh đầy đủ phần auth mới, cần tạo lại khi cần sơ đồ cập nhật. Graphify đã tạo graph ở `graphify-out/` (git-ignored) ngày 2026-11-08, loại `.claude/`, `.archify/`, `tools/` qua `.graphifyignore`; chạy `graphify update` khi code đổi nhiều. Paperclip đã tắt theo yêu cầu người dùng, giữ nguyên bản cài và database ngoài repo; không tự khởi động lại.

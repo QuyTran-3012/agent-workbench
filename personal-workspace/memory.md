@@ -86,3 +86,13 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Muse AI giới hạn thời lượng cảnh là 5s, 10s hoặc 15s (`thoi_luong`); prompt sinh cảnh cần kèm yêu cầu thời lượng cụ thể, lời thoại phải ràng buộc mốc `start`/`end` nằm gọn trong clip.
 - Định dạng Remotion AI Muse (`leaf-picnic.json`) dùng schema `{ ten, phong_cach, canh: [{ id, nhan_vat, boi_canh, hanh_dong, thoi_luong, noi_tiep, thoai: [{ nguoi_noi, noi_dung, bat_dau, ket_thuc }] }] }`.
 - Chọn dàn nhân vật & bối cảnh chính ở cấp video (`characterIds`, `settingIds`) giúp AI ưu tiên nhất quán ngoại hình nhân vật xuyên suốt các cảnh.
+
+## 2026-11-11: giấy phép Remotion và HyperFrames
+- Remotion Free License (remotion.dev/docs/license/faq, đọc 2026-11-11): cá nhân, công ty ≤ 3 người, tổ chức phi lợi nhuận được dùng miễn phí, kể cả thương mại và automation (`<Player>`, `renderMedia()`). Lớn hơn thì phải mua Company License, và nếu làm sản phẩm video tự động thì thuộc gói "Automators" ($0.01/render, tối thiểu $100/tháng). Cấm bán Remotion như một sản phẩm, hoặc nhận render video Remotion bất kỳ do người dùng gửi lên; cho người dùng dựng video từ template của mình thì được. Remotion 5.0 sẽ đổi giấy phép: đọc lại trước khi nâng lên.
+- HyperFrames dùng Apache-2.0, không thu phí theo lượt render. Repo `remotion-dev/skills` không có file LICENSE.
+
+## 2026-11-11: review 2 vòng YouTube Studio phần 2 Muse (transaction Prisma 7, khóa video, dọn profile)
+- Prisma 7 + `@prisma/adapter-pg`: không gọi truy vấn có nhiều nhánh `include` lồng nhau trong `$transaction(async (tx) => ...)` — các nhánh include chạy song song trên cùng `PgClient`, ra `DeprecationWarning` của `pg`. Viết tuần tự trên `tx`.
+- Mọi action phải khóa theo video (gửi Muse, tạo lại, xóa, chọn phiên bản) dùng chung một helper (`pg_advisory_xact_lock(hashtext(id))` trong transaction, timeout/maxWait dài hơn mặc định, bắt `P2028` trả `BUSY`); UI "đang xử lý" suy từ `job.status` (`queued`/`running`), không suy từ `job.type`.
+- Playwright: chỉ map đúng timeout đang chờ cụ thể (vd. chờ UI chat xuất hiện) thành lỗi domain; map luôn mọi timeout (kể cả `page.goto` do mạng chậm) sẽ đánh sai tài khoản còn tốt thành hết phiên.
+- Xóa thư mục theo ID trên Windows (dọn profile mồ côi...): `lstat().isSymbolicLink()` rồi `fs.realpath()` xác nhận đúng là con trực tiếp của thư mục gốc trước khi `fs.rm`, tránh đi theo symlink/NTFS junction ra ngoài phạm vi.

@@ -8,14 +8,16 @@ import { dictionaries } from "@/lib/i18n"
 import { requireStudioUser } from "@/modules/studio/access"
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
 import { listLibrary } from "@/modules/studio/library"
+import { listMuseAccounts } from "@/modules/studio/muse-accounts"
 
 export default async function NewStudioVideoPage() {
   const user = await requireStudioUser()
   const locale = await getLocale()
-  const [settings, characters, librarySettings] = await Promise.all([
+  const [settings, characters, librarySettings, museAccounts] = await Promise.all([
     getAiSettingsView(user.id),
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
+    listMuseAccounts(user.id),
   ])
 
   const dict = dictionaries[locale] as unknown as {
@@ -62,6 +64,7 @@ export default async function NewStudioVideoPage() {
           hasApiKey={Boolean(settings.keyLast4)}
           characters={characters}
           settings={librarySettings}
+          accounts={museAccounts}
         />
       </main>
     </div>

@@ -8,17 +8,17 @@ datasource db {
 }
 
 model User {
-  id            String    @id @db.Text
-  email         String    @unique @db.Text
-  name          String    @db.Text
-  emailVerified Boolean   @default(false) @map("email_verified")
-  image         String?   @db.Text
-  role          String    @default("user") @db.Text
-  banned        Boolean?  @default(false)
-  banReason     String?   @map("ban_reason") @db.Text
-  banExpires    DateTime? @map("ban_expires") @db.Timestamptz(6)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String              @id @db.Text
+  email              String              @unique @db.Text
+  name               String              @db.Text
+  emailVerified      Boolean             @default(false) @map("email_verified")
+  image              String?             @db.Text
+  role               String              @default("user") @db.Text
+  banned             Boolean?            @default(false)
+  banReason          String?             @map("ban_reason") @db.Text
+  banExpires         DateTime?           @map("ban_expires") @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions           Session[]
   accounts           Account[]
   modules            UserModule[]
@@ -27,6 +27,8 @@ model User {
   studioLibraryItems StudioLibraryItem[]
   studioVideos       StudioVideo[]
   studioJobs         StudioJob[]
+  museAccounts       StudioMuseAccount[]
+  studioClips        StudioClip[]
 
   @@map("users")
 }
@@ -79,26 +81,28 @@ model StudioLibraryItem {
 }
 
 model StudioVideo {
-  id            String        @id @default(uuid()) @db.Text
-  userId        String        @map("user_id") @db.Text
+  id            String             @id @default(uuid()) @db.Text
+  userId        String             @map("user_id") @db.Text
   index         Int
-  name          String        @db.Text
-  pipeline      String        @db.Text
-  idea          String        @db.Text
-  style         String        @db.Text
-  aspect        String        @db.Text
-  language      String        @db.Text
-  characterIds  String[]      @default([]) @map("character_ids")
-  settingIds    String[]      @default([]) @map("setting_ids")
-  targetSeconds Int?          @map("target_seconds")
-  sourceKind    String        @default("idea") @map("source_kind") @db.Text
-  museAccountId String?       @map("muse_account_id") @db.Text
-  status        String        @default("draft") @db.Text
-  scriptIssues  Json?         @map("script_issues")
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String             @db.Text
+  pipeline      String             @db.Text
+  idea          String             @db.Text
+  style         String             @db.Text
+  aspect        String             @db.Text
+  language      String             @db.Text
+  characterIds  String[]           @default([]) @map("character_ids")
+  settingIds    String[]           @default([]) @map("setting_ids")
+  targetSeconds Int?               @map("target_seconds")
+  sourceKind    String             @default("idea") @map("source_kind") @db.Text
+  museAccountId String?            @map("muse_account_id") @db.Text
+  status        String             @default("draft") @db.Text
+  scriptIssues  Json?              @map("script_issues")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  museAccount   StudioMuseAccount? @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
   scenes        StudioScene[]
+  clips         StudioClip[]
   jobs          StudioJob[]
 
   @@unique([userId, index])
@@ -107,21 +111,73 @@ model StudioVideo {
 }
 
 model StudioScene {
-  id           String      @id @default(uuid()) @db.Text
-  videoId      String      @map("video_id") @db.Text
-  position     Int
-  duration     Int         @default(10)
-  action       String      @db.Text
-  characterIds String[]    @map("character_ids")
-  settingId    String?     @map("setting_id") @db.Text
-  dialogue     Json
-  needsFix     Boolean     @default(false) @map("needs_fix")
-  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  video        StudioVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid()) @db.Text
+  videoId        String       @map("video_id") @db.Text
+  position       Int
+  duration       Int          @default(10)
+  action         String       @db.Text
+  characterIds   String[]     @map("character_ids")
+  settingId      String?      @map("setting_id") @db.Text
+  dialogue       Json
+  needsFix       Boolean      @default(false) @map("needs_fix")
+  selectedClipId String?      @unique @map("selected_clip_id") @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  video          StudioVideo  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  selectedClip   StudioClip?  @relation("SelectedClip", fields: [selectedClipId], references: [id], onDelete: SetNull)
+  clips          StudioClip[] @relation("SceneClips")
 
   @@index([videoId, position])
   @@map("studio_scenes")
+}
+
+model StudioMuseAccount {
+  id            String        @id @default(uuid()) @db.Text
+  userId        String        @map("user_id") @db.Text
+  name          String        @db.Text
+  position      Int
+  isDefault     Boolean       @default(false) @map("is_default")
+  sessionState  String        @default("unknown") @map("session_state") @db.Text
+  checkedAt     DateTime?     @map("checked_at") @db.Timestamptz(6)
+  lockedByJobId String?       @map("locked_by_job_id") @db.Text
+  lockedAt      DateTime?     @map("locked_at") @db.Timestamptz(6)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos        StudioVideo[]
+  clips         StudioClip[]
+
+  @@unique([userId, name])
+  @@index([userId, position])
+  @@map("studio_muse_accounts")
+}
+
+model StudioClip {
+  id                 String             @id @default(uuid()) @db.Text
+  userId             String             @map("user_id") @db.Text
+  videoId            String             @map("video_id") @db.Text
+  sceneId            String?            @map("scene_id") @db.Text
+  version            Int
+  museAccountId      String?            @map("muse_account_id") @db.Text
+  prompt             String             @db.Text
+  width              Int
+  height             Int
+  sizeBytes          Int                @map("size_bytes")
+  genMs              Int                @map("gen_ms")
+  attempts           Int
+  orientationWarning Boolean            @map("orientation_warning")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video              StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  scene              StudioScene?       @relation("SceneClips", fields: [sceneId], references: [id], onDelete: SetNull)
+  museAccount        StudioMuseAccount? @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
+  selectedByScenes   StudioScene[]      @relation("SelectedClip")
+
+  @@unique([sceneId, version])
+  @@index([videoId])
+  @@index([museAccountId])
+  @@index([userId])
+  @@map("studio_clips")
 }
 
 model StudioJob {
@@ -167,23 +223,23 @@ model Session {
 }
 
 model Account {
-  id                     String    @id @db.Text
-  userId                 String    @map("user_id") @db.Text
-  providerId             String    @map("provider_id") @db.Text
-  accountId              String    @map("account_id") @db.Text
-  password               String?   @db.Text
-  accessToken            String?   @map("access_token") @db.Text
-  refreshToken           String?   @map("refresh_token") @db.Text
-  idToken                String?   @map("id_token") @db.Text
-  accessTokenExpiresAt   DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
-  refreshTokenExpiresAt  DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
-  scope                  String?   @db.Text
-  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String    @id @db.Text
+  userId                String    @map("user_id") @db.Text
+  providerId            String    @map("provider_id") @db.Text
+  accountId             String    @map("account_id") @db.Text
+  password              String?   @db.Text
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@unique([providerId, accountId])
+  @@index([userId])
   @@map("accounts")
 }
 

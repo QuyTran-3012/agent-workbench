@@ -60,6 +60,12 @@ export function DeleteVideoButton({
               ? "Bạn không có quyền xóa video này."
               : "You do not have permission to delete this video."
           )
+        } else if (res.code === "BUSY") {
+          setError(
+            isVi
+              ? "Video đang có tác vụ xử lý (đang chờ hoặc đang chạy), không thể xóa."
+              : "Video has an active background task, cannot delete."
+          )
         } else {
           setError(
             isVi

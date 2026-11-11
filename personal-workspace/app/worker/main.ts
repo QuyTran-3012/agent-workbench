@@ -9,8 +9,14 @@ import {
   heartbeat,
   isCancelRequested,
   requeueStale,
+  type JobLane,
+  type JobType,
 } from "@/modules/studio/jobs"
 import { runAiCheckJob, runScriptJob } from "@/modules/studio/script-job"
+import { playwrightMuse } from "@/modules/studio/muse/driver"
+import { runMuseCheckJob, runMuseLoginJob } from "@/modules/studio/muse/login-job"
+import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
+import { runMuseClipsJob } from "@/modules/studio/muse/clips-job"
 
 export type JobContext = {
   db: PrismaClient
@@ -23,9 +29,12 @@ export type JobHandler = (
   ctx: JobContext
 ) => Promise<Record<string, unknown> | void>
 
-export const HANDLERS: Partial<Record<string, JobHandler>> = {
+export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
   ai_script: (ctx) => runScriptJob(ctx),
   ai_check: (ctx) => runAiCheckJob(ctx),
+  muse_login: (ctx) => runMuseLoginJob(ctx, playwrightMuse),
+  muse_check: (ctx) => runMuseCheckJob(ctx, playwrightMuse),
+  muse_clips: (ctx) => runMuseClipsJob(ctx, playwrightMuse),
 }
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -36,20 +45,23 @@ if (!DATABASE_URL) {
 const db = createDatabaseClient(DATABASE_URL)
 
 let shuttingDown = false
-let currentJobPromise: Promise<void> | null = null
-let wakeSleep: (() => void) | null = null
+const activeJobs: Record<JobLane, Promise<void> | null> = {
+  main: null,
+  login: null,
+}
+const sleepWakeCallbacks = new Set<() => void>()
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     let timer: NodeJS.Timeout | null = null
     const onWake = () => {
       if (timer) clearTimeout(timer)
-      wakeSleep = null
+      sleepWakeCallbacks.delete(onWake)
       resolve()
     }
-    wakeSleep = onWake
+    sleepWakeCallbacks.add(onWake)
     timer = setTimeout(() => {
-      wakeSleep = null
+      sleepWakeCallbacks.delete(onWake)
       resolve()
     }, ms)
   })
@@ -59,8 +71,8 @@ function handleSignal(signal: string) {
   if (shuttingDown) return
   shuttingDown = true
   console.info(`[worker] Received ${signal}, graceful shutdown requested...`)
-  if (wakeSleep) {
-    wakeSleep()
+  for (const wake of sleepWakeCallbacks) {
+    wake()
   }
 }
 
@@ -68,7 +80,7 @@ process.on("SIGINT", () => handleSignal("SIGINT"))
 process.on("SIGTERM", () => handleSignal("SIGTERM"))
 
 async function processJob(job: StudioJob): Promise<void> {
-  const handler = HANDLERS[job.type]
+  const handler = HANDLERS[job.type as JobType]
   if (!handler) {
     console.warn(`[worker] No handler for job type '${job.type}' (id: ${job.id})`)
     await finishJob(db, job.id, {
@@ -82,7 +94,8 @@ async function processJob(job: StudioJob): Promise<void> {
     db,
     job,
     log: (msg: string) => appendLog(db, job.id, msg),
-    cancelled: () => isCancelRequested(db, job.id),
+    cancelled: async () =>
+      shuttingDown || (await isCancelRequested(db, job.id)),
   }
 
   // Heartbeat every 15 seconds
@@ -94,8 +107,12 @@ async function processJob(job: StudioJob): Promise<void> {
 
   try {
     const result = await handler(ctx)
-    // Check if job was cancelled while handler was executing
-    const cancelled = await isCancelRequested(db, job.id)
+    // Check if job was cancelled or worker began shutting down while handler was executing
+    const cancelled =
+      shuttingDown ||
+      (Boolean(result) &&
+        (result as { cancelled?: unknown }).cancelled === true) ||
+      (await isCancelRequested(db, job.id))
     if (cancelled) {
       await finishJob(db, job.id, { status: "cancelled" })
     } else {
@@ -121,6 +138,34 @@ async function processJob(job: StudioJob): Promise<void> {
   }
 }
 
+export async function runLane(lane: JobLane): Promise<void> {
+  console.info(`[worker] Lane '${lane}' worker started`)
+
+  while (!shuttingDown) {
+    try {
+      const job = await claimJob(db, lane)
+      if (job) {
+        const jobPromise = processJob(job)
+        activeJobs[lane] = jobPromise
+        try {
+          await jobPromise
+        } finally {
+          activeJobs[lane] = null
+        }
+        continue
+      }
+    } catch (err) {
+      console.error(`[worker] Error in worker loop (${lane}):`, err)
+    }
+
+    if (!shuttingDown) {
+      await sleep(2000)
+    }
+  }
+
+  console.info(`[worker] Lane '${lane}' worker stopped`)
+}
+
 export async function main() {
   console.info("[worker] Studio main worker started")
 
@@ -134,38 +179,46 @@ export async function main() {
     console.error("[worker] Error checking stale jobs on startup:", err)
   }
 
-  let lastRequeueAt = Date.now()
-
-  while (!shuttingDown) {
-    try {
-      // Requeue stale every 60 seconds
-      if (Date.now() - lastRequeueAt >= 60_000) {
-        lastRequeueAt = Date.now()
-        const recovered = await requeueStale(db)
-        if (recovered > 0) {
-          console.info(`[worker] Requeued/failed ${recovered} stale jobs`)
-        }
-      }
-
-      const job = await claimJob(db, "main")
-      if (job) {
-        currentJobPromise = processJob(job)
-        await currentJobPromise
-        currentJobPromise = null
-        continue
-      }
-    } catch (err) {
-      console.error("[worker] Error in worker loop:", err)
-    }
-
-    if (!shuttingDown) {
-      await sleep(2000)
-    }
+  // Clean up orphan Muse profile directories left behind by failed fs.rm
+  try {
+    await cleanupOrphanMuseProfiles(db, {
+      log: (msg) => console.info(msg),
+      warn: (msg, err) => console.warn(msg, err),
+    })
+  } catch (err) {
+    console.error(
+      "[worker] Error cleaning up orphan muse profiles on startup:",
+      err
+    )
   }
 
-  if (currentJobPromise) {
-    console.info("[worker] Waiting for active job to finish...")
-    await currentJobPromise
+  // Periodic requeue every 60 seconds independent of lane activity
+  const requeueTimer = setInterval(async () => {
+    if (shuttingDown) return
+    try {
+      const recovered = await requeueStale(db)
+      if (recovered > 0) {
+        console.info(`[worker] Periodic: requeued/failed ${recovered} stale jobs`)
+      }
+    } catch (err) {
+      console.error("[worker] Error checking stale jobs periodically:", err)
+    }
+  }, 60_000)
+
+  try {
+    await Promise.all([runLane("main"), runLane("login")])
+  } finally {
+    clearInterval(requeueTimer)
+  }
+
+  const pending = [activeJobs.main, activeJobs.login].filter(
+    (p): p is Promise<void> => p !== null
+  )
+  if (pending.length > 0) {
+    console.info(
+      `[worker] Waiting for ${pending.length} active job(s) to finish...`
+    )
+    await Promise.all(pending)
   }
 
   console.info("[worker] Disconnecting database...")

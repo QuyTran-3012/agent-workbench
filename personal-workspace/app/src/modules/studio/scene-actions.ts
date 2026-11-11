@@ -10,15 +10,19 @@ import {
   validateDialogue,
   type SceneInput,
 } from "./script-schema"
+import { getVideoForUser } from "./videos"
 
 export type SaveScenesResult =
   | { ok: true }
-  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "INVALID_STATUS" }
+  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "INVALID_STATUS" | "BUSY" }
   | { ok: false; code: "INVALID"; scene: number; field: string; reason?: string }
 
 export type RewriteScriptResult =
   | { ok: true; jobId: string }
-  | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" }
+  | {
+      ok: false
+      code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" | "HAS_CLIPS"
+    }
 
 export type CancelJobResult =
   | { ok: true }
@@ -86,8 +90,25 @@ export async function saveScenes(
     return { ok: false, code: "NOT_FOUND" }
   }
 
-  if (video.status !== "awaiting_review" && video.status !== "draft") {
+  if (
+    video.status !== "awaiting_review" &&
+    video.status !== "draft" &&
+    video.status !== "editing"
+  ) {
     return { ok: false, code: "INVALID_STATUS" }
+  }
+
+  const busyJob = prisma.studioJob
+    ? await prisma.studioJob.findFirst({
+        where: {
+          videoId: video.id,
+          userId: user.id,
+          status: { in: ["queued", "running"] },
+        },
+      })
+    : null
+  if (busyJob) {
+    return { ok: false, code: "BUSY" }
   }
 
   if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > 30) {
@@ -168,6 +189,17 @@ export async function saveScenes(
   }
 
   const existingSceneIds = new Set(video.scenes.map((s) => s.id))
+  let existingSceneMap = new Map<
+    string,
+    { id: string; action?: string; needsFix?: boolean }
+  >()
+  if (prisma.studioScene?.findMany) {
+    const existingDetails = await prisma.studioScene.findMany({
+      where: { videoId: video.id },
+      select: { id: true, action: true, needsFix: true },
+    })
+    existingSceneMap = new Map(existingDetails.map((s) => [s.id, s]))
+  }
   const keptIds = new Set(
     scenes
       .map((s) => s.id)
@@ -187,6 +219,10 @@ export async function saveScenes(
     for (let i = 0; i < scenes.length; i++) {
       const sc = scenes[i]
       if (sc.id && existingSceneIds.has(sc.id)) {
+        const existing = existingSceneMap.get(sc.id)
+        const shouldResetNeedsFix = Boolean(
+          existing?.needsFix && existing.action !== sc.action.trim()
+        )
         await tx.studioScene.update({
           where: { id: sc.id },
           data: {
@@ -196,6 +232,7 @@ export async function saveScenes(
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
+            ...(shouldResetNeedsFix ? { needsFix: false } : {}),
           },
         })
       } else {
@@ -213,6 +250,19 @@ export async function saveScenes(
       }
     }
   })
+
+  if (video.status === "editing") {
+    const updated = await getVideoForUser(prisma, user.id, video.id)
+    const hasUnreadyClip = updated?.scenes.some(
+      (s) => s.clipState === "none" || s.clipState === "stale"
+    )
+    if (hasUnreadyClip) {
+      await prisma.studioVideo.update({
+        where: { id: video.id },
+        data: { status: "awaiting_review" },
+      })
+    }
+  }
 
   revalidatePath(`/youtube/videos/${video.id}`)
   return { ok: true }
@@ -239,6 +289,13 @@ export async function rewriteScript(
   })
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
+  }
+
+  const clipCount = prisma.studioClip
+    ? await prisma.studioClip.count({ where: { videoId } })
+    : 0
+  if (clipCount > 0) {
+    return { ok: false, code: "HAS_CLIPS" }
   }
 
   const activeJob = await prisma.studioJob.findFirst({

@@ -1,0 +1,114 @@
+import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
+import { museProfileDir } from "@/modules/studio/storage"
+import { acquireProfile, releaseProfile } from "./lock"
+import type { MuseBrowser } from "./types"
+
+export type JobContext = {
+  db: PrismaClient
+  job: StudioJob | { id: string; userId: string; payload: unknown }
+  log(msg: string): Promise<void>
+  cancelled?: () => Promise<boolean>
+}
+
+export async function runMuseLoginJob(
+  ctx: JobContext,
+  browser: MuseBrowser
+): Promise<{ sessionState: "ok" | "expired"; cancelled?: boolean }> {
+  const payload =
+    typeof ctx.job.payload === "object" && ctx.job.payload !== null
+      ? (ctx.job.payload as { accountId?: unknown })
+      : null
+  const accountId = payload?.accountId
+  if (!accountId || typeof accountId !== "string") {
+    throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
+  }
+
+  const account = await ctx.db.studioMuseAccount.findFirst({
+    where: { id: accountId, userId: ctx.job.userId },
+  })
+  if (!account) {
+    throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
+  }
+
+  const acquired = await acquireProfile(ctx.db, accountId, ctx.job.id)
+  if (!acquired) {
+    throw Object.assign(new Error("PROFILE_BUSY"), { code: "PROFILE_BUSY" })
+  }
+
+  const stopped = async () => (ctx.cancelled ? await ctx.cancelled() : false)
+  const fallbackState: "ok" | "expired" =
+    account.sessionState === "ok" ? "ok" : "expired"
+
+  try {
+    if (await stopped()) {
+      await ctx.log("Đã hủy đăng nhập Muse")
+      return { sessionState: fallbackState, cancelled: true }
+    }
+
+    await ctx.log("Đang chờ đăng nhập trên máy chủ")
+    const dir = museProfileDir(ctx.job.userId, accountId)
+    await browser.login(dir, { maxMs: 600_000, shouldStop: stopped })
+
+    if (await stopped()) {
+      await ctx.log("Đã hủy đăng nhập Muse")
+      return { sessionState: fallbackState, cancelled: true }
+    }
+
+    const sessionState = await browser.check(dir)
+
+    await ctx.db.studioMuseAccount.update({
+      where: { id: accountId },
+      data: {
+        sessionState,
+        checkedAt: new Date(),
+      },
+    })
+
+    return { sessionState }
+  } finally {
+    await releaseProfile(ctx.db, accountId, ctx.job.id)
+  }
+}
+
+export async function runMuseCheckJob(
+  ctx: JobContext,
+  browser: MuseBrowser
+): Promise<{ sessionState: "ok" | "expired" }> {
+  const payload =
+    typeof ctx.job.payload === "object" && ctx.job.payload !== null
+      ? (ctx.job.payload as { accountId?: unknown })
+      : null
+  const accountId = payload?.accountId
+  if (!accountId || typeof accountId !== "string") {
+    throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
+  }
+
+  const account = await ctx.db.studioMuseAccount.findFirst({
+    where: { id: accountId, userId: ctx.job.userId },
+  })
+  if (!account) {
+    throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
+  }
+
+  const acquired = await acquireProfile(ctx.db, accountId, ctx.job.id)
+  if (!acquired) {
+    throw Object.assign(new Error("PROFILE_BUSY"), { code: "PROFILE_BUSY" })
+  }
+
+  try {
+    const dir = museProfileDir(ctx.job.userId, accountId)
+    const sessionState = await browser.check(dir)
+
+    await ctx.db.studioMuseAccount.update({
+      where: { id: accountId },
+      data: {
+        sessionState,
+        checkedAt: new Date(),
+      },
+    })
+
+    return { sessionState }
+  } finally {
+    await releaseProfile(ctx.db, accountId, ctx.job.id)
+  }
+}

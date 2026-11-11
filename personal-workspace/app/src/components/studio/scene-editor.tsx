@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
@@ -10,18 +11,34 @@ import {
   ImageIcon,
   Info,
   Loader2,
+  Lock,
   Plus,
   Save,
   Send,
   Sparkles,
+  UserCheck,
   Users,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import {
+  sendToMuse,
+  setVideoMuseAccount,
+} from "@/modules/studio/clip-actions"
+import { formatSendToMuseError } from "@/modules/studio/clips"
 import { formatTargetDuration } from "@/modules/studio/duration"
 import type { LibraryItemView } from "@/modules/studio/library"
+import type { MuseAccountView } from "@/modules/studio/muse-accounts"
 import {
   rewriteScript,
   saveScenes,
@@ -43,6 +60,7 @@ export interface SceneEditorProps {
   video: VideoForUser
   characters: LibraryItemView[]
   settings: LibraryItemView[]
+  accounts?: MuseAccountView[]
   locale: Locale
 }
 
@@ -50,6 +68,7 @@ export function SceneEditor({
   video,
   characters,
   settings,
+  accounts = [],
   locale,
 }: SceneEditorProps) {
   const router = useRouter()
@@ -65,7 +84,15 @@ export function SceneEditor({
     [settings]
   )
 
-  // Initialize state from props (React 19 compliant, reset controlled by parent key)
+  // Active job status: locks editing operations when running
+  const isJobActive =
+    Boolean(video.activeJob) ||
+    video.status === "generating_clips" ||
+    video.status === "writing_script" ||
+    video.latestJob?.status === "queued" ||
+    video.latestJob?.status === "running"
+
+  // Initialize scene state from props (React 19 compliant, reset controlled by parent key)
   const [scenes, setScenes] = useState<SceneCardData[]>(() =>
     video.scenes.map((s, idx) => ({
       id: s.id,
@@ -76,6 +103,9 @@ export function SceneEditor({
       settingId: s.settingId,
       dialogue: s.dialogue,
       needsFix: s.needsFix,
+      clips: s.clips,
+      selectedClipId: s.selectedClipId,
+      clipState: s.clipState,
     }))
   )
 
@@ -84,7 +114,6 @@ export function SceneEditor({
     if (video.characterIds && video.characterIds.length > 0) {
       return video.characterIds
     }
-    // Fallback: collect distinct characters across all scenes
     return Array.from(new Set(video.scenes.flatMap((s) => s.characterIds)))
   })
 
@@ -97,40 +126,55 @@ export function SceneEditor({
     )
   })
 
+  // Muse Account state
+  const [currentMuseAccountId, setCurrentMuseAccountId] = useState<
+    string | null
+  >(video.museAccountId ?? null)
+
   const [saveStatus, setSaveStatus] = useState<
     | { type: "success"; message: string }
     | { type: "error"; message: string }
     | null
   >(null)
+
   const [isConfirmingRewrite, setIsConfirmingRewrite] = useState(false)
+  const [showSendMuseConfirm, setShowSendMuseConfirm] = useState(false)
   const [showJsonDialog, setShowJsonDialog] = useState(false)
   const [showVideoCastPicker, setShowVideoCastPicker] = useState(false)
   const [showVideoSettingPicker, setShowVideoSettingPicker] = useState(false)
   const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
+
   const [isSaving, startSaveTransition] = useTransition()
   const [isRewriting, startRewriteTransition] = useTransition()
+  const [isChangingAccount, startAccountTransition] = useTransition()
+  const [isSendingToMuse, startSendMuseTransition] = useTransition()
 
   // Scene update / add / delete
   function handleSceneChange(index: number, updated: SceneCardData) {
+    if (isJobActive) return
     const next = [...scenes]
     next[index] = updated
     setScenes(next)
   }
 
   function handleAddScene() {
-    if (scenes.length >= 30) return
+    if (isJobActive || scenes.length >= 30) return
     const newScene: SceneCardData = {
       position: scenes.length,
       duration: 10,
       action: "",
-      characterIds: videoCharIds.slice(0, 3), // default to first 3 video cast members
+      characterIds: videoCharIds.slice(0, 3),
       settingId: videoSettingIds[0] ?? null,
       dialogue: [],
+      clips: [],
+      selectedClipId: null,
+      clipState: "none",
     }
     setScenes([...scenes, newScene])
   }
 
   function handleDeleteScene(index: number) {
+    if (isJobActive) return
     if (scenes.length <= 1) {
       setSaveStatus({
         type: "error",
@@ -144,8 +188,120 @@ export function SceneEditor({
     setScenes(next.map((s, idx) => ({ ...s, position: idx })))
   }
 
-  // Save scenes
+  // Check if there are unsaved changes
+  const isDirty = useMemo(() => {
+    if (scenes.length !== video.scenes.length) return true
+    for (let i = 0; i < scenes.length; i++) {
+      const cur = scenes[i]
+      const orig = video.scenes[i]
+      if (!orig) return true
+      if (cur.action !== orig.action) return true
+      if ((cur.duration ?? 10) !== (orig.duration ?? 10)) return true
+      if (cur.settingId !== (orig.settingId ?? null)) return true
+      if (
+        JSON.stringify(cur.characterIds.slice().sort()) !==
+        JSON.stringify(orig.characterIds.slice().sort())
+      ) {
+        return true
+      }
+      if (JSON.stringify(cur.dialogue) !== JSON.stringify(orig.dialogue)) {
+        return true
+      }
+    }
+    return false
+  }, [scenes, video.scenes])
+
+  // Count scenes needing clips (clipState !== "ok")
+  const scenesToGenerateCount = useMemo(() => {
+    return video.scenes.filter((s) => s.clipState !== "ok").length
+  }, [video.scenes])
+
+  // Check if video already has generated clips
+  const hasClips = useMemo(() => {
+    return video.scenes.some((s) => s.clips && s.clips.length > 0)
+  }, [video.scenes])
+
+  // Can send to Muse validation
+  const canSendToMuse =
+    (video.status === "awaiting_review" || video.status === "editing") &&
+    !isDirty &&
+    Boolean(currentMuseAccountId) &&
+    !isJobActive &&
+    scenesToGenerateCount > 0
+
+  const sendToMuseDisabledReason = useMemo(() => {
+    if (isJobActive) {
+      return isVi
+        ? "Đang có tác vụ xử lý trên video này."
+        : "A background job is currently active for this video."
+    }
+    if (isDirty) {
+      return isVi
+        ? "Vui lòng lưu kịch bản trước khi gửi Muse."
+        : "Please save scenes before sending to Muse."
+    }
+    if (!currentMuseAccountId) {
+      return isVi
+        ? "Chưa chọn tài khoản Muse cho video. Vui lòng chọn ở phía trên."
+        : "Please select a Muse account for this video above."
+    }
+    if (video.status !== "awaiting_review" && video.status !== "editing") {
+      return isVi
+        ? "Chỉ gửi được khi ở trạng thái chờ duyệt hoặc chỉnh sửa."
+        : "Only allowed in review or editing status."
+    }
+    if (scenesToGenerateCount === 0) {
+      return isVi
+        ? "Mọi cảnh đã có clip hoàn chỉnh."
+        : "All scenes already have completed clips."
+    }
+    return undefined
+  }, [isJobActive, isDirty, currentMuseAccountId, video.status, scenesToGenerateCount, isVi])
+
+  // Handle changing Muse Account
+  function handleMuseAccountChange(accountId: string) {
+    if (isJobActive || isChangingAccount) return
+    const targetId = accountId ? accountId : null
+    setSaveStatus(null)
+
+    startAccountTransition(async () => {
+      const res = await setVideoMuseAccount(video.id, targetId)
+      if (res.ok) {
+        setCurrentMuseAccountId(targetId)
+        setSaveStatus({
+          type: "success",
+          message: isVi
+            ? targetId
+              ? "Đã cập nhật tài khoản Muse cho video."
+              : "Đã gỡ tài khoản Muse khỏi video."
+            : targetId
+              ? "Muse account updated for this video."
+              : "Muse account unassigned from this video.",
+        })
+        router.refresh()
+      } else {
+        if (res.code === "BUSY") {
+          setSaveStatus({
+            type: "error",
+            message: isVi
+              ? "Video đang có tác vụ đang chạy, không thể đổi tài khoản."
+              : "Video is currently busy, cannot change Muse account.",
+          })
+        } else {
+          setSaveStatus({
+            type: "error",
+            message: isVi
+              ? "Không thể cập nhật tài khoản Muse."
+              : "Failed to update Muse account.",
+          })
+        }
+      }
+    })
+  }
+
+  // Handle Save Scenes
   async function handleSave() {
+    if (isJobActive) return
     setSaveStatus(null)
 
     if (scenes.length === 0 || scenes.length > 30) {
@@ -184,9 +340,7 @@ export function SceneEditor({
     }
 
     startSaveTransition(async () => {
-      // 1. Save scenes
       const res: SaveScenesResult = await saveScenes(video.id, scenes)
-      // 2. Also update video cast
       await updateVideoCast(video.id, videoCharIds, videoSettingIds)
 
       if (res.ok) {
@@ -263,6 +417,30 @@ export function SceneEditor({
     })
   }
 
+  // Handle Send to Muse Confirm
+  function handleSendToMuseConfirm() {
+    setShowSendMuseConfirm(false)
+    setSaveStatus(null)
+
+    startSendMuseTransition(async () => {
+      const res = await sendToMuse(video.id)
+      if (res.ok) {
+        setSaveStatus({
+          type: "success",
+          message: isVi
+            ? "Đã xếp hàng tác vụ sinh clip Muse cho video!"
+            : "Muse clip generation job queued for this video!",
+        })
+        router.refresh()
+      } else {
+        setSaveStatus({
+          type: "error",
+          message: formatSendToMuseError(res.code, locale),
+        })
+      }
+    })
+  }
+
   const scriptIssues = video.scriptIssues ?? []
   const selectedVideoChars = videoCharIds
     .map((id) => charMap.get(id))
@@ -278,9 +456,22 @@ export function SceneEditor({
 
   return (
     <div className="space-y-6">
-      {/* Video cast & settings: compact thumbnails, click for details */}
-      <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+      {/* Lock banner if active background job */}
+      {isJobActive && (
+        <div className="rounded-lg border border-purple-500/30 bg-purple-500/10 p-3.5 text-xs text-purple-900 dark:text-purple-200 flex items-center gap-2">
+          <Lock className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+          <span>
+            {isVi
+              ? "Đang có tác vụ xử lý trên máy chủ. Các thao tác chỉnh sửa kịch bản tạm thời bị khóa cho đến khi hoàn thành."
+              : "A background job is currently running. Script editing operations are temporarily locked until completion."}
+          </span>
+        </div>
+      )}
+
+      {/* Video cast, settings & Muse Account: compact thumbnails, click for details */}
+      <div className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          {/* Cast */}
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
             <span className="text-sm font-semibold">
@@ -296,16 +487,21 @@ export function SceneEditor({
               ))}
               <button
                 type="button"
+                disabled={isJobActive}
                 onClick={() => setShowVideoCastPicker(true)}
                 title={isVi ? "Chọn nhân vật chính" : "Pick cast"}
                 aria-label={isVi ? "Chọn nhân vật chính" : "Pick cast"}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
+                  isJobActive && "pointer-events-none opacity-50"
+                )}
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
 
+          {/* Setting */}
           <div className="flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-primary" />
             <span className="text-sm font-semibold">
@@ -321,13 +517,63 @@ export function SceneEditor({
             {selectedVideoSettings.length === 0 && (
               <button
                 type="button"
+                disabled={isJobActive}
                 onClick={() => setShowVideoSettingPicker(true)}
                 title={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
                 aria-label={isVi ? "Chọn bối cảnh chính" : "Pick setting"}
-                className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+                className={cn(
+                  "flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors",
+                  isJobActive && "pointer-events-none opacity-50"
+                )}
               >
                 <Plus className="h-4 w-4" />
               </button>
+            )}
+          </div>
+
+          {/* Muse Account Picker */}
+          <div className="flex items-center gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto">
+            <UserCheck className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-sm font-semibold whitespace-nowrap">
+              {isVi ? "Tài khoản Muse:" : "Muse Account:"}
+            </span>
+
+            {accounts.length > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={currentMuseAccountId ?? ""}
+                  onChange={(e) => handleMuseAccountChange(e.target.value)}
+                  disabled={isJobActive || isChangingAccount}
+                  className="flex h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <option value="">
+                    {isVi
+                      ? "-- Chưa gán tài khoản --"
+                      : "-- No account selected --"}
+                  </option>
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                      {acc.isDefault
+                        ? isVi
+                          ? " (Mặc định)"
+                          : " (Default)"
+                        : ""}
+                      {acc.sessionState === "ok" ? " ✓" : ""}
+                    </option>
+                  ))}
+                </select>
+                {isChangingAccount && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/youtube/settings"
+                className="text-xs text-primary hover:underline"
+              >
+                {isVi ? "Thêm tài khoản trong Cài đặt" : "Add account in Settings"}
+              </Link>
             )}
           </div>
         </div>
@@ -406,7 +652,7 @@ export function SceneEditor({
           )}
         >
           {saveStatus.type === "success" ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0" />
           )}
@@ -476,6 +722,9 @@ export function SceneEditor({
             videoLanguage={video.language === "en" ? "en" : "vi"}
             videoStyle={video.style}
             videoAspect={video.aspect === "9:16" ? "9:16" : "16:9"}
+            videoId={video.id}
+            disabled={isJobActive}
+            isDirty={isDirty}
             onChange={(updated) => handleSceneChange(idx, updated)}
             onDelete={() => handleDeleteScene(idx)}
           />
@@ -487,8 +736,12 @@ export function SceneEditor({
         <Button
           type="button"
           variant="outline"
+          disabled={isJobActive}
           onClick={handleAddScene}
-          className="w-full border-dashed py-5 text-muted-foreground hover:text-foreground"
+          className={cn(
+            "w-full border-dashed py-5 text-muted-foreground hover:text-foreground",
+            isJobActive && "pointer-events-none opacity-50"
+          )}
         >
           <Plus className="mr-2 h-4 w-4" />
           {isVi
@@ -499,16 +752,21 @@ export function SceneEditor({
 
       {/* Action Toolbar */}
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 p-3.5 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground tabular-nums">
             {isVi
               ? `Tổng cộng: ${scenes.length} cảnh (thời lượng ~${totalCalculatedDuration}s)`
               : `Total: ${scenes.length} scenes (~${totalCalculatedDuration}s)`}
           </span>
+          {isDirty && (
+            <span className="inline-flex items-center rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              {isVi ? "Chưa lưu" : "Unsaved changes"}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Requirement 6: Button show leaf-picnic.json */}
+          {/* JSON Muse Dialog Button */}
           <Button
             type="button"
             variant="outline"
@@ -525,8 +783,26 @@ export function SceneEditor({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setIsConfirmingRewrite(true)}
-            disabled={isSaving || isRewriting}
+            onClick={() => {
+              if (hasClips) {
+                setSaveStatus({
+                  type: "error",
+                  message: isVi
+                    ? "Không thể viết lại toàn bộ kịch bản khi video đã có clip. Hãy tạo video mới hoặc chỉnh sửa từng cảnh."
+                    : "Cannot rewrite the entire script when the video already has clips. Please create a new video or edit individual scenes.",
+                })
+                return
+              }
+              setIsConfirmingRewrite(true)
+            }}
+            disabled={isSaving || isRewriting || isJobActive || hasClips}
+            title={
+              hasClips
+                ? isVi
+                  ? "Video đã có clip, không thể viết lại toàn bộ kịch bản."
+                  : "Video has clips, cannot rewrite entire script."
+                : undefined
+            }
             className="h-9"
           >
             {isRewriting ? (
@@ -543,7 +819,7 @@ export function SceneEditor({
             variant="default"
             size="sm"
             onClick={handleSave}
-            disabled={isSaving || isRewriting}
+            disabled={isSaving || isRewriting || isJobActive}
             className="h-9 px-4"
           >
             {isSaving ? (
@@ -554,27 +830,97 @@ export function SceneEditor({
             {isVi ? "Lưu kịch bản" : "Save scenes"}
           </Button>
 
-          {/* Send to Muse (Disabled, Part 2) */}
+          {/* Send to Muse Button */}
           <div className="relative group">
             <Button
               type="button"
-              variant="secondary"
+              variant={canSendToMuse ? "default" : "secondary"}
               size="sm"
-              disabled
-              className="h-9 opacity-60 cursor-not-allowed"
-              title={isVi ? "Tính năng có ở phần 2" : "Available in Part 2"}
+              onClick={() => setShowSendMuseConfirm(true)}
+              disabled={!canSendToMuse || isSendingToMuse}
+              className={cn(
+                "h-9 px-4 font-semibold",
+                canSendToMuse
+                  ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
+                  : "opacity-60 cursor-not-allowed"
+              )}
+              title={sendToMuseDisabledReason}
             >
-              <Send className="mr-1.5 h-3.5 w-3.5" />
+              {isSendingToMuse ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="mr-1.5 h-3.5 w-3.5" />
+              )}
               {isVi ? "Gửi Muse" : "Send to Muse"}
-              <span className="ml-1.5 rounded bg-muted px-1.5 py-0.2 text-[10px] font-semibold text-muted-foreground uppercase">
-                {isVi ? "Phần 2" : "Part 2"}
-              </span>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Script JSON Viewer Modal (Requirement 6) */}
+      {/* Confirmation Dialog for Send to Muse */}
+      <Dialog open={showSendMuseConfirm} onOpenChange={setShowSendMuseConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="h-5 w-5 text-primary" />
+              {isVi ? "Gửi kịch bản sang Muse" : "Send Script to Muse"}
+            </DialogTitle>
+            <DialogDescription className="text-sm pt-2 leading-relaxed">
+              {isVi ? (
+                <>
+                  Xác nhận gửi{" "}
+                  <strong className="text-foreground">
+                    {scenesToGenerateCount}
+                  </strong>{" "}
+                  cảnh cần tạo clip cho Muse? Quá trình sinh clip sẽ được thực hiện
+                  tự động trong nền trên máy chủ.
+                  {scenesToGenerateCount === 0 && (
+                    <span className="block mt-1 text-muted-foreground text-xs">
+                      (Tất cả các cảnh hiện tại đều đã có clip. Thao tác này sẽ tạo thêm phiên bản clip mới cho các cảnh.)
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  Confirm sending{" "}
+                  <strong className="text-foreground">
+                    {scenesToGenerateCount}
+                  </strong>{" "}
+                  scenes needing clips to Muse? Video clip generation will run in
+                  the background on the server.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSendMuseConfirm(false)}
+            >
+              {isVi ? "Hủy" : "Cancel"}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={handleSendToMuseConfirm}
+              disabled={isSendingToMuse || scenesToGenerateCount === 0}
+            >
+              {isSendingToMuse ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {isVi ? "Xác nhận gửi" : "Confirm & Send"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Script JSON Viewer Modal */}
       <ScriptJsonDialog
         open={showJsonDialog}
         onOpenChange={setShowJsonDialog}
@@ -585,7 +931,7 @@ export function SceneEditor({
         locale={locale}
       />
 
-      {/* Video-Level Character Picker (Requirement 1) */}
+      {/* Video-Level Character Picker */}
       <CharacterPickerDialog
         open={showVideoCastPicker}
         onOpenChange={setShowVideoCastPicker}
@@ -606,7 +952,7 @@ export function SceneEditor({
         locale={locale}
       />
 
-      {/* Video-Level Setting Picker (Requirement 1) */}
+      {/* Video-Level Setting Picker */}
       <SettingPickerDialog
         open={showVideoSettingPicker}
         onOpenChange={setShowVideoSettingPicker}

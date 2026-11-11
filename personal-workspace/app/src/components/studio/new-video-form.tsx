@@ -41,6 +41,7 @@ import {
   parseTargetDuration,
 } from "@/modules/studio/duration"
 import type { LibraryItemView } from "@/modules/studio/library"
+import type { MuseAccountView } from "@/modules/studio/muse-accounts"
 import { createVideoAction } from "@/modules/studio/video-actions"
 import type { PipelineId } from "@/modules/studio/videos"
 
@@ -50,6 +51,7 @@ export interface NewVideoFormProps {
   hasApiKey: boolean
   characters?: LibraryItemView[]
   settings?: LibraryItemView[]
+  accounts?: MuseAccountView[]
 }
 
 export function NewVideoForm({
@@ -58,6 +60,7 @@ export function NewVideoForm({
   hasApiKey,
   characters = [],
   settings = [],
+  accounts = [],
 }: NewVideoFormProps) {
   const [pipeline, setPipeline] = useState<PipelineId>("ai_muse")
   const [sourceKind, setSourceKind] = useState<"idea" | "script">("idea")
@@ -66,6 +69,12 @@ export function NewVideoForm({
   const [style, setStyle] = useState("")
   const [aspect, setAspect] = useState<"16:9" | "9:16">("16:9")
   const [language, setLanguage] = useState<"vi" | "en">(defaultLanguage)
+  const [selectedMuseAccountId, setSelectedMuseAccountId] = useState<string>(
+    () => {
+      const def = accounts.find((a) => a.isDefault) ?? accounts[0]
+      return def ? def.id : ""
+    }
+  )
   const [selectedCharIds, setSelectedCharIds] = useState<string[]>([])
   const [selectedSettingId, setSelectedSettingId] = useState<string | null>(null)
   const [showCharPicker, setShowCharPicker] = useState(false)
@@ -161,6 +170,7 @@ export function NewVideoForm({
         settingIds: selectedSettingId ? [selectedSettingId] : [],
         targetSeconds: parsedDuration.seconds,
         sourceKind,
+        museAccountId: selectedMuseAccountId || null,
       })
 
       if (res && !res.ok) {
@@ -635,6 +645,83 @@ export function NewVideoForm({
                 </div>
               </div>
             </div>
+
+            {/* Tài khoản Muse */}
+            <Field>
+              <div className="flex items-center justify-between">
+                <FieldLabel htmlFor="video-muse-account">
+                  {isVi ? "Tài khoản Muse" : "Muse Account"}
+                </FieldLabel>
+                {accounts.length > 0 && (
+                  <Link
+                    href="/youtube/settings"
+                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    {isVi ? "Quản lý tài khoản" : "Manage accounts"}
+                  </Link>
+                )}
+              </div>
+
+              {accounts.length > 0 ? (
+                <div className="space-y-1.5">
+                  <select
+                    id="video-muse-account"
+                    value={selectedMuseAccountId}
+                    onChange={(e) => setSelectedMuseAccountId(e.target.value)}
+                    disabled={isPending}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="">
+                      {isVi
+                        ? "-- Không chọn (có thể gán sau) --"
+                        : "-- None (can assign later) --"}
+                    </option>
+                    {accounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name}
+                        {acc.isDefault
+                          ? isVi
+                            ? " (Mặc định)"
+                            : " (Default)"
+                          : ""}
+                        {acc.sessionState === "ok"
+                          ? isVi
+                            ? " [Đã đăng nhập]"
+                            : " [Logged in]"
+                          : acc.sessionState === "expired"
+                          ? isVi
+                            ? " [Hết phiên]"
+                            : " [Expired]"
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldDescription>
+                    {isVi
+                      ? "Tài khoản Meta/Muse sẽ dùng để sinh các đoạn video cho kịch bản này."
+                      : "The Meta/Muse account used to generate video clips for this script."}
+                  </FieldDescription>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border/80 bg-muted/30 p-3.5 space-y-1.5">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {isVi
+                      ? "Bạn chưa có tài khoản Muse nào. Bạn vẫn có thể tạo kịch bản ngay bây giờ và gán tài khoản Muse sau khi sẵn sàng sinh clip."
+                      : "You don't have any Muse accounts yet. You can still create the script now and assign a Muse account later when ready to generate clips."}
+                  </p>
+                  <div>
+                    <Link
+                      href="/youtube/settings"
+                      className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
+                    >
+                      {isVi
+                        ? "→ Đến Cài đặt để thêm tài khoản Muse"
+                        : "→ Go to Settings to add a Muse account"}
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </Field>
           </FieldGroup>
         </CardContent>
 

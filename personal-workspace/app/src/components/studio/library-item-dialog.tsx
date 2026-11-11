@@ -203,11 +203,12 @@ export function LibraryItemDialog({
     deletingButton:
       dict?.studio?.library?.deletingButton ??
       (locale === "vi" ? "Đang xóa..." : "Deleting..."),
-    inUseNotice:
+    inUseNotice: (
       dict?.studio?.library?.inUseNotice ??
       (locale === "vi"
-        ? `Đang dùng ở ${item?.usedBy ?? 0} video, không thể xóa.`
-        : `In use by ${item?.usedBy ?? 0} video(s), cannot delete.`),
+        ? "Đang dùng ở {count} video, không thể xóa."
+        : "In use by {count} video(s), cannot delete.")
+    ).replace("{count}", String(item?.usedBy ?? 0)),
   }
 
   const title =

@@ -1,11 +1,19 @@
 import type { Prisma, PrismaClient, StudioJob } from "@/generated/prisma/client"
 
-export type JobType = "ai_script" | "ai_check"
+export type JobType =
+  | "ai_script"
+  | "ai_check"
+  | "muse_login"
+  | "muse_check"
+  | "muse_clips"
 export type JobLane = "main" | "login"
 
 export const LANE_OF: Record<JobType, JobLane> = {
   ai_script: "main",
   ai_check: "main",
+  muse_clips: "main",
+  muse_login: "login",
+  muse_check: "login",
 }
 
 export type JobLogEntry = {
@@ -212,30 +220,59 @@ export async function requeueStale(
 ): Promise<number> {
   const threshold = new Date(Date.now() - olderThanMs)
   return await db.$transaction(async (tx) => {
+    const staleLoginCount = await tx.$executeRaw`
+      UPDATE studio_jobs
+      SET status = 'failed',
+          error = 'STALE',
+          finished_at = now()
+      WHERE status = 'running'
+        AND type = 'muse_login'
+        AND (
+          (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
+          OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
+        )
+    `
+
     const queuedCount = await tx.$executeRaw`
       UPDATE studio_jobs
       SET status = 'queued',
           heartbeat_at = NULL
       WHERE status = 'running'
+        AND type <> 'muse_login'
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
         )
         AND attempts < 3
     `
+
     const failedCount = await tx.$executeRaw`
       UPDATE studio_jobs
       SET status = 'failed',
           error = 'STALE',
           finished_at = now()
       WHERE status = 'running'
+        AND type <> 'muse_login'
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
         )
         AND attempts >= 3
     `
-    return Number(queuedCount) + Number(failedCount)
+
+    await tx.$executeRaw`
+      UPDATE studio_muse_accounts
+      SET locked_by_job_id = NULL, locked_at = NULL
+      WHERE locked_by_job_id IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM studio_jobs
+          WHERE id = locked_by_job_id AND status = 'running'
+        )
+    `
+
+    return (
+      Number(staleLoginCount) + Number(queuedCount) + Number(failedCount)
+    )
   })
 }
 

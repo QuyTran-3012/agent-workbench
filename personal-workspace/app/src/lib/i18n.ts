@@ -290,6 +290,51 @@ const vi = {
       musePreview: "Prompt sẽ gửi Muse (xem trước)",
       dialogue: "Lời thoại",
     },
+    museAccounts: {
+      cardTitle: "Tài khoản Muse",
+      cardDescription:
+        "Quản lý các tài khoản Meta/Muse dùng để sinh video tự động trên máy chủ.",
+      addTitle: "Thêm tài khoản mới",
+      addDesc:
+        "Nhập tên gợi nhớ (1–40 ký tự). Sau khi thêm, hệ thống sẽ mở cửa sổ Chrome trên máy chủ để bạn đăng nhập Meta/Muse.",
+      addButton: "Thêm và đăng nhập",
+      checkButton: "Kiểm tra",
+      reloginButton: "Đăng nhập lại",
+      setDefaultButton: "Đặt làm mặc định",
+      deleteButton: "Xóa",
+      defaultBadge: "Mặc định",
+      statusOk: "Đã đăng nhập",
+      statusExpired: "Hết phiên",
+      statusRestricted: "Bị hạn chế",
+      statusUnknown: "Chưa kiểm tra",
+      waitingLoginNotice:
+        "Đang chờ đăng nhập trên máy chủ: đăng nhập Meta trong cửa sổ Chrome vừa mở, xong thì đóng cửa sổ (tự đóng sau 10 phút).",
+      deleteConfirmTitle: "Xác nhận xóa tài khoản Muse",
+      deleteConfirmDesc:
+        "Thao tác này sẽ xóa vĩnh viễn tài khoản và toàn bộ phiên đăng nhập trên máy chủ.",
+      errBusy: "Tài khoản đang có tác vụ xử lý trên máy chủ. Vui lòng chờ.",
+      errDuplicate: "Tên tài khoản này đã tồn tại. Vui lòng chọn tên khác.",
+      errInvalid: "Tên tài khoản không hợp lệ (từ 1 đến 40 ký tự).",
+      noAccounts:
+        "Chưa có tài khoản Muse nào. Hãy thêm tài khoản đầu tiên bên dưới để bắt đầu.",
+    },
+    clips: {
+      sectionTitle: "Clip Muse",
+      statusNone: "Chưa có clip",
+      statusOk: "Đã có clip",
+      statusStale: "Đã sửa kịch bản, cần tạo lại clip",
+      statusNeedsFix: "Muse 3 lần không ra video, hãy viết lại hành động",
+      orientationWarningTitle: "Cảnh báo hướng khung hình clip",
+      orientationWarningDesc:
+        "Clip có tỷ lệ khung hình ngược với video. Bạn có thể tạo lại cảnh để thử lấy đúng tỷ lệ.",
+      regenerateButton: "Tạo lại cảnh này",
+      regenerateConfirmTitle: "Tạo lại clip cho cảnh này",
+      regenerateConfirmDesc:
+        "Muse sẽ tạo phiên bản clip mới cho riêng cảnh này dựa trên prompt hiện tại. Tiếp tục?",
+      selectedBadge: "Đang chọn",
+      selectVersion: "Chọn bản này",
+      versionsTitle: "Các phiên bản đã tạo",
+    },
   },
   notImplemented: "Chưa triển khai.",
   toggleMenu: "Đóng/mở menu",
@@ -588,6 +633,51 @@ export const dictionaries: Record<Locale, Dictionary> = {
         sendToMuse: "Send to Muse",
         musePreview: "Muse prompt preview",
         dialogue: "Dialogue",
+      },
+      museAccounts: {
+        cardTitle: "Muse Accounts",
+        cardDescription:
+          "Manage Meta/Muse accounts used to generate automated video clips on server.",
+        addTitle: "Add new account",
+        addDesc:
+          "Enter a memorable name (1–40 chars). A Chrome window will open on the server for Meta/Muse login.",
+        addButton: "Add and login",
+        checkButton: "Check",
+        reloginButton: "Re-login",
+        setDefaultButton: "Set as default",
+        deleteButton: "Delete",
+        defaultBadge: "Default",
+        statusOk: "Logged in",
+        statusExpired: "Expired",
+        statusRestricted: "Restricted",
+        statusUnknown: "Not checked",
+        waitingLoginNotice:
+          "Waiting for login on the server: log in to Meta in the newly opened Chrome window, then close the window (auto-closes after 10 minutes).",
+        deleteConfirmTitle: "Confirm Delete Muse Account",
+        deleteConfirmDesc:
+          "This will permanently delete the account and its login session files on the server.",
+        errBusy: "Account is currently busy with a background task. Please wait.",
+        errDuplicate: "An account with this name already exists. Please choose another name.",
+        errInvalid: "Invalid account name (1 to 40 characters).",
+        noAccounts:
+          "No Muse accounts yet. Add your first account below to get started.",
+      },
+      clips: {
+        sectionTitle: "Muse Clip",
+        statusNone: "No clips",
+        statusOk: "Clip ready",
+        statusStale: "Script edited, regenerate needed",
+        statusNeedsFix: "Muse failed 3 times, rewrite action",
+        orientationWarningTitle: "Clip orientation warning",
+        orientationWarningDesc:
+          "Clip aspect ratio is inverted relative to video. Consider regenerating this scene.",
+        regenerateButton: "Regenerate scene",
+        regenerateConfirmTitle: "Regenerate Clip for This Scene",
+        regenerateConfirmDesc:
+          "Muse will generate a new clip version for this scene based on the current prompt. Continue?",
+        selectedBadge: "Active",
+        selectVersion: "Select",
+        versionsTitle: "Generated versions",
       },
     },
     notImplemented: "Not built yet.",

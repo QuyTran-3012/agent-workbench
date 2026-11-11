@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import type { ClipView, SceneClipStatus } from "@/modules/studio/clips"
 import type { LibraryItemView } from "@/modules/studio/library"
 import { buildScenePrompt } from "@/modules/studio/prompt"
 import {
@@ -31,6 +32,7 @@ import {
   LibraryItemDetailDialog,
   SettingPickerDialog,
 } from "./library-picker-dialog"
+import { SceneClips } from "./scene-clips"
 import { SceneDialogueModal } from "./scene-dialogue-modal"
 import { ScenePromptModal } from "./scene-prompt-modal"
 
@@ -43,6 +45,9 @@ export interface SceneCardData {
   settingId: string | null
   dialogue: DialogueLine[]
   needsFix?: boolean
+  clips?: ClipView[]
+  selectedClipId?: string | null
+  clipState?: SceneClipStatus
 }
 
 export interface SceneCardProps {
@@ -54,6 +59,9 @@ export interface SceneCardProps {
   videoLanguage: "vi" | "en"
   videoStyle: string
   videoAspect: "16:9" | "9:16"
+  videoId?: string
+  disabled?: boolean
+  isDirty?: boolean
   onChange: (updated: SceneCardData) => void
   onDelete: () => void
 }
@@ -67,6 +75,9 @@ export function SceneCard({
   videoLanguage,
   videoStyle,
   videoAspect,
+  videoId,
+  disabled = false,
+  isDirty = false,
   onChange,
   onDelete,
 }: SceneCardProps) {
@@ -202,12 +213,14 @@ export function SceneCard({
                 <button
                   key={d}
                   type="button"
+                  disabled={disabled}
                   onClick={() => handleDurationChange(d as 5 | 10 | 15)}
                   className={cn(
                     "rounded-md px-2 py-0.5 text-xs font-mono font-semibold transition-all",
                     currentDuration === d
                       ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                    disabled && "pointer-events-none opacity-50"
                   )}
                   title={isVi ? `Clip thời lượng ${d} giây` : `${d} seconds clip`}
                 >
@@ -229,6 +242,7 @@ export function SceneCard({
               type="button"
               variant="ghost"
               size="icon"
+              disabled={disabled}
               onClick={onDelete}
               title={isVi ? "Xóa cảnh này" : "Delete scene"}
               className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
@@ -260,6 +274,7 @@ export function SceneCard({
             <textarea
               value={scene.action}
               onChange={(e) => handleActionChange(e.target.value)}
+              disabled={disabled}
               rows={3}
               placeholder={
                 isVi
@@ -289,10 +304,14 @@ export function SceneCard({
                 {selectedCharacters.length < 6 && (
                   <button
                     type="button"
+                    disabled={disabled}
                     onClick={() => setShowCharacterPicker(true)}
                     title={isVi ? "Chọn nhân vật" : "Pick characters"}
                     aria-label={isVi ? "Chọn nhân vật" : "Pick characters"}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
+                      disabled && "pointer-events-none opacity-50"
+                    )}
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -314,10 +333,14 @@ export function SceneCard({
               ) : (
                 <button
                   type="button"
+                  disabled={disabled}
                   onClick={() => setShowSettingPicker(true)}
                   title={isVi ? "Chọn bối cảnh" : "Pick setting"}
                   aria-label={isVi ? "Chọn bối cảnh" : "Pick setting"}
-                  className="flex h-8 w-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+                  className={cn(
+                    "flex h-8 w-12 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary",
+                    disabled && "pointer-events-none opacity-50"
+                  )}
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -348,6 +371,7 @@ export function SceneCard({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={disabled}
                 onClick={() => setShowDialogueModal(true)}
                 className="h-7 text-xs px-2.5"
               >
@@ -443,6 +467,20 @@ export function SceneCard({
               </Button>
             </div>
           </div>
+
+          {/* Scene Clips Manager */}
+          {videoId && scene.id && (
+            <SceneClips
+              sceneId={scene.id}
+              videoId={videoId}
+              clips={scene.clips ?? []}
+              selectedClipId={scene.selectedClipId ?? null}
+              clipState={scene.clipState ?? "none"}
+              locale={locale}
+              disabled={disabled}
+              isDirty={isDirty}
+            />
+          )}
         </CardContent>
       </Card>
 

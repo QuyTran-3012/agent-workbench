@@ -1,15 +1,18 @@
-import { AiSettingsForm } from "@/components/studio/ai-settings-form"
-import { MuseSettingsForm } from "@/components/studio/muse-settings-form"
 import { StudioNav } from "@/components/studio/studio-nav"
+import { StudioSettingsTabs } from "@/components/studio/studio-settings-tabs"
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { requireStudioUser } from "@/modules/studio/access"
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
+import { listMuseAccounts } from "@/modules/studio/muse-accounts"
 
 export default async function StudioSettingsPage() {
   const user = await requireStudioUser()
   const locale = await getLocale()
-  const settings = await getAiSettingsView(user.id)
+  const [settings, museAccounts] = await Promise.all([
+    getAiSettingsView(user.id),
+    listMuseAccounts(user.id),
+  ])
 
   const dict = dictionaries[locale] as unknown as {
     studio?: {
@@ -36,11 +39,11 @@ export default async function StudioSettingsPage() {
 
       <StudioNav locale={locale} />
 
-      <main className="flex min-w-0 flex-col gap-6">
-        <AiSettingsForm locale={locale} initialSettings={settings} />
-        <MuseSettingsForm
+      <main className="min-w-0">
+        <StudioSettingsTabs
           locale={locale}
-          initialClipTimeoutSec={settings.clipTimeoutSec}
+          aiSettings={settings}
+          accounts={museAccounts}
         />
       </main>
     </div>
