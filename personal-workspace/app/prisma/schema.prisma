@@ -29,6 +29,10 @@ model User {
   studioJobs         StudioJob[]
   museAccounts       StudioMuseAccount[]
   studioClips        StudioClip[]
+  tasks              Task[]
+  taskLabels         TaskLabel[]
+  taskComments       TaskComment[]
+  taskHistoryEvents  TaskHistory[]
 
   @@map("users")
 }
@@ -263,4 +267,105 @@ model UserModule {
 
   @@id([userId, module])
   @@map("user_modules")
+}
+
+model Task {
+  id             String              @id @default(uuid()) @db.Text
+  ownerId        String              @map("owner_id") @db.Text
+  ticketNumber   BigInt              @unique @default(autoincrement()) @map("ticket_number")
+  ticketKey      String              @unique @map("ticket_key") @db.Text
+  title          String              @db.Text
+  description    String              @default("") @db.Text
+  type           String              @default("task") @db.Text
+  status         String              @default("to_do") @db.Text
+  priority       String              @default("medium") @db.Text
+  priorityRank   Int                 @default(2) @map("priority_rank")
+  dueDate        DateTime?           @map("due_date") @db.Date
+  version        Int                 @default(1)
+  archivedAt     DateTime?           @map("archived_at") @db.Timestamptz(6)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner          User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  labels         TaskTicketLabel[]
+  checklistItems TaskChecklistItem[]
+  comments       TaskComment[]
+  history        TaskHistory[]
+
+  @@index([ownerId, archivedAt, updatedAt(sort: Desc), ticketNumber(sort: Desc)])
+  @@index([ownerId, archivedAt, status, updatedAt(sort: Desc), ticketNumber(sort: Desc)])
+  @@index([ownerId, archivedAt, status, dueDate])
+  @@index([ownerId, archivedAt, dueDate, priorityRank(sort: Desc), ticketNumber(sort: Asc)])
+  @@map("tasks")
+}
+
+model TaskLabel {
+  id             String            @id @default(uuid()) @db.Text
+  ownerId        String            @map("owner_id") @db.Text
+  name           String            @db.Text
+  nameNormalized String            @map("name_normalized") @db.Text
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  owner          User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tickets        TaskTicketLabel[]
+
+  @@unique([ownerId, nameNormalized])
+  @@index([ownerId, name])
+  @@map("task_labels")
+}
+
+model TaskTicketLabel {
+  taskId   String    @map("task_id") @db.Text
+  labelId  String    @map("label_id") @db.Text
+  position Int       @default(0)
+  task     Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label    TaskLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@index([labelId])
+  @@map("task_ticket_labels")
+}
+
+model TaskChecklistItem {
+  id        String   @id @default(uuid()) @db.Text
+  taskId    String   @map("task_id") @db.Text
+  title     String   @db.Text
+  completed Boolean  @default(false)
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, position])
+  @@map("task_checklist_items")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Text
+  taskId    String   @map("task_id") @db.Text
+  authorId  String   @map("author_id") @db.Text
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+  @@map("task_comments")
+}
+
+model TaskHistory {
+  id        String   @id @default(uuid()) @db.Text
+  taskId    String   @map("task_id") @db.Text
+  actorId   String   @map("actor_id") @db.Text
+  action    String   @db.Text
+  field     String?  @db.Text
+  oldValue  String?  @map("old_value") @db.Text
+  newValue  String?  @map("new_value") @db.Text
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorId])
+  @@map("task_history")
 }

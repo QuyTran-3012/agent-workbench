@@ -96,3 +96,5 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Mọi action phải khóa theo video (gửi Muse, tạo lại, xóa, chọn phiên bản) dùng chung một helper (`pg_advisory_xact_lock(hashtext(id))` trong transaction, timeout/maxWait dài hơn mặc định, bắt `P2028` trả `BUSY`); UI "đang xử lý" suy từ `job.status` (`queued`/`running`), không suy từ `job.type`.
 - Playwright: chỉ map đúng timeout đang chờ cụ thể (vd. chờ UI chat xuất hiện) thành lỗi domain; map luôn mọi timeout (kể cả `page.goto` do mạng chậm) sẽ đánh sai tài khoản còn tốt thành hết phiên.
 - Xóa thư mục theo ID trên Windows (dọn profile mồ côi...): `lstat().isSymbolicLink()` rồi `fs.realpath()` xác nhận đúng là con trực tiếp của thư mục gốc trước khi `fs.rm`, tránh đi theo symlink/NTFS junction ra ngoài phạm vi.
+## 2026-11-11: chuyển đổi ngày date-only
+- `Date.UTC(year, ...)` đổi năm0–99 thành1900–1999: dùng `setUTCFullYear` để giữ năm; validate range và test cả năm nhỏ. Bình luận trong DTO chi tiết phải phân trang, kể cả khi đọc trả về từ transaction lưu ticket.
