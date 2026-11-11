@@ -57,8 +57,10 @@ Hệ thống tách làm hai tầng độc lập (cùng cấp `personal-workspace
     - Loại bỏ toàn bộ biến nhạy cảm không cần thiết (`DATABASE_URL`, `DATABASE_URL_TEST`, `BETTER_AUTH_SECRET`, `STUDIO_SECRET_KEY`, khóa phiên nội bộ) trước khi spawn Python subprocess.
   - Nguồn hợp lệ (`PROMPT_SOURCE_KEYS`): chỉ chấp nhận `"meigen"`, `"prompthero"`, `"prompts-chat"`, `"youmind"`. Worker kiểm tra allowlist trước khi spawn; entrypoint `-m crawlers.main` dispatch nội bộ bằng bảng ánh xạ tĩnh (không import động theo chuỗi tự do).
 - **Trình duyệt (Playwright Runtime)**:
-  - Các nguồn cần trình duyệt (`prompthero` headful persistent profile; `youmind` headless Chrome khi intercept stream video) bắt buộc sử dụng Chrome hệ thống `channel="chrome"` và thư mục profile truyền qua `browserProfileDir` (`PROMPT_BROWSER_PROFILE_ROOT/<source>`).
-  - Bắt buộc đặt file lock theo `browserProfileDir` trước khi khởi tạo Chrome context để tránh xung đột `Default/LOCK` giữa lịch chạy tự động và thao tác thủ công.
+  - Triển khai dùng chung tại `personal-workspace/automation/browser/` (`launch_browser_session`, `ProfileLock`, `NetworkPolicy`, `BrowserLifecycle`, `ChallengeDetector`).
+  - Các nguồn cần trình duyệt (`prompthero` headful persistent profile; `youmind` headless Chrome khi intercept stream video) bắt buộc khởi tạo qua `launch_browser_session(...)` sử dụng Chrome hệ thống `channel="chrome"` và thư mục profile truyền qua `browserProfileDir` (`PROMPT_BROWSER_PROFILE_ROOT/<source>`).
+  - Bắt buộc đặt file lock qua `ProfileLock` (realpath non-blocking lock) theo `browserProfileDir` trước khi khởi tạo Chrome context để tránh xung đột `Default/LOCK` giữa lịch chạy tự động và thao tác thủ công.
+  - Entrypoint dispatch Python độc quyền tại `crawlers.main` (`python -m crawlers.main --request -`).
 
 ---
 
