@@ -24,6 +24,7 @@
 | `app/prisma/` | Schema PostgreSQL, migration có ràng buộc một admin, bảng Studio phần 1 và phần 2 (`StudioMuseAccount`, `StudioClip`), seed local |
 | `app/scripts/promote-admin.ts` | Cấp admin cho tài khoản đã đăng ký; chỉ thành công khi chưa có admin |
 | `../docs/superpowers/plans/2026-11-08-personal-workspace-auth-progress.md` | Phân công subagent, quyết định tích hợp và kết quả kiểm chứng auth |
+| `crawlers/` | Tài liệu giao thức IPC (`protocol.md`), kiểm toán 4 nguồn (`audit.md`), lockfile Python 3.12 (`requirements.lock`) và vector kiểm thử tổng hợp (`hash-vectors.json`) cùng cấp `app/`; adapter Python triển khai ở T3 |
 | `.claude/skills/` | 11 skill riêng: UI UX Pro Max, frontend-design, React best practices, web guidelines, Prisma Client, Prisma ORM setup, Prisma CLI, shadcn, Graphify, Archify, Paperclip |
 | `tools/graphify.ps1` | Chạy CLI Graphify bằng môi trường riêng, từ đúng thư mục dự án |
 | `tools/graphify-requirements.txt` | Bộ phiên bản Python đã cài và kiểm tra cho Graphify |

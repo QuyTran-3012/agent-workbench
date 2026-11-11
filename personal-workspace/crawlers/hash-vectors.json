@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "algorithm": "sha256(canonical_json(normalized_content_v1))",
+  "esTrimCodepoints": [
+    "U+0009",
+    "U+000A",
+    "U+000B",
+    "U+000C",
+    "U+000D",
+    "U+0020",
+    "U+00A0",
+    "U+1680",
+    "U+2000",
+    "U+2001",
+    "U+2002",
+    "U+2003",
+    "U+2004",
+    "U+2005",
+    "U+2006",
+    "U+2007",
+    "U+2008",
+    "U+2009",
+    "U+200A",
+    "U+2028",
+    "U+2029",
+    "U+202F",
+    "U+205F",
+    "U+3000",
+    "U+FEFF"
+  ],
+  "includedFields": [
+    "v",
+    "categories",
+    "description",
+    "language",
+    "normalizedModel",
+    "normalizedType",
+    "promptText",
+    "sourceModels",
+    "tags",
+    "title"
+  ],
+  "vectors": [
+    {
+      "id": "vec_01a_vn_nfc",
+      "group": "vec_01_vn_nfc_vs_nfd_and_ignored_fields",
+      "input": {
+        "legacyId": "syn_0001",
+        "scrapedAt": "2026-11-11T01:00:00Z",
+        "promptText": "T\u1ea1o \u1ea3nh ph\u1ed1 c\u1ed5 H\u1ed9i An bu\u1ed5i s\u00e1ng s\u1edbm, t\u01b0\u1eddng v\u00e0ng r\u00eau phong.",
+        "title": "Ph\u1ed1 c\u1ed5 H\u1ed9i An",
+        "titleGenerated": false,
+        "description": "\u00c1nh n\u1eafng nh\u1eb9 xuy\u00ean qua m\u00e1i ng\u00f3i \u00e2m d\u01b0\u01a1ng.",
+        "normalizedType": "image",
+        "normalizedModel": "Nano Banana Pro",
+        "sourceModels": [
+          "Nano Banana Pro"
+        ],
+        "categories": [
+          "Photography"
+        ],
+        "tags": [
+          "h\u1ed9i an",
+          "s\u00e1ng s\u1edbm"
+        ],
+        "language": "vi"
+      },
+      "expectedSha256": "73b5a8cb0f5eac45569abf9ec84d0e9d4a7239679eb3885e66b14735a4537571"
+    },
+    {
+      "id": "vec_01b_vn_nfd_reordered",
+      "group": "vec_01_vn_nfc_vs_nfd_and_ignored_fields",
+      "input": {
+        "tags": [
+          "s\u00e1ng s\u1edbm",
+          "ho\u0323\u0302i an"
+        ],
+        "language": " VI ",
+        "categories": [
+          "Photography"
+        ],
+        "sourceModels": [
+          "Nano Banana Pro",
+          "Nano Banana Pro"
+        ],
+        "normalizedModel": "Nano Banana Pro",
+        "normalizedType": "IMAGE",
+        "description": "A\u0301nh na\u0306\u0301ng nhe\u0323 xuye\u0302n qua ma\u0301i ngo\u0301i a\u0302m du\u031bo\u031bng.",
+        "titleGenerated": false,
+        "title": "Pho\u0302\u0301 co\u0302\u0309 Ho\u0323\u0302i An",
+        "promptText": "Ta\u0323o a\u0309nh pho\u0302\u0301 co\u0302\u0309 Ho\u0323\u0302i An buo\u0302\u0309i sa\u0301ng so\u031b\u0301m, tu\u031bo\u031b\u0300ng va\u0300ng re\u0302u phong.",
+        "scrapedAt": "2026-12-01T09:30:00Z",
+        "legacyId": "ym_999999",
+        "author": {
+          "name": "Synthetic Author",
+          "handle": "@syn"
+        },
+        "media": [
+          {
+            "url": "https://example.invalid/img.png"
+          }
+        ]
+      },
+      "expectedSha256": "73b5a8cb0f5eac45569abf9ec84d0e9d4a7239679eb3885e66b14735a4537571"
+    },
+    {
+      "id": "vec_02a_crlf_generated_title",
+      "group": "vec_02_crlf_and_generated_title",
+      "input": {
+        "promptText": "Role: {{role}}\r\nTask: Summarize ${topic} in 3 bullets.\r\n  Keep [constraints] intact.",
+        "title": "Auto Summary Prompt v1",
+        "titleGenerated": true,
+        "description": "",
+        "normalizedType": "text",
+        "normalizedModel": "Claude 4.5 Sonnet",
+        "sourceModels": [
+          "Claude 4.5 Sonnet"
+        ],
+        "categories": [
+          "Writing"
+        ],
+        "tags": [
+          "summary"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "6524664c16e6e1e817fd9ec3c9616c33e7d80c771206df063b305b1ddf7f5b64"
+    },
+    {
+      "id": "vec_02b_lf_regenerated_title",
+      "group": "vec_02_crlf_and_generated_title",
+      "input": {
+        "promptText": "Role: {{role}}\nTask: Summarize ${topic} in 3 bullets.\n  Keep [constraints] intact.",
+        "title": "Totally Different Regenerated Title",
+        "titleGenerated": true,
+        "description": null,
+        "normalizedType": "text",
+        "normalizedModel": "Claude 4.5 Sonnet",
+        "sourceModels": [
+          "Claude 4.5 Sonnet"
+        ],
+        "categories": [
+          "Writing"
+        ],
+        "tags": [
+          "summary"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "6524664c16e6e1e817fd9ec3c9616c33e7d80c771206df063b305b1ddf7f5b64"
+    },
+    {
+      "id": "vec_03_unicode_emoji_astral_sort",
+      "group": "vec_03_unicode_emoji_astral",
+      "input": {
+        "promptText": "Launch \ud83d\ude80 demo for \ud83d\udc69\u200d\ud83d\udcbb & \ud83c\udfac scene \u2014 caf\u00e9 cr\u00e8me.",
+        "title": "Emoji & Astral Sort Check \u2764\ufe0f",
+        "titleGenerated": false,
+        "description": "Checks UTF-8 + code-point ordering vs UTF-16 code units.",
+        "normalizedType": "video",
+        "normalizedModel": null,
+        "sourceModels": [],
+        "categories": [
+          "Demo"
+        ],
+        "tags": [
+          "\uff00marker",
+          "\ud83d\ude80launch",
+          "alpha",
+          "\u2764\ufe0f"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "b93cded068ef39c11140225156f7aeb90eff355dda662d226cd85ef13066eb51"
+    },
+    {
+      "id": "vec_04a_null_vs_empty",
+      "group": "vec_04_null_vs_empty",
+      "input": {
+        "promptText": "  Leading spaces and trailing newline matter in promptText.\n",
+        "title": null,
+        "titleGenerated": false,
+        "description": null,
+        "normalizedType": "text",
+        "normalizedModel": null,
+        "sourceModels": null,
+        "categories": null,
+        "tags": null,
+        "language": null
+      },
+      "expectedSha256": "7c25912b09d8987b89a124f57eb5b83e9b893aeb3e28ba1f66a8b173a7b54f4d"
+    },
+    {
+      "id": "vec_04b_null_vs_empty_equiv",
+      "group": "vec_04_null_vs_empty",
+      "input": {
+        "promptText": "  Leading spaces and trailing newline matter in promptText.\r\n",
+        "title": "   \t  ",
+        "titleGenerated": false,
+        "description": "\r\n  ",
+        "normalizedType": " text ",
+        "normalizedModel": "",
+        "sourceModels": [],
+        "categories": [
+          "",
+          "   "
+        ],
+        "tags": [],
+        "language": "  "
+      },
+      "expectedSha256": "7c25912b09d8987b89a124f57eb5b83e9b893aeb3e28ba1f66a8b173a7b54f4d"
+    },
+    {
+      "id": "vec_05_skill_delimiter",
+      "group": "vec_05_skill_delimiter",
+      "input": {
+        "promptText": "\u001fFILE:SKILL.md\u001e# Synthetic Skill\nRun check.\n\u001fFILE:scripts/check.py\u001eprint('ok')\n",
+        "title": "Synthetic Audit Skill",
+        "titleGenerated": false,
+        "description": "Multi-file SKILL payload with US/RS delimiters.",
+        "normalizedType": "skill",
+        "normalizedModel": null,
+        "sourceModels": [],
+        "categories": [
+          "Coding"
+        ],
+        "tags": [
+          "skill",
+          "multi-file"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "67d6ff49e79185e83911269c524bdb35c23c2d6762924528906aad14740008e9"
+    },
+    {
+      "id": "vec_06a_same_text_meta_image",
+      "group": "vec_06_same_text_diff_metadata",
+      "input": {
+        "promptText": "Cyberpunk rainy alley neon reflections, 35mm lens.",
+        "title": "Neon Alley",
+        "titleGenerated": false,
+        "description": null,
+        "normalizedType": "image",
+        "normalizedModel": "Midjourney",
+        "sourceModels": [
+          "Midjourney v6"
+        ],
+        "categories": [
+          "Cyberpunk"
+        ],
+        "tags": [
+          "neon"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "80140aa2cb721d4ef71232d3888086273a738ee1664a36c3bad540a17cbf00fe"
+    },
+    {
+      "id": "vec_06b_same_text_meta_video",
+      "group": "vec_06_same_text_diff_metadata",
+      "input": {
+        "promptText": "Cyberpunk rainy alley neon reflections, 35mm lens.",
+        "title": "Neon Alley",
+        "titleGenerated": false,
+        "description": null,
+        "normalizedType": "video",
+        "normalizedModel": "Seedance 2.0",
+        "sourceModels": [
+          "Seedance 2.0"
+        ],
+        "categories": [
+          "Cyberpunk"
+        ],
+        "tags": [
+          "neon",
+          "video"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "fc10a805c129686ebca166b1178ee950ace486f81d862b4a8f3abcd4b5f4ad8d"
+    },
+    {
+      "id": "vec_07a_same_meta_text_a",
+      "group": "vec_07_diff_text_same_metadata",
+      "input": {
+        "promptText": "Minimalist ceramic vase on oak table, soft morning light.",
+        "title": "Ceramic Vase",
+        "titleGenerated": false,
+        "description": "Studio still life.",
+        "normalizedType": "image",
+        "normalizedModel": "GPT Image 1.5",
+        "sourceModels": [
+          "GPT Image 1.5"
+        ],
+        "categories": [
+          "Product"
+        ],
+        "tags": [
+          "minimalist",
+          "studio"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "dd65a9c9e9c38213bff1f4faed98c0ec8a11eede1fb4251f931eb735a7df1394"
+    },
+    {
+      "id": "vec_07b_same_meta_text_b",
+      "group": "vec_07_diff_text_same_metadata",
+      "input": {
+        "promptText": "Minimalist ceramic vase on walnut table, soft morning light.",
+        "title": "Ceramic Vase",
+        "titleGenerated": false,
+        "description": "Studio still life.",
+        "normalizedType": "image",
+        "normalizedModel": "GPT Image 1.5",
+        "sourceModels": [
+          "GPT Image 1.5"
+        ],
+        "categories": [
+          "Product"
+        ],
+        "tags": [
+          "minimalist",
+          "studio"
+        ],
+        "language": "en"
+      },
+      "expectedSha256": "dcf26d99618ee10a7b264e28b4149ea0f1194db3afe846da06d5fcbd88745fc1"
+    }
+  ]
+}
