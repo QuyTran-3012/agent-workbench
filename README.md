@@ -2,7 +2,7 @@
 
 Repo cá nhân dùng để tự học, làm web app và lưu bộ cấu hình Claude dùng chung cho các dự án khác.
 
-## Các dự án (6)
+## Các dự án (8)
 
 | # | Dự án | File | Nội dung |
 |---|-------|------|----------|
@@ -12,8 +12,10 @@ Repo cá nhân dùng để tự học, làm web app và lưu bộ cấu hình Cl
 | 4 | Học tiếng Anh cho người mất gốc | [english-from-scratch-study-plan.md](english-learning/english-from-scratch-study-plan.md) | Từ phát âm đến giao tiếp và đọc tài liệu (A2–B1) |
 | 5 | Học dùng Claude | [learn-claude-study-plan.md](claude-ai-learning/learn-claude-study-plan.md) | Từ Claude.ai, Claude Code đến skills, MCP, hooks và Agent SDK |
 | 6 | Personal Workspace | [build-roadmap.md](personal-workspace/build-roadmap.md) | Website quản lý YouTube, học AI Engineer và AI Studio; database, Docker, CI/CD |
+| 7 | Học System Design | [system-design-study-plan.md](system-design-learning/system-design-study-plan.md) | 8 phần, từ mạng và database đến thiết kế hệ thống AI và luyện phỏng vấn; kèm [lộ trình Design System 16 tuần](system-design-learning/design-system-senior-frontend-roadmap.md) cho Senior Frontend |
+| 8 | Demo Labs | [context.md](demo-labs/context.md) | Nơi thử tool, thư viện, app nhỏ; mỗi thí nghiệm một thư mục có kết luận dùng/bỏ |
 
-Mỗi dự án chia thành nhiều phần, mỗi phần có checklist `- [ ]`. Làm xong việc nào thì đánh dấu `- [x]`.
+Mỗi dự án học chia thành nhiều phần, mỗi phần có checklist `- [ ]`. Làm xong việc nào thì đánh dấu `- [x]`.
 
 ## Khác
 
@@ -22,6 +24,7 @@ Mỗi dự án chia thành nhiều phần, mỗi phần có checklist `- [ ]`. L
 - `docs/harness-enforcement.md`: những việc Claude bị chặn hẳn (permissions, hook chặn commit secret)
 - `docs/setup/wsl/`: kế hoạch dùng WSL để phát triển và cài nhiều tài khoản agy (chưa triển khai)
 - `docs/superpowers/`: spec và plan đã duyệt (auth của Personal Workspace, pipeline Muse của YouTube Studio)
+- `tools/`: công cụ dòng lệnh cho repo (`delegate-tasks.mjs` lấy và báo cáo ticket từ app Tasks cục bộ)
 - `tg-bot/`: bot Telegram báo tiến độ phiên làm việc (đang tắt)
 - `.delegate/`: cấu hình và lịch sử giao việc cho Codex/Antigravity
 - `.claude/`: skill và cấu hình Claude dùng chung cho các dự án khác

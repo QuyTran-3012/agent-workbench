@@ -3,11 +3,14 @@
 | File | Nội dung |
 |---|---|
 | `build-roadmap.md` | Mục tiêu, kiến trúc, mô hình dữ liệu, 13 giai đoạn (0–12) và bảng theo dõi |
-| `english-agent-plan.md` | Đề xuất thay AI Studio bằng English, agent học tiếng Anh dùng DeepSeek, kiểm tra lại lộ trình và các mốc triển khai; chưa triển khai |
-| `menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
-| `prompt-crawl-management-plan.md` | Kế hoạch nhập và chuẩn hóa kho prompt từ 4 nguồn, quản lý crawl/batch/lịch hằng ngày trên web, media ngoài Git qua env; tạm hoãn tích hợp YouTube Studio, chưa triển khai |
-| `youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
-| `youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
+| `docs/plans/english-agent-plan.md` | Đề xuất thay AI Studio bằng English, agent học tiếng Anh dùng DeepSeek, kiểm tra lại lộ trình và các mốc triển khai; chưa triển khai |
+| `docs/plans/menu-development-plan.md` | Giải thích 9 mục menu hiện có; dẫn kế hoạch đã có, bổ sung Hôm nay, Lịch, Tài nguyên và trang Công việc kiểu Jira |
+| `docs/prompt-crawl/prompt-crawl-management-plan.md` | Kế hoạch nhập và chuẩn hóa kho prompt từ 4 nguồn, quản lý crawl/batch/lịch hằng ngày trên web, media ngoài Git qua env; tạm hoãn tích hợp YouTube Studio, chưa triển khai |
+| `docs/youtube-studio/youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
+| `docs/youtube-studio/youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
+| `docs/prompt-crawl/prompt-crawl-runbook.md` | Sổ tay vận hành kho prompt và crawler: kiến trúc, cấu hình môi trường, giám sát, sao lưu, khôi phục và xử lý sự cố |
+| `docs/prompt-crawl/prompt-crawl-acceptance.md` | Biên bản nghiệm thu kỹ thuật hệ thống crawl prompt theo các mốc T1–T8, kèm bằng chứng kiểm tra |
+| `automation/` | Gói Python tự động hóa trình duyệt (`browser/`) và CLI Muse (`muse/`), kèm test |
 | `dev-local.bat` | Chạy web `next dev` (hot reload, cổng 3010) và tiến trình nền `npm run worker` với PostgreSQL 17 local: bật service nếu tắt, `npm ci` nếu thiếu, generate và migrate rồi chạy |
 | `AGENTS.md` | Quy tắc riêng, stack, bảng skill, lệnh (gồm Docker Compose) và quy tắc NotebookLM |
 | `CLAUDE.md` | Nạp quy tắc, context và memory cho Claude Code |

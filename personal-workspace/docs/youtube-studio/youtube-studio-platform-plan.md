@@ -19,7 +19,7 @@ Chưa chốt hệ điều hành, cấu hình CPU/GPU/ổ, cách truy cập từ 
 
 Đã đọc README/roadmap của cả bốn pipeline và đối chiếu mã nguồn ngày 2026-11-09; chỉ đọc, chưa chạy thử pipeline trên máy chủ dự kiến.
 
-| Nguồn trong `../youtube-channel/remotion/` | Hiện trạng đọc từ code |
+| Nguồn trong `../../../youtube-channel/remotion/` | Hiện trạng đọc từ code |
 |---|---|
 | `pipeline/ai-muse/muse_video.py` | Lệnh login/make/script; JSON cảnh, mô tả và ảnh mẫu; vi/en; timeout; Chrome persistent profile; bỏ qua clip đã tồn tại |
 | `pipeline/vietsub/vietsub.py` | Nhận URL/file; tải tối đa 720p; VTT hoặc Whisper CPU; OCR; dịch; burn; thuyết minh. Nhiều tham số vẫn cố định |

@@ -3,7 +3,7 @@
 **Dự án:** Personal Workspace — Module Quản trị Kho Prompt & Crawling Data  
 **Ngày kiểm chứng cuối:** 2026-11-11  
 **Môi trường kiểm thử:** Node `v22.23.4`, PostgreSQL 17 (`personal_workspace_test`), Python `3.12.16` (`.venv`), Vitest `5.1.0`, Next.js `16.4.4` (Turbopack)  
-**Đối chiếu quy chuẩn:** Mục 9 & 10 Kế hoạch `personal-workspace/prompt-crawl-management-plan.md` và Brief Điều phối `continuous-handoff.md`.
+**Đối chiếu quy chuẩn:** Mục 9 & 10 Kế hoạch `personal-workspace/docs/prompt-crawl/prompt-crawl-management-plan.md` và Brief Điều phối `continuous-handoff.md`.
 
 ---
 
@@ -78,7 +78,7 @@ Theo đúng kỷ luật bàn giao của `continuous-handoff.md` (**không dùng 
 
 ## V. BÀN GIAO & KÍCH HOẠT VẬN HÀNH
 
-1. **Sổ tay Vận hành & DR**: [prompt-crawl-runbook.md](file:///D:/Claude-storage/personal-workspace/prompt-crawl-runbook.md)
-2. **Biên bản Nghiệm thu (file này)**: [prompt-crawl-acceptance.md](file:///D:/Claude-storage/personal-workspace/prompt-crawl-acceptance.md)
+1. **Sổ tay Vận hành & DR**: [prompt-crawl-runbook.md](file:///D:/Claude-storage/personal-workspace/docs/prompt-crawl/prompt-crawl-runbook.md)
+2. **Biên bản Nghiệm thu (file này)**: [prompt-crawl-acceptance.md](file:///D:/Claude-storage/personal-workspace/docs/prompt-crawl/prompt-crawl-acceptance.md)
 3. **Báo cáo chi tiết từng T**: `.delegate/tasks/2026-11-11-prompt-crawl-management/T1.report.md` .. `T8.report.md` & `execution-report.md`
 4. **Trạng thái khuyến nghị**: Giữ nguyên `PROMPT_SCHEDULER_ENABLED="false"` và 4 nguồn `enabled: false` cho đến khi hoàn tất Smoke Test từng nguồn với profile thật và snapshot backup DB chính trước khi bấm Import.

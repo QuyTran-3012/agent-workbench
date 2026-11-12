@@ -52,7 +52,7 @@ Quy tắc dùng: chọn bản gần nhất với yêu cầu, chuyển thành com
 
 Mốc bố cục đề xuất: dưới 768px một cột; 768–1023px gọn; từ 1024px có sidebar đầy đủ. Đây là quy tắc thiết kế, sẽ điều chỉnh theo nội dung thực tế.
 
-Điều hướng mục tiêu: Hôm nay → AI Engineer → YouTube → English → Lịch → Tài nguyên → Cài đặt. Code hiện vẫn có AI Studio; việc đổi quyền và URL thực hiện theo [kế hoạch English](english-agent-plan.md). Ẩn module chưa triển khai. Giữ bộ lọc/tìm kiếm trong URL khi hữu ích; quay lại danh sách phải giữ ngữ cảnh.
+Điều hướng mục tiêu: Hôm nay → AI Engineer → YouTube → English → Lịch → Tài nguyên → Cài đặt. Code hiện vẫn có AI Studio; việc đổi quyền và URL thực hiện theo [kế hoạch English](docs/plans/english-agent-plan.md). Ẩn module chưa triển khai. Giữ bộ lọc/tìm kiếm trong URL khi hữu ích; quay lại danh sách phải giữ ngữ cảnh.
 
 ## 4. Màu sắc và semantic token
 
@@ -139,7 +139,7 @@ Chuyển động 120–200ms cho phản hồi ngắn, ưu tiên opacity/transfor
 
 ## 10. English — thiết kế luồng học và màn hình v0.1
 
-Ngày 2026-11-11. **Đề xuất thiết kế, chưa triển khai UI**. Nghiệp vụ và quy trình agent theo [english-agent-plan.md](english-agent-plan.md). Đây là nguồn chuẩn giao diện English; không tạo thêm MASTER hoặc bộ màu riêng.
+Ngày 2026-11-11. **Đề xuất thiết kế, chưa triển khai UI**. Nghiệp vụ và quy trình agent theo [english-agent-plan.md](docs/plans/english-agent-plan.md). Đây là nguồn chuẩn giao diện English; không tạo thêm MASTER hoặc bộ màu riêng.
 
 ### 10.1. Hướng thiết kế
 

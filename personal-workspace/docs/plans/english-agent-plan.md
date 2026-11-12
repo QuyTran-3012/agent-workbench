@@ -2,19 +2,19 @@
 
 Ngày: 2026-11-11. Trạng thái: đề xuất để review, chưa triển khai.
 
-Thiết kế giao diện bước tiếp theo đã ghi tại [design-system.md, mục 10](design-system.md#10-english--thiết-kế-luồng-học-và-màn-hình-v01): điều hướng, phác thảo desktop/mobile, tương tác học, trạng thái lỗi và tiêu chí nghiệm thu. File này tiếp tục quản lý nghiệp vụ/quy trình agent, không lặp bộ quy chuẩn UI.
+Thiết kế giao diện bước tiếp theo đã ghi tại [design-system.md, mục 10](../../design-system.md#10-english--thiết-kế-luồng-học-và-màn-hình-v01): điều hướng, phác thảo desktop/mobile, tương tác học, trạng thái lỗi và tiêu chí nghiệm thu. File này tiếp tục quản lý nghiệp vụ/quy trình agent, không lặp bộ quy chuẩn UI.
 
 ## 1. Phạm vi đã điều chỉnh
 
 Theo yêu cầu “AI Studio => English”, đề xuất thay mục AI Studio trong Personal Workspace bằng **English**, phục vụ học tiếng Anh với một agent chuyên biệt dùng DeepSeek API. Không mở thêm ứng dụng độc lập. AI Engineer vẫn là module học kỹ thuật; YouTube Studio vẫn phục vụ video.
 
-Tài liệu này thay thế hướng nghiệp vụ “agent tra cứu tài liệu/ghi chú chung” trong [bản đề xuất trước](../ai-engineer-roadmap/deepseek-personal-agent-design.md). Lộ trình AI Engineer vẫn có thể dùng việc xây agent này làm bài tập xuyên suốt; sản phẩm dùng thật tích hợp vào Personal Workspace.
+Tài liệu này thay thế hướng nghiệp vụ “agent tra cứu tài liệu/ghi chú chung” trong [bản đề xuất trước](../../../ai-engineer-roadmap/deepseek-personal-agent-design.md). Lộ trình AI Engineer vẫn có thể dùng việc xây agent này làm bài tập xuyên suốt; sản phẩm dùng thật tích hợp vào Personal Workspace.
 
 “AI Studio” ở đây được hiểu là mục menu trong ứng dụng hiện tại, không phải Google AI Studio. Chưa đổi code, URL, quyền hoặc dữ liệu trong lần review này.
 
 ## 2. Kết quả kiểm tra kế hoạch học tiếng Anh
 
-Nguồn: [lộ trình tiếng Anh](../english-learning/english-from-scratch-study-plan.md) và [quy tắc học](../english-learning/AGENTS.md). Mục tiêu hiện tại là từ mất gốc đến khoảng A2–B1, 30–60 phút/ngày, dự trù 6–9 tháng. Các checklist chưa được đánh dấu; chưa có bằng chứng trong file để xác nhận trình độ hoặc tiến độ thực tế.
+Nguồn: [lộ trình tiếng Anh](../../../english-learning/english-from-scratch-study-plan.md) và [quy tắc học](../../../english-learning/AGENTS.md). Mục tiêu hiện tại là từ mất gốc đến khoảng A2–B1, 30–60 phút/ngày, dự trù 6–9 tháng. Các checklist chưa được đánh dấu; chưa có bằng chứng trong file để xác nhận trình độ hoặc tiến độ thực tế.
 
 | Phần hiện tại | Agent hỗ trợ thế nào? | Điểm cần điều chỉnh khi áp dụng |
 |---|---|---|
@@ -99,7 +99,7 @@ Transcript có thể giúp sửa ngữ pháp hoặc diễn đạt nhưng không 
 
 ## 7. Rút gọn kiến trúc 19 lớp
 
-**Có dùng lại quy trình tạo agent** trong [tài liệu kiến trúc doanh nghiệp](../docs/setup/Kien_Truc_AI_Agent_Doanh_Nghiep.md), nhưng chọn phần cần cho English. Phải phân biệt ba việc: dùng lại cách thiết kế, tái sử dụng code đã có và xây mới nghiệp vụ. Không có nghĩa ứng dụng đã có sẵn một agent hoàn chỉnh chỉ cần đổi prompt.
+**Có dùng lại quy trình tạo agent** trong [tài liệu kiến trúc doanh nghiệp](../../../docs/setup/Kien_Truc_AI_Agent_Doanh_Nghiep.md), nhưng chọn phần cần cho English. Phải phân biệt ba việc: dùng lại cách thiết kế, tái sử dụng code đã có và xây mới nghiệp vụ. Không có nghĩa ứng dụng đã có sẵn một agent hoàn chỉnh chỉ cần đổi prompt.
 
 ### 7.1. Từng lớp dùng lại để làm việc gì?
 

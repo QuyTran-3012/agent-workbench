@@ -59,18 +59,17 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 - Cohesion của Graphify là mật độ cạnh nội bộ, không phải điểm chất lượng module. Nó tính cả node phụ trong community, trong khi báo cáo chỉ hiện node sau lọc; không lấy số node hiển thị để tính lại điểm.
 - Node dependency như next gom các import subpath thành một điểm chung nên dễ thành cầu nối; cần tách phụ thuộc framework khỏi liên kết nghiệp vụ khi đọc graph.
-- Weakly connected nghĩa là degree <=1, không khẳng định thiếu tài liệu. Kiểm tra cạnh trích xuất, phạm vi corpus và trạng thái planned/implemented trước khi đề nghị viết tài liệu hoặc refactor.
 
 ## 2026-11-08: avatar
+
 - `authClient.updateUser` của Better Auth cho client tự ghi `image` bất kỳ (URL ngoài, svg). Đã chặn `image` ở hook `/update-user`; avatar chỉ lưu qua action `setAvatar` (data URL png/jpeg/webp ≤ 300k ký tự, trình duyệt cắt vuông 256px), nằm ở cột `users.image` có sẵn nên không cần migration.
 
 ## 2026-11-09: Docker Compose
-- `app/docker-compose.yml` chạy web (cổng 3000) + Postgres 17 riêng trong volume `app_db-data`; db không mở cổng ra host để khỏi đụng `postgresql-17` ở 5432. Compose tự đọc `app/.env` để lấy `BETTER_AUTH_SECRET`; `.dockerignore` chặn `.env*` vào image.
+- Compose cấu hình web + Postgres xem mục Commands trong `AGENTS.md`; `.dockerignore` chặn `.env*` vào image.
 - `prisma.config.ts` gọi `env("DATABASE_URL")` nên `prisma generate`/`next build` trong Dockerfile cần một URL giả. Web chạy `db:deploy` trước `next start` mỗi lần khởi động.
 
 ## 2026-11-09: tùy biến thanh cuộn (scrollbar) và gộp form tài khoản
 - Tắt mũi tên trên Chromium bằng `::-webkit-scrollbar-button { display: none !important; }`; tạo thanh cuộn mỏng 8px bằng `background-clip: padding-box` + `border: 2px solid transparent`. Tách `scrollbar-width: thin` vào `@supports not selector(::-webkit-scrollbar)` cho Firefox để không vô hiệu hóa `::-webkit-scrollbar*` trên Chrome >=121.
-- Gộp ảnh đại diện và hồ sơ vào một Card, nút lưu ở CardFooter (`bg-muted/20`); thêm `Switch` ẩn/hiện form đổi mật khẩu, lưới 2 cột `sm:grid-cols-2`, input `h-9` và sub-nav mobile dạng tab pill.
 
 ## 2026-11-09: đồng bộ theme vào iframe sandbox (Knowledge Graph)
 - Iframe sandbox của `graph.html` không có `allow-same-origin` nên truyền `?theme=light|dark|system` qua query param lúc khởi tạo và gửi `postMessage` `{ type: 'THEME_CHANGE', theme }` khi bấm toggle ở header.
@@ -84,8 +83,6 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-10: Muse AI review UI & schema (5/10/15s, popup thoại, Remotion JSON)
 - Muse AI giới hạn thời lượng cảnh là 5s, 10s hoặc 15s (`thoi_luong`); prompt sinh cảnh cần kèm yêu cầu thời lượng cụ thể, lời thoại phải ràng buộc mốc `start`/`end` nằm gọn trong clip.
-- Định dạng Remotion AI Muse (`leaf-picnic.json`) dùng schema `{ ten, phong_cach, canh: [{ id, nhan_vat, boi_canh, hanh_dong, thoi_luong, noi_tiep, thoai: [{ nguoi_noi, noi_dung, bat_dau, ket_thuc }] }] }`.
-- Chọn dàn nhân vật & bối cảnh chính ở cấp video (`characterIds`, `settingIds`) giúp AI ưu tiên nhất quán ngoại hình nhân vật xuyên suốt các cảnh.
 
 ## 2026-11-11: giấy phép Remotion và HyperFrames
 - Remotion Free License (remotion.dev/docs/license/faq, đọc 2026-11-11): cá nhân, công ty ≤ 3 người, tổ chức phi lợi nhuận được dùng miễn phí, kể cả thương mại và automation (`<Player>`, `renderMedia()`). Lớn hơn thì phải mua Company License, và nếu làm sản phẩm video tự động thì thuộc gói "Automators" ($0.01/render, tối thiểu $100/tháng). Cấm bán Remotion như một sản phẩm, hoặc nhận render video Remotion bất kỳ do người dùng gửi lên; cho người dùng dựng video từ template của mình thì được. Remotion 5.0 sẽ đổi giấy phép: đọc lại trước khi nâng lên.
@@ -96,5 +93,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Mọi action phải khóa theo video (gửi Muse, tạo lại, xóa, chọn phiên bản) dùng chung một helper (`pg_advisory_xact_lock(hashtext(id))` trong transaction, timeout/maxWait dài hơn mặc định, bắt `P2028` trả `BUSY`); UI "đang xử lý" suy từ `job.status` (`queued`/`running`), không suy từ `job.type`.
 - Playwright: chỉ map đúng timeout đang chờ cụ thể (vd. chờ UI chat xuất hiện) thành lỗi domain; map luôn mọi timeout (kể cả `page.goto` do mạng chậm) sẽ đánh sai tài khoản còn tốt thành hết phiên.
 - Xóa thư mục theo ID trên Windows (dọn profile mồ côi...): `lstat().isSymbolicLink()` rồi `fs.realpath()` xác nhận đúng là con trực tiếp của thư mục gốc trước khi `fs.rm`, tránh đi theo symlink/NTFS junction ra ngoài phạm vi.
+
 ## 2026-11-11: chuyển đổi ngày date-only
+
 - `Date.UTC(year, ...)` đổi năm0–99 thành1900–1999: dùng `setUTCFullYear` để giữ năm; validate range và test cả năm nhỏ. Bình luận trong DTO chi tiết phải phân trang, kể cả khi đọc trả về từ transaction lưu ticket.

@@ -1,0 +1,432 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Personal Workspace — kiến trúc đang chạy",
+    "subtitle": "Dựng từ code app/, worker, crawlers, automation và tools tại commit 7237b9e",
+    "output": "personal-workspace/.archify/architecture-personal-workspace-20261112-120000/personal-workspace-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "7237b9e00098305d725cff8b47433ad8b1bea1d2"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "cellW": 200,
+    "cellH": 64,
+    "gapX": 100,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "frontend",
+      "label": "Trình duyệt",
+      "sublabel": "Người dùng + admin",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/app/(app)/layout.tsx",
+          "line": 1,
+          "end_line": 64
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "proxy",
+      "type": "security",
+      "label": "proxy.ts",
+      "sublabel": "Chặn khi thiếu cookie phiên",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/proxy.ts",
+          "line": 4,
+          "end_line": 18
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Next.js 16 web",
+      "sublabel": "UI, server action, module access/studio/prompts/tasks",
+      "row": 0,
+      "col": 2,
+      "tag": "cổng 3000/3010",
+      "sources": [
+        {
+          "path": "personal-workspace/app/docker-compose.yml",
+          "line": 16,
+          "end_line": 27
+        },
+        {
+          "path": "personal-workspace/app/src/modules/access/can-access.ts",
+          "line": 1,
+          "end_line": 11
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Better Auth",
+      "sublabel": "Email/mật khẩu, rate limit, hook admin",
+      "row": 0,
+      "col": 3,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/server/auth.ts",
+          "line": 19,
+          "end_line": 42
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "external",
+      "label": "Agent + tools/",
+      "sublabel": "delegate-tasks.mjs, token Bearer",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        {
+          "path": "tools/delegate-tasks.mjs",
+          "line": 134,
+          "end_line": 134
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "tasksapi",
+      "type": "backend",
+      "label": "API /api/tasks",
+      "sublabel": "Claim theo version, token planner/executor",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/tasks/http.ts",
+          "line": 36,
+          "end_line": 50
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL 17",
+      "sublabel": "Prisma 7: User, Task, Studio*, Prompt*, Crawl*",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/server/db.ts",
+          "line": 22,
+          "end_line": 26
+        },
+        {
+          "path": "personal-workspace/app/docker-compose.yml",
+          "line": 1,
+          "end_line": 14
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "studio",
+      "type": "backend",
+      "label": "Studio worker",
+      "sublabel": "npm run worker, hàng đợi studio_jobs 2 làn",
+      "row": 2,
+      "col": 0,
+      "sources": [
+        {
+          "path": "personal-workspace/app/worker/main.ts",
+          "line": 32,
+          "end_line": 45
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "studiofs",
+      "type": "cloud",
+      "label": "Kho Studio (ngoài Git)",
+      "sublabel": "STUDIO_STORAGE_DIR: asset, clip",
+      "row": 2,
+      "col": 1,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/storage.ts",
+          "line": 8,
+          "end_line": 14
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "promptw",
+      "type": "backend",
+      "label": "Prompt worker",
+      "sublabel": "npm run worker:prompts, scheduler + lease",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        {
+          "path": "personal-workspace/app/worker/prompts-main.ts",
+          "line": 9,
+          "end_line": 35
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "mediafs",
+      "type": "cloud",
+      "label": "Kho media prompt",
+      "sublabel": "PROMPT_MEDIA_ROOT / crawling-data",
+      "row": 2,
+      "col": 3,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/prompts/media/storage.ts",
+          "line": 73,
+          "end_line": 85
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "muse",
+      "type": "external",
+      "label": "Muse (Playwright)",
+      "sublabel": "Chrome profile riêng, đăng nhập/tạo clip",
+      "row": 3,
+      "col": 0,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/muse/driver.ts",
+          "line": 55,
+          "end_line": 62
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Model AI",
+      "sublabel": "Khóa AES-256-GCM do người dùng cấu hình",
+      "row": 3,
+      "col": 1,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/ai-client.ts",
+          "line": 1,
+          "end_line": 40
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "crawlers",
+      "type": "backend",
+      "label": "crawlers/ (Python 3.12)",
+      "sublabel": "4 adapter nguồn prompt, giao thức IPC",
+      "row": 3,
+      "col": 2,
+      "sources": [
+        {
+          "path": "personal-workspace/crawlers/main.py",
+          "line": 1,
+          "end_line": 30
+        },
+        {
+          "path": "personal-workspace/app/src/modules/prompts/jobs/protocol.ts",
+          "line": 28,
+          "end_line": 28
+        }
+      ],
+      "size": [
+        200,
+        64
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "user",
+      "to": "proxy",
+      "label": "HTTP",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c2",
+      "from": "proxy",
+      "to": "web",
+      "label": "có cookie",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c3",
+      "from": "web",
+      "to": "auth",
+      "label": "phiên, đăng nhập",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c4",
+      "from": "web",
+      "to": "db",
+      "label": "Prisma",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "c5",
+      "from": "agent",
+      "to": "tasksapi",
+      "label": "Bearer",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c6",
+      "from": "tasksapi",
+      "to": "db",
+      "label": "transaction",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c7",
+      "from": "studio",
+      "to": "db",
+      "label": "claim/heartbeat job",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c8",
+      "from": "studio",
+      "to": "studiofs",
+      "label": "ghi clip",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c9",
+      "from": "studio",
+      "to": "muse",
+      "label": "Playwright",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "c10",
+      "from": "studio",
+      "to": "ai",
+      "label": "viết kịch bản",
+      "variant": "dashed"
+    },
+    {
+      "id": "c11",
+      "from": "promptw",
+      "to": "db",
+      "label": "lease, kết quả crawl",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c12",
+      "from": "promptw",
+      "to": "crawlers",
+      "label": "spawn, IPC",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "c13",
+      "from": "promptw",
+      "to": "mediafs",
+      "label": "tải media",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Triển khai",
+      "items": [
+        "Docker Compose chỉ chạy web + Postgres; worker chạy native",
+        "Chưa có CI/CD, S3, Redis, sandbox AI Studio trong code"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Chưa xác nhận",
+      "items": [
+        "Nhà cung cấp model AI cụ thể",
+        "Web đọc kho Studio/media qua route /api/studio, /api/prompts/media"
+      ]
+    }
+  ]
+}

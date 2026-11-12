@@ -28,12 +28,12 @@ Không viết lại các kế hoạch hiện có hoặc tự tick tiến độ t
 
 | Phần | Tài liệu tiếp tục sử dụng |
 |---|---|
-| AI Engineer: nhập lộ trình, tiến độ, bài tập, liên kết ý tưởng video và AI hỗ trợ | [build-roadmap.md](build-roadmap.md), giai đoạn 5, 6 và 8; nội dung học nguồn ở [ai-engineer-study-plan.md](../ai-engineer-roadmap/ai-engineer-study-plan.md) |
-| YouTube: kênh, ý tưởng, video, kịch bản, sản xuất và tác vụ nền | [build-roadmap.md](build-roadmap.md), giai đoạn 4, 6 và 7 |
-| YouTube Studio: cấu hình pipeline, xử lý tại nhà, lưu trữ | [youtube-studio-platform-plan.md](youtube-studio-platform-plan.md) |
-| YouTube Studio: xem bản dựng và video đầu ra | [youtube-studio-platform-plan.md](youtube-studio-platform-plan.md) mục 11 |
-| AI Studio: đọc code, đề xuất diff, chạy kiểm tra và preview | [build-roadmap.md](build-roadmap.md), giai đoạn 9–10 |
-| Auth, Cài đặt tài khoản và Quản lý người dùng | [Spec auth/database](../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md) |
+| AI Engineer: nhập lộ trình, tiến độ, bài tập, liên kết ý tưởng video và AI hỗ trợ | [build-roadmap.md](../../build-roadmap.md), giai đoạn 5, 6 và 8; nội dung học nguồn ở [ai-engineer-study-plan.md](../../../ai-engineer-roadmap/ai-engineer-study-plan.md) |
+| YouTube: kênh, ý tưởng, video, kịch bản, sản xuất và tác vụ nền | [build-roadmap.md](../../build-roadmap.md), giai đoạn 4, 6 và 7 |
+| YouTube Studio: cấu hình pipeline, xử lý tại nhà, lưu trữ | [youtube-studio-platform-plan.md](../youtube-studio/youtube-studio-platform-plan.md) |
+| YouTube Studio: xem bản dựng và video đầu ra | [youtube-studio-platform-plan.md](../youtube-studio/youtube-studio-platform-plan.md) mục 11 |
+| AI Studio: đọc code, đề xuất diff, chạy kiểm tra và preview | [build-roadmap.md](../../build-roadmap.md), giai đoạn 9–10 |
+| Auth, Cài đặt tài khoản và Quản lý người dùng | [Spec auth/database](../../../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md) |
 
 Các tài liệu trên có trạng thái phê duyệt riêng. Việc dẫn lại ở đây không có nghĩa đã duyệt hoặc đã hoàn thành. Roadmap đã nhắc Hôm nay, Lịch và kho tài nguyên; phần dưới chỉ cụ thể hóa trải nghiệm còn thiếu, không tạo luồng nghiệp vụ cạnh tranh với kế hoạch cũ.
 

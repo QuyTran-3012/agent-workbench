@@ -290,7 +290,7 @@ personal-workspace/app/
 
 **Files:**
 - Create: `src/modules/studio/isolation.integration.test.ts`, `src/modules/studio/no-key-leak.test.ts`
-- Modify: `personal-workspace/context.md`, `personal-workspace/memory.md` (bài học mới, nếu có), `personal-workspace/youtube-studio-muse-config.md` (§8 nhật ký: "phần 1 xong")
+- Modify: `personal-workspace/context.md`, `personal-workspace/memory.md` (bài học mới, nếu có), `personal-workspace/docs/youtube-studio/youtube-studio-muse-config.md` (§8 nhật ký: "phần 1 xong")
 
 **Interfaces:**
 - Consumes: mọi action và route ở Task 3–9.

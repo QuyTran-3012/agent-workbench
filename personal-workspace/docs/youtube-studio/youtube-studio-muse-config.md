@@ -1,8 +1,8 @@
 # Cấu hình Muse trên web (YouTube Studio)
 
-Ngày: 2026-11-09. Trạng thái: phần 1 (cài đặt AI, thư viện, kịch bản, duyệt cảnh) đã triển khai theo `../docs/superpowers/plans/2026-11-09-youtube-studio-muse-part-1-script.md`; phần Muse và ghép/render vẫn đang bàn.
+Ngày: 2026-11-09. Trạng thái: phần 1 (cài đặt AI, thư viện, kịch bản, duyệt cảnh) đã triển khai theo `../../../docs/superpowers/plans/2026-11-09-youtube-studio-muse-part-1-script.md`; phần Muse và ghép/render vẫn đang bàn.
 
-File bàn riêng phần cấu hình của pipeline AI / Muse, pipeline đầu tiên đã chốt. Kế hoạch chung ở `youtube-studio-platform-plan.md` (mục 4.1 và nhật ký mục 10). Căn cứ: đã đọc `../youtube-channel/remotion/pipeline/ai-muse/muse_video.py`, `script/example-morning.json` và composition `src/videos/ai/hide-and-seek-by-log/Composition.tsx` ngày 2026-11-09.
+File bàn riêng phần cấu hình của pipeline AI / Muse, pipeline đầu tiên đã chốt. Kế hoạch chung ở `youtube-studio-platform-plan.md` (mục 4.1 và nhật ký mục 10). Căn cứ: đã đọc `../../../youtube-channel/remotion/pipeline/ai-muse/muse_video.py`, `script/example-morning.json` và composition `src/videos/ai/hide-and-seek-by-log/Composition.tsx` ngày 2026-11-09.
 
 Đã chốt liên quan: mọi cấu hình theo từng tài khoản web; mỗi người tự thêm API key; `youtube-channel` là lab, code chạy thật nằm trong `personal-workspace`; tạm chạy trên máy hiện tại, chưa cần truy cập từ xa.
 
@@ -133,6 +133,6 @@ Người dùng hỏi (2026-11-09): có màn hình để tự sửa clip kiểu F
 | 2026-11-09 | AI viết kịch bản xong thì chờ người dùng duyệt và sửa cảnh, rồi mới gửi Muse | Đã chốt |
 | 2026-11-09 | Tạo lại cảnh giữ bản cũ; mỗi cảnh chọn một bản để ghép (mặc định bản mới nhất là Claude tự quyết) | Đã chốt |
 | 2026-11-09 | Trạng thái phiên Muse, xóa tài khoản Muse (có xác nhận), tài khoản mặc định, ô phong cách chung | Đã chốt |
-| 2026-11-09 | "Delivery not confirmed": dừng hẳn job, không tự chuyển; chạy lại không được thì người dùng tự chọn tài khoản khác. Cảnh gửi 3 lần không ra video: đánh dấu "cần sửa", không chuyển tài khoản. Kịch bản có thoại theo mốc giây cho từng cảnh. Thay cho quy tắc chuyển tài khoản ở mục 1 với hai lỗi này. Chi tiết trong `../docs/superpowers/specs/2026-11-09-youtube-studio-muse-pipeline-design.md` | Đã chốt |
+| 2026-11-09 | "Delivery not confirmed": dừng hẳn job, không tự chuyển; chạy lại không được thì người dùng tự chọn tài khoản khác. Cảnh gửi 3 lần không ra video: đánh dấu "cần sửa", không chuyển tài khoản. Kịch bản có thoại theo mốc giây cho từng cảnh. Thay cho quy tắc chuyển tài khoản ở mục 1 với hai lỗi này. Chi tiết trong `../../../docs/superpowers/specs/2026-11-09-youtube-studio-muse-pipeline-design.md` | Đã chốt |
 | 2026-11-09 | Chưa biết Muse tạo clip mất bao lâu; worker ghi thời gian từng clip để xem lại mức 3 phút | Claude tự quyết |
 | 2026-11-10 | Triển khai xong phần 1 (`2026-11-09-youtube-studio-muse-part-1-script.md`): schema + kho lưu ngoài Git, mã hóa API key AES-256-GCM, cài đặt AI + kiểm tra kết nối, thư viện nhân vật/bối cảnh + nhập từ lab, tạo video 16:9/9:16, worker `ai_script` + màn hình duyệt/sửa cảnh, kiểm thử cô lập dữ liệu và chặn rò key | Phần 1 xong |
