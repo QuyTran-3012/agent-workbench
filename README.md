@@ -12,7 +12,7 @@ Repo cá nhân dùng để tự học, làm web app và lưu bộ cấu hình Cl
 | 4 | Học tiếng Anh cho người mất gốc | [english-from-scratch-study-plan.md](english-learning/english-from-scratch-study-plan.md) | Từ phát âm đến giao tiếp và đọc tài liệu (A2–B1) |
 | 5 | Học dùng Claude | [learn-claude-study-plan.md](claude-ai-learning/learn-claude-study-plan.md) | Từ Claude.ai, Claude Code đến skills, MCP, hooks và Agent SDK |
 | 6 | Personal Workspace | [build-roadmap.md](personal-workspace/build-roadmap.md) | Website quản lý YouTube, học AI Engineer và AI Studio; database, Docker, CI/CD |
-| 7 | Học System Design | [system-design-study-plan.md](system-design-learning/system-design-study-plan.md) | 8 phần, từ mạng và database đến thiết kế hệ thống AI và luyện phỏng vấn; kèm [lộ trình Design System 16 tuần](system-design-learning/design-system-senior-frontend-roadmap.md) cho Senior Frontend |
+| 7 | Học System Design | [system-design-study-plan.md](system-design-learning/system-design-study-plan.md) | System Design cho Senior Full-stack: 11 phần, 20 tuần, từ web end-to-end, API, dữ liệu, vận hành đến ra quyết định và phỏng vấn; kèm [lộ trình Design System 16 tuần](system-design-learning/design-system-senior-frontend-roadmap.md) cho Senior Frontend |
 | 8 | Demo Labs | [context.md](demo-labs/context.md) | Nơi thử tool, thư viện, app nhỏ; mỗi thí nghiệm một thư mục có kết luận dùng/bỏ |
 
 Mỗi dự án học chia thành nhiều phần, mỗi phần có checklist `- [ ]`. Làm xong việc nào thì đánh dấu `- [x]`.
