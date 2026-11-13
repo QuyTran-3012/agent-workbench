@@ -14,8 +14,7 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 - When importing data from the source projects, don't change their progress or content unless asked. Personal data, heavy files and secrets stay out of git.
 - Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.
 - AI-generated code runs in an isolated environment with no secrets and no production access. Deploying the app and running untrusted code are two separate scopes.
-- After writing or changing UI, reopen the real page with the Playwright CLI (e.g. `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, add `--color-scheme=dark` for the dark theme) and look at the screenshots: desktop and mobile, light and dark, before saying it's done. Keep screenshots out of git (a temp folder or `../../claude-storage-local/`).
- -->
+<!-- - After writing or changing UI, reopen the real page with the Playwright CLI (e.g. `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, add `--color-scheme=dark` for the dark theme) and look at the screenshots: desktop and mobile, light and dark, before saying it's done. Keep screenshots out of git (a temp folder or `../../claude-storage-local/`). -->
 
 ## Graphify
 
