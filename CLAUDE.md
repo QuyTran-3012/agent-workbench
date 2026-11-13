@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Skill descriptions load automatically; `docs/skills/` has the details (not auto-loaded). Where skills overlap, use:
 
-- New app, feature or restructure → `superpowers:brainstorming` → `writing-plans` → `executing-plans`
+- New app, new feature/module or restructure → `superpowers:brainstorming` → `writing-plans` → `executing-plans`. Bug fixes, small changes and edits inside an existing feature skip this chain: code directly.
 - Bug or failing test → `superpowers:systematic-debugging`
 - Review a change → `ponytail-review`; whole repo → `ponytail-audit`
 - Stress-test a plan or decision → `grilling`, only when the user asks

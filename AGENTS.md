@@ -28,7 +28,7 @@ When a project is added, give it the same files.
 Pick skills yourself for every request; the user doesn't have to name one. This applies at the root and inside every project folder.
 
 1. Before starting, match the request against, in this order: the project's own `<project>/.claude/skills/` (when working inside a project folder), the repo's shared `.claude/skills/` (usable from every project, not only at the root), and, for Claude Code, the plugin skills listed in `CLAUDE.md`. Use `docs/skills/README.md` (and the per-skill docs it links) as the catalogue to match against. Read the matching `SKILL.md` and follow it, even when the tool does not auto-discover nested skills.
-2. For every request from the user, open your reply with a skill suggestion based on `docs/skills/`: the skill you will use, or "no skill fits" in one line. When more than one skill could apply, show a table (skill | why it fits | recommended?) and mark your pick; if the choice changes the work, wait for the user's answer, otherwise go on with the pick.
+2. For every request from the user, open your reply with a skill suggestion based on `docs/skills/`: the skill you will use, or "no skill fits" in one line. Show a table (skill | why it fits | recommended?) only when several skills fit and the choice changes the work; then wait for the user's answer. Otherwise name your pick in one line and go on.
 3. Say which skill you are using before you start the work, not after.
 4. When a project skill and a shared skill cover the same thing, the project one wins. When several match, process skills (brainstorming, debugging) come before domain skills; load only the ones the task needs.
 5. When nothing matches, just do the work. If a capability is missing that deserves a skill, search with `find-skills` and propose it; install only after the user agrees.
@@ -75,7 +75,8 @@ must not be reset or claimed by another session without resolving the existing r
 - Don't edit anything under `.delegate/`, and don't run `git add` or `git commit`. The orchestrator reviews and commits. The one exception: when the prompt that handed you the task names a report file (`.delegate/tasks/<job>/Tn.report.md`), write exactly that file and no other.
 - End your reply with the report the brief asks for, or write it to the report file the prompt names. Otherwise the orchestrator saves your reply as `Tn.report.md`.
 - If the task can't be finished within the brief, stop and say so in the report instead of widening the scope.
-- Subagents (any agent, delegated or not): fan out only when the parts are independent (no shared files, no dependency on each other's results), max 3 at once per main agent, queue the rest. Subagents edit only files the brief (or the task) allows; the main agent merges their results into one report.
+- Subagents (any agent, delegated or not): fan out only when the parts are independent (no shared files, no dependency on each other's results), max 3 at once per main agent, queue the rest.
+- Small work (complexity L1–L2: a bug fix, a few files, one clear change) is done inline by the agent handling the request. Don't write a delegate plan, brief or handoff for it unless the user asks for one by name. Subagents edit only files the brief (or the task) allows; the main agent merges their results into one report.
 
 ## Conventions
 

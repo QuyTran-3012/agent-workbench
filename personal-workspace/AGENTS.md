@@ -18,7 +18,7 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 
 ## Graphify
 
-This project has a code graph in `graphify-out/` (git-ignored). Every agent (Claude Code, Codex, Antigravity) follows these rules; they adapt upstream's `graphify codex install` section to the local wrapper, because the upstream installers write global config or git hooks rooted at the repo top, which this repo doesn't allow. Call `graphify` only through the wrapper: `./tools/graphify.ps1 <args>` in PowerShell, `powershell -NoProfile -File tools/graphify.ps1 <args>` in Git Bash, run from this folder.
+This project has a code graph in `graphify-out/` (git-ignored). Every agent (Claude Code, Codex, Antigravity) follows these rules; they adapt upstream's `graphify codex install` section to the local wrapper, because the upstream installers write global config or git hooks rooted at the repo top, which this repo doesn't allow. Call `graphify` only through the wrapper: `./tools/graphify.ps1 <args>` in PowerShell, `powershell -NoProfile -File tools/graphify.ps1 <args>` in Git Bash, run from this folder. For `query`, `path`, `explain` and `update` you don't need the graphify skill: don't load its `SKILL.md` (52 KB); read it only to build the graph from scratch or run LLM extraction.
 
 - For a codebase question or before changing code, run `query "<question>"` before your first grep, search or source-file read, and put this rule in every subagent prompt that explores code. Use `path "<A>" "<B>"` for how two things connect and `explain "<concept>"` for one concept. Read raw files only for lines the graph or an earlier read already located. Skip the graph for a one-line fix in a file you already know.
 - Read `graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain don't surface enough. Its "Built from commit" line shows freshness; if it is behind `git rev-parse HEAD` by code changes you rely on, run `update .` first.
@@ -35,7 +35,7 @@ Project skills live in `.claude/skills/` under this folder. Read the matching `S
 | `ui-ux-pro-max` | Main design work: shared standards, UX, responsive; call `search.py` by the absolute path of the copied skill |
 | `frontend-design` | Visual direction and polishing screens within the agreed standards |
 | `vercel-react-best-practices` | Writing or reviewing React/Next.js code and performance |
-| `web-design-guidelines` | UI and accessibility review; fetch the current guidelines when used |
+| `web-design-guidelines` | UI and accessibility review, only when the user asks for one; fetch the current guidelines when used |
 | `prisma-client-api` | CRUD, relation queries and transactions with Prisma |
 | `prisma-orm-setup` | Installing Prisma, connecting PostgreSQL, fixing connection errors; pin versions |
 | `prisma-cli` | migrate, generate, seed; ask before any command that deletes data |
@@ -52,6 +52,7 @@ The app is in `app/` (Next.js 16, React 19, Tailwind v4, shadcn base-nova); code
 
 - `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"` before every command below.
 - `npm run dev` (default port 3000; `npx next dev -p 3010` for another port), `npm run build`, `npm run typecheck`, `npm run lint`. `../dev-local.bat` starts web (port 3010) and `npm run worker` against the local PostgreSQL.
+- Checks while coding: run only the tests for the files you touched (`npx vitest run <path>`) and `npm run typecheck`. Run `npm run lint`, the full `npm test` and `npm run build` once, before committing or handing the work back, not after every edit.
 - `npm test`: Vitest, unit tests plus Better Auth/Prisma integration tests on a separate test database. With `DATABASE_URL_TEST` set the integration tests run; without it they are skipped, and the runner must never fall back to the dev database.
 - `npm run db:generate`, `npm run db:migrate -- --name <name>` (non-destructive local migration), `npm run db:deploy`, `npm run db:status`, `npm run db:seed` (local only). Don't use reset or accept-data-loss unless clearly asked.
 - `npm run admin:promote -- <email>`: the user signs up first, then this runs once to grant admin; it refuses if any admin already exists. There is no UI for changing roles.
