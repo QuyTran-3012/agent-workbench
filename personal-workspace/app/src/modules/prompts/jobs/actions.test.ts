@@ -361,7 +361,34 @@ describe.skipIf(!enabled)("Prompt jobs actions", () => {
   })
 
   describe("retryFailedWorkItems", () => {
-    it("retries selectively or in full, resets attempt to 0 and source run to running", async () => {
+    it("creates a separate media retry job containing only selected failed items", async () => {
+      const original = await createCrawlBatch(prisma, {
+        mode: "retry_media", triggerType: "manual", sourceIds: [sourceId1], triggeredById: adminUserId,
+      })
+      if (original.status !== "created") throw new Error("Batch not created")
+      createdBatchIds.add(original.batchId)
+      const runId = original.sourceRunIds[0]!
+      const failed = await prisma.crawlWorkItem.create({ data: {
+        sourceRunId: runId, itemKey: "selected-media", operation: "download_media", status: "failed",
+        payloadJson: { mediaKey: "selected-media" },
+      } })
+      await prisma.crawlWorkItem.create({ data: {
+        sourceRunId: runId, itemKey: "other-media", operation: "download_media", status: "failed",
+      } })
+      const result = await retryFailedWorkItems(prisma, {
+        sourceRunId: runId, itemIds: [failed.id], actorId: adminUserId,
+      })
+      expect(result.batchId).toBeDefined()
+      createdBatchIds.add(result.batchId!)
+      expect(result.batchId).not.toBe(original.batchId)
+      const copied = await prisma.crawlWorkItem.findMany({ where: { sourceRunId: result.sourceRunId } })
+      expect(copied.map((item) => item.itemKey)).toEqual(["selected-media"])
+      expect((await prisma.crawlWorkItem.findUniqueOrThrow({ where: { id: failed.id } })).status).toBe("failed")
+      const batch = await prisma.crawlBatch.findUniqueOrThrow({ where: { id: result.batchId! } })
+      expect(batch.requestJson).toMatchObject({ retryMediaSnapshot: true })
+    })
+
+    it("retries selectively or in full and queues the source run for a worker", async () => {
       const created = await createCrawlBatch(prisma, {
         mode: "incremental_sync",
         triggerType: "manual",
@@ -448,11 +475,13 @@ describe.skipIf(!enabled)("Prompt jobs actions", () => {
       })
       expect(reloaded2?.status).toBe("failed")
 
-      // Source run should have resumed to running
+      // A worker must claim the queued run and establish its own lease.
       const runAfterFirstRetry = await prisma.crawlSourceRun.findUnique({
         where: { id: runId },
       })
-      expect(runAfterFirstRetry?.status).toBe("running")
+      expect(runAfterFirstRetry?.status).toBe("queued")
+      expect(runAfterFirstRetry?.leaseToken).toBeNull()
+      expect(runAfterFirstRetry?.leaseExpiresAt).toBeNull()
 
       // Now retry all remaining failed items
       const fullRes = await retryFailedWorkItems(prisma, {

@@ -21,7 +21,10 @@ export default async function SettingsLayout({
       </header>
       <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:gap-10">
         <nav aria-label={t.nav.settings} className="shrink-0 lg:w-48">
-          <SettingsNav accountLabel={t.account.title} />
+          <SettingsNav
+            accountLabel={t.account.title}
+            apiKeysLabel={t.apiKeys.navTitle}
+          />
         </nav>
         <div className="min-w-0 flex-1">{children}</div>
       </div>

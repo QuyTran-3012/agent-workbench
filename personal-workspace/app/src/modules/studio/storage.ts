@@ -92,3 +92,42 @@ export function videoDir(userId: string, videoId: string): string {
   }
   return path.join(storageRoot(), "studio", userId, "videos", videoId)
 }
+
+/**
+ * Returns the directory storing rendered demo videos for a project:
+ * `<storageRoot>/studio/<userId>/videos/<videoId>/demos`
+ */
+export function demoDir(userId: string, videoId: string): string {
+  return path.join(videoDir(userId, videoId), "demos")
+}
+
+/**
+ * Returns the filesystem path for a completed rendered demo file:
+ * `<storageRoot>/studio/<userId>/videos/<videoId>/demos/<demoId>.mp4`
+ */
+export function demoPath(
+  userId: string,
+  videoId: string,
+  demoId: string
+): string {
+  if (!ID_REGEX.test(demoId)) {
+    throw new Error("INVALID_ID")
+  }
+  return path.join(demoDir(userId, videoId), `${demoId}.mp4`)
+}
+
+/**
+ * Returns the temporary filesystem path for an ongoing render job:
+ * `<storageRoot>/studio/<userId>/videos/<videoId>/temp/<jobId>.mp4`
+ */
+export function tempRenderPath(
+  userId: string,
+  videoId: string,
+  jobId: string
+): string {
+  if (!ID_REGEX.test(jobId)) {
+    throw new Error("INVALID_ID")
+  }
+  return path.join(videoDir(userId, videoId), "temp", `${jobId}.mp4`)
+}
+

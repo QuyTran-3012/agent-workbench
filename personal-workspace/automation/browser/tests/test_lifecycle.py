@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from automation.browser.lifecycle import (
     BrowserCancelledError,
@@ -249,6 +249,49 @@ class TestBrowserLifecycle(unittest.TestCase):
         timeout = mock_page.goto.call_args.kwargs.get("timeout")
         self.assertLessEqual(timeout, 2000)
         self.assertGreater(timeout, 0)
+
+    def test_kill_tracked_pids_verified_when_process_dies(self):
+        lifecycle = BrowserLifecycle(timeout_sec=5.0)
+        lifecycle.track_pid(9999)
+
+        alive_states = [True, False]
+
+        def fake_is_alive(pid):
+            return alive_states.pop(0) if alive_states else False
+
+        with patch.object(BrowserLifecycle, "_is_pid_alive", side_effect=fake_is_alive), patch.object(
+            BrowserLifecycle, "_force_kill_process_tree"
+        ) as mock_kill, patch.object(BrowserLifecycle, "find_child_pids", return_value=[]):
+            res = lifecycle.kill_tracked_pids(timeout_sec=0.2)
+
+        mock_kill.assert_called_once_with(9999)
+        self.assertEqual(res["targeted_pids"], [9999])
+        self.assertEqual(res["confirmed_killed"], [9999])
+        self.assertEqual(res["failed_to_kill"], [])
+        self.assertTrue(res["all_dead"])
+
+    def test_kill_tracked_pids_reports_failure_when_kill_swallowed_or_process_remains_alive(self):
+        lifecycle = BrowserLifecycle(timeout_sec=5.0)
+        lifecycle.track_pid(8888)
+
+        with patch.object(BrowserLifecycle, "_is_pid_alive", return_value=True), patch.object(
+            BrowserLifecycle, "_force_kill_process_tree"
+        ) as mock_kill, patch.object(BrowserLifecycle, "find_child_pids", return_value=[]):
+            res = lifecycle.kill_tracked_pids(timeout_sec=0.1)
+
+        mock_kill.assert_called_once_with(8888)
+        self.assertEqual(res["targeted_pids"], [8888])
+        self.assertEqual(res["confirmed_killed"], [])
+        self.assertEqual(res["failed_to_kill"], [8888])
+        self.assertFalse(res["all_dead"])
+
+    def test_kill_tracked_pids_empty_when_no_pids(self):
+        lifecycle = BrowserLifecycle(timeout_sec=5.0)
+        res = lifecycle.kill_tracked_pids(timeout_sec=0.1)
+        self.assertEqual(res["targeted_pids"], [])
+        self.assertEqual(res["confirmed_killed"], [])
+        self.assertEqual(res["failed_to_kill"], [])
+        self.assertTrue(res["all_dead"])
 
 
 

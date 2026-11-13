@@ -301,7 +301,11 @@ export async function getVideoForUser(
           },
         },
       },
-      jobs: { orderBy: { createdAt: "desc" }, take: 1 },
+      jobs: {
+        where: { type: { in: ["ai_script", "muse_clips"] } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
     },
   })
 
@@ -312,6 +316,7 @@ export async function getVideoForUser(
         where: {
           videoId: video.id,
           userId,
+          type: { in: ["ai_script", "muse_clips"] },
           status: { in: ["queued", "running"] },
         },
         select: { id: true, type: true, status: true },

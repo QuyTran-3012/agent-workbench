@@ -223,18 +223,19 @@ export function JobStatus({
   const [showLogs, setShowLogs] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
+  const isScriptJob = latestJob?.type === "ai_script"
+  const isMuseClipsJob = latestJob?.type === "muse_clips"
+
   const isFailed = latestJob?.status === "failed" || videoStatus === "failed"
   const isJobActive =
     latestJob?.status === "queued" || latestJob?.status === "running"
   const isWritingScript =
-    videoStatus === "writing_script" ||
-    (latestJob?.type === "ai_script" && isJobActive)
+    videoStatus === "writing_script" || (isScriptJob && isJobActive)
   const isGeneratingClips =
-    videoStatus === "generating_clips" ||
-    (latestJob?.type === "muse_clips" && isJobActive)
+    videoStatus === "generating_clips" || (isMuseClipsJob && isJobActive)
 
   const isRunning =
-    (isWritingScript || isGeneratingClips || isJobActive) && !isFailed
+    (isWritingScript || isGeneratingClips || (isJobActive && (isScriptJob || isMuseClipsJob))) && !isFailed
   const shouldPoll = isRunning
 
   useEffect(() => {
@@ -244,6 +245,11 @@ export function JobStatus({
     }, 2000)
     return () => clearInterval(timer)
   }, [shouldPoll, router])
+
+  // Lỗi và trạng thái render demo được hiển thị riêng tại khu vực Bản dựng & Render Demo
+  if (latestJob?.type === "muse_demo_render") {
+    return null
+  }
 
   if (!isRunning && !isFailed) {
     return null
@@ -304,7 +310,6 @@ export function JobStatus({
     })
   }
 
-  const isMuseClipsJob = latestJob?.type === "muse_clips"
   const needsRelogin =
     isMuseClipsJob &&
     Boolean(latestJob?.error && RELOGIN_MUSE_ERRORS.has(latestJob.error))
@@ -354,13 +359,17 @@ export function JobStatus({
               <>
                 <XCircle className="h-5 w-5 text-destructive" />
                 <CardTitle className="text-base font-semibold text-destructive">
-                  {latestJob?.type === "muse_clips"
+                  {isMuseClipsJob
                     ? isVi
                       ? "Tạo clip Muse không thành công"
                       : "Muse clip generation failed"
-                    : isVi
-                      ? "Tạo kịch bản không thành công"
-                      : "Script generation failed"}
+                    : isScriptJob
+                      ? isVi
+                        ? "Tạo kịch bản không thành công"
+                        : "Script generation failed"
+                      : isVi
+                        ? "Tác vụ không thành công"
+                        : "Job execution failed"}
                 </CardTitle>
               </>
             )}
@@ -382,7 +391,7 @@ export function JobStatus({
               </Button>
             )}
 
-            {isFailed && !needsRelogin && (
+            {isFailed && !needsRelogin && (isMuseClipsJob || isScriptJob) && (
               <Button
                 variant="default"
                 size="sm"

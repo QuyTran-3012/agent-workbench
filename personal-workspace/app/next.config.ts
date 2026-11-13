@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // Allows isolated QA builds without replacing a running development server's output.
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   devIndicators: { position: "bottom-right" },
-  serverExternalPackages: ["pg"],
+  serverExternalPackages: ["pg", "@remotion/renderer", "@remotion/bundler"],
 }
 
 export default nextConfig

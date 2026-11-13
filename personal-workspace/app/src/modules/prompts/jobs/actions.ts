@@ -1,17 +1,34 @@
 import "server-only"
 
-import type { PrismaClient } from "@/generated/prisma/client"
+import { Prisma, type PrismaClient } from "@/generated/prisma/client"
 import { canManagePrompts } from "../access"
 import {
   appendCrawlEvent,
   createCrawlBatchWithRuns,
   type CreateCrawlBatchResult,
 } from "../data/crawl-repo"
+import { notifyPipelineEvent } from "@/modules/realtime/postgres-notifier"
+import { getRealtimeHub } from "@/modules/realtime/event-hub"
 import type {
   CrawlMode,
   CrawlRunStatus,
   CrawlTriggerType,
 } from "../data/types"
+
+async function emitBatchRealtimeSignal(
+  db: PrismaClient,
+  batchId: string,
+  eventType: "status_change" | "progress" | "event" | "completed" = "status_change"
+): Promise<void> {
+  const notif = {
+    scope: "crawl_batch",
+    channelId: batchId,
+    eventType,
+    timestamp: new Date().toISOString(),
+  }
+  await notifyPipelineEvent(db, notif).catch(() => {})
+  getRealtimeHub().dispatch(notif)
+}
 
 async function assertAdminActor(
   db: PrismaClient,
@@ -189,6 +206,8 @@ export async function cancelCrawlBatch(
     },
   })
 
+  await emitBatchRealtimeSignal(db, batchId, "completed")
+
   return {
     status: "cancelled",
     batchId,
@@ -319,6 +338,8 @@ export async function cancelSourceRun(
     })
   }
 
+  await emitBatchRealtimeSignal(db, run.batchId, "status_change")
+
   return {
     status: "cancelled",
     sourceRunId,
@@ -336,13 +357,14 @@ export type RetryFailedWorkItemsInput = {
 export type RetryFailedWorkItemsResult = {
   sourceRunId: string
   retriedCount: number
+  batchId?: string
 }
 
 /**
  * Retries failed work items:
  * 1. Finds items with status === "failed" (optionally filtered by itemIds).
  * 2. Updates them to status: "queued", attempt: 0, nextAttemptAt: new Date(), clearing error fields.
- * 3. If source run was failed or partial, updates its status to "running".
+ * 3. If source run was failed or partial, queues it for a worker to claim.
  * 4. Records an "ITEMS_RETRIED" event.
  */
 export async function retryFailedWorkItems(
@@ -359,6 +381,39 @@ export async function retryFailedWorkItems(
     throw new Error("CRAWL_SOURCE_RUN_NOT_FOUND")
   }
 
+  // Media retries are independent batches: preserve the original job and
+  // snapshot exactly the failed work items the user selected.
+  const failedItems = await db.crawlWorkItem.findMany({
+    where: {
+      sourceRunId: run.id,
+      status: "failed",
+      ...(input.itemIds?.length ? { id: { in: input.itemIds } } : {}),
+    },
+  })
+  if (failedItems.length > 0 && failedItems.every((item) => item.operation === "download_media")) {
+    return await db.$transaction(async (tx) => {
+      const batch = await tx.crawlBatch.create({ data: {
+        mode: "retry_media", triggerType: "manual", triggeredById: input.actorId ?? null,
+        requestJson: { retryMediaSnapshot: true, originalBatchId: run.batchId },
+      } })
+      const retryRun = await tx.crawlSourceRun.create({ data: {
+        batchId: batch.id, sourceId: run.sourceId, mode: "retry_media", phase: "media",
+      } })
+      await tx.crawlWorkItem.createMany({ data: failedItems.map((item) => ({
+        sourceRunId: retryRun.id, itemKey: item.itemKey, sourceIdentity: item.sourceIdentity,
+        targetUrl: item.targetUrl, operation: item.operation, maxAttempts: item.maxAttempts,
+        payloadJson: item.payloadJson === null ? Prisma.DbNull : item.payloadJson as Prisma.InputJsonValue,
+      })), skipDuplicates: true })
+      return { sourceRunId: retryRun.id, batchId: batch.id, retriedCount: failedItems.length }
+    }).then(async (res) => {
+      await emitBatchRealtimeSignal(db, run.batchId, "status_change")
+      if (res.batchId) {
+        await emitBatchRealtimeSignal(db, res.batchId, "status_change")
+      }
+      return res
+    })
+  }
+
   const now = new Date()
   const whereClause: {
     sourceRunId: string
@@ -372,47 +427,50 @@ export async function retryFailedWorkItems(
       : {}),
   }
 
-  const updateRes = await db.crawlWorkItem.updateMany({
-    where: whereClause,
-    data: {
-      status: "queued",
-      attempt: 0,
-      nextAttemptAt: now,
-      errorCode: null,
-      errorMessage: null,
-      leaseToken: null,
-      leaseExpiresAt: null,
-      finishedAt: null,
-    },
-  })
-  const retriedCount = updateRes.count
-
-  if (retriedCount > 0 && (run.status === "failed" || run.status === "partial")) {
-    await db.crawlSourceRun.update({
-      where: { id: input.sourceRunId },
+  const retriedCount = await db.$transaction(async (tx) => {
+    const updateRes = await tx.crawlWorkItem.updateMany({
+      where: whereClause,
       data: {
-        status: "running",
-        finishedAt: null,
+        status: "queued",
+        attempt: 0,
+        nextAttemptAt: now,
         errorCode: null,
-        errorSummary: null,
+        errorMessage: null,
+        leaseToken: null,
+        leaseExpiresAt: null,
+        finishedAt: null,
       },
     })
+    const count = updateRes.count
 
-    const parentBatch = await db.crawlBatch.findUnique({
-      where: { id: run.batchId },
-      select: { status: true },
-    })
-    if (parentBatch && (parentBatch.status === "failed" || parentBatch.status === "partial")) {
-      await db.crawlBatch.update({
-        where: { id: run.batchId },
+    if (count > 0) {
+      const requeued = await tx.crawlSourceRun.updateMany({
+        where: { id: input.sourceRunId, status: { in: ["failed", "partial"] } },
         data: {
-          status: "running",
+          status: "queued",
+          leaseToken: null,
+          leaseExpiresAt: null,
+          heartbeatAt: null,
+          workerId: null,
           finishedAt: null,
+          errorCode: null,
           errorSummary: null,
         },
       })
+
+      if (requeued.count > 0) {
+        await tx.crawlBatch.updateMany({
+          where: { id: run.batchId, status: { in: ["failed", "partial"] } },
+          data: {
+            status: "queued",
+            finishedAt: null,
+            errorSummary: null,
+          },
+        })
+      }
     }
-  }
+    return count
+  })
 
   if (retriedCount > 0) {
     await appendCrawlEvent(db, {
@@ -429,6 +487,10 @@ export async function retryFailedWorkItems(
         itemIds: input.itemIds ?? null,
       },
     })
+  }
+
+  if (retriedCount > 0) {
+    await emitBatchRealtimeSignal(db, run.batchId, "status_change")
   }
 
   return {
@@ -509,6 +571,8 @@ export async function resumeCrawlSourceRun(
       },
     })
   })
+
+  await emitBatchRealtimeSignal(db, run.batchId, "status_change")
 
   return {
     sourceRunId: run.id,

@@ -17,6 +17,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 
 from automation.browser import launch_browser_session
+from automation.browser.lifecycle import BrowserCancelledError
 
 from .errors import MuseError
 from .pages import (
@@ -199,6 +200,40 @@ def _detect_login_pane_or_chat_ui(page: Any, timeout_ms: int) -> str:
         page.wait_for_timeout(500)
 
 
+def _stepped_wait_for(
+    target: Any,
+    timeout_ms: int = 60_000,
+    step_ms: int = 400,
+    should_stop: Optional[Callable[[], bool]] = None,
+) -> None:
+    """Waits for target (e.g. Locator) with bounded small steps to allow prompt cancellation.
+
+    If should_stop() becomes True, exits within <= step_ms even if transport stop fails
+    and no process PIDs are available.
+    """
+    if not should_stop:
+        target.wait_for(timeout=timeout_ms)
+        return
+
+    deadline = time.time() + (timeout_ms / 1000.0)
+    while time.time() < deadline:
+        if should_stop():
+            raise BrowserCancelledError("Browser operation was cancelled")
+        rem_ms = int(max(10, min(step_ms, (deadline - time.time()) * 1000.0)))
+        try:
+            target.wait_for(timeout=rem_ms)
+            return
+        except Exception as e:
+            if should_stop():
+                raise BrowserCancelledError("Browser operation was cancelled") from e
+            if "Timeout" in type(e).__name__:
+                continue
+            raise
+    if should_stop():
+        raise BrowserCancelledError("Browser operation was cancelled")
+    raise MuseError("SESSION_EXPIRED", f"Thao tác chờ hết hạn sau {timeout_ms / 1000.0:.0f}s")
+
+
 def generate_video(
     context: Any,
     page: Any,
@@ -209,18 +244,31 @@ def generate_video(
     out_path: str,
     chat_name: Optional[str] = None,
     on_log: Optional[Callable[[str], None]] = None,
+    should_stop: Optional[Callable[[], bool]] = None,
 ) -> Dict[str, Any]:
     if not out_path:
         raise ValueError("generate_video requires a non-empty out_path to write video bytes to")
 
+    if should_stop and should_stop():
+        raise BrowserCancelledError("Browser operation was cancelled")
+
     box = page.get_by_role("textbox").last
-    box.wait_for(timeout=60_000)
+    _stepped_wait_for(box, timeout_ms=60_000, step_ms=400, should_stop=should_stop)
+
+    if should_stop and should_stop():
+        raise BrowserCancelledError("Browser operation was cancelled")
 
     if images:
         page.locator("input[type=file]").first.set_input_files(images)
 
     min_delay, max_delay = delay_ms
-    page.wait_for_timeout(min_delay + random.random() * (max_delay - min_delay))
+    delay_sec = (min_delay + random.random() * (max_delay - min_delay)) / 1000.0
+    delay_target = time.time() + delay_sec
+    while time.time() < delay_target:
+        if should_stop and should_stop():
+            raise BrowserCancelledError("Browser operation was cancelled")
+        step = min(0.1, max(0.01, delay_target - time.time()))
+        page.wait_for_timeout(step * 1000)
 
     _human_click(page, box)
     box.fill(prompt)
@@ -229,16 +277,77 @@ def generate_video(
 
     box_handle = box.element_handle()
     try:
-        page.wait_for_function(
-            "(b) => !b?.textContent?.trim() && !(b && b.value)", arg=box_handle, timeout=30_000
-        )
+        if should_stop:
+            fn_deadline = time.time() + 30.0
+            while time.time() < fn_deadline:
+                if should_stop():
+                    raise BrowserCancelledError("Browser operation was cancelled")
+                rem_ms = int(max(10, min(400, (fn_deadline - time.time()) * 1000.0)))
+                try:
+                    page.wait_for_function(
+                        "(b) => !b?.textContent?.trim() && !(b && b.value)",
+                        arg=box_handle,
+                        timeout=rem_ms,
+                    )
+                    break
+                except Exception as step_err:
+                    if should_stop():
+                        raise BrowserCancelledError("Browser operation was cancelled") from step_err
+                    if "Timeout" in type(step_err).__name__:
+                        if getattr(page, "wait_ok", None) is False:
+                            raise
+                        continue
+                    raise
+            else:
+                raise MuseError(
+                    "NOT_SENT", "Muse chưa gửi tin: chữ vẫn nằm trong ô nhập sau khi bấm Enter"
+                )
+        else:
+            page.wait_for_function(
+                "(b) => !b?.textContent?.trim() && !(b && b.value)", arg=box_handle, timeout=30_000
+            )
+    except MuseError:
+        raise
+    except BrowserCancelledError:
+        raise
     except Exception as err:
+        if should_stop and should_stop():
+            raise BrowserCancelledError("Browser operation was cancelled") from err
         raise MuseError(
             "NOT_SENT", "Muse chưa gửi tin: chữ vẫn nằm trong ô nhập sau khi bấm Enter"
         ) from err
 
     prompt_prefix = prompt[:PREFIX]
-    page.wait_for_function(MARK_JS, arg=prompt_prefix, timeout=30_000)
+    try:
+        if should_stop:
+            mark_deadline = time.time() + 30.0
+            while time.time() < mark_deadline:
+                if should_stop():
+                    raise BrowserCancelledError("Browser operation was cancelled")
+                rem_ms = int(max(10, min(400, (mark_deadline - time.time()) * 1000.0)))
+                try:
+                    page.wait_for_function(MARK_JS, arg=prompt_prefix, timeout=rem_ms)
+                    break
+                except Exception as step_err:
+                    if should_stop():
+                        raise BrowserCancelledError("Browser operation was cancelled") from step_err
+                    if "Timeout" in type(step_err).__name__:
+                        if getattr(page, "wait_ok", None) is False:
+                            raise
+                        continue
+                    raise
+            else:
+                raise MuseError("SESSION_EXPIRED", "Không đánh dấu được tin nhắn đã gửi sau 30s")
+        else:
+            page.wait_for_function(MARK_JS, arg=prompt_prefix, timeout=30_000)
+    except MuseError:
+        raise
+    except BrowserCancelledError:
+        raise
+    except Exception as err:
+        if should_stop and should_stop():
+            raise BrowserCancelledError("Browser operation was cancelled") from err
+        raise MuseError("SESSION_EXPIRED", "Không đánh dấu được tin nhắn đã gửi sau 30s") from err
 
     start_time = time.time()
     src: Optional[str] = None
@@ -249,7 +358,17 @@ def generate_video(
     name_check_pending = bool(chat_name)
 
     while src is None and (time.time() - start_time) * 1000 <= timeout_ms:
-        page.wait_for_timeout(5000)
+        if should_stop and should_stop():
+            raise BrowserCancelledError("Browser operation was cancelled")
+
+        # Wait in small 200ms increments to quickly detect should_stop without waiting full 5s
+        wait_target = time.time() + 5.0
+        while time.time() < wait_target:
+            if should_stop and should_stop():
+                raise BrowserCancelledError("Browser operation was cancelled")
+            step = min(0.2, max(0.01, wait_target - time.time()))
+            page.wait_for_timeout(step * 1000)
+
         now = time.time()
 
         page.evaluate(MARK_JS, prompt_prefix)
@@ -377,6 +496,7 @@ class MuseSession:
         out_path: str,
         chat_name: Optional[str] = None,
         on_log: Optional[Callable[[str], None]] = None,
+        should_stop: Optional[Callable[[], bool]] = None,
     ) -> Dict[str, Any]:
         return generate_video(
             self._bsession.context,
@@ -388,7 +508,111 @@ class MuseSession:
             out_path,
             chat_name=chat_name,
             on_log=on_log,
+            should_stop=should_stop,
         )
+
+    def abort(self) -> Dict[str, Any]:
+        """Interrupts in-flight Playwright execution across threads without needing process PIDs.
+
+        Thread-safe. Closes Playwright transport pipe to immediately unblock blocked
+        Playwright calls (wait_for, wait_for_timeout, evaluate) with TargetClosedError,
+        and terminates child browser processes if tracked by lifecycle with verification.
+
+        Returns a dictionary describing what actions succeeded and any errors encountered:
+        {
+            "transport_stopped": bool,
+            "lifecycle_cancelled": bool,
+            "pids_targeted": List[int],
+            "pids_confirmed_killed": List[int],
+            "pids_failed_to_kill": List[int],
+            "pids_killed": bool,
+            "errors": List[str]
+        }
+        """
+        outcome: Dict[str, Any] = {
+            "transport_stopped": False,
+            "lifecycle_cancelled": False,
+            "pids_targeted": [],
+            "pids_confirmed_killed": [],
+            "pids_failed_to_kill": [],
+            "pids_killed": False,
+            "errors": [],
+        }
+
+        # 1. Close Playwright driver transport pipe (unblocks in-flight calls immediately without PID)
+        pw = getattr(self._bsession, "_playwright", None)
+        impl = getattr(pw, "_impl_obj", None)
+        conn = getattr(impl, "_connection", None)
+        trans = getattr(conn, "_transport", None)
+
+        # Suppress unhandled TargetClosedError on loop callbacks upon abrupt transport closure
+        if conn and hasattr(conn, "_loop"):
+            loop = getattr(conn, "_loop", None)
+            if loop and hasattr(loop, "set_exception_handler"):
+                try:
+                    def _suppress_abort_futures(lp: Any, ctx: Dict[str, Any]) -> None:
+                        exc = ctx.get("exception")
+                        if exc and any(
+                            term in str(type(exc)) or term in str(exc)
+                            for term in ("TargetClosedError", "connection closed", "Connection closed")
+                        ):
+                            return
+                        lp.default_exception_handler(ctx)
+
+                    loop.set_exception_handler(_suppress_abort_futures)
+                except Exception:
+                    pass
+
+        if trans and hasattr(trans, "request_stop"):
+            try:
+                trans.request_stop()
+                outcome["transport_stopped"] = True
+            except Exception as e:
+                outcome["errors"].append(f"transport.request_stop failed: {e}")
+        else:
+            outcome["errors"].append("transport.request_stop unavailable")
+
+        # 2. Also signal lifecycle cancel and terminate tracked processes if known with verification
+        lifecycle = getattr(self._bsession, "lifecycle", None) or getattr(self._bsession, "_lifecycle", None)
+        if lifecycle:
+            if hasattr(lifecycle, "cancel"):
+                try:
+                    lifecycle.cancel()
+                    outcome["lifecycle_cancelled"] = True
+                except Exception as e:
+                    outcome["errors"].append(f"lifecycle.cancel failed: {e}")
+
+            if hasattr(lifecycle, "kill_tracked_pids"):
+                try:
+                    res = lifecycle.kill_tracked_pids(timeout_sec=1.5)
+                    outcome["pids_targeted"] = res.get("targeted_pids", [])
+                    outcome["pids_confirmed_killed"] = res.get("confirmed_killed", [])
+                    outcome["pids_failed_to_kill"] = res.get("failed_to_kill", [])
+                    outcome["pids_killed"] = bool(
+                        outcome["pids_targeted"] and len(outcome["pids_failed_to_kill"]) == 0
+                    )
+                    if outcome["pids_failed_to_kill"]:
+                        outcome["errors"].append(f"PIDs failed to terminate: {outcome['pids_failed_to_kill']}")
+                except Exception as e:
+                    outcome["errors"].append(f"lifecycle.kill_tracked_pids failed: {e}")
+            elif hasattr(lifecycle, "_kill_tracked_pids_immediately"):
+                try:
+                    res = lifecycle._kill_tracked_pids_immediately()
+                    if isinstance(res, dict):
+                        outcome["pids_targeted"] = res.get("targeted_pids", [])
+                        outcome["pids_confirmed_killed"] = res.get("confirmed_killed", [])
+                        outcome["pids_failed_to_kill"] = res.get("failed_to_kill", [])
+                        outcome["pids_killed"] = bool(
+                            outcome["pids_targeted"] and len(outcome["pids_failed_to_kill"]) == 0
+                        )
+                    else:
+                        outcome["pids_killed"] = True
+                except Exception as e:
+                    outcome["errors"].append(f"lifecycle._kill_tracked_pids_immediately failed: {e}")
+        else:
+            outcome["errors"].append("lifecycle unavailable")
+
+        return outcome
 
     def close(self) -> None:
         if self._closed:

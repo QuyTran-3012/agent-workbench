@@ -5,6 +5,8 @@ import { navItems } from "@/lib/nav"
 import { canAccess } from "@/modules/access/can-access"
 import { getEnabledModules } from "@/modules/access/user-modules"
 import { requireUser } from "@/server/session"
+import { getLocale } from "@/lib/get-locale"
+import { AiOfficeFlow } from "@/components/ai-office-flow"
 
 export default async function ModulePage({
   params,
@@ -18,5 +20,9 @@ export default async function ModulePage({
     notFound()
   const modules = await getEnabledModules(user.id)
   if (!canAccess({ role: user.role, modules }, module)) notFound()
+  if (module === "ai-office") {
+    const vi = (await getLocale()) === "vi"
+    return <AiOfficeFlow vi={vi} />
+  }
   return <Placeholder navKey={item.key} />
 }

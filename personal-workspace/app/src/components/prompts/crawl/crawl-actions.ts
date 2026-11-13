@@ -85,7 +85,7 @@ export async function retryFailedWorkItemsAction(
   sourceRunId: string,
   itemIds?: string[],
   batchId?: string
-): Promise<ActionResult<{ retriedCount: number }>> {
+): Promise<ActionResult<{ retriedCount: number; batchId?: string }>> {
   try {
     const viewer = await requirePromptsAdminPage()
     const result = await retryFailedWorkItems(prisma, {
@@ -99,7 +99,7 @@ export async function retryFailedWorkItemsAction(
       revalidatePath(`/resources/crawling-data/jobs/${batchId}`)
     }
 
-    return { ok: true, data: { retriedCount: result.retriedCount } }
+    return { ok: true, data: { retriedCount: result.retriedCount, batchId: result.batchId } }
   } catch (err) {
     return {
       ok: false,
@@ -124,11 +124,15 @@ export async function retryAllBatchErrorsAction(
 
     let totalRetried = 0
     for (const run of failedRuns) {
-      const res = await retryFailedWorkItems(prisma, {
-        sourceRunId: run.id,
-        actorId: viewer.id,
+      const items = await prisma.crawlWorkItem.findMany({
+        where: { sourceRunId: run.id, status: "failed" }, select: { id: true, operation: true },
       })
-      totalRetried += res.retriedCount
+      for (const media of [true, false]) {
+        const ids = items.filter((item) => (item.operation === "download_media") === media).map((item) => item.id)
+        if (!ids.length) continue
+        const res = await retryFailedWorkItems(prisma, { sourceRunId: run.id, itemIds: ids, actorId: viewer.id })
+        totalRetried += res.retriedCount
+      }
     }
 
     revalidatePath("/resources/crawling-data/jobs")

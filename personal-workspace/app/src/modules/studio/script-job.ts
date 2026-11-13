@@ -71,7 +71,10 @@ export async function runScriptJob(
       where: { id: video.id },
       data: { status: "draft" },
     })
-    throw new AiError("NO_AI_KEY", "Chưa cấu hình API key AI")
+    throw new AiError(
+      "NO_AI_KEY",
+      "Chưa chọn hoặc cấu hình API Provider cho YouTube Scriptwriter. Vui lòng truy cập Cài đặt > Khóa API & Nhà cung cấp (/settings/api-keys) để chọn hoặc thêm provider AI."
+    )
   }
 
   const library = await ctx.db.studioLibraryItem.findMany({
@@ -349,7 +352,10 @@ export async function runAiCheckJob(
 ): Promise<RunAiCheckJobResult> {
   const cred = await getAiCredentials(ctx.job.userId)
   if (!cred) {
-    throw new AiError("NO_AI_KEY", "Chưa cấu hình API key AI")
+    throw new AiError(
+      "NO_AI_KEY",
+      "Chưa chọn hoặc cấu hình API Provider cho YouTube Scriptwriter. Vui lòng truy cập Cài đặt > Khóa API & Nhà cung cấp (/settings/api-keys)."
+    )
   }
 
   await ctx.log(`Kiểm tra kết nối AI tới endpoint với model ${cred.model}...`)

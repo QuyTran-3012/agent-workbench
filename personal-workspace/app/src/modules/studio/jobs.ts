@@ -6,7 +6,8 @@ export type JobType =
   | "muse_login"
   | "muse_check"
   | "muse_clips"
-export type JobLane = "main" | "login"
+  | "muse_demo_render"
+export type JobLane = "main" | "login" | "render"
 
 export const LANE_OF: Record<JobType, JobLane> = {
   ai_script: "main",
@@ -14,6 +15,7 @@ export const LANE_OF: Record<JobType, JobLane> = {
   muse_clips: "main",
   muse_login: "login",
   muse_check: "login",
+  muse_demo_render: "render",
 }
 
 export type JobLogEntry = {
@@ -282,11 +284,16 @@ export async function requestCancel(
   jobId: string
 ): Promise<boolean> {
   return await db.$transaction(async (tx) => {
-    const job = await tx.studioJob.findFirst({
-      where: { id: jobId, userId },
-      select: { id: true, status: true },
-    })
-    if (!job) return false
+    const rows = await tx.$queryRaw<
+      Array<{ id: string; status: string; cancel_requested: boolean }>
+    >`
+      SELECT id, status, cancel_requested
+      FROM studio_jobs
+      WHERE id = ${jobId} AND user_id = ${userId}
+      FOR UPDATE
+    `
+    if (!rows || rows.length === 0) return false
+    const job = rows[0]
 
     if (job.status === "queued") {
       await tx.studioJob.update({

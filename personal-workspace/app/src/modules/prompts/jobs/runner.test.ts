@@ -825,6 +825,13 @@ describe.skipIf(!enabled)("Prompt pipeline runner (runner.ts)", () => {
           mappingConfidence: "exact",
           error: "Simulated network failure on first attempt",
         },
+        {
+          mediaKey: "m_pending_not_retry", role: "image", position: 1,
+          remoteUrl: "https://images.meigen.ai/pending.jpg", rawRemoteUrl: null,
+          cdnOriginalUrl: null, legacyRelativePath: null, stagedRelativePath: null,
+          expectedMime: "image/jpeg", bytes: null, sha256: null, status: "pending",
+          mappingConfidence: "exact", error: null,
+        },
       ],
     })
 
@@ -847,6 +854,9 @@ describe.skipIf(!enabled)("Prompt pipeline runner (runner.ts)", () => {
     if (batchRes.status !== "created") return
 
     const sourceRunId = batchRes.sourceRunIds[0]!
+    const selected = await prisma.crawlWorkItem.findMany({ where: { sourceRunId } })
+    expect(selected).toHaveLength(1)
+    expect(selected[0]?.itemKey).toContain("m_retry_1")
     const runStagingDir = path.join(stagingRoot, "meigen", sourceRunId)
     fs.mkdirSync(runStagingDir, { recursive: true })
     const retryBuffer = makeDistinctValidJpeg("retried-image-payload")

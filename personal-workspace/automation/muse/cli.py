@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import os
 import queue
 import sys
 import threading
 import traceback
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 # Ensure personal-workspace is in sys.path when invoked directly
 _current_file = Path(__file__).resolve()
@@ -56,6 +57,79 @@ WINDOWS_RESERVED_NAMES = {
     "CLOCK$",
 }
 
+MAX_ALLOWED_INT = 2_147_483_647  # Standard 32-bit signed integer limit (~24.8 days in ms)
+
+
+def _parse_int(
+    val: Any,
+    default: int,
+    field_name: str,
+    min_val: int = 1,
+    max_val: int = MAX_ALLOWED_INT,
+) -> int:
+    """Parses and validates an integer field with strict type, boundary, and overflow checks.
+
+    Rejects booleans (since bool is an int subclass in Python), non-numeric values,
+    infinities (e.g. 1e999), NaNs, values raising OverflowError, and values outside [min_val, max_val].
+    """
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        raise ValueError(f"{field_name} must be an integer, got bool")
+
+    if isinstance(val, float):
+        if math.isinf(val) or math.isnan(val):
+            raise ValueError(f"{field_name} must be a finite number, got {val!r}")
+
+    try:
+        if isinstance(val, str):
+            val_str = val.strip()
+            if "." in val_str or "e" in val_str.lower():
+                flt = float(val_str)
+                if math.isinf(flt) or math.isnan(flt):
+                    raise ValueError(f"{field_name} must be a finite number, got {val!r}")
+                res = int(flt)
+            else:
+                res = int(val_str)
+        elif isinstance(val, (int, float)):
+            res = int(val)
+        else:
+            raise TypeError(f"unsupported type: {type(val).__name__}")
+    except (ValueError, TypeError, OverflowError) as ex:
+        raise ValueError(f"Invalid integer value for {field_name}: {val!r}") from ex
+
+    if res < min_val:
+        raise ValueError(f"{field_name} must be >= {min_val}, got {res}")
+    if res > max_val:
+        raise ValueError(f"{field_name} must be <= {max_val}, got {res}")
+    return res
+
+
+def _parse_bool(val: Any, default: bool, field_name: str) -> bool:
+    """Parses a boolean value."""
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        lower = val.strip().lower()
+        if lower in ("true", "1", "yes"):
+            return True
+        if lower in ("false", "0", "no"):
+            return False
+    raise ValueError(f"{field_name} must be a boolean, got {val!r}")
+
+
+def _parse_delay_ms(raw_delay: Any) -> Tuple[int, int]:
+    """Parses and validates delayMs range [min_ms, max_ms]."""
+    if raw_delay is None:
+        return (1000, 2500)
+    if not isinstance(raw_delay, (list, tuple)) or len(raw_delay) != 2:
+        raise ValueError("delayMs must be a list or tuple of 2 numbers")
+    d0 = _parse_int(raw_delay[0], 1000, "delayMs[0]", min_val=0)
+    d1 = _parse_int(raw_delay[1], 2500, "delayMs[1]", min_val=0)
+    return (min(d0, d1), max(d0, d1))
+
 
 def is_safe_filename(name: str) -> bool:
     """Validates that a filename segment is safe and free of NTFS ADS / forbidden chars."""
@@ -75,9 +149,14 @@ def is_safe_filename(name: str) -> bool:
 
 
 def is_safe_out_path(out_path: str) -> bool:
-    """Validates that an output path resolves inside a valid, non-system parent directory."""
+    """Validates that an output path is absolute and resolves inside a valid, non-system parent directory."""
     if not out_path or not isinstance(out_path, str) or "\0" in out_path:
         return False
+
+    # Reject relative paths immediately before realpath resolution
+    if not os.path.isabs(out_path):
+        return False
+
     try:
         real_path = os.path.realpath(out_path)
     except Exception:
@@ -197,21 +276,47 @@ def handle_open(
 
     cmd_queue: queue.Queue[Any] = queue.Queue()
     cancel_event = threading.Event()
+    cancel_lock = threading.Lock()
 
     def on_cancel() -> None:
-        cancel_event.set()
+        """Invoked on reader_thread when cancel command arrives.
+
+        Cancels browser lifecycle, signals should_stop, and aborts any in-flight
+        Playwright operation without violating thread affinity.
+        Synchronized with cancel_lock: if cancel acquires the lock before result emission,
+        the result is suppressed; if result emission acquires the lock first, the result
+        is emitted and cancel cleanly closes the session.
+        Session closure is strictly deferred to the creator thread.
+        """
+        with cancel_lock:
+            cancel_event.set()
+
+        abort_res = None
+        if hasattr(session, "abort"):
+            try:
+                abort_res = session.abort()
+            except Exception as abort_err:
+                traceback.print_exc(file=sys.stderr)
+                abort_res = {"errors": [f"abort call raised: {abort_err}"]}
+
+        if isinstance(abort_res, dict) and abort_res.get("errors"):
+            for err in abort_res["errors"]:
+                sys.stderr.write(f"[muse.cli] cancel abort warning: {err}\n")
+
         bsession = getattr(session, "_bsession", None)
         lifecycle = getattr(bsession, "lifecycle", None) or getattr(bsession, "_lifecycle", None)
-        if lifecycle and hasattr(lifecycle, "cancel"):
-            try:
-                lifecycle.cancel()
-            except Exception:
-                pass
-        if hasattr(session, "close"):
-            try:
-                session.close()
-            except Exception:
-                pass
+        if lifecycle:
+            if hasattr(lifecycle, "cancel"):
+                try:
+                    lifecycle.cancel()
+                except Exception as ex:
+                    sys.stderr.write(f"[muse.cli] lifecycle.cancel warning: {ex}\n")
+            if hasattr(lifecycle, "_kill_tracked_pids_immediately"):
+                try:
+                    lifecycle._kill_tracked_pids_immediately()
+                except Exception as ex:
+                    sys.stderr.write(f"[muse.cli] _kill_tracked_pids_immediately warning: {ex}\n")
+
         cmd_queue.put({"cmd": "cancel"})
 
     def reader() -> None:
@@ -236,16 +341,18 @@ def handle_open(
 
     try:
         while True:
-            if cancel_event.is_set():
-                break
+            with cancel_lock:
+                if cancel_event.is_set():
+                    break
 
             cmd_obj = cmd_queue.get()
             if cmd_obj is None:
                 # EOF reached
                 break
 
-            if cancel_event.is_set():
-                break
+            with cancel_lock:
+                if cancel_event.is_set():
+                    break
 
             if isinstance(cmd_obj, dict) and "_error" in cmd_obj:
                 _emit_error("INTERNAL", f"Invalid command line: {cmd_obj.get('_message')}")
@@ -289,9 +396,24 @@ def handle_open(
             elif cmd == "generate":
                 prompt = cmd_obj.get("prompt", "")
                 images = cmd_obj.get("images") or []
-                raw_delay = cmd_obj.get("delayMs") or cmd_obj.get("delay_ms") or [1000, 2500]
-                delay_ms = tuple(raw_delay) if isinstance(raw_delay, (list, tuple)) else (1000, 2500)
-                timeout_ms = int(cmd_obj.get("timeoutMs") or cmd_obj.get("timeout_ms") or 120000)
+                if not isinstance(images, list):
+                    _emit_error("INTERNAL", "images must be a list of strings")
+                    continue
+
+                raw_delay = cmd_obj.get("delayMs") if "delayMs" in cmd_obj else cmd_obj.get("delay_ms")
+                try:
+                    delay_ms = _parse_delay_ms(raw_delay)
+                except (ValueError, TypeError, OverflowError) as err:
+                    _emit_error("INTERNAL", str(err))
+                    continue
+
+                raw_timeout = cmd_obj.get("timeoutMs") if "timeoutMs" in cmd_obj else cmd_obj.get("timeout_ms")
+                try:
+                    timeout_ms = _parse_int(raw_timeout, 120000, "timeoutMs")
+                except (ValueError, TypeError, OverflowError) as err:
+                    _emit_error("INTERNAL", str(err))
+                    continue
+
                 chat_name = cmd_obj.get("chatName") or cmd_obj.get("chat_name")
                 out_path = cmd_obj.get("outPath") or cmd_obj.get("out_path")
 
@@ -302,65 +424,102 @@ def handle_open(
                 def on_log(msg: str) -> None:
                     _emit_log(msg)
 
+                generate_kwargs = {
+                    "prompt": prompt,
+                    "images": images,
+                    "delay_ms": delay_ms,
+                    "timeout_ms": timeout_ms,
+                    "out_path": out_path,
+                    "chat_name": chat_name,
+                    "on_log": on_log,
+                }
                 try:
-                    res = session.generate(
-                        prompt=prompt,
-                        images=images,
-                        delay_ms=delay_ms,
-                        timeout_ms=timeout_ms,
-                        out_path=out_path,
-                        chat_name=chat_name,
-                        on_log=on_log,
-                    )
-                    _emit_result(res)
+                    import inspect
+
+                    sig = inspect.signature(session.generate)
+                    if "should_stop" in sig.parameters:
+                        generate_kwargs["should_stop"] = lambda: cancel_event.is_set()
+                except Exception:
+                    pass
+
+                try:
+                    res = session.generate(**generate_kwargs)
+                    with cancel_lock:
+                        if cancel_event.is_set():
+                            break
+                        _emit_result(res)
                 except MuseError as me:
-                    _emit_error(me.code, str(me))
+                    with cancel_lock:
+                        if cancel_event.is_set():
+                            break
+                        _emit_error(me.code, str(me))
                 except BrowserCancelledError:
                     if cancel_event.is_set():
                         break
                     _emit_error("INTERNAL", "Browser operation was cancelled")
                 except Exception as ex:
-                    if cancel_event.is_set():
-                        break
+                    with cancel_lock:
+                        if cancel_event.is_set():
+                            break
                     traceback.print_exc(file=sys.stderr)
                     _emit_error("INTERNAL", str(ex))
             else:
                 _emit_error("INTERNAL", f"Unknown command: {cmd}")
     finally:
+        # Ensures session.close() is strictly called on creator thread
         if hasattr(session, "close"):
             try:
                 session.close()
             except Exception:
-                pass
+                traceback.print_exc(file=sys.stderr)
 
 
 def main(input_stream: Optional[Any] = None) -> int:
     if input_stream is None:
         input_stream = sys.stdin
 
-    startup_line = input_stream.readline()
-    if not startup_line:
-        _emit_error("INTERNAL", "Startup configuration expected on stdin")
-        return 1
-
     try:
-        config = json.loads(startup_line.strip())
+        startup_line = input_stream.readline()
+        if not startup_line:
+            _emit_error("INTERNAL", "Startup configuration expected on stdin")
+            return 1
+
+        try:
+            config = json.loads(startup_line.strip())
+        except Exception as ex:
+            _emit_error("INTERNAL", f"Invalid startup JSON: {ex}")
+            return 1
+
+        if not isinstance(config, dict):
+            _emit_error("INTERNAL", "Startup configuration must be a JSON object")
+            return 1
+
+        command = config.get("command")
+        if not command or not isinstance(command, str):
+            _emit_error("INTERNAL", "command is required and must be a string")
+            return 1
+
+        profile_dir = config.get("profileDir") or config.get("profile_dir")
+        if not profile_dir or not isinstance(profile_dir, str):
+            _emit_error("INTERNAL", "profileDir is required and must be a string")
+            return 1
+
+        default_hidden = True if command == "check" else False
+        hidden_val = config.get("hidden")
+        hidden = _parse_bool(hidden_val, default_hidden, "hidden")
+
+        raw_max_ms = config.get("maxMs") if "maxMs" in config else config.get("max_ms")
+        max_ms = _parse_int(raw_max_ms, 120000, "maxMs")
+
+        raw_poll_ms = config.get("pollMs") if "pollMs" in config else config.get("poll_ms")
+        poll_ms = _parse_int(raw_poll_ms, 2000, "pollMs")
+
+    except (ValueError, TypeError, OverflowError) as val_err:
+        _emit_error("INTERNAL", str(val_err))
+        return 1
     except Exception as ex:
-        _emit_error("INTERNAL", f"Invalid startup JSON: {ex}")
-        return 1
-
-    if not isinstance(config, dict):
-        _emit_error("INTERNAL", "Startup configuration must be a JSON object")
-        return 1
-
-    command = config.get("command")
-    profile_dir = config.get("profileDir") or config.get("profile_dir")
-    hidden = bool(config.get("hidden", True if command == "check" else False))
-    max_ms = int(config.get("maxMs") or config.get("max_ms") or 120000)
-    poll_ms = int(config.get("pollMs") or config.get("poll_ms") or 2000)
-
-    if not profile_dir:
-        _emit_error("INTERNAL", "profileDir is required")
+        traceback.print_exc(file=sys.stderr)
+        _emit_error("INTERNAL", str(ex))
         return 1
 
     if command == "check":

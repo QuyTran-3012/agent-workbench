@@ -1,9 +1,21 @@
 "use client"
 
-import { AlertCircle, AlertTriangle, Check, LoaderCircle } from "lucide-react"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useState, useTransition } from "react"
+import Link from "next/link"
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowUpRight,
+  Bot,
+  Check,
+  CheckCircle2,
+  KeyRound,
+  LoaderCircle,
+  Sparkles,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { AiProviderModelPicker, type AiProviderModelPickerValue } from "@/components/api-keys/ai-provider-model-picker"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -12,515 +24,219 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { dictionaries, type Locale } from "@/lib/i18n"
+import type { Locale } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+import { saveStudioAiSelectionAction } from "@/modules/api-keys/actions"
+import type { ApiProviderView } from "@/modules/api-keys/types"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
-import {
-  checkAiConnection,
-  pollAiCheckJob,
-  saveAiSettings,
-} from "@/modules/studio/ai-settings-actions"
 
 export function AiSettingsForm({
   locale,
   initialSettings,
+  providers = [],
 }: {
   locale: Locale
   initialSettings: AiSettingsView
+  providers?: ApiProviderView[]
 }) {
-  const dict = dictionaries[locale] as unknown as {
-    studio?: {
-      aiSettings?: {
-        cardTitle?: string
-        cardDescription?: string
-        baseUrlLabel?: string
-        baseUrlDescription?: string
-        modelLabel?: string
-        modelDescription?: string
-        apiKeyLabel?: string
-        apiKeyDescription?: string
-        apiKeyPlaceholder?: string
-        saveButton?: string
-        savedNotice?: string
-        savingNotice?: string
-        errorGeneric?: string
-        errorForbidden?: string
-        checkConnectionButton?: string
-        checkingConnection?: string
-        checkSuccessModelFound?: string
-        checkSuccessModelNotFound?: string
-        checkFailed?: string
-        checkCancelled?: string
-        checkNoKey?: string
-      }
-    }
-  }
+  const isVi = locale === "vi"
 
-  const s = {
-    cardTitle:
-      dict?.studio?.aiSettings?.cardTitle ??
-      (locale === "vi" ? "Cấu hình AI" : "AI Configuration"),
-    cardDescription:
-      dict?.studio?.aiSettings?.cardDescription ??
-      (locale === "vi"
-        ? "Cấu hình endpoint OpenAI-compatible để tự động tạo kịch bản và phân cảnh."
-        : "Configure an OpenAI-compatible endpoint for script and scene generation."),
-    baseUrlLabel:
-      dict?.studio?.aiSettings?.baseUrlLabel ??
-      (locale === "vi" ? "Base URL" : "Base URL"),
-    baseUrlDescription:
-      dict?.studio?.aiSettings?.baseUrlDescription ??
-      (locale === "vi"
-        ? "URL endpoint tương thích OpenAI (hỗ trợ HTTPS hoặc HTTP localhost/127.0.0.1)."
-        : "OpenAI-compatible API endpoint (HTTPS or HTTP localhost/127.0.0.1)."),
-    modelLabel:
-      dict?.studio?.aiSettings?.modelLabel ??
-      (locale === "vi" ? "Mô hình (Model)" : "Model"),
-    modelDescription:
-      dict?.studio?.aiSettings?.modelDescription ??
-      (locale === "vi"
-        ? "Tên mô hình AI dùng để viết kịch bản (ví dụ: gpt-5, gpt-4o, claude-3-5-sonnet)."
-        : "AI model identifier for scriptwriting (e.g. gpt-5, gpt-4o)."),
-    apiKeyLabel:
-      dict?.studio?.aiSettings?.apiKeyLabel ??
-      (locale === "vi" ? "API Key" : "API Key"),
-    apiKeyDescription:
-      dict?.studio?.aiSettings?.apiKeyDescription ??
-      (locale === "vi"
-        ? "Để trống nếu muốn giữ nguyên khóa hiện tại. Khóa được mã hóa AES-256-GCM an toàn."
-        : "Leave blank to keep existing key. Stored securely with AES-256-GCM encryption."),
-    apiKeyPlaceholder:
-      dict?.studio?.aiSettings?.apiKeyPlaceholder ??
-      (locale === "vi"
-        ? "Nhập API key mới (sk-...)"
-        : "Enter new API key (sk-...)"),
-    saveButton:
-      dict?.studio?.aiSettings?.saveButton ??
-      (locale === "vi" ? "Lưu cài đặt" : "Save settings"),
-    savedNotice:
-      dict?.studio?.aiSettings?.savedNotice ??
-      (locale === "vi"
-        ? "Đã lưu cài đặt AI thành công"
-        : "AI settings saved successfully"),
-    savingNotice:
-      dict?.studio?.aiSettings?.savingNotice ??
-      (locale === "vi" ? "Đang lưu…" : "Saving…"),
-    errorGeneric:
-      dict?.studio?.aiSettings?.errorGeneric ??
-      (locale === "vi"
-        ? "Không thể lưu cài đặt. Vui lòng kiểm tra lại thông tin."
-        : "Failed to save settings. Please verify input fields."),
-    errorForbidden:
-      dict?.studio?.aiSettings?.errorForbidden ??
-      (locale === "vi"
-        ? "Bạn không có quyền thực hiện thao tác này."
-        : "You do not have permission to perform this action."),
-    checkConnectionButton:
-      dict?.studio?.aiSettings?.checkConnectionButton ??
-      (locale === "vi" ? "Kiểm tra kết nối" : "Check connection"),
-    checkingConnection:
-      dict?.studio?.aiSettings?.checkingConnection ??
-      (locale === "vi" ? "Đang kiểm tra kết nối…" : "Checking connection…"),
-    checkSuccessModelFound:
-      dict?.studio?.aiSettings?.checkSuccessModelFound ??
-      (locale === "vi"
-        ? "Kết nối thành công! Đã tìm thấy model trong danh sách."
-        : "Connection successful! Model found in list."),
-    checkSuccessModelNotFound:
-      dict?.studio?.aiSettings?.checkSuccessModelNotFound ??
-      (locale === "vi"
-        ? "Kết nối thành công tới endpoint nhưng không tìm thấy model đã cấu hình."
-        : "Connected to endpoint, but configured model was not found."),
-    checkFailed:
-      dict?.studio?.aiSettings?.checkFailed ??
-      (locale === "vi"
-        ? "Kiểm tra kết nối thất bại: "
-        : "Connection check failed: "),
-    checkCancelled:
-      dict?.studio?.aiSettings?.checkCancelled ??
-      (locale === "vi"
-        ? "Đã hủy kiểm tra kết nối."
-        : "Connection check cancelled."),
-    checkNoKey:
-      dict?.studio?.aiSettings?.checkNoKey ??
-      (locale === "vi"
-        ? "Chưa có API key. Vui lòng nhập và lưu cài đặt trước khi kiểm tra."
-        : "No API key configured. Please enter and save settings before checking."),
-  }
+  const [selection, setSelection] = useState<AiProviderModelPickerValue>({
+    providerId: initialSettings.selectedProviderId,
+    modelId: initialSettings.selectedModelId,
+  })
 
-  const [baseUrl, setBaseUrl] = useState(initialSettings.baseUrl)
-  const [model, setModel] = useState(initialSettings.model)
-  const [apiKey, setApiKey] = useState("")
-  const [keyLast4, setKeyLast4] = useState<string | null>(
-    initialSettings.keyLast4
-  )
-  const [pending, setPending] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [isPending, startTransition] = useTransition()
+  const [savedNotice, setSavedNotice] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const [checkPending, setCheckPending] = useState(false)
-  const [checkResult, setCheckResult] = useState<{
-    type: "success" | "warning" | "error" | "info"
-    message: string
-  } | null>(null)
-  const pollTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const activeProvider = initialSettings.activeProvider
+  const activeModel = initialSettings.activeModel
 
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) {
-        clearInterval(pollTimerRef.current)
-      }
-    }
-  }, [])
-
-  async function handleSubmit(e: FormEvent) {
+  function handleSaveSelection(e: React.FormEvent) {
     e.preventDefault()
+    setSavedNotice(false)
     setErrorMessage(null)
-    setSaved(false)
 
-    setPending(true)
-    try {
-      const res = await saveAiSettings({
-        baseUrl: baseUrl.trim(),
-        model: model.trim(),
-        apiKey: apiKey.trim() || undefined,
+    startTransition(async () => {
+      const res = await saveStudioAiSelectionAction({
+        providerId: selection.providerId,
+        modelId: selection.modelId,
       })
 
-      if (!res.ok) {
-        if (res.code === "FORBIDDEN") {
-          setErrorMessage(s.errorForbidden)
-        } else {
-          setErrorMessage(s.errorGeneric)
-        }
-        return
-      }
-
-      if (apiKey.trim()) {
-        setKeyLast4(apiKey.trim().slice(-4))
-        setApiKey("")
-      }
-      setSaved(true)
-      setTimeout(() => setSaved(false), 3000)
-    } catch {
-      setErrorMessage(s.errorGeneric)
-    } finally {
-      setPending(false)
-    }
-  }
-
-  function applyCheckOutcome(
-    status: string,
-    result: unknown,
-    error: string | null
-  ): boolean {
-    if (status === "succeeded") {
-      const resultData = result as
-        | { modelFound?: boolean; models?: number }
-        | null
-      if (resultData?.modelFound) {
-        setCheckResult({
-          type: "success",
-          message: `${s.checkSuccessModelFound} (${resultData.models ?? 0} models)`,
-        })
+      if (res.ok) {
+        setSavedNotice(true)
+        setTimeout(() => setSavedNotice(false), 3000)
       } else {
-        setCheckResult({
-          type: "warning",
-          message: `${s.checkSuccessModelNotFound} (${resultData?.models ?? 0} models)`,
-        })
+        setErrorMessage(
+          res.message ||
+            (isVi
+              ? "Không thể lưu lựa chọn AI. Vui lòng thử lại."
+              : "Failed to save AI selection. Please try again.")
+        )
       }
-      return true
-    }
-    if (status === "failed") {
-      setCheckResult({
-        type: "error",
-        message: `${s.checkFailed}${error || "UNKNOWN"}`,
-      })
-      return true
-    }
-    if (status === "cancelled") {
-      setCheckResult({
-        type: "info",
-        message: s.checkCancelled,
-      })
-      return true
-    }
-    return false
+    })
   }
-
-  async function handleCheckConnection() {
-    setCheckResult(null)
-    setErrorMessage(null)
-
-    if (pollTimerRef.current) {
-      clearInterval(pollTimerRef.current)
-      pollTimerRef.current = null
-    }
-
-    const trimmedKey = apiKey.trim()
-    if (!keyLast4 && !trimmedKey) {
-      setCheckResult({ type: "error", message: s.checkNoKey })
-      return
-    }
-
-    setCheckPending(true)
-    try {
-      const res = await checkAiConnection({
-        baseUrl: baseUrl.trim(),
-        model: model.trim(),
-        apiKey: trimmedKey || undefined,
-      })
-      if (!res.ok) {
-        setCheckPending(false)
-        if (res.code === "NO_AI_KEY") {
-          setCheckResult({ type: "error", message: s.checkNoKey })
-        } else if (res.code === "INVALID") {
-          setCheckResult({ type: "error", message: s.errorGeneric })
-        } else {
-          setCheckResult({ type: "error", message: s.errorForbidden })
-        }
-        return
-      }
-
-      if (trimmedKey) {
-        setKeyLast4(trimmedKey.slice(-4))
-        setApiKey("")
-      }
-
-      if (applyCheckOutcome(res.status, res.result, res.error)) {
-        setCheckPending(false)
-        return
-      }
-
-      const jobId = res.jobId
-      let attempts = 0
-      const maxPollAttempts = 15
-
-      pollTimerRef.current = setInterval(async () => {
-        attempts += 1
-        try {
-          const pollRes = await pollAiCheckJob(jobId)
-          if (!pollRes.ok) {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-            pollTimerRef.current = null
-            setCheckPending(false)
-            setCheckResult({
-              type: "error",
-              message: `${s.checkFailed}${pollRes.code}`,
-            })
-            return
-          }
-
-          if (
-            applyCheckOutcome(pollRes.status, pollRes.result, pollRes.error)
-          ) {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-            pollTimerRef.current = null
-            setCheckPending(false)
-            return
-          }
-
-          if (attempts >= maxPollAttempts) {
-            if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-            pollTimerRef.current = null
-            setCheckPending(false)
-            setCheckResult({
-              type: "error",
-              message: `${s.checkFailed}TIMEOUT`,
-            })
-          }
-        } catch {
-          if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-          pollTimerRef.current = null
-          setCheckPending(false)
-          setCheckResult({
-            type: "error",
-            message: `${s.checkFailed}Network error`,
-          })
-        }
-      }, 2000)
-    } catch {
-      setCheckPending(false)
-      setCheckResult({
-        type: "error",
-        message: `${s.checkFailed}Network error`,
-      })
-    }
-  }
-
-  const keyPlaceholder = keyLast4
-    ? `••••••••••••${keyLast4}`
-    : s.apiKeyPlaceholder
 
   return (
-    <Card className="w-full">
-      <form onSubmit={handleSubmit} className="flex flex-col">
-        <CardHeader className="border-b border-border/60 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle>{s.cardTitle}</CardTitle>
-              <CardDescription className="mt-1">
-                {s.cardDescription}
-              </CardDescription>
+    <div className="flex flex-col gap-6">
+      {/* Cấu hình Provider & Model cho YouTube Scriptwriter */}
+      <Card className="border-border/80 bg-card">
+        <form onSubmit={handleSaveSelection}>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Sparkles className="size-5" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-semibold">
+                    {isVi
+                      ? "Cấu hình AI viết kịch bản YouTube"
+                      : "YouTube Scriptwriting AI Configuration"}
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    {isVi
+                      ? "Chọn nhà cung cấp AI và mô hình riêng cho YouTube Studio."
+                      : "Choose a dedicated AI provider and model for YouTube Studio."}
+                  </CardDescription>
+                </div>
+              </div>
+
+              <Link
+                href="/settings/api-keys"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "gap-1.5 text-xs h-8"
+                )}
+              >
+                <KeyRound className="size-3.5 text-amber-500" />
+                <span>{isVi ? "Quản lý API Keys" : "Manage API Keys"}</span>
+                <ArrowUpRight className="size-3.5 opacity-70" />
+              </Link>
             </div>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                keyLast4
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-border bg-muted/60 text-muted-foreground"
-              }`}
-            >
-              <span
-                className={`size-1.5 rounded-full ${
-                  keyLast4 ? "bg-emerald-500" : "bg-muted-foreground/60"
-                }`}
-              />
-              {keyLast4
-                ? locale === "vi"
-                  ? `Đã lưu key (••••${keyLast4})`
-                  : `Key saved (••••${keyLast4})`
-                : locale === "vi"
-                  ? "Chưa lưu API key"
-                  : "No API key saved"}
-            </span>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-5 pt-5 pb-6">
-          <FieldGroup className="gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field className="sm:col-span-2">
-                <FieldLabel htmlFor="ai-base-url">{s.baseUrlLabel}</FieldLabel>
-                <Input
-                  id="ai-base-url"
-                  type="text"
-                  required
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder="https://api.shopaikey.com/v1"
-                  disabled={pending || checkPending}
-                  className="h-9"
-                />
-                <FieldDescription className="text-xs">
-                  {s.baseUrlDescription}
-                </FieldDescription>
-              </Field>
+          </CardHeader>
 
-              <Field>
-                <FieldLabel htmlFor="ai-model">{s.modelLabel}</FieldLabel>
-                <Input
-                  id="ai-model"
-                  type="text"
-                  required
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  placeholder="gpt-5"
-                  disabled={pending || checkPending}
-                  className="h-9 font-mono"
-                />
-                <FieldDescription className="text-xs">
-                  {s.modelDescription}
-                </FieldDescription>
-              </Field>
-            </div>
-
-            <Field>
-              <FieldLabel htmlFor="ai-api-key">{s.apiKeyLabel}</FieldLabel>
-              <Input
-                id="ai-api-key"
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder={keyPlaceholder}
-                autoComplete="off"
-                disabled={pending || checkPending}
-                className="h-9 font-mono"
-              />
-              <FieldDescription className="text-xs">
-                {s.apiKeyDescription}
-              </FieldDescription>
-            </Field>
-
-            {errorMessage && <FieldError>{errorMessage}</FieldError>}
-          </FieldGroup>
-
-          {checkResult && (
-            <div
-              className={`flex items-center gap-2 rounded-lg border p-3 text-xs font-medium ${
-                checkResult.type === "success"
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : checkResult.type === "warning"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                    : checkResult.type === "error"
-                      ? "border-destructive/30 bg-destructive/10 text-destructive"
-                      : "border-border bg-muted text-muted-foreground"
-              }`}
-            >
-              {checkResult.type === "success" && (
-                <Check className="size-4 shrink-0" />
-              )}
-              {checkResult.type === "warning" && (
-                <AlertTriangle className="size-4 shrink-0" />
-              )}
-              {checkResult.type === "error" && (
+          <CardContent className="space-y-4 pb-6">
+            {errorMessage && (
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
                 <AlertCircle className="size-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Component chọn Provider & Model dùng chung */}
+            <AiProviderModelPicker
+              value={selection}
+              onChange={setSelection}
+              providers={providers}
+              purpose="youtube-scriptwriter"
+              locale={locale}
+              disabled={isPending}
+            />
+          </CardContent>
+
+          <CardFooter className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 sm:px-6">
+            <div>
+              {savedNotice && (
+                <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  <Check className="size-3.5" />
+                  {isVi ? "Đã lưu cài đặt AI cho YouTube" : "YouTube AI settings saved"}
+                </span>
               )}
-              <span>{checkResult.message}</span>
+            </div>
+            <Button
+              type="submit"
+              size="sm"
+              className="h-8 px-3.5 text-xs font-medium"
+              disabled={isPending}
+            >
+              {isPending && (
+                <LoaderCircle className="size-3.5 animate-spin mr-1.5" />
+              )}
+              <span>
+                {isPending
+                  ? isVi
+                    ? "Đang lưu…"
+                    : "Saving…"
+                  : isVi
+                    ? "Lưu cài đặt AI"
+                    : "Save AI Settings"}
+              </span>
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+
+      {/* Trạng thái hoạt động hiện tại của Scriptwriter */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold">
+            {isVi ? "Trạng thái hoạt động hiện tại" : "Current Active Status"}
+          </CardTitle>
+          <CardDescription className="text-xs">
+            {isVi
+              ? "Cấu hình đang được áp dụng trực tiếp khi sinh kịch bản video."
+              : "Configuration currently used when generating video scripts."}
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          {activeProvider ? (
+            <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/30 p-3.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Bot className="size-4 text-blue-500" />
+                  <span className="font-semibold text-foreground">
+                    {activeProvider.name}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="size-3" />
+                    <span>
+                      {isVi ? "Đang kết nối" : "Active"}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2 pt-1 border-t border-border/40">
+                <div>
+                  <span className="font-medium text-foreground block mb-0.5">
+                    {isVi ? "Mô hình (Model):" : "Model:"}
+                  </span>
+                  <span className="font-mono text-foreground/80">
+                    {activeModel ? `${activeModel.name} (${activeModel.modelKey})` : activeProvider.model || "—"}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-medium text-foreground block mb-0.5">
+                    Base URL:
+                  </span>
+                  <span className="font-mono text-foreground/80 break-all">
+                    {activeProvider.baseUrl}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="size-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {isVi
+                    ? "Chưa chọn AI provider cho YouTube Scriptwriter."
+                    : "No AI provider selected for YouTube Scriptwriter."}
+                </p>
+                <p className="text-xs text-amber-700/90 dark:text-amber-400/90">
+                  {isVi
+                    ? "YouTube Studio cần một AI provider có model hợp lệ để tự động viết kịch bản. Hãy chọn provider và model ở trên và bấm 'Lưu cài đặt AI'."
+                    : "YouTube Studio requires an AI provider and model to write scripts. Select one above and click 'Save AI Settings'."}
+                </p>
+              </div>
             </div>
           )}
         </CardContent>
-        <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/20 px-4 py-3 sm:px-6">
-          <div>
-            {saved ? (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                <Check className="size-3.5" />
-                <span>{s.savedNotice}</span>
-              </p>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                {locale === "vi"
-                  ? "Mọi khóa API đều được mã hóa trước khi ghi vào cơ sở dữ liệu."
-                  : "All API keys are encrypted before database storage."}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCheckConnection}
-              disabled={pending || checkPending}
-            >
-              {checkPending ? (
-                <>
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                  {s.checkingConnection}
-                </>
-              ) : (
-                s.checkConnectionButton
-              )}
-            </Button>
-
-            <Button type="submit" size="sm" disabled={pending || checkPending}>
-              {pending ? (
-                <>
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                  {s.savingNotice}
-                </>
-              ) : (
-                s.saveButton
-              )}
-            </Button>
-          </div>
-        </CardFooter>
-      </form>
-    </Card>
+      </Card>
+    </div>
   )
 }

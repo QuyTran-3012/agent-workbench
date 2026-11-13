@@ -50,12 +50,10 @@ describe("module access", () => {
     ).toBe(false)
   })
 
-  test("only six optional modules can be assigned", () => {
+  test("only implemented optional modules can be assigned", () => {
     expect([...TOGGLEABLE].sort()).toEqual([
-      "ai-engineer",
-      "ai-studio",
-      "calendar",
       "resources",
+      "roadmap",
       "tasks",
       "youtube",
     ])
@@ -66,10 +64,19 @@ describe("module access", () => {
       "admin",
       "user-management",
       "knowledge-graph",
+      "ai-engineer",
+      "ai-studio",
+      "calendar",
       "unknown",
     ]) {
       expect(isToggleable(slug)).toBe(false)
     }
+  })
+
+  test("roadmap module obeys user module assignment and admin override", () => {
+    expect(canAccess({ role: "user", modules: [] }, "roadmap")).toBe(false)
+    expect(canAccess({ role: "user", modules: ["roadmap"] }, "roadmap")).toBe(true)
+    expect(canAccess({ role: "admin", modules: [] }, "roadmap")).toBe(true)
   })
 
   test("tasks module obeys user module assignment and admin override", () => {

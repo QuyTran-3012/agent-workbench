@@ -2,9 +2,19 @@
 the same way automation/browser/tests/test_runtime.py mocks sync_playwright.
 """
 
+import io
+import os
+import shutil
+import tempfile
+import threading
+import time
 import unittest
+from contextlib import redirect_stderr
 from unittest.mock import MagicMock, patch
 
+from automation.browser.lifecycle import BrowserCancelledError, BrowserLifecycle
+from automation.browser.profile import ProfileLock
+from automation.browser.runtime import launch_browser_session
 from automation.muse import pages
 from automation.muse.errors import MuseError
 from automation.muse.session import (
@@ -282,6 +292,89 @@ class TestGenerateVideo(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_video(MagicMock(), page, "prompt", [], (0, 0), 60_000, "")
 
+    def test_generate_video_cancelled_promptly_by_should_stop(self):
+        page = FakePage()
+        with self.assertRaises(BrowserCancelledError):
+            generate_video(
+                MagicMock(),
+                page,
+                "prompt",
+                [],
+                (0, 0),
+                60_000,
+                "D:/fake/out.mp4",
+                should_stop=lambda: True,
+            )
+
+    def test_generate_video_cancelled_during_polling_loop(self):
+        # should_stop returns False initially during pre-checks, then True in wait loop
+        stop_toggle = Toggle(False, True)
+        page = FakePage(
+            eval_map={
+                pages.REPLY_JS: "",
+                pages.LOADING_JS: False,
+                pages.NEW_VIDEO_JS: None,
+                pages.QUICK_JS: [],
+                pages.SEND_FAILED_JS: False,
+            }
+        )
+        with self.assertRaises(BrowserCancelledError):
+            generate_video(
+                MagicMock(),
+                page,
+                "prompt",
+                [],
+                (0, 0),
+                60_000,
+                "D:/fake/out.mp4",
+                should_stop=stop_toggle,
+            )
+
+    def test_generate_video_stepped_wait_unblocks_promptly_when_transport_fails_and_no_pids(self):
+        """Proves that even when transport stop is unavailable and no process PIDs exist,
+
+        a blocking wait_for call exits in <= 1.0s via stepped wait upon should_stop().
+        """
+        class FakeSlowLocator:
+            def __init__(self):
+                self.calls = 0
+
+            def wait_for(self, timeout=None):
+                self.calls += 1
+                time.sleep(min(0.2, (timeout or 400) / 1000.0))
+                raise TimeoutError("Element not found")
+
+        page = MagicMock()
+        slow_locator = FakeSlowLocator()
+        page.get_by_role.return_value.last = slow_locator
+
+        stop_event = threading.Event()
+
+        def background_stop():
+            time.sleep(0.3)
+            stop_event.set()
+
+        th = threading.Thread(target=background_stop, daemon=True)
+        th.start()
+
+        start = time.time()
+        with self.assertRaises(BrowserCancelledError):
+            generate_video(
+                MagicMock(),
+                page,
+                "prompt",
+                [],
+                (0, 0),
+                60_000,
+                "D:/fake/out.mp4",
+                should_stop=stop_event.is_set,
+            )
+        elapsed = time.time() - start
+        th.join(timeout=1.0)
+        # Stepped wait exited promptly (< 1.2s instead of full 60s)
+        self.assertLess(elapsed, 1.2)
+        self.assertGreaterEqual(slow_locator.calls, 1)
+
 
 class TestMuseSessionReload(unittest.TestCase):
     def test_reload_detects_fresh_chat_from_thread_new_url(self):
@@ -329,6 +422,160 @@ class TestRunLogin(unittest.TestCase):
             run_login("D:/fake/profile", max_ms=1)  # 1ms deadline; clock jumps 1s/call
         self.assertTrue(bsession.closed)
         self.assertEqual(page.wait_timeout_calls, 0)
+
+
+class TestMuseSessionAbort(unittest.TestCase):
+    def test_muse_session_abort_calls_transport_request_stop_and_lifecycle(self):
+        page = FakePage()
+        bsession = FakeBrowserSession(page)
+        bsession._playwright = MagicMock()
+        mock_transport = MagicMock()
+        bsession._playwright._impl_obj._connection._transport = mock_transport
+        mock_lifecycle = MagicMock()
+        mock_lifecycle.kill_tracked_pids.return_value = {
+            "targeted_pids": [1234],
+            "confirmed_killed": [1234],
+            "failed_to_kill": [],
+            "all_dead": True,
+        }
+        bsession.lifecycle = mock_lifecycle
+
+        session = MuseSession(bsession, page)
+        outcome = session.abort()
+
+        self.assertTrue(mock_transport.request_stop.called)
+        self.assertTrue(mock_lifecycle.cancel.called)
+        self.assertTrue(outcome["transport_stopped"])
+        self.assertTrue(outcome["lifecycle_cancelled"])
+        self.assertTrue(outcome["pids_killed"])
+        self.assertEqual(outcome["pids_confirmed_killed"], [1234])
+        self.assertEqual(outcome["errors"], [])
+
+    def test_muse_session_abort_captures_errors_when_transport_fails(self):
+        page = FakePage()
+        bsession = FakeBrowserSession(page)
+        bsession._playwright = MagicMock()
+        mock_transport = MagicMock()
+        mock_transport.request_stop.side_effect = RuntimeError("Broken pipe")
+        bsession._playwright._impl_obj._connection._transport = mock_transport
+        mock_lifecycle = MagicMock()
+        bsession.lifecycle = mock_lifecycle
+
+        session = MuseSession(bsession, page)
+        outcome = session.abort()
+
+        self.assertFalse(outcome["transport_stopped"])
+        self.assertTrue(any("Broken pipe" in err for err in outcome["errors"]))
+
+    def test_muse_session_abort_reports_when_no_transport_and_no_lifecycle(self):
+        page = FakePage()
+        bsession = FakeBrowserSession(page)
+        bsession._playwright = None
+        bsession.lifecycle = None
+
+        session = MuseSession(bsession, page)
+        outcome = session.abort()
+
+        self.assertFalse(outcome["transport_stopped"])
+        self.assertFalse(outcome["pids_killed"])
+        self.assertTrue(any("unavailable" in err for err in outcome["errors"]))
+
+    def test_muse_session_abort_verified_pids_when_kill_swallowed_or_process_remains_alive(self):
+        page = FakePage()
+        bsession = FakeBrowserSession(page)
+        bsession._playwright = None
+        mock_lifecycle = MagicMock()
+        mock_lifecycle.kill_tracked_pids.return_value = {
+            "targeted_pids": [999999],
+            "confirmed_killed": [],
+            "failed_to_kill": [999999],
+            "all_dead": False,
+        }
+        bsession.lifecycle = mock_lifecycle
+
+        session = MuseSession(bsession, page)
+        outcome = session.abort()
+
+        self.assertFalse(outcome["pids_killed"])
+        self.assertEqual(outcome["pids_failed_to_kill"], [999999])
+        self.assertTrue(any("failed to terminate" in err for err in outcome["errors"]))
+
+
+class TestRealPlaywrightAbort(unittest.TestCase):
+    def test_real_playwright_abort_unblocks_blocking_wait(self):
+        """Verifies in an isolated environment that:
+        1. A blocking Playwright wait exits promptly upon session.abort().
+        2. Creator thread completes full cleanup.
+        3. Associated driver and browser processes are verified terminated.
+        4. Profile lock is released and can be reacquired.
+        5. Zero 'Future exception was never retrieved' warnings are emitted to stderr.
+        Runs in an isolated headless Chromium environment without network or Muse login.
+        """
+        temp_dir = tempfile.mkdtemp(prefix="test_pw_isolated_")
+        stderr_buf = io.StringIO()
+        try:
+            with redirect_stderr(stderr_buf):
+                bsession = launch_browser_session(profile_dir=temp_dir, headless=True)
+                page = bsession.new_page()
+                session = MuseSession(bsession, page)
+
+                proc = bsession._playwright._impl_obj._connection._transport._proc
+                driver_pid = proc.pid
+                self.assertIsNotNone(driver_pid)
+
+                child_pids = BrowserLifecycle.find_child_pids(driver_pid)
+
+                abort_outcome = []
+                unblocked = threading.Event()
+                duration = []
+
+                def background_abort():
+                    time.sleep(0.2)
+                    t0 = time.time()
+                    res = session.abort()
+                    abort_outcome.append(res)
+                    unblocked.wait(timeout=5.0)
+                    duration.append(time.time() - t0)
+
+                th = threading.Thread(target=background_abort, daemon=True)
+                th.start()
+
+                caught_ex = None
+                try:
+                    page.wait_for_selector("#never-exists-element", timeout=15000)
+                except Exception as ex:
+                    unblocked.set()
+                    caught_ex = ex
+
+                th.join(timeout=2.0)
+                self.assertTrue(unblocked.is_set())
+                self.assertIsNotNone(caught_ex)
+                self.assertLess(duration[0], 0.5)
+                self.assertTrue(abort_outcome[0]["transport_stopped"])
+
+                # Creator thread completes cleanup
+                bsession.close()
+                self.assertTrue(bsession._is_closed)
+
+                # Wait briefly for process reap
+                time.sleep(0.3)
+
+                # Verify driver and child processes are confirmed dead
+                self.assertFalse(BrowserLifecycle._is_pid_alive(driver_pid))
+                for cpid in child_pids:
+                    self.assertFalse(BrowserLifecycle._is_pid_alive(cpid))
+
+                # Verify profile lock is released and can be reacquired
+                self.assertFalse(bsession._profile_lock.is_locked)
+                test_lock = ProfileLock(temp_dir)
+                test_lock.acquire()
+                test_lock.release()
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+        stderr_output = stderr_buf.getvalue()
+        # Verify NO unhandled future warnings on stderr
+        self.assertNotIn("Future exception was never retrieved", stderr_output)
 
 
 if __name__ == "__main__":

@@ -3,11 +3,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   getEnabledModules: vi.fn(),
-  redirect: vi.fn(),
-  notFound: vi.fn(),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`)
+  }),
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND")
+  }),
   revalidatePath: vi.fn(),
   upsertAiSettings: vi.fn(),
   findUniqueAiSettings: vi.fn(),
+  updateAiSettings: vi.fn(),
+  findFirstApiProvider: vi.fn(),
+  findManyApiProvider: vi.fn(),
+  createApiProvider: vi.fn(),
+  updateApiProvider: vi.fn(),
 }))
 
 vi.mock("@/server/session", () => ({
@@ -27,18 +36,31 @@ vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }))
 
-vi.mock("@/server/db", () => ({
-  prisma: {
+vi.mock("@/server/db", () => {
+  const db = {
     studioAiSettings: {
       upsert: mocks.upsertAiSettings,
       findUnique: mocks.findUniqueAiSettings,
+      update: mocks.updateAiSettings,
     },
-  },
-}))
+    apiProvider: {
+      findFirst: mocks.findFirstApiProvider,
+      findMany: mocks.findManyApiProvider,
+      create: mocks.createApiProvider,
+      update: mocks.updateApiProvider,
+    },
+    $transaction: vi.fn(async (arg) => {
+      if (typeof arg === "function") {
+        return arg(db)
+      }
+      return Promise.all(arg)
+    }),
+  }
+  return { prisma: db }
+})
 
 import { getStudioUser, requireStudioUser } from "./access"
 import {
-  DEFAULT_AI_SETTINGS,
   getAiCredentials,
   getAiSettingsView,
 } from "./ai-settings"
@@ -49,8 +71,9 @@ describe("Task 3: Studio access & AI settings", () => {
   const TEST_SECRET_KEY = Buffer.alloc(32, 9).toString("base64")
 
   beforeEach(() => {
-    vi.resetAllMocks()
+    vi.clearAllMocks()
     process.env.STUDIO_SECRET_KEY = TEST_SECRET_KEY
+
     mocks.getSessionUser.mockResolvedValue({
       id: "user-1",
       name: "User One",
@@ -60,29 +83,26 @@ describe("Task 3: Studio access & AI settings", () => {
       image: null,
     })
     mocks.getEnabledModules.mockResolvedValue(["youtube"])
-    mocks.upsertAiSettings.mockResolvedValue({})
+    mocks.upsertAiSettings.mockResolvedValue({ userId: "user-1" })
     mocks.findUniqueAiSettings.mockResolvedValue(null)
+    mocks.findFirstApiProvider.mockResolvedValue(null)
+    mocks.findManyApiProvider.mockResolvedValue([])
   })
 
   describe("access helpers", () => {
     it("getStudioUser trả null khi chưa đăng nhập", async () => {
       mocks.getSessionUser.mockResolvedValue(null)
-      const res = await getStudioUser()
-      expect(res).toBeNull()
+      expect(await getStudioUser()).toBeNull()
     })
 
     it("getStudioUser trả null khi user không có module youtube", async () => {
-      mocks.getEnabledModules.mockResolvedValue(["calendar"])
-      const res = await getStudioUser()
-      expect(res).toBeNull()
+      mocks.getEnabledModules.mockResolvedValue(["aiEngineer"])
+      expect(await getStudioUser()).toBeNull()
     })
 
     it("getStudioUser trả user khi có module youtube", async () => {
-      mocks.getEnabledModules.mockResolvedValue(["youtube", "ai-engineer"])
-      const res = await getStudioUser()
-      expect(res).toEqual(
-        expect.objectContaining({ id: "user-1", role: "user" })
-      )
+      const u = await getStudioUser()
+      expect(u?.id).toBe("user-1")
     })
 
     it("getStudioUser cho phép admin truy cập dù danh sách module rỗng", async () => {
@@ -95,32 +115,23 @@ describe("Task 3: Studio access & AI settings", () => {
         image: null,
       })
       mocks.getEnabledModules.mockResolvedValue([])
-      const res = await getStudioUser()
-      expect(res).toEqual(
-        expect.objectContaining({ id: "admin-1", role: "admin" })
-      )
+      const u = await getStudioUser()
+      expect(u?.role).toBe("admin")
     })
 
     it("requireStudioUser chuyển hướng sang /sign-in khi chưa đăng nhập", async () => {
       mocks.getSessionUser.mockResolvedValue(null)
-      mocks.redirect.mockImplementation(() => {
-        throw new Error("NEXT_REDIRECT")
-      })
-      await expect(requireStudioUser()).rejects.toThrow("NEXT_REDIRECT")
+      await expect(requireStudioUser()).rejects.toThrow("NEXT_REDIRECT:/sign-in")
       expect(mocks.redirect).toHaveBeenCalledWith("/sign-in")
     })
 
     it("requireStudioUser gọi notFound khi user không có quyền youtube", async () => {
-      mocks.getEnabledModules.mockResolvedValue([])
-      mocks.notFound.mockImplementation(() => {
-        throw new Error("NEXT_NOT_FOUND")
-      })
+      mocks.getEnabledModules.mockResolvedValue(["aiEngineer"])
       await expect(requireStudioUser()).rejects.toThrow("NEXT_NOT_FOUND")
       expect(mocks.notFound).toHaveBeenCalled()
     })
 
     it("requireStudioUser trả user khi hợp lệ", async () => {
-      mocks.getEnabledModules.mockResolvedValue(["youtube"])
       const res = await requireStudioUser()
       expect(res.id).toBe("user-1")
     })
@@ -128,8 +139,6 @@ describe("Task 3: Studio access & AI settings", () => {
 
   describe("saveAiSettings action", () => {
     const validPayload = {
-      baseUrl: "https://api.shopaikey.com/v1",
-      model: "gpt-5",
       defaultLanguage: "vi",
       clipTimeoutSec: 180,
     }
@@ -138,57 +147,6 @@ describe("Task 3: Studio access & AI settings", () => {
       mocks.getEnabledModules.mockResolvedValue([])
       const res = await saveAiSettings(validPayload)
       expect(res).toEqual({ ok: false, code: "FORBIDDEN" })
-      expect(mocks.upsertAiSettings).not.toHaveBeenCalled()
-    })
-
-    it("từ chối baseUrl không phải https (ngoại trừ localhost/127.0.0.1)", async () => {
-      const invalidUrls = [
-        "ftp://api.shopaikey.com/v1",
-        "http://api.shopaikey.com/v1",
-        "http://example.com/v1",
-        "not-a-valid-url",
-        "http://user:pass@localhost:11434/v1",
-      ]
-      for (const url of invalidUrls) {
-        const res = await saveAiSettings({ ...validPayload, baseUrl: url })
-        expect(res).toEqual({ ok: false, code: "INVALID" })
-      }
-      expect(mocks.upsertAiSettings).not.toHaveBeenCalled()
-    })
-
-    it("chấp nhận https và bỏ dấu gạch chéo cuối", async () => {
-      const res = await saveAiSettings({
-        ...validPayload,
-        baseUrl: "https://api.shopaikey.com/v1///",
-      })
-      expect(res).toEqual({ ok: true })
-      expect(mocks.upsertAiSettings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { userId: "user-1" },
-          update: expect.objectContaining({
-            baseUrl: "https://api.shopaikey.com/v1",
-          }),
-        })
-      )
-    })
-
-    it("chấp nhận http trên localhost và 127.0.0.1", async () => {
-      const validLocalUrls = [
-        "http://localhost:11434/v1/",
-        "http://127.0.0.1:8000",
-      ]
-      for (const url of validLocalUrls) {
-        const res = await saveAiSettings({ ...validPayload, baseUrl: url })
-        expect(res).toEqual({ ok: true })
-      }
-    })
-
-    it("từ chối model không hợp lệ", async () => {
-      const invalidModels = ["", "   ", "m".repeat(121)]
-      for (const model of invalidModels) {
-        const res = await saveAiSettings({ ...validPayload, model })
-        expect(res).toEqual({ ok: false, code: "INVALID" })
-      }
       expect(mocks.upsertAiSettings).not.toHaveBeenCalled()
     })
 
@@ -210,63 +168,13 @@ describe("Task 3: Studio access & AI settings", () => {
       expect(mocks.upsertAiSettings).not.toHaveBeenCalled()
     })
 
-    it("từ chối apiKey vượt quá 500 ký tự", async () => {
+    it("lưu cài đặt nghiệp vụ (defaultLanguage) thành công và gọi revalidatePath", async () => {
       const res = await saveAiSettings({
-        ...validPayload,
-        apiKey: "k".repeat(501),
-      })
-      expect(res).toEqual({ ok: false, code: "INVALID" })
-      expect(mocks.upsertAiSettings).not.toHaveBeenCalled()
-    })
-
-    it("lưu key mới dưới dạng mã hóa và lưu đúng apiKeyLast4", async () => {
-      const res = await saveAiSettings({
-        ...validPayload,
-        apiKey: "sk-test-abcd1234",
+        defaultLanguage: "en",
+        clipTimeoutSec: 200,
       })
       expect(res).toEqual({ ok: true })
       expect(mocks.upsertAiSettings).toHaveBeenCalledTimes(1)
-      const call = mocks.upsertAiSettings.mock.calls[0][0]
-
-      expect(call.create.apiKeyEnc).toMatch(/^v1:/)
-      expect(call.create.apiKeyEnc).not.toContain("sk-test-abcd1234")
-      expect(call.create.apiKeyLast4).toBe("1234")
-
-      expect(call.update.apiKeyEnc).toMatch(/^v1:/)
-      expect(call.update.apiKeyEnc).not.toContain("sk-test-abcd1234")
-      expect(call.update.apiKeyLast4).toBe("1234")
-    })
-
-    it("không ghi đè apiKeyEnc và apiKeyLast4 khi apiKey rỗng hoặc undefined", async () => {
-      for (const apiKey of ["", "   ", undefined]) {
-        vi.clearAllMocks()
-        mocks.getSessionUser.mockResolvedValue({
-          id: "user-1",
-          name: "User One",
-          email: "user1@example.com",
-          role: "user",
-          banned: false,
-          image: null,
-        })
-        mocks.getEnabledModules.mockResolvedValue(["youtube"])
-
-        const res = await saveAiSettings({
-          ...validPayload,
-          apiKey,
-        })
-        expect(res).toEqual({ ok: true })
-        expect(mocks.upsertAiSettings).toHaveBeenCalledTimes(1)
-        const call = mocks.upsertAiSettings.mock.calls[0][0]
-
-        expect("apiKeyEnc" in call.update).toBe(false)
-        expect("apiKeyLast4" in call.update).toBe(false)
-      }
-    })
-
-    it("gọi revalidatePath('/youtube/settings') và trả chính xác { ok: true }", async () => {
-      const res = await saveAiSettings(validPayload)
-      expect(res).toEqual({ ok: true })
-      expect(Object.keys(res)).toEqual(["ok"])
       expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/settings")
     })
   })
@@ -274,37 +182,50 @@ describe("Task 3: Studio access & AI settings", () => {
   describe("ai-settings readers", () => {
     it("getAiSettingsView trả DEFAULT_AI_SETTINGS khi chưa có cấu hình", async () => {
       mocks.findUniqueAiSettings.mockResolvedValue(null)
+      mocks.findFirstApiProvider.mockResolvedValue(null)
+
       const view = await getAiSettingsView("user-1")
-      expect(view).toEqual(DEFAULT_AI_SETTINGS)
-      expect(view.baseUrl).toBe("https://api.shopaikey.com/v1")
-      expect(view.model).toBe("gpt-5")
-      expect(view.keyLast4).toBeNull()
       expect(view.defaultLanguage).toBe("vi")
       expect(view.clipTimeoutSec).toBe(180)
       expect(view.museBrowserHidden).toBe(true)
+      expect(view.activeProvider).toBeNull()
+      expect(view.keyLast4).toBeNull()
     })
 
-    it("getAiSettingsView trả thông tin an toàn, tuyệt đối không lộ apiKeyEnc hay apiKey", async () => {
+    it("getAiSettingsView trả thông tin an toàn từ ApiProvider, tuyệt đối không lộ apiKeyEnc hay apiKey", async () => {
       mocks.findUniqueAiSettings.mockResolvedValue({
         userId: "user-1",
-        baseUrl: "https://custom.ai.com/v1",
-        model: "custom-model",
-        apiKeyEnc: "v1:sensitive-encrypted-data",
-        apiKeyLast4: "9999",
         defaultLanguage: "en",
         clipTimeoutSec: 240,
         museBrowserHidden: false,
         updatedAt: new Date(),
       })
-      const view = await getAiSettingsView("user-1")
-      expect(view).toEqual({
-        baseUrl: "https://custom.ai.com/v1",
-        model: "custom-model",
-        keyLast4: "9999",
-        defaultLanguage: "en",
-        clipTimeoutSec: 240,
-        museBrowserHidden: false,
+      mocks.findFirstApiProvider.mockResolvedValue({
+        id: "prov-1",
+        userId: "user-1",
+        name: "DeepSeek Production",
+        providerType: "deepseek",
+        baseUrl: "https://api.deepseek.com/v1",
+        defaultModel: "deepseek-chat",
+        apiKeyEnc: "v1:encrypted",
+        apiKeyLast4: "9999",
+        status: "configured",
+        isDefaultAi: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       })
+
+      const view = await getAiSettingsView("user-1")
+      expect(view.activeProvider).toEqual({
+        id: "prov-1",
+        name: "DeepSeek Production",
+        providerType: "deepseek",
+        baseUrl: "https://api.deepseek.com/v1",
+        model: "deepseek-chat",
+        status: "configured",
+      })
+      expect(view.defaultLanguage).toBe("en")
+      expect(view.clipTimeoutSec).toBe(240)
       expect("apiKeyEnc" in (view as unknown as Record<string, unknown>)).toBe(false)
       expect("apiKey" in (view as unknown as Record<string, unknown>)).toBe(false)
     })
@@ -326,28 +247,36 @@ describe("Task 3: Studio access & AI settings", () => {
       )
     })
 
-    it("getAiCredentials trả null khi không có record hoặc không có apiKeyEnc", async () => {
-      mocks.findUniqueAiSettings.mockResolvedValue(null)
+    it("getAiCredentials trả null khi không có default AI provider hoặc không có apiKeyEnc", async () => {
+      mocks.findFirstApiProvider.mockResolvedValue(null)
       expect(await getAiCredentials("user-1")).toBeNull()
 
-      mocks.findUniqueAiSettings.mockResolvedValue({
+      mocks.findFirstApiProvider.mockResolvedValue({
+        id: "prov-1",
         userId: "user-1",
-        baseUrl: "https://custom.ai.com/v1",
-        model: "custom-model",
+        name: "Custom",
+        providerType: "custom",
+        baseUrl: "https://api.custom.com",
+        defaultModel: "model-1",
         apiKeyEnc: null,
       })
       expect(await getAiCredentials("user-1")).toBeNull()
     })
 
-    it("getAiCredentials giải mã thành công apiKey cho worker", async () => {
+    it("getAiCredentials giải mã thành công apiKey từ default ApiProvider cho worker", async () => {
       const plainKey = "sk-worker-key-12345"
       const enc = encryptSecret(plainKey)
 
-      mocks.findUniqueAiSettings.mockResolvedValue({
+      mocks.findFirstApiProvider.mockResolvedValue({
+        id: "prov-1",
         userId: "user-1",
+        name: "Default AI",
+        providerType: "openai_compatible",
         baseUrl: "https://custom.ai.com/v1",
-        model: "custom-model",
+        defaultModel: "custom-model",
         apiKeyEnc: enc,
+        apiKeyLast4: "2345",
+        isDefaultAi: true,
       })
 
       const cred = await getAiCredentials("user-1")

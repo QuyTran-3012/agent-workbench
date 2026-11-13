@@ -15,10 +15,12 @@ import {
 import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { JobStatus } from "@/components/studio/job-status"
 import { SceneEditor } from "@/components/studio/scene-editor"
+import { VideoPlayerCard } from "@/components/studio/video-player-card"
 import { getStudioStatusConfig } from "@/components/studio/studio-status"
 import { buttonVariants } from "@/components/ui/button"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import type { VideoPlayerData } from "@/modules/studio/demo-actions"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
 import type { VideoForUser, VideoListItem } from "@/modules/studio/videos"
@@ -30,6 +32,7 @@ interface VideoMasterDetailProps {
   characters: LibraryItemView[]
   settings: LibraryItemView[]
   museAccounts: MuseAccountView[]
+  playerData?: VideoPlayerData | null
   locale: Locale
 }
 
@@ -40,6 +43,7 @@ export function VideoMasterDetail({
   characters,
   settings,
   museAccounts,
+  playerData,
   locale,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
@@ -317,6 +321,16 @@ export function VideoMasterDetail({
               latestJob={selectedVideo.latestJob}
               locale={locale}
             />
+
+            {playerData && (
+              <VideoPlayerCard
+                key={`player-${selectedVideo.id}-${playerData.eligibility.ok ? playerData.eligibility.snapshotHash : "not-ready"}`}
+                videoId={selectedVideo.id}
+                videoName={selectedVideo.name}
+                playerData={playerData}
+                locale={locale}
+              />
+            )}
 
             <SceneEditor
               key={`${selectedVideo.id}-${selectedVideo.updatedAt.getTime()}`}

@@ -13,10 +13,11 @@ import {
   type JobType,
 } from "@/modules/studio/jobs"
 import { runAiCheckJob, runScriptJob } from "@/modules/studio/script-job"
-import { playwrightMuse } from "@/modules/studio/muse/driver"
+import { pythonMuse } from "@/modules/studio/muse/python-bridge"
 import { runMuseCheckJob, runMuseLoginJob } from "@/modules/studio/muse/login-job"
 import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
 import { runMuseClipsJob } from "@/modules/studio/muse/clips-job"
+import { runDemoRenderJob } from "@/modules/studio/render-job"
 
 export type JobContext = {
   db: PrismaClient
@@ -32,9 +33,10 @@ export type JobHandler = (
 export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
   ai_script: (ctx) => runScriptJob(ctx),
   ai_check: (ctx) => runAiCheckJob(ctx),
-  muse_login: (ctx) => runMuseLoginJob(ctx, playwrightMuse),
-  muse_check: (ctx) => runMuseCheckJob(ctx, playwrightMuse),
-  muse_clips: (ctx) => runMuseClipsJob(ctx, playwrightMuse),
+  muse_login: (ctx) => runMuseLoginJob(ctx, pythonMuse),
+  muse_check: (ctx) => runMuseCheckJob(ctx, pythonMuse),
+  muse_clips: (ctx) => runMuseClipsJob(ctx, pythonMuse),
+  muse_demo_render: (ctx) => runDemoRenderJob(ctx),
 }
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -48,6 +50,7 @@ let shuttingDown = false
 const activeJobs: Record<JobLane, Promise<void> | null> = {
   main: null,
   login: null,
+  render: null,
 }
 const sleepWakeCallbacks = new Set<() => void>()
 
@@ -206,12 +209,12 @@ export async function main() {
   }, 60_000)
 
   try {
-    await Promise.all([runLane("main"), runLane("login")])
+    await Promise.all([runLane("main"), runLane("login"), runLane("render")])
   } finally {
     clearInterval(requeueTimer)
   }
 
-  const pending = [activeJobs.main, activeJobs.login].filter(
+  const pending = [activeJobs.main, activeJobs.login, activeJobs.render].filter(
     (p): p is Promise<void> => p !== null
   )
   if (pending.length > 0) {

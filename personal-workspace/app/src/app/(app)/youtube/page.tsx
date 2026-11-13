@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { getLocale } from "@/lib/get-locale"
 import { cn } from "@/lib/utils"
 import { requireStudioUser } from "@/modules/studio/access"
+import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
 import { getVideoForUser, listVideos } from "@/modules/studio/videos"
@@ -26,14 +27,15 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
     typeof v === "string" && videos.some((item) => item.id === v) ? v : null
   const selectedId = matchedRequested ?? videos[0]?.id ?? null
 
-  const [selectedVideo, characters, settings, museAccounts] = selectedId
+  const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId
     ? await Promise.all([
         getVideoForUser(prisma, user.id, selectedId),
         listLibrary(user.id, "character"),
         listLibrary(user.id, "setting"),
         listMuseAccounts(user.id),
+        getVideoPlayerData(selectedId),
       ])
-    : [null, [], [], []]
+    : [null, [], [], [], null]
 
   const isVi = locale === "vi"
 
@@ -57,6 +59,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         characters={characters}
         settings={settings}
         museAccounts={museAccounts}
+        playerData={playerData}
         locale={locale}
       />
     </StudioPageShell>

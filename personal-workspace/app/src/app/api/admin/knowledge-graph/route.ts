@@ -11,7 +11,9 @@ const privateHeaders = {
   "X-Content-Type-Options": "nosniff",
 }
 
-export async function GET(request?: Request) {
+export async function GET(): Promise<Response>
+export async function GET(request: Request): Promise<Response>
+export async function GET(request?: Request): Promise<Response> {
   if (!isAdmin(await getSessionUser())) {
     return new Response(null, { status: 404, headers: privateHeaders })
   }

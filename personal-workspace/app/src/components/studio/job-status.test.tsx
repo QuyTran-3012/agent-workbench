@@ -273,4 +273,54 @@ describe("JobStatus component", () => {
       error: "All scenes already have completed clips.",
     })
   })
+
+  it("renders nothing for muse_demo_render job so demo errors are not mislabeled as script errors", () => {
+    const htmlFailed = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "editing",
+        latestJob: {
+          id: "job-demo-fail",
+          type: "muse_demo_render",
+          status: "failed",
+          error: "UNKNOWN_TYPE",
+        },
+        locale: "vi",
+      })
+    )
+    expect(htmlFailed).toBe("")
+
+    const htmlRunning = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "editing",
+        latestJob: {
+          id: "job-demo-running",
+          type: "muse_demo_render",
+          status: "running",
+        },
+        locale: "vi",
+      })
+    )
+    expect(htmlRunning).toBe("")
+  })
+
+  it("labels unknown job types as neutral failure without retry button", () => {
+    const html = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "failed",
+        latestJob: {
+          id: "job-custom-type",
+          type: "custom_thirdparty_job",
+          status: "failed",
+          error: "NETWORK_TIMEOUT",
+        },
+        locale: "vi",
+      })
+    )
+    expect(html).toContain("Tác vụ không thành công")
+    expect(html).not.toContain("Tạo kịch bản không thành công")
+    expect(html).not.toContain("Thử lại kịch bản")
+  })
 })

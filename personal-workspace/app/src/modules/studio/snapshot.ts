@@ -1,0 +1,398 @@
+import crypto from "node:crypto"
+import fs from "node:fs"
+import type { Prisma, PrismaClient, StudioVideoSnapshot } from "@/generated/prisma/client"
+import { sceneClipState } from "./clips"
+import { readMediaMetadata, type MediaMetadata } from "./media-metadata"
+import { buildScenePrompt } from "./prompt"
+import type { DialogueLine } from "./script-schema"
+import { clipPath } from "./storage"
+import { withVideoLock } from "./video-lock"
+
+export const PRESET_CONFIG = {
+  fps: 30,
+  landscape: {
+    width: 1280,
+    height: 720,
+  },
+  portrait: {
+    width: 720,
+    height: 1280,
+  },
+} as const
+
+export type SnapshotSceneItem = {
+  sceneId: string
+  position: number
+  duration: number
+  durationInFrames: number
+  clipId: string
+  clipVersion: number
+  clipWidth: number
+  clipHeight: number
+  dialogue: DialogueLine[]
+}
+
+export type SnapshotManifest = {
+  version: number
+  videoId: string
+  aspect: "16:9" | "9:16"
+  width: number
+  height: number
+  fps: number
+  totalFrames: number
+  totalDurationMs: number
+  scenes: SnapshotSceneItem[]
+}
+
+export type SnapshotValidationErrorCode =
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "NO_SCENES"
+  | "SCENE_MISSING_CLIP"
+  | "STALE_CLIP"
+  | "CLIP_FILE_NOT_FOUND"
+  | "CLIP_METADATA_UNREADABLE"
+
+export type SnapshotValidationError = {
+  code: SnapshotValidationErrorCode
+  sceneId?: string
+  position?: number
+  clipId?: string
+  reason?: string
+}
+
+export type ValidateSnapshotResult =
+  | {
+      ok: true
+      manifestData: Omit<SnapshotManifest, "version">
+      snapshotHash: string
+    }
+  | {
+      ok: false
+      error: SnapshotValidationError
+    }
+
+/**
+ * Tính mã băm SHA-256 từ danh sách cảnh và clip được chọn để kiểm tra tính bất biến / thay đổi.
+ */
+export function computeSnapshotHash(
+  aspect: string,
+  scenes: Array<{
+    sceneId: string
+    position: number
+    duration: number
+    clipId: string
+    clipVersion: number
+  }>
+): string {
+  const payload = {
+    aspect,
+    scenes: scenes.map((s) => ({
+      sceneId: s.sceneId,
+      position: s.position,
+      duration: s.duration,
+      clipId: s.clipId,
+      clipVersion: s.clipVersion,
+    })),
+  }
+  return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex")
+}
+
+/**
+ * Kiểm tra tính hợp lệ của video và các clip được chọn để sẵn sàng tạo snapshot:
+ * - Kiểm tra quyền sở hữu video
+ * - Kiểm tra video có ít nhất 1 cảnh
+ * - Kiểm tra mọi cảnh đều có clip được chọn
+ * - Kiểm tra clip không bị lỗi thời (stale prompt hoặc needsFix)
+ * - Kiểm tra file video clip thực sự tồn tại trên ổ đĩa server
+ * - Đo thời lượng và thông số media thực tế của file clip (không lấy thời lượng lý thuyết kịch bản)
+ */
+export async function validateSnapshotEligibility(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  videoId: string,
+  metadataReader: (filePath: string) => Promise<MediaMetadata> = readMediaMetadata
+): Promise<ValidateSnapshotResult> {
+  const video = await db.studioVideo.findFirst({
+    where: { id: videoId, userId },
+    include: {
+      scenes: {
+        orderBy: { position: "asc" },
+        include: {
+          selectedClip: true,
+        },
+      },
+    },
+  })
+
+  if (!video) {
+    return { ok: false, error: { code: "NOT_FOUND" } }
+  }
+
+  if (video.scenes.length === 0) {
+    return {
+      ok: false,
+      error: { code: "NO_SCENES", reason: "Video has no scenes" },
+    }
+  }
+
+  const libraryItems = await db.studioLibraryItem.findMany({
+    where: { userId },
+  })
+  const itemMap = new Map(libraryItems.map((item) => [item.id, item]))
+
+  const language = video.language === "en" ? "en" : "vi"
+  const aspect = video.aspect === "9:16" ? "9:16" : "16:9"
+  const fps = PRESET_CONFIG.fps
+  const dimensions =
+    aspect === "9:16" ? PRESET_CONFIG.portrait : PRESET_CONFIG.landscape
+
+  const validatedScenes: SnapshotSceneItem[] = []
+  let totalFrames = 0
+
+  for (const scene of video.scenes) {
+    if (!scene.selectedClipId || !scene.selectedClip) {
+      return {
+        ok: false,
+        error: {
+          code: "SCENE_MISSING_CLIP",
+          sceneId: scene.id,
+          position: scene.position,
+          reason: `Scene ${scene.position} has no selected clip`,
+        },
+      }
+    }
+
+    const characters: Array<{ description: string }> = []
+    for (const charId of scene.characterIds) {
+      const item = itemMap.get(charId)
+      if (item && item.kind === "character") {
+        characters.push({ description: item.description })
+      }
+    }
+
+    let setting: { description: string } | null = null
+    if (scene.settingId) {
+      const item = itemMap.get(scene.settingId)
+      if (item && item.kind === "setting") {
+        setting = { description: item.description }
+      }
+    }
+
+    const dialogue: DialogueLine[] = Array.isArray(scene.dialogue)
+      ? (scene.dialogue as unknown as DialogueLine[])
+      : []
+
+    const currentPrompt = buildScenePrompt({
+      action: scene.action,
+      characters,
+      setting,
+      dialogue,
+      language,
+      style: video.style,
+      aspect,
+      duration: (scene.duration as 5 | 10 | 15) ?? 10,
+    })
+
+    const clipState = sceneClipState(
+      { needsFix: scene.needsFix },
+      scene.selectedClip,
+      currentPrompt
+    )
+
+    if (clipState !== "ok") {
+      return {
+        ok: false,
+        error: {
+          code: "STALE_CLIP",
+          sceneId: scene.id,
+          position: scene.position,
+          clipId: scene.selectedClip.id,
+          reason:
+            clipState === "needs_fix"
+              ? `Scene ${scene.position} is marked as needs fix`
+              : `Scene ${scene.position} clip prompt is stale`,
+        },
+      }
+    }
+
+    const filePath = clipPath(
+      userId,
+      videoId,
+      scene.id,
+      scene.selectedClip.version
+    )
+
+    if (!fs.existsSync(filePath)) {
+      return {
+        ok: false,
+        error: {
+          code: "CLIP_FILE_NOT_FOUND",
+          sceneId: scene.id,
+          position: scene.position,
+          clipId: scene.selectedClip.id,
+          reason: `Clip file for scene ${scene.position} does not exist on disk`,
+        },
+      }
+    }
+
+    let measuredDurationSec: number
+    try {
+      const meta = await metadataReader(filePath)
+      if (
+        !meta ||
+        typeof meta.durationInSeconds !== "number" ||
+        isNaN(meta.durationInSeconds) ||
+        meta.durationInSeconds <= 0
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: "CLIP_METADATA_UNREADABLE",
+            sceneId: scene.id,
+            position: scene.position,
+            clipId: scene.selectedClip.id,
+            reason: `Clip file for scene ${scene.position} has unreadable or non-positive duration`,
+          },
+        }
+      }
+      measuredDurationSec = meta.durationInSeconds
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        error: {
+          code: "CLIP_METADATA_UNREADABLE",
+          sceneId: scene.id,
+          position: scene.position,
+          clipId: scene.selectedClip.id,
+          reason: `Failed to read video metadata from clip file for scene ${scene.position}: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      }
+    }
+
+    const durationInFrames = Math.round(measuredDurationSec * fps)
+    totalFrames += durationInFrames
+
+    validatedScenes.push({
+      sceneId: scene.id,
+      position: scene.position,
+      duration: measuredDurationSec,
+      durationInFrames,
+      clipId: scene.selectedClip.id,
+      clipVersion: scene.selectedClip.version,
+      clipWidth: scene.selectedClip.width,
+      clipHeight: scene.selectedClip.height,
+      dialogue,
+    })
+  }
+
+  const snapshotHash = computeSnapshotHash(
+    aspect,
+    validatedScenes.map((s) => ({
+      sceneId: s.sceneId,
+      position: s.position,
+      duration: s.duration,
+      clipId: s.clipId,
+      clipVersion: s.clipVersion,
+    }))
+  )
+
+  const totalDurationMs = Math.round((totalFrames / fps) * 1000)
+
+  return {
+    ok: true,
+    snapshotHash,
+    manifestData: {
+      videoId,
+      aspect,
+      width: dimensions.width,
+      height: dimensions.height,
+      fps,
+      totalFrames,
+      totalDurationMs,
+      scenes: validatedScenes,
+    },
+  }
+}
+
+/**
+ * Lấy snapshot hiện có khớp hash hoặc tạo snapshot mới bất biến với số version tăng dần.
+ * Hỗ trợ nhận cả PrismaClient gốc (tự bọc với withVideoLock) hoặc TransactionClient (tận dụng transaction và khóa có sẵn của caller).
+ */
+export async function getOrCreateSnapshot(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  videoId: string,
+  options?: { metadataReader?: (filePath: string) => Promise<MediaMetadata> }
+): Promise<
+  | { ok: true; snapshot: StudioVideoSnapshot; createdNew: boolean }
+  | { ok: false; error: SnapshotValidationError | { code: "BUSY" } }
+> {
+  const execute = async (tx: Prisma.TransactionClient) => {
+    const validated = await validateSnapshotEligibility(
+      tx,
+      userId,
+      videoId,
+      options?.metadataReader
+    )
+    if (!validated.ok) {
+      return { ok: false, error: validated.error } as const
+    }
+
+    const existing = await tx.studioVideoSnapshot.findFirst({
+      where: {
+        videoId,
+        snapshotHash: validated.snapshotHash,
+      },
+      orderBy: { version: "desc" },
+    })
+
+    if (existing) {
+      return { ok: true, snapshot: existing, createdNew: false } as const
+    }
+
+    const latest = await tx.studioVideoSnapshot.findFirst({
+      where: { videoId },
+      orderBy: { version: "desc" },
+      select: { version: true },
+    })
+    const nextVersion = (latest?.version ?? 0) + 1
+
+    const fullManifest: SnapshotManifest = {
+      ...validated.manifestData,
+      version: nextVersion,
+    }
+
+    const newSnapshot = await tx.studioVideoSnapshot.create({
+      data: {
+        userId,
+        videoId,
+        version: nextVersion,
+        snapshotHash: validated.snapshotHash,
+        aspect: validated.manifestData.aspect,
+        width: validated.manifestData.width,
+        height: validated.manifestData.height,
+        fps: validated.manifestData.fps,
+        totalFrames: validated.manifestData.totalFrames,
+        totalDurationMs: validated.manifestData.totalDurationMs,
+        manifest: fullManifest,
+      },
+    })
+
+    return { ok: true, snapshot: newSnapshot, createdNew: true } as const
+  }
+
+  if ("$transaction" in db && typeof (db as PrismaClient).$transaction === "function") {
+    const lockResult = await withVideoLock(db as PrismaClient, videoId, execute)
+    if (!lockResult.ok) {
+      if ("code" in lockResult && lockResult.code === "BUSY") {
+        return { ok: false, error: { code: "BUSY" } }
+      }
+      return { ok: false, error: (lockResult as { error: SnapshotValidationError }).error }
+    }
+    return lockResult
+  }
+
+  // Caller is already inside an active transaction and holding advisory lock
+  return await execute(db as Prisma.TransactionClient)
+}

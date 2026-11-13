@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   findUniqueAiSettings: vi.fn(),
   upsertAiSettings: vi.fn(),
+  findFirstApiProvider: vi.fn(),
+  findManyApiProvider: vi.fn(),
 }))
 
 vi.mock("@/modules/studio/access", () => ({
@@ -19,14 +21,23 @@ vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }))
 
-vi.mock("@/server/db", () => ({
-  prisma: {
+vi.mock("@/server/db", () => {
+  const db = {
     studioAiSettings: {
       findUnique: mocks.findUniqueAiSettings,
       upsert: mocks.upsertAiSettings,
     },
-  },
-}))
+    apiProvider: {
+      findFirst: mocks.findFirstApiProvider,
+      findMany: mocks.findManyApiProvider,
+    },
+    $transaction: vi.fn(async (arg) => {
+      if (typeof arg === "function") return arg(db)
+      return Promise.all(arg)
+    }),
+  }
+  return { prisma: db }
+})
 
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
 import { saveAiSettings } from "@/modules/studio/ai-settings-actions"
@@ -59,6 +70,8 @@ describe("Studio API key leak prevention", () => {
       banned: false,
       image: null,
     })
+    mocks.findFirstApiProvider.mockResolvedValue(null)
+    mocks.findManyApiProvider.mockResolvedValue([])
   })
 
   it("ensures no file in src/app/** or src/components/** imports getAiCredentials or decryptSecret", async () => {
@@ -92,24 +105,44 @@ describe("Studio API key leak prevention", () => {
   it("ensures getAiSettingsView never exposes apiKeyEnc or apiKey", async () => {
     mocks.findUniqueAiSettings.mockResolvedValue({
       userId: "user-1",
-      baseUrl: "https://api.shopaikey.com/v1",
-      model: "gpt-5",
-      apiKeyEnc: "v1:secret-iv:secret-tag:secret-cipher",
-      apiKeyLast4: "abcd",
       defaultLanguage: "vi",
       clipTimeoutSec: 180,
       museBrowserHidden: true,
       updatedAt: new Date(),
     })
+    mocks.findFirstApiProvider.mockResolvedValue({
+      id: "prov-1",
+      userId: "user-1",
+      type: "openai_compatible",
+      name: "Default AI",
+      baseUrl: "https://api.openai.com/v1",
+      defaultModel: "gpt-4o",
+      apiKeyEnc: "v1:secret-iv:secret-tag:secret-cipher",
+      apiKeyLast4: "9999",
+      isDefaultAi: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
 
     const view = await getAiSettingsView("user-1")
     expect(view).toEqual({
-      baseUrl: "https://api.shopaikey.com/v1",
-      model: "gpt-5",
-      keyLast4: "abcd",
+      baseUrl: "https://api.openai.com/v1",
+      model: "gpt-4o",
+      keyLast4: null,
       defaultLanguage: "vi",
       clipTimeoutSec: 180,
       museBrowserHidden: true,
+      selectedProviderId: "prov-1",
+      selectedModelId: null,
+      activeProvider: {
+        id: "prov-1",
+        name: "Default AI",
+        providerType: "custom",
+        baseUrl: "https://api.openai.com/v1",
+        model: "gpt-4o",
+        status: "configured",
+      },
+      activeModel: null,
     })
     expect("apiKeyEnc" in (view as Record<string, unknown>)).toBe(false)
     expect("apiKey" in (view as Record<string, unknown>)).toBe(false)

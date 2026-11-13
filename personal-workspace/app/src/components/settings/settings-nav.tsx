@@ -6,12 +6,15 @@ import { cn } from "@/lib/utils"
 
 export function SettingsNav({
   accountLabel,
+  apiKeysLabel = "API Keys & Providers",
 }: {
   accountLabel: string
+  apiKeysLabel?: string
 }) {
   const pathname = usePathname()
   const links = [
     { href: "/settings/account", label: accountLabel },
+    { href: "/settings/api-keys", label: apiKeysLabel },
   ]
   return (
     <div className="flex gap-2 overflow-x-auto lg:flex-col">

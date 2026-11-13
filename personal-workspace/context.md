@@ -8,6 +8,7 @@
 | `docs/prompt-crawl/prompt-crawl-management-plan.md` | Kế hoạch nhập và chuẩn hóa kho prompt từ 4 nguồn, quản lý crawl/batch/lịch hằng ngày trên web, media ngoài Git qua env; tạm hoãn tích hợp YouTube Studio, chưa triển khai |
 | `docs/youtube-studio/youtube-studio-platform-plan.md` | File bàn bạc chung về Studio cấu hình trên web, bốn pipeline Remotion, kho local, máy chủ tại nhà và xem trước video (mục 11); chưa duyệt triển khai |
 | `docs/youtube-studio/youtube-studio-muse-config.md` | Bàn cấu hình pipeline Muse trên web: đăng nhập nhiều tài khoản Muse, thư viện nhân vật/bối cảnh, cảnh, ghép Remotion; phần 1 (cài đặt AI, thư viện, kịch bản và duyệt cảnh) đã xong |
+| `docs/youtube-studio/youtube-studio-muse-editing-plan.md` | Kế hoạch đề xuất ghép clip Muse, xem Player và render demo; chỉnh sửa và xuất cuối ở mốc sau |
 | `docs/prompt-crawl/prompt-crawl-runbook.md` | Sổ tay vận hành kho prompt và crawler: kiến trúc, cấu hình môi trường, giám sát, sao lưu, khôi phục và xử lý sự cố |
 | `docs/prompt-crawl/prompt-crawl-acceptance.md` | Biên bản nghiệm thu kỹ thuật hệ thống crawl prompt theo các mốc T1–T8, kèm bằng chứng kiểm tra |
 | `automation/` | Gói Python tự động hóa trình duyệt (`browser/`) và CLI Muse (`muse/`), kèm test |

@@ -11,17 +11,17 @@ import {
   getJobStatus,
 } from "@/modules/studio/jobs"
 import { runAiCheckJob } from "@/modules/studio/script-job"
-import { encryptSecret, last4 } from "@/modules/studio/secret"
 import { prisma } from "@/server/db"
 
 export type SaveAiSettingsInput = {
-  baseUrl: string
-  model: string
+  baseUrl?: string
+  model?: string
   apiKey?: string
-  // Kept optional for old callers; the AI form no longer sends them.
   defaultLanguage?: string
   clipTimeoutSec?: number
   museBrowserHidden?: boolean
+  selectedProviderId?: string | null
+  selectedModelId?: string | null
 }
 
 export type SaveAiSettingsResult =
@@ -40,43 +40,39 @@ export async function saveAiSettings(
     return { ok: false, code: "INVALID" }
   }
 
-  if (typeof input.baseUrl !== "string") {
-    return { ok: false, code: "INVALID" }
+  let normalizedBaseUrl: string | undefined
+  if (input.baseUrl !== undefined) {
+    if (typeof input.baseUrl !== "string") {
+      return { ok: false, code: "INVALID" }
+    }
+    const trimmedUrl = input.baseUrl.trim()
+    if (!trimmedUrl) {
+      return { ok: false, code: "INVALID" }
+    }
+    let parsedUrl: URL
+    try {
+      parsedUrl = new URL(trimmedUrl)
+    } catch {
+      return { ok: false, code: "INVALID" }
+    }
+    if (parsedUrl.username || parsedUrl.password) {
+      return { ok: false, code: "INVALID" }
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      return { ok: false, code: "INVALID" }
+    }
+    normalizedBaseUrl = trimmedUrl.replace(/\/+$/, "")
   }
 
-  const trimmedUrl = input.baseUrl.trim()
-  if (!trimmedUrl) {
-    return { ok: false, code: "INVALID" }
-  }
-
-  let parsedUrl: URL
-  try {
-    parsedUrl = new URL(trimmedUrl)
-  } catch {
-    return { ok: false, code: "INVALID" }
-  }
-
-  if (parsedUrl.username || parsedUrl.password) {
-    return { ok: false, code: "INVALID" }
-  }
-
-  const isHttps = parsedUrl.protocol === "https:"
-  const isLocalHttp =
-    parsedUrl.protocol === "http:" &&
-    (parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1")
-
-  if (!isHttps && !isLocalHttp) {
-    return { ok: false, code: "INVALID" }
-  }
-
-  const normalizedBaseUrl = trimmedUrl.replace(/\/+$/, "")
-
-  if (typeof input.model !== "string") {
-    return { ok: false, code: "INVALID" }
-  }
-  const trimmedModel = input.model.trim()
-  if (trimmedModel.length < 1 || trimmedModel.length > 120) {
-    return { ok: false, code: "INVALID" }
+  let trimmedModel: string | undefined
+  if (input.model !== undefined) {
+    if (typeof input.model !== "string") {
+      return { ok: false, code: "INVALID" }
+    }
+    trimmedModel = input.model.trim()
+    if (trimmedModel.length < 1 || trimmedModel.length > 120) {
+      return { ok: false, code: "INVALID" }
+    }
   }
 
   if (
@@ -101,65 +97,40 @@ export async function saveAiSettings(
     return { ok: false, code: "INVALID" }
   }
 
-  if (input.apiKey !== undefined && typeof input.apiKey !== "string") {
-    return { ok: false, code: "INVALID" }
+  const updateFields: {
+    baseUrl?: string
+    model?: string
+    defaultLanguage?: string
+    clipTimeoutSec?: number
+    museBrowserHidden?: boolean
+    selectedProviderId?: string | null
+    selectedModelId?: string | null
+  } = {}
+
+  if (normalizedBaseUrl) updateFields.baseUrl = normalizedBaseUrl
+  if (trimmedModel) updateFields.model = trimmedModel
+  if (input.defaultLanguage) updateFields.defaultLanguage = input.defaultLanguage
+  if (input.clipTimeoutSec !== undefined) updateFields.clipTimeoutSec = input.clipTimeoutSec
+  if (input.museBrowserHidden !== undefined) updateFields.museBrowserHidden = input.museBrowserHidden
+  if (input.selectedProviderId !== undefined) {
+    updateFields.selectedProviderId = input.selectedProviderId
+    updateFields.selectedModelId = input.selectedModelId ?? null
   }
 
-  const optionalFields = {
-    ...(input.defaultLanguage !== undefined
-      ? { defaultLanguage: input.defaultLanguage }
-      : {}),
-    ...(input.clipTimeoutSec !== undefined
-      ? { clipTimeoutSec: input.clipTimeoutSec }
-      : {}),
-    ...(input.museBrowserHidden !== undefined
-      ? { museBrowserHidden: input.museBrowserHidden }
-      : {}),
-  }
-
-  const rawKey = input.apiKey?.trim() ?? ""
-  if (rawKey.length > 500) {
-    return { ok: false, code: "INVALID" }
-  }
-
-  if (rawKey !== "") {
-    const apiKeyEnc = encryptSecret(rawKey)
-    const apiKeyLast4 = last4(rawKey)
-
-    await prisma.studioAiSettings.upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        baseUrl: normalizedBaseUrl,
-        model: trimmedModel,
-        ...optionalFields,
-        apiKeyEnc,
-        apiKeyLast4,
-      },
-      update: {
-        baseUrl: normalizedBaseUrl,
-        model: trimmedModel,
-        ...optionalFields,
-        apiKeyEnc,
-        apiKeyLast4,
-      },
-    })
-  } else {
-    await prisma.studioAiSettings.upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        baseUrl: normalizedBaseUrl,
-        model: trimmedModel,
-        ...optionalFields,
-      },
-      update: {
-        baseUrl: normalizedBaseUrl,
-        model: trimmedModel,
-        ...optionalFields,
-      },
-    })
-  }
+  await prisma.studioAiSettings.upsert({
+    where: { userId: user.id },
+    create: {
+      userId: user.id,
+      baseUrl: normalizedBaseUrl || "https://api.openai.com/v1",
+      model: trimmedModel || "gpt-5",
+      defaultLanguage: input.defaultLanguage || "vi",
+      clipTimeoutSec: input.clipTimeoutSec ?? 180,
+      museBrowserHidden: input.museBrowserHidden ?? true,
+      selectedProviderId: input.selectedProviderId ?? null,
+      selectedModelId: input.selectedModelId ?? null,
+    },
+    update: updateFields,
+  })
 
   revalidatePath("/youtube/settings")
   return { ok: true }

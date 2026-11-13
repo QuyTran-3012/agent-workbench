@@ -13,13 +13,8 @@ import type { CrawlEventLevel } from "@/modules/prompts/data/types"
 import { prisma } from "@/server/db"
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
-import { JobDetailHeader } from "@/components/prompts/crawl/job-detail-header"
-import { JobSourceRunsTable } from "@/components/prompts/crawl/job-source-runs-table"
-import {
-  JobFailedItemsTable,
-  type FailedWorkItemDTO,
-} from "@/components/prompts/crawl/job-failed-items-table"
-import { JobEventsLog } from "@/components/prompts/crawl/job-events-log"
+import { JobDetailRealtimeView } from "@/components/prompts/crawl/job-detail-realtime-view"
+import type { FailedWorkItemDTO } from "@/components/prompts/crawl/job-failed-items-table"
 import { cn } from "@/lib/utils"
 
 export default async function CrawlJobDetailPage({
@@ -125,38 +120,18 @@ export default async function CrawlJobDetailPage({
         </div>
       }
     >
-      <div className="space-y-8">
-        {/* Header & Aggregated Counters */}
-        <JobDetailHeader
-          batch={batch}
-          isAdmin={viewer.isAdmin}
-          isVi={isVi}
-        />
-
-        {/* Source Runs Breakdown Table */}
-        <JobSourceRunsTable
-          runs={batch.sourceRuns}
-          isVi={isVi}
-        />
-
-        {/* Failed Work Items & Selective Retry */}
-        <JobFailedItemsTable
-          batchId={batch.id}
-          failedItems={failedItems}
-          isAdmin={viewer.isAdmin}
-          isVi={isVi}
-        />
-
-        {/* Events Log with Redacted Secrets & JSON Viewer */}
-        <JobEventsLog
-          events={eventsResult.items}
-          totalEvents={eventsResult.total}
-          currentPage={eventsResult.page}
-          pageSize={eventsResult.pageSize}
-          batchId={batch.id}
-          isVi={isVi}
-        />
-      </div>
+      <JobDetailRealtimeView
+        initialBatch={batch}
+        initialFailedItems={failedItems}
+        eventsResult={{
+          items: eventsResult.items,
+          total: eventsResult.total,
+          page: eventsResult.page,
+          pageSize: eventsResult.pageSize,
+        }}
+        isAdmin={viewer.isAdmin}
+        isVi={isVi}
+      />
     </PromptsPageShell>
   )
 }

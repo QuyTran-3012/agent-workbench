@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 
 class BrowserTimeoutError(TimeoutError):
@@ -270,11 +270,60 @@ class BrowserLifecycle:
             t.start()
             t.join(timeout=timeout_sec)
 
-    def _kill_tracked_pids_immediately(self) -> None:
-        """Watchdog handler: immediately terminates all living tracked PIDs."""
+    def kill_tracked_pids(self, timeout_sec: float = 2.0) -> Dict[str, Any]:
+        """Force-kills all tracked PIDs and dynamically discovered children, verifying termination.
+
+        Returns a dictionary with verified outcome:
+        {
+            "targeted_pids": List[int],
+            "confirmed_killed": List[int],
+            "failed_to_kill": List[int],
+            "all_dead": bool,
+        }
+        """
+        # 1. Dynamically expand child processes for all currently tracked PIDs
         for pid in list(self._tracked_pids):
-            if self._is_pid_alive(pid):
-                self._force_kill_process_tree(pid)
+            try:
+                for child in self.find_child_pids(pid):
+                    self.track_pid(child)
+            except Exception:
+                pass
+
+        # 2. Identify all currently living tracked PIDs
+        living = [pid for pid in list(self._tracked_pids) if self._is_pid_alive(pid)]
+        if not living:
+            return {
+                "targeted_pids": [],
+                "confirmed_killed": [],
+                "failed_to_kill": [],
+                "all_dead": True,
+            }
+
+        # 3. Issue kill command to each living process tree
+        for pid in living:
+            self._force_kill_process_tree(pid)
+
+        # 4. Verify termination within timeout_sec
+        deadline = time.monotonic() + max(0.05, float(timeout_sec))
+        while time.monotonic() < deadline:
+            still_alive = [pid for pid in living if self._is_pid_alive(pid)]
+            if not still_alive:
+                break
+            time.sleep(0.02)
+
+        still_alive = [pid for pid in living if self._is_pid_alive(pid)]
+        confirmed = [pid for pid in living if pid not in still_alive]
+
+        return {
+            "targeted_pids": living,
+            "confirmed_killed": confirmed,
+            "failed_to_kill": still_alive,
+            "all_dead": len(still_alive) == 0,
+        }
+
+    def _kill_tracked_pids_immediately(self) -> Dict[str, Any]:
+        """Watchdog handler: immediately terminates all living tracked PIDs with verification."""
+        return self.kill_tracked_pids(timeout_sec=1.0)
 
     @classmethod
     def _is_pid_alive(cls, pid: int) -> bool:

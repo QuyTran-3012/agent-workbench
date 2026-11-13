@@ -38,23 +38,74 @@ model User {
   archivedPromptEntries PromptEntry[]         @relation("PromptArchiveActor")
   crawlBatchesTriggered CrawlBatch[]          @relation("CrawlBatchTriggerUser")
   crawlBatchesCancelled CrawlBatch[]          @relation("CrawlBatchCancelUser")
+  apiProviders          ApiProvider[]
+  videoSnapshots        StudioVideoSnapshot[]
+  demoRenders           StudioDemoRender[]
 
   @@map("users")
 }
 
 model StudioAiSettings {
-  userId            String   @id @map("user_id") @db.Text
-  baseUrl           String   @map("base_url") @db.Text
-  model             String   @db.Text
-  apiKeyEnc         String?  @map("api_key_enc") @db.Text
-  apiKeyLast4       String?  @map("api_key_last4") @db.Text
-  defaultLanguage   String   @default("vi") @map("default_language") @db.Text
-  clipTimeoutSec    Int      @default(180) @map("clip_timeout_sec")
-  museBrowserHidden Boolean  @default(true) @map("muse_browser_hidden")
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId             String            @id @map("user_id") @db.Text
+  baseUrl            String            @map("base_url") @db.Text
+  model              String            @db.Text
+  apiKeyEnc          String?           @map("api_key_enc") @db.Text
+  apiKeyLast4        String?           @map("api_key_last4") @db.Text
+  defaultLanguage    String            @default("vi") @map("default_language") @db.Text
+  clipTimeoutSec     Int               @default(180) @map("clip_timeout_sec")
+  museBrowserHidden  Boolean           @default(true) @map("muse_browser_hidden")
+  selectedProviderId String?           @map("selected_provider_id") @db.Text
+  selectedModelId    String?           @map("selected_model_id") @db.Text
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selectedProvider   ApiProvider?      @relation("StudioSelectedProvider", fields: [selectedProviderId], references: [id], onDelete: SetNull)
+  selectedModel      ApiProviderModel? @relation("StudioSelectedModel", fields: [selectedModelId], references: [id], onDelete: SetNull)
 
+  @@index([selectedProviderId])
+  @@index([selectedModelId])
   @@map("studio_ai_settings")
+}
+
+model ApiProvider {
+  id               String             @id @default(uuid()) @db.Text
+  userId           String             @map("user_id") @db.Text
+  name             String             @db.Text
+  providerType     String             @map("provider_type") @db.Text
+  baseUrl          String             @map("base_url") @db.Text
+  defaultModel     String?            @map("default_model") @db.Text
+  apiKeyEnc        String?            @map("api_key_enc") @db.Text
+  apiKeyLast4      String?            @map("api_key_last4") @db.Text
+  status           String             @default("configured") @db.Text
+  isDefaultAi      Boolean            @default(false) @map("is_default_ai")
+  errorMessage     String?            @map("error_message") @db.Text
+  description      String?            @db.Text
+  lastTestedAt     DateTime?          @map("last_tested_at") @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  models           ApiProviderModel[]
+  selectedInStudio StudioAiSettings[] @relation("StudioSelectedProvider")
+
+  @@index([userId])
+  @@index([userId, providerType])
+  @@index([userId, isDefaultAi])
+  @@map("api_providers")
+}
+
+model ApiProviderModel {
+  id               String             @id @default(uuid()) @db.Text
+  providerId       String             @map("provider_id") @db.Text
+  name             String             @db.Text
+  modelKey         String             @map("model_key") @db.Text
+  isEnabled        Boolean            @default(true) @map("is_enabled")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  provider         ApiProvider        @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  selectedInStudio StudioAiSettings[] @relation("StudioSelectedModel")
+
+  @@unique([providerId, modelKey])
+  @@index([providerId])
+  @@map("api_provider_models")
 }
 
 model StudioAsset {
@@ -114,6 +165,8 @@ model StudioVideo {
   scenes        StudioScene[]
   clips         StudioClip[]
   jobs          StudioJob[]
+  snapshots     StudioVideoSnapshot[]
+  demoRenders   StudioDemoRender[]
 
   @@unique([userId, index])
   @@index([userId])
@@ -207,13 +260,63 @@ model StudioJob {
   startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
   finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  video           StudioVideo? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo?      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  demoRender      StudioDemoRender?
 
   @@index([lane, status, createdAt])
   @@index([userId])
   @@index([videoId])
   @@map("studio_jobs")
+}
+
+model StudioVideoSnapshot {
+  id              String             @id @default(uuid()) @db.Text
+  userId          String             @map("user_id") @db.Text
+  videoId         String             @map("video_id") @db.Text
+  version         Int
+  snapshotHash    String             @map("snapshot_hash") @db.Text
+  aspect          String             @db.Text
+  width           Int
+  height          Int
+  fps             Int                @default(30)
+  totalFrames     Int                @map("total_frames")
+  totalDurationMs Int                @map("total_duration_ms")
+  manifest        Json
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  demoRenders     StudioDemoRender[]
+
+  @@unique([videoId, version])
+  @@index([userId])
+  @@index([videoId, snapshotHash])
+  @@map("studio_video_snapshots")
+}
+
+model StudioDemoRender {
+  id              String              @id @default(uuid()) @db.Text
+  userId          String              @map("user_id") @db.Text
+  videoId         String              @map("video_id") @db.Text
+  snapshotId      String              @map("snapshot_id") @db.Text
+  jobId           String?             @unique @map("job_id") @db.Text
+  status          String              @default("queued") @db.Text
+  progress        Int                 @default(0)
+  filePath        String?             @map("file_path") @db.Text
+  sizeBytes       Int?                @map("size_bytes")
+  durationSeconds Float?              @map("duration_seconds")
+  error           String?             @db.Text
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  finishedAt      DateTime?           @map("finished_at") @db.Timestamptz(6)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  snapshot        StudioVideoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  job             StudioJob?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([videoId, createdAt])
+  @@index([snapshotId])
+  @@map("studio_demo_renders")
 }
 
 model Session {

@@ -234,9 +234,9 @@ export async function createCrawlBatchWithRuns(
     throw new Error("CRAWL_BATCH_REQUIRES_SOURCE")
   }
   const uniqueSourceIds = Array.from(new Set(input.sourceIds))
-  const sanitizedRequest = input.requestJson
-    ? sanitizeCrawlDetails(input.requestJson)
-    : undefined
+  const sanitizedRequest = input.mode === "retry_media"
+    ? sanitizeCrawlDetails({ ...input.requestJson, retryMediaSnapshot: true })
+    : input.requestJson ? sanitizeCrawlDetails(input.requestJson) : undefined
 
   try {
     return await db.$transaction(async (tx) => {
@@ -267,6 +267,40 @@ export async function createCrawlBatchWithRuns(
           select: { id: true },
         })
         sourceRunIds.push(run.id)
+        if (input.mode === "retry_media") {
+          const source = await tx.promptSource.findUniqueOrThrow({ where: { id: sourceId }, select: { key: true } })
+          const failedMedia = await tx.promptMedia.findMany({
+            where: {
+              revision: { prompt: { sourceId } },
+              status: "failed",
+              assetId: { not: null },
+              OR: [{ remoteUrl: { not: null } }, { legacyRelativePath: { not: null } }],
+            },
+            include: {
+              asset: true,
+              revision: { select: { promptId: true, prompt: { select: { sourceIdentity: true } } } },
+            },
+          })
+          if (failedMedia.length) {
+            await tx.crawlWorkItem.createMany({
+              data: failedMedia.filter((pm) => pm.asset !== null).map((pm) => ({
+                sourceRunId: run.id,
+                itemKey: `${pm.revision.promptId}:${pm.mediaKey}`,
+                sourceIdentity: pm.revision.prompt.sourceIdentity,
+                targetUrl: pm.remoteUrl ?? pm.rawRemoteUrl,
+                operation: "download_media",
+                payloadJson: {
+                  promptId: pm.revision.promptId, revisionId: pm.revisionId,
+                  mediaKey: pm.mediaKey, assetId: pm.asset!.id,
+                  storageKey: pm.asset!.storageKey, remoteUrl: pm.remoteUrl,
+                  rawRemoteUrl: pm.rawRemoteUrl, legacyRelativePath: pm.legacyRelativePath,
+                  expectedMime: pm.expectedMime, sourceKey: source.key,
+                },
+              })),
+              skipDuplicates: true,
+            })
+          }
+        }
       }
 
       return { status: "created", batchId: batch.id, sourceRunIds }

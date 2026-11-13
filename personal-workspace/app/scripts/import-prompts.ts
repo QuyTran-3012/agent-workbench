@@ -50,16 +50,17 @@ export function parseCliArgs(args: string[]): ImportCliOptions {
     throw new Error("CLI_ARG_ERROR: --target-db is required (e.g. --target-db personal_workspace)")
   }
 
-  const rawMode = values.mode || "pilot"
+  const rawMode = typeof values.mode === "string" ? values.mode : "pilot"
   if (!["dry-run", "pilot", "full", "idempotency-pilot"].includes(rawMode)) {
     throw new Error(`CLI_ARG_ERROR: Invalid mode '${rawMode}'. Must be dry-run, pilot, full, or idempotency-pilot`)
   }
 
-  const sourceKeys = (values.sources || "")
+  const rawSources = typeof values.sources === "string" ? values.sources : ""
+  const sourceKeys = rawSources
     .split(",")
-    .map((s) => s.trim())
+    .map((s: string) => s.trim())
     .filter(Boolean)
-    .map((s) => PromptSourceKeySchema.parse(s))
+    .map((s: string) => PromptSourceKeySchema.parse(s))
 
   let manifestIds: Record<string, string> | undefined
   if (values["manifest-file"]) {
@@ -77,12 +78,13 @@ export function parseCliArgs(args: string[]): ImportCliOptions {
     }
   }
 
+  const pilotLimitStr = typeof values["pilot-limit"] === "string" ? values["pilot-limit"] : "20"
   return {
     targetDb: values["target-db"] as string,
     mode: rawMode as ImportCliOptions["mode"],
     sources: sourceKeys,
-    pilotLimit: parseInt(values["pilot-limit"] || "20", 10),
-    actorEmail: values["actor-email"] as string,
+    pilotLimit: parseInt(pilotLimitStr, 10),
+    actorEmail: (values["actor-email"] as string) || "admin@personal-workspace.local",
     manifestIds,
   }
 }
@@ -176,6 +178,12 @@ export async function runImportCoordinator(opts: ImportCliOptions, dbOverride?: 
         totalItems: existingManifest.totalItems,
         manifestSha256: existingManifest.manifestSha256,
         sourceSnapshotHash: existingManifest.sourceSnapshotHash,
+        generatedAt: existingManifest.generatedAt,
+        estimatedBytesToCopy: existingManifest.estimatedBytesToCopy,
+        mediaFoundCount: existingManifest.mediaFoundCount,
+        mediaMissingCount: existingManifest.mediaMissingCount,
+        unreferencedMediaCount: existingManifest.unreferencedMediaCount,
+        sampleUnreferencedFiles: [],
         summary: {
           totalPrompts: existingManifest.totalItems,
           estimatedBytes: 0,

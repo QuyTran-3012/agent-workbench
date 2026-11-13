@@ -25,6 +25,8 @@ import {
   type FencedRunCounters,
   type FencedSourceUpdateInput,
 } from "../data/crawl-repo"
+import { notifyPipelineEvent } from "@/modules/realtime/postgres-notifier"
+import { getRealtimeHub } from "@/modules/realtime/event-hub"
 import { updateMediaAssetStatusAndRollup } from "../data/media-repo"
 import { normalizeAdapterPromptItem } from "../data/normalize"
 import {
@@ -139,6 +141,15 @@ async function rollupBatchStatus(
         data: { status: "running" },
       })
       .catch(() => {})
+
+    const runSignal = {
+      scope: "crawl_batch",
+      channelId: batchId,
+      eventType: "status_change" as const,
+      timestamp: new Date().toISOString(),
+    }
+    notifyPipelineEvent(db, runSignal).catch(() => {})
+    getRealtimeHub().dispatch(runSignal)
     return
   }
 
@@ -167,6 +178,15 @@ async function rollupBatchStatus(
       },
     })
     .catch(() => {})
+
+  const doneSignal = {
+    scope: "crawl_batch",
+    channelId: batchId,
+    eventType: batchStatus === "waiting_for_user" ? ("status_change" as const) : ("completed" as const),
+    timestamp: new Date().toISOString(),
+  }
+  notifyPipelineEvent(db, doneSignal).catch(() => {})
+  getRealtimeHub().dispatch(doneSignal)
 }
 
 async function processMediaWorkItems(options: {
@@ -575,8 +595,21 @@ export async function runSourcePipeline(
     restrictedCount: run.restrictedCount ?? 0,
   }
 
+  let lastProgressEmitTime = 0
   const notifyProgress = () => {
     input.onProgress?.({ ...counters })
+    const nowMs = Date.now()
+    if (nowMs - lastProgressEmitTime >= 1_000) {
+      lastProgressEmitTime = nowMs
+      const progressSignal = {
+        scope: "crawl_batch",
+        channelId: run.batchId,
+        eventType: "progress" as const,
+        timestamp: new Date().toISOString(),
+      }
+      notifyPipelineEvent(db, progressSignal).catch(() => {})
+      getRealtimeHub().dispatch(progressSignal)
+    }
   }
 
   // Bước 3: Coordinate AbortController, cancellation, and active lease fencing
@@ -1543,7 +1576,8 @@ export async function runSourcePipeline(
         return await readCurrentRunStatus("failed")
       }
 
-      const failedMediaList = await db.promptMedia.findMany({
+      const retryRequest = run.batch?.requestJson as { retryMediaSnapshot?: unknown } | null
+      const failedMediaList = retryRequest?.retryMediaSnapshot === true ? [] : await db.promptMedia.findMany({
         where: {
           revision: {
             prompt: { sourceId: source.id },

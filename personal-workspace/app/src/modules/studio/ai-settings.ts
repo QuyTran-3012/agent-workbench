@@ -1,5 +1,24 @@
-import { decryptSecret } from "@/modules/studio/secret"
+import {
+  getSelectedScriptwriterAi,
+  getSelectedScriptwriterAiCredentials,
+} from "@/modules/api-keys/api-keys-repo"
 import { prisma } from "@/server/db"
+
+export type ActiveAiProviderSummary = {
+  id: string
+  name: string
+  providerType: string
+  baseUrl: string
+  model: string | null
+  status: string
+}
+
+export type ActiveAiModelSummary = {
+  id: string
+  name: string
+  modelKey: string
+  isEnabled: boolean
+}
 
 export type AiSettingsView = {
   baseUrl: string
@@ -8,61 +27,96 @@ export type AiSettingsView = {
   defaultLanguage: "vi" | "en"
   clipTimeoutSec: number
   museBrowserHidden: boolean
+  selectedProviderId: string | null
+  selectedModelId: string | null
+  activeProvider: ActiveAiProviderSummary | null
+  activeModel: ActiveAiModelSummary | null
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettingsView = {
-  baseUrl: "https://api.shopaikey.com/v1",
+  baseUrl: "https://api.openai.com/v1",
   model: "gpt-5",
   keyLast4: null,
   defaultLanguage: "vi",
   clipTimeoutSec: 180,
   museBrowserHidden: true,
+  selectedProviderId: null,
+  selectedModelId: null,
+  activeProvider: null,
+  activeModel: null,
 }
 
 /**
- * Đọc cấu hình AI để hiển thị trên giao diện người dùng.
+ * Đọc cấu hình AI và thông tin provider + model đã chọn để hiển thị trên giao diện YouTube Studio.
  * Tuyệt đối không trả về apiKeyEnc hoặc apiKey giải mã trong dữ liệu view này.
  */
 export async function getAiSettingsView(
   userId: string
 ): Promise<AiSettingsView> {
-  const row = await prisma.studioAiSettings.findUnique({
-    where: { userId },
-  })
+  const [row, selection] = await Promise.all([
+    prisma.studioAiSettings.findUnique({
+      where: { userId },
+    }),
+    getSelectedScriptwriterAi(userId),
+  ])
 
-  if (!row) {
-    return { ...DEFAULT_AI_SETTINGS }
-  }
+  const defaultLanguage = row?.defaultLanguage === "en" ? "en" : "vi"
+  const clipTimeoutSec = row?.clipTimeoutSec ?? 180
+  const museBrowserHidden = row?.museBrowserHidden ?? true
+
+  const activeProvider = selection?.provider ?? null
+  const activeModel = selection?.selectedModel ?? null
+
+  const activeProviderSummary: ActiveAiProviderSummary | null = activeProvider
+    ? {
+        id: activeProvider.id,
+        name: activeProvider.name,
+        providerType: activeProvider.providerType,
+        baseUrl: activeProvider.baseUrl,
+        model: activeModel?.modelKey ?? activeProvider.defaultModel ?? null,
+        status: activeProvider.status,
+      }
+    : null
+
+  const activeModelSummary: ActiveAiModelSummary | null = activeModel
+    ? {
+        id: activeModel.id,
+        name: activeModel.name,
+        modelKey: activeModel.modelKey,
+        isEnabled: activeModel.isEnabled,
+      }
+    : null
 
   return {
-    baseUrl: row.baseUrl,
-    model: row.model,
-    keyLast4: row.apiKeyLast4 ?? null,
-    defaultLanguage: row.defaultLanguage === "en" ? "en" : "vi",
-    clipTimeoutSec: row.clipTimeoutSec,
-    museBrowserHidden: row.museBrowserHidden ?? true,
+    baseUrl: activeProvider?.baseUrl ?? row?.baseUrl ?? "https://api.openai.com/v1",
+    model: activeModel?.modelKey ?? activeProvider?.defaultModel ?? row?.model ?? "gpt-5",
+    keyLast4: null,
+    defaultLanguage,
+    clipTimeoutSec,
+    museBrowserHidden,
+    selectedProviderId: row?.selectedProviderId ?? activeProvider?.id ?? null,
+    selectedModelId: row?.selectedModelId ?? activeModel?.id ?? null,
+    activeProvider: activeProviderSummary,
+    activeModel: activeModelSummary,
   }
 }
 
 /**
  * CHÚ Ý BẢO MẬT: Chỉ worker ở tiến trình riêng được gọi hàm này để lấy thông tin xác thực AI bao gồm API key đã giải mã.
+ * Đọc từ API Provider & Model đã chọn cụ thể trong YouTube Settings / API Keys.
  * Tuyệt đối KHÔNG import getAiCredentials hay decryptSecret trong src/app/** hoặc src/components/**!
  */
 export async function getAiCredentials(
   userId: string
 ): Promise<{ baseUrl: string; model: string; apiKey: string } | null> {
-  const row = await prisma.studioAiSettings.findUnique({
-    where: { userId },
-  })
-
-  if (!row || !row.apiKeyEnc) {
+  const creds = await getSelectedScriptwriterAiCredentials(userId)
+  if (!creds) {
     return null
   }
 
-  const apiKey = decryptSecret(row.apiKeyEnc)
   return {
-    baseUrl: row.baseUrl,
-    model: row.model,
-    apiKey,
+    baseUrl: creds.baseUrl,
+    model: creds.model,
+    apiKey: creds.apiKey,
   }
 }

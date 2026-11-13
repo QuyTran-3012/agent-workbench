@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { Sparkles, Video } from "lucide-react"
+import Link from "next/link"
+import { ArrowUpRight, KeyRound, Sparkles, Video } from "lucide-react"
 
 import { AiSettingsForm } from "@/components/studio/ai-settings-form"
 import { MuseAccountsCard } from "@/components/studio/muse-accounts-card"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import type { ApiProviderView } from "@/modules/api-keys/types"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
 
@@ -14,12 +16,14 @@ export type StudioSettingsTabsProps = {
   locale: Locale
   aiSettings: AiSettingsView
   accounts: MuseAccountView[]
+  providers?: ApiProviderView[]
 }
 
 export function StudioSettingsTabs({
   locale,
   aiSettings,
   accounts,
+  providers = [],
 }: StudioSettingsTabsProps) {
   const [activeTab, setActiveTab] = useState<"ai" | "muse">("ai")
   const isVi = locale === "vi"
@@ -59,12 +63,29 @@ export function StudioSettingsTabs({
             </span>
           </button>
         </div>
+
+        <Link
+          href="/settings/api-keys"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground transition-colors sm:text-sm"
+        >
+          <KeyRound className="size-4 shrink-0 text-amber-500" />
+          <span>
+            {isVi
+              ? "Cài đặt Khóa API & YouTube Data API"
+              : "API Keys & YouTube Data API"}
+          </span>
+          <ArrowUpRight className="size-3.5 shrink-0 opacity-70" />
+        </Link>
       </div>
 
       {/* Tab contents */}
       <div className="min-w-0 w-full max-w-5xl">
         {activeTab === "ai" ? (
-          <AiSettingsForm locale={locale} initialSettings={aiSettings} />
+          <AiSettingsForm
+            locale={locale}
+            initialSettings={aiSettings}
+            providers={providers}
+          />
         ) : (
           <MuseAccountsCard
             accounts={accounts}

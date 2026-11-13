@@ -24,6 +24,8 @@ import type {
   LegacyImportPreviewDTO,
 } from "./types"
 
+export type { LegacyImportPreviewDTO }
+
 const MEDIA_EXTENSIONS = new Set([
   ".jpg",
   ".jpeg",
