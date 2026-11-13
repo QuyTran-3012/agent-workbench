@@ -1126,7 +1126,7 @@ export function buildTasksUrl(query: Partial<TaskListQuery>): string {
     params.set("pageSize", String(query.pageSize))
   }
 
-  if (query.view && query.view !== "list") {
+  if (query.view && query.view !== "board") {
     params.set("view", query.view)
   }
 

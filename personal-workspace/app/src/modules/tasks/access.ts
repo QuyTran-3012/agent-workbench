@@ -1,15 +1,15 @@
 import "server-only"
 
 import { notFound, redirect } from "next/navigation"
-import { headers } from "next/headers"
 
 import { canAccess } from "@/modules/access/can-access"
 import { getEnabledModules } from "@/modules/access/user-modules"
 import { type SessionUser } from "@/server/auth"
 import { getSessionUser } from "@/server/session"
-import { authenticateTaskToken, type TasksUser } from "./api-tokens"
 
 export const TASKS_MODULE_SLUG = "tasks"
+
+export type TasksUser = SessionUser
 
 export function canUserAccessTasks(user: {
   role: string
@@ -19,9 +19,6 @@ export function canUserAccessTasks(user: {
 }
 
 export async function getTasksUser(): Promise<TasksUser | null> {
-  const authorization = (await headers()).get("authorization")
-  // An invalid bearer must never fall back to a broader cookie session.
-  if (authorization !== null) return authenticateTaskToken(authorization)
   const user = await getSessionUser()
   if (!user) return null
 

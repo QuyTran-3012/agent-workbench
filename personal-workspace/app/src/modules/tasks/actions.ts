@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache"
 import {
   addChecklistItemForUser,
   addTaskCommentForUser,
+  approveTaskReviewForUser,
   archiveTaskForUser,
   changeTaskStatusForUser,
+  claimTaskReviewForUser,
   createTaskForUser,
   deleteChecklistItemForUser,
   getTaskByIdForUser,
@@ -14,6 +16,7 @@ import {
   listTaskBoardColumnForUser,
   listTaskCommentsForUser,
   listTaskHistoryForUser,
+  rejectTaskReviewForUser,
   restoreTaskForUser,
   toggleChecklistItemForUser,
   updateChecklistItemForUser,
@@ -201,4 +204,47 @@ export async function listTaskBoardColumnAction(
   input: TaskBoardColumnQueryInput
 ): Promise<TaskActionResult<TaskBoardColumnDTO>> {
   return listTaskBoardColumnForUser(input)
+}
+
+export async function claimTaskReviewAction(
+  taskId: string,
+  input: { expectedVersion: number; reviewerAgent?: string }
+): Promise<TaskActionResult<TaskDetailDTO>> {
+  const result = await claimTaskReviewForUser(taskId, input)
+  if (result.ok) {
+    revalidateTaskPaths(result.data.ticketKey)
+  }
+  return result
+}
+
+export async function approveTaskReviewAction(
+  taskId: string,
+  input: {
+    expectedVersion: number
+    evidence?: string
+    comment?: string
+    reviewerAgent?: string
+  }
+): Promise<TaskActionResult<TaskDetailDTO>> {
+  const result = await approveTaskReviewForUser(taskId, input)
+  if (result.ok) {
+    revalidateTaskPaths(result.data.ticketKey)
+  }
+  return result
+}
+
+export async function rejectTaskReviewAction(
+  taskId: string,
+  input: {
+    expectedVersion: number
+    reason: string
+    reviewerAgent?: string
+    reassignTo?: string
+  }
+): Promise<TaskActionResult<TaskDetailDTO>> {
+  const result = await rejectTaskReviewForUser(taskId, input)
+  if (result.ok) {
+    revalidateTaskPaths(result.data.ticketKey)
+  }
+  return result
 }

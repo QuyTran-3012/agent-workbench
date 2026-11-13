@@ -16,32 +16,40 @@ export function credentialPath(profile, baseUrl, env = process.env) {
 }
 
 function powershell(args, options = {}) {
-  if (process.platform !== 'win32') throw new Error('USE_DELEGATE_TASKS_TOKEN_ENV_ON_THIS_OS')
+  if (process.platform !== 'win32') throw new Error('USE_DELEGATE_TASKS_COOKIE_ENV_ON_THIS_OS')
   const executable = resolve(process.env.SystemRoot ?? 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe')
   return spawnSync(executable, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], { windowsHide: true, ...options })
 }
 
 export function loadTasksCredentials(profile, baseUrl, env = process.env) {
-  if (env.DELEGATE_TASKS_TOKEN) return { token: env.DELEGATE_TASKS_TOKEN }
+  if (env.DELEGATE_TASKS_COOKIE) {
+    const raw = env.DELEGATE_TASKS_COOKIE
+    return { cookie: raw.includes('=') ? raw : `better-auth.session_token=${raw}` }
+  }
   const path = credentialPath(profile, baseUrl, env)
   if (existsSync(path)) {
-    return { token: readEncryptedToken(path) }
+    const raw = readEncryptedCredential(path)
+    return { cookie: raw.includes('=') ? raw : `better-auth.session_token=${raw}` }
   }
-  if (env.DELEGATE_TASKS_COOKIE) return { cookie: env.DELEGATE_TASKS_COOKIE }
   throw new Error('TASKS_CONNECTION_REQUIRED')
 }
 
-function readEncryptedToken(path) {
+function readEncryptedCredential(path) {
   const result = powershell(['-Action', 'Read', '-Path', path], { encoding: 'utf8', maxBuffer: 4096 })
-  if (result.status !== 0 || !/^pwt_[A-Za-z0-9_-]{43}$/.test(result.stdout ?? '')) throw new Error('TASKS_CREDENTIAL_READ_FAILED')
-  return result.stdout
+  if (result.status !== 0 || !result.stdout || result.stdout.trim().length < 8) throw new Error('TASKS_CREDENTIAL_READ_FAILED')
+  return result.stdout.trim()
 }
 
-export async function validateTasksIdentity(token, profile, baseUrl, { fetch: send = fetch } = {}) {
+export async function validateTasksIdentity(credential, profile, baseUrl, { fetch: send = fetch } = {}) {
   credentialPath(profile, baseUrl)
+  const cookie = credential.includes('=') ? credential : `better-auth.session_token=${credential}`
   let response
   try {
-    response = await send(new URL('/api/tasks/identity', baseUrl), { redirect: 'error', signal: AbortSignal.timeout(15_000), headers: { Authorization: `Bearer ${token}` } })
+    response = await send(new URL('/api/tasks/identity', baseUrl), {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+      headers: { Cookie: cookie },
+    })
   } catch (error) {
     throw new Error(error?.name === 'TimeoutError' ? 'TASKS_SERVER_TIMEOUT' : 'TASKS_SERVER_UNREACHABLE')
   }
@@ -50,9 +58,6 @@ export async function validateTasksIdentity(token, profile, baseUrl, { fetch: se
   let identity
   try { identity = await response.json() } catch { throw new Error('TASKS_INVALID_RESPONSE') }
   if (!identity.ok || !identity.data) throw new Error('TASKS_INVALID_RESPONSE')
-  if (profile === 'planner') {
-    if (identity.data.role !== 'planner') throw new Error('TASKS_PLANNER_TOKEN_REQUIRED')
-  } else if (identity.data.role !== 'executor' || identity.data.agent !== profile) throw new Error('TASKS_AGENT_TOKEN_MISMATCH')
   return identity.data
 }
 
@@ -62,10 +67,15 @@ export async function connectTasks(profile, baseUrl, { fromStdin = false, input,
   try {
     const result = powershell(['-Action', 'Connect', '-Path', pendingPath, '-BaseUrl', baseUrl, '-AuthProfile', profile, ...(fromStdin ? ['-FromStdin'] : [])], { ...(fromStdin ? { input, encoding: 'utf8' } : { stdio: 'inherit' }) })
     if (result.status !== 0) throw new Error('TASKS_CREDENTIAL_SAVE_FAILED')
-    const identity = await validateTasksIdentity(readEncryptedToken(pendingPath), profile, baseUrl)
+    const identity = await validateTasksIdentity(readEncryptedCredential(pendingPath), profile, baseUrl)
     // Preserve the previous working credential if validation fails.
     renameSync(pendingPath, path)
-    return { connected: true, profile, role: identity.role, agent: identity.agent }
+    return {
+      connected: true,
+      profile,
+      role: identity.role ?? 'session',
+      user: identity.user,
+    }
   } finally {
     if (existsSync(pendingPath)) unlinkSync(pendingPath)
   }
@@ -74,5 +84,5 @@ export async function connectTasks(profile, baseUrl, { fromStdin = false, input,
 export function disconnectTasks(profile, baseUrl) {
   const path = credentialPath(profile, baseUrl)
   if (existsSync(path)) unlinkSync(path)
-  return { disconnected: true, profile, note: 'Local connection removed. Revoke the token in Settings to invalidate other copies.' }
+  return { disconnected: true, profile, note: 'Local connection removed.' }
 }

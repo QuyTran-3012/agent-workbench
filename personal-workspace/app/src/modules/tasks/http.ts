@@ -4,11 +4,14 @@ import { revalidatePath } from "next/cache"
 
 import {
   addTaskCommentForUser,
+  approveTaskReviewForUser,
   claimTaskForUser,
+  claimTaskReviewForUser,
   createTaskForUser,
   getTaskByIdForUser,
   getTaskByKeyForUser,
   listTasksForUser,
+  rejectTaskReviewForUser,
   updateTaskForUser,
   type TaskServiceResult,
 } from "./service"
@@ -17,6 +20,7 @@ import {
   TaskListQuerySchema,
   UpdateTaskInputSchema,
 } from "./validation"
+import type { TaskDetailDTO } from "./types"
 
 function json(body: unknown, status = 200, headers?: Record<string, string>) {
   return Response.json(body, {
@@ -151,4 +155,31 @@ export async function updateHttp(request: Request, id: string) {
   const updated = await updateTaskForUser(id, parsed.data)
   if (updated.ok) invalidate(updated.data.ticketKey)
   return result(updated)
+}
+
+export async function reviewHttp(request: Request, id: string) {
+  const input = await body(request)
+  if (input.error) return input.error
+  const raw =
+    typeof input.data === "object" && input.data !== null
+      ? (input.data as Record<string, unknown>)
+      : {}
+  const action = raw.action
+  let res: TaskServiceResult<TaskDetailDTO>
+  if (action === "claim") {
+    res = await claimTaskReviewForUser(id, raw)
+  } else if (action === "approve") {
+    res = await approveTaskReviewForUser(id, raw)
+  } else if (action === "reject") {
+    res = await rejectTaskReviewForUser(id, raw)
+  } else {
+    return json(
+      { ok: false, code: "VALIDATION", message: "INVALID_REVIEW_ACTION" },
+      400
+    )
+  }
+  if (res.ok) {
+    invalidate(res.data.ticketKey)
+  }
+  return result(res)
 }

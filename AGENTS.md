@@ -52,8 +52,8 @@ Description is the execution prompt; read it with the applicable repository/proj
 linked brief before working. Use your own agent slug (`antigravity`, `codex`, `claude`, or the
 configured custom name); do not impersonate the assigned agent or change assignment to claim work.
 The tool may decrypt its own saved Windows connection profile after the user connects it through
-`node tools/delegate-tasks.mjs connect <profile>`, or use `DELEGATE_TASKS_TOKEN` from the environment.
-Never print, copy into plans, or extract that token into chat. This permission covers only this tool's
+`node tools/delegate-tasks.mjs connect <profile>`, or use `DELEGATE_TASKS_COOKIE` from the environment.
+Never print, copy into plans, or extract session credentials into chat. This permission covers only this tool's
 own credential profile, not arbitrary browser cookies, other applications' secrets or account files.
 If no key is given, list ready tasks assigned to your agent and ask which one when ambiguous.
 No task is selected merely by listing. Do not execute backlog, archived, done, or unassigned work

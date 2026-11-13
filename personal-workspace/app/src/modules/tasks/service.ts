@@ -4,13 +4,15 @@ import { z } from "zod"
 
 import { prisma } from "@/server/db"
 
-import { getTasksUser } from "./access"
+import { getTasksUser, type TasksUser } from "./access"
 import { isValidDateOnly } from "./date"
 import {
   addChecklistItem,
   addTaskComment,
   archiveTask,
   changeTaskStatus,
+  claimTaskReview,
+  completeTaskReview,
   createTask,
   deleteChecklistItem,
   getTaskBoard,
@@ -237,24 +239,82 @@ const TaskLabelsQueryOptionsSchema = z
   })
   .optional()
 
+const ReviewClaimInputSchema = z
+  .object({
+    expectedVersion: z.number().int().min(1),
+    agent: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z][a-z0-9-]{0,63}$/)
+      .optional(),
+  })
+  .strict()
+
+const ReviewApproveInputSchema = z
+  .object({
+    expectedVersion: z.number().int().min(1),
+    agent: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z][a-z0-9-]{0,63}$/)
+      .optional(),
+    evidence: z.string().trim().max(10000).optional(),
+    comment: z.string().trim().max(10000).optional(),
+  })
+  .strict()
+
+const ReviewRejectInputSchema = z
+  .object({
+    expectedVersion: z.number().int().min(1),
+    agent: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z][a-z0-9-]{0,63}$/)
+      .optional(),
+    reason: z.string().trim().min(1).max(10000).optional(),
+    comment: z.string().trim().max(10000).optional(),
+    reassignTo: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z][a-z0-9-]{0,63}$/)
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (val) =>
+      Boolean(
+        (val.reason && val.reason.trim()) ||
+          (val.comment && val.comment.trim())
+      ),
+    {
+      message: "REVIEW_REASON_REQUIRED",
+    }
+  )
+
 const FORBIDDEN_FAILURE: TaskServiceFailure = {
   ok: false,
   code: "FORBIDDEN",
   message: "TASKS_ACCESS_DENIED",
 }
 
-async function authorizeTasksUser(
-  mode: "read" | "write" | "claim" | "report" = "write"
-) {
-  const user = await getTasksUser()
-  if (user?.taskToken?.role === "executor" && mode === "write") return null
-  return user
+function resolveReviewerAgent(
+  _user: TasksUser,
+  inputAgent?: string
+): string {
+  if (inputAgent && inputAgent.trim()) {
+    return inputAgent.trim().toLowerCase()
+  }
+  return "reviewer"
 }
 
 export async function createTaskForUser(
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(CreateTaskInputSchema, rawInput)
@@ -267,7 +327,7 @@ export async function getTaskByIdForUser(
   taskId: unknown,
   rawOptions?: TaskDetailOptions
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser("read")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -282,12 +342,7 @@ export async function getTaskByIdForUser(
     idParsed.data,
     optsParsed.data
   )
-  if (
-    !detail ||
-    (user.taskToken?.role === "executor" &&
-      detail.assignedAgent !== user.taskToken.agent)
-  )
-    return { ok: false, code: "NOT_FOUND" }
+  if (!detail) return { ok: false, code: "NOT_FOUND" }
 
   return { ok: true, data: detail }
 }
@@ -296,7 +351,7 @@ export async function getTaskByKeyForUser(
   ticketKey: unknown,
   rawOptions?: TaskDetailOptions
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser("read")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const keyParsed = validateWithSchema(TicketKeySchema, ticketKey)
@@ -311,12 +366,7 @@ export async function getTaskByKeyForUser(
     keyParsed.data,
     optsParsed.data
   )
-  if (
-    !detail ||
-    (user.taskToken?.role === "executor" &&
-      detail.assignedAgent !== user.taskToken.agent)
-  )
-    return { ok: false, code: "NOT_FOUND" }
+  if (!detail) return { ok: false, code: "NOT_FOUND" }
 
   return { ok: true, data: detail }
 }
@@ -324,31 +374,20 @@ export async function getTaskByKeyForUser(
 export async function listTasksForUser(
   rawQuery?: TaskListQuery
 ): Promise<TaskServiceResult<TaskListResult>> {
-  const user = await authorizeTasksUser("read")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(TaskListQuerySchema.optional(), rawQuery)
   if (!parsed.ok) return parsed
 
-  const agent =
-    user.taskToken?.role === "executor" ? user.taskToken.agent : null
-  if (
-    agent &&
-    parsed.data?.assignedAgent &&
-    parsed.data.assignedAgent !== agent
-  )
-    return FORBIDDEN_FAILURE
-  const result = await listTasks(prisma, user.id, {
-    ...parsed.data,
-    ...(agent ? { assignedAgent: agent } : {}),
-  })
+  const result = await listTasks(prisma, user.id, parsed.data)
   return { ok: true, data: result }
 }
 
 export async function listTaskLabelsForUser(
   rawOptions?: TaskLabelsQueryOptions
 ): Promise<TaskServiceResult<string[]>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(TaskLabelsQueryOptionsSchema, rawOptions)
@@ -361,7 +400,7 @@ export async function listTaskLabelsForUser(
 export async function listTaskBoardColumnForUser(
   rawInput: TaskBoardColumnQueryInput
 ): Promise<TaskServiceResult<TaskBoardColumnDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(TaskBoardColumnQuerySchema, rawInput)
@@ -381,7 +420,7 @@ export async function listTaskBoardColumnForUser(
 export async function getTaskBoardForUser(
   rawOptions?: TaskBoardQueryOptions
 ): Promise<TaskServiceResult<TaskBoardResult>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(TaskBoardQueryOptionsSchema, rawOptions)
@@ -399,7 +438,7 @@ export async function getTaskBoardForUser(
 export async function getTodayTasksSummaryForUser(
   rawOptions?: TodayTasksQueryOptions
 ): Promise<TaskServiceResult<TodayTasksSummaryDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const parsed = validateWithSchema(TodayTasksQueryOptionsSchema, rawOptions)
@@ -413,7 +452,7 @@ export async function listTaskHistoryForUser(
   taskId: unknown,
   rawOptions?: TaskListHistoryOptions
 ): Promise<TaskServiceResult<TaskHistoryPageDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -438,7 +477,7 @@ export async function listTaskCommentsForUser(
   taskId: unknown,
   rawOptions?: TaskListCommentsOptions
 ): Promise<TaskServiceResult<TaskCommentPageDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -463,7 +502,7 @@ export async function updateTaskForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser("report")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -472,33 +511,85 @@ export async function updateTaskForUser(
   const parsed = validateWithSchema(UpdateTaskInputSchema, rawInput)
   if (!parsed.ok) return parsed
 
-  const executor =
-    user.taskToken?.role === "executor" ? user.taskToken.agent : null
-  if (
-    executor &&
-    (parsed.data.status !== "in_review" ||
-      typeof rawInput !== "object" ||
-      rawInput === null ||
-      Object.keys(rawInput).some(
-        (key) => !["expectedVersion", "status"].includes(key)
-      ))
-  )
-    return FORBIDDEN_FAILURE
-  return updateTask(
+  return updateTask(prisma, user.id, idParsed.data, parsed.data)
+}
+
+export async function claimTaskReviewForUser(
+  taskId: unknown,
+  rawInput: unknown
+): Promise<TaskServiceResult<TaskDetailDTO>> {
+  const user = await getTasksUser()
+  if (!user) return FORBIDDEN_FAILURE
+
+  const idParsed = validateWithSchema(TaskIdSchema, taskId)
+  if (!idParsed.ok) return idParsed
+
+  const parsed = validateWithSchema(ReviewClaimInputSchema, rawInput)
+  if (!parsed.ok) return parsed
+
+  const reviewerAgent = resolveReviewerAgent(user, parsed.data.agent)
+
+  return claimTaskReview(
     prisma,
     user.id,
     idParsed.data,
-    parsed.data,
-    undefined,
-    executor ?? undefined
+    reviewerAgent,
+    parsed.data.expectedVersion
   )
+}
+
+export async function approveTaskReviewForUser(
+  taskId: unknown,
+  rawInput: unknown
+): Promise<TaskServiceResult<TaskDetailDTO>> {
+  const user = await getTasksUser()
+  if (!user) return FORBIDDEN_FAILURE
+
+  const idParsed = validateWithSchema(TaskIdSchema, taskId)
+  if (!idParsed.ok) return idParsed
+
+  const parsed = validateWithSchema(ReviewApproveInputSchema, rawInput)
+  if (!parsed.ok) return parsed
+
+  const reviewerAgent = resolveReviewerAgent(user, parsed.data.agent)
+
+  return completeTaskReview(prisma, user.id, idParsed.data, {
+    outcome: "approved",
+    reviewerAgent,
+    expectedVersion: parsed.data.expectedVersion,
+    comment: parsed.data.evidence ?? parsed.data.comment,
+  })
+}
+
+export async function rejectTaskReviewForUser(
+  taskId: unknown,
+  rawInput: unknown
+): Promise<TaskServiceResult<TaskDetailDTO>> {
+  const user = await getTasksUser()
+  if (!user) return FORBIDDEN_FAILURE
+
+  const idParsed = validateWithSchema(TaskIdSchema, taskId)
+  if (!idParsed.ok) return idParsed
+
+  const parsed = validateWithSchema(ReviewRejectInputSchema, rawInput)
+  if (!parsed.ok) return parsed
+
+  const reviewerAgent = resolveReviewerAgent(user, parsed.data.agent)
+
+  return completeTaskReview(prisma, user.id, idParsed.data, {
+    outcome: "rejected",
+    reviewerAgent,
+    expectedVersion: parsed.data.expectedVersion,
+    comment: parsed.data.reason ?? parsed.data.comment,
+    reassignTo: parsed.data.reassignTo,
+  })
 }
 
 export async function changeTaskStatusForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskSummaryDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -514,8 +605,9 @@ export async function claimTaskForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser("claim")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
+
   const id = validateWithSchema(TaskIdSchema, taskId)
   if (!id.ok) return id
   const parsed = validateWithSchema(
@@ -528,11 +620,7 @@ export async function claimTaskForUser(
     rawInput
   )
   if (!parsed.ok) return parsed
-  if (
-    user.taskToken?.role === "executor" &&
-    parsed.data.agent !== user.taskToken.agent
-  )
-    return FORBIDDEN_FAILURE
+
   return updateTask(
     prisma,
     user.id,
@@ -546,7 +634,7 @@ export async function archiveTaskForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -562,7 +650,7 @@ export async function restoreTaskForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskDetailDTO>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -578,7 +666,7 @@ export async function addChecklistItemForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskChecklistMutationData>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -595,7 +683,7 @@ export async function updateChecklistItemForUser(
   itemId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskChecklistMutationData>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const taskIdParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -621,7 +709,7 @@ export async function toggleChecklistItemForUser(
   itemId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskChecklistMutationData>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const taskIdParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -647,7 +735,7 @@ export async function deleteChecklistItemForUser(
   itemId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskChecklistDeleteMutationData>> {
-  const user = await authorizeTasksUser()
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const taskIdParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -672,7 +760,7 @@ export async function addTaskCommentForUser(
   taskId: unknown,
   rawInput: unknown
 ): Promise<TaskServiceResult<TaskCommentMutationData>> {
-  const user = await authorizeTasksUser("report")
+  const user = await getTasksUser()
   if (!user) return FORBIDDEN_FAILURE
 
   const idParsed = validateWithSchema(TaskIdSchema, taskId)
@@ -685,9 +773,6 @@ export async function addTaskCommentForUser(
     prisma,
     user.id,
     idParsed.data,
-    parsed.data,
-    user.taskToken?.role === "executor"
-      ? (user.taskToken.agent ?? undefined)
-      : undefined
+    parsed.data
   )
 }

@@ -1053,7 +1053,8 @@ export async function updateTask(
   taskId: string,
   input: UpdateTaskInput,
   claimAgent?: string,
-  executorAgent?: string
+  executorAgent?: string,
+  requireInReviewForDone?: boolean
 ): Promise<TaskRepoResult<TaskDetailDTO>> {
   assertOwnerId(ownerId)
 
@@ -1088,6 +1089,19 @@ export async function updateTask(
     }
 
     if (
+      requireInReviewForDone &&
+      next.status === "done" &&
+      task.status !== "in_review"
+    ) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "NOT_READY",
+        currentVersion: task.version,
+      }
+    }
+
+    if (
       claimAgent &&
       (task.status !== "to_do" ||
         task.assignedAgent !== claimAgent ||
@@ -1116,6 +1130,7 @@ export async function updateTask(
       field?: TaskHistoryField
       oldValue?: string | null
       newValue?: string | null
+      metadata?: Prisma.InputJsonValue
     }> = []
 
     if (next.title !== undefined && next.title !== task.title) {
@@ -1157,6 +1172,10 @@ export async function updateTask(
         field: "assignedAgent",
         oldValue: task.assignedAgent,
         newValue: next.assignedAgent,
+        metadata: {
+          executorAgent: task.assignedAgent,
+          agent: next.assignedAgent,
+        },
       })
     }
 
@@ -1181,6 +1200,9 @@ export async function updateTask(
         field: "status",
         oldValue: task.status,
         newValue: next.status,
+        metadata: {
+          agent: claimAgent ?? executorAgent ?? task.assignedAgent,
+        },
       })
     }
 
@@ -1860,6 +1882,351 @@ export async function addTaskComment(
         version: updatedTask.version,
         updatedAt: updatedTask.updatedAt.toISOString(),
       },
+    }
+  })
+}
+
+export async function determineExecutorFromHistory(
+  db: DbOrTx,
+  taskId: string
+): Promise<string | null> {
+  const historyEntries = await db.taskHistory.findMany({
+    where: { taskId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 50,
+  })
+
+  // 1. Kiểm tra entry chuyển assignedAgent gần nhất khi reviewer nhận review
+  for (const entry of historyEntries) {
+    if (entry.field === "assignedAgent" && entry.oldValue && entry.oldValue.trim()) {
+      const meta = toHistoryMetadata(entry.metadata)
+      if (
+        meta?.executorAgent &&
+        typeof meta.executorAgent === "string" &&
+        meta.executorAgent.trim()
+      ) {
+        return meta.executorAgent.trim()
+      }
+      if (entry.oldValue.trim() !== entry.newValue?.trim()) {
+        return entry.oldValue.trim()
+      }
+    }
+  }
+
+  // 2. Kiểm tra entry chuyển status sang in_review gần nhất
+  for (const entry of historyEntries) {
+    if (entry.field === "status" && entry.newValue === "in_review") {
+      const meta = toHistoryMetadata(entry.metadata)
+      if (meta?.agent && typeof meta.agent === "string" && meta.agent.trim()) {
+        return meta.agent.trim()
+      }
+    }
+  }
+
+  // 3. Kiểm tra entry chuyển status sang in_progress (claim) gần nhất
+  for (const entry of historyEntries) {
+    if (entry.field === "status" && entry.newValue === "in_progress") {
+      const meta = toHistoryMetadata(entry.metadata)
+      if (meta?.agent && typeof meta.agent === "string" && meta.agent.trim()) {
+        return meta.agent.trim()
+      }
+    }
+  }
+
+  return null
+}
+
+export async function claimTaskReview(
+  db: PrismaClient,
+  ownerId: string,
+  taskId: string,
+  reviewerAgent: string,
+  expectedVersion: number
+): Promise<TaskRepoResult<TaskDetailDTO>> {
+  assertOwnerId(ownerId)
+  if (!reviewerAgent || !reviewerAgent.trim()) {
+    return { ok: false, code: "VALIDATION", message: "REVIEWER_AGENT_REQUIRED" }
+  }
+
+  return await db.$transaction(async (tx) => {
+    const task = await lockTaskForUpdate(tx, ownerId, taskId)
+    if (!task) return { ok: false, code: "NOT_FOUND" }
+    if (task.archivedAt !== null) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "ARCHIVED",
+        currentVersion: task.version,
+      }
+    }
+    if (task.version !== expectedVersion) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "VERSION_MISMATCH",
+        currentVersion: task.version,
+      }
+    }
+    if (task.status !== "in_review") {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "NOT_READY",
+        currentVersion: task.version,
+      }
+    }
+
+    if (task.assignedAgent === reviewerAgent) {
+      const detail = (await readTaskDetailSequential(tx, ownerId, {
+        id: taskId,
+      }))!
+      return { ok: true, data: detail }
+    }
+
+    const previousAssignee = task.assignedAgent
+
+    await tx.task.update({
+      where: { id: taskId },
+      data: {
+        assignedAgent: reviewerAgent,
+        version: { increment: 1 },
+      },
+      select: { id: true },
+    })
+
+    await recordHistory(tx, [
+      {
+        taskId,
+        actorId: ownerId,
+        action: "field_changed",
+        field: "assignedAgent",
+        oldValue: previousAssignee,
+        newValue: reviewerAgent,
+        metadata: {
+          role: "reviewer",
+          agent: reviewerAgent,
+          executorAgent: previousAssignee,
+          actionType: "review_claimed",
+        },
+      },
+    ])
+
+    const detail = (await readTaskDetailSequential(tx, ownerId, {
+      id: taskId,
+    }))!
+    return { ok: true, data: detail }
+  })
+}
+
+export type CompleteTaskReviewInput = {
+  outcome: "approved" | "rejected"
+  reviewerAgent: string
+  expectedVersion: number
+  comment?: string
+  reassignTo?: string
+}
+
+export async function completeTaskReview(
+  db: PrismaClient,
+  ownerId: string,
+  taskId: string,
+  input: CompleteTaskReviewInput
+): Promise<TaskRepoResult<TaskDetailDTO>> {
+  assertOwnerId(ownerId)
+  const { outcome, reviewerAgent, expectedVersion, comment, reassignTo } = input
+
+  if (!reviewerAgent || !reviewerAgent.trim()) {
+    return { ok: false, code: "VALIDATION", message: "REVIEWER_AGENT_REQUIRED" }
+  }
+
+  if (outcome === "rejected" && (!comment || !comment.trim())) {
+    return {
+      ok: false,
+      code: "VALIDATION",
+      message: "REVIEW_REASON_REQUIRED",
+    }
+  }
+
+  return await db.$transaction(async (tx) => {
+    const task = await lockTaskForUpdate(tx, ownerId, taskId)
+    if (!task) return { ok: false, code: "NOT_FOUND" }
+    if (task.archivedAt !== null) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "ARCHIVED",
+        currentVersion: task.version,
+      }
+    }
+    if (task.version !== expectedVersion) {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "VERSION_MISMATCH",
+        currentVersion: task.version,
+      }
+    }
+    if (task.status !== "in_review") {
+      return {
+        ok: false,
+        code: "CONFLICT",
+        reason: "NOT_READY",
+        currentVersion: task.version,
+      }
+    }
+
+    if (outcome === "approved") {
+      await tx.task.update({
+        where: { id: taskId },
+        data: {
+          status: "done",
+          assignedAgent: reviewerAgent,
+          version: { increment: 1 },
+        },
+        select: { id: true },
+      })
+
+      const historyEntries: Array<{
+        taskId: string
+        actorId: string
+        action: TaskHistoryAction
+        field?: TaskHistoryField
+        oldValue?: string | null
+        newValue?: string | null
+        metadata?: Prisma.InputJsonValue
+      }> = [
+        {
+          taskId,
+          actorId: ownerId,
+          action: "field_changed",
+          field: "status",
+          oldValue: "in_review",
+          newValue: "done",
+          metadata: {
+            role: "reviewer",
+            agent: reviewerAgent,
+            outcome: "approved",
+          },
+        },
+      ]
+
+      if (task.assignedAgent !== reviewerAgent) {
+        historyEntries.push({
+          taskId,
+          actorId: ownerId,
+          action: "field_changed",
+          field: "assignedAgent",
+          oldValue: task.assignedAgent,
+          newValue: reviewerAgent,
+          metadata: {
+            role: "reviewer",
+            agent: reviewerAgent,
+          },
+        })
+      }
+
+      if (comment && comment.trim()) {
+        const commentRecord = await tx.taskComment.create({
+          data: {
+            taskId,
+            authorId: ownerId,
+            body: comment.startsWith(`[${reviewerAgent}`)
+              ? comment.trim()
+              : `[${reviewerAgent} review: approved]\n${comment.trim()}`,
+          },
+        })
+        historyEntries.push({
+          taskId,
+          actorId: ownerId,
+          action: "comment_added",
+          metadata: { commentId: commentRecord.id, agent: reviewerAgent },
+        })
+      }
+
+      await recordHistory(tx, historyEntries)
+
+      const detail = (await readTaskDetailSequential(tx, ownerId, {
+        id: taskId,
+      }))!
+      return { ok: true, data: detail }
+    } else {
+      let targetExecutor = reassignTo?.trim()
+      if (!targetExecutor) {
+        targetExecutor =
+          (await determineExecutorFromHistory(tx, taskId)) ?? undefined
+      }
+
+      if (!targetExecutor) {
+        return {
+          ok: false,
+          code: "CONFLICT",
+          reason: "NOT_READY",
+          message: "EXECUTOR_NOT_DETERMINED",
+          currentVersion: task.version,
+        }
+      }
+
+      await tx.task.update({
+        where: { id: taskId },
+        data: {
+          status: "to_do",
+          assignedAgent: targetExecutor,
+          version: { increment: 1 },
+        },
+        select: { id: true },
+      })
+
+      const feedbackBody = comment!.startsWith(`[${reviewerAgent}`)
+        ? comment!.trim()
+        : `[${reviewerAgent} review: changes requested]\n${comment!.trim()}`
+
+      const commentRecord = await tx.taskComment.create({
+        data: {
+          taskId,
+          authorId: ownerId,
+          body: feedbackBody,
+        },
+      })
+
+      await recordHistory(tx, [
+        {
+          taskId,
+          actorId: ownerId,
+          action: "field_changed",
+          field: "status",
+          oldValue: "in_review",
+          newValue: "to_do",
+          metadata: {
+            role: "reviewer",
+            agent: reviewerAgent,
+            outcome: "rejected",
+          },
+        },
+        {
+          taskId,
+          actorId: ownerId,
+          action: "field_changed",
+          field: "assignedAgent",
+          oldValue: task.assignedAgent,
+          newValue: targetExecutor,
+          metadata: {
+            role: "reviewer",
+            agent: reviewerAgent,
+            returnedTo: targetExecutor,
+          },
+        },
+        {
+          taskId,
+          actorId: ownerId,
+          action: "comment_added",
+          metadata: { commentId: commentRecord.id, agent: reviewerAgent },
+        },
+      ])
+
+      const detail = (await readTaskDetailSequential(tx, ownerId, {
+        id: taskId,
+      }))!
+      return { ok: true, data: detail }
     }
   })
 }

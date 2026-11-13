@@ -197,6 +197,7 @@ describe("tasks types and validation helpers", () => {
       archive: "archived",
       attention: undefined,
       sort: "updated_desc",
+      view: "list",
       page: 1,
       pageSize: 20,
     })

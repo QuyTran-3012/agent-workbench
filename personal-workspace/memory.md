@@ -7,28 +7,25 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Biến `CLAUDE_PLUGIN_ROOT` trong ví dụ upstream thuộc cách cài plugin, không mặc định có khi chép skill vào repo. Gọi `scripts/search.py` bằng đường dẫn tuyệt đối đến bản copy đang dùng.
 - Công cụ sinh design system có thể trả bố cục landing page cho truy vấn dashboard. Kiểm tra loại sản phẩm và tìm lại bằng domain/stack cụ thể trước khi lưu; lượt kiểm tra cài đặt không lưu design system vào dự án.
 
-## 2026-11-08: Graphify và hai nguồn thiết kế
-
-- Graphify Labs mặc định nhánh `v8` ở lần kiểm tra này; nhánh `main` còn README/hướng dẫn cũ. Lấy default_branch và khóa commit trước khi cài, không đoán nhánh.
-- Gói Python tên `graphifyy`, CLI tên `graphify`. Cài venv riêng tránh làm lệch dependency của pipeline video dùng Python chung.
-- Bản hướng dẫn có biến thể Windows và Codex với references riêng. Đổi tên entrypoint thành SKILL.md khi chép thủ công; không chạy installer global để cài một skill riêng dự án.
-
-## 2026-11-08: Archify và Paperclip trên Windows
-
-- Archify đóng gói tự chứa ở thư mục `archify/`, runtime không cần cài dependency để chạy doctor. Giữ đủ template/schema/reference thay vì chỉ lấy SKILL.md.
-- Paperclip 2026.1106.0 yêu cầu Node >=24.11; có thể dùng Node portable và npm --prefix, không đổi Node chung của máy. Gói npm có cả static UI và PostgreSQL embedded hoạt động trên Windows.
-- `onboard --yes --no-install-service --bind loopback --data-dir <thư-mục-riêng>` khởi tạo và chạy ngay; đừng gọi thêm `run` cùng lúc. Chỉ đọc health/HTML để kiểm tra cài đặt, không cần tạo agent hoặc dùng quota AI.
-- Onboarding bản 2026.1106.0 tự tạo một công ty và hai agent mẫu Claude/Codex ở trạng thái paused, chưa có task. Không kết luận “không có agent” chỉ vì không tự tạo bằng API; kiểm tra trạng thái thực tế sau cài.
+## 2026-11-08: Graphify, Archify và Paperclip
+- Graphify Labs dùng nhánh v8, gói `graphifyy`, CLI `graphify`, venv riêng. Entrypoint đổi tên thành SKILL.md.
+- Archify tự chứa ở `archify/`. Paperclip yêu cầu Node >=24.11 (dùng portable/prefix), lưu ngoài git tại `../claude-storage-local/paperclip/`.
 
 ## 2026-11-08: khung app Next.js bằng shadcn init
+- Dùng Node 22 qua nvm; style base-nova dùng `@base-ui/react` (`render={<Link .../>}`).
+- Hook `use-mobile.ts` dùng `useSyncExternalStore` tránh lỗi lint set-state-in-effect.
+- Song ngữ dùng cookie `locale` + `cookies()`; theme mặc định light, lưu qua next-themes.
 
-- `npx shadcn@latest init --template next --preset nova` cần Node >=20.18.1; dùng Node 22 qua `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"` (đường dẫn Windows có `\` thì PATH không nhận).
-- Template tạo `.git` riêng trong `app/` và AGENTS.md/CLAUDE.md của Next (`next dev` tự ghi lại khối agent-rules). Xử lý `.git` lồng trước khi commit vào repo gốc.
-- Style base-nova dùng `@base-ui/react`: truyền link qua prop `render={<Link .../>}`, không có `asChild`. `cn` lấy từ gói `cn` thay cho clsx + tailwind-merge.
-- Hook `use-mobile.ts` của template lỗi lint `react-hooks/set-state-in-effect`; đã viết lại bằng `useSyncExternalStore`.
-- Công cụ preview của Claude Desktop chỉ đọc `.claude/launch.json` ở gốc repo; chạy dev server nền rồi mở bằng URL thay vì tạo file ngoài dự án.
-- Song ngữ dùng cookie `locale` + `cookies()` thay cho route `/[lang]`: URL giữ nguyên nhưng mọi trang thành render động. Cần SEO theo ngôn ngữ thì chuyển sang `/[lang]` như `node_modules/next/dist/docs/01-app/02-guides/internationalization.md`.
+## 2026-11-13: UI Kanban Board & Card Truncation
+- Default view cho Tasks đổi sang `board`, tự động fallback về `list` khi chọn bộ lọc archived.
+- Ẩn nhãn (labels) trên ticket card ở màn hình board tránh làm vỡ layout; bọc article thẻ bằng `min-w-0 overflow-hidden` và hàng cột bằng `items-stretch`.
+- Tiêu đề card rút gọn chuẩn 2 dòng với `line-clamp-2 break-words [overflow-wrap:anywhere]` và thêm thuộc tính `title` để xem tooltip đầy đủ khi hover.
 - `devIndicators.position` trong next.config bị file `.next/dev/cache/next-devtools-config.json` (lưu từ lần chạy trước) đè lên; xóa file đó rồi tải lại trang. `TaskStop` dừng bash nhưng có thể để lại tiến trình node giữ cổng; kiểm tra bằng `netstat -ano`.
+
+## 2026-11-13: Xác thực Tasks và xóa API token
+- Tasks chuyển sang bảo vệ 100% bằng phiên đăng nhập (`better-auth.session_token`) và quyền truy cập module `tasks`; xóa hoàn toàn bảng `TaskApiToken` và route `/settings/api-tokens`.
+- Migration xoá bảng cần dùng forward migration an toàn để đồng bộ sạch `prisma migrate deploy` trên cả db dev và test, không sửa lùi migration cũ trong `_prisma_migrations`.
+- Công cụ CLI giao việc (`tools/delegate-tasks.mjs`) nhận session cookie qua Windows DPAPI profile hoặc biến môi trường `DELEGATE_TASKS_COOKIE`.
 
 ## 2026-11-08: PostgreSQL trên Windows
 

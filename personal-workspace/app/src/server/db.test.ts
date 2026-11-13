@@ -3,16 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const mock = vi.hoisted(() => ({
   creates: vi.fn(),
   schema: {
-    ModelName: { User: "User", TaskApiToken: "TaskApiToken" },
+    ModelName: { User: "User", TaskComment: "TaskComment" },
     UserScalarFieldEnum: { id: "id" },
-    TaskApiTokenScalarFieldEnum: { id: "id" } as Record<string, string>,
+    TaskCommentScalarFieldEnum: { id: "id" } as Record<string, string>,
   },
 }))
 vi.mock("@prisma/adapter-pg", () => ({ PrismaPg: class {} }))
 vi.mock("@/generated/prisma/client", () => ({
   Prisma: mock.schema,
   PrismaClient: class {
-    taskApiToken = { findMany: vi.fn() }
+    taskComment = { findMany: vi.fn() }
     constructor() {
       mock.creates()
     }
@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "postgresql://fixture:fixture@localhost/test")
   delete cache.prisma
   delete cache.prismaCacheKey
-  delete mock.schema.TaskApiTokenScalarFieldEnum.agent
+  delete mock.schema.TaskCommentScalarFieldEnum.body
   mock.creates.mockClear()
 })
 afterEach(() => {
@@ -44,7 +44,7 @@ describe("Prisma cache during hot reload", () => {
   it("replaces the old global instance missing token delegates", async () => {
     cache.prisma = { user: {} }
     const { prisma } = await import("./db")
-    expect(prisma.taskApiToken.findMany).toBeTypeOf("function")
+    expect(prisma.taskComment.findMany).toBeTypeOf("function")
     expect(mock.creates).toHaveBeenCalledOnce()
   })
   it("reuses the pool on ordinary reloads with the same model shape", async () => {
@@ -55,7 +55,7 @@ describe("Prisma cache during hot reload", () => {
   })
   it("refreshes after generated fields change", async () => {
     const first = (await import("./db")).prisma
-    mock.schema.TaskApiTokenScalarFieldEnum.agent = "agent"
+    mock.schema.TaskCommentScalarFieldEnum.body = "body"
     vi.resetModules()
     expect((await import("./db")).prisma).not.toBe(first)
     expect(mock.creates).toHaveBeenCalledTimes(2)

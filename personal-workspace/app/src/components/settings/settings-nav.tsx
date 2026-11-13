@@ -6,19 +6,12 @@ import { cn } from "@/lib/utils"
 
 export function SettingsNav({
   accountLabel,
-  tokensLabel,
-  showTokens,
 }: {
   accountLabel: string
-  tokensLabel: string
-  showTokens: boolean
 }) {
   const pathname = usePathname()
   const links = [
     { href: "/settings/account", label: accountLabel },
-    ...(showTokens
-      ? [{ href: "/settings/api-tokens", label: tokensLabel }]
-      : []),
   ]
   return (
     <div className="flex gap-2 overflow-x-auto lg:flex-col">

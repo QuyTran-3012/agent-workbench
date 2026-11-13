@@ -276,9 +276,9 @@ function pickSingleEnum<T extends string>(
 export function sanitizeTaskListQuery(
   raw: Record<string, string | string[] | undefined>
 ): Required<
-  Pick<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize">
+  Pick<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize" | "view">
 > &
-  Omit<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize"> {
+  Omit<TaskListQuery, "archive" | "due" | "sort" | "page" | "pageSize" | "view"> {
   const rawQ = firstParam(raw.q)?.trim()
   const q = rawQ ? rawQ.slice(0, TASK_SEARCH_MAX_LENGTH) : undefined
 
@@ -315,7 +315,9 @@ export function sanitizeTaskListQuery(
       ? rawPageSize
       : TASK_LIST_DEFAULT_PAGE_SIZE
 
-  const view = pickSingleEnum<TaskView>(raw.view, TASK_VIEWS)
+  const view =
+    pickSingleEnum<TaskView>(raw.view, TASK_VIEWS) ??
+    (archive === "archived" ? "list" : "board")
   const mobileStatus = pickSingleEnum<TaskStatus>(
     raw.mobileStatus,
     TASK_STATUSES
@@ -333,7 +335,7 @@ export function sanitizeTaskListQuery(
     sort,
     page,
     pageSize,
-    ...(view ? { view } : {}),
+    view,
     ...(mobileStatus ? { mobileStatus } : {}),
   }
 }

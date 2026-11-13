@@ -823,7 +823,7 @@ export function TaskBoard({
 
       {/* Desktop Board Layout (5 Columns with Horizontal Scroll Container) */}
       <div className="hidden md:block w-full overflow-x-auto pb-4">
-        <div className="flex min-w-[1240px] gap-4 items-start">
+        <div className="flex min-w-[1240px] gap-4 items-stretch">
           {TASK_STATUSES.map((status) => {
             const col = columns[status]
             const isColumnDragOver = dragOverColumn === status
@@ -837,7 +837,7 @@ export function TaskBoard({
                 onDragLeave={(e) => handleDragLeave(e, status)}
                 onDrop={(e) => handleDrop(e, status)}
                 className={cn(
-                  "flex min-w-[240px] flex-1 flex-col rounded-xl border bg-muted/30 p-3 transition-colors",
+                  "flex min-w-[240px] flex-1 min-w-0 flex-col rounded-xl border bg-muted/30 p-3 transition-colors",
                   isColumnDragOver
                     ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                     : "border-border/80"
@@ -856,7 +856,7 @@ export function TaskBoard({
                 </div>
 
                 {/* Cards Container */}
-                <div className="flex flex-col gap-2.5 min-h-[160px]">
+                <div className="flex flex-1 flex-col gap-2.5 min-h-[160px]">
                   {col && col.items.length > 0 ? (
                     col.items.map((ticket) => {
                       const isInFlight = Boolean(pendingMoves[ticket.id])
@@ -870,14 +870,14 @@ export function TaskBoard({
                         <article
                           key={ticket.id}
                           className={cn(
-                            "group relative flex flex-col gap-2 rounded-lg border border-border/80 bg-card p-3 shadow-2xs transition-all hover:border-border hover:shadow-xs",
+                            "group relative flex flex-col gap-2 rounded-lg border border-border/80 bg-card p-3 shadow-2xs transition-all hover:border-border hover:shadow-xs min-w-0 overflow-hidden",
                             isInFlight && "opacity-60 pointer-events-none",
                             isDragging && "opacity-40 border-dashed border-primary"
                           )}
                         >
                           {/* Top Row: Ticket Key + Badges + Action Menu */}
-                          <div className="flex items-center justify-between gap-1.5">
-                            <div className="flex items-center gap-1.5">
+                          <div className="flex items-center justify-between gap-1.5 min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               {/* Drag Handle */}
                               {!isArchived && (
                                 <div
@@ -888,14 +888,14 @@ export function TaskBoard({
                                   onDragEnd={handleDragEnd}
                                   title={t.board.dragHandleLabel}
                                   aria-label={t.board.dragHandleLabel}
-                                  className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-foreground inline-flex items-center justify-center p-0.5 rounded"
+                                  className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-foreground inline-flex items-center justify-center p-0.5 rounded shrink-0"
                                 >
                                   <GripVertical className="size-3.5" />
                                 </div>
                               )}
                               <Link
                                 href={detailHref}
-                                className="font-mono text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
+                                className="font-mono text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline shrink-0"
                               >
                                 {ticket.ticketKey}
                               </Link>
@@ -907,30 +907,33 @@ export function TaskBoard({
 
                             {/* Keyboard/Mobile Status Menu */}
                             {!isArchived && (
-                              <TaskStatusMenu
-                                locale={locale}
-                                ticketKey={ticket.ticketKey}
-                                currentStatus={status}
-                                disabled={isInFlight}
-                                onStatusChange={(nextStatus) =>
-                                  moveTicketStatus(ticket, status, nextStatus)
-                                }
-                              />
+                              <div className="shrink-0">
+                                <TaskStatusMenu
+                                  locale={locale}
+                                  ticketKey={ticket.ticketKey}
+                                  currentStatus={status}
+                                  disabled={isInFlight}
+                                  onStatusChange={(nextStatus) =>
+                                    moveTicketStatus(ticket, status, nextStatus)
+                                  }
+                                />
+                              </div>
                             )}
                           </div>
 
                           {/* Card Title Link */}
-                          <h3 className="line-clamp-2 text-xs font-medium text-foreground leading-snug">
+                          <h3 className="text-xs font-medium text-foreground leading-snug">
                             <Link
                               href={detailHref}
-                              className="hover:underline focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded"
+                              title={ticket.title}
+                              className="line-clamp-2 break-words [overflow-wrap:anywhere] hover:underline focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring rounded"
                             >
                               {ticket.title}
                             </Link>
                           </h3>
 
-                          {/* Footer: Priority + Due Date + Labels */}
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border/40 text-[11px]">
+                          {/* Footer: Priority + Due Date */}
+                          <div className="flex items-center gap-1.5 pt-1 border-t border-border/40 text-[11px]">
                             <TaskPriorityBadge
                               priority={ticket.priority}
                               locale={locale}
@@ -942,25 +945,6 @@ export function TaskBoard({
                                 todayDate={todayDate}
                                 locale={locale}
                               />
-                            ) : null}
-
-                            {/* Labels preview (max 2 + count) */}
-                            {ticket.labels.length > 0 ? (
-                              <div className="flex items-center gap-1 ml-auto">
-                                {ticket.labels.slice(0, 2).map((lbl) => (
-                                  <span
-                                    key={lbl}
-                                    className="inline-flex items-center rounded border border-border/70 bg-muted/40 px-1 py-0.2 text-[10px] text-muted-foreground"
-                                  >
-                                    {lbl}
-                                  </span>
-                                ))}
-                                {ticket.labels.length > 2 ? (
-                                  <span className="text-[10px] text-muted-foreground">
-                                    +{ticket.labels.length - 2}
-                                  </span>
-                                ) : null}
-                              </div>
                             ) : null}
                           </div>
                         </article>
@@ -1028,40 +1012,46 @@ export function TaskBoard({
                   <article
                     key={ticket.id}
                     className={cn(
-                      "flex flex-col gap-2 rounded-xl border border-border/80 bg-card p-4 shadow-2xs",
+                      "flex flex-col gap-2 rounded-xl border border-border/80 bg-card p-4 shadow-2xs min-w-0 overflow-hidden",
                       isInFlight && "opacity-60 pointer-events-none"
                     )}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <Link
                           href={detailHref}
-                          className="font-mono text-xs font-bold text-muted-foreground hover:text-foreground"
+                          className="font-mono text-xs font-bold text-muted-foreground hover:text-foreground shrink-0"
                         >
                           {ticket.ticketKey}
                         </Link>
                         <TaskTypeBadge type={ticket.type} locale={locale} />
                       </div>
                       {!isArchived && (
-                        <TaskStatusMenu
-                          locale={locale}
-                          ticketKey={ticket.ticketKey}
-                          currentStatus={mobileStatus}
-                          disabled={isInFlight}
-                          onStatusChange={(nextStatus) =>
-                            moveTicketStatus(ticket, mobileStatus, nextStatus)
-                          }
-                        />
+                        <div className="shrink-0">
+                          <TaskStatusMenu
+                            locale={locale}
+                            ticketKey={ticket.ticketKey}
+                            currentStatus={mobileStatus}
+                            disabled={isInFlight}
+                            onStatusChange={(nextStatus) =>
+                              moveTicketStatus(ticket, mobileStatus, nextStatus)
+                            }
+                          />
+                        </div>
                       )}
                     </div>
 
                     <h3 className="text-sm font-medium text-foreground leading-snug">
-                      <Link href={detailHref} className="hover:underline">
+                      <Link
+                        href={detailHref}
+                        title={ticket.title}
+                        className="line-clamp-2 break-words [overflow-wrap:anywhere] hover:underline"
+                      >
                         {ticket.title}
                       </Link>
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-border/40 text-xs">
+                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-border/40 text-xs">
                       <TaskPriorityBadge
                         priority={ticket.priority}
                         locale={locale}
@@ -1073,24 +1063,6 @@ export function TaskBoard({
                           todayDate={todayDate}
                           locale={locale}
                         />
-                      ) : null}
-
-                      {ticket.labels.length > 0 ? (
-                        <div className="flex items-center gap-1 ml-auto">
-                          {ticket.labels.slice(0, 2).map((lbl) => (
-                            <span
-                              key={lbl}
-                              className="inline-flex items-center rounded border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                            >
-                              {lbl}
-                            </span>
-                          ))}
-                          {ticket.labels.length > 2 ? (
-                            <span className="text-[10px] text-muted-foreground">
-                              +{ticket.labels.length - 2}
-                            </span>
-                          ) : null}
-                        </div>
                       ) : null}
                     </div>
                   </article>

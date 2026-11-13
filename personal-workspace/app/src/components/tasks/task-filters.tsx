@@ -382,7 +382,7 @@ export function TaskFilters({
         >
           <button
             type="button"
-            aria-pressed={query.view !== "board"}
+            aria-pressed={query.view === "list"}
             disabled={isPending}
             onClick={() =>
               navigateTo({
@@ -392,7 +392,7 @@ export function TaskFilters({
             }
             className={cn(
               "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
-              query.view !== "board"
+              query.view === "list"
                 ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
@@ -401,7 +401,7 @@ export function TaskFilters({
           </button>
           <button
             type="button"
-            aria-pressed={query.view === "board"}
+            aria-pressed={query.view !== "list"}
             disabled={isPending}
             onClick={() =>
               navigateTo({
@@ -412,7 +412,7 @@ export function TaskFilters({
             }
             className={cn(
               "inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
-              query.view === "board"
+              query.view !== "list"
                 ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}

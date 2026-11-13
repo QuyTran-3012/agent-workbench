@@ -23,10 +23,10 @@ try {
     if ($FromStdin) {
       $secure = ConvertTo-SecureString -String ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force
     } else {
-      $secure = Read-Host 'Paste Tasks token (hidden)' -AsSecureString
+      $secure = Read-Host 'Paste Tasks session cookie (hidden)' -AsSecureString
     }
     $plain = [Net.NetworkCredential]::new('', $secure).Password
-    if ($plain -notmatch '^pwt_[A-Za-z0-9_-]{43}$') { throw 'INVALID_TOKEN' }
+    if ($plain.Trim().Length -lt 8 -or $plain -match '[\r\n]') { throw 'INVALID_CREDENTIAL' }
     $stage = 'storage'
     $directory = [IO.Path]::GetDirectoryName($Path)
     [IO.Directory]::CreateDirectory($directory) | Out-Null
@@ -43,7 +43,7 @@ try {
 } catch {
   $commandHint = ''
   if ($_.Exception -is [Management.Automation.CommandNotFoundException] -and $_.Exception.CommandName -match '^[A-Za-z-]{1,60}$') { $commandHint = '; command=' + $_.Exception.CommandName }
-  [Console]::Error.WriteLine('TASKS_CREDENTIAL_OPERATION_FAILED: stage=' + $stage + '; type=' + $_.Exception.GetType().Name + $commandHint + '. Check token, role, expiry and Tasks server.')
+  [Console]::Error.WriteLine('TASKS_CREDENTIAL_OPERATION_FAILED: stage=' + $stage + '; type=' + $_.Exception.GetType().Name + $commandHint + '. Check session cookie and Tasks server.')
   exit 1
 } finally {
   $plain = $null
