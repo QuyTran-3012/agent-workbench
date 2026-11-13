@@ -15,6 +15,17 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 - Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.
 - AI-generated code runs in an isolated environment with no secrets and no production access. Deploying the app and running untrusted code are two separate scopes.
 - After writing or changing UI, reopen the real page with the Playwright CLI (e.g. `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, add `--color-scheme=dark` for the dark theme) and look at the screenshots: desktop and mobile, light and dark, before saying it's done. Keep screenshots out of git (a temp folder or `../../claude-storage-local/`).
+ -->
+
+## Graphify
+
+This project has a code graph in `graphify-out/` (git-ignored). Every agent (Claude Code, Codex, Antigravity) follows these rules; they adapt upstream's `graphify codex install` section to the local wrapper, because the upstream installers write global config or git hooks rooted at the repo top, which this repo doesn't allow. Call `graphify` only through the wrapper: `./tools/graphify.ps1 <args>` in PowerShell, `powershell -NoProfile -File tools/graphify.ps1 <args>` in Git Bash, run from this folder.
+
+- For a codebase question or before changing code, run `query "<question>"` before your first grep, search or source-file read, and put this rule in every subagent prompt that explores code. Use `path "<A>" "<B>"` for how two things connect and `explain "<concept>"` for one concept. Read raw files only for lines the graph or an earlier read already located. Skip the graph for a one-line fix in a file you already know.
+- Read `graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain don't surface enough. Its "Built from commit" line shows freshness; if it is behind `git rev-parse HEAD` by code changes you rely on, run `update .` first.
+- The graph is a map, not the source: verify INFERRED edges in the code. It is built from code (AST) only; design docs stay in `design-system.md` and `design-architecture.md`, read those directly.
+- After modifying code, run `update .` (local AST only, no LLM, no token cost) before saying the task is done. Don't run LLM steps (`label`, `/graphify --update` for docs) unless the user asks.
+- Only skip Graphify when the task is about wrong graph output or the user says not to use it.
 
 ## Skills
 
@@ -52,7 +63,7 @@ The app is in `app/` (Next.js 16, React 19, Tailwind v4, shadcn base-nova); code
 
 Auth follows the approved spec `../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md`: public email/password sign-up; new users only get Today and Settings, and one admin manages the other five modules. Permission checks live in server pages and actions, not only in the sidebar or proxy. Workspace/Membership is not part of this round. Only the orchestrator updates memory and docs after review.
 
-Graphify (from this folder): `./tools/graphify.ps1 --help`. The wrapper uses `.tools/graphify/.venv/` and leaves global config alone. The skill has its own install/upgrade steps; in this repo always use the pinned environment, never upgrade it or install into the shared Python. No graph hooks, MCP or background watch yet. Follow the markitdown rule for PDF/DOCX input and check the ignore list before a scan.
+Graphify (from this folder): `./tools/graphify.ps1 --help`. The wrapper uses `.tools/graphify/.venv/` and leaves global config alone. The skill has its own install/upgrade steps; in this repo always use the pinned environment, never upgrade it or install into the shared Python. No graph hooks, MCP or background watch: `hook install` would root the rebuild at the repo top, not this folder, and `antigravity install` copies the skill into `~/.gemini`; the `## Graphify` rules above replace them. Follow the markitdown rule for PDF/DOCX input and check the ignore list before a scan.
 
 Archify: `./tools/archify.ps1 doctor` runs the skill's runtime inside this project.
 

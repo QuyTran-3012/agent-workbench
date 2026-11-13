@@ -23,6 +23,8 @@ Skill, CLI và pipeline tạo graph là các phần khác nhau. Đã kiểm tra 
 
 ## Quy tắc sử dụng trong repo này
 
+- Mục `## Graphify` trong `personal-workspace/AGENTS.md` là cách bật "always-on" cho cả Claude Code, Codex và Antigravity: hỏi về code hoặc trước khi sửa code thì `query`/`path`/`explain` trước, sửa xong thì `update .`. Mục này chép lại nội dung `graphify codex install` nhưng gọi qua wrapper. Không dùng các installer upstream: `hook install` chạy rebuild ở gốc repo (sai thư mục graph), `antigravity install` ghi skill vào `~/.gemini`, còn hook PreToolUse của Codex không làm gì.
+
 - Chỉ quét phạm vi được yêu cầu; không dùng mặc định gốc repo chứa mọi dự án.
 - Loại `.claude/skills/`, `.agents/`, `.tools/`, file media nặng, secret và kết quả sinh khỏi tập đầu vào. Đặt bộ loại trừ theo cấu hình thực tế của phiên bản đang dùng trước khi build.
 - Với PDF/DOCX phải chuyển bằng markitdown trước và dùng Markdown theo quy tắc gốc repo, kể cả upstream hỗ trợ đọc trực tiếp.

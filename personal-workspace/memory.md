@@ -34,3 +34,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Quản lý `ApiProviderModel` riêng cho từng AI provider: CRUD tên/modelKey/status, chặn trùng modelKey, chặn xóa model/provider đang được YouTube Scriptwriter chọn.
 - YouTube Studio tách chọn provider + model riêng qua `AiProviderModelPicker`, xóa bỏ cài đặt ngôn ngữ kịch bản thừa.
 - Trình duyệt Chromium/Windows native `<select>` luôn bung popup options màu trắng ở Dark Mode trừ khi áp dụng `dark:[color-scheme:dark] [color-scheme:light]`. Tránh đè `grid` lên `FieldGroup` (vốn chứa `flex-col`) và bọc select với `appearance-none pr-10` kèm icon mũi tên custom để giữ layout cân đối trên cả mobile và desktop.
+
+## 2026-11-13: Graphify cho mọi agent
+- `graphify hook install` cd về gốc git (`D:\Claude-storage`) rồi mới tìm `graphify-out/`, nên không cập nhật graph nằm trong thư mục con. Giữ bước `update .` bằng rule trong `AGENTS.md`.
+- `graphify codex install` chỉ ghi mục `## graphify` vào `AGENTS.md`, hook Codex đi kèm là no-op; Antigravity và Claude Code cũng đọc `AGENTS.md`, nên một mục viết tay (gọi qua `tools/graphify.ps1`) phủ cả ba agent.
