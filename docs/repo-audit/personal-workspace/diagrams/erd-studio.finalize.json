@@ -1,0 +1,2570 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-11-14T06:06:24.810Z",
+  "specification": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-studio.json",
+    "sha256": "90610ec522eba1263268db938de102d253b7a0d47a16b8d46f2387a6c93194e0",
+    "bytes": 23005
+  },
+  "artifact": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+    "sha256": "26d92810acf770966183e2663535945c8fd6cc92da0dc9b0e9ca9f5a6604c04d",
+    "bytes": 925941
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-studio.json",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "D:\\Claude-storage",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "90610ec522eba1263268db938de102d253b7a0d47a16b8d46f2387a6c93194e0",
+          "bytes": 23005
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 14,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                169,
+                756
+              ],
+              "to": [
+                169,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_scenes__videoId",
+                "from": "studio_scenes",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 113.8,
+                "y": 460,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 31.2,
+              "threshold": 2,
+              "from": [
+                19,
+                460
+              ],
+              "to": [
+                145,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                157,
+                820
+              ],
+              "to": [
+                157,
+                769
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6.5,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__userId",
+                "from": "studio_video_snapshots",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 8,
+              "threshold": 2,
+              "from": [
+                701,
+                776
+              ],
+              "to": [
+                701,
+                800
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 10,
+              "threshold": 2,
+              "from": [
+                677,
+                820
+              ],
+              "to": [
+                677,
+                796
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_videos__userId",
+                "from": "studio_videos",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 0,
+                "artifactIndex": 1
+              },
+              "otherRelationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                301,
+                966
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_jobs__userId",
+                "from": "studio_jobs",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                701,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                521,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                677,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                556,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                169,
+                794
+              ],
+              "to": [
+                181,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                133,
+                782
+              ],
+              "to": [
+                145,
+                782
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 858,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-studio.json",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "D:\\Claude-storage",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "6cf26d38-b71f-431b-bf20-66154747b9a4",
+        "ok": true,
+        "command": "deliver",
+        "type": "erd",
+        "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-studio.json",
+        "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "specification": {
+          "sha256": "90610ec522eba1263268db938de102d253b7a0d47a16b8d46f2387a6c93194e0",
+          "bytes": 23005
+        },
+        "artifact": {
+          "sha256": "26d92810acf770966183e2663535945c8fd6cc92da0dc9b0e9ca9f5a6604c04d",
+          "bytes": 925941
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 14,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                169,
+                756
+              ],
+              "to": [
+                169,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_scenes__videoId",
+                "from": "studio_scenes",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 113.8,
+                "y": 460,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 31.2,
+              "threshold": 2,
+              "from": [
+                19,
+                460
+              ],
+              "to": [
+                145,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                157,
+                820
+              ],
+              "to": [
+                157,
+                769
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6.5,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__userId",
+                "from": "studio_video_snapshots",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 8,
+              "threshold": 2,
+              "from": [
+                701,
+                776
+              ],
+              "to": [
+                701,
+                800
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 10,
+              "threshold": 2,
+              "from": [
+                677,
+                820
+              ],
+              "to": [
+                677,
+                796
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_videos__userId",
+                "from": "studio_videos",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 0,
+                "artifactIndex": 1
+              },
+              "otherRelationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                301,
+                966
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_jobs__userId",
+                "from": "studio_jobs",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                701,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                521,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                677,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                556,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                169,
+                794
+              ],
+              "to": [
+                181,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                133,
+                782
+              ],
+              "to": [
+                145,
+                782
+              ]
+            }
+          ]
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "git@github-2:QuyTran-3012/Claude-storage.git",
+          "revision": "0ce113c955946478aab417967b417da71e072742",
+          "references": 10,
+          "linkMode": "local-only"
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/locale-fallback",
+            "severity": "warning",
+            "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+            "subject": {
+              "diagramType": "erd",
+              "path": "/meta/locale"
+            },
+            "evidence": {
+              "locale": "vi",
+              "bundledLocales": [
+                "en",
+                "zh-CN",
+                "zh-TW",
+                "es",
+                "ko",
+                "ar"
+              ]
+            },
+            "supportedFixes": [
+              "Supply meta.translations for this locale.",
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 272,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "artifact": {
+          "sha256": "26d92810acf770966183e2663535945c8fd6cc92da0dc9b0e9ca9f5a6604c04d",
+          "bytes": 925941
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": [
+              "[composition/label-route-clearance] standard label \"cascade · video_id\" on relationship id \"studio_clips__videoId\" (\"studio_clips\" -> \"studio_videos\") is 0px from relationship id \"studio_scenes__selectedClipId\" (\"studio_scenes\" -> \"studio_clips\") segment 0 [169, 756] -> [169, 794] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · video_id\" on relationship id \"studio_scenes__videoId\" (\"studio_scenes\" -> \"studio_videos\") is 0px from relationship id \"studio_clips__videoId\" (\"studio_clips\" -> \"studio_videos\") segment 3 [19, 460] -> [145, 460] with 31.2px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · selected_clip_id\" on relationship id \"studio_scenes__selectedClipId\" (\"studio_scenes\" -> \"studio_clips\") is 0px from relationship id \"studio_clips__videoId\" (\"studio_clips\" -> \"studio_videos\") segment 0 [157, 820] -> [157, 769] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · selected_clip_id\" on relationship id \"studio_scenes__selectedClipId\" (\"studio_scenes\" -> \"studio_clips\") is 0px from relationship id \"studio_clips__sceneId\" (\"studio_clips\" -> \"studio_scenes\") segment 0 [133, 820] -> [133, 782] with 6px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · video_id\" on relationship id \"studio_clips__videoId\" (\"studio_clips\" -> \"studio_videos\") is 0px from relationship id \"studio_clips__sceneId\" (\"studio_clips\" -> \"studio_scenes\") segment 0 [133, 820] -> [133, 782] with 6.5px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · snapshot_id\" on relationship id \"studio_demo_renders__snapshotId\" (\"studio_demo_renders\" -> \"studio_video_snapshots\") is 0px from relationship id \"studio_video_snapshots__userId\" (\"studio_video_snapshots\" -> \"users\") segment 0 [701, 776] -> [701, 800] with 8px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · snapshot_id\" on relationship id \"studio_demo_renders__snapshotId\" (\"studio_demo_renders\" -> \"studio_video_snapshots\") is 0px from relationship id \"studio_demo_renders__jobId\" (\"studio_demo_renders\" -> \"studio_jobs\") segment 0 [677, 820] -> [677, 796] with 10px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+            ]
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"studio_videos__userId\" (\"studio_videos\" -> \"users\") crosses relationship id \"studio_clips__museAccountId\" (\"studio_clips\" -> \"studio_muse_accounts\") at [301, 966]",
+              "[composition/proper-crossing] standard relationship id \"studio_clips__museAccountId\" (\"studio_clips\" -> \"studio_muse_accounts\") crosses relationship id \"studio_jobs__userId\" (\"studio_jobs\" -> \"users\") at [701, 409]",
+              "[composition/proper-crossing] standard relationship id \"studio_clips__museAccountId\" (\"studio_clips\" -> \"studio_muse_accounts\") crosses relationship id \"studio_video_snapshots__videoId\" (\"studio_video_snapshots\" -> \"studio_videos\") at [521, 458]",
+              "[composition/proper-crossing] standard relationship id \"studio_clips__museAccountId\" (\"studio_clips\" -> \"studio_muse_accounts\") crosses relationship id \"studio_demo_renders__jobId\" (\"studio_demo_renders\" -> \"studio_jobs\") at [677, 409]",
+              "[composition/proper-crossing] standard relationship id \"studio_video_snapshots__videoId\" (\"studio_video_snapshots\" -> \"studio_videos\") crosses relationship id \"studio_demo_renders__jobId\" (\"studio_demo_renders\" -> \"studio_jobs\") at [556, 458]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": [
+              "[composition/short-interior-segment] standard relationship id \"studio_scenes__selectedClipId\" (\"studio_scenes\" -> \"studio_clips\") has a 12px interior segment 1 [169, 794] -> [181, 794]",
+              "[composition/short-interior-segment] standard relationship id \"studio_clips__sceneId\" (\"studio_clips\" -> \"studio_scenes\") has a 12px interior segment 1 [133, 782] -> [145, 782]"
+            ]
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 14
+          },
+          "metrics": {
+            "properCrossings": 5,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 7,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 0,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.181683899556869,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 11,
+            "maxStretch": 1.772,
+            "routesOverSuggestedStretch": 4,
+            "minSegmentPx": 12,
+            "minInteriorSegmentPx": 12,
+            "shortSegmentCount": 2,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 2,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "studio_videos__userId",
+                  "from": "studio_videos",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "studio_videos__museAccountId",
+                  "from": "studio_videos",
+                  "to": "studio_muse_accounts",
+                  "label": "set null · muse_account_id",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "bends": 4,
+                "stretch": 1.272
+              },
+              {
+                "relationship": {
+                  "id": "studio_clips__userId",
+                  "from": "studio_clips",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "studio_clips__videoId",
+                  "from": "studio_clips",
+                  "to": "studio_videos",
+                  "label": "cascade · video_id",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 4,
+                "stretch": 1.636,
+                "directCorridorBlockers": [
+                  {
+                    "id": "studio_scenes",
+                    "label": "studio_scenes",
+                    "box": [
+                      32,
+                      480,
+                      250,
+                      276
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "studio_clips__museAccountId",
+                  "from": "studio_clips",
+                  "to": "studio_muse_accounts",
+                  "label": "set null · muse_account_id",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "studio_jobs__userId",
+                  "from": "studio_jobs",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "bends": 4,
+                "stretch": 1.386,
+                "directCorridorBlockers": [
+                  {
+                    "id": "studio_video_snapshots",
+                    "label": "studio_video_snapshots",
+                    "box": [
+                      569,
+                      480,
+                      240,
+                      296
+                    ]
+                  },
+                  {
+                    "id": "studio_demo_renders",
+                    "label": "studio_demo_renders",
+                    "box": [
+                      534,
+                      820,
+                      310,
+                      296
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "studio_video_snapshots__userId",
+                  "from": "studio_video_snapshots",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "bends": 4,
+                "stretch": 1.772,
+                "directCorridorBlockers": [
+                  {
+                    "id": "studio_demo_renders",
+                    "label": "studio_demo_renders",
+                    "box": [
+                      534,
+                      820,
+                      310,
+                      296
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "studio_demo_renders__jobId",
+                  "from": "studio_demo_renders",
+                  "to": "studio_jobs",
+                  "label": "set null · job_id",
+                  "collectionIndex": 15,
+                  "artifactIndex": 16
+                },
+                "bends": 4,
+                "stretch": 1.571,
+                "directCorridorBlockers": [
+                  {
+                    "id": "studio_video_snapshots",
+                    "label": "studio_video_snapshots",
+                    "box": [
+                      569,
+                      480,
+                      240,
+                      296
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "studio_muse_accounts__userId",
+                  "from": "studio_muse_accounts",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "studio_assets__userId",
+                  "from": "studio_assets",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "studio_library_items__userId",
+                  "from": "studio_library_items",
+                  "to": "users",
+                  "label": "cascade · user_id",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "bends": 3,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "studio_videos"
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 6.181683899556869,
+            "semanticTextCount": 288
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                169,
+                756
+              ],
+              "to": [
+                169,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_scenes__videoId",
+                "from": "studio_scenes",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 113.8,
+                "y": 460,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 31.2,
+              "threshold": 2,
+              "from": [
+                19,
+                460
+              ],
+              "to": [
+                145,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                157,
+                820
+              ],
+              "to": [
+                157,
+                769
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · selected_clip_id",
+              "labelRelationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 94.7,
+                "y": 774,
+                "width": 160.7,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · video_id",
+              "labelRelationship": {
+                "id": "studio_clips__videoId",
+                "from": "studio_clips",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 101.8,
+                "y": 774.5,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6.5,
+              "threshold": 2,
+              "from": [
+                133,
+                820
+              ],
+              "to": [
+                133,
+                782
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__userId",
+                "from": "studio_video_snapshots",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 8,
+              "threshold": 2,
+              "from": [
+                701,
+                776
+              ],
+              "to": [
+                701,
+                800
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · snapshot_id",
+              "labelRelationship": {
+                "id": "studio_demo_renders__snapshotId",
+                "from": "studio_demo_renders",
+                "to": "studio_video_snapshots",
+                "label": "cascade · snapshot_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 637.4,
+                "y": 792,
+                "width": 127.2,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 10,
+              "threshold": 2,
+              "from": [
+                677,
+                820
+              ],
+              "to": [
+                677,
+                796
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_videos__userId",
+                "from": "studio_videos",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 0,
+                "artifactIndex": 1
+              },
+              "otherRelationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "point": [
+                301,
+                966
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_jobs__userId",
+                "from": "studio_jobs",
+                "to": "users",
+                "label": "cascade · user_id",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "point": [
+                701,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "point": [
+                521,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_clips__museAccountId",
+                "from": "studio_clips",
+                "to": "studio_muse_accounts",
+                "label": "set null · muse_account_id",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                677,
+                409
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "studio_video_snapshots__videoId",
+                "from": "studio_video_snapshots",
+                "to": "studio_videos",
+                "label": "cascade · video_id",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "otherRelationship": {
+                "id": "studio_demo_renders__jobId",
+                "from": "studio_demo_renders",
+                "to": "studio_jobs",
+                "label": "set null · job_id",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "point": [
+                556,
+                458
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_scenes__selectedClipId",
+                "from": "studio_scenes",
+                "to": "studio_clips",
+                "label": "set null · selected_clip_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                169,
+                794
+              ],
+              "to": [
+                181,
+                794
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "studio_clips__sceneId",
+                "from": "studio_clips",
+                "to": "studio_scenes",
+                "label": "set null · scene_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                133,
+                782
+              ],
+              "to": [
+                145,
+                782
+              ]
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "6cf26d38-b71f-431b-bf20-66154747b9a4"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3582,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "6cf26d38-b71f-431b-bf20-66154747b9a4",
+        "artifact": {
+          "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.html",
+          "sha256": "26d92810acf770966183e2663535945c8fd6cc92da0dc9b0e9ca9f5a6604c04d",
+          "bytes": 925941
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1221,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1182,
+              "diagramWidth": 1132,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.5243722304283605,
+              "minimumProjectedNonEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1221,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1182,
+              "diagramWidth": 1132,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.5243722304283605,
+              "minimumProjectedNonEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1221,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1287,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1159,
+              "diagramWidth": 1129,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1079,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.504431314623338,
+              "minimumProjectedNonEdgeTextPx": 7.504431314623338,
+              "minimumProjectedEdgeTextPx": 7.504431314623338,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1182,
+              "diagramWidth": 1132,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 1294
+              },
+              "viewBoxWidth": 1354,
+              "minimumProjectedNodeTextPx": 7.5243722304283605,
+              "minimumProjectedNonEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedEdgeTextPx": 7.5243722304283605,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "studio_videos"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "erd-studio.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.finalize.json",
+    "summaryReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-studio.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-11-14T06:06:29.999Z",
+  "durationMs": 5189,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-14T06:02:36.038Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

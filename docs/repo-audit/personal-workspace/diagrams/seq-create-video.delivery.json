@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1b0121fa-bbd3-47c0-a930-6e45e336409e",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\seq-create-video.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\seq-create-video.html",
+  "specification": {
+    "sha256": "f8103040ef125b5baaa90f48155900c29c2f49c2ba4f58263cf2386a3a2ca320",
+    "bytes": 6495
+  },
+  "artifact": {
+    "sha256": "1b5617a0fb638170d1727020c3a3ea82c92c88b361c620e43197f597b178d53e",
+    "bytes": 841496
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d39fdfa7-15fa-4ccf-a7ee-93d0d4f94f0a",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-tasks.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-tasks.html",
+  "specification": {
+    "sha256": "b6b452bc9d7746923e27401af5b6419e121c2daf82327ee92945c8f7bcabb136",
+    "bytes": 11550
+  },
+  "artifact": {
+    "sha256": "58722f0506721d349167e6dcf0768ed0e3f169437481da9c562f4e2199d746a4",
+    "bytes": 875177
+  }
+}

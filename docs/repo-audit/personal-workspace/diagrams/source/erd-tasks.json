@@ -1,0 +1,475 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD: Tasks",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/erd-tasks.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "task_comments",
+      "label": "task_comments",
+      "sublabel": "model TaskComment",
+      "tag": "ticket",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "task_id",
+          "type": "text",
+          "key": "fk",
+          "references": "tasks.id"
+        },
+        {
+          "name": "author_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 452,
+          "end_line": 464,
+          "label": "model TaskComment"
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "label": "tasks",
+      "sublabel": "model Task",
+      "tag": "ticket",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "assigned_agent",
+          "type": "text?"
+        },
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "owner_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "ticket_number",
+          "type": "bigserial",
+          "key": "uk"
+        },
+        {
+          "name": "ticket_key",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "type",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "priority",
+          "type": "text"
+        },
+        {
+          "name": "priority_rank",
+          "type": "integer"
+        },
+        {
+          "name": "due_date",
+          "type": "date?"
+        },
+        {
+          "name": "version",
+          "type": "integer"
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 381,
+          "end_line": 410,
+          "label": "model Task"
+        }
+      ]
+    },
+    {
+      "id": "task_history",
+      "label": "task_history",
+      "sublabel": "model TaskHistory",
+      "tag": "ticket",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "task_id",
+          "type": "text",
+          "key": "fk",
+          "references": "tasks.id"
+        },
+        {
+          "name": "actor_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "action",
+          "type": "text"
+        },
+        {
+          "name": "field",
+          "type": "text?"
+        },
+        {
+          "name": "old_value",
+          "type": "text?"
+        },
+        {
+          "name": "new_value",
+          "type": "text?"
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 466,
+          "end_line": 482,
+          "label": "model TaskHistory"
+        }
+      ]
+    },
+    {
+      "id": "task_checklist_items",
+      "label": "task_checklist_items",
+      "sublabel": "model TaskChecklistItem",
+      "tag": "ticket",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "task_id",
+          "type": "text",
+          "key": "fk",
+          "references": "tasks.id"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "completed",
+          "type": "boolean"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 438,
+          "end_line": 450,
+          "label": "model TaskChecklistItem"
+        }
+      ]
+    },
+    {
+      "id": "task_labels",
+      "label": "task_labels",
+      "sublabel": "model TaskLabel",
+      "tag": "nhãn",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "owner_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "name_normalized",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 412,
+          "end_line": 424,
+          "label": "model TaskLabel"
+        }
+      ]
+    },
+    {
+      "id": "task_ticket_labels",
+      "label": "task_ticket_labels",
+      "sublabel": "model TaskTicketLabel",
+      "tag": "nhãn",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "task_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "tasks.id"
+        },
+        {
+          "name": "label_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "task_labels.id"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 426,
+          "end_line": 436,
+          "label": "model TaskTicketLabel"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "chỉ hiện khóa, đủ cột ở ERD tài khoản",
+      "tag": "tham chiếu",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 10,
+          "end_line": 11,
+          "label": "model User"
+        }
+      ],
+      "row": 0,
+      "col": 1
+    }
+  ],
+  "relationships": [
+    {
+      "id": "task_comments__taskId",
+      "from": "task_comments",
+      "to": "tasks",
+      "label": "cascade · task_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_comments__authorId",
+      "from": "task_comments",
+      "to": "users",
+      "label": "cascade · author_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "tasks__ownerId",
+      "from": "tasks",
+      "to": "users",
+      "label": "cascade · owner_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_history__taskId",
+      "from": "task_history",
+      "to": "tasks",
+      "label": "cascade · task_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_history__actorId",
+      "from": "task_history",
+      "to": "users",
+      "label": "cascade · actor_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_checklist_items__taskId",
+      "from": "task_checklist_items",
+      "to": "tasks",
+      "label": "cascade · task_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_labels__ownerId",
+      "from": "task_labels",
+      "to": "users",
+      "label": "cascade · owner_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "task_ticket_labels__taskId",
+      "from": "task_ticket_labels",
+      "to": "tasks",
+      "label": "cascade · task_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "task_ticket_labels__labelId",
+      "from": "task_ticket_labels",
+      "to": "task_labels",
+      "label": "cascade · label_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Ràng buộc trong migration",
+      "items": [
+        "tasks: CHECK ticket_key ^TASK-[0-9]{3,}$, CHECK status, CHECK version >= 1.",
+        "Sửa task dùng expectedVersion (optimistic concurrency, tasks/validation.ts).",
+        "Xóa user thì task, nhãn, bình luận, lịch sử bị xóa theo (cascade)."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Unique nhiều cột (@@unique)",
+      "items": [
+        "task_labels: unique (owner_id, name_normalized)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Cách đọc",
+      "items": [
+        "Đủ cột vật lý của từng bảng, lấy thẳng từ schema.prisma tại commit đã ghim; trường quan hệ của Prisma không phải cột nên không vẽ.",
+        "Kiểu cột theo @db.* hoặc ánh xạ mặc định của Prisma cho PostgreSQL; dấu ? là cột cho phép null.",
+        "Nhãn quan hệ: hành vi onDelete và cột khóa ngoại. Phía cha luôn vẽ 0..n vì DB không ép bảng cha phải có con.",
+        "Ràng buộc viết tay trong migration (CHECK, partial unique) không có trong schema.prisma, xem data-architecture.md."
+      ]
+    }
+  ]
+}

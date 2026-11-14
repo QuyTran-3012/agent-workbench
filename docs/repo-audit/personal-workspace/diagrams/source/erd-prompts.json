@@ -1,0 +1,1648 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD: kho prompt và crawl",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/erd-prompts.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "prompt_sources",
+      "label": "prompt_sources",
+      "sublabel": "model PromptSource",
+      "tag": "nguồn",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "base_url",
+          "type": "text"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "schedule_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "schedule_cron",
+          "type": "text?"
+        },
+        {
+          "name": "schedule_hour",
+          "type": "integer?"
+        },
+        {
+          "name": "schedule_minute",
+          "type": "integer?"
+        },
+        {
+          "name": "schedule_timezone",
+          "type": "text"
+        },
+        {
+          "name": "download_images_on_sync",
+          "type": "boolean"
+        },
+        {
+          "name": "cursor_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "cursor_updated_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "last_checked_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "last_successful_sync_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "last_new_found_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "next_run_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "last_error_summary",
+          "type": "text?"
+        },
+        {
+          "name": "config_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 484,
+          "end_line": 512,
+          "label": "model PromptSource"
+        }
+      ],
+      "width": 320
+    },
+    {
+      "id": "prompt_entries",
+      "label": "prompt_entries",
+      "sublabel": "model PromptEntry",
+      "tag": "prompt",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "source_id",
+          "type": "text",
+          "key": "fk",
+          "references": "prompt_sources.id"
+        },
+        {
+          "name": "source_identity",
+          "type": "text"
+        },
+        {
+          "name": "identity_kind",
+          "type": "text"
+        },
+        {
+          "name": "identity_review_status",
+          "type": "text"
+        },
+        {
+          "name": "legacy_id",
+          "type": "text?"
+        },
+        {
+          "name": "canonical_url",
+          "type": "text"
+        },
+        {
+          "name": "source_urls",
+          "type": "jsonb"
+        },
+        {
+          "name": "original_post_url",
+          "type": "text?"
+        },
+        {
+          "name": "slug",
+          "type": "text"
+        },
+        {
+          "name": "collection_pack_slug",
+          "type": "text?"
+        },
+        {
+          "name": "collection_title",
+          "type": "text?"
+        },
+        {
+          "name": "collection_url",
+          "type": "text?"
+        },
+        {
+          "name": "collection_child_key",
+          "type": "text?"
+        },
+        {
+          "name": "collection_child_key_source",
+          "type": "text?"
+        },
+        {
+          "name": "collection_child_url",
+          "type": "text?"
+        },
+        {
+          "name": "raw_title",
+          "type": "text"
+        },
+        {
+          "name": "title_generated",
+          "type": "boolean"
+        },
+        {
+          "name": "display_title",
+          "type": "text"
+        },
+        {
+          "name": "source_type",
+          "type": "text"
+        },
+        {
+          "name": "auto_normalized_type",
+          "type": "text"
+        },
+        {
+          "name": "normalized_type",
+          "type": "text"
+        },
+        {
+          "name": "source_model",
+          "type": "text?"
+        },
+        {
+          "name": "source_models",
+          "type": "jsonb"
+        },
+        {
+          "name": "auto_normalized_model",
+          "type": "text?"
+        },
+        {
+          "name": "normalized_model",
+          "type": "text?"
+        },
+        {
+          "name": "language",
+          "type": "text?"
+        },
+        {
+          "name": "author_name",
+          "type": "text?"
+        },
+        {
+          "name": "author_url",
+          "type": "text?"
+        },
+        {
+          "name": "prompt_excerpt",
+          "type": "text"
+        },
+        {
+          "name": "search_text",
+          "type": "text"
+        },
+        {
+          "name": "auto_content_status",
+          "type": "text"
+        },
+        {
+          "name": "content_status",
+          "type": "text"
+        },
+        {
+          "name": "content_warnings",
+          "type": "jsonb"
+        },
+        {
+          "name": "media_summary_status",
+          "type": "text"
+        },
+        {
+          "name": "has_local_media",
+          "type": "boolean"
+        },
+        {
+          "name": "current_revision_id",
+          "type": "text?",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "prompt_revisions.id"
+        },
+        {
+          "name": "current_revision_number",
+          "type": "integer"
+        },
+        {
+          "name": "current_content_hash",
+          "type": "text?"
+        },
+        {
+          "name": "source_created_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "source_updated_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "first_seen_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "is_baseline_import",
+          "type": "boolean"
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "archived_by_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 514,
+          "end_line": 587,
+          "label": "model PromptEntry"
+        }
+      ],
+      "width": 310
+    },
+    {
+      "id": "prompt_revisions",
+      "label": "prompt_revisions",
+      "sublabel": "model PromptRevision",
+      "tag": "prompt",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "prompt_id",
+          "type": "text",
+          "key": "fk",
+          "references": "prompt_entries.id"
+        },
+        {
+          "name": "version",
+          "type": "integer"
+        },
+        {
+          "name": "prompt_text",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text?"
+        },
+        {
+          "name": "content_hash",
+          "type": "text"
+        },
+        {
+          "name": "content_hash_version",
+          "type": "integer"
+        },
+        {
+          "name": "raw_metadata",
+          "type": "jsonb"
+        },
+        {
+          "name": "source_created_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "source_created_at_raw",
+          "type": "text?"
+        },
+        {
+          "name": "source_updated_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "source_updated_at_raw",
+          "type": "text?"
+        },
+        {
+          "name": "scraped_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "scraped_at_raw",
+          "type": "text?"
+        },
+        {
+          "name": "batch_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "crawl_batches.id"
+        },
+        {
+          "name": "source_run_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "crawl_source_runs.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 589,
+          "end_line": 619,
+          "label": "model PromptRevision"
+        }
+      ],
+      "width": 280
+    },
+    {
+      "id": "prompt_admin_overrides",
+      "label": "prompt_admin_overrides",
+      "sublabel": "model PromptAdminOverride",
+      "tag": "prompt",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "prompt_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_entries.id"
+        },
+        {
+          "name": "title_override",
+          "type": "text?"
+        },
+        {
+          "name": "type_override",
+          "type": "text?"
+        },
+        {
+          "name": "model_override",
+          "type": "text?"
+        },
+        {
+          "name": "content_status_override",
+          "type": "text?"
+        },
+        {
+          "name": "reason",
+          "type": "text?"
+        },
+        {
+          "name": "updated_by_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 621,
+          "end_line": 636,
+          "label": "model PromptAdminOverride"
+        }
+      ],
+      "width": 280
+    },
+    {
+      "id": "prompt_user_states",
+      "label": "prompt_user_states",
+      "sublabel": "model PromptUserState",
+      "tag": "prompt",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "users.id"
+        },
+        {
+          "name": "prompt_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_entries.id"
+        },
+        {
+          "name": "is_favorite",
+          "type": "boolean"
+        },
+        {
+          "name": "favorited_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "note",
+          "type": "text?"
+        },
+        {
+          "name": "note_updated_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 686,
+          "end_line": 702,
+          "label": "model PromptUserState"
+        }
+      ],
+      "width": 290
+    },
+    {
+      "id": "prompt_categories",
+      "label": "prompt_categories",
+      "sublabel": "model PromptCategory",
+      "tag": "phân loại",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "name_normalized",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 638,
+          "end_line": 647,
+          "label": "model PromptCategory"
+        }
+      ]
+    },
+    {
+      "id": "prompt_entry_categories",
+      "label": "prompt_entry_categories",
+      "sublabel": "model PromptEntryCategory",
+      "tag": "phân loại",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "prompt_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_entries.id"
+        },
+        {
+          "name": "category_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_categories.id"
+        },
+        {
+          "name": "is_manual",
+          "type": "boolean"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 649,
+          "end_line": 660,
+          "label": "model PromptEntryCategory"
+        }
+      ]
+    },
+    {
+      "id": "prompt_tags",
+      "label": "prompt_tags",
+      "sublabel": "model PromptTag",
+      "tag": "phân loại",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "name_normalized",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 662,
+          "end_line": 671,
+          "label": "model PromptTag"
+        }
+      ]
+    },
+    {
+      "id": "prompt_entry_tags",
+      "label": "prompt_entry_tags",
+      "sublabel": "model PromptEntryTag",
+      "tag": "phân loại",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "prompt_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_entries.id"
+        },
+        {
+          "name": "tag_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "prompt_tags.id"
+        },
+        {
+          "name": "is_manual",
+          "type": "boolean"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 673,
+          "end_line": 684,
+          "label": "model PromptEntryTag"
+        }
+      ]
+    },
+    {
+      "id": "prompt_media",
+      "label": "prompt_media",
+      "sublabel": "model PromptMedia",
+      "tag": "media",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "revision_id",
+          "type": "text",
+          "key": "fk",
+          "references": "prompt_revisions.id"
+        },
+        {
+          "name": "asset_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "media_assets.id"
+        },
+        {
+          "name": "media_key",
+          "type": "text"
+        },
+        {
+          "name": "role",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        },
+        {
+          "name": "remote_url",
+          "type": "text?"
+        },
+        {
+          "name": "raw_remote_url",
+          "type": "text?"
+        },
+        {
+          "name": "cdn_original_url",
+          "type": "text?"
+        },
+        {
+          "name": "legacy_relative_path",
+          "type": "text?"
+        },
+        {
+          "name": "expected_mime",
+          "type": "text?"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "mapping_confidence",
+          "type": "text"
+        },
+        {
+          "name": "error_message",
+          "type": "text?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 724,
+          "end_line": 749,
+          "label": "model PromptMedia"
+        }
+      ]
+    },
+    {
+      "id": "media_assets",
+      "label": "media_assets",
+      "sublabel": "model MediaAsset",
+      "tag": "media",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "storage_key",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "media_kind",
+          "type": "text"
+        },
+        {
+          "name": "mime_type",
+          "type": "text?"
+        },
+        {
+          "name": "byte_size",
+          "type": "bigint?"
+        },
+        {
+          "name": "sha256",
+          "type": "text?"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "last_error",
+          "type": "text?"
+        },
+        {
+          "name": "last_checked_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text?",
+          "key": "uk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 704,
+          "end_line": 722,
+          "label": "model MediaAsset"
+        }
+      ],
+      "width": 270
+    },
+    {
+      "id": "crawl_batches",
+      "label": "crawl_batches",
+      "sublabel": "model CrawlBatch",
+      "tag": "crawl",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "mode",
+          "type": "text"
+        },
+        {
+          "name": "trigger_type",
+          "type": "text"
+        },
+        {
+          "name": "triggered_by_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text?",
+          "key": "uk"
+        },
+        {
+          "name": "scheduled_slot",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "cancel_requested_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "cancel_requested_by_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "discovered_count",
+          "type": "integer"
+        },
+        {
+          "name": "processed_count",
+          "type": "integer"
+        },
+        {
+          "name": "created_count",
+          "type": "integer"
+        },
+        {
+          "name": "updated_count",
+          "type": "integer"
+        },
+        {
+          "name": "unchanged_count",
+          "type": "integer"
+        },
+        {
+          "name": "needs_review_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_ready_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_pending_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_missing_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_failed_count",
+          "type": "integer"
+        },
+        {
+          "name": "error_count",
+          "type": "integer"
+        },
+        {
+          "name": "restricted_count",
+          "type": "integer"
+        },
+        {
+          "name": "request_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "error_summary",
+          "type": "text?"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 751,
+          "end_line": 790,
+          "label": "model CrawlBatch"
+        }
+      ],
+      "width": 290
+    },
+    {
+      "id": "crawl_source_runs",
+      "label": "crawl_source_runs",
+      "sublabel": "model CrawlSourceRun",
+      "tag": "crawl",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "batch_id",
+          "type": "text",
+          "key": "fk",
+          "references": "crawl_batches.id"
+        },
+        {
+          "name": "source_id",
+          "type": "text",
+          "key": "fk",
+          "references": "prompt_sources.id"
+        },
+        {
+          "name": "mode",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "phase",
+          "type": "text"
+        },
+        {
+          "name": "scheduled_slot",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "cursor_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "checkpoint_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "lease_token",
+          "type": "text?"
+        },
+        {
+          "name": "lease_expires_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "heartbeat_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "worker_id",
+          "type": "text?"
+        },
+        {
+          "name": "discovered_count",
+          "type": "integer"
+        },
+        {
+          "name": "processed_count",
+          "type": "integer"
+        },
+        {
+          "name": "created_count",
+          "type": "integer"
+        },
+        {
+          "name": "updated_count",
+          "type": "integer"
+        },
+        {
+          "name": "unchanged_count",
+          "type": "integer"
+        },
+        {
+          "name": "needs_review_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_ready_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_pending_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_missing_count",
+          "type": "integer"
+        },
+        {
+          "name": "media_failed_count",
+          "type": "integer"
+        },
+        {
+          "name": "error_count",
+          "type": "integer"
+        },
+        {
+          "name": "restricted_count",
+          "type": "integer"
+        },
+        {
+          "name": "error_code",
+          "type": "text?"
+        },
+        {
+          "name": "error_summary",
+          "type": "text?"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 792,
+          "end_line": 835,
+          "label": "model CrawlSourceRun"
+        }
+      ],
+      "width": 270
+    },
+    {
+      "id": "crawl_work_items",
+      "label": "crawl_work_items",
+      "sublabel": "model CrawlWorkItem",
+      "tag": "crawl",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "source_run_id",
+          "type": "text",
+          "key": "fk",
+          "references": "crawl_source_runs.id"
+        },
+        {
+          "name": "item_key",
+          "type": "text"
+        },
+        {
+          "name": "source_identity",
+          "type": "text?"
+        },
+        {
+          "name": "target_url",
+          "type": "text?"
+        },
+        {
+          "name": "operation",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "attempt",
+          "type": "integer"
+        },
+        {
+          "name": "max_attempts",
+          "type": "integer"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "lease_token",
+          "type": "text?"
+        },
+        {
+          "name": "lease_expires_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "error_code",
+          "type": "text?"
+        },
+        {
+          "name": "error_message",
+          "type": "text?"
+        },
+        {
+          "name": "payload_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "result_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 837,
+          "end_line": 866,
+          "label": "model CrawlWorkItem"
+        }
+      ],
+      "width": 270
+    },
+    {
+      "id": "crawl_events",
+      "label": "crawl_events",
+      "sublabel": "model CrawlEvent",
+      "tag": "crawl",
+      "row": 4,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "batch_id",
+          "type": "text",
+          "key": "fk",
+          "references": "crawl_batches.id"
+        },
+        {
+          "name": "source_run_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "crawl_source_runs.id"
+        },
+        {
+          "name": "source_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "prompt_sources.id"
+        },
+        {
+          "name": "work_item_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "crawl_work_items.id"
+        },
+        {
+          "name": "level",
+          "type": "text"
+        },
+        {
+          "name": "event_code",
+          "type": "text"
+        },
+        {
+          "name": "message",
+          "type": "text"
+        },
+        {
+          "name": "details_json",
+          "type": "jsonb?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 868,
+          "end_line": 890,
+          "label": "model CrawlEvent"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "chỉ hiện khóa, đủ cột ở ERD tài khoản",
+      "tag": "tham chiếu",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 10,
+          "end_line": 11,
+          "label": "model User"
+        }
+      ],
+      "row": 5,
+      "col": 1,
+      "width": 480
+    }
+  ],
+  "relationships": [
+    {
+      "id": "prompt_entries__sourceId",
+      "from": "prompt_entries",
+      "to": "prompt_sources",
+      "label": "cascade · source_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "prompt_entries__archivedById",
+      "from": "prompt_entries",
+      "to": "users",
+      "label": "set null · archived_by_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "prompt_entries__currentRevisionId",
+      "from": "prompt_entries",
+      "to": "prompt_revisions",
+      "label": "set null · current_revision_id",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "labelDy": 8
+    },
+    {
+      "id": "prompt_revisions__promptId",
+      "from": "prompt_revisions",
+      "to": "prompt_entries",
+      "label": "cascade · prompt_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "prompt_revisions__batchId",
+      "from": "prompt_revisions",
+      "to": "crawl_batches",
+      "label": "set null · batch_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "prompt_revisions__sourceRunId",
+      "from": "prompt_revisions",
+      "to": "crawl_source_runs",
+      "label": "set null · source_run_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "prompt_admin_overrides__promptId",
+      "from": "prompt_admin_overrides",
+      "to": "prompt_entries",
+      "label": "cascade · prompt_id",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_admin_overrides__updatedById",
+      "from": "prompt_admin_overrides",
+      "to": "users",
+      "label": "set null · updated_by_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "prompt_user_states__userId",
+      "from": "prompt_user_states",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true,
+      "toSide": "top"
+    },
+    {
+      "id": "prompt_user_states__promptId",
+      "from": "prompt_user_states",
+      "to": "prompt_entries",
+      "label": "cascade · prompt_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_entry_categories__promptId",
+      "from": "prompt_entry_categories",
+      "to": "prompt_entries",
+      "label": "cascade · prompt_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_entry_categories__categoryId",
+      "from": "prompt_entry_categories",
+      "to": "prompt_categories",
+      "label": "cascade · category_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_entry_tags__promptId",
+      "from": "prompt_entry_tags",
+      "to": "prompt_entries",
+      "label": "cascade · prompt_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_entry_tags__tagId",
+      "from": "prompt_entry_tags",
+      "to": "prompt_tags",
+      "label": "cascade · tag_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "prompt_media__revisionId",
+      "from": "prompt_media",
+      "to": "prompt_revisions",
+      "label": "cascade · revision_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "prompt_media__assetId",
+      "from": "prompt_media",
+      "to": "media_assets",
+      "label": "set null · asset_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "crawl_batches__triggeredById",
+      "from": "crawl_batches",
+      "to": "users",
+      "label": "set null · triggered_by_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "crawl_batches__cancelRequestedById",
+      "from": "crawl_batches",
+      "to": "users",
+      "label": "set null · cancel_requested_by_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "crawl_source_runs__batchId",
+      "from": "crawl_source_runs",
+      "to": "crawl_batches",
+      "label": "cascade · batch_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "crawl_source_runs__sourceId",
+      "from": "crawl_source_runs",
+      "to": "prompt_sources",
+      "label": "cascade · source_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "crawl_work_items__sourceRunId",
+      "from": "crawl_work_items",
+      "to": "crawl_source_runs",
+      "label": "cascade · source_run_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "crawl_events__batchId",
+      "from": "crawl_events",
+      "to": "crawl_batches",
+      "label": "cascade · batch_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "crawl_events__sourceRunId",
+      "from": "crawl_events",
+      "to": "crawl_source_runs",
+      "label": "cascade · source_run_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "crawl_events__sourceId",
+      "from": "crawl_events",
+      "to": "prompt_sources",
+      "label": "set null · source_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "crawl_events__workItemId",
+      "from": "crawl_events",
+      "to": "crawl_work_items",
+      "label": "set null · work_item_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Ràng buộc trong migration",
+      "items": [
+        "prompt_sources.key chỉ nhận meigen, prompthero, prompts-chat, youmind (CHECK).",
+        "crawl_source_runs_one_active_per_source_idx: mỗi nguồn tối đa một run đang chạy (partial unique).",
+        "Run có lease_token, lease_expires_at; worker cập nhật run phải khớp token (fencing, jobs/queue.ts)."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Unique nhiều cột (@@unique)",
+      "items": [
+        "prompt_entries: unique (source_id, source_identity)",
+        "prompt_revisions: unique (prompt_id, version)",
+        "prompt_media: unique (revision_id, media_key)",
+        "crawl_source_runs: unique (batch_id, source_id)",
+        "crawl_source_runs: unique (source_id, scheduled_slot)",
+        "crawl_work_items: unique (source_run_id, item_key, operation)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Cách đọc",
+      "items": [
+        "Đủ cột vật lý của từng bảng, lấy thẳng từ schema.prisma tại commit đã ghim; trường quan hệ của Prisma không phải cột nên không vẽ.",
+        "Kiểu cột theo @db.* hoặc ánh xạ mặc định của Prisma cho PostgreSQL; dấu ? là cột cho phép null.",
+        "Nhãn quan hệ: hành vi onDelete và cột khóa ngoại. Phía cha luôn vẽ 0..n vì DB không ép bảng cha phải có con.",
+        "Ràng buộc viết tay trong migration (CHECK, partial unique) không có trong schema.prisma, xem data-architecture.md."
+      ]
+    }
+  ]
+}

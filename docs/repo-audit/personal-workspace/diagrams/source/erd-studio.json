@@ -1,0 +1,942 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD: YouTube Studio",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/erd-studio.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "studio_videos",
+      "label": "studio_videos",
+      "sublabel": "model StudioVideo",
+      "tag": "video",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "index",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "pipeline",
+          "type": "text"
+        },
+        {
+          "name": "idea",
+          "type": "text"
+        },
+        {
+          "name": "style",
+          "type": "text"
+        },
+        {
+          "name": "aspect",
+          "type": "text"
+        },
+        {
+          "name": "language",
+          "type": "text"
+        },
+        {
+          "name": "character_ids",
+          "type": "text[]"
+        },
+        {
+          "name": "setting_ids",
+          "type": "text[]"
+        },
+        {
+          "name": "target_seconds",
+          "type": "integer?"
+        },
+        {
+          "name": "source_kind",
+          "type": "text"
+        },
+        {
+          "name": "muse_account_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "studio_muse_accounts.id"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "script_issues",
+          "type": "jsonb?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 144,
+          "end_line": 174,
+          "label": "model StudioVideo"
+        }
+      ]
+    },
+    {
+      "id": "studio_scenes",
+      "label": "studio_scenes",
+      "sublabel": "model StudioScene",
+      "tag": "video",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "video_id",
+          "type": "text",
+          "key": "fk",
+          "references": "studio_videos.id"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        },
+        {
+          "name": "duration",
+          "type": "integer"
+        },
+        {
+          "name": "action",
+          "type": "text"
+        },
+        {
+          "name": "character_ids",
+          "type": "text[]"
+        },
+        {
+          "name": "setting_id",
+          "type": "text?"
+        },
+        {
+          "name": "dialogue",
+          "type": "jsonb"
+        },
+        {
+          "name": "needs_fix",
+          "type": "boolean"
+        },
+        {
+          "name": "selected_clip_id",
+          "type": "text?",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "studio_clips.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 176,
+          "end_line": 195,
+          "label": "model StudioScene"
+        }
+      ],
+      "width": 250
+    },
+    {
+      "id": "studio_clips",
+      "label": "studio_clips",
+      "sublabel": "model StudioClip",
+      "tag": "video",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "video_id",
+          "type": "text",
+          "key": "fk",
+          "references": "studio_videos.id"
+        },
+        {
+          "name": "scene_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "studio_scenes.id"
+        },
+        {
+          "name": "version",
+          "type": "integer"
+        },
+        {
+          "name": "muse_account_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "studio_muse_accounts.id"
+        },
+        {
+          "name": "prompt",
+          "type": "text"
+        },
+        {
+          "name": "width",
+          "type": "integer"
+        },
+        {
+          "name": "height",
+          "type": "integer"
+        },
+        {
+          "name": "size_bytes",
+          "type": "integer"
+        },
+        {
+          "name": "gen_ms",
+          "type": "integer"
+        },
+        {
+          "name": "attempts",
+          "type": "integer"
+        },
+        {
+          "name": "orientation_warning",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 218,
+          "end_line": 244,
+          "label": "model StudioClip"
+        }
+      ],
+      "width": 250
+    },
+    {
+      "id": "studio_jobs",
+      "label": "studio_jobs",
+      "sublabel": "model StudioJob",
+      "tag": "hàng đợi và render",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "video_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "studio_videos.id"
+        },
+        {
+          "name": "type",
+          "type": "text"
+        },
+        {
+          "name": "lane",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "result",
+          "type": "jsonb?"
+        },
+        {
+          "name": "log",
+          "type": "jsonb"
+        },
+        {
+          "name": "error",
+          "type": "text?"
+        },
+        {
+          "name": "attempts",
+          "type": "integer"
+        },
+        {
+          "name": "cancel_requested",
+          "type": "boolean"
+        },
+        {
+          "name": "heartbeat_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 246,
+          "end_line": 271,
+          "label": "model StudioJob"
+        }
+      ],
+      "width": 250
+    },
+    {
+      "id": "studio_video_snapshots",
+      "label": "studio_video_snapshots",
+      "sublabel": "model StudioVideoSnapshot",
+      "tag": "hàng đợi và render",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "video_id",
+          "type": "text",
+          "key": "fk",
+          "references": "studio_videos.id"
+        },
+        {
+          "name": "version",
+          "type": "integer"
+        },
+        {
+          "name": "snapshot_hash",
+          "type": "text"
+        },
+        {
+          "name": "aspect",
+          "type": "text"
+        },
+        {
+          "name": "width",
+          "type": "integer"
+        },
+        {
+          "name": "height",
+          "type": "integer"
+        },
+        {
+          "name": "fps",
+          "type": "integer"
+        },
+        {
+          "name": "total_frames",
+          "type": "integer"
+        },
+        {
+          "name": "total_duration_ms",
+          "type": "integer"
+        },
+        {
+          "name": "manifest",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 273,
+          "end_line": 295,
+          "label": "model StudioVideoSnapshot"
+        }
+      ]
+    },
+    {
+      "id": "studio_demo_renders",
+      "label": "studio_demo_renders",
+      "sublabel": "model StudioDemoRender",
+      "tag": "hàng đợi và render",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "video_id",
+          "type": "text",
+          "key": "fk",
+          "references": "studio_videos.id"
+        },
+        {
+          "name": "snapshot_id",
+          "type": "text",
+          "key": "fk",
+          "references": "studio_video_snapshots.id"
+        },
+        {
+          "name": "job_id",
+          "type": "text?",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "studio_jobs.id"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "progress",
+          "type": "integer"
+        },
+        {
+          "name": "file_path",
+          "type": "text?"
+        },
+        {
+          "name": "size_bytes",
+          "type": "integer?"
+        },
+        {
+          "name": "duration_seconds",
+          "type": "double precision?"
+        },
+        {
+          "name": "error",
+          "type": "text?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz(6)?"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 297,
+          "end_line": 320,
+          "label": "model StudioDemoRender"
+        }
+      ],
+      "width": 310
+    },
+    {
+      "id": "studio_muse_accounts",
+      "label": "studio_muse_accounts",
+      "sublabel": "model StudioMuseAccount",
+      "tag": "tài nguyên",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "integer"
+        },
+        {
+          "name": "is_default",
+          "type": "boolean"
+        },
+        {
+          "name": "session_state",
+          "type": "text"
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "locked_by_job_id",
+          "type": "text?"
+        },
+        {
+          "name": "locked_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 197,
+          "end_line": 216,
+          "label": "model StudioMuseAccount"
+        }
+      ]
+    },
+    {
+      "id": "studio_assets",
+      "label": "studio_assets",
+      "sublabel": "model StudioAsset",
+      "tag": "tài nguyên",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "mime",
+          "type": "text"
+        },
+        {
+          "name": "size",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 111,
+          "end_line": 123,
+          "label": "model StudioAsset"
+        }
+      ]
+    },
+    {
+      "id": "studio_library_items",
+      "label": "studio_library_items",
+      "sublabel": "model StudioLibraryItem",
+      "tag": "tài nguyên",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "slug",
+          "type": "text"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "image_asset_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "studio_assets.id"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 125,
+          "end_line": 142,
+          "label": "model StudioLibraryItem"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "chỉ hiện khóa, đủ cột ở ERD tài khoản",
+      "tag": "tham chiếu",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 10,
+          "end_line": 11,
+          "label": "model User"
+        }
+      ],
+      "row": 3,
+      "col": 1,
+      "width": 480
+    }
+  ],
+  "relationships": [
+    {
+      "id": "studio_videos__userId",
+      "from": "studio_videos",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_videos__museAccountId",
+      "from": "studio_videos",
+      "to": "studio_muse_accounts",
+      "label": "set null · muse_account_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_scenes__videoId",
+      "from": "studio_scenes",
+      "to": "studio_videos",
+      "label": "cascade · video_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "studio_scenes__selectedClipId",
+      "from": "studio_scenes",
+      "to": "studio_clips",
+      "label": "set null · selected_clip_id",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_clips__userId",
+      "from": "studio_clips",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_clips__videoId",
+      "from": "studio_clips",
+      "to": "studio_videos",
+      "label": "cascade · video_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "studio_clips__sceneId",
+      "from": "studio_clips",
+      "to": "studio_scenes",
+      "label": "set null · scene_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_clips__museAccountId",
+      "from": "studio_clips",
+      "to": "studio_muse_accounts",
+      "label": "set null · muse_account_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_jobs__userId",
+      "from": "studio_jobs",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_jobs__videoId",
+      "from": "studio_jobs",
+      "to": "studio_videos",
+      "label": "cascade · video_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_video_snapshots__userId",
+      "from": "studio_video_snapshots",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_video_snapshots__videoId",
+      "from": "studio_video_snapshots",
+      "to": "studio_videos",
+      "label": "cascade · video_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "studio_demo_renders__userId",
+      "from": "studio_demo_renders",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_demo_renders__videoId",
+      "from": "studio_demo_renders",
+      "to": "studio_videos",
+      "label": "cascade · video_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "studio_demo_renders__snapshotId",
+      "from": "studio_demo_renders",
+      "to": "studio_video_snapshots",
+      "label": "cascade · snapshot_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "studio_demo_renders__jobId",
+      "from": "studio_demo_renders",
+      "to": "studio_jobs",
+      "label": "set null · job_id",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_muse_accounts__userId",
+      "from": "studio_muse_accounts",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_assets__userId",
+      "from": "studio_assets",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_library_items__userId",
+      "from": "studio_library_items",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toSide": "top"
+    },
+    {
+      "id": "studio_library_items__imageAssetId",
+      "from": "studio_library_items",
+      "to": "studio_assets",
+      "label": "set null · image_asset_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Trạng thái",
+      "items": [
+        "studio_videos.status, studio_jobs.status không có CHECK ở DB; giá trị chỉ do code gán (domain-model.md).",
+        "studio_jobs.lane là main, login hoặc render (modules/studio/jobs.ts).",
+        "File ảnh, clip, video demo nằm ngoài DB, dưới STUDIO_STORAGE_DIR; bảng chỉ giữ đường dẫn và kích thước."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Unique nhiều cột (@@unique)",
+      "items": [
+        "studio_videos: unique (user_id, index)",
+        "studio_clips: unique (scene_id, version)",
+        "studio_video_snapshots: unique (video_id, version)",
+        "studio_muse_accounts: unique (user_id, name)",
+        "studio_library_items: unique (user_id, kind, slug)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Cách đọc",
+      "items": [
+        "Đủ cột vật lý của từng bảng, lấy thẳng từ schema.prisma tại commit đã ghim; trường quan hệ của Prisma không phải cột nên không vẽ.",
+        "Kiểu cột theo @db.* hoặc ánh xạ mặc định của Prisma cho PostgreSQL; dấu ? là cột cho phép null.",
+        "Nhãn quan hệ: hành vi onDelete và cột khóa ngoại. Phía cha luôn vẽ 0..n vì DB không ép bảng cha phải có con.",
+        "Ràng buộc viết tay trong migration (CHECK, partial unique) không có trong schema.prisma, xem data-architecture.md."
+      ]
+    }
+  ]
+}

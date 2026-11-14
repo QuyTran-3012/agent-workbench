@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Tạo video và viết kịch bản",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/seq-create-video.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Trình duyệt",
+      "sublabel": "trang Studio",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/components/studio/job-status.tsx",
+          "line": 241,
+          "end_line": 247,
+          "label": "polling router.refresh 2 s"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Next.js web",
+      "sublabel": "createVideoAction",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/video-actions.ts",
+          "line": 32,
+          "end_line": 118,
+          "label": "createVideoAction"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "studio_videos, studio_jobs",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/script-job.ts",
+          "line": 301,
+          "end_line": 327,
+          "label": "transaction lưu cảnh"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker Studio",
+      "sublabel": "worker/main.ts"
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "AI provider",
+      "sublabel": "theo key của user",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/script-job.ts",
+          "line": 68,
+          "end_line": 108,
+          "label": "getAiCredentials, chatCompletion"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 450,
+      "label": "Server action"
+    },
+    {
+      "from": 458,
+      "to": 702,
+      "label": "Worker, làn main"
+    },
+    {
+      "from": 710,
+      "to": 840,
+      "label": "Trang tự làm mới"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "web",
+      "y": 180,
+      "label": "gửi form /youtube/new",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 222,
+      "label": "đọc tài khoản Muse, StudioAiSettings"
+    },
+    {
+      "from": "db",
+      "to": "web",
+      "y": 264,
+      "label": "apiKeyEnc",
+      "variant": "return"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 306,
+      "label": "FORBIDDEN / INVALID / NO_AI_KEY",
+      "variant": "security"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 348,
+      "label": "createVideo (draft), rồi status writing_script",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 390,
+      "label": "enqueueJob ai_script, làn main",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 432,
+      "label": "redirect /youtube/videos/:id",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 474,
+      "label": "claimJob: FOR UPDATE SKIP LOCKED",
+      "variant": "emphasis"
+    },
+    {
+      "from": "db",
+      "to": "worker",
+      "y": 516,
+      "label": "job ai_script",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "ai",
+      "y": 558,
+      "label": "chatCompletion"
+    },
+    {
+      "from": "ai",
+      "to": "worker",
+      "y": 600,
+      "label": "kịch bản JSON",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 642,
+      "label": "transaction: thay cảnh, video awaiting_review",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 684,
+      "label": "finishJob"
+    },
+    {
+      "from": "browser",
+      "to": "web",
+      "y": 726,
+      "label": "router.refresh() mỗi 2 s",
+      "variant": "dashed"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 768,
+      "label": "đọc video, job"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 810,
+      "label": "trang mới",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 174,
+      "to": 440,
+      "type": "backend"
+    },
+    {
+      "participant": "worker",
+      "from": 468,
+      "to": 692,
+      "type": "backend"
+    },
+    {
+      "participant": "ai",
+      "from": 552,
+      "to": 606,
+      "type": "external"
+    },
+    {
+      "participant": "web",
+      "from": 720,
+      "to": 820,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Điều kiện trong code",
+      "items": [
+        "Kiểm quyền module youtube (getStudioUser), trim và kiểm từng trường, tài khoản Muse phải thuộc user, rồi mới kiểm apiKeyEnc.",
+        "createVideo, đổi status và enqueueJob là ba lệnh riêng, không chung một transaction.",
+        "runScriptJob gọi chatCompletion ở script-job.ts:108 và có lần gọi thứ hai ở dòng 148; lỗi thì đặt video về draft.",
+        "Studio dùng polling, không dùng SSE."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Khác với tài liệu",
+      "items": [
+        "domain-model.md Luồng 1 bước 6 ghi createVideo đặt writing_script; code: createVideo tạo draft, createVideoAction cập nhật writing_script ngay sau đó (video-actions.ts:107-110).",
+        "Bước 7 ghi revalidatePath rồi redirect; createVideoAction chỉ redirect, revalidatePath ở dòng 129 thuộc deleteVideoAction."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "domain-model.md Luồng 1; đối chiếu code tại commit đã ghim.",
+        "worker/main.ts và jobs.ts đang sửa, chưa commit: phần worker (claimJob, heartbeat, finishJob) theo bản trên đĩa, không gắn nguồn."
+      ]
+    }
+  ]
+}

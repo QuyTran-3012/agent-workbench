@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ngữ cảnh hệ thống Personal Workspace",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/arch-context.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 200,
+    "gapY": 50,
+    "cellW": 160
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Người dùng",
+      "sublabel": "trình duyệt, máy nhà hoặc LAN",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "agent",
+      "type": "external",
+      "label": "Agent",
+      "sublabel": "delegate-tasks.mjs",
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "pw",
+      "type": "backend",
+      "label": "Personal Workspace",
+      "sublabel": "web + 2 worker",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Nhà cung cấp AI",
+      "sublabel": "theo ApiProvider",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "muse",
+      "type": "external",
+      "label": "Muse web",
+      "sublabel": "qua Chromium",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "sites",
+      "type": "external",
+      "label": "4 nguồn prompt",
+      "sublabel": "trên web",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "modelapi",
+      "type": "external",
+      "label": "modelapi.vn",
+      "sublabel": "demo AI Office",
+      "row": 3,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-pw",
+      "from": "user",
+      "to": "pw",
+      "label": "HTTP, cookie phiên"
+    },
+    {
+      "id": "agent-pw",
+      "from": "agent",
+      "to": "pw",
+      "label": "REST /api/tasks, cookie phiên"
+    },
+    {
+      "id": "pw-ai",
+      "from": "pw",
+      "to": "ai",
+      "label": "viết kịch bản"
+    },
+    {
+      "id": "pw-muse",
+      "from": "pw",
+      "to": "muse",
+      "label": "đăng nhập, tạo clip"
+    },
+    {
+      "id": "pw-sites",
+      "from": "pw",
+      "to": "sites",
+      "label": "crawl"
+    },
+    {
+      "id": "pw-modelapi",
+      "from": "pw",
+      "to": "modelapi",
+      "label": "demo admin"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "Vẽ lại sơ đồ ngữ cảnh trong system-design.md, không thêm cạnh.",
+        "Agent gọi API bằng cookie phiên do người dùng tạo bằng lệnh connect (docs/delegate-tasks-tool.md)."
+      ]
+    }
+  ]
+}

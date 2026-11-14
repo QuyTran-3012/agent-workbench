@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8621ae30-fd8f-43f0-b14d-a827524ffade",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\lifecycle-studio-job.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-studio-job.html",
+  "specification": {
+    "sha256": "456359c10e35c68d07c46ebcf62de0af77a76960487eb23a397120105a91c88b",
+    "bytes": 3094
+  },
+  "artifact": {
+    "sha256": "b323dd155928cb87e9df25c58cda3e7b25bdb4457def0121666ec1ae233d9a03",
+    "bytes": 835584
+  }
+}

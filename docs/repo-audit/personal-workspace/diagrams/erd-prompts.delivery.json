@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fdaf71a1-d21a-48bd-83fe-c27b28edf958",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+  "specification": {
+    "sha256": "5a46fcb405ae987dcbe4844becba134cc37fb67a99817c559581c405b8735a6d",
+    "bytes": 39636
+  },
+  "artifact": {
+    "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+    "bytes": 1002973
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "68c4da87-1893-46f0-b0de-97d6bc1a9e89",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\seq-crawl-sse.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\seq-crawl-sse.html",
+  "specification": {
+    "sha256": "aeba6388ec94157c30f13a0ef0b7a83885ef1efe062edec47990c4a3818ce14a",
+    "bytes": 7283
+  },
+  "artifact": {
+    "sha256": "a47f4672d75ea63a6224d085893dc64a108228c9a5aa1fe3ca15673ae70bdab8",
+    "bytes": 842624
+  }
+}

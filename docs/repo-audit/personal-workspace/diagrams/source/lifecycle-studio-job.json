@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Vòng đời StudioJob (studio_jobs.status)",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/lifecycle-studio-job.html",
+    "quality_profile": "standard"
+  },
+  "mainPath": [
+    "queued",
+    "running",
+    "succeeded"
+  ],
+  "states": [
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "queued",
+      "sublabel": "enqueueJob, theo làn",
+      "step": "01"
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "running",
+      "sublabel": "worker giữ, heartbeat",
+      "step": "02"
+    },
+    {
+      "id": "succeeded",
+      "type": "success",
+      "label": "succeeded",
+      "sublabel": "finishJob thành công",
+      "step": "03"
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "failed",
+      "sublabel": "lỗi hoặc STALE",
+      "tag": "kết thúc"
+    },
+    {
+      "id": "cancelled",
+      "type": "failure",
+      "label": "cancelled",
+      "sublabel": "người dùng hủy",
+      "tag": "kết thúc"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "q-r",
+      "from": "queued",
+      "to": "running",
+      "label": "claimJob (SKIP LOCKED)"
+    },
+    {
+      "id": "r-s",
+      "from": "running",
+      "to": "succeeded",
+      "label": "finishJob: succeeded"
+    },
+    {
+      "id": "r-f",
+      "from": "running",
+      "to": "failed",
+      "label": "finishJob: failed",
+      "variant": "security"
+    },
+    {
+      "id": "r-c",
+      "from": "running",
+      "to": "cancelled",
+      "label": "finishJob: cancelled"
+    },
+    {
+      "id": "q-c",
+      "from": "queued",
+      "to": "cancelled",
+      "label": "cancelJob khi còn queued"
+    },
+    {
+      "id": "r-q",
+      "from": "running",
+      "to": "queued",
+      "label": "requeueStale, attempts < 3",
+      "variant": "dashed"
+    },
+    {
+      "id": "r-f2",
+      "from": "running",
+      "to": "failed",
+      "label": "requeueStale: STALE",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "requeueStale (jobs.ts:252)",
+      "items": [
+        "Job running không heartbeat quá 120 s (mặc định olderThanMs).",
+        "muse_login: đánh failed, error STALE, không xếp lại.",
+        "Loại khác: attempts < 3 thì về queued; attempts >= 3 thì failed STALE.",
+        "Demo render gắn với job muse_demo_render bị đánh STALE cũng bị đánh failed."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "domain-model.md mục StudioJob; đối chiếu modules/studio/jobs.ts.",
+        "jobs.ts đang sửa, chưa commit: sơ đồ theo bản đang có trên đĩa, không gắn nguồn ở HEAD.",
+        "domain-model.md chỉ nói làn login bị đánh failed và chưa nhắc ngưỡng attempts < 3; code đang lọc theo type muse_login và attempts."
+      ]
+    }
+  ]
+}

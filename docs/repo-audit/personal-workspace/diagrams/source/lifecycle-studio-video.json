@@ -1,0 +1,186 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Vòng đời StudioVideo (studio_videos.status)",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/lifecycle-studio-video.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "mainPath": [
+    "draft",
+    "writing_script",
+    "awaiting_review",
+    "generating_clips",
+    "editing"
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "type": "start",
+      "label": "draft",
+      "sublabel": "createVideo tạo bản ghi",
+      "step": "01",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/videos.ts",
+          "line": 155,
+          "end_line": 166,
+          "label": "createVideo: status draft"
+        }
+      ]
+    },
+    {
+      "id": "writing_script",
+      "type": "active",
+      "label": "writing_script",
+      "sublabel": "job ai_script",
+      "step": "02",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/video-actions.ts",
+          "line": 100,
+          "end_line": 112,
+          "label": "createVideoAction"
+        }
+      ]
+    },
+    {
+      "id": "awaiting_review",
+      "type": "waiting",
+      "label": "awaiting_review",
+      "sublabel": "người dùng xem cảnh",
+      "step": "03",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/script-job.ts",
+          "line": 318,
+          "end_line": 326,
+          "label": "runScriptJob xong"
+        }
+      ]
+    },
+    {
+      "id": "generating_clips",
+      "type": "active",
+      "label": "generating_clips",
+      "sublabel": "job muse_clips",
+      "step": "04",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/muse/clips-job.ts",
+          "line": 248,
+          "end_line": 254,
+          "label": "runMuseClipsJob bắt đầu"
+        }
+      ]
+    },
+    {
+      "id": "editing",
+      "type": "success",
+      "label": "editing",
+      "sublabel": "mọi cảnh có clip",
+      "step": "05",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/studio/muse/clips-job.ts",
+          "line": 525,
+          "end_line": 536,
+          "label": "chọn editing / awaiting_review"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "d-w",
+      "from": "draft",
+      "to": "writing_script",
+      "label": "tạo video"
+    },
+    {
+      "id": "w-a",
+      "from": "writing_script",
+      "to": "awaiting_review",
+      "label": "xong kịch bản"
+    },
+    {
+      "id": "w-d",
+      "from": "writing_script",
+      "to": "draft",
+      "label": "job ai_script lỗi",
+      "variant": "security"
+    },
+    {
+      "id": "a-g",
+      "from": "awaiting_review",
+      "to": "generating_clips",
+      "label": "sendToMuse"
+    },
+    {
+      "id": "g-e",
+      "from": "generating_clips",
+      "to": "editing",
+      "label": "đủ clip"
+    },
+    {
+      "id": "g-a",
+      "from": "generating_clips",
+      "to": "awaiting_review",
+      "label": "thiếu clip",
+      "variant": "dashed"
+    },
+    {
+      "id": "e-g",
+      "from": "editing",
+      "to": "generating_clips",
+      "label": "sendToMuse"
+    },
+    {
+      "id": "e-a",
+      "from": "editing",
+      "to": "awaiting_review",
+      "label": "saveScenes làm clip cũ",
+      "variant": "dashed"
+    },
+    {
+      "id": "a-w",
+      "from": "awaiting_review",
+      "to": "writing_script",
+      "label": "rewriteScript",
+      "variant": "dashed"
+    },
+    {
+      "id": "e-w",
+      "from": "editing",
+      "to": "writing_script",
+      "label": "rewriteScript",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Điều kiện trong code",
+      "items": [
+        "sendToMuse chỉ nhận video ở awaiting_review hoặc editing (clip-actions.ts:78), rồi xếp job muse_clips.",
+        "saveScenes nhận draft, awaiting_review, editing (scene-actions.ts:94-96); nếu đang editing mà còn cảnh clip none/stale thì về awaiting_review (scene-actions.ts:254-262).",
+        "rewriteScript không kiểm status video, chỉ chặn khi còn job queued/running; draft cũng vào writing_script qua đường này.",
+        "runScriptJob đặt lại draft ở 4 nhánh lỗi (script-job.ts:72, 112, 152, 179)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Khác với tài liệu",
+      "items": [
+        "domain-model.md ghi các mũi tên là [Suy luận] và có cạnh awaiting_review → editing trực tiếp; trong code, editing chỉ được gán ở cuối job muse_clips (clips-job.ts:532), nên ở đây không vẽ cạnh đó.",
+        "DB không có CHECK cho cột này; giá trị chỉ do code gán."
+      ]
+    }
+  ]
+}
