@@ -1,7 +1,6 @@
 import "server-only"
 
 import { subscribePipeline } from "./event-hub"
-import type { PipelineRealtimeNotification } from "./contracts"
 
 export type PipelineSnapshotResult<T = unknown> = {
   data: T
@@ -50,10 +49,15 @@ export function createPipelineSSEStream<T = unknown>(
   let throttleTimer: NodeJS.Timeout | null = null
   let isFetching = false
   let hasPendingUpdate = false
+  let abortHandler: (() => void) | null = null
 
   const cleanup = () => {
-    if (isClosed) return
     isClosed = true
+
+    if (abortHandler) {
+      req.signal.removeEventListener("abort", abortHandler)
+      abortHandler = null
+    }
 
     if (unsubscribe) {
       try {
@@ -113,18 +117,31 @@ export function createPipelineSSEStream<T = unknown>(
         closeStream()
         return
       }
-      req.signal.addEventListener("abort", () => {
+
+      abortHandler = () => {
         closeStream()
-      })
+      }
+      req.signal.addEventListener("abort", abortHandler)
 
       // Fetch and emit initial snapshot
       let initialSnapshot: PipelineSnapshotResult<T> | null = null
       try {
         initialSnapshot = await fetchSnapshot()
       } catch (err) {
+        console.error(
+          `[realtime-sse] Failed to load initial snapshot for ${scope}:${channelId}`,
+          err instanceof Error ? err.message : String(err)
+        )
+        // Redact internal database/runtime error details
         sendEvent("error", {
-          message: err instanceof Error ? err.message : "Failed to load snapshot",
+          message: "Failed to load snapshot",
         })
+        closeStream()
+        return
+      }
+
+      // Ensure stream wasn't aborted while awaiting fetchSnapshot
+      if (isClosed || req.signal.aborted) {
         closeStream()
         return
       }
@@ -152,6 +169,7 @@ export function createPipelineSSEStream<T = unknown>(
 
         try {
           const snapshot = await fetchSnapshot()
+          if (isClosed) return
           if (!snapshot) {
             closeStream()
             return
@@ -180,7 +198,7 @@ export function createPipelineSSEStream<T = unknown>(
 
       const scheduleThrottledUpdate = () => {
         if (isClosed) return
-        if (throttleTimer) {
+        if (throttleTimer || isFetching) {
           hasPendingUpdate = true
           return
         }
@@ -192,9 +210,15 @@ export function createPipelineSSEStream<T = unknown>(
       }
 
       // Subscribe to PostgreSQL NOTIFY / in-process events
-      unsubscribe = subscribePipeline(scope, channelId, (_notification: PipelineRealtimeNotification) => {
+      unsubscribe = subscribePipeline(scope, channelId, () => {
         scheduleThrottledUpdate()
       })
+
+      // Check again if aborted during subscribe
+      if (isClosed || req.signal.aborted) {
+        closeStream()
+        return
+      }
 
       // Heartbeat comment to keep HTTP connection alive through proxies
       heartbeatTimer = setInterval(() => {

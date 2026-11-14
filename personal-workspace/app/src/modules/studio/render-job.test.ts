@@ -248,4 +248,111 @@ describe("runDemoRenderJob error and cancel handling", () => {
       fs.rmSync(testDir, { recursive: true, force: true })
     }
   })
+
+  it("cleans up finalFile so it is not orphaned if publish transaction fails", async () => {
+    const originalEnv = process.env.STUDIO_STORAGE_DIR
+    const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "render-job-orphan-"))
+    process.env.STUDIO_STORAGE_DIR = testDir
+
+    try {
+      const updateJobMock = vi.fn().mockResolvedValue({})
+      const updateDemoMock = vi.fn().mockResolvedValue({})
+      const executeRawMock = vi.fn().mockResolvedValue(1)
+
+      const userId = "user-orphan"
+      const videoId = "video-orphan"
+      const jobId = "job-orphan"
+      const demoId = "demo-orphan"
+      const snapId = "snap-orphan"
+
+      const tempPath = path.join(
+        testDir,
+        "studio",
+        userId,
+        "videos",
+        videoId,
+        "temp",
+        `${jobId}.mp4`
+      )
+      const finalPath = path.join(
+        testDir,
+        "studio",
+        userId,
+        "videos",
+        videoId,
+        "demos",
+        `${demoId}.mp4`
+      )
+
+      fs.mkdirSync(path.dirname(tempPath), { recursive: true })
+      fs.writeFileSync(tempPath, "dummy-rendered-content-bytes")
+
+      // Mock $transaction to simulate a failure during DB commit after file copy
+      const transactionMock = vi.fn().mockImplementation(async (callback) => {
+        // Run the callback to trigger copyFile, then throw a DB serialization/connection error
+        const fakeTx = {
+          $queryRaw: vi.fn().mockResolvedValue([{ id: jobId, status: "running", cancel_requested: false }]),
+          studioDemoRender: { update: vi.fn().mockRejectedValue(new Error("DB_TRANSACTION_ROLLBACK")) },
+          studioJob: { update: vi.fn() },
+        }
+        return await callback(fakeTx)
+      })
+
+      const db = {
+        studioDemoRender: {
+          findFirst: vi.fn().mockResolvedValue({ id: demoId, userId }),
+          update: updateDemoMock,
+        },
+        studioVideoSnapshot: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: snapId,
+            userId,
+            videoId,
+            manifest: { version: 1, scenes: [], totalDurationMs: 5000 },
+          }),
+        },
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({ cancelRequested: false, status: "running" }),
+          update: updateJobMock,
+          updateMany: updateJobMock,
+        },
+        $transaction: transactionMock,
+        $executeRaw: executeRawMock,
+      } as unknown as PrismaClient
+
+      const job = {
+        id: jobId,
+        userId,
+        payload: { demoRenderId: demoId, snapshotId: snapId },
+      } as unknown as StudioJob
+
+      const outcome = await runDemoRenderJob({ db, job })
+
+      // 1. Result indicates failure, not success
+      expect(outcome).toEqual(
+        expect.objectContaining({ failed: true, error: expect.stringContaining("DB_TRANSACTION_ROLLBACK") })
+      )
+
+      // 2. Destination finalFile MUST NOT be orphaned
+      expect(fs.existsSync(finalPath)).toBe(false)
+
+      // 3. Temporary file cleaned up
+      expect(fs.existsSync(tempPath)).toBe(false)
+
+      // 4. DemoRender marked as failed in DB
+      expect(updateDemoMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: demoId },
+          data: expect.objectContaining({ status: "failed" }),
+        })
+      )
+    } finally {
+      if (originalEnv !== undefined) {
+        process.env.STUDIO_STORAGE_DIR = originalEnv
+      } else {
+        delete process.env.STUDIO_STORAGE_DIR
+      }
+      fs.rmSync(testDir, { recursive: true, force: true })
+    }
+  })
 })

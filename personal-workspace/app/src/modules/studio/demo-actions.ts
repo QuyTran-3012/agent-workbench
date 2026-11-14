@@ -183,16 +183,29 @@ export async function cancelDemoRender(
         return { ok: false, code: "NOT_FOUND" }
       }
 
+      const now = new Date()
+
       // Bảo toàn kết quả: Không hủy hay xóa demo đã công bố thành công
       if (job?.status === "succeeded" || demoRender?.status === "completed") {
         return { ok: false, code: "ALREADY_FINISHED" }
       }
 
       if (job?.status === "cancelled" || job?.status === "failed") {
+        if (
+          demoRender &&
+          (demoRender.status === "queued" || demoRender.status === "rendering")
+        ) {
+          await tx.studioDemoRender.update({
+            where: { id: demoRender.id },
+            data: {
+              status: "cancelled",
+              finishedAt: now,
+              error: "Cancelled by user",
+            },
+          })
+        }
         return { ok: true }
       }
-
-      const now = new Date()
 
       if (job?.status === "queued") {
         // Worker chưa claim: Hủy nguyên tử cả StudioJob và StudioDemoRender
@@ -322,6 +335,7 @@ export async function getVideoPlayerData(
     where: { videoId, userId: user.id },
     include: {
       snapshot: { select: { version: true, snapshotHash: true } },
+      job: { select: { status: true, error: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 10,
@@ -330,6 +344,33 @@ export async function getVideoPlayerData(
   const currentHash = eligibilityRes.ok ? eligibilityRes.snapshotHash : null
 
   const mappedDemos: DemoRenderView[] = demos.map((d) => {
+    let effectiveStatus = d.status
+    let effectiveError = d.error
+
+    // Đồng bộ tự lành nếu job liên kết đã chuyển sang terminal (cancelled/failed) nhưng demo chưa cập nhật
+    if (
+      (d.status === "queued" || d.status === "rendering") &&
+      d.job &&
+      (d.job.status === "cancelled" || d.job.status === "failed")
+    ) {
+      effectiveStatus = d.job.status
+      if (!effectiveError && d.job.error) {
+        effectiveError = d.job.error
+      }
+      prisma.studioDemoRender
+        .update({
+          where: { id: d.id },
+          data: {
+            status: d.job.status,
+            finishedAt: new Date(),
+            error:
+              effectiveError ??
+              (d.job.status === "cancelled" ? "Cancelled by user" : null),
+          },
+        })
+        .catch(() => {})
+    }
+
     const isStale = eligibilityRes.ok
       ? d.snapshot.snapshotHash !== currentHash
       : true
@@ -343,11 +384,11 @@ export async function getVideoPlayerData(
       id: d.id,
       jobId: d.jobId,
       version: d.snapshot.version,
-      status: d.status,
+      status: effectiveStatus,
       progress: d.progress,
       sizeBytes: d.sizeBytes,
       durationSeconds: d.durationSeconds,
-      error: d.error,
+      error: effectiveError,
       isStale,
       staleReason,
       createdAt: d.createdAt,

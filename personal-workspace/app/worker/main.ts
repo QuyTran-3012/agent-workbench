@@ -82,6 +82,54 @@ function handleSignal(signal: string) {
 process.on("SIGINT", () => handleSignal("SIGINT"))
 process.on("SIGTERM", () => handleSignal("SIGTERM"))
 
+async function syncDemoRenderStatus(
+  db: PrismaClient,
+  job: StudioJob,
+  status: "succeeded" | "failed" | "cancelled",
+  error?: string | null
+): Promise<void> {
+  if (job.type !== "muse_demo_render") return
+  const payload =
+    job.payload && typeof job.payload === "object"
+      ? (job.payload as { demoRenderId?: unknown })
+      : null
+  const demoRenderId =
+    payload && typeof payload.demoRenderId === "string"
+      ? payload.demoRenderId
+      : null
+  if (!demoRenderId) return
+
+  try {
+    const demo = await db.studioDemoRender.findUnique({
+      where: { id: demoRenderId },
+      select: { status: true },
+    })
+    if (!demo) return
+
+    if (status === "failed" && demo.status !== "failed") {
+      await db.studioDemoRender.update({
+        where: { id: demoRenderId },
+        data: {
+          status: "failed",
+          error: error ?? "Render failed",
+          finishedAt: new Date(),
+        },
+      })
+    } else if (status === "cancelled" && demo.status !== "cancelled") {
+      await db.studioDemoRender.update({
+        where: { id: demoRenderId },
+        data: {
+          status: "cancelled",
+          error: "Cancelled by user",
+          finishedAt: new Date(),
+        },
+      })
+    }
+  } catch {
+    // ignore sync errors
+  }
+}
+
 async function processJob(job: StudioJob): Promise<void> {
   const handler = HANDLERS[job.type as JobType]
   if (!handler) {
@@ -90,6 +138,9 @@ async function processJob(job: StudioJob): Promise<void> {
       status: "failed",
       error: "UNKNOWN_TYPE",
     })
+    if (job.type === "muse_demo_render") {
+      await syncDemoRenderStatus(db, job, "failed", "UNKNOWN_TYPE")
+    }
     return
   }
 
@@ -110,6 +161,47 @@ async function processJob(job: StudioJob): Promise<void> {
 
   try {
     const result = await handler(ctx)
+
+    // Check if the handler already transitioned the job to a terminal status
+    const current = await db.studioJob.findUnique({
+      where: { id: job.id },
+      select: { status: true, error: true },
+    })
+
+    if (
+      current &&
+      (current.status === "succeeded" ||
+        current.status === "failed" ||
+        current.status === "cancelled")
+    ) {
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(
+          db,
+          job,
+          current.status as "succeeded" | "failed" | "cancelled",
+          current.error
+        )
+      }
+      return
+    }
+
+    // Check if handler returned a failure outcome
+    if (
+      result &&
+      typeof result === "object" &&
+      (result as { failed?: unknown }).failed === true
+    ) {
+      const errCode =
+        typeof (result as { error?: unknown }).error === "string"
+          ? (result as { error: string }).error
+          : "FAILED"
+      await finishJob(db, job.id, { status: "failed", error: errCode })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "failed", errCode)
+      }
+      return
+    }
+
     // Check if job was cancelled or worker began shutting down while handler was executing
     const cancelled =
       shuttingDown ||
@@ -118,11 +210,17 @@ async function processJob(job: StudioJob): Promise<void> {
       (await isCancelRequested(db, job.id))
     if (cancelled) {
       await finishJob(db, job.id, { status: "cancelled" })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "cancelled")
+      }
     } else {
       await finishJob(db, job.id, {
         status: "succeeded",
         result: result ?? undefined,
       })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "succeeded")
+      }
     }
   } catch (err: unknown) {
     const errorCode =
@@ -131,11 +229,14 @@ async function processJob(job: StudioJob): Promise<void> {
       "code" in err &&
       typeof (err as { code: unknown }).code === "string"
         ? (err as { code: string }).code
-        : "INTERNAL"
+        : (err instanceof Error ? err.message : "INTERNAL")
     await finishJob(db, job.id, {
       status: "failed",
       error: errorCode,
     })
+    if (job.type === "muse_demo_render") {
+      await syncDemoRenderStatus(db, job, "failed", errorCode)
+    }
   } finally {
     clearInterval(heartbeatTimer)
   }

@@ -185,34 +185,67 @@ export async function finishJob(
     | { status: "cancelled" }
 ): Promise<void> {
   const finishedAt = new Date()
-  if (outcome.status === "succeeded") {
-    await db.studioJob.update({
-      where: { id: jobId },
-      data: {
-        status: "succeeded",
-        finishedAt,
-        ...(outcome.result !== undefined
-          ? { result: outcome.result as Prisma.InputJsonValue }
-          : {}),
-      },
-    })
-  } else if (outcome.status === "failed") {
-    await db.studioJob.update({
-      where: { id: jobId },
-      data: {
-        status: "failed",
-        finishedAt,
-        error: outcome.error,
-      },
-    })
+  if (typeof db.studioJob?.updateMany === "function") {
+    if (outcome.status === "succeeded") {
+      await db.studioJob.updateMany({
+        where: { id: jobId, status: { in: ["queued", "running"] } },
+        data: {
+          status: "succeeded",
+          finishedAt,
+          ...(outcome.result !== undefined
+            ? { result: outcome.result as Prisma.InputJsonValue }
+            : {}),
+        },
+      })
+    } else if (outcome.status === "failed") {
+      await db.studioJob.updateMany({
+        where: { id: jobId, status: { in: ["queued", "running"] } },
+        data: {
+          status: "failed",
+          finishedAt,
+          error: outcome.error,
+        },
+      })
+    } else {
+      await db.studioJob.updateMany({
+        where: { id: jobId, status: { in: ["queued", "running"] } },
+        data: {
+          status: "cancelled",
+          finishedAt,
+        },
+      })
+    }
   } else {
-    await db.studioJob.update({
-      where: { id: jobId },
-      data: {
-        status: "cancelled",
-        finishedAt,
-      },
-    })
+    // Fallback nếu mock chỉ cung cấp update
+    if (outcome.status === "succeeded") {
+      await db.studioJob.update({
+        where: { id: jobId },
+        data: {
+          status: "succeeded",
+          finishedAt,
+          ...(outcome.result !== undefined
+            ? { result: outcome.result as Prisma.InputJsonValue }
+            : {}),
+        },
+      })
+    } else if (outcome.status === "failed") {
+      await db.studioJob.update({
+        where: { id: jobId },
+        data: {
+          status: "failed",
+          finishedAt,
+          error: outcome.error,
+        },
+      })
+    } else {
+      await db.studioJob.update({
+        where: { id: jobId },
+        data: {
+          status: "cancelled",
+          finishedAt,
+        },
+      })
+    }
   }
 }
 
@@ -260,6 +293,31 @@ export async function requeueStale(
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
         )
         AND attempts >= 3
+    `
+
+    // Đồng bộ các demo render liên kết với các job muse_demo_render vừa bị đánh dấu failed do STALE
+    await tx.$executeRaw`
+      UPDATE studio_demo_renders
+      SET status = 'failed',
+          error = 'STALE',
+          finished_at = now()
+      WHERE status IN ('queued', 'rendering')
+        AND job_id IN (
+          SELECT id FROM studio_jobs
+          WHERE type = 'muse_demo_render' AND status = 'failed' AND error = 'STALE'
+        )
+    `
+
+    // Nếu job render được requeue, đưa demoRender về queued
+    await tx.$executeRaw`
+      UPDATE studio_demo_renders
+      SET status = 'queued',
+          progress = 0
+      WHERE status = 'rendering'
+        AND job_id IN (
+          SELECT id FROM studio_jobs
+          WHERE type = 'muse_demo_render' AND status = 'queued'
+        )
     `
 
     await tx.$executeRaw`

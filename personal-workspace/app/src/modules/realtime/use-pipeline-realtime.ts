@@ -27,6 +27,18 @@ export function usePipelineRealtime<T>({
   onComplete,
 }: UsePipelineRealtimeOptions<T>) {
   const [data, setData] = useState<T>(initialData)
+  const isTerminalRef = useRef(isTerminal)
+  const onUpdateRef = useRef(onUpdate)
+  const onCompleteRef = useRef(onComplete)
+  const dataRef = useRef(data)
+
+  useEffect(() => {
+    isTerminalRef.current = isTerminal
+    onUpdateRef.current = onUpdate
+    onCompleteRef.current = onComplete
+    dataRef.current = data
+  })
+
   const [status, setStatus] = useState<RealtimeConnectionStatus>(() => {
     if (!enabled || !endpoint) return "disconnected"
     if (isTerminal?.(initialData)) return "completed"
@@ -36,32 +48,43 @@ export function usePipelineRealtime<T>({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const eventSourceRef = useRef<EventSource | null>(null)
-  const isTerminalRef = useRef(isTerminal)
-  isTerminalRef.current = isTerminal
-  const onUpdateRef = useRef(onUpdate)
-  onUpdateRef.current = onUpdate
-  const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
 
   // Manual reconnect trigger
   const [connectKey, setConnectKey] = useState(0)
   const reconnect = useCallback(() => {
+    setStatus("connecting")
+    setErrorMessage(null)
     setConnectKey((k) => k + 1)
   }, [])
 
+  // Sync state when initialData changes from parent (e.g. server action revalidation after retry or route navigation)
+  const [prevInitialData, setPrevInitialData] = useState<T>(initialData)
+  if (prevInitialData !== initialData) {
+    const wasTerminal = isTerminal?.(prevInitialData) ?? false
+    const nowTerminal = isTerminal?.(initialData) ?? false
+
+    setPrevInitialData(initialData)
+    setData(initialData)
+
+    // When retried from terminal: transitioning from terminal to non-terminal
+    if (wasTerminal && !nowTerminal) {
+      setStatus("connecting")
+      setErrorMessage(null)
+      setConnectKey((k) => k + 1)
+    } else if (nowTerminal) {
+      setStatus("completed")
+    }
+  }
+
   useEffect(() => {
     if (!enabled || !endpoint) {
-      setStatus("disconnected")
       return
     }
 
-    if (isTerminalRef.current?.(data)) {
-      setStatus("completed")
+    // Only skip connection on initial mount (connectKey === 0) if data is already terminal and no reconnect was triggered
+    if (connectKey === 0 && isTerminalRef.current?.(dataRef.current)) {
       return
     }
-
-    setStatus("connecting")
-    setErrorMessage(null)
 
     const es = new EventSource(endpoint)
     eventSourceRef.current = es
@@ -82,7 +105,9 @@ export function usePipelineRealtime<T>({
           setStatus("completed")
           onCompleteRef.current?.(parsed)
           es.close()
-          eventSourceRef.current = null
+          if (eventSourceRef.current === es) {
+            eventSourceRef.current = null
+          }
         }
       } catch (err) {
         console.warn("[realtime-client] Failed to parse SSE event data", err)
@@ -111,6 +136,7 @@ export function usePipelineRealtime<T>({
         try {
           const errObj = JSON.parse(event.data)
           setErrorMessage(errObj.message || "Connection error")
+          setStatus("error")
         } catch {
           // ignore
         }
@@ -128,26 +154,33 @@ export function usePipelineRealtime<T>({
 
     // Tab visibility handling: when user returns to the tab, check status
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        if (eventSourceRef.current && eventSourceRef.current.readyState === EventSource.CLOSED) {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        if (!eventSourceRef.current && !isTerminalRef.current?.(dataRef.current)) {
           reconnect()
         }
       }
     }
-    document.addEventListener("visibilitychange", handleVisibilityChange)
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange)
+    }
 
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange)
+      }
       es.close()
       if (eventSourceRef.current === es) {
         eventSourceRef.current = null
       }
     }
-  }, [endpoint, enabled, connectKey])
+  }, [endpoint, enabled, connectKey, reconnect])
+
+  const effectiveStatus: RealtimeConnectionStatus =
+    !enabled || !endpoint ? "disconnected" : status
 
   return {
     data,
-    status,
+    status: effectiveStatus,
     lastUpdated,
     errorMessage,
     reconnect,

@@ -133,7 +133,7 @@ export function startEphemeralClipServer(
 export async function runDemoRenderJob(ctx: {
   db: PrismaClient
   job: StudioJob
-}): Promise<void> {
+}): Promise<Record<string, unknown> | void> {
   const { db, job } = ctx
   const payload = job.payload as unknown as DemoRenderJobPayload
 
@@ -143,7 +143,7 @@ export async function runDemoRenderJob(ctx: {
       status: "failed",
       error: "MISSING_PAYLOAD_FIELDS",
     })
-    return
+    return { failed: true, error: "MISSING_PAYLOAD_FIELDS" }
   }
 
   const demoRender = await db.studioDemoRender.findFirst({
@@ -152,7 +152,7 @@ export async function runDemoRenderJob(ctx: {
   if (!demoRender) {
     await appendLog(db, job.id, "Lỗi: Không tìm thấy bản ghi StudioDemoRender")
     await finishJob(db, job.id, { status: "failed", error: "DEMO_RENDER_NOT_FOUND" })
-    return
+    return { failed: true, error: "DEMO_RENDER_NOT_FOUND" }
   }
 
   const snapshotRecord = await db.studioVideoSnapshot.findFirst({
@@ -162,10 +162,10 @@ export async function runDemoRenderJob(ctx: {
     await appendLog(db, job.id, "Lỗi: Không tìm thấy bản ghi StudioVideoSnapshot")
     await db.studioDemoRender.update({
       where: { id: demoRender.id },
-      data: { status: "failed", error: "SNAPSHOT_NOT_FOUND" },
+      data: { status: "failed", error: "SNAPSHOT_NOT_FOUND", finishedAt: new Date() },
     })
     await finishJob(db, job.id, { status: "failed", error: "SNAPSHOT_NOT_FOUND" })
-    return
+    return { failed: true, error: "SNAPSHOT_NOT_FOUND" }
   }
 
   const manifest = snapshotRecord.manifest as unknown as SnapshotManifest
@@ -176,10 +176,10 @@ export async function runDemoRenderJob(ctx: {
     await appendLog(db, job.id, "Tác vụ đã bị hủy trước khi bắt đầu render")
     await db.studioDemoRender.update({
       where: { id: demoRender.id },
-      data: { status: "cancelled", finishedAt: new Date() },
+      data: { status: "cancelled", finishedAt: new Date(), error: "Cancelled by user" },
     })
     await finishJob(db, job.id, { status: "cancelled" })
-    return
+    return { cancelled: true }
   }
 
   // Cập nhật trạng thái render
@@ -292,92 +292,130 @@ export async function runDemoRenderJob(ctx: {
 
     if (heartbeatTimer) clearInterval(heartbeatTimer)
 
+    // Xác nhận file tạm có tồn tại và hợp lệ
+    const stat = await fs.promises.stat(tempFile)
+    if (stat.size === 0) {
+      throw new Error("EMPTY_TEMP_FILE")
+    }
+    const durationSeconds = manifest.totalDurationMs / 1000
+
+    let finalFileCreated = false
+    let transactionCommitted = false
+
     // THỨ TỰ THẮNG NGUYÊN TỬ GIỮA CANCEL VÀ CÔNG BỐ (PUBLISH):
     // Worker mở transaction với FOR UPDATE trên studio_jobs
-    const publishDecision = await db.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        Array<{ id: string; status: string; cancel_requested: boolean }>
-      >`
-        SELECT id, status, cancel_requested
-        FROM studio_jobs
-        WHERE id = ${job.id}
-        FOR UPDATE
-      `
-      const jobRow = rows[0]
-      if (!jobRow || jobRow.status !== "running" || jobRow.cancel_requested) {
-        return { canPublish: false as const }
-      }
+    try {
+      const publishDecision = await db.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<
+          Array<{ id: string; status: string; cancel_requested: boolean }>
+        >`
+          SELECT id, status, cancel_requested
+          FROM studio_jobs
+          WHERE id = ${job.id}
+          FOR UPDATE
+        `
+        const jobRow = rows[0]
+        if (!jobRow || jobRow.status !== "running" || jobRow.cancel_requested) {
+          return { canPublish: false as const }
+        }
 
-      // Xác nhận file tạm có tồn tại và hợp lệ
-      const stat = await fs.promises.stat(tempFile)
-      const durationSeconds = manifest.totalDurationMs / 1000
+        // Di chuyển an toàn từ file tạm sang file chính thức trước khi cập nhật DB.
+        // Xử lý trường hợp copyFile thất bại giữa chừng để không để lại file đích dở dang.
+        try {
+          await fs.promises.copyFile(tempFile, finalFile)
+          finalFileCreated = true
+        } catch (copyErr) {
+          await fs.promises.rm(finalFile, { force: true }).catch(() => {})
+          throw copyErr
+        }
 
-      // Di chuyển an toàn từ file tạm sang file chính thức
-      await fs.promises.copyFile(tempFile, finalFile)
-      await fs.promises.rm(tempFile, { force: true })
-
-      await tx.studioDemoRender.update({
-        where: { id: demoRender.id },
-        data: {
-          status: "completed",
-          progress: 100,
-          filePath: finalFile,
-          sizeBytes: stat.size,
-          durationSeconds,
-          finishedAt: new Date(),
-        },
-      })
-
-      await tx.studioJob.update({
-        where: { id: job.id },
-        data: {
-          status: "succeeded",
-          finishedAt: new Date(),
-          result: {
-            demoRenderId: demoRender.id,
+        await tx.studioDemoRender.update({
+          where: { id: demoRender.id },
+          data: {
+            status: "completed",
+            progress: 100,
+            filePath: finalFile,
             sizeBytes: stat.size,
             durationSeconds,
+            finishedAt: new Date(),
           },
-        },
+        })
+
+        await tx.studioJob.update({
+          where: { id: job.id },
+          data: {
+            status: "succeeded",
+            finishedAt: new Date(),
+            result: {
+              demoRenderId: demoRender.id,
+              sizeBytes: stat.size,
+              durationSeconds,
+            },
+          },
+        })
+
+        return {
+          canPublish: true as const,
+          sizeBytes: stat.size,
+          durationSeconds,
+        }
       })
+
+      if (!publishDecision.canPublish) {
+        // Yêu cầu hủy đã đến TRƯỚC khi công bố kết thúc: HỦY THẮNG
+        if (finalFileCreated && fs.existsSync(finalFile)) {
+          await fs.promises.rm(finalFile, { force: true }).catch(() => {})
+        }
+        if (fs.existsSync(tempFile)) {
+          await fs.promises.rm(tempFile, { force: true }).catch(() => {})
+        }
+        await appendLog(
+          db,
+          job.id,
+          "Tác vụ render demo đã bị hủy trước khi công bố kết quả."
+        )
+        await db.studioDemoRender.update({
+          where: { id: demoRender.id },
+          data: {
+            status: "cancelled",
+            finishedAt: new Date(),
+            error: "Cancelled by user",
+          },
+        })
+        await finishJob(db, job.id, { status: "cancelled" })
+        return { cancelled: true }
+      }
+
+      // Transaction đã commit thành công: đánh dấu để không bao giờ xóa video đã công bố
+      transactionCommitted = true
+      await fs.promises.rm(tempFile, { force: true }).catch(() => {})
+
+      try {
+        await appendLog(
+          db,
+          job.id,
+          `Render demo thành công! Dung lượng: ${publishDecision.sizeBytes} bytes, thời lượng: ${publishDecision.durationSeconds}s`
+        )
+      } catch (logErr) {
+        // Nếu transaction công bố demo đã commit thành công, lỗi ghi log sau đó
+        // không được xóa video đã công bố hoặc chuyển demo sang failed
+        console.warn("[render-job] Failed to append log after successful publish:", logErr)
+      }
 
       return {
-        canPublish: true as const,
-        sizeBytes: stat.size,
-        durationSeconds,
+        demoRenderId: demoRender.id,
+        sizeBytes: publishDecision.sizeBytes,
+        durationSeconds: publishDecision.durationSeconds,
       }
-    })
-
-    if (!publishDecision.canPublish) {
-      // Yêu cầu hủy đã đến TRƯỚC khi công bố kết thúc: HỦY THẮNG
-      if (fs.existsSync(tempFile)) {
-        await fs.promises.rm(tempFile, { force: true })
+    } catch (publishErr) {
+      // Nếu transaction hoặc copy file thất bại (chưa commit): Dọn dẹp finalFile nếu đã tạo dở để TRÁNH FILE MỒ CÔI
+      if (!transactionCommitted) {
+        if (finalFileCreated || fs.existsSync(finalFile)) {
+          await fs.promises.rm(finalFile, { force: true }).catch(() => {})
+        }
+        throw publishErr
       }
-      if (fs.existsSync(finalFile)) {
-        await fs.promises.rm(finalFile, { force: true })
-      }
-      await appendLog(
-        db,
-        job.id,
-        "Tác vụ render demo đã bị hủy trước khi công bố kết quả."
-      )
-      await db.studioDemoRender.update({
-        where: { id: demoRender.id },
-        data: {
-          status: "cancelled",
-          finishedAt: new Date(),
-          error: "Cancelled by user",
-        },
-      })
-      await finishJob(db, job.id, { status: "cancelled" })
-      return
     }
-
-    await appendLog(
-      db,
-      job.id,
-      `Render demo thành công! Dung lượng: ${publishDecision.sizeBytes} bytes, thời lượng: ${publishDecision.durationSeconds}s`
-    )
   } catch (err: unknown) {
     if (heartbeatTimer) clearInterval(heartbeatTimer)
 
@@ -400,9 +438,10 @@ export async function runDemoRenderJob(ctx: {
       await appendLog(db, job.id, "Tác vụ render demo đã bị hủy thành công.")
       await db.studioDemoRender.update({
         where: { id: demoRender.id },
-        data: { status: "cancelled", finishedAt: new Date() },
+        data: { status: "cancelled", finishedAt: new Date(), error: "Cancelled by user" },
       })
       await finishJob(db, job.id, { status: "cancelled" })
+      return { cancelled: true }
     } else {
       await appendLog(db, job.id, `Lỗi trong quá trình render: ${message}`)
       await db.studioDemoRender.update({
@@ -414,6 +453,7 @@ export async function runDemoRenderJob(ctx: {
         },
       })
       await finishJob(db, job.id, { status: "failed", error: message })
+      return { failed: true, error: message }
     }
   } finally {
     if (clipServer) {

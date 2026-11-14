@@ -57,7 +57,7 @@ describe("Crawl Job Realtime SSE Route (GET /api/resources/crawling-data/jobs/[i
       },
     })
 
-    const mockBatch: any = {
+    const mockBatch = {
       id: "batch-live-1",
       mode: "discover_new",
       triggerType: "manual",
@@ -82,7 +82,7 @@ describe("Crawl Job Realtime SSE Route (GET /api/resources/crawling-data/jobs/[i
         mediaFailedCount: 0,
       },
       sourceRuns: [],
-    }
+    } as unknown as queriesModule.CrawlBatchDetailResult
 
     vi.spyOn(queriesModule, "getCrawlBatchDetail").mockResolvedValue(mockBatch)
 
@@ -125,7 +125,7 @@ describe("Crawl Job Realtime SSE Route (GET /api/resources/crawling-data/jobs/[i
       },
     })
 
-    const mockFinishedBatch: any = {
+    const mockFinishedBatch = {
       id: "batch-finished",
       mode: "discover_new",
       triggerType: "manual",
@@ -150,7 +150,7 @@ describe("Crawl Job Realtime SSE Route (GET /api/resources/crawling-data/jobs/[i
         mediaFailedCount: 0,
       },
       sourceRuns: [],
-    }
+    } as unknown as queriesModule.CrawlBatchDetailResult
 
     vi.spyOn(queriesModule, "getCrawlBatchDetail").mockResolvedValue(mockFinishedBatch)
 
@@ -174,6 +174,102 @@ describe("Crawl Job Realtime SSE Route (GET /api/resources/crawling-data/jobs/[i
     expect(combined).toContain("event: init")
     expect(combined).toContain("event: complete")
     expect(combined).toContain('"status":"succeeded"')
+
+    reader?.releaseLock()
+    ac.abort()
+  })
+
+  it("passes eventPage and eventLevel filters to listCrawlEvents and includes eventsResult in snapshot", async () => {
+    vi.spyOn(accessModule, "authorizePromptsRead").mockResolvedValue({
+      ok: true,
+      viewer: {
+        id: "user-1",
+        name: "Test User",
+        email: "test@example.com",
+        role: "user",
+        isAdmin: false,
+        banned: false,
+        image: null,
+        modules: ["resources"],
+      },
+    })
+
+    const mockBatch = {
+      id: "batch-filter-test",
+      mode: "discover_new",
+      triggerType: "manual",
+      status: "running",
+      progress: {
+        totalRuns: 1,
+        completedRuns: 0,
+        activeRuns: 1,
+        percent: 50,
+        isTerminal: false,
+      },
+      aggregatedCounters: {
+        discoveredCount: 10,
+        processedCount: 5,
+        createdCount: 5,
+        updatedCount: 0,
+        unchangedCount: 0,
+        needsReviewCount: 0,
+        mediaReadyCount: 0,
+        mediaPendingCount: 0,
+        mediaMissingCount: 0,
+        mediaFailedCount: 0,
+      },
+      sourceRuns: [],
+    } as unknown as queriesModule.CrawlBatchDetailResult
+
+    vi.spyOn(queriesModule, "getCrawlBatchDetail").mockResolvedValue(mockBatch)
+    const listCrawlEventsSpy = vi.spyOn(queriesModule, "listCrawlEvents").mockResolvedValue({
+      items: [
+        {
+          id: "ev-filtered",
+          batchId: "batch-filter-test",
+          sourceRunId: null,
+          sourceId: null,
+          workItemId: null,
+          level: "warn",
+          eventCode: "RATE_LIMIT",
+          message: "Redacted rate limit warning",
+          detailsJson: null,
+          createdAt: "2026-11-13T10:00:00.000Z",
+        },
+      ],
+      total: 1,
+      page: 3,
+      pageSize: 25,
+      totalPages: 1,
+    })
+
+    const ac = new AbortController()
+    const req = new NextRequest(
+      "http://localhost/api/resources/crawling-data/jobs/batch-filter-test/events?eventPage=3&eventLevel=warn",
+      { signal: ac.signal }
+    )
+
+    const res = await GET(req, { params: Promise.resolve({ id: "batch-filter-test" }) })
+    expect(res.status).toBe(200)
+
+    const reader = res.body?.getReader()
+    const decoder = new TextDecoder()
+    const firstChunk = await reader?.read()
+    const text = decoder.decode(firstChunk?.value)
+
+    expect(listCrawlEventsSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        batchId: "batch-filter-test",
+        page: 3,
+        pageSize: 25,
+        level: "warn",
+      })
+    )
+
+    expect(text).toContain('"eventsResult"')
+    expect(text).toContain('"ev-filtered"')
+    expect(text).toContain('"Redacted rate limit warning"')
 
     reader?.releaseLock()
     ac.abort()

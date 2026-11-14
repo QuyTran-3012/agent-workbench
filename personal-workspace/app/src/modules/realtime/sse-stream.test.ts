@@ -105,6 +105,63 @@ describe("createPipelineSSEStream", () => {
     expect(getRealtimeHub().getSubscriberCount("crawl_batch", "batch-abort")).toBe(0)
   })
 
+  it("handles abort during initial snapshot await without leaking listeners or timers", async () => {
+    const ac = new AbortController()
+    const req = new Request("http://localhost/api/events", { signal: ac.signal })
+
+    let resolveSnapshot: (val: unknown) => void
+    const pendingSnapshot = new Promise((resolve) => {
+      resolveSnapshot = resolve
+    })
+
+    const fetchSnapshot = vi.fn().mockImplementation(() => pendingSnapshot)
+
+    createPipelineSSEStream({
+      req,
+      scope: "crawl_batch",
+      channelId: "batch-abort-during-await",
+      fetchSnapshot,
+      heartbeatMs: 60_000,
+      fallbackPollMs: 60_000,
+    })
+
+    // Abort while fetchSnapshot is still pending
+    ac.abort()
+
+    // Now resolve fetchSnapshot afterwards
+    resolveSnapshot!({
+      data: { id: "batch-abort-during-await", status: "running" },
+      isTerminal: false,
+    })
+
+    await new Promise((r) => setTimeout(r, 25))
+
+    // Subscriber count must remain 0 because abort occurred during initial await
+    expect(getRealtimeHub().getSubscriberCount("crawl_batch", "batch-abort-during-await")).toBe(0)
+  })
+
+  it("redacts internal error details when initial snapshot throws", async () => {
+    const ac = new AbortController()
+    const req = new Request("http://localhost/api/events", { signal: ac.signal })
+
+    const response = createPipelineSSEStream({
+      req,
+      scope: "crawl_batch",
+      channelId: "batch-err",
+      fetchSnapshot: async () => {
+        throw new Error("Internal PostgreSQL connection leaked credentials secret!")
+      },
+      heartbeatMs: 60_000,
+    })
+
+    const chunks = await readStreamChunks(response, 1)
+    expect(chunks[0]).toContain("event: error")
+    expect(chunks[0]).toContain('"message":"Failed to load snapshot"')
+    expect(chunks[0]).not.toContain("Internal PostgreSQL connection")
+
+    ac.abort()
+  })
+
   it("throttles progress updates triggered by event notifications", async () => {
     const ac = new AbortController()
     const req = new Request("http://localhost/api/events", { signal: ac.signal })

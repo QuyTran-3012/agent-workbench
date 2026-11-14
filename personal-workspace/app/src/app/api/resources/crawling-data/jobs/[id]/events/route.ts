@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server"
 import { authorizePromptsRead } from "@/modules/prompts/access"
-import { getCrawlBatchDetail } from "@/modules/prompts/jobs/queries"
+import {
+  getCrawlBatchDetail,
+  listCrawlEvents,
+} from "@/modules/prompts/jobs/queries"
+import type { CrawlEventLevel } from "@/modules/prompts/data/types"
 import { createPipelineSSEStream } from "@/modules/realtime/server"
 import { prisma } from "@/server/db"
 import type { FailedWorkItemDTO } from "@/components/prompts/crawl/job-failed-items-table"
@@ -35,27 +39,44 @@ export async function GET(
     })
   }
 
+  // Parse filters and pagination query params to maintain log state on refresh
+  const searchParams = req.nextUrl.searchParams
+  const eventPage = Math.max(1, Number(searchParams.get("eventPage")) || 1)
+  const eventLevelParam = searchParams.get("eventLevel")
+  const eventLevel =
+    typeof eventLevelParam === "string" && ["info", "warn", "error"].includes(eventLevelParam)
+      ? (eventLevelParam as CrawlEventLevel)
+      : undefined
+
   // 2. Fetcher for initial and incremental batch snapshots
   const fetchSnapshot = async () => {
-    const batch = await getCrawlBatchDetail(prisma, id)
-    if (!batch) return null
-
-    const failedItemsRows = await prisma.crawlWorkItem.findMany({
-      where: {
-        sourceRun: { batchId: id },
-        status: "failed",
-      },
-      include: {
-        sourceRun: {
-          select: {
-            id: true,
-            source: { select: { id: true, name: true, key: true } },
+    const [batch, eventsResult, failedItemsRows] = await Promise.all([
+      getCrawlBatchDetail(prisma, id),
+      listCrawlEvents(prisma, {
+        batchId: id,
+        page: eventPage,
+        pageSize: 25,
+        level: eventLevel,
+      }),
+      prisma.crawlWorkItem.findMany({
+        where: {
+          sourceRun: { batchId: id },
+          status: "failed",
+        },
+        include: {
+          sourceRun: {
+            select: {
+              id: true,
+              source: { select: { id: true, name: true, key: true } },
+            },
           },
         },
-      },
-      orderBy: [{ updatedAt: "desc" }],
-      take: 100,
-    })
+        orderBy: [{ updatedAt: "desc" }],
+        take: 100,
+      }),
+    ])
+
+    if (!batch) return null
 
     const failedItems: FailedWorkItemDTO[] = failedItemsRows.map((item) => ({
       id: item.id,
@@ -78,6 +99,12 @@ export async function GET(
       data: {
         batch,
         failedItems,
+        eventsResult: {
+          items: eventsResult.items,
+          total: eventsResult.total,
+          page: eventsResult.page,
+          pageSize: eventsResult.pageSize,
+        },
         timestamp: new Date().toISOString(),
       },
       isTerminal: batch.progress.isTerminal,

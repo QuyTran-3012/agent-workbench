@@ -18,11 +18,15 @@ vi.mock("./crawl-actions", () => ({
 }))
 
 import { JobDetailRealtimeView } from "./job-detail-realtime-view"
-import type { CrawlBatchDetailResult } from "@/modules/prompts/jobs/queries"
+import type {
+  CrawlBatchDetailResult,
+  CrawlEventItem,
+} from "@/modules/prompts/jobs/queries"
+import type { CrawlMode } from "@/modules/prompts/data/types"
 
 const baseBatch: CrawlBatchDetailResult = {
   id: "batch-test-12345678",
-  mode: "discover_new",
+  mode: "discover_new" as unknown as CrawlMode,
   triggerType: "manual",
   status: "running",
   idempotencyKey: null,
@@ -47,7 +51,7 @@ const baseBatch: CrawlBatchDetailResult = {
       sourceId: "src-1",
       sourceKey: "meigen",
       sourceDisplayName: "MeiGen",
-      mode: "discover_new",
+      mode: "discover_new" as unknown as CrawlMode,
       status: "running",
       phase: "extraction",
       scheduledSlot: null,
@@ -164,6 +168,39 @@ describe("JobDetailRealtimeView Component", () => {
     )
 
     expect(html).toContain("Đợt crawl đã kết thúc • Trạng thái hoàn tất")
+    expect(html).toContain("Kết nối lại")
+  })
+
+  it("renders reconnect button in English when locale is en", () => {
+    const completedBatch: CrawlBatchDetailResult = {
+      ...baseBatch,
+      status: "succeeded",
+      progress: {
+        totalRuns: 1,
+        completedRuns: 1,
+        activeRuns: 0,
+        percent: 100,
+        isTerminal: true,
+      },
+    }
+
+    const html = renderToString(
+      <JobDetailRealtimeView
+        initialBatch={completedBatch}
+        initialFailedItems={[]}
+        eventsResult={{
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 25,
+        }}
+        isAdmin={true}
+        isVi={false}
+      />
+    )
+
+    expect(html).toContain("Batch execution finished • State finalized")
+    expect(html).toContain("Reconnect")
   })
 
   it("preserves URL query pagination and level filters on the events log", () => {
@@ -185,7 +222,7 @@ describe("JobDetailRealtimeView Component", () => {
               message: "Rate limit backed off",
               detailsJson: null,
               createdAt: "2026-11-13T10:02:00.000Z",
-            },
+            } as unknown as CrawlEventItem,
           ],
           total: 30,
           page: 2,

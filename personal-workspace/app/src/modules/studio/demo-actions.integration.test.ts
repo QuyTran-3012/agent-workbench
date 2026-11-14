@@ -373,9 +373,9 @@ describe.skipIf(!enabled)(
       const render1 = await requestDemoRender(video.id)
       if (!render1.ok) throw new Error("Expected ok")
 
-      // Simulate worker claim:
+      // Simulate worker claim on "render" lane:
       const { claimJob } = await import("./jobs")
-      const claimedJob = await claimJob(prisma, "main")
+      const claimedJob = await claimJob(prisma, "render")
       expect(claimedJob).not.toBeNull()
       expect(claimedJob!.id).toBe(render1.jobId)
       expect(claimedJob!.status).toBe("running")
@@ -491,6 +491,62 @@ describe.skipIf(!enabled)(
 
       // Worker correctly aborts publish because cancel was recorded
       expect(canPublish).toBe(false)
+    })
+
+    it("preserves older completed demo when a new demo render fails or is cancelled, and prevents terminal status overwrite", async () => {
+      const { user, video } = await setupTestVideo()
+      mocks.getStudioUser.mockResolvedValue(user)
+      const { finishJob } = await import("./jobs")
+
+      // 1. Create a completed demo (v1)
+      const render1 = await requestDemoRender(video.id)
+      if (!render1.ok) throw new Error("Expected ok")
+
+      await prisma.studioDemoRender.update({
+        where: { id: render1.demoRenderId },
+        data: {
+          status: "completed",
+          filePath: "/path/to/demo-v1.mp4",
+          sizeBytes: 1024000,
+          durationSeconds: 15.0,
+          progress: 100,
+        },
+      })
+      await finishJob(prisma, render1.jobId, { status: "succeeded" })
+
+      // 2. Start a new render (v2) which fails
+      const render2 = await requestDemoRender(video.id)
+      if (!render2.ok) throw new Error("Expected ok")
+
+      // Simulate failure on render 2
+      await prisma.studioDemoRender.update({
+        where: { id: render2.demoRenderId },
+        data: {
+          status: "failed",
+          error: "COMPOSITOR_CRASH",
+          finishedAt: new Date(),
+        },
+      })
+      await finishJob(prisma, render2.jobId, { status: "failed", error: "COMPOSITOR_CRASH" })
+
+      // 3. Verify terminal status protection: a subsequent finishJob with succeeded CANNOT overwrite failed
+      await finishJob(prisma, render2.jobId, { status: "succeeded" })
+      const job2 = await prisma.studioJob.findUnique({
+        where: { id: render2.jobId },
+      })
+      expect(job2!.status).toBe("failed")
+      expect(job2!.error).toBe("COMPOSITOR_CRASH")
+
+      // 4. Verify getVideoPlayerData: older completed demo is preserved in history and latestDemo reflects failure
+      const playerData = await getVideoPlayerData(video.id)
+      expect(playerData).not.toBeNull()
+      expect(playerData!.latestDemo!.status).toBe("failed")
+      expect(playerData!.demoHistory.length).toBe(2)
+
+      const completedInHistory = playerData!.demoHistory.find((d) => d.status === "completed")
+      expect(completedInHistory).toBeDefined()
+      expect(completedInHistory!.id).toBe(render1.demoRenderId)
+      expect(completedInHistory!.sizeBytes).toBe(1024000)
     })
   }
 )

@@ -1,6 +1,7 @@
 import fs, { createReadStream } from "node:fs"
 import { Readable } from "node:stream"
 import { getStudioUser } from "@/modules/studio/access"
+import { formatContentDisposition } from "@/modules/studio/demo-filename"
 import { parseRange } from "@/modules/studio/range"
 import { prisma } from "@/server/db"
 
@@ -49,10 +50,11 @@ export async function GET(
   const size = stat.size
   const url = new URL(request.url)
   const isDownload = url.searchParams.get("download") === "1"
-  const fileName = `demo-${demo.video.name}-v${demo.snapshot.version}.mp4`
-  const disposition = isDownload
-    ? `attachment; filename="${fileName}"`
-    : `inline; filename="${fileName}"`
+  const disposition = formatContentDisposition(
+    isDownload ? "attachment" : "inline",
+    demo.video.name,
+    demo.snapshot.version
+  )
 
   const headers = {
     ...DEFAULT_HEADERS,

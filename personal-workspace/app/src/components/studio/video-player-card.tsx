@@ -76,6 +76,16 @@ export function VideoPlayerCard({
     totalFrames,
   } = playerData
 
+  const completedDemos = demoHistory.filter((d) => d.status === "completed")
+  const [selectedDemoId, setSelectedDemoId] = useState<string | null>(
+    () => completedDemos[0]?.id ?? null
+  )
+
+  const activeCompletedDemo =
+    (selectedDemoId ? completedDemos.find((d) => d.id === selectedDemoId) : null) ??
+    completedDemos[0] ??
+    null
+
   const isRendering =
     latestDemo && (latestDemo.status === "queued" || latestDemo.status === "rendering")
 
@@ -181,7 +191,7 @@ export function VideoPlayerCard({
           </div>
 
           <div className="flex items-center gap-2">
-            {latestDemo?.status === "completed" && (
+            {completedDemos.length > 0 && (
               <div className="flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
                 <button
                   type="button"
@@ -206,6 +216,11 @@ export function VideoPlayerCard({
                   )}
                 >
                   {isVi ? "Xem video đã render" : "Rendered Output"}
+                  {completedDemos.length > 1 && (
+                    <span className="ml-1 rounded bg-primary/20 px-1 text-[10px] text-primary">
+                      v{activeCompletedDemo?.version}
+                    </span>
+                  )}
                 </button>
               </div>
             )}
@@ -287,23 +302,23 @@ export function VideoPlayerCard({
         )}
 
         {/* Cảnh báo khi bản demo đã render thuộc về bản dựng cũ hoặc bản dựng hiện tại bị lỗi */}
-        {latestDemo && latestDemo.status === "completed" && (
+        {activeCompletedDemo && (
           !eligibility.ok ? (
             <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
               <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 {isVi
-                  ? `Bản demo v${latestDemo.version} đã render trước đó không còn phản ánh kịch bản hiện tại vì bản dựng đang chưa hợp lệ. Vui lòng khắc phục các cảnh báo trên trước khi tạo demo mới.`
-                  : `Existing demo v${latestDemo.version} is out of sync because the current timeline build is invalid. Please resolve the warnings above before rendering an updated demo.`}
+                  ? `Bản demo v${activeCompletedDemo.version} đã render trước đó không còn phản ánh kịch bản hiện tại vì bản dựng đang chưa hợp lệ. Vui lòng khắc phục các cảnh báo trên trước khi tạo demo mới.`
+                  : `Existing demo v${activeCompletedDemo.version} is out of sync because the current timeline build is invalid. Please resolve the warnings above before rendering an updated demo.`}
               </span>
             </div>
-          ) : latestDemo.isStale ? (
+          ) : activeCompletedDemo.isStale ? (
             <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
               <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 {isVi
-                  ? `Cảnh hoặc clip đã thay đổi kể từ bản demo v${latestDemo.version}. Bạn có thể bấm "Render Demo" để tạo bản mới.`
-                  : `Scenes or clips have changed since demo v${latestDemo.version}. Click "Render Demo" to build an updated version.`}
+                  ? `Cảnh hoặc clip đã thay đổi kể từ bản demo v${activeCompletedDemo.version}. Bạn có thể bấm "Render Demo" để tạo bản mới.`
+                  : `Scenes or clips have changed since demo v${activeCompletedDemo.version}. Click "Render Demo" to build an updated version.`}
               </span>
             </div>
           ) : null
@@ -378,7 +393,7 @@ export function VideoPlayerCard({
           )
         ) : (
           /* Rendered Demo Video Player */
-          latestDemo?.status === "completed" && (
+          activeCompletedDemo ? (
             <div className="flex flex-col items-center justify-center rounded-xl bg-muted/20 p-2 sm:p-4 border border-border/60">
               <div
                 className={cn(
@@ -389,7 +404,8 @@ export function VideoPlayerCard({
                 )}
               >
                 <video
-                  src={`/api/studio/demos/${latestDemo.id}`}
+                  key={activeCompletedDemo.id}
+                  src={`/api/studio/demos/${activeCompletedDemo.id}`}
                   controls
                   preload="metadata"
                   className="w-full h-full object-contain"
@@ -397,17 +413,42 @@ export function VideoPlayerCard({
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 w-full max-w-3xl px-1 text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    Demo v{latestDemo.version}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                  {completedDemos.length > 1 ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-foreground">
+                        {isVi ? "Bản demo:" : "Demo:"}
+                      </span>
+                      <select
+                        value={activeCompletedDemo.id}
+                        onChange={(e) => setSelectedDemoId(e.target.value)}
+                        aria-label={isVi ? "Chọn phiên bản demo" : "Select demo version"}
+                        className="rounded border border-border bg-background px-2 py-0.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        {completedDemos.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            v{d.version} ({formatBytes(d.sizeBytes)}{d.isStale ? (isVi ? " - bản cũ" : " - stale") : ""})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <span className="font-semibold text-foreground">
+                      Demo v{activeCompletedDemo.version}
+                    </span>
+                  )}
                   <span>•</span>
-                  <span>{formatBytes(latestDemo.sizeBytes)}</span>
+                  <span>{formatBytes(activeCompletedDemo.sizeBytes)}</span>
                   <span>•</span>
-                  <span>{latestDemo.durationSeconds?.toFixed(1) ?? "--"}s</span>
+                  <span>{activeCompletedDemo.durationSeconds?.toFixed(1) ?? "--"}s</span>
+                  {activeCompletedDemo.isStale && (
+                    <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                      {isVi ? "bản cũ" : "stale"}
+                    </span>
+                  )}
                 </div>
                 <a
-                  href={`/api/studio/demos/${latestDemo.id}?download=1`}
+                  href={`/api/studio/demos/${activeCompletedDemo.id}?download=1`}
                   download
                   className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
                 >
@@ -415,6 +456,13 @@ export function VideoPlayerCard({
                   <span>{isVi ? "Tải MP4" : "Download MP4"}</span>
                 </a>
               </div>
+            </div>
+          ) : (
+            <div className="flex aspect-video max-h-72 w-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 text-center p-6 text-xs text-muted-foreground">
+              <Video className="size-8 mb-2 text-muted-foreground/60" />
+              <p className="font-medium text-foreground/80">
+                {isVi ? "Chưa có bản demo hoàn thành nào" : "No completed demo render yet"}
+              </p>
             </div>
           )
         )}
@@ -536,6 +584,27 @@ export function VideoPlayerCard({
               )
             )}
 
+            {/* Helpful link to watch older completed demo while current render is running/failed/cancelled */}
+            {completedDemos.length > 0 && latestDemo.status !== "completed" && (
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/40 text-[11px] text-muted-foreground">
+                <span>
+                  {isVi
+                    ? `Có bản demo v${completedDemos[0].version} đã hoàn thành trước đó.`
+                    : `Previous completed demo v${completedDemos[0].version} is available.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDemoId(completedDemos[0].id)
+                    setActiveTab("rendered")
+                  }}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {isVi ? "Xem video đã render →" : "View rendered output →"}
+                </button>
+              </div>
+            )}
+
             {/* History Table */}
             {showHistory && (
               <div className="pt-2 border-t border-border/60 space-y-1.5">
@@ -567,15 +636,41 @@ export function VideoPlayerCard({
                         )}
                       </div>
 
-                      {item.status === "completed" && (
-                        <a
-                          href={`/api/studio/demos/${item.id}?download=1`}
-                          download
-                          className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
-                        >
-                          <Download className="size-3" />
-                          <span>{isVi ? "Tải" : "Download"}</span>
-                        </a>
+                      {item.status === "completed" ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDemoId(item.id)
+                              setActiveTab("rendered")
+                            }}
+                            className={cn(
+                              "inline-flex items-center gap-1 text-xs hover:underline",
+                              activeCompletedDemo?.id === item.id
+                                ? "font-bold text-primary"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <Film className="size-3" />
+                            <span>{isVi ? "Xem" : "View"}</span>
+                          </button>
+                          <a
+                            href={`/api/studio/demos/${item.id}?download=1`}
+                            download
+                            className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
+                          >
+                            <Download className="size-3" />
+                            <span>{isVi ? "Tải" : "Download"}</span>
+                          </a>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground">
+                          {item.status === "failed"
+                            ? isVi ? "Thất bại" : "Failed"
+                            : item.status === "cancelled"
+                            ? isVi ? "Đã hủy" : "Cancelled"
+                            : item.status}
+                        </span>
                       )}
                     </div>
                   ))}
