@@ -1,0 +1,100 @@
+import "server-only";
+import type { SendOptions, WorkOptions, Db } from "pg-boss";
+
+export const STUDIO_MUSE_SESSION_QUEUE = "studio-muse-session" as const;
+export const STUDIO_MUSE_CLIPS_QUEUE = "studio-muse-clips" as const;
+export const STUDIO_RENDER_QUEUE = "studio-render" as const;
+export const STUDIO_AI_QUEUE = "studio-ai" as const;
+
+export const STUDIO_QUEUES = [
+  STUDIO_MUSE_SESSION_QUEUE,
+  STUDIO_MUSE_CLIPS_QUEUE,
+  STUDIO_RENDER_QUEUE,
+  STUDIO_AI_QUEUE,
+] as const;
+
+export type StudioQueueName = (typeof STUDIO_QUEUES)[number];
+
+export const QUEUE_CONCURRENCY_LIMITS: Record<StudioQueueName, number> = {
+  [STUDIO_MUSE_SESSION_QUEUE]: 1,
+  [STUDIO_MUSE_CLIPS_QUEUE]: 3,
+  [STUDIO_RENDER_QUEUE]: 2,
+  [STUDIO_AI_QUEUE]: 3,
+};
+
+export const TOTAL_STUDIO_GLOBAL_CONCURRENCY = Object.values(
+  QUEUE_CONCURRENCY_LIMITS
+).reduce((sum, limit) => sum + limit, 0);
+
+export interface QueueDefinition {
+  name: StudioQueueName;
+  globalConcurrency: number;
+  retryLimit: number;
+  retryDelay: number;
+  retryBackoff: boolean;
+  expireInSeconds: number;
+}
+
+export interface BaseJobPayload {
+  payloadVersion: number;
+  jobId: string;
+  createdAt: string;
+}
+
+export interface StudioAiJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  videoId: string;
+  task: "generate" | "check";
+  generationToken: string;
+  options?: Record<string, unknown>;
+}
+
+export interface StudioMuseSessionJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  accountId: string;
+  action: "login" | "check";
+  generationToken: string;
+}
+
+export interface StudioMuseClipsJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  accountId: string;
+  videoId: string;
+  sceneIndices: number[];
+  generationToken: string;
+}
+
+export interface StudioRenderJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  videoId: string;
+  compositionId: string;
+  generationToken: string;
+  outputPath?: string;
+}
+
+export type StudioJobPayloadMap = {
+  [STUDIO_AI_QUEUE]: StudioAiJobPayload;
+  [STUDIO_MUSE_SESSION_QUEUE]: StudioMuseSessionJobPayload;
+  [STUDIO_MUSE_CLIPS_QUEUE]: StudioMuseClipsJobPayload;
+  [STUDIO_RENDER_QUEUE]: StudioRenderJobPayload;
+};
+
+export type JobQueueLifecycleStatus =
+  | "uninitialized"
+  | "starting"
+  | "running"
+  | "stopping"
+  | "stopped";
+
+export interface JobQueueConfig {
+  connectionString?: string;
+  schema?: string;
+  max?: number;
+  supervise?: boolean;
+}
+
+export interface PrismaTransactionLike {
+  $queryRawUnsafe<T = unknown>(query: string, ...values: unknown[]): Promise<T>;
+}
+
+export type { SendOptions, WorkOptions, Db };
