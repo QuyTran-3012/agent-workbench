@@ -11,6 +11,8 @@ import {
   heartbeat,
   isCancelRequested,
   migrateLegacyAiJobs,
+  migrateLegacyMuseSessionJobs,
+  migrateLegacyMuseClipsJobs,
   requeueStale,
   requestCancel,
 } from "./jobs"
@@ -63,12 +65,12 @@ describe.skipIf(!enabled)(
       const user = await createUser("c1")
       const { id: jobId } = await enqueueJob(prisma, {
         userId: user.id,
-        type: "muse_clips",
+        type: "muse_demo_render",
       })
 
       const [claim1, claim2] = await Promise.all([
-        claimJob(prisma, "main"),
-        claimJob(prisma, "main"),
+        claimJob(prisma, "render"),
+        claimJob(prisma, "render"),
       ])
 
       const claimed = claim1 ?? claim2
@@ -77,8 +79,8 @@ describe.skipIf(!enabled)(
       expect(claimed).not.toBeNull()
       expect(claimed!.id).toBe(jobId)
       expect(claimed!.userId).toBe(user.id)
-      expect(claimed!.type).toBe("muse_clips")
-      expect(claimed!.lane).toBe("main")
+      expect(claimed!.type).toBe("muse_demo_render")
+      expect(claimed!.lane).toBe("render")
       expect(claimed!.status).toBe("running")
       expect(claimed!.attempts).toBe(1)
       expect(claimed!.startedAt).toBeInstanceOf(Date)
@@ -88,11 +90,11 @@ describe.skipIf(!enabled)(
 
     it("does not claim jobs from another lane", async () => {
       const user = await createUser("c2")
-      const loginJob = await prisma.studioJob.create({
+      const renderJob = await prisma.studioJob.create({
         data: {
           userId: user.id,
-          type: "muse_login",
-          lane: "login",
+          type: "muse_demo_render",
+          lane: "render",
           status: "queued",
         },
       })
@@ -100,11 +102,11 @@ describe.skipIf(!enabled)(
       const mainClaim = await claimJob(prisma, "main")
       expect(mainClaim).toBeNull()
 
-      const loginClaim = await claimJob(prisma, "login")
-      expect(loginClaim).not.toBeNull()
-      expect(loginClaim!.id).toBe(loginJob.id)
-      expect(loginClaim!.lane).toBe("login")
-      expect(loginClaim!.status).toBe("running")
+      const renderClaim = await claimJob(prisma, "render")
+      expect(renderClaim).not.toBeNull()
+      expect(renderClaim!.id).toBe(renderJob.id)
+      expect(renderClaim!.lane).toBe("render")
+      expect(renderClaim!.status).toBe("running")
     })
 
     it("requeues stale running jobs when attempts < 3 and fails them when attempts >= 3", async () => {
@@ -312,33 +314,41 @@ describe.skipIf(!enabled)(
       expect(statusStranger).toBeNull()
     })
 
-    it("routes jobs to correct lanes: claimJob('login') claims muse_login not muse_clips, claimJob('main') claims muse_clips not muse_login", async () => {
+    it("routes legacy jobs to correct lanes when claimed", async () => {
       const user = await createUser("c7-lanes")
-      const loginJob = await enqueueJob(prisma, {
-        userId: user.id,
-        type: "muse_login",
+      const renderJob = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "muse_demo_render",
+          lane: "render",
+          status: "queued",
+        },
       })
-      const clipsJob = await enqueueJob(prisma, {
-        userId: user.id,
-        type: "muse_clips",
+      const otherLegacyJob = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "muse_demo_render",
+          lane: "main",
+          status: "queued",
+        },
       })
 
-      // Login lane claims muse_login, not muse_clips
-      const claimedLogin = await claimJob(prisma, "login")
-      expect(claimedLogin).not.toBeNull()
-      expect(claimedLogin!.id).toBe(loginJob.id)
-      expect(claimedLogin!.type).toBe("muse_login")
-      expect(claimedLogin!.lane).toBe("login")
+      // Render lane claims renderJob, not otherLegacyJob
+      const claimedRender = await claimJob(prisma, "render")
+      expect(claimedRender).not.toBeNull()
+      expect(claimedRender!.id).toBe(renderJob.id)
+      expect(claimedRender!.type).toBe("muse_demo_render")
+      expect(claimedRender!.lane).toBe("render")
 
-      // Login lane should not find any more jobs
-      const emptyLogin = await claimJob(prisma, "login")
-      expect(emptyLogin).toBeNull()
+      // Render lane should not find any more jobs
+      const emptyRender = await claimJob(prisma, "render")
+      expect(emptyRender).toBeNull()
 
-      // Main lane claims muse_clips, not muse_login
+      // Main lane claims otherLegacyJob, not renderJob
       const claimedMain = await claimJob(prisma, "main")
       expect(claimedMain).not.toBeNull()
-      expect(claimedMain!.id).toBe(clipsJob.id)
-      expect(claimedMain!.type).toBe("muse_clips")
+      expect(claimedMain!.id).toBe(otherLegacyJob.id)
+      expect(claimedMain!.type).toBe("muse_demo_render")
       expect(claimedMain!.lane).toBe("main")
 
       const emptyMain = await claimJob(prisma, "main")
@@ -500,6 +510,94 @@ describe.skipIf(!enabled)(
       expect(fetchedCheck.status).toBe("queued")
       expect(fetchedCheck.executionToken).toBeDefined()
       expect(fetchedCheck.bossJobId).toBeDefined()
+    })
+
+    it("guarantees cutover: claimJob never claims muse_clips, muse_login or muse_check jobs", async () => {
+      const user = await createUser("c9-muse-cutover")
+      const sessionJob = await enqueueJob(prisma, {
+        userId: user.id,
+        type: "muse_login",
+        payload: { accountId: "acc-dummy" },
+      })
+      if (sessionJob.bossJobId) createdBossJobIds.push(sessionJob.bossJobId)
+
+      const clipsJob = await enqueueJob(prisma, {
+        userId: user.id,
+        type: "muse_clips",
+        payload: {},
+      })
+      if (clipsJob.bossJobId) createdBossJobIds.push(clipsJob.bossJobId)
+
+      // Legacy claimJob must NOT claim either Muse job
+      const claimMain = await claimJob(prisma, "main")
+      expect(claimMain).toBeNull()
+
+      const claimLogin = await claimJob(prisma, "login")
+      expect(claimLogin).toBeNull()
+
+      // The Muse jobs have bossJobId and executionToken
+      const fetchedSession = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: sessionJob.id },
+      })
+      expect(fetchedSession.status).toBe("queued")
+      expect(fetchedSession.executionToken).toBeDefined()
+      expect(fetchedSession.bossJobId).toBeDefined()
+
+      const fetchedClips = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: clipsJob.id },
+      })
+      expect(fetchedClips.status).toBe("queued")
+      expect(fetchedClips.executionToken).toBeDefined()
+      expect(fetchedClips.bossJobId).toBeDefined()
+    })
+
+    it("migrates legacy queued Muse session and clips jobs to pg-boss idempotently", async () => {
+      const user = await createUser("c12-muse-migration")
+      const legacySession = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "muse_login",
+          lane: "login",
+          status: "queued",
+          payload: { accountId: "acc-mig" },
+          bossJobId: null,
+          executionToken: null,
+        },
+      })
+      const legacyClips = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          status: "queued",
+          payload: {},
+          bossJobId: null,
+          executionToken: null,
+        },
+      })
+
+      const boss = await startJobQueue()
+      const sessionMigrated = await migrateLegacyMuseSessionJobs(prisma, boss)
+      expect(sessionMigrated).toBeGreaterThanOrEqual(1)
+
+      const clipsMigrated = await migrateLegacyMuseClipsJobs(prisma, boss)
+      expect(clipsMigrated).toBeGreaterThanOrEqual(1)
+
+      const updatedSession = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: legacySession.id },
+      })
+      expect(updatedSession.bossJobId).not.toBeNull()
+      if (updatedSession.bossJobId) createdBossJobIds.push(updatedSession.bossJobId)
+
+      const updatedClips = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: legacyClips.id },
+      })
+      expect(updatedClips.bossJobId).not.toBeNull()
+      if (updatedClips.bossJobId) createdBossJobIds.push(updatedClips.bossJobId)
+
+      // Chạy lại không bị gửi trùng
+      expect(await migrateLegacyMuseSessionJobs(prisma, boss)).toBe(0)
+      expect(await migrateLegacyMuseClipsJobs(prisma, boss)).toBe(0)
     })
 
     it("rolls back video state and job creation atomically if pg-boss enqueue fails", async () => {

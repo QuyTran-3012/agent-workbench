@@ -999,8 +999,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
         check: vi.fn().mockResolvedValue("ok"),
       }
 
-      const res = await runMuseClipsJob(ctx, mockBrowser)
-      expect(res.done).toBe(1)
+      await expect(runMuseClipsJob(ctx, mockBrowser)).rejects.toThrow("CANCELLED")
 
       // generate was only called once (for scene 1)
       expect(mockSession.generate).toHaveBeenCalledTimes(1)
@@ -1008,7 +1007,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       // scene 1 has clip, scene 2 has no clip
       const s1Clip = await prisma.studioClip.findFirst({ where: { sceneId: s1.id } })
       const s2Clip = await prisma.studioClip.findFirst({ where: { sceneId: s2.id } })
-      expect(s1Clip).not.toBeNull()
+      expect(s1Clip).toBeNull()
       expect(s2Clip).toBeNull()
 
       // close was called
@@ -1286,12 +1285,17 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
         },
       })
 
+      const targetFilePathA = clipPath(user.id, video.id, scA.id, 1)
+      await fs.mkdir(path.dirname(targetFilePathA), { recursive: true })
+      await fs.writeFile(targetFilePathA, Buffer.from("existing-clip-a-bytes"))
+
       await prisma.studioClip.create({
         data: {
           id: randomUUID(),
           userId: user.id,
           videoId: video.id,
           sceneId: scA.id,
+          jobId: job.id, // Đã ghi nhận đúng job hiện tại
           museAccountId: acc.id,
           version: 1,
           width: 1280,
@@ -1574,6 +1578,386 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
         expect.any(String),
         { hidden: false }
       )
+
+      await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
+
+    it("20. retry recovers selectedClipId when clip was created but scene.selectedClipId was not updated (error between operations)", async () => {
+      const user = await createUser("c20-recover")
+      await createAccount(user.id, "Acc_Recover", 0)
+      const video = await createVideoWithScenes(user.id, 2)
+
+      const jobCreationTime = new Date(Date.now() - 3000)
+      const job = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "running",
+          attempts: 2, // Lần retry
+          createdAt: jobCreationTime,
+        },
+      })
+
+      // Giả lập attempt trước đã tạo clip và ghi file, nhưng selectedClipId chưa được update
+      const targetFilePath = clipPath(user.id, video.id, video.scenes[0].id, 1)
+      await fs.mkdir(path.dirname(targetFilePath), { recursive: true })
+      await fs.writeFile(targetFilePath, Buffer.from("existing-clip-bytes"))
+
+      const orphanedClip = await prisma.studioClip.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          videoId: video.id,
+          sceneId: video.scenes[0].id,
+          jobId: job.id, // Đã liên kết đúng job
+          version: 1,
+          prompt: "Hành động cảnh 1",
+          width: 1280,
+          height: 720,
+          sizeBytes: 1000,
+          genMs: 5000,
+          attempts: 1,
+          orientationWarning: false,
+          createdAt: new Date(),
+        },
+      })
+
+      // Đảm bảo selectedClipId của scene 0 ban đầu là null
+      const scene0Before = await prisma.studioScene.findUniqueOrThrow({
+        where: { id: video.scenes[0].id },
+      })
+      expect(scene0Before.selectedClipId).toBeNull()
+
+      const generatedPrompts: string[] = []
+      const mockSession: MuseSession = {
+        newChat: vi.fn().mockResolvedValue(undefined),
+        reload: vi.fn().mockResolvedValue({ freshChat: false }),
+        generate: vi.fn().mockImplementation(async (opts) => {
+          generatedPrompts.push(opts.prompt)
+          return {
+            kind: "video" as const,
+            bytes: Buffer.from("video-bytes-new"),
+            width: 1280,
+            height: 720,
+            genMs: 5000,
+          }
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }
+      const mockBrowser: MuseBrowser = {
+        open: vi.fn().mockResolvedValue(mockSession),
+        login: vi.fn().mockResolvedValue(undefined),
+        check: vi.fn().mockResolvedValue("ok"),
+      }
+
+      const ctx: ClipsJobContext = {
+        db: prisma,
+        job,
+        log: async () => {},
+        cancelled: async () => false,
+      }
+
+      const res = await runMuseClipsJob(ctx, mockBrowser)
+
+      // Scene 0 phải được phục hồi selectedClipId và skip sinh lại, chỉ sinh cho Scene 1
+      expect(generatedPrompts).toHaveLength(1)
+      expect(res.done).toBe(1)
+      expect(res.skipped).toBe(1)
+
+      const scene0After = await prisma.studioScene.findUniqueOrThrow({
+        where: { id: video.scenes[0].id },
+      })
+      expect(scene0After.selectedClipId).toBe(orphanedClip.id)
+      expect(scene0After.needsFix).toBe(false)
+
+      await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
+
+    it("21. retry does not mistake clips from older/different jobs", async () => {
+      const user = await createUser("c21-nomistake")
+      await createAccount(user.id, "Acc_NoMistake", 0)
+      const video = await createVideoWithScenes(user.id, 1)
+
+      const oldJobClipTime = new Date(Date.now() - 10000)
+      const currentJobTime = new Date(Date.now() - 2000)
+
+      const otherOldJob = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "completed",
+        },
+      })
+
+      // Clip cũ thuộc một job trước đó (jobId khác)
+      await prisma.studioClip.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          videoId: video.id,
+          sceneId: video.scenes[0].id,
+          jobId: otherOldJob.id,
+          version: 1,
+          prompt: "Cũ",
+          width: 1280,
+          height: 720,
+          sizeBytes: 1000,
+          genMs: 5000,
+          attempts: 1,
+          orientationWarning: false,
+          createdAt: oldJobClipTime,
+        },
+      })
+
+      const job = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "running",
+          attempts: 2, // Lần retry của job hiện tại
+          createdAt: currentJobTime,
+        },
+      })
+
+      const generatedPrompts: string[] = []
+      const mockSession: MuseSession = {
+        newChat: vi.fn().mockResolvedValue(undefined),
+        reload: vi.fn().mockResolvedValue({ freshChat: false }),
+        generate: vi.fn().mockImplementation(async (opts) => {
+          generatedPrompts.push(opts.prompt)
+          return {
+            kind: "video" as const,
+            bytes: Buffer.from("video-bytes-fresh"),
+            width: 1280,
+            height: 720,
+            genMs: 5000,
+          }
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }
+      const mockBrowser: MuseBrowser = {
+        open: vi.fn().mockResolvedValue(mockSession),
+        login: vi.fn().mockResolvedValue(undefined),
+        check: vi.fn().mockResolvedValue("ok"),
+      }
+
+      const ctx: ClipsJobContext = {
+        db: prisma,
+        job,
+        log: async () => {},
+        cancelled: async () => false,
+      }
+
+      const res = await runMuseClipsJob(ctx, mockBrowser)
+
+      // Không được nhận nhầm clip của job khác: phải sinh clip mới cho scene
+      expect(generatedPrompts).toHaveLength(1)
+      expect(res.done).toBe(1)
+      expect(res.skipped).toBe(0)
+
+      await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
+
+    it("22. retry does not adopt clip created by another job even if created after current job started", async () => {
+      const user = await createUser("c22-otherjob")
+      await createAccount(user.id, "Acc_OtherJob", 0)
+      const video = await createVideoWithScenes(user.id, 1)
+
+      const jobA = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "running",
+          attempts: 2,
+          createdAt: new Date(Date.now() - 5000),
+        },
+      })
+
+      const otherJobB = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "completed",
+        },
+      })
+
+      // Job B tạo clip SAU khi job A đã bắt đầu
+      const jobBClip = await prisma.studioClip.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          videoId: video.id,
+          sceneId: video.scenes[0].id,
+          jobId: otherJobB.id,
+          version: 1,
+          prompt: "Clip của Job B",
+          width: 1280,
+          height: 720,
+          sizeBytes: 2000,
+          genMs: 4000,
+          attempts: 1,
+          orientationWarning: false,
+          createdAt: new Date(), // Mới hơn job A createdAt!
+        },
+      })
+
+      const targetPathB = clipPath(user.id, video.id, video.scenes[0].id, 1)
+      await fs.mkdir(path.dirname(targetPathB), { recursive: true })
+      await fs.writeFile(targetPathB, Buffer.from("job-b-bytes"))
+
+      const generatedPrompts: string[] = []
+      const mockSession: MuseSession = {
+        newChat: vi.fn().mockResolvedValue(undefined),
+        reload: vi.fn().mockResolvedValue({ freshChat: false }),
+        generate: vi.fn().mockImplementation(async (opts) => {
+          generatedPrompts.push(opts.prompt)
+          return {
+            kind: "video" as const,
+            bytes: Buffer.from("job-a-video-bytes"),
+            width: 1280,
+            height: 720,
+            genMs: 5000,
+          }
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }
+      const mockBrowser: MuseBrowser = {
+        open: vi.fn().mockResolvedValue(mockSession),
+        login: vi.fn().mockResolvedValue(undefined),
+        check: vi.fn().mockResolvedValue("ok"),
+      }
+
+      const ctx: ClipsJobContext = {
+        db: prisma,
+        job: jobA,
+        log: async () => {},
+        cancelled: async () => false,
+      }
+
+      const res = await runMuseClipsJob(ctx, mockBrowser)
+
+      // Job A KHÔNG tự nhận clip của Job B: phải sinh clip mới thuộc về Job A
+      expect(generatedPrompts).toHaveLength(1)
+      expect(res.done).toBe(1)
+      expect(res.skipped).toBe(0)
+
+      const sceneAfter = await prisma.studioScene.findUniqueOrThrow({
+        where: { id: video.scenes[0].id },
+        include: { selectedClip: true },
+      })
+      expect(sceneAfter.selectedClipId).not.toBe(jobBClip.id)
+      expect(sceneAfter.selectedClip?.jobId).toBe(jobA.id)
+
+      await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
+
+    it("23. fencing: old attempt expiring during generate() cannot overwrite files, create clips, or change scene/video", async () => {
+      const user = await createUser("c23-fencing")
+      await createAccount(user.id, "Acc_Fencing", 0)
+      const video = await createVideoWithScenes(user.id, 1)
+
+      const attempt1Token = "attempt-1-token"
+      const attempt2Token = "attempt-2-token"
+
+      const job = await prisma.studioJob.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          type: "muse_clips",
+          lane: "main",
+          videoId: video.id,
+          status: "running",
+          attempts: 1,
+          executionToken: attempt1Token,
+        },
+      })
+
+      await prisma.studioVideo.update({
+        where: { id: video.id },
+        data: { executionToken: attempt1Token, status: "generating_clips" },
+      })
+
+      // Giả lập Attempt 2 hoàn tất trước trong khi Attempt 1 đang bị treo ở generate()
+      const mockSession: MuseSession = {
+        newChat: vi.fn().mockResolvedValue(undefined),
+        reload: vi.fn().mockResolvedValue({ freshChat: false }),
+        generate: vi.fn().mockImplementation(async () => {
+          // Trong lúc Attempt 1 chờ generate(), pg-boss retry attempt 2:
+          // Attempt 2 chiếm job và cập nhật executionToken = attempt2Token
+          await prisma.studioJob.update({
+            where: { id: job.id },
+            data: { attempts: 2, executionToken: attempt2Token },
+          })
+          await prisma.studioVideo.update({
+            where: { id: video.id },
+            data: { executionToken: attempt2Token, status: "editing" },
+          })
+          return {
+            kind: "video" as const,
+            bytes: Buffer.from("attempt-1-stale-bytes"),
+            width: 1280,
+            height: 720,
+            genMs: 5000,
+          }
+        }),
+        close: vi.fn().mockResolvedValue(undefined),
+      }
+      const mockBrowser: MuseBrowser = {
+        open: vi.fn().mockResolvedValue(mockSession),
+        login: vi.fn().mockResolvedValue(undefined),
+        check: vi.fn().mockResolvedValue("ok"),
+      }
+
+      const ctx: ClipsJobContext = {
+        db: prisma,
+        job: { ...job, executionToken: attempt1Token },
+        log: async () => {},
+        cancelled: async () => {
+          const current = await prisma.studioJob.findUnique({
+            where: { id: job.id },
+            select: { executionToken: true },
+          })
+          if (current?.executionToken !== attempt1Token) throw new Error("ATTEMPT_EXPIRED")
+          return false
+        },
+      }
+
+      // Attempt 1 chạy và bị chặn bởi fencing ở điểm ghi DB / file
+      await expect(runMuseClipsJob(ctx, mockBrowser)).rejects.toThrow("ATTEMPT_EXPIRED")
+
+      // Kiểm tra: Scene KHÔNG bị attempt 1 gán clip
+      const sceneAfter = await prisma.studioScene.findUniqueOrThrow({
+        where: { id: video.scenes[0].id },
+      })
+      expect(sceneAfter.selectedClipId).toBeNull()
+
+      // Kiểm tra: DB clips KHÔNG có clip nào do attempt 1 tạo
+      const clips = await prisma.studioClip.findMany({
+        where: { videoId: video.id },
+      })
+      expect(clips).toHaveLength(0)
+
+      // Kiểm tra: Video status vẫn giữ nguyên của Attempt 2 ('editing'), không bị attempt 1 ghi đè thành 'awaiting_review' trong finally
+      const videoAfter = await prisma.studioVideo.findUniqueOrThrow({
+        where: { id: video.id },
+      })
+      expect(videoAfter.status).toBe("editing")
+      expect(videoAfter.executionToken).toBe(attempt2Token)
 
       await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
     })

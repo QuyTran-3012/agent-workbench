@@ -197,23 +197,25 @@ model StudioScene {
 }
 
 model StudioMuseAccount {
-  id            String        @id @default(uuid()) @db.Text
-  userId        String        @map("user_id") @db.Text
-  name          String        @db.Text
-  position      Int
-  isDefault     Boolean       @default(false) @map("is_default")
-  sessionState  String        @default("unknown") @map("session_state") @db.Text
-  checkedAt     DateTime?     @map("checked_at") @db.Timestamptz(6)
-  lockedByJobId String?       @map("locked_by_job_id") @db.Text
-  lockedAt      DateTime?     @map("locked_at") @db.Timestamptz(6)
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  videos        StudioVideo[]
-  clips         StudioClip[]
+  id                   String        @id @default(uuid()) @db.Text
+  userId               String        @map("user_id") @db.Text
+  name                 String        @db.Text
+  position             Int
+  isDefault            Boolean       @default(false) @map("is_default")
+  sessionState         String        @default("unknown") @map("session_state") @db.Text
+  checkedAt            DateTime?     @map("checked_at") @db.Timestamptz(6)
+  lockedByJobId        String?       @map("locked_by_job_id") @db.Text
+  lockedByAttemptToken String?       @map("locked_by_attempt_token") @db.Text
+  lockedAt             DateTime?     @map("locked_at") @db.Timestamptz(6)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos               StudioVideo[]
+  clips                StudioClip[]
 
   @@unique([userId, name])
   @@index([userId, position])
+  @@index([lockedByAttemptToken])
   @@map("studio_muse_accounts")
 }
 
@@ -222,6 +224,7 @@ model StudioClip {
   userId             String             @map("user_id") @db.Text
   videoId            String             @map("video_id") @db.Text
   sceneId            String?            @map("scene_id") @db.Text
+  jobId              String?            @map("job_id") @db.Text
   version            Int
   museAccountId      String?            @map("muse_account_id") @db.Text
   prompt             String             @db.Text
@@ -235,11 +238,13 @@ model StudioClip {
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   video              StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
   scene              StudioScene?       @relation("SceneClips", fields: [sceneId], references: [id], onDelete: SetNull)
+  job                StudioJob?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
   museAccount        StudioMuseAccount? @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
   selectedByScenes   StudioScene[]      @relation("SelectedClip")
 
   @@unique([sceneId, version])
   @@index([videoId])
+  @@index([jobId])
   @@index([museAccountId])
   @@index([userId])
   @@map("studio_clips")
@@ -267,6 +272,7 @@ model StudioJob {
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   video           StudioVideo?      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  clips           StudioClip[]
   demoRender      StudioDemoRender?
 
   @@index([lane, status, createdAt])
@@ -894,4 +900,18 @@ model CrawlEvent {
   @@index([workItemId, createdAt(sort: Desc)])
   @@index([level, createdAt(sort: Desc)])
   @@map("crawl_events")
+}
+
+model CrawlWorkerHeartbeat {
+  workerId        String   @id @map("worker_id") @db.Text
+  hostname        String?  @db.Text
+  pid             Int?
+  status          String   @default("idle") @db.Text
+  activeRunsCount Int      @default(0) @map("active_runs_count")
+  lastHeartbeatAt DateTime @map("last_heartbeat_at") @db.Timestamptz(6)
+  startedAt       DateTime @default(now()) @map("started_at") @db.Timestamptz(6)
+  metadataJson    Json?    @map("metadata_json")
+
+  @@index([lastHeartbeatAt(sort: Desc)])
+  @@map("crawl_worker_heartbeats")
 }

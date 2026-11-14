@@ -1,4 +1,7 @@
-import React from "react"
+"use client"
+
+import React, { useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Activity, CheckCircle2, Clock, PlayCircle, XCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatPromptTime } from "@/components/prompts/shared/format-date"
@@ -12,13 +15,46 @@ export function WorkerStatusCard({
   heartbeatAt,
   workerId,
   isVi,
+  isAdmin = true,
+  staleRunsCount: _staleRunsCount = 0,
+  aliveWorkersCount = 1,
+  autoRefreshIntervalMs = 15_000,
+  onRefresh,
 }: {
   status: WorkerStatusType
   activeRunsCount: number
   heartbeatAt?: string | null
   workerId?: string | null
   isVi: boolean
+  isAdmin?: boolean
+  staleRunsCount?: number
+  aliveWorkersCount?: number
+  autoRefreshIntervalMs?: number
+  onRefresh?: () => void
 }) {
+  void _staleRunsCount
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!autoRefreshIntervalMs || autoRefreshIntervalMs <= 0) return
+
+    const timer = setInterval(() => {
+      // Pause automatic refresh when the browser tab is not visible
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return
+      }
+      if (onRefresh) {
+        onRefresh()
+      } else {
+        router.refresh()
+      }
+    }, autoRefreshIntervalMs)
+
+    return () => {
+      clearInterval(timer)
+    }
+  }, [router, autoRefreshIntervalMs, onRefresh])
+
   const statusConfig = {
     running: {
       label: isVi ? "Đang xử lý" : "Running",
@@ -91,11 +127,18 @@ export function WorkerStatusCard({
               ) : (
                 <span>{isVi ? "Chưa có tín hiệu heartbeat" : "No heartbeat recorded"}</span>
               )}
-              {workerId && (
+              {aliveWorkersCount > 1 ? (
+                <span>
+                  {isVi
+                    ? `${aliveWorkersCount} workers trực tuyến`
+                    : `${aliveWorkersCount} online workers`}
+                </span>
+              ) : null}
+              {isAdmin && workerId ? (
                 <span>
                   Worker ID: <code className="text-foreground">{workerId}</code>
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

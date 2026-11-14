@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
 import type {
@@ -12,7 +13,7 @@ import { museRotationOrder } from "@/modules/studio/muse-accounts"
 import { buildScenePrompt } from "@/modules/studio/prompt"
 import type { DialogueLine } from "@/modules/studio/script-schema"
 import { assetPath, clipPath, museProfileDir } from "@/modules/studio/storage"
-import { acquireProfile, releaseProfile } from "./lock"
+import { acquireProfileWithBackoff, releaseProfile } from "./lock"
 import type { GenerateResult, MuseBrowser, MuseSession } from "./types"
 
 export type ClipsJobContext = {
@@ -26,6 +27,7 @@ export type ClipsJobContext = {
         payload?: unknown
         attempts?: number
         createdAt?: Date
+        executionToken?: string
       }
   log(msg: string): Promise<void>
   cancelled: () => Promise<boolean>
@@ -106,13 +108,19 @@ function isTargetClosedError(err: unknown): boolean {
 export async function runMuseClipsJob(
   ctx: ClipsJobContext,
   browser: MuseBrowser,
-  opts?: { sleep?: (ms: number) => Promise<void>; random?: () => number }
+  opts?: {
+    sleep?: (ms: number) => Promise<void>
+    random?: () => number
+    acquireMaxWaitMs?: number
+  }
 ): Promise<{ done: number; needsFix: number; skipped: number }> {
   // Test options
   const _sleep = opts?.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   const _random = opts?.random ?? Math.random
   void _sleep
   void _random
+
+  const executionToken = (ctx.job as { executionToken?: string }).executionToken
 
   // 1. Kiểm tra Video & Cài đặt
   if (!ctx.job.videoId) {
@@ -162,6 +170,7 @@ export async function runMuseClipsJob(
   const sentInCurrentSession = new Set<string>()
   let freshChat = true
   const failedAccountIds = new Set<string>()
+  const busyAccountIds = new Set<string>()
 
   let doneCount = 0
   let needsFixCount = 0
@@ -174,9 +183,10 @@ export async function runMuseClipsJob(
       } catch {}
       currentSession = null
     }
+    const executionToken = (ctx.job as { executionToken?: string }).executionToken
     if (currentAccount) {
       try {
-        await releaseProfile(ctx.db, currentAccount.id, ctx.job.id)
+        await releaseProfile(ctx.db, currentAccount.id, ctx.job.id, executionToken)
       } catch {}
       currentAccount = null
     }
@@ -186,14 +196,33 @@ export async function runMuseClipsJob(
     while (true) {
       const nextAcc = candidateAccounts.find((a) => !failedAccountIds.has(a.id))
       if (!nextAcc) {
+        const allBusy =
+          busyAccountIds.size > 0 &&
+          candidateAccounts.every((a) => busyAccountIds.has(a.id))
+        if (allBusy) {
+          throw Object.assign(new Error("ALL_ACCOUNTS_BUSY"), {
+            code: "ALL_ACCOUNTS_BUSY",
+          })
+        }
         throw Object.assign(new Error("ALL_ACCOUNTS_FAILED"), {
           code: "ALL_ACCOUNTS_FAILED",
         })
       }
 
-      const acquired = await acquireProfile(ctx.db, nextAcc.id, ctx.job.id)
+      const acquired = await acquireProfileWithBackoff(
+        ctx.db,
+        nextAcc.id,
+        ctx.job.id,
+        {
+          shouldStop: async () => (ctx.cancelled ? await ctx.cancelled() : false),
+          maxWaitMs: opts?.acquireMaxWaitMs,
+          sleep: _sleep,
+          attemptToken: executionToken,
+        }
+      )
       if (!acquired) {
         await ctx.log(`Tài khoản ${nextAcc.name} đang bận`)
+        busyAccountIds.add(nextAcc.id)
         failedAccountIds.add(nextAcc.id)
         continue
       }
@@ -222,7 +251,7 @@ export async function runMuseClipsJob(
           } catch {}
         }
         try {
-          await releaseProfile(ctx.db, nextAcc.id, ctx.job.id)
+          await releaseProfile(ctx.db, nextAcc.id, ctx.job.id, executionToken)
         } catch {}
 
         if (isExpired) {
@@ -268,22 +297,72 @@ export async function runMuseClipsJob(
       ? payload.sceneIds
       : undefined
 
-    const targetScenes = video.scenes.filter((scene) => {
-      if ((ctx.job.attempts ?? 1) > 1 && ctx.job.createdAt) {
-        const hasRecentClip = existingClips.some(
-          (c) => c.sceneId === scene.id && c.createdAt >= ctx.job.createdAt!
-        )
-        if (hasRecentClip) {
-          return false
+    const targetScenes: StudioScene[] = []
+    for (const scene of video.scenes) {
+      let missingJobClipFile = false
+      if ((ctx.job.attempts ?? 1) > 1) {
+        // Tái sử dụng clip có kiểm chứng danh tính nguồn (jobId + sceneId) và file trên đĩa
+        const jobClip = await ctx.db.studioClip.findFirst({
+          where: {
+            videoId: video.id,
+            sceneId: scene.id,
+            jobId: ctx.job.id,
+          },
+          orderBy: { version: "desc" },
+        })
+
+        if (jobClip) {
+          const expectedPath = clipPath(ctx.job.userId, video.id, scene.id, jobClip.version)
+          let fileExists = false
+          try {
+            await fs.access(expectedPath)
+            fileExists = true
+          } catch {
+            fileExists = false
+          }
+
+          if (fileExists) {
+            // Clip thật sự tồn tại trên đĩa và thuộc đúng job này
+            if (scene.selectedClipId !== jobClip.id || scene.needsFix) {
+              await ctx.db.studioScene.update({
+                where: { id: scene.id },
+                data: {
+                  selectedClipId: jobClip.id,
+                  needsFix: false,
+                },
+              })
+              scene.selectedClipId = jobClip.id
+              scene.needsFix = false
+            }
+            continue
+          } else {
+            missingJobClipFile = true
+            await ctx.log(
+              `Cảnh ${scene.position + 1}: Clip ${jobClip.id} của job thiếu file trên đĩa, sẽ sinh lại.`
+            )
+          }
         }
       }
+
       if (targetSceneIds) {
-        return targetSceneIds.includes(scene.id)
+        if (!targetSceneIds.includes(scene.id)) {
+          continue
+        }
+      } else {
+        const prompt = buildPromptForScene(scene, video, itemMap)
+        const selectedClip = scene.selectedClipId ? clipMap.get(scene.selectedClipId) : null
+        const isUpToDate =
+          scene.selectedClipId &&
+          selectedClip &&
+          selectedClip.prompt === prompt &&
+          !scene.needsFix
+        if (isUpToDate && !missingJobClipFile) {
+          continue
+        }
       }
-      const prompt = buildPromptForScene(scene, video, itemMap)
-      const selectedClip = scene.selectedClipId ? clipMap.get(scene.selectedClipId) : null
-      return !scene.selectedClipId || !selectedClip || selectedClip.prompt !== prompt || scene.needsFix
-    })
+
+      targetScenes.push(scene)
+    }
 
     initialSkipped = video.scenes.length - targetScenes.length
 
@@ -357,6 +436,10 @@ export async function runMuseClipsJob(
           }
           freshChat = false
         } catch (err: unknown) {
+          if (await ctx.cancelled()) {
+            throw Object.assign(new Error("ATTEMPT_EXPIRED"), { code: "ATTEMPT_EXPIRED" })
+          }
+
           const errorObj =
             typeof err === "object" && err !== null
               ? (err as { code?: string; message?: string; name?: string })
@@ -421,6 +504,11 @@ export async function runMuseClipsJob(
         }
 
         if (res.kind === "video") {
+          // Kiểm tra cancellation / attempt expiration
+          if (await ctx.cancelled?.()) {
+            throw Object.assign(new Error("CANCELLED"), { code: "CANCELLED" })
+          }
+
           const existingClips = await ctx.db.studioClip.findMany({
             where: { sceneId: scene.id },
             select: { version: true },
@@ -433,38 +521,85 @@ export async function runMuseClipsJob(
 
           const targetPath = clipPath(ctx.job.userId, video.id, scene.id, version)
           await fs.mkdir(path.dirname(targetPath), { recursive: true })
-          const tempPath = `${targetPath}.tmp.${Date.now()}`
+          const tempPath = `${targetPath}.tmp.${executionToken ?? Date.now()}.${Date.now()}`
           await fs.writeFile(tempPath, res.bytes)
-          await fs.rename(tempPath, targetPath)
 
           const orientationWarning =
             (video.aspect === "16:9" && res.height > res.width) ||
             (video.aspect === "9:16" && res.width > res.height)
 
-          const clip = await ctx.db.studioClip.create({
-            data: {
-              userId: ctx.job.userId,
-              videoId: video.id,
-              sceneId: scene.id,
-              version,
-              museAccountId: currentAccount!.id,
-              prompt,
-              width: res.width,
-              height: res.height,
-              sizeBytes: res.bytes.length,
-              genMs: res.genMs,
-              attempts: attempt,
-              orientationWarning,
-            },
-          })
+          try {
+            await ctx.db.$transaction(async (tx) => {
+              // 1. Fencing validation: kiểm tra nguyên tử attemptToken trong transaction
+              await tx.$queryRaw`SELECT id FROM studio_jobs WHERE id = ${ctx.job.id} FOR UPDATE`
+              const currentJob = await tx.studioJob.findUnique({
+                where: { id: ctx.job.id },
+                select: { executionToken: true, status: true, cancelRequested: true },
+              })
+              if (
+                !currentJob ||
+                currentJob.status !== "running" ||
+                currentJob.cancelRequested ||
+                (executionToken && currentJob.executionToken !== executionToken)
+              ) {
+                throw Object.assign(new Error("ATTEMPT_EXPIRED"), {
+                  code: "ATTEMPT_EXPIRED",
+                })
+              }
 
-          await ctx.db.studioScene.update({
-            where: { id: scene.id },
-            data: {
-              selectedClipId: clip.id,
-              needsFix: false,
-            },
-          })
+              if (video.id) {
+                const currentVideo = await tx.studioVideo.findUnique({
+                  where: { id: video.id },
+                  select: { executionToken: true },
+                })
+                if (
+                  currentVideo &&
+                  executionToken &&
+                  currentVideo.executionToken &&
+                  currentVideo.executionToken !== executionToken
+                ) {
+                  throw Object.assign(new Error("ATTEMPT_EXPIRED"), {
+                    code: "ATTEMPT_EXPIRED",
+                  })
+                }
+              }
+
+              const createdClip = await tx.studioClip.create({
+                data: {
+                  userId: ctx.job.userId,
+                  videoId: video.id,
+                  sceneId: scene.id,
+                  jobId: ctx.job.id,
+                  version,
+                  museAccountId: currentAccount!.id,
+                  prompt,
+                  width: res.width,
+                  height: res.height,
+                  sizeBytes: res.bytes.length,
+                  genMs: res.genMs,
+                  attempts: attempt,
+                  orientationWarning,
+                },
+              })
+
+              await tx.studioScene.update({
+                where: { id: scene.id },
+                data: {
+                  selectedClipId: createdClip.id,
+                  needsFix: false,
+                },
+              })
+
+              // Publish the file before committing the reference to it.
+              await fs.rename(tempPath, targetPath)
+              return createdClip
+            })
+          } catch (writeErr) {
+            try {
+              await fs.unlink(tempPath)
+            } catch {}
+            throw writeErr
+          }
 
           await ctx.log(
             `Cảnh ${scene.position + 1}: xong sau ${Math.round(res.genMs / 1000)}s (tài khoản ${currentAccount!.name})`
@@ -479,6 +614,9 @@ export async function runMuseClipsJob(
         } else {
           // res.kind === "no_video"
           if (attempt === 3) {
+            if (await ctx.cancelled()) {
+              throw Object.assign(new Error("ATTEMPT_EXPIRED"), { code: "ATTEMPT_EXPIRED" })
+            }
             await ctx.db.studioScene.update({
               where: { id: scene.id },
               data: { needsFix: true },
@@ -502,38 +640,58 @@ export async function runMuseClipsJob(
     }
     if (currentAccount) {
       try {
-        await releaseProfile(ctx.db, currentAccount.id, ctx.job.id)
+        await releaseProfile(
+          ctx.db,
+          currentAccount.id,
+          ctx.job.id,
+          executionToken
+        )
       } catch {}
       currentAccount = null
     }
 
     try {
-      const updatedVideo = await ctx.db.studioVideo.findFirst({
-        where: { id: video.id, userId: ctx.job.userId },
-        include: {
-          scenes: {
-            orderBy: { position: "asc" },
-            include: { selectedClip: true },
-          },
-        },
+      // Chỉ cập nhật trạng thái video nếu attempt hiện tại vẫn còn hiệu lực
+      const currentJob = await ctx.db.studioJob.findUnique({
+        where: { id: ctx.job.id },
+        select: { executionToken: true, status: true },
       })
+      const isCurrentAttempt =
+        currentJob &&
+        currentJob.status === "running" &&
+        (!executionToken || currentJob.executionToken === executionToken)
 
-      if (updatedVideo) {
-        const allDone =
-          updatedVideo.scenes.length > 0 &&
-          updatedVideo.scenes.every((sc) => {
-            if (!sc.selectedClipId || !sc.selectedClip || sc.needsFix) {
-              return false
-            }
-            const expectedPrompt = buildPromptForScene(sc, updatedVideo, itemMap)
-            return sc.selectedClip.prompt === expectedPrompt
-          })
-
-        const finalStatus = allDone ? "editing" : "awaiting_review"
-        await ctx.db.studioVideo.update({
-          where: { id: video.id },
-          data: { status: finalStatus },
+      if (isCurrentAttempt) {
+        const updatedVideo = await ctx.db.studioVideo.findFirst({
+          where: { id: video.id, userId: ctx.job.userId },
+          include: {
+            scenes: {
+              orderBy: { position: "asc" },
+              include: { selectedClip: true },
+            },
+          },
         })
+
+        if (updatedVideo) {
+          const allDone =
+            updatedVideo.scenes.length > 0 &&
+            updatedVideo.scenes.every((sc) => {
+              if (!sc.selectedClipId || !sc.selectedClip || sc.needsFix) {
+                return false
+              }
+              const expectedPrompt = buildPromptForScene(sc, updatedVideo, itemMap)
+              return sc.selectedClip.prompt === expectedPrompt
+            })
+
+          const finalStatus = allDone ? "editing" : "awaiting_review"
+          await ctx.db.studioVideo.updateMany({
+            where: {
+              id: video.id,
+              ...(executionToken ? { executionToken } : {}),
+            },
+            data: { status: finalStatus },
+          })
+        }
       }
     } catch (statusErr) {
       try {

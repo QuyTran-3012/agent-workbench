@@ -16,19 +16,10 @@ import { listPromptSourcesForViewer } from "@/modules/prompts/data/service"
 import { prisma } from "@/server/db"
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
-import { WorkerStatusCard, type WorkerStatusType } from "@/components/prompts/crawl/worker-status-card"
+import { WorkerStatusCard } from "@/components/prompts/crawl/worker-status-card"
+import { resolveCrawlerWorkerOverview } from "@/modules/prompts/jobs/worker-heartbeat"
 import { SourceOverviewCards } from "@/components/prompts/crawl/source-overview-cards"
 import { cn } from "@/lib/utils"
-
-function resolveWorkerStatus(
-  activeRunsCount: number,
-  heartbeatDate: Date | null | undefined
-): WorkerStatusType {
-  if (activeRunsCount > 0) return "running"
-  if (!heartbeatDate) return "offline"
-  const ageMs = Date.now() - new Date(heartbeatDate).getTime()
-  return ageMs < 15 * 60 * 1000 ? "idle" : "offline"
-}
 
 export default async function CrawlingDataOverviewPage() {
   const viewer = await requirePromptsReaderPage()
@@ -39,24 +30,16 @@ export default async function CrawlingDataOverviewPage() {
   const sourcesResult = await listPromptSourcesForViewer(viewer, prisma)
   const sources = sourcesResult.ok ? sourcesResult.data : []
 
-  // Check real worker status and statistics
+  // Check real worker status from process heartbeat and query high-level statistics
   const [
-    activeRunsCount,
-    latestRun,
+    workerOverview,
     totalBatches,
     activeBatches,
     totalWorkItems,
     failedItemsCount,
     recentSourceRuns,
   ] = await Promise.all([
-    prisma.crawlSourceRun.count({ where: { status: "running" } }).catch(() => 0),
-    prisma.crawlSourceRun
-      .findFirst({
-        where: { heartbeatAt: { not: null } },
-        orderBy: { heartbeatAt: "desc" },
-        select: { heartbeatAt: true, workerId: true, status: true },
-      })
-      .catch(() => null),
+    resolveCrawlerWorkerOverview(prisma, { viewerIsAdmin: viewer.isAdmin }),
     prisma.crawlBatch.count().catch(() => 0),
     prisma.crawlBatch
       .count({ where: { status: { in: ["queued", "running", "waiting_for_user"] } } })
@@ -77,9 +60,6 @@ export default async function CrawlingDataOverviewPage() {
       })
       .catch(() => []),
   ])
-
-  // Determine actual worker state
-  const workerStatus = resolveWorkerStatus(activeRunsCount, latestRun?.heartbeatAt)
 
   // Calculate per-source recent stats (duration & new items)
   const sourceRunStats: Record<string, { lastDurationMs?: number | null; recentDiscovered?: number }> = {}
@@ -131,11 +111,14 @@ export default async function CrawlingDataOverviewPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <WorkerStatusCard
-              status={workerStatus}
-              activeRunsCount={activeRunsCount}
-              heartbeatAt={latestRun?.heartbeatAt?.toISOString()}
-              workerId={latestRun?.workerId}
+              status={workerOverview.status}
+              activeRunsCount={workerOverview.activeRunsCount}
+              heartbeatAt={workerOverview.heartbeatAt}
+              workerId={workerOverview.workerId}
+              isAdmin={viewer.isAdmin}
               isVi={isVi}
+              staleRunsCount={workerOverview.staleRunsCount}
+              aliveWorkersCount={workerOverview.aliveWorkersCount}
             />
           </div>
 

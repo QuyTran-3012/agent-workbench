@@ -5,7 +5,12 @@ import { startJobQueue, getBossManager } from "@/server/job-queue/client"
 import { enqueueJobInTx } from "@/server/job-queue/producer"
 import {
   STUDIO_AI_QUEUE,
+  STUDIO_MUSE_SESSION_QUEUE,
+  STUDIO_MUSE_CLIPS_QUEUE,
   type StudioAiJobPayload,
+  type StudioMuseSessionJobPayload,
+  type StudioMuseClipsJobPayload,
+  type StudioQueueName,
   type PrismaTransactionLike,
 } from "@/server/job-queue/types"
 
@@ -89,11 +94,14 @@ export async function enqueueJob(
   }
 ): Promise<{ id: string; executionToken?: string; bossJobId?: string }> {
   const isAiJob = input.type === "ai_script" || input.type === "ai_check"
-  const lane = LANE_OF[input.type] ?? (isAiJob ? "ai" : "main")
+  const isMuseSessionJob = input.type === "muse_login" || input.type === "muse_check"
+  const isMuseClipsJob = input.type === "muse_clips"
+  const isBossJob = isAiJob || isMuseSessionJob || isMuseClipsJob
+  const lane = LANE_OF[input.type] ?? (isAiJob ? "ai" : isMuseSessionJob ? "login" : "main")
   const generationToken = input.executionToken ?? randomUUID()
 
   // Khởi tạo pg-boss TRƯỚC transaction DB để tránh schema initialization / network latency dưới lock
-  const boss = isAiJob ? (options?.boss ?? (await startJobQueue())) : undefined
+  const boss = isBossJob ? (options?.boss ?? (await startJobQueue())) : undefined
 
   const executeInTx = async (tx: Prisma.TransactionClient | PrismaClient) => {
     if (input.videoId && isAiJob) {
@@ -142,6 +150,31 @@ export async function enqueueJob(
       }
     }
 
+    if (input.videoId && isMuseClipsJob) {
+      if ("$queryRaw" in tx && typeof tx.$queryRaw === "function") {
+        await tx.$queryRaw`
+          SELECT id FROM studio_videos
+          WHERE id = ${input.videoId} AND user_id = ${input.userId}
+          FOR UPDATE
+        `
+      }
+      const activeJob = await tx.studioJob.findFirst({
+        where: {
+          videoId: input.videoId,
+          userId: input.userId,
+          type: "muse_clips",
+          status: { in: ["queued", "running"] },
+        },
+      })
+      if (activeJob) {
+        throw new Error("JOB_ALREADY_EXISTS")
+      }
+      await tx.studioVideo.updateMany({
+        where: { id: input.videoId, userId: input.userId },
+        data: { executionToken: generationToken },
+      })
+    }
+
     const job = await tx.studioJob.create({
       data: {
         userId: input.userId,
@@ -151,45 +184,87 @@ export async function enqueueJob(
         payload: (input.payload ?? {}) as Prisma.InputJsonValue,
         status: "queued",
         log: [],
-        executionToken: isAiJob ? generationToken : null,
+        executionToken: isBossJob ? generationToken : null,
       },
       select: { id: true },
     })
 
     let bossJobId: string | undefined = undefined
 
-    if (isAiJob) {
+    if (isBossJob) {
       if (!boss) {
         throw new Error("Job queue is not initialized")
       }
       if (!("$queryRawUnsafe" in tx) || typeof tx.$queryRawUnsafe !== "function") {
         throw new Error("Database transaction client does not support raw query operations")
       }
-      const aiPayload: StudioAiJobPayload = {
-        payloadVersion: 1,
-        jobId: job.id,
-        videoId: input.videoId ?? "",
-        userId: input.userId,
-        task: input.type === "ai_script" ? "generate" : "check",
-        generationToken,
-        createdAt: new Date().toISOString(),
-        options: input.payload,
+
+      if (isAiJob) {
+        const aiPayload: StudioAiJobPayload = {
+          payloadVersion: 1,
+          jobId: job.id,
+          videoId: input.videoId ?? "",
+          userId: input.userId,
+          task: input.type === "ai_script" ? "generate" : "check",
+          generationToken,
+          createdAt: new Date().toISOString(),
+          options: input.payload,
+        }
+        bossJobId = await enqueueJobInTx(
+          tx as PrismaTransactionLike,
+          boss,
+          STUDIO_AI_QUEUE,
+          aiPayload
+        )
+      } else if (isMuseSessionJob) {
+        const sessionPayload: StudioMuseSessionJobPayload = {
+          payloadVersion: 1,
+          jobId: job.id,
+          accountId: String((input.payload as Record<string, unknown>)?.accountId ?? ""),
+          action: input.type === "muse_login" ? "login" : "check",
+          generationToken,
+          createdAt: new Date().toISOString(),
+          options: input.payload,
+        }
+        bossJobId = await enqueueJobInTx(
+          tx as PrismaTransactionLike,
+          boss,
+          STUDIO_MUSE_SESSION_QUEUE,
+          sessionPayload
+        )
+      } else if (isMuseClipsJob) {
+        const clipsPayload: StudioMuseClipsJobPayload = {
+          payloadVersion: 1,
+          jobId: job.id,
+          accountId: String((input.payload as Record<string, unknown>)?.accountId ?? ""),
+          videoId: input.videoId ?? "",
+          sceneIndices: [],
+          sceneIds: Array.isArray((input.payload as Record<string, unknown>)?.sceneIds)
+            ? ((input.payload as Record<string, unknown>)?.sceneIds as string[])
+            : undefined,
+          generationToken,
+          createdAt: new Date().toISOString(),
+          options: input.payload,
+        }
+        bossJobId = await enqueueJobInTx(
+          tx as PrismaTransactionLike,
+          boss,
+          STUDIO_MUSE_CLIPS_QUEUE,
+          clipsPayload
+        )
       }
-      bossJobId = await enqueueJobInTx(
-        tx as PrismaTransactionLike,
-        boss,
-        STUDIO_AI_QUEUE,
-        aiPayload
-      )
-      await tx.studioJob.update({
-        where: { id: job.id },
-        data: { bossJobId },
-      })
+
+      if (bossJobId) {
+        await tx.studioJob.update({
+          where: { id: job.id },
+          data: { bossJobId },
+        })
+      }
     }
 
     return {
       id: job.id,
-      executionToken: isAiJob ? generationToken : undefined,
+      executionToken: isBossJob ? generationToken : undefined,
       bossJobId,
     }
   }
@@ -213,7 +288,7 @@ export async function claimJob(
         heartbeat_at = now()
     WHERE id = (
       SELECT id FROM studio_jobs
-      WHERE lane = ${lane} AND status = 'queued' AND type NOT IN ('ai_script', 'ai_check')
+      WHERE lane = ${lane} AND status = 'queued' AND boss_job_id IS NULL AND type NOT IN ('ai_script', 'ai_check', 'muse_login', 'muse_check', 'muse_clips')
       ORDER BY created_at ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
@@ -516,6 +591,7 @@ export async function requeueStale(
           finished_at = now()
       WHERE status = 'running'
         AND type = 'muse_login'
+        AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
@@ -528,6 +604,7 @@ export async function requeueStale(
           heartbeat_at = NULL
       WHERE status = 'running'
         AND type NOT IN ('muse_login', 'ai_script', 'ai_check')
+        AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
@@ -542,6 +619,7 @@ export async function requeueStale(
           finished_at = now()
       WHERE status = 'running'
         AND type NOT IN ('muse_login', 'ai_script', 'ai_check')
+        AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
           OR (heartbeat_at IS NULL AND started_at IS NOT NULL AND started_at < ${threshold})
@@ -576,7 +654,7 @@ export async function requeueStale(
 
     await tx.$executeRaw`
       UPDATE studio_muse_accounts
-      SET locked_by_job_id = NULL, locked_at = NULL
+      SET locked_by_job_id = NULL, locked_by_attempt_token = NULL, locked_at = NULL
       WHERE locked_by_job_id IS NOT NULL
         AND NOT EXISTS (
           SELECT 1 FROM studio_jobs
@@ -657,13 +735,20 @@ export async function requestCancel(
   }
 
   // 2. Gọi pg-boss cancel NGOÀI transaction DB để tránh giữ DB lock dưới latency mạng
-  if (
-    cancelData.bossJobId &&
-    (cancelData.type === "ai_script" || cancelData.type === "ai_check")
-  ) {
+  if (cancelData.bossJobId) {
     try {
       const bossClient = boss ?? getBossManager().getClient()
-      await bossClient.cancel(STUDIO_AI_QUEUE, cancelData.bossJobId)
+      let queueName: StudioQueueName | null = null
+      if (cancelData.type === "ai_script" || cancelData.type === "ai_check") {
+        queueName = STUDIO_AI_QUEUE
+      } else if (cancelData.type === "muse_login" || cancelData.type === "muse_check") {
+        queueName = STUDIO_MUSE_SESSION_QUEUE
+      } else if (cancelData.type === "muse_clips") {
+        queueName = STUDIO_MUSE_CLIPS_QUEUE
+      }
+      if (queueName) {
+        await bossClient.cancel(queueName, cancelData.bossJobId)
+      }
     } catch {
       // Bỏ qua lỗi pg-boss cancel; trạng thái DB cancel_requested/cancelled là nguồn chân lý
     }
@@ -797,6 +882,343 @@ export async function reconcileStalledAiJobs(
       },
     })
     if (result.count > 0) reconciledCount++
+  }
+  return reconciledCount
+}
+
+/**
+ * Di trú idempotent các job Muse session cũ (queued nhưng chưa có boss_job_id) sang pg-boss.
+ */
+export async function migrateLegacyMuseSessionJobs(
+  db: PrismaClient,
+  boss: PgBoss,
+  batchSize = 20,
+  recoverStaleRunning = false
+): Promise<number> {
+  const staleBefore = new Date(Date.now() - 120_000)
+  return db.$transaction(async (tx) => {
+    if (recoverStaleRunning) {
+      await tx.studioJob.updateMany({
+        where: {
+          type: { in: ["muse_login", "muse_check"] },
+          status: "running",
+          bossJobId: null,
+          cancelRequested: true,
+          OR: [
+            { heartbeatAt: { lt: staleBefore } },
+            { heartbeatAt: null, startedAt: { lt: staleBefore } },
+          ],
+        },
+        data: { status: "cancelled", finishedAt: new Date() },
+      })
+    }
+    const rows = await tx.$queryRaw<
+      Array<{
+        id: string
+        user_id: string
+        video_id: string | null
+        type: string
+        payload: Prisma.JsonValue
+        execution_token: string | null
+      }>
+    >`
+      SELECT id, user_id, video_id, type, payload, execution_token
+      FROM studio_jobs
+      WHERE (status = 'queued' OR (
+        ${recoverStaleRunning} AND status = 'running'
+        AND COALESCE(heartbeat_at, started_at) < ${staleBefore}
+      ))
+        AND type IN ('muse_login', 'muse_check')
+        AND boss_job_id IS NULL
+        AND cancel_requested = false
+      ORDER BY created_at ASC
+      FOR UPDATE SKIP LOCKED
+      LIMIT ${batchSize}
+    `
+    let migratedCount = 0
+    for (const row of rows) {
+      const generationToken = row.execution_token ?? randomUUID()
+      const payloadObj =
+        row.payload && typeof row.payload === "object"
+          ? (row.payload as Record<string, unknown>)
+          : {}
+      const sessionPayload: StudioMuseSessionJobPayload = {
+        payloadVersion: 1,
+        jobId: row.id,
+        accountId: String(payloadObj.accountId ?? ""),
+        action: row.type === "muse_login" ? "login" : "check",
+        generationToken,
+        createdAt: new Date().toISOString(),
+        options: payloadObj,
+      }
+
+      const bossJobId = await enqueueJobInTx(
+        tx as PrismaTransactionLike,
+        boss,
+        STUDIO_MUSE_SESSION_QUEUE,
+        sessionPayload
+      )
+      await tx.studioJob.update({
+        where: { id: row.id },
+        data: {
+          bossJobId,
+          executionToken: generationToken,
+          lane: "login",
+          status: "queued",
+          heartbeatAt: null,
+          startedAt: null,
+          bossRetryCount: -1,
+        },
+      })
+      migratedCount++
+    }
+    return migratedCount
+  })
+}
+
+/**
+ * Đối soát các job Muse session running bị treo (heartbeat quá cũ) với pg-boss.
+ */
+export async function reconcileStalledMuseSessionJobs(
+  db: PrismaClient,
+  boss: PgBoss,
+  olderThanMs = 120_000
+): Promise<number> {
+  const threshold = new Date(Date.now() - olderThanMs)
+  const stalledJobs = await db.studioJob.findMany({
+    where: {
+      status: "running",
+      type: { in: ["muse_login", "muse_check"] },
+      OR: [
+        { heartbeatAt: { not: null, lt: threshold } },
+        { heartbeatAt: null, startedAt: { not: null, lt: threshold } },
+      ],
+    },
+    select: {
+      id: true,
+      userId: true,
+      type: true,
+      payload: true,
+      bossJobId: true,
+      attempts: true,
+      executionToken: true,
+      cancelRequested: true,
+    },
+    take: 20,
+  })
+
+  let reconciledCount = 0
+  for (const job of stalledJobs) {
+    if (!job.bossJobId) continue
+    const queueJob = await boss.getJobById(STUDIO_MUSE_SESSION_QUEUE, job.bossJobId)
+    if (queueJob && !["failed", "cancelled", "completed"].includes(queueJob.state)) continue
+    const cancelled = job.cancelRequested || queueJob?.state === "cancelled"
+    const result = await db.studioJob.updateMany({
+      where: {
+        id: job.id,
+        status: "running",
+        bossJobId: job.bossJobId,
+        executionToken: job.executionToken,
+        OR: [
+          { heartbeatAt: { not: null, lt: threshold } },
+          { heartbeatAt: null, startedAt: { not: null, lt: threshold } },
+        ],
+      },
+      data: {
+        status: cancelled ? "cancelled" : "failed",
+        error: cancelled
+          ? null
+          : !queueJob
+            ? "QUEUE_MISSING"
+            : queueJob.state === "completed"
+              ? "QUEUE_COMPLETED_WITHOUT_RESULT"
+              : "QUEUE_FAILED",
+        finishedAt: new Date(),
+      },
+    })
+    if (result.count > 0) {
+      await db.$executeRaw`
+        UPDATE studio_muse_accounts
+        SET locked_by_job_id = NULL, locked_by_attempt_token = NULL, locked_at = NULL
+        WHERE locked_by_job_id = ${job.id}
+          AND (locked_by_attempt_token = ${job.executionToken} OR locked_by_attempt_token IS NULL)
+      `
+      reconciledCount++
+    }
+  }
+  return reconciledCount
+}
+
+/**
+ * Di trú idempotent các job Muse clips cũ (queued nhưng chưa có boss_job_id) sang pg-boss.
+ */
+export async function migrateLegacyMuseClipsJobs(
+  db: PrismaClient,
+  boss: PgBoss,
+  batchSize = 20,
+  recoverStaleRunning = false
+): Promise<number> {
+  const staleBefore = new Date(Date.now() - 120_000)
+  return db.$transaction(async (tx) => {
+    if (recoverStaleRunning) {
+      await tx.studioJob.updateMany({
+        where: {
+          type: "muse_clips",
+          status: "running",
+          bossJobId: null,
+          cancelRequested: true,
+          OR: [
+            { heartbeatAt: { lt: staleBefore } },
+            { heartbeatAt: null, startedAt: { lt: staleBefore } },
+          ],
+        },
+        data: { status: "cancelled", finishedAt: new Date() },
+      })
+    }
+    const rows = await tx.$queryRaw<
+      Array<{
+        id: string
+        user_id: string
+        video_id: string | null
+        type: string
+        payload: Prisma.JsonValue
+        execution_token: string | null
+      }>
+    >`
+      SELECT id, user_id, video_id, type, payload, execution_token
+      FROM studio_jobs
+      WHERE (status = 'queued' OR (
+        ${recoverStaleRunning} AND status = 'running'
+        AND COALESCE(heartbeat_at, started_at) < ${staleBefore}
+      ))
+        AND type = 'muse_clips'
+        AND boss_job_id IS NULL
+        AND cancel_requested = false
+      ORDER BY created_at ASC
+      FOR UPDATE SKIP LOCKED
+      LIMIT ${batchSize}
+    `
+    let migratedCount = 0
+    for (const row of rows) {
+      const generationToken = row.execution_token ?? randomUUID()
+      const payloadObj =
+        row.payload && typeof row.payload === "object"
+          ? (row.payload as Record<string, unknown>)
+          : {}
+      const clipsPayload: StudioMuseClipsJobPayload = {
+        payloadVersion: 1,
+        jobId: row.id,
+        accountId: String(payloadObj.accountId ?? ""),
+        videoId: row.video_id ?? "",
+        sceneIndices: [],
+        sceneIds: Array.isArray(payloadObj.sceneIds)
+          ? (payloadObj.sceneIds as string[])
+          : undefined,
+        generationToken,
+        createdAt: new Date().toISOString(),
+        options: payloadObj,
+      }
+
+      const bossJobId = await enqueueJobInTx(
+        tx as PrismaTransactionLike,
+        boss,
+        STUDIO_MUSE_CLIPS_QUEUE,
+        clipsPayload
+      )
+      await tx.studioJob.update({
+        where: { id: row.id },
+        data: {
+          bossJobId,
+          executionToken: generationToken,
+          lane: "main",
+          status: "queued",
+          heartbeatAt: null,
+          startedAt: null,
+          bossRetryCount: -1,
+        },
+      })
+      migratedCount++
+    }
+    return migratedCount
+  })
+}
+
+/**
+ * Đối soát các job Muse clips running bị treo (heartbeat quá cũ) với pg-boss.
+ */
+export async function reconcileStalledMuseClipsJobs(
+  db: PrismaClient,
+  boss: PgBoss,
+  olderThanMs = 120_000
+): Promise<number> {
+  const threshold = new Date(Date.now() - olderThanMs)
+  const stalledJobs = await db.studioJob.findMany({
+    where: {
+      status: "running",
+      type: "muse_clips",
+      OR: [
+        { heartbeatAt: { not: null, lt: threshold } },
+        { heartbeatAt: null, startedAt: { not: null, lt: threshold } },
+      ],
+    },
+    select: {
+      id: true,
+      userId: true,
+      type: true,
+      payload: true,
+      bossJobId: true,
+      attempts: true,
+      videoId: true,
+      executionToken: true,
+      cancelRequested: true,
+    },
+    take: 20,
+  })
+
+  let reconciledCount = 0
+  for (const job of stalledJobs) {
+    if (!job.bossJobId) continue
+    const queueJob = await boss.getJobById(STUDIO_MUSE_CLIPS_QUEUE, job.bossJobId)
+    if (queueJob && !["failed", "cancelled", "completed"].includes(queueJob.state)) continue
+    const cancelled = job.cancelRequested || queueJob?.state === "cancelled"
+    const result = await db.studioJob.updateMany({
+      where: {
+        id: job.id,
+        status: "running",
+        bossJobId: job.bossJobId,
+        executionToken: job.executionToken,
+        OR: [
+          { heartbeatAt: { not: null, lt: threshold } },
+          { heartbeatAt: null, startedAt: { not: null, lt: threshold } },
+        ],
+      },
+      data: {
+        status: cancelled ? "cancelled" : "failed",
+        error: cancelled
+          ? null
+          : !queueJob
+            ? "QUEUE_MISSING"
+            : queueJob.state === "completed"
+              ? "QUEUE_COMPLETED_WITHOUT_RESULT"
+              : "QUEUE_FAILED",
+        finishedAt: new Date(),
+      },
+    })
+    if (result.count > 0) {
+      await db.$executeRaw`
+        UPDATE studio_muse_accounts
+        SET locked_by_job_id = NULL, locked_by_attempt_token = NULL, locked_at = NULL
+        WHERE locked_by_job_id = ${job.id}
+          AND (locked_by_attempt_token = ${job.executionToken} OR locked_by_attempt_token IS NULL)
+      `
+      if (job.videoId) {
+        await db.studioVideo.updateMany({
+          where: { id: job.videoId, status: "generating_clips" },
+          data: { status: "awaiting_review" },
+        })
+      }
+      reconciledCount++
+    }
   }
   return reconciledCount
 }

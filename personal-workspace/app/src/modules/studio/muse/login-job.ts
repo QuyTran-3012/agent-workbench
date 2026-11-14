@@ -1,6 +1,6 @@
 import type { PrismaClient, StudioJob } from "@/generated/prisma/client"
 import { museProfileDir } from "@/modules/studio/storage"
-import { acquireProfile, releaseProfile } from "./lock"
+import { acquireProfileWithBackoff, releaseProfile } from "./lock"
 import type { MuseBrowser } from "./types"
 
 export type JobContext = {
@@ -8,6 +8,12 @@ export type JobContext = {
   job: StudioJob | { id: string; userId: string; payload: unknown }
   log(msg: string): Promise<void>
   cancelled?: () => Promise<boolean>
+}
+
+export type MuseJobRunOptions = {
+  acquireMaxWaitMs?: number
+  baseDelayMs?: number
+  sleep?: (ms: number) => Promise<void>
 }
 
 async function resolveMuseBrowserHidden(
@@ -25,7 +31,8 @@ async function resolveMuseBrowserHidden(
 
 export async function runMuseLoginJob(
   ctx: JobContext,
-  browser: MuseBrowser
+  browser: MuseBrowser,
+  options?: MuseJobRunOptions
 ): Promise<{ sessionState: "ok" | "expired"; cancelled?: boolean }> {
   const payload =
     typeof ctx.job.payload === "object" && ctx.job.payload !== null
@@ -43,12 +50,20 @@ export async function runMuseLoginJob(
     throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
   }
 
-  const acquired = await acquireProfile(ctx.db, accountId, ctx.job.id)
+  const stopped = async () => (ctx.cancelled ? await ctx.cancelled() : false)
+
+  const executionToken = (ctx.job as { executionToken?: string }).executionToken
+  const acquired = await acquireProfileWithBackoff(ctx.db, accountId, ctx.job.id, {
+    maxWaitMs: options?.acquireMaxWaitMs,
+    baseDelayMs: options?.baseDelayMs,
+    sleep: options?.sleep,
+    shouldStop: stopped,
+    attemptToken: executionToken,
+  })
   if (!acquired) {
     throw Object.assign(new Error("PROFILE_BUSY"), { code: "PROFILE_BUSY" })
   }
 
-  const stopped = async () => (ctx.cancelled ? await ctx.cancelled() : false)
   const fallbackState: "ok" | "expired" =
     account.sessionState === "ok" ? "ok" : "expired"
 
@@ -70,6 +85,11 @@ export async function runMuseLoginJob(
     const hidden = await resolveMuseBrowserHidden(ctx.db, ctx.job.userId)
     const sessionState = await browser.check(dir, { hidden })
 
+    if (await stopped()) {
+      await ctx.log("Đã hủy đăng nhập Muse")
+      return { sessionState: fallbackState, cancelled: true }
+    }
+
     await ctx.db.studioMuseAccount.update({
       where: { id: accountId },
       data: {
@@ -80,13 +100,19 @@ export async function runMuseLoginJob(
 
     return { sessionState }
   } finally {
-    await releaseProfile(ctx.db, accountId, ctx.job.id)
+    await releaseProfile(
+      ctx.db,
+      accountId,
+      ctx.job.id,
+      (ctx.job as { executionToken?: string }).executionToken
+    )
   }
 }
 
 export async function runMuseCheckJob(
   ctx: JobContext,
-  browser: MuseBrowser
+  browser: MuseBrowser,
+  options?: MuseJobRunOptions
 ): Promise<{ sessionState: "ok" | "expired" }> {
   const payload =
     typeof ctx.job.payload === "object" && ctx.job.payload !== null
@@ -104,7 +130,16 @@ export async function runMuseCheckJob(
     throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
   }
 
-  const acquired = await acquireProfile(ctx.db, accountId, ctx.job.id)
+  const stopped = async () => (ctx.cancelled ? await ctx.cancelled() : false)
+
+  const executionToken = (ctx.job as { executionToken?: string }).executionToken
+  const acquired = await acquireProfileWithBackoff(ctx.db, accountId, ctx.job.id, {
+    maxWaitMs: options?.acquireMaxWaitMs,
+    baseDelayMs: options?.baseDelayMs,
+    sleep: options?.sleep,
+    shouldStop: stopped,
+    attemptToken: executionToken,
+  })
   if (!acquired) {
     throw Object.assign(new Error("PROFILE_BUSY"), { code: "PROFILE_BUSY" })
   }
@@ -119,6 +154,11 @@ export async function runMuseCheckJob(
     const dir = museProfileDir(ctx.job.userId, accountId)
     const sessionState = await browser.check(dir, { hidden })
 
+    if (await stopped()) {
+      await ctx.log("Đã hủy kiểm tra Muse")
+      return { sessionState }
+    }
+
     await ctx.db.studioMuseAccount.update({
       where: { id: accountId },
       data: {
@@ -129,6 +169,11 @@ export async function runMuseCheckJob(
 
     return { sessionState }
   } finally {
-    await releaseProfile(ctx.db, accountId, ctx.job.id)
+    await releaseProfile(
+      ctx.db,
+      accountId,
+      ctx.job.id,
+      (ctx.job as { executionToken?: string }).executionToken
+    )
   }
 }

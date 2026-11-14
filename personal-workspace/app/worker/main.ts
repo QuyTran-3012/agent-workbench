@@ -12,10 +12,7 @@ import {
   type JobLane,
   type JobType,
 } from "@/modules/studio/jobs"
-import { pythonMuse } from "@/modules/studio/muse/python-bridge"
-import { runMuseCheckJob, runMuseLoginJob } from "@/modules/studio/muse/login-job"
 import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
-import { runMuseClipsJob } from "@/modules/studio/muse/clips-job"
 import { runDemoRenderJob } from "@/modules/studio/render-job"
 
 export type JobContext = {
@@ -30,9 +27,6 @@ export type JobHandler = (
 ) => Promise<Record<string, unknown> | void>
 
 export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
-  muse_login: (ctx) => runMuseLoginJob(ctx, pythonMuse),
-  muse_check: (ctx) => runMuseCheckJob(ctx, pythonMuse),
-  muse_clips: (ctx) => runMuseClipsJob(ctx, pythonMuse),
   muse_demo_render: (ctx) => runDemoRenderJob(ctx),
 }
 

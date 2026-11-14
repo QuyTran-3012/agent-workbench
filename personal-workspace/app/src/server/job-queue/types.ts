@@ -55,14 +55,17 @@ export interface StudioMuseSessionJobPayload extends BaseJobPayload {
   accountId: string;
   action: "login" | "check";
   generationToken: string;
+  options?: Record<string, unknown>;
 }
 
 export interface StudioMuseClipsJobPayload extends BaseJobPayload {
   payloadVersion: 1;
-  accountId: string;
+  accountId?: string;
   videoId: string;
-  sceneIndices: number[];
+  sceneIndices?: number[];
+  sceneIds?: string[];
   generationToken: string;
+  options?: Record<string, unknown>;
 }
 
 export interface StudioRenderJobPayload extends BaseJobPayload {
