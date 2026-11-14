@@ -67,16 +67,23 @@ export function JobDetailRealtimeView({
     return `/api/resources/crawling-data/jobs/${initialBatch.id}/events${qs ? `?${qs}` : ""}`
   }, [initialBatch.id, eventPage, eventLevel])
 
-  const isTerminal = (payload: JobDetailRealtimePayload) =>
-    payload.batch.progress.isTerminal
+  const isTerminal = React.useCallback(
+    (payload: JobDetailRealtimePayload) => payload.batch.progress.isTerminal,
+    []
+  )
 
-  const { data, status, reconnect } = usePipelineRealtime<JobDetailRealtimePayload>({
-    endpoint,
-    initialData: {
+  const initialData = React.useMemo<JobDetailRealtimePayload>(
+    () => ({
       batch: initialBatch,
       failedItems: initialFailedItems,
       eventsResult,
-    },
+    }),
+    [initialBatch, initialFailedItems, eventsResult]
+  )
+
+  const { data, status, reconnect } = usePipelineRealtime<JobDetailRealtimePayload>({
+    endpoint,
+    initialData,
     isTerminal,
     enabled: true,
   })

@@ -57,24 +57,42 @@ export function usePipelineRealtime<T>({
     setConnectKey((k) => k + 1)
   }, [])
 
-  // Sync state when initialData changes from parent (e.g. server action revalidation after retry or route navigation)
-  const [prevInitialData, setPrevInitialData] = useState<T>(initialData)
-  if (prevInitialData !== initialData) {
-    const wasTerminal = isTerminal?.(prevInitialData) ?? false
-    const nowTerminal = isTerminal?.(initialData) ?? false
+  // Sync state when batch is retried from terminal state
+  const prevInitialDataRef = useRef(initialData)
+  useEffect(() => {
+    const prev = prevInitialDataRef.current
+    prevInitialDataRef.current = initialData
 
-    setPrevInitialData(initialData)
-    setData(initialData)
+    const wasTerminal = Boolean(
+      isTerminal?.(prev) || isTerminal?.(dataRef.current)
+    )
+    const nowTerminal = Boolean(isTerminal?.(initialData))
 
-    // When retried from terminal: transitioning from terminal to non-terminal
-    if (wasTerminal && !nowTerminal) {
+    if (wasTerminal && !nowTerminal && prev !== initialData) {
+      setData(initialData)
       setStatus("connecting")
       setErrorMessage(null)
       setConnectKey((k) => k + 1)
-    } else if (nowTerminal) {
-      setStatus("completed")
     }
-  }
+  }, [initialData, isTerminal])
+
+  // Reset state if base endpoint changes (e.g. switched to a different job)
+  const prevEndpointRef = useRef(endpoint)
+  useEffect(() => {
+    const prevBase = prevEndpointRef.current?.split("?")[0]
+    const currentBase = endpoint?.split("?")[0]
+    prevEndpointRef.current = endpoint
+
+    if (prevBase !== currentBase) {
+      setData(initialData)
+      setStatus(() => {
+        if (!enabled || !endpoint) return "disconnected"
+        if (isTerminal?.(initialData)) return "completed"
+        return "connecting"
+      })
+      setErrorMessage(null)
+    }
+  }, [endpoint, enabled, initialData, isTerminal])
 
   useEffect(() => {
     if (!enabled || !endpoint) {

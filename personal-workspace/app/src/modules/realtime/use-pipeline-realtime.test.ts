@@ -332,4 +332,36 @@ describe("usePipelineRealtime Hook", () => {
 
     runner.unmount()
   })
+
+  it("does not cause render loops or state thrashing when initialData reference changes while receiving SSE updates", () => {
+    type TestData = { id: string; count: number; isDone: boolean }
+    const runner = createHookRunner(usePipelineRealtime<TestData>, {
+      endpoint: "/api/events/test-loop",
+      initialData: { id: "test-loop", count: 0, isDone: false },
+      isTerminal: (d) => d.isDone,
+    })
+
+    const es = MockEventSource.instances[0]
+    es.simulateOpen()
+
+    // Receive SSE frame updating count to 10
+    es.emit("update", { id: "test-loop", count: 10, isDone: false })
+    expect(runner.current.data.count).toBe(10)
+
+    // Simulate parent re-rendering and passing a brand-new object reference for initialData with stale count: 0
+    runner.setProps({
+      endpoint: "/api/events/test-loop",
+      initialData: { id: "test-loop", count: 0, isDone: false },
+      isTerminal: (d) => d.isDone,
+    })
+
+    // Hook must preserve the active SSE data (10) and NOT revert back to stale initialData (0)
+    expect(runner.current.data.count).toBe(10)
+
+    // Receive another SSE frame updating count to 20
+    es.emit("update", { id: "test-loop", count: 20, isDone: false })
+    expect(runner.current.data.count).toBe(20)
+
+    runner.unmount()
+  })
 })
