@@ -9,7 +9,7 @@ Tất cả nằm trong `.claude/settings.json` (commit vào repo). Script hook n
 | Quy tắc trong `AGENTS.md` | Cơ chế | Cách làm |
 |---|---|---|
 | Không commit secret | Hook `PreToolUse` → `.claude/hooks/block-secrets-on-commit.sh` | Khi lệnh Bash có `git commit`, script quét phần sắp commit: tên file (`.env`, `settings.local.json`, file đăng nhập Antigravity) và dòng thêm vào (API key Anthropic, GitHub, Google, private key). Gặp thì thoát mã 2, Claude Code chặn lệnh |
-| Không đọc file chứa token | `permissions.deny` | `Read(~/.claude/settings.json)`, `~/.ssh/**`, `~/.gemini/**`, `~/.agy-profiles/**`, `.env` |
+| Không đọc file chứa token | `permissions.deny` | `Read(~/.claude/settings.json)`, `~/.ssh/**`, `~/.gemini/**`, `~/.agy-profiles/**`, `.env`, `.env.*` (chặn cả template `.env.example`; tên biến của personal-workspace ghi trong `personal-workspace/docs/local-setup.md`) |
 | Giữ alias `github-2` | `permissions.deny` | `Bash(git remote set-url *)` |
 | Chỉ push khi người dùng đồng ý | `permissions.ask` | `Bash(git push *)`: luôn hiện hộp hỏi |
 | Không sửa file glossary | `permissions.deny` | `Edit(/english-learning/glossary-terms.*)`, áp cho mọi tool sửa file |

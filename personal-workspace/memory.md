@@ -1,12 +1,9 @@
 # Memory: personal-workspace
 
-Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ liệu cá nhân hoặc secret; giữ dưới 100 dòng. Quyết định kiến trúc và phạm vi xem trong roadmap.
-
-## 2026-11-13: retry crawl source run
-- Khi thử lại mục lỗi của run đã kết thúc, đưa run về `queued` trong cùng transaction với các work item; worker phải tự claim và cấp lease. `running` với lease rỗng không được worker nhận hoặc reaper thu hồi.
+Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ liệu cá nhân hoặc secret; giữ dưới 100 dòng. Quyết định kiến trúc và phạm vi xem trong roadmap; cách cài đặt xem `docs/local-setup.md`.
 
 ## 2026-11-08: Setup, Auth, PostgreSQL & Tooling
-- PostgreSQL 17 Windows unattended service data tại `D:\claude-storage-local\postgres\17\data`. Next.js dùng Node 22 via nvm. Better Auth 1.7.18 dùng Prisma adapter fallback 7.10.1 khóa exact phiên bản; proxy xác thực phiên thật thay vì chỉ xem cookie.
+- Better Auth 1.7.18 dùng Prisma adapter fallback 7.10.1, khóa đúng phiên bản. Proxy (`src/proxy.ts`) chỉ kiểm cookie phiên; phiên thật và quyền kiểm ở layout, page và action (`src/server/session.ts`), đừng dựa vào proxy.
 - Test setup chuyển `DATABASE_URL_TEST` trước khi import db/auth. Next 16 typegen thay validator cũ sau khi đổi route group.
 - next-themes cần tránh forcedTheme để toggle hoạt động; ngôn ngữ mặc định fallback tiếng Anh nếu thiếu cookie locale `vi`.
 - Client Component cấm import runtime từ module server (`pg`, `dns`, `fs`, `net`...); Turbopack sẽ kéo module Node vào bundle client gây crash build.
@@ -23,17 +20,14 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Remotion Free License dùng cho cá nhân/doanh nghiệp ≤ 3 người. Mọi action khóa video dùng `pg_advisory_xact_lock` bắt mã `P2028`.
 - Playwright chỉ map timeout cụ thể thành lỗi domain; dọn profile mồ côi trên Windows cần xác thực đường dẫn con thực trước khi `fs.rm`.
 
-## 2026-11-13: UI Kanban Board & Tasks Session Auth
-- Tasks chuyển sang bảo vệ 100% bằng phiên đăng nhập (`better-auth.session_token`); xóa bảng `TaskApiToken` và route `/settings/api-tokens`.
-- Default view Tasks đổi sang `board`, ẩn nhãn trên card tránh vỡ layout, tiêu đề rút gọn chuẩn 2 dòng với `[overflow-wrap:anywhere]`.
-
-## 2026-11-13: API Keys, Provider Models & Reveal Key an toàn
-- Turbopack chặn build nếu Client Component import module chứa `node:dns/promises`: tách metadata provider (`registry.ts`) thuần túy khỏi server testing logic (`testing.ts`).
-- Provider type khóa cố định sau khi tạo (read-only khi edit). Base URL YouTube khóa cứng Google endpoint chống SSRF.
-- Reveal API key: hiển thị masked mặc định, mở confirmation dialog trước khi gọi action giải mã, chỉ giữ key trong React dialog state và chặn chéo tài khoản.
-- Quản lý `ApiProviderModel` riêng cho từng AI provider: CRUD tên/modelKey/status, chặn trùng modelKey, chặn xóa model/provider đang được YouTube Scriptwriter chọn.
-- YouTube Studio tách chọn provider + model riêng qua `AiProviderModelPicker`, xóa bỏ cài đặt ngôn ngữ kịch bản thừa.
-- Trình duyệt Chromium/Windows native `<select>` luôn bung popup options màu trắng ở Dark Mode trừ khi áp dụng `dark:[color-scheme:dark] [color-scheme:light]`. Tránh đè `grid` lên `FieldGroup` (vốn chứa `flex-col`) và bọc select với `appearance-none pr-10` kèm icon mũi tên custom để giữ layout cân đối trên cả mobile và desktop.
+## 2026-11-13: Tasks, API Keys, crawl
+- Thử lại mục lỗi của crawl run đã kết thúc: đưa run về `queued` trong cùng transaction với các work item; worker tự claim và cấp lease. `running` với lease rỗng không được worker nhận hoặc reaper thu hồi.
+- Reviewer nhận task `in_review`: chuyển `assignedAgent` sang reviewer, lưu history `oldValue` là executor. Khi reject, tìm executor từ history để trả về `to_do` và gán lại; task thiếu history báo `EXECUTOR_NOT_DETERMINED`, không tự đoán.
+- Phân quyền theo hành động: lệnh executor `get/start` vẫn chặn task của agent khác kể cả khi tài khoản có quyền reviewer/planner; muốn review phải dùng đúng luồng `review/approve/reject`.
+- Card Tasks trên board: tiêu đề dài cần `[overflow-wrap:anywhere]` và giới hạn 2 dòng, không thì vỡ layout.
+- Turbopack chặn build nếu Client Component import module chứa `node:dns/promises`: tách metadata provider (`registry.ts`) khỏi logic kiểm thử chạy server (`testing.ts`).
+- Base URL provider YouTube khóa cứng endpoint Google để chống SSRF. Key giải mã chỉ giữ trong state của dialog React, không đưa vào state chung hay URL.
+- Chromium/Windows: `<select>` native bung popup trắng ở Dark Mode trừ khi có `dark:[color-scheme:dark] [color-scheme:light]`. Không đè `grid` lên `FieldGroup` (đã là `flex-col`); bọc select bằng `appearance-none pr-10` kèm icon mũi tên riêng.
 
 ## 2026-11-13: Graphify cho mọi agent
 - `graphify hook install` cd về gốc git (`D:\Claude-storage`) rồi mới tìm `graphify-out/`, nên không cập nhật graph nằm trong thư mục con. Giữ bước `update .` bằng rule trong `AGENTS.md`.

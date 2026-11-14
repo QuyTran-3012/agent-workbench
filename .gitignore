@@ -11,3 +11,7 @@ cv-job-search/cv/
 # superpowers subagent-driven-development scratch workspace (ledgers, briefs, review packages)
 /.superpowers/
 
+
+# Python bytecode and the local-data folder that belongs beside the repo, not inside it
+__pycache__/
+/claude-storage-local/

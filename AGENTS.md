@@ -6,9 +6,9 @@ Shared rules for every coding agent in this repository. Antigravity and Codex re
 
 The user's personal repo, with three roles:
 
-1. **Self-development:** learning material and exercises, starting with the AI Engineer study plan in `ai-engineer-roadmap/ai-engineer-study-plan.md`. Five more plans use the same format (parts with `- [ ]` checklists, tick as done, don't rewrite): `youtube-channel/youtube-channel-plan.md` (starting a YouTube channel), `cv-job-search/cv-job-search-plan.md` (updating the CV and job hunting), `english-learning/english-from-scratch-study-plan.md` (English from zero), `claude-ai-learning/learn-claude-study-plan.md` (using and configuring Claude: Claude Code, skills, MCP, hooks, Agent SDK) and `system-design-learning/system-design-study-plan.md` (senior full-stack system design: end-to-end web, API contracts, data, distributed systems, security, operations, AI systems, decision-making and interviews; the same folder also holds `design-system-senior-frontend-roadmap.md`, a 16-week frontend design-system plan). Each ends with a tracking table the user fills in. `demo-labs/` is the sandbox for trying tools and small apps, one folder per experiment; it has no plan. `README.md` lists every project with a count in its heading; when a project is added or removed, update that table and the count.
+1. **Self-development:** learning and life plans, one folder each; `README.md` lists every project with its plan file and a count in its heading (update both when a project is added or removed). Plans use parts with `- [ ]` checklists: tick as done, don't rewrite, and each ends with a tracking table the user fills in. `demo-labs/` is the sandbox for trying tools and small apps, one folder per experiment; it has no plan.
 2. **Web apps:** the user builds their web apps inside this repo. `personal-workspace/app/` uses Next.js (Node 22): `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`. Auth uses Better Auth + PostgreSQL/Prisma; database commands and environment setup are in `personal-workspace/AGENTS.md`. Integration tests must use `personal_workspace_test`, never the development database.
-3. **Shared agent setup for other projects:** skills in `.claude/skills/` and plugin config in `.claude/settings.json` are the source of truth that other projects reuse. Keep them project-agnostic, and remember a change here affects every project that uses them. `.agents/skills` is a symlink to `.claude/skills`, so Antigravity and Claude Code share one set (`find-skills`, `grilling`, `humanizer`, `markitdown`, `notebooklm`, `agy-delegate`, `codex-delegate`, `delegate-setup`, `delegate-plan`, `delegate-handoff`, `delegate-quota`, `last30days`, `prompt-master`, plus `api-design-principles` for API design and `supabase-postgres-best-practices` for PostgreSQL); edit skills under `.claude/skills/` only. Project-only skills live in `<project>/.claude/skills/` and are listed in that project's `AGENTS.md`; agents that don't discover nested skills read the `SKILL.md` there by hand. `docs/skills/` explains each skill in Vietnamese, one subfolder per location (`shared/`, `<project>/`, `plugins/`); when a skill or plugin is added or removed, update its doc and the list in `docs/skills/README.md`.
+3. **Shared agent setup for other projects:** skills in `.claude/skills/` and plugin config in `.claude/settings.json` are the source of truth that other projects reuse. Keep them project-agnostic, and remember a change here affects every project that uses them. `.agents/skills` is a symlink to `.claude/skills`, so Antigravity, Codex and Claude Code share one set; edit skills under `.claude/skills/` only. The list of skills, with a Vietnamese doc for each (one subfolder per location: `shared/`, `<project>/`, `plugins/`), is `docs/skills/README.md`; update it when a skill or plugin is added or removed. Project-only skills live in `<project>/.claude/skills/` and are listed in that project's `AGENTS.md`; agents that don't discover nested skills read the `SKILL.md` there by hand.
 
 ## Per-project rules
 
@@ -46,28 +46,15 @@ Agents don't learn between sessions; only files carry knowledge forward. So:
 
 ### Receiving a task from the local Tasks app
 
-When the user asks to work on a ticket such as `TASK-123`, first read `docs/delegate-tasks-tool.md`
-and use this repository's `tools/delegate-tasks.mjs` to retrieve that exact ticket. The ticket's
-Description is the execution prompt; read it with the applicable repository/project rules and any
-linked brief before working. Use your own agent slug (`antigravity`, `codex`, `claude`, or the
-configured custom name); do not impersonate the assigned agent or change assignment to claim work.
-The tool may decrypt its own saved Windows connection profile after the user connects it through
-`node tools/delegate-tasks.mjs connect <profile>`, or use `DELEGATE_TASKS_COOKIE` from the environment.
-Never print, copy into plans, or extract session credentials into chat. This permission covers only this tool's
-own credential profile, not arbitrary browser cookies, other applications' secrets or account files.
-If no key is given, list ready tasks assigned to your agent and ask which one when ambiguous.
-No task is selected merely by listing. Do not execute backlog, archived, done, or unassigned work
-without the user's direction and a ready assignment. Missing authentication is a blocker, not
-permission to read credential files or write the database directly.
+When the user asks to work on a ticket such as `TASK-123`, follow `docs/delegate-tasks-tool.md` (commands, statuses, IDE handoff) and use `tools/delegate-tasks.mjs`. Hard rules:
 
-Claim the current version before editing; a failed claim means do not begin. Check dependencies and
-approval recorded in the prompt/plan. After implementation, write the report allowed by the brief
-and submit a concise result through the tool for review, not Done. An authorized reviewer closes it
-after verification. These get/start/report tool calls are allowed for receiving agents; the planner
-retains responsibility for plan edits, assignment, general synchronization and final acceptance.
-For IDE handoff, the linked ticket remains `to_do` until the receiver successfully claims it. The
-local plan may already say `running` to record that the handoff was issued. A running remote ticket
-must not be reset or claimed by another session without resolving the existing run with the user.
+- The ticket's Description is the execution prompt; repo and project rules still apply on top of it.
+- Use your own agent slug (`antigravity`, `codex`, `claude` or the configured custom name). Never impersonate the assigned agent or change the assignment to claim work.
+- Credentials: only the tool's own saved profile (set up by the user with `connect <profile>`) or `DELEGATE_TASKS_COOKIE`. Never print them, copy them into plans or chat, or read other browser cookies, app secrets or account files. Missing authentication is a blocker, not permission to read credential files or write the database directly.
+- No key given: list ready tasks assigned to you and ask which one when ambiguous. Listing selects nothing. Never execute backlog, archived, done or unassigned work without the user's direction and a ready assignment.
+- Claim the current version before editing; a failed claim means stop. Check the dependencies and approvals the prompt or plan records.
+- When done, submit a report for review, never Done; an authorized reviewer closes it. The planner keeps plan edits, assignment, sync and final acceptance.
+- A ticket already `in_progress` is not reset or claimed by another session until the user resolves the existing run.
 
 `.delegate/tasks/YYYY-MM-DD-<slug>/` is the shared workspace for work split across agents (created by `delegate-plan`). If you were dispatched a task from it:
 

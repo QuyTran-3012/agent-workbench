@@ -9,12 +9,11 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 - The roadmap is `build-roadmap.md`. Tick items as they are really finished; don't rewrite the plan, and don't mark something done just because code for it exists.
 - Two design sources: `design-system.md` for UI/UX and `design-architecture.md` for the technical side. Read the matching part before building, and say clearly what is proposed versus what exists. Diagrams and graphs are derived from these files, never the source. Don't create a MASTER.md that repeats `design-system.md`.
 - Build one product that grows: no separate app per phase.
-- Three modules (YouTube, AI Engineer, AI Studio) share one platform with clearly separated business logic.
-- Stack: Next.js, TypeScript, PostgreSQL, Prisma, Docker Compose, GitHub Actions and GHCR. Pick supported versions when adding a dependency, then pin them.
+- All modules share one platform with clearly separated business logic. The menu is `app/src/lib/nav.ts`; the per-user modules are `TOGGLEABLE` in `app/src/modules/access/modules.ts`.
+- Stack: Next.js, TypeScript, PostgreSQL, Prisma, Docker Compose. GitHub Actions and GHCR are planned but not set up (no `.github/` yet). Pick supported versions when adding a dependency, then pin them.
 - When importing data from the source projects, don't change their progress or content unless asked. Personal data, heavy files and secrets stay out of git.
 - Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.
 - AI-generated code runs in an isolated environment with no secrets and no production access. Deploying the app and running untrusted code are two separate scopes.
-<!-- - After writing or changing UI, reopen the real page with the Playwright CLI (e.g. `npx playwright screenshot --viewport-size=390,844 <url> <file>.png`, add `--color-scheme=dark` for the dark theme) and look at the screenshots: desktop and mobile, light and dark, before saying it's done. Keep screenshots out of git (a temp folder or `../../claude-storage-local/`). -->
 
 ## Graphify
 
@@ -51,23 +50,23 @@ Project skills live in `.claude/skills/` under this folder. Read the matching `S
 The app is in `app/` (Next.js 16, React 19, Tailwind v4, shadcn base-nova); code in `app/src/`, alias `@/*` points to `src/`. Business modules go in `src/modules/<name>/`, infrastructure (Prisma client, auth) in `src/server/`; create a folder only when it has code. Import each file directly, no `index.ts` barrels. Needs Node 22 (the default Node 20.3.1 is too old). In Git Bash on Windows, run from `app/`:
 
 - `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"` before every command below.
-- `npm run dev` (default port 3000; `npx next dev -p 3010` for another port), `npm run build`, `npm run typecheck`, `npm run lint`. `../dev-local.bat` starts web (port 3010) and `npm run worker` against the local PostgreSQL.
+- `npm run dev` (default port 3000; `npx next dev -p 3010` for another port), `npm run build`, `npm run typecheck`, `npm run lint`. `../dev-local.bat` runs `db:deploy`, then web (port 3010, LAN-reachable), `npm run worker` and `npm run worker:prompts` (skipped with `PROMPT_WORKER_DISABLED=1`) against the local PostgreSQL.
 - Checks while coding: run only the tests for the files you touched (`npx vitest run <path>`) and `npm run typecheck`. Run `npm run lint`, the full `npm test` and `npm run build` once, before committing or handing the work back, not after every edit.
 - `npm test`: Vitest, unit tests plus Better Auth/Prisma integration tests on a separate test database. With `DATABASE_URL_TEST` set the integration tests run; without it they are skipped, and the runner must never fall back to the dev database.
 - `npm run db:generate`, `npm run db:migrate -- --name <name>` (non-destructive local migration), `npm run db:deploy`, `npm run db:status`, `npm run db:seed` (local only). Don't use reset or accept-data-loss unless clearly asked.
 - `npm run admin:promote -- <email>`: the user signs up first, then this runs once to grant admin; it refuses if any admin already exists. There is no UI for changing roles.
-- `docker compose up` (from `app/`): web on port 3000 plus its own Postgres 17 in volume `app_db-data`. The db port is not published, so it doesn't clash with the Windows `postgresql-17` on 5432. Compose reads `app/.env`; the web container runs `db:deploy` before `next start`.
+- `docker compose up` (from `app/`) runs only web (port 3000) and its own Postgres: no worker, no Python, no Studio secrets, so Studio, crawler and API keys don't work there yet.
 - Auth uses Better Auth 1.7.18 with Prisma/client/adapter 7.10.1 (approved fallback: the Better Auth Prisma adapter doesn't support Prisma 8 yet). The Prisma client is generated into `src/generated/prisma/` (git-ignored); generate it after cloning or installing dependencies.
-- Environment: `DATABASE_URL`, `BETTER_AUTH_SECRET` (random, at least 32 characters), `BETTER_AUTH_URL` (local: `http://localhost:3010`), `DATABASE_URL_TEST` pointing at `personal_workspace_test`, `SEED_USER_PASSWORD` for local seeding only. Never print real values. Template: `.env.example`.
-- Database: PostgreSQL 17 installed directly on Windows, service `postgresql-17` (port 5432), data in `D:\claude-storage-local\postgres\17\data`. The app uses database/role `personal_workspace` through `DATABASE_URL` in `app/.env` (not committed). `psql` is at `/c/Program Files/PostgreSQL/17/bin/psql.exe`. The superuser password is in `D:\claude-storage-local\postgres\superuser.secret`: never print it.
+- Environment variables (names and roles) are listed in `docs/local-setup.md`. Never print real values. The template is `app/.env.example`, but `.claude/settings.json` denies reading `.env.*`, so Claude Code uses the list in the runbook instead.
+- Database: local PostgreSQL 17 on Windows; service, data folder, `psql` path and Compose details are in `docs/local-setup.md`. Never read or print `D:\claude-storage-local\postgres\superuser.secret`.
 
-Auth follows the approved spec `../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md`: public email/password sign-up; new users only get Today and Settings, and one admin manages the other five modules. Permission checks live in server pages and actions, not only in the sidebar or proxy. Workspace/Membership is not part of this round. Only the orchestrator updates memory and docs after review.
+Auth follows the approved spec `../docs/superpowers/specs/2026-11-08-personal-workspace-auth-database-design.md`: public email/password sign-up; new users only get Today and Settings; one admin turns the `TOGGLEABLE` modules on per user, and the admin pages (`user-management`, `knowledge-graph`, `ai-office`) stay admin-only. Permission checks live in server pages and actions, not only in the sidebar or proxy. Workspace/Membership is not part of this round. Only the orchestrator updates memory and docs after review.
 
 Graphify (from this folder): `./tools/graphify.ps1 --help`. The wrapper uses `.tools/graphify/.venv/` and leaves global config alone. The skill has its own install/upgrade steps; in this repo always use the pinned environment, never upgrade it or install into the shared Python. No graph hooks, MCP or background watch: `hook install` would root the rebuild at the repo top, not this folder, and `antigravity install` copies the skill into `~/.gemini`; the `## Graphify` rules above replace them. Follow the markitdown rule for PDF/DOCX input and check the ignore list before a scan.
 
 Archify: `./tools/archify.ps1 doctor` runs the skill's runtime inside this project.
 
-Paperclip: `./tools/paperclip.ps1 --version`, `./tools/paperclip.ps1 doctor`, `./tools/paperclip.ps1 run` (foreground when no instance is running). The app, portable Node, config, secrets and database live outside git in `../claude-storage-local/paperclip/` from the repo root. The dashboard listens on loopback only, `http://127.0.0.1:3100`. Never read or print secrets, and keep logs and config out of git. Read `../docs/skills/personal-workspace/paperclip.md` before changing its config or managing its process.
+Paperclip is turned off at the user's request: don't start it. Never read or print its secrets; read `../docs/skills/personal-workspace/paperclip.md` (commands, data outside git, loopback dashboard) before touching it.
 
 ## NotebookLM
 
