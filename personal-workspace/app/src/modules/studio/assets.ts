@@ -7,6 +7,24 @@ import { assetPath } from "./storage"
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024 // 5 MB
 
+export const AUDIO_MAX_BYTES = 20 * 1024 * 1024 // 20 MB
+
+export function sniffAudio(
+  bytes: Uint8Array
+): "audio/mpeg" | "audio/wav" | "audio/mp4" | null {
+  const at = (i: number, s: string) =>
+    bytes.byteLength >= i + s.length &&
+    [...s].every((c, k) => bytes[i + k] === c.charCodeAt(0))
+
+  if (at(0, "ID3")) return "audio/mpeg"
+  if (bytes.byteLength >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) {
+    return "audio/mpeg"
+  }
+  if (at(0, "RIFF") && at(8, "WAVE")) return "audio/wav"
+  if (at(4, "ftyp")) return "audio/mp4"
+  return null
+}
+
 export function sniffImage(
   bytes: Uint8Array
 ): "image/png" | "image/jpeg" | "image/webp" | null {

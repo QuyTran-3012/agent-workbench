@@ -10,8 +10,10 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `design-system.md` | Nguồn chuẩn UI/UX (bản đề xuất) |
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng, triển khai |
 | `docs/local-setup.md` | Cài và chạy local: Node, PostgreSQL Windows, `dev-local.bat`, Docker Compose, danh sách biến môi trường |
+| `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
+| `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/prompt-crawl/prompt-crawl-management-plan.md` | Kế hoạch kho prompt từ 4 nguồn và quản lý crawl |
 | `docs/prompt-crawl/prompt-crawl-runbook.md` | Vận hành crawler: cấu hình, giám sát, sao lưu, sự cố |
 | `docs/prompt-crawl/prompt-crawl-acceptance.md` | Biên bản nghiệm thu crawl theo mốc T1–T8 |

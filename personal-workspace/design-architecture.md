@@ -38,7 +38,7 @@ flowchart LR
     P --> W[Next.js: UI và API]
     W --> DB[(PostgreSQL)]
     W --> F[Kho file riêng tư]
-    W -. sau .-> Q[Redis / hàng đợi]
+    W -. mục tiêu .-> Q[PostgreSQL / pg-boss]
     Q --> V[Worker video]
     V --> F
     W -. sau .-> AI[Cổng gọi model AI]
@@ -51,7 +51,7 @@ flowchart LR
     CI --> W
 ```
 
-Không xem sơ đồ này là bằng chứng đã cài Redis, kết nối API hay triển khai sandbox. Worker video và môi trường chạy code tùy ý có mức tin cậy khác nhau, không dùng chung quyền.
+Không xem sơ đồ này là bằng chứng đã cài pg-boss, kết nối API hay triển khai sandbox. Worker video và môi trường chạy code tùy ý có mức tin cậy khác nhau, không dùng chung quyền.
 
 ## 4. Ranh giới module và cấu trúc code dự kiến
 
@@ -112,7 +112,11 @@ Người dùng chọn bài học → xem nội dung sẽ dùng → chủ động
 
 Web kiểm tra tham số và quyền → lưu tác vụ/hàng đợi với cơ chế đối soát khi ghi một bên thất bại → worker nhận loại tác vụ cho phép → tạo file tạm riêng → chạy công cụ → tải kết quả lên kho file → cập nhật trạng thái qua đường nội bộ có xác thực.
 
-Tác vụ cần timeout, heartbeat, hủy tiến trình con, retry giới hạn và chống tạo kết quả trùng. Nếu worker trên máy cá nhân tắt thì tác vụ chờ hoặc được phục hồi; Redis không mở công khai. Chốt cơ chế outbox hoặc đối soát trước khi triển khai để tránh bản ghi đã lưu nhưng không được đưa vào hàng đợi.
+Tác vụ cần timeout, heartbeat, hủy tiến trình con, retry giới hạn và chống tạo kết quả trùng. Nếu worker trên máy cá nhân tắt thì tác vụ chờ hoặc được phục hồi. Chốt transaction chung hoặc transactional outbox và đối soát trước khi triển khai để tránh bản ghi đã lưu nhưng không được đưa vào hàng đợi.
+
+Chốt ngày 2026-11-14, chưa triển khai: dùng pg-boss trên PostgreSQL làm bộ máy hàng đợi chung, chuyển Studio theo từng luồng, bắt đầu từ AI. Bốn queue Studio chạy ở bốn tiến trình riêng: Muse login/check tối đa 1 job, Muse clips 3 job, render 2 job, AI sinh/check kịch bản 3 job. Giới hạn tính toàn hệ thống dù có nhiều worker. Crawler giữ tiến trình, lease/checkpoint và scheduler riêng trong đợt đầu; sửa lỗi hiện có rồi đánh giá chuyển đổi riêng, không chạy hai bộ máy nhận cùng job.
+
+pg-boss quản lý phân phối và retry; dữ liệu nghiệp vụ vẫn ở các bảng ứng dụng. Ghi kết quả phải kiểm tra quyền của lần chạy, chống tác dụng phụ trùng khi retry. Login/check và clips dùng chung khóa tài khoản Muse; chỉ một job sử dụng tài khoản tại một thời điểm. Giới hạn render bên trong từng job và tổng connection pool để bảo vệ tài nguyên dùng chung. Tách tiến trình không bảo đảm cách ly CPU/RAM/đĩa hoặc lỗi PostgreSQL. Kế hoạch triển khai và nghiệm thu: [worker-platform-plan.md](docs/plans/worker-platform-plan.md).
 
 ### AI Studio — giai đoạn 9–10
 
@@ -164,3 +168,4 @@ Kiểm thử trọng tâm: cách ly workspace, nhập lộ trình nhiều lần,
 | 2026-11-08 | Hai file Markdown là nguồn thiết kế chính; sơ đồ/graph là tài liệu dẫn xuất | Baseline đề xuất |
 | 2026-11-08 | Một ứng dụng chia module, worker video và sandbox thêm sau | Theo roadmap, chưa triển khai |
 | 2026-11-08 | Graphify và Archify cài riêng dự án; Paperclip chạy ngoài repo với database riêng | Công cụ hỗ trợ đã cài, chưa tích hợp vào ứng dụng |
+| 2026-11-14 | Chọn pg-boss/PostgreSQL; bốn tiến trình Studio có giới hạn toàn hệ thống 1/3/2/3; crawler độc lập, giữ cơ chế hiện có trong đợt đầu | Đã chốt hướng, chưa triển khai |

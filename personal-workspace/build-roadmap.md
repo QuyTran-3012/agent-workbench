@@ -53,6 +53,8 @@ AI Studio → Bộ điều phối tác vụ → Môi trường chạy code tách
 | AI | Adapter phía server, một nhà cung cấp ban đầu | Giai đoạn 8 |
 | Chạy code | Dịch vụ cô lập trên hạ tầng riêng, chọn giải pháp sau thử nghiệm | Giai đoạn 10 |
 
+Quyết định bổ sung ngày 2026-11-14: lựa chọn hàng đợi Redis/BullMQ trong bản kế hoạch gốc được thay bằng **pg-boss trên PostgreSQL**. Chưa triển khai và chưa đánh dấu hoàn tất các checklist cũ; xem [kế hoạch worker](docs/plans/worker-platform-plan.md) và mục 7 của [kiến trúc](design-architecture.md) để thực hiện theo quyết định mới.
+
 Tổ chức code theo module trong cùng ứng dụng; chỉ tách dịch vụ khi có nhu cầu về tài nguyên, quyền truy cập hoặc khả năng triển khai độc lập. Chưa cần Kubernetes. Không chọn phiên bản thư viện chỉ theo trí nhớ; kiểm tra tài liệu chính thức và khóa phiên bản khi thực hiện.
 
 ### Mô hình dữ liệu dự kiến

@@ -7,7 +7,19 @@ import {
   createCrawlBatch,
   cancelCrawlBatch,
   retryFailedWorkItems,
+  resumeCrawlSourceRun,
 } from "@/modules/prompts/jobs/actions"
+import { appendCrawlEvent } from "@/modules/prompts/data/crawl-repo"
+import {
+  checkCrawlerProfileLocked,
+  checkCrawlerSourceUrl,
+  getSourceBrowserSupport,
+  isSourceBrowserSupported,
+  launchCrawlerInteractiveBrowser,
+  type CheckUrlResult,
+} from "@/modules/prompts/jobs/crawler-browser"
+
+export type { CheckUrlResult }
 import { updatePromptSourceConfig } from "@/modules/prompts/data/sources"
 import { generateAndPersistLegacyImportPreview } from "@/modules/prompts/import/manifest"
 import { confirmLegacyImportBatch } from "@/modules/prompts/import/confirm"
@@ -267,4 +279,349 @@ export async function confirmLegacyImportAction(
   input: ConfirmLegacyImportInput
 ): Promise<ActionResult<ExecuteLegacyImportActionData>> {
   return executeLegacyImportAction(input)
+}
+
+export type OpenBrowserActionResult = {
+  sourceRunId: string
+  sourceKey: string
+  status: "browser_opened"
+  message: string
+}
+
+/**
+ * Server action for admin to launch an interactive browser window on the host
+ * with the crawler's persistent profile to solve Cloudflare/CAPTCHA or login.
+ */
+export async function openCrawlerBrowserForRunAction(
+  sourceRunId: string
+): Promise<ActionResult<OpenBrowserActionResult>> {
+  try {
+    const viewer = await requirePromptsAdminPage()
+
+    const run = await prisma.crawlSourceRun.findUnique({
+      where: { id: sourceRunId },
+      include: {
+        source: { select: { id: true, key: true, name: true } },
+      },
+    })
+
+    if (!run) {
+      return { ok: false, error: "CRAWL_SOURCE_RUN_NOT_FOUND" }
+    }
+
+    if (run.status !== "waiting_for_user") {
+      return {
+        ok: false,
+        error: `RUN_NOT_WAITING_FOR_USER: Nguồn đang ở trạng thái '${run.status}', không cần can thiệp người dùng.`,
+      }
+    }
+
+    const sourceSupport = getSourceBrowserSupport(run.source.key)
+    if (!sourceSupport.supported) {
+      return {
+        ok: false,
+        error:
+          sourceSupport.reasonVi ??
+          "SOURCE_NOT_SUPPORTING_BROWSER_PROFILE: Nguồn này không hỗ trợ phiên trình duyệt.",
+      }
+    }
+
+    const launchResult = await launchCrawlerInteractiveBrowser(run.source.key)
+    if (!launchResult.ok) {
+      return {
+        ok: false,
+        error: `${launchResult.error}: ${launchResult.message}`,
+      }
+    }
+
+    await appendCrawlEvent(prisma, {
+      batchId: run.batchId,
+      sourceRunId: run.id,
+      sourceId: run.source.id,
+      level: "info",
+      eventCode: "BROWSER_INTERACTIVE_LAUNCHED",
+      message: `Admin ${viewer.name || viewer.email} mở trình duyệt giải quyết thử thách cho nguồn ${run.source.name}`,
+    }).catch(() => {})
+
+    return {
+      ok: true,
+      data: {
+        sourceRunId: run.id,
+        sourceKey: run.source.key,
+        status: "browser_opened",
+        message: launchResult.message,
+      },
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error && (err.message.includes("UNAUTHORIZED") || err.message.includes("FORBIDDEN"))
+          ? err.message
+          : "Lỗi hệ thống khi mở trình duyệt crawler",
+    }
+  }
+}
+
+/**
+ * Server action to open interactive browser for the waiting source run in a batch.
+ */
+export async function openCrawlerBrowserForBatchAction(
+  batchId: string
+): Promise<ActionResult<OpenBrowserActionResult>> {
+  try {
+    await requirePromptsAdminPage()
+
+    const waitingRuns = await prisma.crawlSourceRun.findMany({
+      where: {
+        batchId,
+        status: "waiting_for_user",
+      },
+      include: {
+        source: { select: { id: true, key: true, name: true } },
+      },
+    })
+
+    if (waitingRuns.length === 0) {
+      return {
+        ok: false,
+        error: "NO_RUN_WAITING_FOR_USER: Không có nguồn nào trong đợt crawl đang ở trạng thái chờ người dùng.",
+      }
+    }
+
+    const supportedRun = waitingRuns.find((r) => isSourceBrowserSupported(r.source.key))
+    if (!supportedRun) {
+      const unsupportedKeys = waitingRuns.map((r) => r.source.name || r.source.key).join(", ")
+      return {
+        ok: false,
+        error: `SOURCE_NOT_SUPPORTING_BROWSER_PROFILE: Các nguồn đang chờ (${unsupportedKeys}) đều sử dụng HTTP client độc lập, không hỗ trợ mở browser profile.`,
+      }
+    }
+
+    return openCrawlerBrowserForRunAction(supportedRun.id)
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error && (err.message.includes("UNAUTHORIZED") || err.message.includes("FORBIDDEN"))
+          ? err.message
+          : "Lỗi hệ thống khi mở trình duyệt theo batch",
+    }
+  }
+}
+
+export type ResumeCrawlRunActionResult = {
+  sourceRunId: string
+  batchId: string
+  status: "queued"
+  message: string
+}
+
+/**
+ * Server action to resume a crawl source run after user has solved the challenge and closed the browser.
+ */
+export async function resumeCrawlRunAction(
+  sourceRunId: string
+): Promise<ActionResult<ResumeCrawlRunActionResult>> {
+  try {
+    const viewer = await requirePromptsAdminPage()
+
+    const run = await prisma.crawlSourceRun.findUnique({
+      where: { id: sourceRunId },
+      include: {
+        source: { select: { id: true, key: true, name: true } },
+      },
+    })
+
+    if (!run) {
+      return { ok: false, error: "CRAWL_SOURCE_RUN_NOT_FOUND" }
+    }
+
+    if (run.status === "running" || run.status === "queued") {
+      return {
+        ok: false,
+        error: `RUN_ALREADY_ACTIVE: Nguồn đang ở trạng thái '${run.status}'.`,
+      }
+    }
+
+    if (isSourceBrowserSupported(run.source.key)) {
+      const isLocked = await checkCrawlerProfileLocked(run.source.key)
+      if (isLocked) {
+        return {
+          ok: false,
+          error:
+            "PROFILE_STILL_LOCKED: Cửa sổ trình duyệt vẫn đang mở hoặc profile đang bị khóa. Vui lòng đóng hoàn toàn trình duyệt trước khi tiếp tục.",
+        }
+      }
+    }
+
+    const res = await resumeCrawlSourceRun(prisma, sourceRunId, viewer.id)
+
+    revalidatePath("/resources/crawling-data")
+    revalidatePath("/resources/crawling-data/jobs")
+    revalidatePath(`/resources/crawling-data/jobs/${run.batchId}`)
+    revalidatePath("/ai-office")
+
+    return {
+      ok: true,
+      data: {
+        sourceRunId: res.sourceRunId,
+        batchId: res.batchId,
+        status: res.status,
+        message:
+          "Đã đưa đợt crawl trở lại hàng đợi để worker tiếp tục xử lý với phiên trình duyệt đã cập nhật.",
+      },
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Failed to resume crawl run",
+    }
+  }
+}
+
+/**
+ * Server action to resume all waiting source runs in a crawl batch.
+ */
+export async function resumeCrawlBatchAction(
+  batchId: string
+): Promise<ActionResult<{ batchId: string; resumedCount: number; message: string }>> {
+  try {
+    const viewer = await requirePromptsAdminPage()
+
+    const waitingRuns = await prisma.crawlSourceRun.findMany({
+      where: {
+        batchId,
+        status: "waiting_for_user",
+      },
+      include: {
+        source: { select: { id: true, key: true, name: true } },
+      },
+    })
+
+    if (waitingRuns.length === 0) {
+      return {
+        ok: false,
+        error: "NO_RUN_WAITING_FOR_USER: Không có nguồn nào đang chờ duyệt.",
+      }
+    }
+
+    for (const run of waitingRuns) {
+      if (isSourceBrowserSupported(run.source.key)) {
+        const isLocked = await checkCrawlerProfileLocked(run.source.key)
+        if (isLocked) {
+          return {
+            ok: false,
+            error: `PROFILE_STILL_LOCKED: Trình duyệt của nguồn '${run.source.name}' vẫn đang mở. Vui lòng đóng trình duyệt trước khi tiếp tục.`,
+          }
+        }
+      }
+    }
+
+    let resumedCount = 0
+    for (const run of waitingRuns) {
+      await resumeCrawlSourceRun(prisma, run.id, viewer.id)
+      resumedCount++
+    }
+
+    revalidatePath("/resources/crawling-data")
+    revalidatePath("/resources/crawling-data/jobs")
+    revalidatePath(`/resources/crawling-data/jobs/${batchId}`)
+    revalidatePath("/ai-office")
+
+    return {
+      ok: true,
+      data: {
+        batchId,
+        resumedCount,
+        message: `Đã đưa ${resumedCount} tiến trình crawl trở lại hàng đợi để worker tiếp tục xử lý.`,
+      },
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Failed to resume crawl batch",
+    }
+  }
+}
+
+export type LaunchSourceLoginActionResult = {
+  sourceKey: string
+  message: string
+}
+
+/**
+ * Server action to open interactive browser for admin login on a crawler source.
+ * Only allowed for sources that genuinely support persistent Chrome profiles (e.g. prompthero).
+ */
+export async function launchSourceLoginAction(
+  sourceKey: string
+): Promise<ActionResult<LaunchSourceLoginActionResult>> {
+  try {
+    await requirePromptsAdminPage()
+
+    const sourceSupport = getSourceBrowserSupport(sourceKey)
+    if (!sourceSupport.supported) {
+      return {
+        ok: false,
+        error: sourceSupport.reasonVi
+          ? `SOURCE_NOT_SUPPORTING_BROWSER_PROFILE: ${sourceSupport.reasonVi}`
+          : "SOURCE_NOT_SUPPORTING_BROWSER_PROFILE: Nguồn này không hỗ trợ đăng nhập qua browser profile.",
+      }
+    }
+
+    const launchResult = await launchCrawlerInteractiveBrowser(sourceKey)
+    if (!launchResult.ok) {
+      return {
+        ok: false,
+        error: `${launchResult.error}: ${launchResult.message}`,
+      }
+    }
+
+    // Source login has no crawl batch; batch events require a real batchId.
+
+    return {
+      ok: true,
+      data: {
+        sourceKey,
+        message: launchResult.message,
+      },
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error && (err.message.includes("UNAUTHORIZED") || err.message.includes("FORBIDDEN"))
+          ? err.message
+          : "Lỗi hệ thống khi mở trình duyệt đăng nhập.",
+    }
+  }
+}
+
+/**
+ * Server action to test connectivity to the crawler source URL using its dedicated profile.
+ * Strictly uses server-configured target URL; does not accept arbitrary URL from client.
+ */
+export async function checkSourceUrlAction(
+  sourceKey: string
+): Promise<ActionResult<CheckUrlResult>> {
+  try {
+    await requirePromptsAdminPage()
+
+    const checkResult = await checkCrawlerSourceUrl(sourceKey)
+    return {
+      ok: true,
+      data: checkResult,
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error && (err.message.includes("UNAUTHORIZED") || err.message.includes("FORBIDDEN"))
+          ? err.message
+          : "Lỗi hệ thống khi kiểm tra URL nguồn.",
+    }
+  }
 }

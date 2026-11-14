@@ -9,3 +9,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# CIT Voice Studio: venv, model, dữ liệu sinh ra.
+services/cit-voice/.venv/
+services/cit-voice/gpu_venv/
+services/cit-voice/models/
+services/cit-voice/output/

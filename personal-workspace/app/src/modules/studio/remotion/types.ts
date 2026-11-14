@@ -15,3 +15,21 @@ export type MuseStitchedCompositionProps = {
   fps: number
   totalFrames?: number
 }
+
+import type { CitCue, PhiloMotion } from "./philosophy-timing"
+
+export type PhiloCompositionScene = {
+  imageUrl: string
+  audioUrl: string
+  durationInFrames: number
+  cues: CitCue[]
+  quotes: string[]
+  motion: PhiloMotion
+}
+
+export type PhilosophyCompositionProps = {
+  scenes: PhiloCompositionScene[]
+  musicUrl: string | null
+  tickUrl: string | null
+  logoUrl: string | null
+}

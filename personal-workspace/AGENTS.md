@@ -14,6 +14,8 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 - When importing data from the source projects, don't change their progress or content unless asked. Personal data, heavy files and secrets stay out of git.
 - Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.
 - AI-generated code runs in an isolated environment with no secrets and no production access. Deploying the app and running untrusted code are two separate scopes.
+- IDE handoffs for bug fixes include the fix and relevant tests or verification, unless the user explicitly specifies otherwise. State the expected checks in the handoff and keep the work within the requested scope.
+- When Codex encounters an environment error, investigate and try an authorized, safe way to use the correct project environment before stopping. If it remains blocked, report the cause, attempted remedies, and checks that could not run; do not bypass sandbox or approval requirements.
 
 ## Graphify
 

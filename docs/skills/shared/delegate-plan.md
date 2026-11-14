@@ -29,8 +29,6 @@ Với task `cli`, agent không tự ghi report: relay đã lấy sẵn báo cáo
 5. Kiểm tra toàn bộ lần cuối và báo lại.
 
 **Cấu hình:**
-- Tool riêng của repo: nếu có `.delegate/tasks-tool.json`, skill gọi tool để đưa task Antigravity lên Tasks ngay khi lập plan (Backlog), rồi cập nhật theo tiến độ. ID/link/version nằm trong mục `Tasks sync` của plan. Xem [hướng dẫn tool](../../delegate-tasks-tool.md). Lỗi kết nối/thiếu phiên được ghi `sync pending`; plan vẫn được giữ.
-- Description là prompt thực thi đầy đủ; agent được giao nằm ở trường riêng (Antigravity/Codex/Claude/custom). Receiver lấy theo mã ticket và claim trước khi làm; nộp kết quả sang chờ review, orchestrator nghiệm thu rồi mới Done.
 - Lane: `.delegate/config.json` (sửa bằng `delegate-setup`).
 - Quy ước mức độ và model: `.delegate/model-conventions.md`. Có file này thì nó thắng bảng mặc định trong skill.
 

@@ -9,7 +9,10 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Globe,
+  Info,
   Loader2,
+  LogIn,
   RefreshCw,
   Search,
   Settings2,
@@ -31,9 +34,12 @@ import { formatPromptShortDateTime } from "@/components/prompts/shared/format-da
 import type { PromptSourceDTO } from "@/modules/prompts/data/sources"
 import type { CrawlMode, PromptSourceKey } from "@/modules/prompts/data/types"
 import {
+  checkSourceUrlAction,
+  launchSourceLoginAction,
   togglePromptSourceAction,
   triggerCrawlAction,
   updatePromptSourceScheduleAction,
+  type CheckUrlResult,
 } from "./crawl-actions"
 import { cn } from "@/lib/utils"
 
@@ -56,6 +62,57 @@ export function SourcesTable({
     message: string
     batchId?: string
   } | null>(null)
+
+  const [loggingInKey, setLoggingInKey] = useState<string | null>(null)
+  const [checkingKey, setCheckingKey] = useState<string | null>(null)
+  const [checkResults, setCheckResults] = useState<Record<string, CheckUrlResult>>({})
+
+  const handleSourceLogin = (sourceKey: string) => {
+    setLoggingInKey(sourceKey)
+    startTransition(async () => {
+      try {
+        const res = await launchSourceLoginAction(sourceKey)
+        if (res.ok) {
+          setFeedback({
+            type: "success",
+            message:
+              res.data?.message ||
+              (isVi
+                ? "Đã mở trình duyệt Chrome với profile riêng của nguồn."
+                : "Browser launched with source profile."),
+          })
+        } else {
+          setFeedback({
+            type: "error",
+            message: res.error,
+          })
+        }
+      } finally {
+        setLoggingInKey(null)
+      }
+    })
+  }
+
+  const handleCheckUrl = (sourceKey: string) => {
+    setCheckingKey(sourceKey)
+    startTransition(async () => {
+      try {
+        const res = await checkSourceUrlAction(sourceKey)
+        if (res.ok) {
+          if (res.data) {
+            setCheckResults((prev) => ({ ...prev, [sourceKey]: res.data! }))
+          }
+        } else {
+          setFeedback({
+            type: "error",
+            message: res.error || (isVi ? "Không thể kiểm tra URL." : "Failed to check URL."),
+          })
+        }
+      } finally {
+        setCheckingKey(null)
+      }
+    })
+  }
 
   // Schedule modal state
   const [editingSource, setEditingSource] = useState<PromptSourceDTO | null>(null)
@@ -386,6 +443,140 @@ export function SourcesTable({
                   <span className="line-clamp-2">{src.lastErrorSummary}</span>
                 </div>
               )}
+
+              {/* Browser Profile & URL Check */}
+              <div className="space-y-2 border-t pt-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    {isVi ? "Phiên trình duyệt & Kết nối" : "Browser Profile & Connectivity"}
+                  </p>
+                  {src.key === "prompthero" ? (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                      {isVi ? "Có Profile Chrome" : "Chrome Profile"}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-muted text-muted-foreground border">
+                      {isVi ? "HTTP client độc lập" : "Independent HTTP"}
+                    </span>
+                  )}
+                </div>
+
+                {src.key === "prompthero" ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      {isAdmin && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-xs h-8"
+                          disabled={isPending || loggingInKey === src.key}
+                          onClick={() => handleSourceLogin(src.key)}
+                        >
+                          {loggingInKey === src.key ? (
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          ) : (
+                            <LogIn className="h-3.5 w-3.5 mr-1.5 text-blue-500" />
+                          )}
+                          {isVi ? "Đăng nhập" : "Log in"}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs h-8"
+                        disabled={isPending || checkingKey === src.key}
+                        onClick={() => handleCheckUrl(src.key)}
+                      >
+                        {checkingKey === src.key ? (
+                          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                        ) : (
+                          <Globe className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
+                        )}
+                        {isVi ? "Check URL" : "Check URL"}
+                      </Button>
+                    </div>
+
+                    {checkResults[src.key] && (
+                      <div
+                        className={cn(
+                          "p-2.5 rounded text-xs border flex items-start gap-2",
+                          checkResults[src.key].status === "accessible" &&
+                            "bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200",
+                          checkResults[src.key].status === "login_required" &&
+                            "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200",
+                          checkResults[src.key].status === "challenge" &&
+                            "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200",
+                          checkResults[src.key].status === "network_error" &&
+                            "bg-destructive/10 border-destructive/30 text-destructive",
+                          checkResults[src.key].status === "profile_in_use" &&
+                            "bg-purple-500/10 border-purple-500/30 text-purple-800 dark:text-purple-200",
+                          (checkResults[src.key].status === "unsupported" ||
+                            checkResults[src.key].status === "error") &&
+                            "bg-muted border-border text-muted-foreground"
+                        )}
+                      >
+                        {checkResults[src.key].status === "accessible" && (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
+                        )}
+                        {checkResults[src.key].status === "login_required" && (
+                          <LogIn className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+                        )}
+                        {checkResults[src.key].status === "challenge" && (
+                          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
+                        )}
+                        {checkResults[src.key].status === "network_error" && (
+                          <AlertCircle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
+                        )}
+                        {checkResults[src.key].status === "profile_in_use" && (
+                          <Clock className="h-4 w-4 shrink-0 text-purple-500 mt-0.5" />
+                        )}
+                        {checkResults[src.key].status === "unsupported" && (
+                          <Info className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
+                        )}
+                        <div>
+                          <div className="font-semibold">
+                            {checkResults[src.key].status === "accessible" &&
+                              (isVi ? "Vào được (HTTP 200)" : "Accessible (HTTP 200)")}
+                            {checkResults[src.key].status === "login_required" &&
+                              (isVi
+                                ? "Bị chuyển đến trang đăng nhập"
+                                : "Redirected to login page")}
+                            {checkResults[src.key].status === "challenge" &&
+                              (isVi
+                                ? "Gặp Cloudflare/CAPTCHA"
+                                : "Cloudflare / CAPTCHA challenge")}
+                            {checkResults[src.key].status === "network_error" &&
+                              (isVi ? "Lỗi mạng" : "Network error")}
+                            {checkResults[src.key].status === "profile_in_use" &&
+                              (isVi
+                                ? "Profile đang được sử dụng"
+                                : "Profile in use")}
+                            {checkResults[src.key].status === "unsupported" &&
+                              (isVi ? "Không hỗ trợ" : "Unsupported")}
+                            {checkResults[src.key].status === "error" &&
+                              (isVi ? "Lỗi kiểm tra" : "Check error")}
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-relaxed">
+                            {checkResults[src.key].message}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded bg-muted/40 p-2.5 border text-xs text-muted-foreground space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium text-foreground text-[11px]">
+                      <Info className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span>{isVi ? "Giới hạn phiên trình duyệt" : "Session Limitation"}</span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed">
+                      {isVi
+                        ? "Nguồn này sử dụng HTTP client độc lập (curl_cffi/requests) trong bộ nhớ, không chia sẻ phiên hay cookie với Google Chrome. Không dùng Chrome profile."
+                        : "This source uses an in-memory HTTP client (curl_cffi/requests) and does not share sessions with Google Chrome profiles."}
+                    </p>
+                  </div>
+                )}
+              </div>
 
               {/* Admin Action Buttons */}
               {isAdmin && (

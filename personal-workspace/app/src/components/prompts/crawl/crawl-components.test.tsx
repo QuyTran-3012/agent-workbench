@@ -21,6 +21,8 @@ vi.mock("./crawl-actions", () => ({
   runLegacyImportDryRunAction: vi.fn(),
   executeLegacyImportAction: vi.fn(),
   confirmLegacyImportAction: vi.fn(),
+  launchSourceLoginAction: vi.fn(),
+  checkSourceUrlAction: vi.fn(),
 }))
 
 import { WorkerStatusCard } from "./worker-status-card"
@@ -30,6 +32,7 @@ import { JobDetailHeader } from "./job-detail-header"
 import { JobSourceRunsTable } from "./job-source-runs-table"
 import { JobFailedItemsTable } from "./job-failed-items-table"
 import { JobEventsLog } from "./job-events-log"
+import { SourcesTable } from "./sources-table"
 import {
   LegacyImportClient,
   buildConfirmLegacyImportInput,
@@ -336,6 +339,164 @@ describe("Crawl Components Test Suite", () => {
     expect(runsHtml).toContain("Trích xuất") // extraction phase
   })
 
+  it("JobSourceRunsTable renders interactive actions for waiting_for_user only for supported sources", () => {
+    const waitingRuns: CrawlBatchDetailResult["sourceRuns"] = [
+      {
+        id: "run-ph-waiting",
+        sourceId: "src-ph",
+        sourceKey: "prompthero",
+        sourceDisplayName: "PromptHero",
+        mode: "incremental_sync",
+        status: "waiting_for_user",
+        phase: "discovery",
+        scheduledSlot: null,
+        discoveredCount: 10,
+        processedCount: 0,
+        createdCount: 0,
+        updatedCount: 0,
+        unchangedCount: 0,
+        needsReviewCount: 0,
+        mediaReadyCount: 0,
+        mediaPendingCount: 0,
+        mediaMissingCount: 0,
+        mediaFailedCount: 0,
+        errorCount: 1,
+        restrictedCount: 0,
+        errorCode: "WAITING_FOR_USER",
+        errorSummary: "Cloudflare Turnstile challenge detected",
+        startedAt: "2026-11-14T10:00:00.000Z",
+        finishedAt: null,
+        heartbeatAt: "2026-11-14T10:02:00.000Z",
+        createdAt: "2026-11-14T10:00:00.000Z",
+        updatedAt: "2026-11-14T10:02:00.000Z",
+      },
+      {
+        id: "run-mg-waiting",
+        sourceId: "src-mg",
+        sourceKey: "meigen",
+        sourceDisplayName: "MeiGen",
+        mode: "incremental_sync",
+        status: "waiting_for_user",
+        phase: "discovery",
+        scheduledSlot: null,
+        discoveredCount: 0,
+        processedCount: 0,
+        createdCount: 0,
+        updatedCount: 0,
+        unchangedCount: 0,
+        needsReviewCount: 0,
+        mediaReadyCount: 0,
+        mediaPendingCount: 0,
+        mediaMissingCount: 0,
+        mediaFailedCount: 0,
+        errorCount: 1,
+        restrictedCount: 0,
+        errorCode: "WAITING_FOR_USER",
+        errorSummary: "HTTP 403 challenge",
+        startedAt: "2026-11-14T10:00:00.000Z",
+        finishedAt: null,
+        heartbeatAt: "2026-11-14T10:02:00.000Z",
+        createdAt: "2026-11-14T10:00:00.000Z",
+        updatedAt: "2026-11-14T10:02:00.000Z",
+      },
+    ]
+
+    const html = renderToString(
+      <JobSourceRunsTable runs={waitingRuns} isVi={true} isAdmin={true} />
+    )
+
+    // PromptHero has browser buttons
+    expect(html).toContain("Nguồn PromptHero: Đang chờ xử lý thử thách Cloudflare Turnstile / CAPTCHA")
+    expect(html).toContain("Mở trình duyệt")
+    expect(html).toContain("Tiếp tục chạy")
+
+    // MeiGen shows HTTP client limitation and NO open browser button for it
+    expect(html).toContain("Nguồn MeiGen: Đang chờ xử lý thử thách Cloudflare Turnstile / CAPTCHA")
+    expect(html).toContain("HTTP client độc lập")
+    expect(html).toContain("Không hỗ trợ mở profile tương tác")
+  })
+
+  it("JobDetailHeader renders waiting_for_user banner with batch resolution controls", () => {
+    const waitingBatch: CrawlBatchDetailResult = {
+      id: "batch-wait-101",
+      mode: "incremental_sync",
+      triggerType: "manual",
+      status: "waiting_for_user",
+      idempotencyKey: null,
+      scheduledSlot: null,
+      cancelRequestedAt: null,
+      cancelRequestedById: null,
+      cancelRequestedBy: null,
+      requestJson: null,
+      startedAt: "2026-11-14T10:00:00.000Z",
+      finishedAt: null,
+      createdAt: "2026-11-14T10:00:00.000Z",
+      updatedAt: "2026-11-14T10:05:00.000Z",
+      errorSummary: "Cloudflare challenge detected",
+      triggeredBy: { id: "user-1", email: "admin@example.com", name: "Admin" },
+      sourceRuns: [
+        {
+          id: "run-ph-1",
+          sourceId: "src-ph",
+          sourceKey: "prompthero",
+          sourceDisplayName: "PromptHero",
+          mode: "incremental_sync",
+          status: "waiting_for_user",
+          phase: "discovery",
+          scheduledSlot: null,
+          discoveredCount: 10,
+          processedCount: 0,
+          createdCount: 0,
+          updatedCount: 0,
+          unchangedCount: 0,
+          needsReviewCount: 0,
+          mediaReadyCount: 0,
+          mediaPendingCount: 0,
+          mediaMissingCount: 0,
+          mediaFailedCount: 0,
+          errorCount: 1,
+          restrictedCount: 0,
+          errorCode: "WAITING_FOR_USER",
+          errorSummary: "Turnstile challenge",
+          startedAt: "2026-11-14T10:00:00.000Z",
+          finishedAt: null,
+          heartbeatAt: "2026-11-14T10:05:00.000Z",
+          createdAt: "2026-11-14T10:00:00.000Z",
+          updatedAt: "2026-11-14T10:05:00.000Z",
+        },
+      ],
+      progress: {
+        totalRuns: 1,
+        completedRuns: 0,
+        activeRuns: 1,
+        percent: 0,
+        isTerminal: false,
+      },
+      aggregatedCounters: {
+        discoveredCount: 10,
+        processedCount: 0,
+        createdCount: 0,
+        updatedCount: 0,
+        unchangedCount: 0,
+        needsReviewCount: 0,
+        mediaReadyCount: 0,
+        mediaPendingCount: 0,
+        mediaMissingCount: 0,
+        mediaFailedCount: 0,
+        errorCount: 1,
+        restrictedCount: 0,
+      },
+    }
+
+    const html = renderToString(
+      <JobDetailHeader batch={waitingBatch} isAdmin={true} isVi={true} />
+    )
+
+    expect(html).toContain("Đợt crawl đang tạm dừng: Chờ xử lý thử thách Cloudflare Turnstile / CAPTCHA")
+    expect(html).toContain("Mở trình duyệt xử lý")
+    expect(html).toContain("Tiếp tục chạy đợt crawl")
+  })
+
   it("JobFailedItemsTable renders failed work items and retry button", () => {
     // 1. With failed items
     const failedHtml = renderToString(
@@ -515,5 +676,21 @@ describe("Crawl Components Test Suite", () => {
       manifestSha256: previewDto.manifestSha256,
       sourceSnapshotHash: "snap-999",
     })
+  })
+
+  it("SourcesTable renders Login & Check URL buttons for prompthero and limitation notice for HTTP client sources", () => {
+    const html = renderToString(
+      <SourcesTable sources={mockSources} isAdmin={true} isVi={true} />
+    )
+
+    // For prompthero:
+    expect(html).toContain("Có Profile Chrome")
+    expect(html).toContain("Đăng nhập")
+    expect(html).toContain("Check URL")
+
+    // For meigen (unsupported):
+    expect(html).toContain("HTTP client độc lập")
+    expect(html).toContain("Giới hạn phiên trình duyệt")
+    expect(html).toContain("không chia sẻ phiên hay cookie với Google Chrome")
   })
 })

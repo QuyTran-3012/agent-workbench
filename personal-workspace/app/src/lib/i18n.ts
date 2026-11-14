@@ -173,6 +173,23 @@ const vi = {
     unavailable: "Chưa có sơ đồ để hiển thị",
     unavailableDescription:
       "Hãy tạo sơ đồ bằng Graphify, sau đó tải lại trang này.",
+    diagramUnavailable: "Chưa có sơ đồ này để hiển thị",
+    diagramUnavailableDescription:
+      "File sơ đồ không tìm thấy hoặc chưa được sinh.",
+    tabs: {
+      graph: "Đồ thị code",
+      "arch-context": "Tổng quan hệ thống",
+      "arch-container": "Thành phần hệ thống",
+      "erd-access": "Dữ liệu & phân quyền",
+      "erd-prompts": "Dữ liệu Prompt",
+      "erd-studio": "Dữ liệu Studio",
+      "erd-tasks": "Dữ liệu Tasks",
+      "lifecycle-studio-job": "Vòng đời job Studio",
+      "lifecycle-studio-video": "Vòng đời video Studio",
+      "lifecycle-task": "Vòng đời task",
+      "seq-crawl-sse": "Luồng crawl & SSE",
+      "seq-create-video": "Luồng tạo video",
+    },
   },
   studio: {
     title: "YouTube Studio",
@@ -634,6 +651,23 @@ export const dictionaries: Record<Locale, Dictionary> = {
       unavailable: "No graph available",
       unavailableDescription:
         "Generate a graph with Graphify, then reload this page.",
+      diagramUnavailable: "Diagram not available",
+      diagramUnavailableDescription:
+        "The diagram file was not found or has not been generated.",
+      tabs: {
+        graph: "Code graph",
+        "arch-context": "System context",
+        "arch-container": "System containers",
+        "erd-access": "Access & permissions",
+        "erd-prompts": "Prompt data",
+        "erd-studio": "Studio data",
+        "erd-tasks": "Tasks data",
+        "lifecycle-studio-job": "Studio job lifecycle",
+        "lifecycle-studio-video": "Studio video lifecycle",
+        "lifecycle-task": "Task lifecycle",
+        "seq-crawl-sse": "Crawl & SSE flow",
+        "seq-create-video": "Video creation flow",
+      },
     },
     studio: {
       title: "YouTube Studio",

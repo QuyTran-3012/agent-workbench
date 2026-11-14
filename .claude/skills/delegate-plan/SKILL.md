@@ -23,28 +23,6 @@ review and commits stay with you, and implementers only edit the working tree.
 Write `plan.md` and reports in the user's language. Briefs may be in English when that serves the
 implementer better.
 
-## Optional repository task tool
-
-If `<git-root>/.delegate/tasks-tool.json` exists, read its `instructions` file and call its
-configured `command` to mirror tasks for the agents supported by that repository tool while writing
-the plan and on later status changes.
-Treat command paths as relative to that repository; inspect the tool before executing it. No config:
-keep the normal file workflow. Do not embed any application's URLs, API contract or authentication
-logic in this shared skill, and do not install an integration into other repositories.
-
-Create draft tickets while the plan awaits approval; approval permits dispatch, not merely recording
-the plan. Record returned ticket IDs, links and versions in a `Tasks sync` section of `plan.md`.
-Follow the repository tool's prompt and assignment contract: the task Description must contain the
-complete receiving-agent prompt (context, scope, gates, dependencies and report), not just a summary
-or a path to a brief. Keep the assignee in the tool's dedicated assignment field. The prompt may
-reference the brief for detailed file boundaries, but must explain how to begin on its own.
-Use the tool's stable job/task reference for updates, not a new ticket on each handoff. Sync review,
-blocked and done after the corresponding local transition; only verified completion qualifies as done.
-An implementer's report alone does not. If sync fails, preserve plan/briefs, record `sync pending`
-with the error code, and report the failure without claiming success or bypassing authentication.
-Never automatically repeat an uncertain create; reconcile through the tool first. Sync does not
-authorize executing tasks, changing unrelated tickets, or publishing the repository.
-
 ## The shared workspace
 
 Everything for one job lives in one git-tracked folder, so any agent can pick it up without chat history:

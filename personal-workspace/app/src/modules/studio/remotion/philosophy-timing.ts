@@ -1,0 +1,55 @@
+// Kiểu cục bộ tối thiểu: Task 3 (philosophy/script-schema.ts) chưa có; thay bằng import khi sẵn sàng.
+export type CitCue = { start: number; end: number; text?: string } // giây, tính từ đầu lời đọc
+export type PhiloMotion = { zoom: [number, number]; pan: -1 | 0 | 1 } // pan: hướng dịch ngang
+
+export const PHILO_FPS = 30
+export const FADE = 12
+export const LEAD = 6
+export const DEFAULT_TAIL = 15
+export const PHILO_WIDTH = 1080
+export const PHILO_HEIGHT = 1920
+export const PAN_PX = 30 // lab dùng -24..30 px
+
+export const sceneFrames = (audioMs: number, tail: number): number =>
+  LEAD + Math.ceil((audioMs / 1000) * PHILO_FPS) + tail
+
+export const sceneStarts = (frames: number[]): number[] =>
+  frames.map((_, i) => frames.slice(0, i).reduce((a, f) => a + f - FADE, 0))
+
+export const totalFrames = (frames: number[]): number =>
+  frames.length === 0 ? 0 : sceneStarts(frames)[frames.length - 1] + frames[frames.length - 1]
+
+export function activeCueIndex(cues: CitCue[], frameInScene: number): number | null {
+  const t = (frameInScene - LEAD) / PHILO_FPS
+  if (t < 0 || cues.length === 0) return null
+  // giữ cue gần nhất đã bắt đầu, kể cả trong khoảng lặng giữa hai cue
+  let last = -1
+  cues.forEach((c, k) => {
+    if (c.start <= t) last = k
+  })
+  return last >= 0 ? last : null
+}
+
+export function highlightRanges(text: string, quotes: string[]): Array<{ text: string; gold: boolean }> {
+  const hits: Array<[number, number]> = []
+  for (const q of quotes) {
+    const at = q ? text.indexOf(q) : -1
+    if (at >= 0) hits.push([at, at + q.length])
+  }
+  hits.sort((a, b) => a[0] - b[0])
+  const out: Array<{ text: string; gold: boolean }> = []
+  let pos = 0
+  for (const [s, e] of hits) {
+    if (s < pos) continue // chồng nhau: bỏ
+    if (s > pos) out.push({ text: text.slice(pos, s), gold: false })
+    out.push({ text: text.slice(s, e), gold: true })
+    pos = e
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos), gold: false })
+  return out
+}
+
+export const panOffset = (pan: number, progress: number): { x: number; y: number } => ({
+  x: pan * PAN_PX * progress,
+  y: 0,
+})

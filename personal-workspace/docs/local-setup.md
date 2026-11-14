@@ -61,3 +61,9 @@ Chỉ ghi tên và vai trò, không ghi giá trị. Template là `app/.env.examp
 | `STUDIO_AI_API_KEY`, `OPENAI_API_KEY` | Chỉ dùng cho script `scripts/test-ai-key.ts` |
 
 Vận hành crawler (sao lưu, khôi phục, sự cố): [prompt-crawl-runbook.md](prompt-crawl/prompt-crawl-runbook.md).
+# Python riêng cho Graphify (Windows)
+
+Graphify dùng Python 3.11 riêng tại `personal-workspace/.tools/graphify/python/` và môi trường `.tools/graphify/.venv/`; cả hai được Git bỏ qua. Wrapper `tools/graphify.ps1` dùng môi trường này, không cài gói vào Python chung. Các gói Graphify được ghim trong `tools/graphify-requirements.txt`.
+
+Khi cài lại trên máy mới, đặt một bản Python 3.11 đầy đủ vào `.tools/graphify/python/`, tạo venv bằng `.tools/graphify/python/python.exe -m venv .tools/graphify/.venv`, rồi chạy `.tools/graphify/.venv/Scripts/python.exe -m pip install -r tools/graphify-requirements.txt` từ `personal-workspace`. Kiểm tra bằng `./tools/graphify.ps1 --help` và một truy vấn graph. Nếu đổi vị trí project, tạo lại venv để cập nhật đường dẫn tuyệt đối; không xóa graph hay dữ liệu người dùng.
+

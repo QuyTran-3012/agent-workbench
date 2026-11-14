@@ -1,12 +1,28 @@
 import React from "react"
 import { Composition } from "remotion"
 import { MuseStitchedComposition } from "./MuseStitchedComposition"
-import type { MuseStitchedCompositionProps } from "./types"
+import { PhilosophyComposition } from "./PhilosophyComposition"
+import { PHILO_FPS, PHILO_HEIGHT, PHILO_WIDTH, totalFrames } from "./philosophy-timing"
+import type { MuseStitchedCompositionProps, PhilosophyCompositionProps } from "./types"
 
 export const COMPOSITION_ID = "MuseStitchedVideo"
+export const PHILO_COMPOSITION_ID = "PhilosophyVertical"
 
 export const RemotionRoot: React.FC = () => {
   return (
+    <>
+      <Composition
+        id={PHILO_COMPOSITION_ID}
+        component={PhilosophyComposition}
+        durationInFrames={PHILO_FPS}
+        fps={PHILO_FPS}
+        width={PHILO_WIDTH}
+        height={PHILO_HEIGHT}
+        defaultProps={{ scenes: [], musicUrl: null, tickUrl: null, logoUrl: null } as PhilosophyCompositionProps}
+        calculateMetadata={({ props }: { props: PhilosophyCompositionProps }) => ({
+          durationInFrames: Math.max(1, totalFrames(props.scenes.map((x) => x.durationInFrames))),
+        })}
+      />
     <Composition
       id={COMPOSITION_ID}
       component={MuseStitchedComposition}
@@ -38,5 +54,6 @@ export const RemotionRoot: React.FC = () => {
         }
       }}
     />
+    </>
   )
 }

@@ -275,6 +275,7 @@ class TestPromptHeroCloudflareDetection(unittest.TestCase):
 
     @patch("crawlers.adapters.prompthero.launch_browser_session")
     def test_cloudflare_403_returns_exit_code_3(self, mock_launch):
+        self.request.browser_profile_dir = os.path.join(self.tmp_dir, "browser-profile")
         mock_page = MagicMock()
         mock_resp = MagicMock()
         mock_resp.status = 403
@@ -287,6 +288,9 @@ class TestPromptHeroCloudflareDetection(unittest.TestCase):
         mock_launch.return_value.__enter__.return_value = mock_session
 
         exit_code = run_adapter(self.request, self.emitter)
+
+        self.assertTrue(mock_launch.call_args.kwargs["headless"])
+        self.assertEqual(mock_launch.call_args.kwargs["profile_dir"], self.request.browser_profile_dir)
 
         self.assertEqual(exit_code, 3)
 

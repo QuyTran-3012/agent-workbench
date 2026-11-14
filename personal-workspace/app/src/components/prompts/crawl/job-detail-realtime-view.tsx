@@ -165,6 +165,7 @@ export function JobDetailRealtimeView({
       <JobSourceRunsTable
         runs={batch.sourceRuns}
         isVi={isVi}
+        isAdmin={isAdmin}
       />
 
       {/* Failed Work Items & Selective Retry */}

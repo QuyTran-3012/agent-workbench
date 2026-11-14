@@ -11,7 +11,6 @@ Nguồn: viết riêng cho repo này, đi cùng `delegate-plan`.
 **Hỏi trước khi chạy:** nếu bạn không tự gõ `/delegate-handoff` (agent tự chọn skill từ câu bạn nói, hoặc đi từ `delegate-plan` sang), skill hỏi lại "Bạn có cần tôi lập plan giao việc cho agent khác (delegate-plan) trước không?". Có thì chạy `delegate-plan`; không thì giao task như bình thường.
 
 **Kết quả:**
-- Nếu repo có `.delegate/tasks-tool.json`, handoff dùng tool riêng để lưu prompt đầy đủ vào Description và assignee riêng. Ticket sẵn sàng ở Cần làm; agent nhận và claim thành công mới sang Đang làm. Orchestrator giữ ID/link/version trong plan; giao lại không tạo ticket mới hoặc tự mở lại phiên đang chạy. Xem [hướng dẫn tool](../../delegate-tasks-tool.md).
 - Một khối code trong chat chứa prompt, không tạo file prompt. Dòng đầu cho bạn biết dán vào IDE nào, chọn model và effort nào.
 - Trạng thái task trong `plan.md` đổi thành `running` (ô đó, cộng ghi chú review cũ nếu giao lại).
 - Agent nhận việc ghi `Tn.report.md` vào thư mục job (file duy nhất nó được ghi trong `.delegate/`), không `git add`, không `git commit`. Xong thì bạn báo lại để người lập plan review.
