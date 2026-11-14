@@ -38,5 +38,6 @@ if not "%PROMPT_WORKER_DISABLED%"=="1" (
   start "Prompt Worker" /b cmd /c "npm run worker:prompts"
 )
 echo Web: http://localhost:%PORT%  (hot reload on file save)
-call npx next dev -p %PORT%
+rem -H 0.0.0.0 makes the server reachable by IP from other devices on the LAN.
+call npx next dev -H 0.0.0.0 -p %PORT%
 endlocal
