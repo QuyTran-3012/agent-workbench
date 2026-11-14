@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import type { PrismaClient } from "@/generated/prisma/client"
-import { prisma } from "@/server/db"
+import { PrismaClient } from "@/generated/prisma/client"
+import { PrismaPg } from "@prisma/adapter-pg"
+import { Pool } from "pg"
 import { createCrawlBatchWithRuns } from "../data/crawl-repo"
 import {
   getSourceScheduleRules,
@@ -874,33 +875,26 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
   let meigenSourceId: string
   const testSourceKey = "meigen" as const
   const createdBatchIds = new Set<string>()
-  let originalSchedule: { enabled: boolean; scheduleEnabled: boolean; scheduleCron: string | null; lastCheckedAt: Date | null; nextRunAt: Date | null } | null = null
-  const schedulerDb = new Proxy(prisma, {
-    get(target, property, receiver) {
-      if (property === "promptSource") {
-        return new Proxy(target.promptSource, {
-          get(delegate, key, delegateReceiver) {
-            if (key === "findMany") {
-              return (args: Parameters<typeof delegate.findMany>[0]) =>
-                delegate.findMany({ ...args, where: { id: meigenSourceId } })
-            }
-            const value = Reflect.get(delegate, key, delegateReceiver)
-            return typeof value === "function" ? value.bind(delegate) : value
-          },
-        })
-      }
-      const value = Reflect.get(target, property, receiver)
-      return typeof value === "function" ? value.bind(target) : value
-    },
-  })
+  const testSchema = `scheduler_test_${randomUUID().replaceAll("-", "")}`
+  let prisma: PrismaClient
+  let schedulerDb: PrismaClient
+  let pool: Pool
 
   beforeAll(async () => {
-    const source = await prisma.promptSource.findUniqueOrThrow({ where: { key: testSourceKey } })
+    const url = new URL(process.env.DATABASE_URL_TEST!)
+    if (url.pathname.slice(1) !== "personal_workspace_test" || !/^scheduler_test_[a-f0-9]{32}$/.test(testSchema)) throw new Error("Invalid scheduler test database or schema")
+    pool = new Pool({ connectionString: process.env.DATABASE_URL_TEST, options: `-c search_path=${testSchema},public` })
+    await pool.query(`CREATE SCHEMA "${testSchema}"`)
+    for (const table of ["prompt_sources", "crawl_batches", "crawl_source_runs"]) {
+      await pool.query(`CREATE TABLE "${testSchema}"."${table}" (LIKE public."${table}" INCLUDING ALL)`)
+    }
+    await pool.query(`ALTER TABLE "${testSchema}".crawl_source_runs ADD FOREIGN KEY (batch_id) REFERENCES "${testSchema}".crawl_batches(id) ON DELETE CASCADE, ADD FOREIGN KEY (source_id) REFERENCES "${testSchema}".prompt_sources(id) ON DELETE CASCADE`)
+    prisma = new PrismaClient({ adapter: new PrismaPg(pool, { schema: testSchema }) })
+    schedulerDb = prisma
+    const source = await prisma.promptSource.create({ data: {
+      key: testSourceKey, name: "Scheduler test", baseUrl: "https://example.test", enabled: true, scheduleEnabled: true, scheduleCron: "0 6 * * *",
+    } })
     meigenSourceId = source.id
-    originalSchedule = { enabled: source.enabled, scheduleEnabled: source.scheduleEnabled, scheduleCron: source.scheduleCron, lastCheckedAt: source.lastCheckedAt, nextRunAt: source.nextRunAt }
-    const existingRuns = await prisma.crawlSourceRun.count({ where: { sourceId: source.id } })
-    if (existingRuns > 0) throw new Error("Scheduler integration fixture requires an unused test source; existing runs were preserved")
-    await prisma.promptSource.update({ where: { id: source.id }, data: { enabled: true, scheduleEnabled: true, scheduleCron: "0 6 * * *" } })
   })
 
   afterEach(async () => {
@@ -917,7 +911,12 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
   })
 
   afterAll(async () => {
-    if (meigenSourceId && originalSchedule) await prisma.promptSource.update({ where: { id: meigenSourceId }, data: originalSchedule })
+    if (prisma) await prisma.$disconnect()
+    if (pool) {
+      if (!/^scheduler_test_[a-f0-9]{32}$/.test(testSchema)) throw new Error("Invalid scheduler test schema")
+      await pool.query(`DROP SCHEMA IF EXISTS "${testSchema}" CASCADE`)
+      await pool.end()
+    }
   })
 
   it("creates real crawl batch and run in Postgres with scheduledSlot and enforces unique constraint", async () => {
