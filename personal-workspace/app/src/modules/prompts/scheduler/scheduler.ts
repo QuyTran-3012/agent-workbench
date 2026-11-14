@@ -187,49 +187,59 @@ export async function runSchedulerTick(
     const rules = getSourceScheduleRules(source)
 
     for (const rule of rules) {
-      if (source.scheduleCron) {
-        // If custom cron is defined, check if current minute matches
-        // For custom cron, compute next slot from 1 minute ago inclusive
+      let isDue = false
+      let slotDate: Date | null = null
+      const ruleTimezone = rule.timezone ?? timezone
+      const isCron = Boolean(source.scheduleCron && rule.mode === "incremental_sync")
+
+      if (isCron) {
+        // If custom cron is defined for incremental_sync, check if current minute matches
+        // Compute next slot from 1 minute ago inclusive
         const oneMinuteAgo = new Date(now.getTime() - 60000)
         try {
           const nextSlot = computeNextScheduledSlot(
             sourceKey,
             rule.mode,
-            source.scheduleCron,
+            source.scheduleCron!,
             oneMinuteAgo,
-            { inclusive: false, timezone: rule.timezone ?? timezone }
+            { inclusive: false, timezone: ruleTimezone }
           )
-          const diffMinutes = Math.abs(
-            Math.round((nextSlot.slotDate.getTime() - now.getTime()) / 60000)
-          )
-          if (diffMinutes > 0) {
-            // Not due at this minute
-            continue
+          if (
+            Math.floor(nextSlot.slotDate.getTime() / 60000) ===
+            Math.floor(now.getTime() / 60000)
+          ) {
+            isDue = true
+            // Persist the actual computed due instant for multiple slots per day
+            slotDate = nextSlot.slotDate
           }
         } catch {
-          continue
+          isDue = false
         }
-      } else if (!isRuleDueAt(rule, now, timezone)) {
+      } else if (isRuleDueAt(rule, now, ruleTimezone)) {
+        isDue = true
+        // Compute slot instant for static schedule rule (including weekly reconcile_scan)
+        const parts = getZonedDateParts(now, ruleTimezone)
+        slotDate = zonedDateToUtc(
+          parts.year,
+          parts.month,
+          parts.day,
+          rule.hour,
+          rule.minute,
+          0,
+          ruleTimezone
+        )
+      }
+
+      if (!isDue || !slotDate) {
         continue
       }
 
-      // Compute slot instant for this run
-      const parts = getZonedDateParts(now, rule.timezone ?? timezone)
-      const slotDate = zonedDateToUtc(
-        parts.year,
-        parts.month,
-        parts.day,
-        rule.hour,
-        rule.minute,
-        0,
-        rule.timezone ?? timezone
-      )
-      const slotDateIso = formatSlotDate(slotDate, rule.timezone ?? timezone)
+      const slotDateIso = formatSlotDate(slotDate, ruleTimezone)
       const slotId = formatScheduledSlot(
         sourceKey,
         rule.mode,
         slotDate,
-        rule.timezone ?? timezone
+        ruleTimezone
       )
 
       const slotInfo: ScheduledSlotInfo = {
@@ -309,17 +319,21 @@ export async function runSchedulerTick(
         const nextSlot = computeNextScheduledSlot(
           sourceKey,
           rule.mode,
-          source.scheduleCron || rule,
+          isCron ? source.scheduleCron! : rule,
           now,
-          { inclusive: false, timezone: rule.timezone ?? timezone }
+          { inclusive: false, timezone: ruleTimezone }
         )
+
+        const updateData: { lastCheckedAt: Date; nextRunAt?: Date } = {
+          lastCheckedAt: now,
+        }
+        if (rule.mode === "incremental_sync") {
+          updateData.nextRunAt = nextSlot.slotDate
+        }
 
         await db.promptSource.update({
           where: { id: source.id },
-          data: {
-            lastCheckedAt: now,
-            nextRunAt: nextSlot.slotDate,
-          },
+          data: updateData,
         })
       } else {
         // duplicate_scheduled_slot or duplicate_idempotency
@@ -413,21 +427,25 @@ export async function runSchedulerCatchUp(
       continue
     }
 
-    // Find the last scheduled run for this source
-    const lastRun = await db.crawlSourceRun.findFirst({
-      where: {
-        sourceId: source.id,
-        scheduledSlot: { not: null },
-      },
-      orderBy: { scheduledSlot: "desc" },
-      select: { scheduledSlot: true },
-    })
-
     const rules = getSourceScheduleRules(source)
     const missedCandidates: ScheduledSlotInfo[] = []
 
     for (const rule of rules) {
-      const scheduleDef = source.scheduleCron || rule
+      const isCron = Boolean(source.scheduleCron && rule.mode === "incremental_sync")
+      const scheduleDef = isCron ? source.scheduleCron! : rule
+      const ruleTimezone = rule.timezone ?? timezone
+
+      // Find the last scheduled run for this specific source and mode
+      const lastRun = await db.crawlSourceRun.findFirst({
+        where: {
+          sourceId: source.id,
+          mode: rule.mode,
+          scheduledSlot: { not: null },
+        },
+        orderBy: { scheduledSlot: "desc" },
+        select: { scheduledSlot: true },
+      })
+
       const missed = detectMissedSlots(
         sourceKey,
         rule.mode,
@@ -435,7 +453,7 @@ export async function runSchedulerCatchUp(
         lastRun?.scheduledSlot ?? null,
         now,
         {
-          timezone: rule.timezone ?? timezone,
+          timezone: ruleTimezone,
           lookbackHours: options?.lookbackHours,
         }
       )
