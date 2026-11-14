@@ -795,13 +795,16 @@ export async function completeCrawlWorkItem(
       attempt: true,
       maxAttempts: true,
       leaseToken: true,
+      leaseExpiresAt: true,
       status: true,
     },
   })
   if (
     !item ||
     item.status !== "running" ||
-    item.leaseToken !== input.leaseToken
+    item.leaseToken !== input.leaseToken ||
+    !item.leaseExpiresAt ||
+    item.leaseExpiresAt < now
   ) {
     return {
       updated: false,
@@ -833,6 +836,7 @@ export async function completeCrawlWorkItem(
       id: input.workItemId,
       status: "running",
       leaseToken: input.leaseToken,
+      leaseExpiresAt: { gte: now },
     },
     data: {
       status: effectiveStatus,
@@ -850,6 +854,35 @@ export async function completeCrawlWorkItem(
     },
   })
   return { updated: res.count > 0, effectiveStatus }
+}
+
+export async function heartbeatWorkItem(
+  db: DbOrTx,
+  input: {
+    workItemId: string
+    leaseToken: string
+    leaseDurationMs?: number
+    now?: Date
+  }
+): Promise<{ applied: boolean }> {
+  const now = input.now ?? new Date()
+  const leaseMs = Math.max(5_000, input.leaseDurationMs ?? 60_000)
+  const leaseExpiresAt = new Date(now.getTime() + leaseMs)
+  return runInTx(db, async (tx) => {
+    const res = await tx.crawlWorkItem.updateMany({
+      where: {
+        id: input.workItemId,
+        status: "running",
+        leaseToken: input.leaseToken,
+        leaseExpiresAt: { gte: now },
+      },
+      data: {
+        leaseExpiresAt,
+        updatedAt: now,
+      },
+    })
+    return { applied: res.count > 0 }
+  })
 }
 
 export async function appendCrawlEvent(

@@ -47,6 +47,7 @@ describe("Prompt Worker graceful drain & disconnect ordering", () => {
             updateMany: async () => ({ count: 0 }),
           },
           crawlSourceRun: {
+            findMany: async () => [],
             updateMany: async () => ({ count: 0 }),
           },
         }),

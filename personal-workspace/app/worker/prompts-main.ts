@@ -32,6 +32,10 @@ export type PromptWorkerOptions = {
   legacyRoot?: string
   mediaRoot?: string
   customStagingRoot?: string
+  baseBackoffMs?: number
+  maxBackoffMs?: number
+  maxConsecutiveErrors?: number
+  onPollError?: (err: unknown, consecutive: number) => void
 }
 
 export type PromptWorkerState = {
@@ -133,80 +137,111 @@ export async function startPromptWorker(
     }
   }
 
+  let consecutiveDbErrors = 0
+  const baseBackoffMs = options.baseBackoffMs ?? Math.min(pollIntervalMs, 1_000)
+  const maxBackoffMs = options.maxBackoffMs ?? Math.max(pollIntervalMs, 30_000)
+
   try {
     while (!shuttingDown) {
-      // 1. Housekeeping: reap expired leases across crashes/network drops
       try {
+        // 1. Housekeeping: reap expired leases across crashes/network drops
         await reapExpiredLeases(db)
-      } catch (reapErr) {
-        console.error("[prompt-worker] Error reaping expired leases:", reapErr)
-      }
 
-      if (shuttingDown) break
+        if (shuttingDown) break
 
-      // 2. Query claimable queued or stale-leased source runs
-      // Mutex: partial unique index on DB ensures only 1 active run per source
-      if (activeControllers.size < maxConcurrency) {
-        const claimableRuns = await db.crawlSourceRun.findMany({
-          where: {
-            OR: [
-              { status: "queued" },
-              {
-                status: "running",
-                leaseExpiresAt: { lt: new Date() },
-              },
+        // 2. Query claimable queued or stale-leased source runs
+        // Mutex: partial unique index on DB ensures only 1 active run per source
+        if (activeControllers.size < maxConcurrency) {
+          const claimableRuns = await db.crawlSourceRun.findMany({
+            where: {
+              OR: [
+                { status: "queued" },
+                {
+                  status: "running",
+                  leaseExpiresAt: { lt: new Date() },
+                },
+              ],
+            },
+            orderBy: [
+              { scheduledSlot: "asc" },
+              { createdAt: "asc" },
+              { id: "asc" },
             ],
-          },
-          orderBy: [
-            { scheduledSlot: "asc" },
-            { createdAt: "asc" },
-            { id: "asc" },
-          ],
-          take: maxConcurrency - activeControllers.size,
-          select: { id: true, sourceId: true, mode: true },
-        })
-
-        for (const run of claimableRuns) {
-          if (shuttingDown) break
-          if (activeControllers.has(run.id)) continue
-
-          const controller = new AbortController()
-          activeControllers.set(run.id, controller)
-
-          // Track active pipeline promise so shutdown NEVER disconnects DB before drain
-          const pipelinePromise = runPipelineFn(db, {
-            sourceRunId: run.id,
-            workerId,
-            signal: controller.signal,
-            manifestsRoot: options.manifestsRoot,
-            legacyRoot: options.legacyRoot,
-            mediaRoot: options.mediaRoot,
-            customStagingRoot: options.customStagingRoot,
+            take: maxConcurrency - activeControllers.size,
+            select: { id: true, sourceId: true, mode: true },
           })
-            .catch((err) => {
-              console.error(`[prompt-worker] Run ${run.id} pipeline failed:`, err)
+
+          for (const run of claimableRuns) {
+            if (shuttingDown) break
+            if (activeControllers.has(run.id)) continue
+
+            const controller = new AbortController()
+            activeControllers.set(run.id, controller)
+
+            // Track active pipeline promise so shutdown NEVER disconnects DB before drain
+            const pipelinePromise = runPipelineFn(db, {
+              sourceRunId: run.id,
+              workerId,
+              signal: controller.signal,
+              manifestsRoot: options.manifestsRoot,
+              legacyRoot: options.legacyRoot,
+              mediaRoot: options.mediaRoot,
+              customStagingRoot: options.customStagingRoot,
             })
-            .finally(() => {
-              activeControllers.delete(run.id)
-              activePipelines.delete(pipelinePromise)
-            })
+              .catch((err) => {
+                console.error(`[prompt-worker] Run ${run.id} pipeline failed:`, err)
+              })
+              .finally(() => {
+                activeControllers.delete(run.id)
+                activePipelines.delete(pipelinePromise)
+              })
 
-          activePipelines.add(pipelinePromise)
+            activePipelines.add(pipelinePromise)
+          }
         }
-      }
 
-      if (options.singlePass) {
-        // In singlePass mode, wait for all active runs to complete
-        while (activePipelines.size > 0) {
-          await Promise.allSettled(Array.from(activePipelines))
+        // Successfully polled: reset transient DB error counter
+        consecutiveDbErrors = 0
+
+        if (options.singlePass) {
+          // In singlePass mode, wait for all active runs to complete
+          while (activePipelines.size > 0) {
+            await Promise.allSettled(Array.from(activePipelines))
+          }
+          break
         }
-        break
+
+        if (shuttingDown) break
+
+        // Wait for next polling cycle or wake signal
+        await sleep(pollIntervalMs)
+      } catch (pollErr) {
+        if (shuttingDown) break
+
+        consecutiveDbErrors++
+        options.onPollError?.(pollErr, consecutiveDbErrors)
+
+        if (
+          options.singlePass &&
+          typeof options.maxConsecutiveErrors === "number" &&
+          consecutiveDbErrors >= options.maxConsecutiveErrors
+        ) {
+          throw pollErr
+        }
+
+        const backoffDelay = Math.min(
+          maxBackoffMs,
+          baseBackoffMs * Math.pow(2, Math.min(consecutiveDbErrors - 1, 5))
+        )
+        console.warn(
+          `[prompt-worker] Transient DB error in polling loop (consecutive: ${consecutiveDbErrors}): ${
+            pollErr instanceof Error ? pollErr.message : String(pollErr)
+          }. Retrying in ${backoffDelay}ms...`
+        )
+
+        // Wait with bounded backoff; sleep wakes immediately if shutdown is requested
+        await sleep(backoffDelay)
       }
-
-      if (shuttingDown) break
-
-      // Wait for next polling cycle or wake signal
-      await sleep(pollIntervalMs)
     }
   } finally {
     if (typeof process !== "undefined" && !options.singlePass) {
