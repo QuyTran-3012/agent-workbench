@@ -104,16 +104,23 @@ export async function createVideoAction(
     museAccountId: resolvedMuseAccountId,
   })
 
-  await prisma.studioVideo.update({
-    where: { id: video.id },
-    data: { status: "writing_script" },
-  })
-
-  await enqueueJob(prisma, {
-    userId: user.id,
-    type: "ai_script",
-    videoId: video.id,
-  })
+  try {
+    await enqueueJob(prisma, {
+      userId: user.id,
+      type: "ai_script",
+      videoId: video.id,
+      videoUpdate: {
+        allowedStatuses: ["draft"],
+        targetStatus: "writing_script",
+      },
+    })
+  } catch (err) {
+    // Rollback / dọn dẹp nếu enqueue pg-boss thất bại
+    await prisma.studioVideo.deleteMany({
+      where: { id: video.id, userId: user.id },
+    }).catch(() => {})
+    throw err
+  }
 
   redirect(`/youtube/videos/${video.id}`)
 }

@@ -73,7 +73,8 @@ describe("script-job", () => {
       status: "writing_script",
       scriptIssues: null,
       targetSeconds: null,
-    }
+      executionToken: "test-token-1",
+    } as MockVideo & { executionToken: string }
 
     mockLibrary = [
       {
@@ -111,12 +112,39 @@ describe("script-job", () => {
           }
           return null
         }),
+        findUnique: vi.fn().mockImplementation(async ({ where }) => {
+          if (where.id === mockVideo.id) {
+            return { ...mockVideo }
+          }
+          return null
+        }),
         update: vi.fn().mockImplementation(async ({ where, data }) => {
           if (where.id === mockVideo.id) {
             Object.assign(mockVideo, data)
             return { ...mockVideo }
           }
           return null
+        }),
+        updateMany: vi.fn().mockImplementation(async ({ where, data }) => {
+          if (
+            where.id === mockVideo.id &&
+            (!where.executionToken ||
+              where.executionToken === (mockVideo as unknown as { executionToken?: string }).executionToken)
+          ) {
+            Object.assign(mockVideo, data)
+            return { count: 1 }
+          }
+          return { count: 0 }
+        }),
+      },
+      studioJob: {
+        findUnique: vi.fn().mockImplementation(async ({ where }) => {
+          return {
+            id: where.id,
+            status: "running",
+            cancelRequested: false,
+            executionToken: "test-token-1",
+          }
         }),
       },
       studioLibraryItem: {
@@ -146,6 +174,7 @@ describe("script-job", () => {
         userId: "user-1",
         videoId: "vid-1",
       },
+      executionToken: "test-token-1",
       log: vi.fn().mockImplementation(async (msg: string) => {
         logs.push(msg)
       }),
@@ -191,6 +220,18 @@ describe("script-job", () => {
       }
 
       expect(mockVideo.status).toBe("draft")
+    })
+
+    it("nhánh lỗi không đổi trạng thái video về draft nếu executionToken đã thay đổi", async () => {
+      mocks.getAiCredentials.mockResolvedValue(null)
+      ctx.executionToken = "token-attempt-old"
+      ;(mockVideo as unknown as { executionToken: string }).executionToken =
+        "token-attempt-new"
+      mockVideo.status = "writing_script"
+
+      await expect(runScriptJob(ctx)).rejects.toThrowError(AiError)
+      // Video status phải giữ nguyên writing_script, không bị attempt cũ đổi thành draft
+      expect(mockVideo.status).toBe("writing_script")
     })
 
     it("lần 1 trả JSON hỏng, lần 2 trả JSON đúng thì lưu cảnh và trả attempts: 2", async () => {
@@ -482,6 +523,127 @@ describe("script-job", () => {
 
       await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
       expect(mockVideo.scriptIssues).toBe(Prisma.DbNull)
+    })
+
+    it("chặn ghi dữ liệu và ném STALE_EXECUTION nếu job executionToken không khớp", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-2-newer",
+            status: "running",
+            cancelRequested: false,
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown STALE_EXECUTION")
+      } catch (e) {
+        expect((e as AiError).code).toBe("STALE_EXECUTION")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    it("chặn ghi dữ liệu và ném STALE_EXECUTION nếu video executionToken không khớp", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-1",
+            status: "running",
+            cancelRequested: false,
+          }),
+        },
+        studioVideo: {
+          ...mockDb.studioVideo,
+          findUnique: vi.fn().mockResolvedValue({
+            id: "vid-1",
+            executionToken: "token-video-newer",
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown STALE_EXECUTION")
+      } catch (e) {
+        expect((e as AiError).code).toBe("STALE_EXECUTION")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    it("chặn ghi dữ liệu và ném CANCELLED nếu job đã bị yêu cầu hủy", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-1",
+            status: "running",
+            cancelRequested: true,
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown CANCELLED")
+      } catch (e) {
+        expect((e as AiError).code).toBe("CANCELLED")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
     })
   })
 

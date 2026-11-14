@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterEach, afterAll } from "vitest";
 import { PgBoss } from "pg-boss";
 import {
   STUDIO_AI_QUEUE,
@@ -14,6 +14,7 @@ import { enqueueJob, enqueueJobInTx } from "./producer";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { randomUUID } from "node:crypto";
 
 export function extractDatabaseName(urlString?: string): string | null {
   if (!urlString) return null;
@@ -37,6 +38,7 @@ describe.runIf(hasValidTestDb)(
     let bossB: PgBoss;
     let pool: Pool;
     let prisma: PrismaClient;
+    const testSchema = `pgboss_test_${randomUUID().replaceAll("-", "")}`;
 
     beforeAll(async () => {
       const dbName = extractDatabaseName(testDbUrl);
@@ -49,7 +51,7 @@ describe.runIf(hasValidTestDb)(
       // Worker process A
       bossA = new PgBoss({
         connectionString: testDbUrl,
-        schema: "pgboss",
+        schema: testSchema,
         max: 2,
       });
       await bossA.start();
@@ -58,7 +60,7 @@ describe.runIf(hasValidTestDb)(
       // Worker process B (simulating second independent worker process)
       bossB = new PgBoss({
         connectionString: testDbUrl,
-        schema: "pgboss",
+        schema: testSchema,
         max: 2,
       });
       await bossB.start();
@@ -69,11 +71,28 @@ describe.runIf(hasValidTestDb)(
       prisma = new PrismaClient({ adapter });
     });
 
+    const createdJobIds: string[] = [];
+
+    afterEach(async () => {
+      if (createdJobIds.length > 0) {
+        await pool
+          .query(`DELETE FROM "${testSchema}".job WHERE id = ANY($1::uuid[])`, [
+            createdJobIds,
+          ])
+          .catch(() => {});
+        createdJobIds.length = 0;
+      }
+    });
+
     afterAll(async () => {
       if (prisma) await prisma.$disconnect();
-      if (pool) await pool.end();
       if (bossA) await bossA.stop();
       if (bossB) await bossB.stop();
+      if (pool) {
+        if (!/^pgboss_test_[a-f0-9]{32}$/.test(testSchema)) throw new Error("Invalid test schema");
+        await pool.query(`DROP SCHEMA IF EXISTS "${testSchema}" CASCADE`);
+        await pool.end();
+      }
     });
 
     it("registers queues and verifies queue definitions in pgboss.queue", async () => {
@@ -103,9 +122,11 @@ describe.runIf(hasValidTestDb)(
 
       const jobId = await enqueueJob(bossA, STUDIO_AI_QUEUE, payload);
       expect(jobId).toBeDefined();
+      createdJobIds.push(jobId);
 
       const workOpts = getWorkOptionsForQueue(STUDIO_AI_QUEUE);
       const jobs = await bossA.fetch(STUDIO_AI_QUEUE, {
+        batchSize: 10,
         groupConcurrency: workOpts.groupConcurrency,
       });
 
@@ -113,8 +134,10 @@ describe.runIf(hasValidTestDb)(
       expect(matched).toBeDefined();
       expect(matched?.data).toEqual(payload);
 
-      if (matched) {
-        await bossA.complete(STUDIO_AI_QUEUE, matched.id);
+      if (jobs) {
+        for (const j of jobs) {
+          await bossA.complete(STUDIO_AI_QUEUE, j.id).catch(() => {});
+        }
       }
     });
 
@@ -140,15 +163,19 @@ describe.runIf(hasValidTestDb)(
       });
 
       expect(committedJobId).not.toBeNull();
+      createdJobIds.push(committedJobId!);
 
       const jobs = await bossA.fetch(STUDIO_AI_QUEUE, {
+        batchSize: 10,
         groupConcurrency: 3,
       });
       const found = jobs?.some((j) => j.id === committedJobId);
       expect(found).toBe(true);
 
-      if (committedJobId) {
-        await bossA.complete(STUDIO_AI_QUEUE, committedJobId);
+      if (jobs) {
+        for (const j of jobs) {
+          await bossA.complete(STUDIO_AI_QUEUE, j.id).catch(() => {});
+        }
       }
     });
 

@@ -158,6 +158,7 @@ model StudioVideo {
   museAccountId String?            @map("muse_account_id") @db.Text
   status        String             @default("draft") @db.Text
   scriptIssues  Json?              @map("script_issues")
+  executionToken String?           @map("execution_token") @db.Text
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -170,6 +171,7 @@ model StudioVideo {
 
   @@unique([userId, index])
   @@index([userId])
+  @@index([executionToken])
   @@map("studio_videos")
 }
 
@@ -256,6 +258,9 @@ model StudioJob {
   error           String?      @db.Text
   attempts        Int          @default(0)
   cancelRequested Boolean      @default(false) @map("cancel_requested")
+  executionToken  String?      @map("execution_token") @db.Text
+  bossJobId       String?      @map("boss_job_id") @db.Text
+  bossRetryCount  Int          @default(-1) @map("boss_retry_count")
   heartbeatAt     DateTime?    @map("heartbeat_at") @db.Timestamptz(6)
   startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
   finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
@@ -267,6 +272,8 @@ model StudioJob {
   @@index([lane, status, createdAt])
   @@index([userId])
   @@index([videoId])
+  @@index([executionToken])
+  @@index([bossJobId])
   @@map("studio_jobs")
 }
 

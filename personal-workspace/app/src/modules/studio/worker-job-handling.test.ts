@@ -24,7 +24,10 @@ describe("Worker Job Status Consistency & Terminal State Protection", () => {
     // updateMany was called with filter restricting to queued or running only
     expect(updateManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "job-already-failed", status: { in: ["queued", "running"] } },
+        where: expect.objectContaining({
+          id: "job-already-failed",
+          status: { in: ["queued", "running"] },
+        }),
         data: expect.objectContaining({ status: "succeeded" }),
       })
     )
@@ -55,6 +58,33 @@ describe("Worker Job Status Consistency & Terminal State Protection", () => {
       expect.objectContaining({
         where: { id: "job-render-fail", status: { in: ["queued", "running"] } },
         data: expect.objectContaining({ status: "failed", error: "COMPOSITOR_ERROR" }),
+      })
+    )
+  })
+
+  it("fences finishJob with executionToken so a stale attempt cannot finish", async () => {
+    const updateManyMock = vi.fn().mockResolvedValue({ count: 1 })
+    const db = {
+      studioJob: {
+        updateMany: updateManyMock,
+      },
+    } as unknown as PrismaClient
+
+    await finishJob(
+      db,
+      "job-fenced-1",
+      { status: "succeeded", result: { ok: true } },
+      "generation-token-abc"
+    )
+
+    expect(updateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "job-fenced-1",
+          status: { in: ["queued", "running"] },
+          executionToken: "generation-token-abc",
+        }),
+        data: expect.objectContaining({ status: "succeeded" }),
       })
     )
   })

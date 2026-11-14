@@ -5,12 +5,9 @@ import { revalidatePath } from "next/cache"
 import { getStudioUser } from "@/modules/studio/access"
 import { DEFAULT_AI_SETTINGS } from "@/modules/studio/ai-settings"
 import {
-  appendLog,
   enqueueJob,
-  finishJob,
   getJobStatus,
 } from "@/modules/studio/jobs"
-import { runAiCheckJob } from "@/modules/studio/script-job"
 import { prisma } from "@/server/db"
 
 export type SaveAiSettingsInput = {
@@ -188,70 +185,11 @@ export async function saveMuseSettings(input: {
   return { ok: true }
 }
 
-async function executeAiCheckJob(
-  userId: string,
-  jobId: string
-): Promise<{
-  status: "succeeded" | "failed"
-  result: { modelFound: boolean; models: number } | null
-  error: string | null
-}> {
-  const now = new Date()
-  await prisma.studioJob.updateMany({
-    where: { id: jobId, userId, status: "queued" },
-    data: {
-      status: "running",
-      attempts: { increment: 1 },
-      startedAt: now,
-      heartbeatAt: now,
-    },
-  })
-
-  try {
-    const result = await runAiCheckJob({
-      db: prisma,
-      job: { id: jobId, userId, videoId: null },
-      log: (msg: string) => appendLog(prisma, jobId, msg),
-      cancelled: async () => false,
-    })
-
-    await finishJob(prisma, jobId, {
-      status: "succeeded",
-      result,
-    })
-
-    return {
-      status: "succeeded",
-      result,
-      error: null,
-    }
-  } catch (err: unknown) {
-    const errorCode =
-      err &&
-      typeof err === "object" &&
-      "code" in err &&
-      typeof (err as { code: unknown }).code === "string"
-        ? (err as { code: string }).code
-        : "INTERNAL"
-
-    await finishJob(prisma, jobId, {
-      status: "failed",
-      error: errorCode,
-    })
-
-    return {
-      status: "failed",
-      result: null,
-      error: errorCode,
-    }
-  }
-}
-
 export type CheckAiConnectionResult =
   | {
       ok: true
       jobId: string
-      status: "succeeded" | "failed"
+      status: "succeeded" | "failed" | "queued" | "running"
       result: { modelFound: boolean; models: number } | null
       error: string | null
     }
@@ -286,14 +224,14 @@ export async function checkAiConnection(
     type: "ai_check",
   })
 
-  const outcome = await executeAiCheckJob(user.id, id)
+  const job = await getJobStatus(prisma, user.id, id)
 
   return {
     ok: true,
     jobId: id,
-    status: outcome.status,
-    result: outcome.result,
-    error: outcome.error,
+    status: (job?.status as "succeeded" | "failed" | "queued" | "running") ?? "queued",
+    result: (job?.result as { modelFound: boolean; models: number } | null) ?? null,
+    error: job?.error ?? null,
   }
 }
 
@@ -312,16 +250,6 @@ export async function pollAiCheckJob(
   const job = await getJobStatus(prisma, user.id, jobId)
   if (!job) {
     return { ok: false, code: "NOT_FOUND" }
-  }
-
-  if (job.status === "queued") {
-    const outcome = await executeAiCheckJob(user.id, jobId)
-    return {
-      ok: true,
-      status: outcome.status,
-      error: outcome.error,
-      result: outcome.result,
-    }
   }
 
   return {

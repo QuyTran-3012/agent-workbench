@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "@/server/db"
+import { startJobQueue, stopJobQueue } from "@/server/job-queue/client"
 import {
   appendLog,
   claimJob,
@@ -9,6 +10,7 @@ import {
   getJobStatus,
   heartbeat,
   isCancelRequested,
+  migrateLegacyAiJobs,
   requeueStale,
   requestCancel,
 } from "./jobs"
@@ -20,6 +22,8 @@ const email = (suffix: string) => `${prefix}-${suffix}@example.test`
 describe.skipIf(!enabled)(
   "Studio job queue and worker primitives (isolated test database)",
   () => {
+    const createdBossJobIds: string[] = []
+
     beforeAll(() => {
       if (
         new URL(process.env.DATABASE_URL!).pathname !==
@@ -30,12 +34,19 @@ describe.skipIf(!enabled)(
     })
 
     afterEach(async () => {
+      if (createdBossJobIds.length > 0) {
+        await prisma.$executeRaw`
+          DELETE FROM pgboss.job WHERE id = ANY(${createdBossJobIds}::uuid[])
+        `.catch(() => {})
+        createdBossJobIds.length = 0
+      }
       await prisma.user.deleteMany({
         where: { email: { startsWith: prefix } },
       })
     })
 
     afterAll(async () => {
+      await stopJobQueue().catch(() => {})
       await prisma.$disconnect()
     })
 
@@ -52,7 +63,7 @@ describe.skipIf(!enabled)(
       const user = await createUser("c1")
       const { id: jobId } = await enqueueJob(prisma, {
         userId: user.id,
-        type: "ai_script",
+        type: "muse_clips",
       })
 
       const [claim1, claim2] = await Promise.all([
@@ -66,7 +77,7 @@ describe.skipIf(!enabled)(
       expect(claimed).not.toBeNull()
       expect(claimed!.id).toBe(jobId)
       expect(claimed!.userId).toBe(user.id)
-      expect(claimed!.type).toBe("ai_script")
+      expect(claimed!.type).toBe("muse_clips")
       expect(claimed!.lane).toBe("main")
       expect(claimed!.status).toBe("running")
       expect(claimed!.attempts).toBe(1)
@@ -103,7 +114,7 @@ describe.skipIf(!enabled)(
       const jobUnderLimit = await prisma.studioJob.create({
         data: {
           userId: user.id,
-          type: "ai_script",
+          type: "muse_clips",
           lane: "main",
           status: "running",
           attempts: 1,
@@ -115,7 +126,7 @@ describe.skipIf(!enabled)(
       const jobAtLimit = await prisma.studioJob.create({
         data: {
           userId: user.id,
-          type: "ai_script",
+          type: "muse_clips",
           lane: "main",
           status: "running",
           attempts: 3,
@@ -127,7 +138,7 @@ describe.skipIf(!enabled)(
       const freshJob = await prisma.studioJob.create({
         data: {
           userId: user.id,
-          type: "ai_script",
+          type: "muse_clips",
           lane: "main",
           status: "running",
           attempts: 1,
@@ -449,6 +460,241 @@ describe.skipIf(!enabled)(
       })
       expect(updatedAccountFresh.lockedByJobId).toBe(freshJob.id)
       expect(updatedAccountFresh.lockedAt).not.toBeNull()
+    })
+
+    it("guarantees cutover: claimJob('main') never claims ai_script or ai_check jobs", async () => {
+      const user = await createUser("c9-cutover")
+      const aiJob = await enqueueJob(prisma, {
+        userId: user.id,
+        type: "ai_script",
+      })
+
+      const checkJob = await enqueueJob(prisma, {
+        userId: user.id,
+        type: "ai_check",
+      })
+
+      // Old queue mechanism (claimJob) must NOT claim either AI job
+      const claimMain = await claimJob(prisma, "main")
+      expect(claimMain).toBeNull()
+
+      const claimLogin = await claimJob(prisma, "login")
+      expect(claimLogin).toBeNull()
+
+      const claimRender = await claimJob(prisma, "render")
+      expect(claimRender).toBeNull()
+
+      // The AI jobs are enqueued with lane 'ai', executionToken and bossJobId
+      const fetchedAi = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: aiJob.id },
+      })
+      expect(fetchedAi.lane).toBe("ai")
+      expect(fetchedAi.status).toBe("queued")
+      expect(fetchedAi.executionToken).toBeDefined()
+      expect(fetchedAi.bossJobId).toBeDefined()
+
+      const fetchedCheck = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: checkJob.id },
+      })
+      expect(fetchedCheck.lane).toBe("ai")
+      expect(fetchedCheck.status).toBe("queued")
+      expect(fetchedCheck.executionToken).toBeDefined()
+      expect(fetchedCheck.bossJobId).toBeDefined()
+    })
+
+    it("rolls back video state and job creation atomically if pg-boss enqueue fails", async () => {
+      const user = await createUser("c10-rollback")
+      const video = await prisma.studioVideo.create({
+        data: {
+          userId: user.id,
+          name: "Video Rollback Test",
+          index: 100,
+          pipeline: "muse",
+          idea: "Rollback idea",
+          style: "Cinematic",
+          aspect: "16:9",
+          language: "vi",
+          status: "draft",
+        },
+      })
+
+      // Giả lập boss bị lỗi bằng cách truyền mock boss ném lỗi
+      const failingBoss = {
+        send: async () => {
+          throw new Error("Simulated pg-boss send failure")
+        },
+      }
+
+      await expect(
+        enqueueJob(
+          prisma,
+          {
+            userId: user.id,
+            type: "ai_script",
+            videoId: video.id,
+            videoUpdate: {
+              allowedStatuses: ["draft"],
+              targetStatus: "writing_script",
+            },
+          },
+          { boss: failingBoss as unknown as import("pg-boss").PgBoss }
+        )
+      ).rejects.toThrow("Simulated pg-boss send failure")
+
+      // Video phải giữ nguyên draft sau khi rollback
+      const checkedVideo = await prisma.studioVideo.findUniqueOrThrow({
+        where: { id: video.id },
+      })
+      expect(checkedVideo.status).toBe("draft")
+
+      // Không có studio_jobs nào được tạo
+      const jobsCount = await prisma.studioJob.count({
+        where: { videoId: video.id },
+      })
+      expect(jobsCount).toBe(0)
+    })
+
+    it("prevents two concurrent enqueueJob requests for the same video", async () => {
+      const user = await createUser("c11-concurrency")
+      const video = await prisma.studioVideo.create({
+        data: {
+          userId: user.id,
+          name: "Video Concurrency Test",
+          index: 101,
+          pipeline: "muse",
+          idea: "Concurrency idea",
+          style: "Cinematic",
+          aspect: "16:9",
+          language: "vi",
+          status: "draft",
+        },
+      })
+
+      const boss = await startJobQueue()
+
+      const p1 = enqueueJob(
+        prisma,
+        {
+          userId: user.id,
+          type: "ai_script",
+          videoId: video.id,
+          videoUpdate: {
+            allowedStatuses: ["draft"],
+            targetStatus: "writing_script",
+          },
+        },
+        { boss }
+      )
+
+      const p2 = enqueueJob(
+        prisma,
+        {
+          userId: user.id,
+          type: "ai_script",
+          videoId: video.id,
+          videoUpdate: {
+            allowedStatuses: ["draft"],
+            targetStatus: "writing_script",
+          },
+        },
+        { boss }
+      )
+
+      const results = await Promise.allSettled([p1, p2])
+      const fulfilled = results.filter((r) => r.status === "fulfilled")
+      const rejected = results.filter((r) => r.status === "rejected")
+
+      expect(fulfilled).toHaveLength(1)
+      const successRes = (fulfilled[0] as PromiseFulfilledResult<{ id: string; bossJobId?: string }>).value
+      if (successRes.bossJobId) createdBossJobIds.push(successRes.bossJobId)
+      expect(rejected).toHaveLength(1)
+
+      const error = (rejected[0] as PromiseRejectedResult).reason
+      expect(
+        error.message === "VIDEO_BUSY_OR_INVALID" ||
+          error.message === "JOB_ALREADY_EXISTS"
+      ).toBe(true)
+    })
+
+    it("migrates legacy queued AI jobs to pg-boss idempotently", async () => {
+      const user = await createUser("c12-migration")
+      const legacyJob = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "ai_script",
+          lane: "ai",
+          status: "queued",
+          payload: { prompt: "Legacy prompt" },
+          bossJobId: null,
+          executionToken: null,
+        },
+      })
+
+      const boss = await startJobQueue()
+      const migratedCount = await migrateLegacyAiJobs(prisma, boss)
+      expect(migratedCount).toBeGreaterThanOrEqual(1)
+
+      const updated = await prisma.studioJob.findUniqueOrThrow({
+        where: { id: legacyJob.id },
+      })
+      expect(updated.bossJobId).not.toBeNull()
+      if (updated.bossJobId) createdBossJobIds.push(updated.bossJobId)
+      expect(updated.executionToken).not.toBeNull()
+
+      // Chạy lại migrateLegacyAiJobs không được gửi lại job đã có bossJobId
+      const secondRun = await migrateLegacyAiJobs(prisma, boss)
+      expect(secondRun).toBe(0)
+    })
+
+    it("finishJob returns specific rejection reasons for cancelled or stale attempts", async () => {
+      const user = await createUser("c13-finish-reasons")
+      const job = await prisma.studioJob.create({
+        data: {
+          userId: user.id,
+          type: "ai_script",
+          lane: "ai",
+          status: "running",
+          executionToken: "attempt-token-latest",
+          cancelRequested: false,
+        },
+      })
+
+      // 1. Stale token attempt
+      const staleRes = await finishJob(
+        prisma,
+        job.id,
+        { status: "succeeded", result: {} },
+        "attempt-token-old"
+      )
+      expect(staleRes).toEqual({ ok: false, reason: "STALE" })
+
+      // 2. Mark cancelRequested = true
+      await prisma.studioJob.update({
+        where: { id: job.id },
+        data: { cancelRequested: true },
+      })
+
+      const cancelRes = await finishJob(
+        prisma,
+        job.id,
+        { status: "succeeded", result: {} },
+        "attempt-token-latest"
+      )
+      expect(cancelRes).toEqual({ ok: false, reason: "CANCELLED" })
+
+      // 3. Normal successful finish with correct token
+      await prisma.studioJob.update({
+        where: { id: job.id },
+        data: { cancelRequested: false, status: "running" },
+      })
+
+      const successRes = await finishJob(
+        prisma,
+        job.id,
+        { status: "succeeded", result: { ok: true } },
+        "attempt-token-latest"
+      )
+      expect(successRes).toEqual({ ok: true })
     })
   }
 )

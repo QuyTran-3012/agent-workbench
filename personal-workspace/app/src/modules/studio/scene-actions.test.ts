@@ -355,7 +355,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(mocks.enqueueJob).not.toHaveBeenCalled()
     })
 
-    it("enqueues ai_script job, sets video status to writing_script, and returns jobId", async () => {
+    it("enqueues ai_script job with videoUpdate to writing_script and returns jobId", async () => {
       mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
@@ -364,16 +364,28 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       const res = await rewriteScript("vid-1")
 
       expect(res).toEqual({ ok: true, jobId: "new-job-123" })
-      expect(mocks.updateVideo).toHaveBeenCalledWith({
-        where: { id: "vid-1" },
-        data: { status: "writing_script" },
-      })
-      expect(mocks.enqueueJob).toHaveBeenCalledWith(expect.anything(), {
-        userId: "user-1",
-        type: "ai_script",
-        videoId: "vid-1",
-      })
+      expect(mocks.enqueueJob).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          userId: "user-1",
+          type: "ai_script",
+          videoId: "vid-1",
+          videoUpdate: expect.objectContaining({
+            targetStatus: "writing_script",
+          }),
+        })
+      )
       expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
+    })
+
+    it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.enqueueJob.mockRejectedValue(new Error("VIDEO_BUSY_OR_INVALID"))
+
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "BUSY" })
     })
   })
 

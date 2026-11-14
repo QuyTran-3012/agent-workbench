@@ -12,7 +12,6 @@ import {
   type JobLane,
   type JobType,
 } from "@/modules/studio/jobs"
-import { runAiCheckJob, runScriptJob } from "@/modules/studio/script-job"
 import { pythonMuse } from "@/modules/studio/muse/python-bridge"
 import { runMuseCheckJob, runMuseLoginJob } from "@/modules/studio/muse/login-job"
 import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
@@ -31,8 +30,6 @@ export type JobHandler = (
 ) => Promise<Record<string, unknown> | void>
 
 export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
-  ai_script: (ctx) => runScriptJob(ctx),
-  ai_check: (ctx) => runAiCheckJob(ctx),
   muse_login: (ctx) => runMuseLoginJob(ctx, pythonMuse),
   muse_check: (ctx) => runMuseCheckJob(ctx, pythonMuse),
   muse_clips: (ctx) => runMuseClipsJob(ctx, pythonMuse),
@@ -51,6 +48,7 @@ const activeJobs: Record<JobLane, Promise<void> | null> = {
   main: null,
   login: null,
   render: null,
+  ai: null,
 }
 const sleepWakeCallbacks = new Set<() => void>()
 

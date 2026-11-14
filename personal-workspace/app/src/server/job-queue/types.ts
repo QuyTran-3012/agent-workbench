@@ -43,7 +43,8 @@ export interface BaseJobPayload {
 
 export interface StudioAiJobPayload extends BaseJobPayload {
   payloadVersion: 1;
-  videoId: string;
+  videoId?: string;
+  userId?: string;
   task: "generate" | "check";
   generationToken: string;
   options?: Record<string, unknown>;

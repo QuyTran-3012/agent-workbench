@@ -318,25 +318,37 @@ export async function rewriteScript(
     return { ok: false, code: "NO_AI_KEY" }
   }
 
-  await prisma.studioVideo.update({
-    where: { id: video.id },
-    data: {
-      status: "writing_script",
-      ...(castOptions?.characterIds
-        ? { characterIds: castOptions.characterIds }
-        : {}),
-      ...(castOptions?.settingIds ? { settingIds: castOptions.settingIds } : {}),
-    },
-  })
+  try {
+    const { id: jobId } = await enqueueJob(prisma, {
+      userId: user.id,
+      type: "ai_script",
+      videoId: video.id,
+      videoUpdate: {
+        allowedStatuses: ["draft", "awaiting_review", "editing"],
+        targetStatus: "writing_script",
+        extraData: {
+          ...(castOptions?.characterIds
+            ? { characterIds: castOptions.characterIds }
+            : {}),
+          ...(castOptions?.settingIds
+            ? { settingIds: castOptions.settingIds }
+            : {}),
+        },
+      },
+    })
 
-  const { id: jobId } = await enqueueJob(prisma, {
-    userId: user.id,
-    type: "ai_script",
-    videoId: video.id,
-  })
-
-  revalidatePath(`/youtube/videos/${video.id}`)
-  return { ok: true, jobId }
+    revalidatePath(`/youtube/videos/${video.id}`)
+    return { ok: true, jobId }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message === "VIDEO_BUSY_OR_INVALID" ||
+        err.message === "JOB_ALREADY_EXISTS")
+    ) {
+      return { ok: false, code: "BUSY" }
+    }
+    throw err
+  }
 }
 
 /**
