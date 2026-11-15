@@ -14,6 +14,7 @@ const vi = {
     roadmap: "Lộ trình",
     tasks: "Công việc",
     aiOffice: "AI Office",
+    aiOfficeClone: "AI Office Clone",
     aiEngineer: "AI Engineer",
     youtube: "YouTube Studio",
     aiStudio: "AI Studio",
@@ -190,6 +191,12 @@ const vi = {
       "seq-crawl-sse": "Luồng crawl & SSE",
       "seq-create-video": "Luồng tạo video",
     },
+  },
+  aiOfficeClone: {
+    title: "AI Office Clone",
+    description: "Hệ thống quản lý quy trình phát triển phần mềm (SDLC) đa agent.",
+    emptyTitle: "Chưa có dự án hoặc phiên làm việc nào",
+    emptyDescription: "Hệ thống SDLC đa agent đang ở trạng thái rỗng. Các module worker và pipeline chưa được kích hoạt.",
   },
   studio: {
     title: "YouTube Studio",
@@ -489,6 +496,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       roadmap: "Roadmap",
       tasks: "Tasks",
       aiOffice: "AI Office",
+      aiOfficeClone: "AI Office Clone",
       aiEngineer: "AI Engineer",
       youtube: "YouTube Studio",
       aiStudio: "AI Studio",
@@ -668,6 +676,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
         "seq-crawl-sse": "Crawl & SSE flow",
         "seq-create-video": "Video creation flow",
       },
+    },
+    aiOfficeClone: {
+      title: "AI Office Clone",
+      description: "Multi-agent software development lifecycle (SDLC) management system.",
+      emptyTitle: "No projects or sessions yet",
+      emptyDescription: "The multi-agent SDLC system is currently empty. Worker modules and pipelines are not active.",
     },
     studio: {
       title: "YouTube Studio",

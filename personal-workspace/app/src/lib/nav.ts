@@ -8,6 +8,7 @@ import {
   Settings,
   Sun,
   Users,
+  Workflow,
 } from "lucide-react"
 
 import type { NavKey } from "@/lib/i18n"
@@ -18,6 +19,7 @@ export const navItems: { slug: string; key: NavKey; icon: typeof Sun }[] = [
   { slug: "roadmap", key: "roadmap", icon: Map },
   { slug: "tasks", key: "tasks", icon: ListTodo },
   { slug: "ai-office", key: "aiOffice", icon: Bot },
+  { slug: "ai-office-clone", key: "aiOfficeClone", icon: Workflow },
   { slug: "youtube", key: "youtube", icon: Clapperboard },
   { slug: "resources", key: "resources", icon: FolderOpen },
   { slug: "settings", key: "settings", icon: Settings },
