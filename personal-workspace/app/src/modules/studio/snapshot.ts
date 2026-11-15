@@ -34,6 +34,8 @@ export type SnapshotSceneItem = {
 
 export type SnapshotManifest = {
   version: number
+  /** Absent means Muse. */
+  pipeline?: "ai_muse"
   videoId: string
   aspect: "16:9" | "9:16"
   width: number
@@ -150,7 +152,7 @@ export async function validateSnapshotEligibility(
   const validatedScenes: SnapshotSceneItem[] = []
   let totalFrames = 0
 
-  for (const scene of video.scenes) {
+  for (const [index, scene] of video.scenes.entries()) {
     if (!scene.selectedClipId || !scene.selectedClip) {
       return {
         ok: false,
@@ -192,6 +194,7 @@ export async function validateSnapshotEligibility(
       style: video.style,
       aspect,
       duration: (scene.duration as 5 | 10 | 15) ?? 10,
+      previousContinuity: video.scenes[index - 1]?.continuity ?? null,
     })
 
     const clipState = sceneClipState(

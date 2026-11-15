@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest"
+import { buildPhiloPromptText, buildPhiloScriptMessages } from "./prompt"
+
+const base = { idea: "Stoicism", sourceKind: "idea" as const, targetSeconds: 45 }
+
+describe("buildPhiloScriptMessages", () => {
+  it("prompt luôn bằng tiếng Anh, ngôn ngữ đầu ra mặc định là Vietnamese", () => {
+    const [sys, user] = buildPhiloScriptMessages(base)
+    expect(sys.content).toContain("scriptwriter")
+    expect(user.content).toContain("Output language: Vietnamese.")
+    expect(user.content).toContain("Idea: Stoicism")
+  })
+
+  it("language en chỉ đổi dòng ngôn ngữ đầu ra", () => {
+    const [sys, user] = buildPhiloScriptMessages({ ...base, language: "en" })
+    expect(sys.content).toBe(buildPhiloScriptMessages(base)[0].content)
+    expect(user.content).toContain("Output language: English.")
+    expect(user.content).toContain("45 seconds")
+  })
+
+  it("có tỉ lệ khung hình và phong cách khi được cung cấp", () => {
+    const user = buildPhiloScriptMessages({ ...base, aspect: "16:9", styleNote: "ink painting" })[1].content
+    expect(user).toContain("16:9 (landscape)")
+    expect(user).toContain("Visual style & mood: ink painting")
+    expect(buildPhiloScriptMessages(base)[1].content).toContain("9:16 (vertical)")
+  })
+
+  it("kịch bản dán sẵn giữ nguyên lời", () => {
+    const en = buildPhiloScriptMessages({ ...base, sourceKind: "script", idea: "Hello world", language: "en" })[1].content
+    expect(en).toContain("KEEP EVERY WORD")
+    expect(en).toContain('"""\nHello world\n"""')
+  })
+
+  it("buildPhiloPromptText ghép system và user thành một khối", () => {
+    const text = buildPhiloPromptText({ ...base, language: "en" })
+    expect(text).toContain("RULES:")
+    expect(text).toContain("Idea: Stoicism")
+  })
+
+  it("yêu cầu đúng 3 gợi ý nhạc bằng từ khóa, không bịa link", () => {
+    const [sys] = buildPhiloScriptMessages(base)
+    expect(sys.content).toContain('"music": exactly 3')
+    expect(sys.content).toContain("never invent track names or URLs")
+  })
+})

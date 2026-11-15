@@ -54,43 +54,33 @@ export function ScriptJsonDialog({
     [settings]
   )
 
-  // Format exactly matching D:\Claude-storage\youtube-channel\remotion\pipeline\ai-muse\script\leaf-picnic.json
+  // Cùng định dạng với kịch bản AI trả về và với youtube-channel/remotion/pipeline/ai-muse/muse_video.py (khóa tiếng Anh).
   const formattedJson = useMemo(() => {
     const jsonObject = {
-      ten: video.idea ? video.idea.slice(0, 120) : video.name,
-      phong_cach:
-        video.style ||
-        "Hoạt hình 3D điện ảnh dễ thương, màu tươi, nắng ấm, chuyển động mượt mà.",
-      canh: scenes.map((s, idx) => {
-        const charSlugs = s.characterIds
+      title: video.idea ? video.idea.slice(0, 120) : video.name,
+      style: video.style || "Cute cinematic 3D animation, bright colors, warm sunlight, smooth motion.",
+      scenes: scenes.map((s, idx) => {
+        const characters = s.characterIds
           .map((id) => charSlugMap.get(id))
           .filter(Boolean) as string[]
-
-        const settingSlug = s.settingId
-          ? settingSlugMap.get(s.settingId) ?? null
-          : null
+        const setting = s.settingId ? settingSlugMap.get(s.settingId) ?? null : null
 
         const sceneObj: Record<string, unknown> = {
           id: `c${String(idx + 1).padStart(2, "0")}`,
-          nhan_vat: charSlugs,
-          boi_canh: settingSlug,
-          hanh_dong: s.action,
-          thoi_luong: s.duration ?? 10,
-          noi_tiep:
-            idx === 0
-              ? "Bắt đầu cảnh mở màn."
-              : `Nối tiếp nhịp chuyển từ cảnh c${String(idx).padStart(2, "0")}.`,
+          characters,
+          setting,
+          action: s.action,
+          duration: s.duration ?? 10,
         }
-
+        if (s.continuity?.trim()) sceneObj.continuity = s.continuity.trim()
         if (s.dialogue && s.dialogue.length > 0) {
-          sceneObj.thoai = s.dialogue.map((d) => ({
-            nguoi_noi: d.speaker,
-            noi_dung: d.text,
-            bat_dau: d.start,
-            ket_thuc: d.end,
+          sceneObj.dialogue = s.dialogue.map((d) => ({
+            speaker: d.speaker,
+            text: d.text,
+            start: d.start,
+            end: d.end,
           }))
         }
-
         return sceneObj
       }),
     }

@@ -1,0 +1,109 @@
+import React from "react"
+import { renderToString } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+import { buildTiktokCaption } from "@/modules/studio/philosophy/caption"
+import type { PhiloDetailData, PhiloSceneView } from "@/modules/studio/philosophy/player-data"
+import { PhiloVideoDetail } from "./philo-video-detail"
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock("next/dynamic", () => ({ default: () => () => <div>player</div> }))
+vi.mock("@/modules/studio/demo-actions", () => ({ requestDemoRender: vi.fn(), cancelDemoRender: vi.fn() }))
+vi.mock("@/modules/studio/philosophy/media-actions", () => ({
+  addPhiloSceneAction: vi.fn(),
+  deletePhiloSceneAction: vi.fn(),
+  removeMusicAction: vi.fn(),
+  reorderPhiloScenesAction: vi.fn(),
+  updatePhiloSceneAction: vi.fn(),
+  uploadMusicAction: vi.fn(),
+  uploadSceneImageAction: vi.fn(),
+}))
+vi.mock("@/modules/studio/philosophy/script-actions", () => ({ regeneratePhiloScriptAction: vi.fn() }))
+vi.mock("@/modules/studio/philosophy/tts-actions", () => ({ requestTtsAction: vi.fn() }))
+
+const tiktok = {
+  opening: "Mở đầu",
+  body: ["Thân một", "Thân hai"],
+  takeaway: "Ý chính",
+  question: "Bạn nghĩ sao",
+  hashtags: ["#TriET", "#Tra", "#Song", "#Hoc"],
+}
+
+const scene = (over: Partial<PhiloSceneView> = {}): PhiloSceneView => ({
+  styleId: null,
+  id: "s1",
+  position: 0,
+  name: "Cảnh một",
+  narration: "Lời đọc của cảnh",
+  visual: "Tách trà",
+  quotes: [],
+  motion: { zoom: [1, 1.08], pan: "none", tick: false },
+  tailFrames: null,
+  imageAssetId: "img",
+  imageStale: false,
+  imageHistory: [],
+  hasAudio: true,
+  audioUrl: "/api/studio/assets/a1",
+  audioCues: [],
+  audioFresh: true,
+  audioDurationMs: 1000,
+  ...over,
+})
+
+const data = (over: Partial<PhiloDetailData> = {}): PhiloDetailData => ({
+  video: { id: "v1", name: "Video 1", status: "awaiting_review", voiceId: "v", voiceName: "Giọng A", voiceSpeed: 0.95, language: "vi", idea: "Ý tưởng", sourceKind: "idea", targetSeconds: null, aspect: "9:16", style: "", styleId: null, musicAssetId: null, meta: { title: "Tiêu đề", tiktok } },
+  scenes: [scene()],
+  stage: "ready",
+  activeJob: null,
+  lastJobError: null,
+  demos: [],
+  playerProps: null,
+  ...over,
+})
+
+const html = (d: PhiloDetailData) => renderToString(<PhiloVideoDetail data={d} />)
+
+describe("PhiloVideoDetail", () => {
+  it("shows a previous CIT failure only when no job is active", () => {
+    expect(html(data({ lastJobError: "CIT_UNAVAILABLE" }))).toContain("Lần đọc giọng trước")
+    expect(html(data({
+      lastJobError: "CIT_UNAVAILABLE",
+      activeJob: { id: "retry", type: "philo_tts", status: "queued", lastLog: null },
+    }))).not.toContain('role="alert"')
+  })
+
+  it("flags a scene with stale audio", () => {
+    expect(html(data({ scenes: [scene({ audioFresh: false })], stage: "preparing" }))).toContain("Cần đọc lại")
+    expect(html(data())).not.toContain("Cần đọc lại")
+  })
+
+  it("lists only voices of the video's language in the voice picker", () => {
+    const v = (id: string, language: string) => ({ id, name: `Giọng ${id}`, gender: "male", language, region: null, description: null })
+    const out = renderToString(<PhiloVideoDetail data={data()} voices={[v("a", "vi"), v("b", "en")]} />)
+    expect(out).toContain("Giọng a")
+    expect(out).not.toContain("Giọng b")
+    expect(out).toContain('value="0.95"')
+  })
+
+  it("shows an error for a quote missing from the narration", () => {
+    const d = data({ scenes: [scene({ quotes: [{ text: "Câu lạ hoắc", status: "composed" }] })] })
+    expect(html(d)).toContain("Câu trích dẫn không có trong lời đọc")
+  })
+
+  it("disables Render until the stage is ready", () => {
+    const btn = (s: string) => html(data({ stage: s as never })).match(/<button[^>]*>(?:(?!<\/button>).)*Render<\/button>/)?.[0] ?? ""
+    expect(btn("preparing")).toMatch(/ disabled(=|>| )/)
+    expect(btn("ready")).not.toMatch(/ disabled(=|>| )/)
+  })
+
+  it("shows the exact caption and a copy button", () => {
+    const out = html(data())
+    expect(out).toContain(buildTiktokCaption(tiktok, { hasUnverifiedQuote: false }).replace(/\n/g, "\n"))
+    expect(out).toContain("Chép caption")
+  })
+
+  it("has no button labelled Đăng, Upload or Publish", () => {
+    const buttons = [...html(data()).matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""))
+    expect(buttons.length).toBeGreaterThan(5)
+    for (const label of buttons) expect(label).not.toMatch(/Đăng|Upload|Publish/i)
+  })
+})

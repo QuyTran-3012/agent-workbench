@@ -251,7 +251,8 @@ export async function processStudioMuseClipsJob(
 
   if (!claimResult.ok) {
     if (claimResult.reason === "CANCELLED") {
-      await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
+      // No attempt owns the job yet (attemptToken was never stored), so settle it without a token.
+      await finishJob(db, payload.jobId, { status: "cancelled" })
     }
     if (claimResult.reason === "VIDEO_BUSY") {
       // Nhường lượt: throw lỗi retryable để pg-boss lùi lại và thử lại sau

@@ -7,6 +7,8 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronsDownUp,
+  ChevronsUpDown,
   FileCode2,
   ImageIcon,
   Info,
@@ -45,7 +47,7 @@ import {
   updateVideoCast,
   type SaveScenesResult,
 } from "@/modules/studio/scene-actions"
-import { validateDialogue } from "@/modules/studio/script-schema"
+import { MAX_SCENES, validateDialogue } from "@/modules/studio/script-schema"
 import type { VideoForUser } from "@/modules/studio/videos"
 import {
   CharacterPickerDialog,
@@ -102,6 +104,7 @@ export function SceneEditor({
       characterIds: s.characterIds,
       settingId: s.settingId,
       dialogue: s.dialogue,
+      continuity: s.continuity,
       needsFix: s.needsFix,
       clips: s.clips,
       selectedClipId: s.selectedClipId,
@@ -143,6 +146,11 @@ export function SceneEditor({
   const [showVideoCastPicker, setShowVideoCastPicker] = useState(false)
   const [showVideoSettingPicker, setShowVideoSettingPicker] = useState(false)
   const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [selectedIdx, setSelectedIdx] = useState(0)
+  // Xóa/đổi số cảnh có thể làm chỉ số cũ vượt giới hạn.
+  const activeIdx = Math.max(0, Math.min(selectedIdx, scenes.length - 1))
+  const setActiveScene = setSelectedIdx
 
   const [isSaving, startSaveTransition] = useTransition()
   const [isRewriting, startRewriteTransition] = useTransition()
@@ -158,7 +166,7 @@ export function SceneEditor({
   }
 
   function handleAddScene() {
-    if (isJobActive || scenes.length >= 30) return
+    if (isJobActive || scenes.length >= MAX_SCENES) return
     const newScene: SceneCardData = {
       position: scenes.length,
       duration: 10,
@@ -166,11 +174,13 @@ export function SceneEditor({
       characterIds: videoCharIds.slice(0, 3),
       settingId: videoSettingIds[0] ?? null,
       dialogue: [],
+      continuity: null,
       clips: [],
       selectedClipId: null,
       clipState: "none",
     }
     setScenes([...scenes, newScene])
+    setSelectedIdx(scenes.length)
   }
 
   function handleDeleteScene(index: number) {
@@ -205,6 +215,9 @@ export function SceneEditor({
         return true
       }
       if (JSON.stringify(cur.dialogue) !== JSON.stringify(orig.dialogue)) {
+        return true
+      }
+      if ((cur.continuity ?? "") !== (orig.continuity ?? "")) {
         return true
       }
     }
@@ -304,12 +317,12 @@ export function SceneEditor({
     if (isJobActive) return
     setSaveStatus(null)
 
-    if (scenes.length === 0 || scenes.length > 30) {
+    if (scenes.length === 0 || scenes.length > MAX_SCENES) {
       setSaveStatus({
         type: "error",
         message: isVi
-          ? "Số lượng cảnh phải từ 1 đến 30."
-          : "Number of scenes must be between 1 and 30.",
+          ? `Số lượng cảnh phải từ 1 đến ${MAX_SCENES}.`
+          : `Number of scenes must be between 1 and ${MAX_SCENES}.`,
       })
       return
     }
@@ -724,47 +737,6 @@ export function SceneEditor({
         </div>
       )}
 
-      {/* Scene cards list */}
-      <div className="space-y-4">
-        {scenes.map((scene, idx) => (
-          <SceneCard
-            key={scene.id ?? `scene-${idx}`}
-            scene={scene}
-            index={idx}
-            locale={locale}
-            availableCharacters={characters}
-            availableSettings={settings}
-            videoLanguage={video.language === "en" ? "en" : "vi"}
-            videoStyle={video.style}
-            videoAspect={video.aspect === "9:16" ? "9:16" : "16:9"}
-            videoId={video.id}
-            disabled={isJobActive}
-            isDirty={isDirty}
-            onChange={(updated) => handleSceneChange(idx, updated)}
-            onDelete={() => handleDeleteScene(idx)}
-          />
-        ))}
-      </div>
-
-      {/* Add Scene Button */}
-      {scenes.length < 30 && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isJobActive}
-          onClick={handleAddScene}
-          className={cn(
-            "w-full border-dashed py-5 text-muted-foreground hover:text-foreground",
-            isJobActive && "pointer-events-none opacity-50"
-          )}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {isVi
-            ? `Thêm cảnh mới (${scenes.length}/30)`
-            : `Add new scene (${scenes.length}/30)`}
-        </Button>
-      )}
-
       {/* Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 sm:p-3.5 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
@@ -871,6 +843,85 @@ export function SceneEditor({
           </div>
         </div>
       </div>
+
+      {/* Scene view: collapsed = one panel with a scene dropdown, expanded = all cards */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className="h-9"
+          >
+            {expanded ? (
+              <ChevronsDownUp className="mr-1.5 h-4 w-4" />
+            ) : (
+              <ChevronsUpDown className="mr-1.5 h-4 w-4" />
+            )}
+            {expanded
+              ? isVi ? "Thu gọn" : "Collapse"
+              : isVi ? "Mở rộng tất cả cảnh" : "Expand all scenes"}
+          </Button>
+          {!expanded && scenes.length > 0 && (
+            <select
+              aria-label={isVi ? "Chọn cảnh" : "Select scene"}
+              value={activeIdx}
+              onChange={(e) => setActiveScene(Number(e.target.value))}
+              className="h-9 min-w-0 max-w-full rounded-lg border border-input bg-background px-3 text-sm shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+            >
+              {scenes.map((sc, i) => (
+                <option key={sc.id ?? `opt-${i}`} value={i}>
+                  {`${isVi ? "Cảnh" : "Scene"} ${i + 1}: ${sc.action.slice(0, 50)}${sc.action.length > 50 ? "…" : ""}`}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className="space-y-4">
+          {scenes.map((scene, idx) =>
+            expanded || idx === activeIdx ? (
+              <SceneCard
+                key={scene.id ?? `scene-${idx}`}
+                scene={scene}
+                index={idx}
+                locale={locale}
+                availableCharacters={characters}
+                availableSettings={settings}
+                videoLanguage={video.language === "en" ? "en" : "vi"}
+                videoStyle={video.style}
+                videoAspect={video.aspect === "9:16" ? "9:16" : "16:9"}
+                videoId={video.id}
+                previousContinuity={idx > 0 ? scenes[idx - 1].continuity ?? null : null}
+                disabled={isJobActive}
+                isDirty={isDirty}
+                onChange={(updated) => handleSceneChange(idx, updated)}
+                onDelete={() => handleDeleteScene(idx)}
+              />
+            ) : null
+          )}
+        </div>
+      </div>
+
+      {/* Add Scene Button */}
+      {scenes.length < MAX_SCENES && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isJobActive}
+          onClick={handleAddScene}
+          className={cn(
+            "w-full border-dashed py-5 text-muted-foreground hover:text-foreground",
+            isJobActive && "pointer-events-none opacity-50"
+          )}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          {isVi
+            ? `Thêm cảnh mới (${scenes.length}/${MAX_SCENES})`
+            : `Add new scene (${scenes.length}/${MAX_SCENES})`}
+        </Button>
+      )}
 
       {/* Confirmation Dialog for Send to Muse */}
       <Dialog open={showSendMuseConfirm} onOpenChange={setShowSendMuseConfirm}>

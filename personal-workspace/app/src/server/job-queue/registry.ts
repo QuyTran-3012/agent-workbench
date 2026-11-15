@@ -8,6 +8,7 @@ import {
   STUDIO_MUSE_CLIPS_QUEUE,
   STUDIO_RENDER_QUEUE,
   STUDIO_AI_QUEUE,
+  STUDIO_TTS_QUEUE,
 } from "./types";
 
 export const QUEUE_DEFINITIONS: Record<StudioQueueName, QueueDefinition> = {
@@ -42,6 +43,14 @@ export const QUEUE_DEFINITIONS: Record<StudioQueueName, QueueDefinition> = {
     retryDelay: 5,
     retryBackoff: true,
     expireInSeconds: 300,
+  },
+  [STUDIO_TTS_QUEUE]: {
+    name: STUDIO_TTS_QUEUE,
+    globalConcurrency: 1,
+    retryLimit: 1,
+    retryDelay: 15,
+    retryBackoff: false,
+    expireInSeconds: 1800,
   },
 };
 

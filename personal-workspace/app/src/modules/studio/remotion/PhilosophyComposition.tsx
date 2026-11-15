@@ -12,6 +12,8 @@ const FONT = "'Be Vietnam Pro', 'Segoe UI', sans-serif"
 
 const Subtitle: React.FC<{ scene: PhiloCompositionScene }> = ({ scene }) => {
   const frame = useCurrentFrame()
+  const { width, height } = useVideoConfig()
+  const wide = width > height
   const idx = activeCueIndex(scene.cues, frame)
   const cue = idx === null ? null : scene.cues[idx]
   if (!cue?.text) return null
@@ -20,8 +22,8 @@ const Subtitle: React.FC<{ scene: PhiloCompositionScene }> = ({ scene }) => {
   return (
     <div
       style={{
-        position: "absolute", left: 80, right: 80, bottom: 470, textAlign: "center",
-        fontFamily: FONT, fontWeight: 600, fontSize: 56, lineHeight: 1.3,
+        position: "absolute", left: wide ? 200 : 80, right: wide ? 200 : 80, bottom: wide ? 110 : 470, textAlign: "center",
+        fontFamily: FONT, fontWeight: 600, fontSize: wide ? 52 : 56, lineHeight: 1.3,
         color: IVORY, opacity: op, transform: `translateY(${(1 - op) * 12}px)`,
         textShadow: "0 3px 14px rgba(20,10,0,0.95), 0 0 4px rgba(20,10,0,0.9)",
       }}
@@ -35,12 +37,13 @@ const Subtitle: React.FC<{ scene: PhiloCompositionScene }> = ({ scene }) => {
 
 const EndCard: React.FC<{ logoUrl: string | null }> = ({ logoUrl }) => {
   const frame = useCurrentFrame()
-  const { durationInFrames } = useVideoConfig()
+  const { durationInFrames, width, height } = useVideoConfig()
+  const logo = Math.round(Math.min(width, height) * 0.7)
   const op = interpolate(frame, [durationInFrames - 50, durationInFrames - 20], [0, 1], CLAMP)
   return (
     <AbsoluteFill style={{ opacity: op, background: "rgba(20,26,48,0.92)", alignItems: "center", justifyContent: "center" }}>
       {logoUrl ? (
-        <Img src={logoUrl} style={{ width: 760, height: 760, borderRadius: "50%", boxShadow: "0 0 80px rgba(181,139,80,0.35)" }} />
+        <Img src={logoUrl} style={{ width: logo, height: logo, borderRadius: "50%", boxShadow: "0 0 80px rgba(181,139,80,0.35)" }} />
       ) : (
         <div style={{ color: GOLD, fontSize: 72, fontWeight: 700, fontFamily: FONT }}>Tách Trà Và Chuyển Đổi</div>
       )}
@@ -55,14 +58,14 @@ const Scene: React.FC<{ scene: PhiloCompositionScene; first: boolean; last: bool
   const fadeIn = first ? 1 : interpolate(frame, [0, FADE], [0, 1], { extrapolateRight: "clamp" })
   const fadeOut = last ? 1 : interpolate(frame, [durationInFrames - FADE, durationInFrames], [1, 0], { extrapolateLeft: "clamp" })
   const [z0, z1] = scene.motion.zoom
-  const { x } = panOffset(scene.motion.pan, p)
+  const { x, y } = panOffset(scene.motion.pan, p)
   return (
     <AbsoluteFill style={{ opacity: Math.min(fadeIn, fadeOut) }}>
-      <AbsoluteFill style={{ transform: `translateX(${x}px) scale(${z0 + (z1 - z0) * p})` }}>
+      <AbsoluteFill style={{ transform: `translate(${x}px, ${y}px) scale(${z0 + (z1 - z0) * p})` }}>
         <Img src={scene.imageUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "linear-gradient(to bottom, rgba(20,10,0,0) 45%, rgba(20,10,0,0.78) 80%)" }} />
-      {tickUrl && (
+      {tickUrl && scene.motion.tick && (
         <Sequence from={LEAD} layout="none">
           {/* tick lặp mỗi giây (file tick dài 1 giây) */}
           <Audio src={tickUrl} volume={TICK_VOL} loop />

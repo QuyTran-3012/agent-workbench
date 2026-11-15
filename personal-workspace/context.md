@@ -11,6 +11,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng, triển khai |
 | `docs/local-setup.md` | Cài và chạy local: Node, PostgreSQL Windows, `dev-local.bat`, Docker Compose, danh sách biến môi trường |
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
+| `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
@@ -36,10 +37,12 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/prompts/` | Kho prompt: dữ liệu, nhập, job crawl, media, lịch |
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
 | `app/src/modules/roadmap/` | Trang lộ trình |
-| `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), render demo |
+| `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |
 | `app/src/modules/tasks/` | Tasks kiểu Jira và API cho `../tools/delegate-tasks.mjs` |
 | `app/src/modules/today/` | Trang Hôm nay |
 | `app/worker/main.ts` | Worker Studio, ba làn (`main`, `login`, `render`) trên bảng `studio_jobs` |
+| `app/worker/studio-tts.ts` | Worker đọc giọng (queue `studio-tts`, gọi CIT) |
+| `services/cit-voice/` | CIT VieNeu TTS đưa vào project (`UPSTREAM.md`, chạy bằng `tools/cit-voice.ps1`) |
 | `app/worker/prompts-main.ts` | Worker crawl prompt và lịch hằng ngày |
 | `app/prisma/` | Schema, migration, seed local |
 | `app/scripts/` | Script CLI: promote admin, nhập thư viện Muse, thử API key |

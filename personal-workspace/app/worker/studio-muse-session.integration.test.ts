@@ -8,6 +8,7 @@ import {
   requestCancel,
 } from "@/modules/studio/jobs"
 import {
+  processStudioMuseSessionJob,
   startStudioMuseSessionWorker,
   type StudioMuseSessionWorkerHandle,
 } from "./studio-muse-session"
@@ -361,6 +362,32 @@ describe.skipIf(!isTestDb)(
         where: { id: account.id },
       })
       expect(acc.lockedByJobId).toBeNull()
+    })
+    it("finalizes a running job whose cancel was requested before the retry claimed it", async () => {
+      const { user, account } = await createFixtureUser("cancel-claim")
+      const job = await enqueueJob(
+        prisma,
+        { userId: user.id, type: "muse_check", payload: { accountId: account.id } },
+        { boss: testBoss }
+      )
+      createdJobIds.push(job.id)
+      if (job.bossJobId) createdBossJobIds.push(job.bossJobId)
+      await prisma.studioJob.update({
+        where: { id: job.id },
+        data: {
+          status: "running",
+          cancelRequested: true,
+          executionToken: "stale-token",
+          bossRetryCount: 0,
+        },
+      })
+      const result = await processStudioMuseSessionJob(
+        { id: job.bossJobId!, retryCount: 1, data: { jobId: job.id } } as never,
+        prisma
+      )
+      expect(result).toBe("completed")
+      const after = await prisma.studioJob.findUnique({ where: { id: job.id } })
+      expect(after?.status).toBe("cancelled")
     })
   }
 )

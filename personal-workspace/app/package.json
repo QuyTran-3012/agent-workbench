@@ -19,6 +19,11 @@
     "admin:promote": "tsx scripts/promote-admin.ts",
     "worker": "tsx worker/main.ts",
     "worker:prompts": "tsx --conditions=react-server worker/prompts-main.ts",
+    "worker:studio-ai": "tsx --tsconfig tsconfig.worker.json worker/studio-ai.ts",
+    "worker:muse-session": "tsx --tsconfig tsconfig.worker.json worker/studio-muse-session.ts",
+    "worker:muse-clips": "tsx --tsconfig tsconfig.worker.json worker/studio-muse-clips.ts",
+    "worker:render": "tsx --tsconfig tsconfig.worker.json worker/studio-render.ts",
+    "worker:tts": "tsx --tsconfig tsconfig.worker.json worker/studio-tts.ts",
     "studio:import-library": "tsx scripts/import-muse-library.ts",
     "studio:test-ai": "tsx scripts/test-ai-key.ts"
   },

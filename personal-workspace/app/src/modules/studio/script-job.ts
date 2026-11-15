@@ -64,6 +64,11 @@ async function safelyMarkVideoDraft(
 /**
  * Xử lý job ai_script: gọi AI để sinh kịch bản phân cảnh cho video.
  */
+function readSavedPrompt(payload: unknown): string | null {
+  const p = (payload as { prompt?: unknown } | null | undefined)?.prompt
+  return typeof p === "string" && p.trim() !== "" ? p : null
+}
+
 export async function runScriptJob(
   ctx: ScriptJobContext,
   fetchImpl: typeof fetch = fetch
@@ -107,7 +112,12 @@ export async function runScriptJob(
 
   await ctx.log(`Bắt đầu tạo kịch bản cho video ${video.id} (model: ${cred.model})`)
 
-  const baseMessages = buildScriptMessages(
+  // Prompt đã lưu trong payload job (người dùng duyệt/sửa ở form): gửi đúng nguyên văn, không thêm thư viện hay khóa.
+  const savedPrompt = readSavedPrompt(ctx.job.payload)
+
+  const baseMessages: ChatMessage[] = savedPrompt
+    ? [{ role: "user", content: savedPrompt }]
+    : buildScriptMessages(
     {
       idea: video.idea,
       style: video.style,
@@ -119,7 +129,7 @@ export async function runScriptJob(
       sourceKind: video.sourceKind,
     },
     library
-  )
+      )
 
   let attempts = 1
   let totalUsage: { prompt_tokens: number; completion_tokens: number } | undefined
@@ -168,7 +178,9 @@ export async function runScriptJob(
       {
         role: "user",
         content:
-          "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": 5 | 10 | 15, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration chỉ được là 5, 10 hoặc 15; tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
+          savedPrompt
+            ? "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Allowed duration values are 5, 10 or 15; at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks."
+            : "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": 5 | 10 | 15, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration chỉ được là 5, 10 hoặc 15; tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
       },
     ]
 
@@ -225,6 +237,7 @@ export async function runScriptJob(
     characterIds: string[]
     settingId: string | null
     dialogue: DialogueLine[]
+    continuity: string | null
   }> = []
 
   for (let i = 0; i < parsedScript.scenes.length; i++) {
@@ -302,6 +315,7 @@ export async function runScriptJob(
       characterIds: validCharIds,
       settingId,
       dialogue: validDialogues,
+      continuity: rawScene.continuity,
     })
   }
 
@@ -438,6 +452,7 @@ export async function runScriptJob(
           characterIds: sc.characterIds,
           settingId: sc.settingId,
           dialogue: sc.dialogue,
+          continuity: sc.continuity,
         },
       })
     }
@@ -467,7 +482,7 @@ export async function runScriptJob(
   }
 }
 
-export type RunAiCheckJobResult = {
+export type RunAiCheckJobResult = { reply: string; model: string } | {
   modelFound: boolean
   models: number
 }
@@ -488,6 +503,11 @@ export async function runAiCheckJob(
   }
 
   await ctx.log(`Kiểm tra kết nối AI tới endpoint với model ${cred.model}...`)
+
+  if (ctx.job.payload && typeof ctx.job.payload === "object" && "helloTest" in ctx.job.payload && ctx.job.payload.helloTest === true) {
+    const response = await chatCompletion(cred, [{ role: "user", content: "Hello" }], fetchImpl)
+    return { reply: response.content.slice(0, 4000), model: cred.model }
+  }
 
   const models = await listModels(cred, fetchImpl)
   const modelFound = models.includes(cred.model)

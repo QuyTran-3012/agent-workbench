@@ -65,3 +65,10 @@ describe("missingQuotes", () => {
     expect(missingQuotes("Xin chào", [{ text: "Tạm biệt" }])).toEqual(["Tạm biệt"]);
   });
 });
+
+describe("pixabayMusicUrl", () => {
+  it("mã hóa từ khóa thành đường dẫn tìm kiếm Pixabay Music", async () => {
+    const { pixabayMusicUrl } = await import("./script-schema")
+    expect(pixabayMusicUrl(" calm piano & hope ")).toBe("https://pixabay.com/music/search/calm%20piano%20%26%20hope/")
+  })
+})

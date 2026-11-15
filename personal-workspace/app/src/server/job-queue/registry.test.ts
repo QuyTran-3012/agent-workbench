@@ -19,20 +19,25 @@ import {
 import type { PgBoss } from "pg-boss";
 
 describe("Queue Registry", () => {
-  it("defines the exact four studio queues", () => {
-    expect(STUDIO_QUEUES).toHaveLength(4);
+  it("defines the exact five studio queues", () => {
+    expect(STUDIO_QUEUES).toHaveLength(5);
     expect(STUDIO_QUEUES).toContain("studio-muse-session");
     expect(STUDIO_QUEUES).toContain("studio-muse-clips");
     expect(STUDIO_QUEUES).toContain("studio-render");
     expect(STUDIO_QUEUES).toContain("studio-ai");
+    expect(STUDIO_QUEUES).toContain("studio-tts");
   });
 
-  it("enforces exact global concurrency limits 1/3/2/3 totaling 9", () => {
+  it("enforces exact global concurrency limits 1/3/2/3/1 totaling 10", () => {
     expect(QUEUE_CONCURRENCY_LIMITS[STUDIO_MUSE_SESSION_QUEUE]).toBe(1);
     expect(QUEUE_CONCURRENCY_LIMITS[STUDIO_MUSE_CLIPS_QUEUE]).toBe(3);
     expect(QUEUE_CONCURRENCY_LIMITS[STUDIO_RENDER_QUEUE]).toBe(2);
     expect(QUEUE_CONCURRENCY_LIMITS[STUDIO_AI_QUEUE]).toBe(3);
-    expect(TOTAL_STUDIO_GLOBAL_CONCURRENCY).toBe(9);
+    expect(TOTAL_STUDIO_GLOBAL_CONCURRENCY).toBe(10);
+  });
+
+  it("defines studio-tts with concurrency 1", () => {
+    expect(getQueueDefinition("studio-tts").globalConcurrency).toBe(1);
   });
 
   it("validates queue names with isStudioQueue", () => {
@@ -89,12 +94,13 @@ describe("Queue Registry", () => {
 
     await registerStudioQueues(mockBoss);
 
-    expect(mockBoss.createQueue).toHaveBeenCalledTimes(4);
+    expect(mockBoss.createQueue).toHaveBeenCalledTimes(5);
     expect(createdQueues.map((q) => q.name)).toEqual([
       "studio-muse-session",
       "studio-muse-clips",
       "studio-render",
       "studio-ai",
+      "studio-tts",
     ]);
 
     const sessionQueue = createdQueues.find(

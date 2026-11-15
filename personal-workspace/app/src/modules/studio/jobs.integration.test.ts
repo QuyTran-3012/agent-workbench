@@ -67,6 +67,8 @@ describe.skipIf(!enabled)(
         userId: user.id,
         type: "muse_demo_render",
       })
+      // Hàng legacy chưa có boss_job_id mới được claimJob nhận; render mới chạy qua pg-boss.
+      await prisma.studioJob.update({ where: { id: jobId }, data: { bossJobId: null } })
 
       const [claim1, claim2] = await Promise.all([
         claimJob(prisma, "render"),

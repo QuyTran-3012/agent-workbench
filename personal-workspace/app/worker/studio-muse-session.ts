@@ -203,7 +203,8 @@ export async function processStudioMuseSessionJob(
 
   if (!claimResult.ok) {
     if (claimResult.reason === "CANCELLED") {
-      await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
+      // No attempt owns the job yet (attemptToken was never stored), so settle it without a token.
+      await finishJob(db, payload.jobId, { status: "cancelled" })
     }
     return claimResult.reason === "NOT_FOUND" ? "deadletter" : "completed"
   }

@@ -10,6 +10,7 @@ import {
   migrateLegacyAiJobs,
   reconcileStalledAiJobs,
 } from "@/modules/studio/jobs"
+import { runPhiloScriptJob } from "@/modules/studio/philosophy/script-job"
 import {
   runAiCheckJob,
   runScriptJob,
@@ -44,6 +45,7 @@ export function isPermanentError(err: unknown): boolean {
     "INVALID_MODEL",
     "UNKNOWN_TASK",
     "AI_BAD_JSON",
+    "SCRIPT_TEXT_CHANGED",
     "AI_HTTP_400",
     "AI_HTTP_401",
     "AI_HTTP_403",
@@ -196,6 +198,13 @@ export async function processStudioAiJob(
         where: { id: j.video_id },
         data: { executionToken: attemptToken },
       })
+      // Lần thử trước có thể đã đặt video về draft khi gặp lỗi tạm thời; job còn chạy thì phải là writing_script.
+      if (payload.task === "generate" || payload.task === "philo_generate") {
+        await tx.studioVideo.updateMany({
+          where: { id: j.video_id, status: "draft" },
+          data: { status: "writing_script" },
+        })
+      }
     }
 
     return {
@@ -246,9 +255,35 @@ export async function processStudioAiJob(
     },
   }
 
+  // Hủy phải ngắt cuộc gọi AI đang chờ (tối đa 120s), nên kiểm tra cờ hủy mỗi 2s và abort fetch.
+  const cancelAbort = new AbortController()
+  const cancelPoll = setInterval(() => {
+    isCancelRequested(db, payload.jobId)
+      .then((c) => { if (c) cancelAbort.abort() })
+      .catch(() => {})
+  }, 2_000)
+  const baseFetch = options?.fetchImpl ?? fetch
+  const cancelAwareFetch = ((input, init) =>
+    baseFetch(input, {
+      ...init,
+      signal: init?.signal ? AbortSignal.any([init.signal, cancelAbort.signal]) : cancelAbort.signal,
+    })) as typeof fetch
+
   try {
     if (payload.task === "generate") {
-      const result = await runScriptJob(ctx, options?.fetchImpl)
+      const result = await runScriptJob(ctx, cancelAwareFetch)
+      if (await ctx.cancelled()) {
+        await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
+        return "completed"
+      }
+      if (!options?.boss) throw new Error("QUEUE_CLIENT_REQUIRED")
+      const finishRes = await completeStudioAiJob(db, options.boss, job, attemptToken, result)
+      if (!finishRes.ok) {
+        if (finishRes.reason === "CANCELLED") await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
+        console.warn(`[studio-ai] Finish job did not complete: ${finishRes.reason}`)
+      }
+    } else if (payload.task === "philo_generate") {
+      const result = await runPhiloScriptJob(ctx, cancelAwareFetch)
       if (await ctx.cancelled()) {
         await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
         return "completed"
@@ -260,7 +295,7 @@ export async function processStudioAiJob(
         console.warn(`[studio-ai] Finish job did not complete: ${finishRes.reason}`)
       }
     } else if (payload.task === "check") {
-      const result = await runAiCheckJob(ctx, options?.fetchImpl)
+      const result = await runAiCheckJob(ctx, cancelAwareFetch)
       if (await ctx.cancelled()) {
         await finishJob(db, payload.jobId, { status: "cancelled" }, attemptToken)
         return "completed"
@@ -320,6 +355,7 @@ export async function processStudioAiJob(
     )
     throw err
   } finally {
+    clearInterval(cancelPoll)
     clearInterval(heartbeatTimer)
   }
 }

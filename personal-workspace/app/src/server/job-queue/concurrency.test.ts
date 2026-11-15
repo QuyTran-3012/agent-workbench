@@ -14,12 +14,13 @@ import {
 } from "./registry";
 
 describe("Global Concurrency Contract & pg-boss Published API", () => {
-  it("verifies the published concurrency limits for all four Studio queues", () => {
+  it("verifies the published concurrency limits for all five Studio queues", () => {
     const expectations: Record<string, number> = {
       "studio-muse-session": 1,
       "studio-muse-clips": 3,
       "studio-render": 2,
       "studio-ai": 3,
+      "studio-tts": 1,
     };
 
     for (const queue of STUDIO_QUEUES) {
@@ -28,7 +29,7 @@ describe("Global Concurrency Contract & pg-boss Published API", () => {
       expect(QUEUE_CONCURRENCY_LIMITS[queue]).toBe(expectations[queue]);
     }
 
-    expect(TOTAL_STUDIO_GLOBAL_CONCURRENCY).toBe(9);
+    expect(TOTAL_STUDIO_GLOBAL_CONCURRENCY).toBe(10);
   });
 
   it("verifies work options configure groupConcurrency equal to the global limit", () => {

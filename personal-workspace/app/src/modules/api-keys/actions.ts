@@ -10,6 +10,7 @@ import {
 } from "./api-keys-repo"
 import { getProviderDefinition, type ProviderType } from "./registry"
 import { testProviderConnection } from "./testing"
+import { discoverModels } from "./model-discovery"
 import { decryptSecret, encryptSecret, last4 } from "./secret"
 import type {
   ActionResult,
@@ -23,6 +24,29 @@ import type {
 import { validateAndNormalizeBaseUrl } from "./validation"
 import { prisma } from "@/server/db"
 import { requireUser } from "@/server/session"
+
+export async function listApiProviderModelsAction(id: string): Promise<ActionResult<string[]>> {
+  const user = await requireUser()
+  if (typeof id !== "string" || !id.trim()) {
+    return { ok: false, code: "INVALID_ID", message: "Mã provider không hợp lệ." }
+  }
+  const row = await prisma.apiProvider.findFirst({
+    where: { id, userId: user.id },
+    select: { providerType: true, baseUrl: true, apiKeyEnc: true },
+  })
+  if (!row) return { ok: false, code: "NOT_FOUND", message: "Không tìm thấy API provider." }
+  if (row.providerType !== "deepseek" && row.providerType !== "openai_compatible") {
+    return { ok: false, code: "NOT_SUPPORTED", message: "Provider này chưa hỗ trợ lấy danh sách model." }
+  }
+  if (!row.apiKeyEnc) return { ok: false, code: "MISSING_KEY", message: "Vui lòng lưu API key trước." }
+  let apiKey: string
+  try {
+    apiKey = decryptSecret(row.apiKeyEnc)
+  } catch {
+    return { ok: false, code: "DECRYPTION_ERROR", message: "Không thể giải mã API key đã lưu." }
+  }
+  return discoverModels({ baseUrl: row.baseUrl, apiKey })
+}
 
 /**
  * Tạo mới một API Provider.
@@ -509,6 +533,49 @@ export async function saveStudioAiSelectionAction(input: {
     ok: true,
     message: "Đã lưu lựa chọn AI cho YouTube Scriptwriter.",
   }
+}
+
+/**
+ * Lưu lựa chọn Provider và Model cho AI tạo ảnh của YouTube Studio.
+ */
+export async function saveStudioImageAiSelectionAction(input: {
+  providerId: string | null
+  modelId: string | null
+}): Promise<ActionResult> {
+  const user = await requireUser()
+
+  if (input.providerId) {
+    const provider = await prisma.apiProvider.findFirst({
+      where: { id: input.providerId, userId: user.id },
+      include: { models: true },
+    })
+    if (!provider) {
+      return { ok: false, code: "NOT_FOUND", message: "Không tìm thấy provider đã chọn." }
+    }
+    if (!getProviderDefinition(provider.providerType)?.isAiProvider) {
+      return { ok: false, code: "INVALID_TYPE", message: "Chỉ có thể chọn provider AI để tạo ảnh." }
+    }
+    if (input.modelId && !provider.models.some((m) => m.id === input.modelId)) {
+      return { ok: false, code: "INVALID_MODEL", message: "Model đã chọn không thuộc provider này." }
+    }
+  }
+
+  const imageProviderId = input.providerId
+  const imageModelId = input.providerId ? input.modelId : null
+  await prisma.studioAiSettings.upsert({
+    where: { userId: user.id },
+    create: {
+      userId: user.id,
+      baseUrl: "https://api.openai.com/v1",
+      model: "gpt-5",
+      imageProviderId,
+      imageModelId,
+    },
+    update: { imageProviderId, imageModelId },
+  })
+
+  revalidatePath("/youtube/settings")
+  return { ok: true, message: "Đã lưu cấu hình AI tạo ảnh." }
 }
 
 /**

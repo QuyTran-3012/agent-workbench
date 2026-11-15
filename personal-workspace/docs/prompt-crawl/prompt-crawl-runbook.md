@@ -56,7 +56,7 @@ dev-local.bat
 Script sẽ tự động:
 1. Kiểm tra và bật Windows Service `postgresql-17`.
 2. Chạy `npm run db:generate` và `npm run db:deploy`.
-3. Khởi động Studio Worker (`npm run worker`) và Prompt Worker (`npm run worker:prompts`).
+3. Khởi động các worker Studio (bốn lệnh `npm run worker:*` trong `docs/local-setup.md`, mục "Worker Studio trên pg-boss"; crawler độc lập với chúng) và Prompt Worker (`npm run worker:prompts`).
 4. Khởi chạy máy chủ Next.js tại `http://localhost:3010`.
 
 ### 2.2. Khởi động Prompt Worker độc lập

@@ -26,8 +26,30 @@ Chạy từ `personal-workspace/`. Script:
 1. Báo lỗi nếu thiếu `app/.env`.
 2. Bật service `postgresql-17` nếu đang tắt (có thể cần terminal admin).
 3. `npm ci` nếu chưa có `node_modules`, rồi `db:generate` và `db:deploy` (không chạy `db:migrate`).
-4. Chạy nền `npm run worker` (Studio) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`).
+4. Chạy nền bốn worker Studio (`worker:studio-ai`, `worker:muse-session`, `worker:muse-clips`, `worker:render`) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`). `npm run worker` (worker cũ) không còn được chạy.
 5. Chạy `next dev -H 0.0.0.0 -p 3010`: máy khác trong mạng LAN mở được bằng IP.
+
+`dev-local.bat` còn bật dịch vụ CIT Voice tại `127.0.0.1:8001` và worker `worker:tts` để đọc giọng. Đặt `CIT_DISABLED=1` để bỏ qua cả hai. Dịch vụ dùng Python trong `services/cit-voice/.venv/`; trên máy mới chạy `./tools/cit-voice.ps1 setup` trước (cần `uv`). Kiểm tra bằng `./tools/cit-voice.ps1 health`, hoặc bật riêng bằng `./tools/cit-voice.ps1 start`. Nếu CIT đã trả health thành công, lệnh start giữ nguyên dịch vụ đang chạy.
+
+## Worker Studio trên pg-boss
+
+Web cộng năm tiến trình độc lập, mỗi tiến trình một lệnh `npm run` (từ `app/`, Node 22):
+
+| Lệnh | Queue | Giới hạn toàn cục |
+|---|---|---|
+| `worker:muse-session` | `studio-muse-session` | 1 |
+| `worker:muse-clips` | `studio-muse-clips` | 3 |
+| `worker:render` | `studio-render` | 2 (Remotion `concurrency` mặc định 2, đổi bằng `STUDIO_RENDER_CONCURRENCY` 1..4) |
+| `worker:studio-ai` | `studio-ai` | 3 |
+| `worker:prompts` | không dùng pg-boss | crawler có hàng đợi, lease và lịch riêng |
+
+- Các script dùng `tsconfig.worker.json` (thay `server-only` bằng stub). Không dùng `--conditions=react-server` cho render vì Remotion cần bản React đầy đủ.
+- Khởi động: cả bốn tiến trình có thể lên cùng lúc. pg-boss tự khóa khi migrate schema và đăng ký queue lặp lại được; đã kiểm bằng tiến trình thật (`tests/worker-platform/`). Mỗi tiến trình khi lên còn chuyển hàng legacy chưa có `boss_job_id` sang pg-boss và quét lại mỗi 60 giây.
+- Tắt: `Ctrl+C` hoặc SIGTERM. Worker dừng nhận job, abort việc đang chạy (render dừng Remotion, job được pg-boss retry với token mới) rồi thoát. Một tiến trình chết đột ngột không ảnh hưởng tiến trình khác; job của nó được pg-boss/reconcile thu hồi sau thời gian hết hạn.
+- Cờ chuyển đổi: `STUDIO_AI_LEGACY_DRAINED`, `STUDIO_MUSE_LEGACY_DRAINED`, `STUDIO_RENDER_LEGACY_DRAINED`. Mặc định tắt: worker chỉ chuyển hàng `queued` legacy. Chỉ đặt `true` sau khi đã xác nhận mọi worker cũ (`npm run worker`, mọi cửa sổ `Studio Worker`) đã dừng hẳn; khi đó hàng legacy còn `running` mới bị thu hồi. Bật khi worker cũ còn chạy sẽ chạy trùng việc.
+- Rollback: dừng bốn worker mới, bỏ các cờ `*_LEGACY_DRAINED`, chạy lại `npm run worker`. Hàng đã có `boss_job_id` bị `claimJob` cũ bỏ qua; muốn worker cũ nhận lại phải đặt `boss_job_id = NULL` cho từng hàng `queued` (làm tay, hỏi trước).
+- Giới hạn đã biết: không phục hồi tự động profile Muse sau khi tiến trình chết (Chrome mồ côi và khóa DB chờ hết `maxStaleAgeMs`); không đảm bảo exactly-once với Muse bên ngoài; subprocess Python/Playwright của attempt cũ chỉ dừng ở lần kiểm hủy kế tiếp.
+- Theo dõi: bảng `studio_jobs` (cột `status`, `attempts`, `boss_job_id`, `boss_retry_count`) và schema `pgboss` (bảng `job`, lọc theo `name`).
 
 ## Docker Compose
 

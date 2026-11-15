@@ -9,16 +9,23 @@ import type { ScriptIssue } from "./script-job"
 import { videoDir } from "./storage"
 import { withVideoLock } from "./video-lock"
 
-export const PIPELINES = [
-  { id: "ai_muse", enabled: true },
-  { id: "vietsub", enabled: false },
-  { id: "news", enabled: false },
-  { id: "blender", enabled: false },
-] as const
+import { PIPELINES, type PipelineId } from "./pipelines"
 
-export type PipelineId = (typeof PIPELINES)[number]["id"]
+export { PIPELINES, type PipelineId }
+
+/** Muse-only actions call this first so a philosophy video can't be pushed through them. */
+export function requirePipeline(
+  video: { pipeline: string },
+  expected: PipelineId
+): void {
+  if (video.pipeline !== expected) throw new Error("WRONG_PIPELINE")
+}
 
 export type CreateVideoInput = {
+  /** Defaults to "ai_muse". */
+  pipeline?: PipelineId
+  voiceId?: string
+  voiceSpeed?: number
   idea: string
   style: string
   aspect: "16:9" | "9:16"
@@ -56,7 +63,10 @@ export type VideoListItem = {
   name: string
   status: string
   aspect: string
+  pipeline: string
   createdAt: Date
+  /** Có bản render demo đang xếp hàng hoặc chạy. */
+  rendering: boolean
 }
 
 function isConflictError(err: unknown): boolean {
@@ -108,11 +118,19 @@ export async function createVideo(
     throw new Error("INVALID_VIDEO_INPUT")
   }
 
-  if (input.aspect !== "16:9" && input.aspect !== "9:16") {
+  const pipeline: PipelineId = input.pipeline ?? "ai_muse"
+  if (!PIPELINES.some((p) => p.id === pipeline && p.enabled)) {
+    throw new Error("INVALID_VIDEO_INPUT")
+  }
+  const isPhilo = pipeline === "philosophy"
+  const aspect = input.aspect
+  const language = input.language
+
+  if (aspect !== "16:9" && aspect !== "9:16") {
     throw new Error("INVALID_VIDEO_INPUT")
   }
 
-  if (input.language !== "vi" && input.language !== "en") {
+  if (language !== "vi" && language !== "en") {
     throw new Error("INVALID_VIDEO_INPUT")
   }
 
@@ -143,18 +161,23 @@ export async function createVideo(
           _max: { index: true },
         })
         const nextIndex = (agg._max.index ?? 0) + 1
-        const name = `video-muse-ai-${nextIndex}`
+        const name = isPhilo
+          ? `video-philo-${nextIndex}`
+          : `video-muse-ai-${nextIndex}`
 
         return await tx.studioVideo.create({
           data: {
             userId,
             index: nextIndex,
             name,
-            pipeline: "ai_muse",
+            pipeline,
+            ...(isPhilo
+              ? { voiceId: input.voiceId ?? null, voiceSpeed: input.voiceSpeed ?? null }
+              : {}),
             idea: trimmedIdea,
             style: trimmedStyle,
-            aspect: input.aspect,
-            language: input.language,
+            aspect,
+            language,
             characterIds: input.characterIds ?? [],
             settingIds: input.settingIds ?? [],
             targetSeconds,
@@ -220,19 +243,27 @@ export async function deleteVideo(
  */
 export async function listVideos(
   userId: string,
-  db: PrismaClient = prisma
+  db: PrismaClient = prisma,
+  opts?: { pipeline?: PipelineId }
 ): Promise<VideoListItem[]> {
-  return await db.studioVideo.findMany({
-    where: { userId },
+  const rows = await db.studioVideo.findMany({
+    where: { userId, ...(opts?.pipeline ? { pipeline: opts.pipeline } : {}) },
     select: {
       id: true,
       name: true,
       status: true,
       aspect: true,
+      pipeline: true,
       createdAt: true,
+      demoRenders: {
+        where: { status: { in: ["queued", "rendering"] } },
+        select: { id: true },
+        take: 1,
+      },
     },
     orderBy: [{ createdAt: "desc" }, { index: "desc" }],
   })
+  return rows.map(({ demoRenders, ...v }) => ({ ...v, rendering: demoRenders.length > 0 }))
 }
 
 export type VideoForUser = {
@@ -262,6 +293,7 @@ export type VideoForUser = {
     characterIds: string[]
     settingId: string | null
     dialogue: DialogueLine[]
+    continuity: string | null
     needsFix: boolean
     prompt: string
     createdAt: Date
@@ -333,7 +365,7 @@ export async function getVideoForUser(
   const language = video.language === "en" ? "en" : "vi"
   const aspect = video.aspect === "9:16" ? "9:16" : "16:9"
 
-  const mappedScenes = video.scenes.map((scene) => {
+  const mappedScenes = video.scenes.map((scene, index) => {
     const characters: Array<{ description: string }> = []
     for (const charId of scene.characterIds) {
       const item = itemMap.get(charId)
@@ -363,6 +395,7 @@ export async function getVideoForUser(
       style: video.style,
       aspect,
       duration: (scene.duration as 5 | 10 | 15) ?? 10,
+      previousContinuity: video.scenes[index - 1]?.continuity ?? null,
     })
 
     const rawClips = Array.isArray((scene as { clips?: unknown[] }).clips)
@@ -411,6 +444,7 @@ export async function getVideoForUser(
       characterIds: scene.characterIds,
       settingId: scene.settingId ?? null,
       dialogue,
+      continuity: scene.continuity ?? null,
       needsFix,
       prompt,
       createdAt: scene.createdAt,

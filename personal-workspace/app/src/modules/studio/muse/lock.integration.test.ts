@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "@/server/db"
-import { acquireProfile, acquireProfileWithBackoff, releaseProfile } from "./lock"
+import { acquireProfile, acquireProfileWithBackoff, reclaimOwnStaleLock, releaseProfile } from "./lock"
 
 const enabled = Boolean(process.env.DATABASE_URL_TEST)
 const prefix = `studio-lock-${randomUUID()}`
@@ -308,6 +308,22 @@ describe.skipIf(!enabled)(
 
       expect(acquired).toBe(false)
       expect(Date.now() - start).toBeLessThan(1000)
+    })
+
+    it("reclaimOwnStaleLock frees only an older attempt's lock of the same job", async () => {
+      const user = await createUser("reclaim-own")
+      const account = await prisma.studioMuseAccount.create({
+        data: { id: randomUUID(), userId: user.id, name: "profile-reclaim", position: 0 },
+      })
+      const job = await prisma.studioJob.create({
+        data: { id: randomUUID(), userId: user.id, type: "muse_clips", lane: "main", status: "running", attempts: 2 },
+      })
+      await acquireProfile(prisma, account.id, job.id, "old-token")
+
+      expect(await reclaimOwnStaleLock(prisma, account.id, "other-job", "new-token")).toBe(false)
+      expect(await reclaimOwnStaleLock(prisma, account.id, job.id, "old-token")).toBe(false)
+      expect(await reclaimOwnStaleLock(prisma, account.id, job.id, "new-token")).toBe(true)
+      expect(await acquireProfile(prisma, account.id, job.id, "new-token")).toBe(true)
     })
 
     it("two overlapping attempts of the same job: attempt 2 cannot acquire profile while attempt 1 is still holding it", async () => {

@@ -18,3 +18,5 @@ __pycache__/
 
 # CIT Voice Studio (repo clone riêng + model tải về), không commit
 /youtube-channel/cit-voice-studio/
+personal-workspace/node_modules
+/youtube-channel

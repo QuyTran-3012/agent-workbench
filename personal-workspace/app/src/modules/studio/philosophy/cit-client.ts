@@ -43,13 +43,14 @@ const TIMEOUT_MS = 300_000
 async function citFetch(
   path: string,
   fetchImpl: typeof fetch,
-  init?: RequestInit
+  init?: RequestInit,
+  timeoutMs = TIMEOUT_MS
 ): Promise<Response> {
   let res: Response
   try {
     res = await fetchImpl(`${citBaseUrl()}${path}`, {
       ...init,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   } catch {
     throw new CitError("CIT_UNAVAILABLE")
@@ -66,8 +67,11 @@ async function parseJson<T>(res: Response, schema: z.ZodType<T>): Promise<T> {
   }
 }
 
-export async function fetchCitVoices(fetchImpl: typeof fetch = fetch): Promise<CitVoice[]> {
-  return parseJson(await citFetch("/voices", fetchImpl), z.array(VoiceSchema))
+export async function fetchCitVoices(
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = TIMEOUT_MS
+): Promise<CitVoice[]> {
+  return parseJson(await citFetch("/voices", fetchImpl, undefined, timeoutMs), z.array(VoiceSchema))
 }
 
 export async function generateWithSubtitles(

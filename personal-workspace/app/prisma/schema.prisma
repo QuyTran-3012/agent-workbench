@@ -23,6 +23,7 @@ model User {
   accounts           Account[]
   modules            UserModule[]
   studioAiSettings   StudioAiSettings?
+  studioVoicePreference StudioVoicePreference?
   studioAssets       StudioAsset[]
   studioLibraryItems StudioLibraryItem[]
   studioVideos       StudioVideo[]
@@ -56,13 +57,19 @@ model StudioAiSettings {
   museBrowserHidden  Boolean           @default(true) @map("muse_browser_hidden")
   selectedProviderId String?           @map("selected_provider_id") @db.Text
   selectedModelId    String?           @map("selected_model_id") @db.Text
+  imageProviderId    String?           @map("image_provider_id") @db.Text
+  imageModelId       String?           @map("image_model_id") @db.Text
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   selectedProvider   ApiProvider?      @relation("StudioSelectedProvider", fields: [selectedProviderId], references: [id], onDelete: SetNull)
   selectedModel      ApiProviderModel? @relation("StudioSelectedModel", fields: [selectedModelId], references: [id], onDelete: SetNull)
+  imageProvider      ApiProvider?      @relation("StudioImageProvider", fields: [imageProviderId], references: [id], onDelete: SetNull)
+  imageModel         ApiProviderModel? @relation("StudioImageModel", fields: [imageModelId], references: [id], onDelete: SetNull)
 
   @@index([selectedProviderId])
   @@index([selectedModelId])
+  @@index([imageProviderId])
+  @@index([imageModelId])
   @@map("studio_ai_settings")
 }
 
@@ -85,6 +92,7 @@ model ApiProvider {
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   models           ApiProviderModel[]
   selectedInStudio StudioAiSettings[] @relation("StudioSelectedProvider")
+  imageInStudio    StudioAiSettings[] @relation("StudioImageProvider")
 
   @@index([userId])
   @@index([userId, providerType])
@@ -102,6 +110,7 @@ model ApiProviderModel {
   updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   provider         ApiProvider        @relation(fields: [providerId], references: [id], onDelete: Cascade)
   selectedInStudio StudioAiSettings[] @relation("StudioSelectedModel")
+  imageInStudio    StudioAiSettings[] @relation("StudioImageModel")
 
   @@unique([providerId, modelKey])
   @@index([providerId])
@@ -159,6 +168,12 @@ model StudioVideo {
   status        String             @default("draft") @db.Text
   scriptIssues  Json?              @map("script_issues")
   executionToken String?           @map("execution_token") @db.Text
+  voiceId       String?            @map("voice_id") @db.Text
+  voiceSpeed    Float?             @map("voice_speed")
+  musicAssetId  String?            @map("music_asset_id") @db.Text
+  styleId       String?            @map("style_id") @db.Text
+  stylePreset   StudioStylePreset? @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
+  philoMeta     Json?              @map("philo_meta")
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -184,16 +199,47 @@ model StudioScene {
   characterIds   String[]     @map("character_ids")
   settingId      String?      @map("setting_id") @db.Text
   dialogue       Json
+  continuity     String?      @db.Text
   needsFix       Boolean      @default(false) @map("needs_fix")
   selectedClipId String?      @unique @map("selected_clip_id") @db.Text
+  name            String?     @db.Text
+  narration       String?     @db.Text
+  visual          String?     @db.Text
+  imageAssetId    String?     @map("image_asset_id") @db.Text
+  /// Style (đã resolve, "" = không style) lúc AI tạo ảnh; null = ảnh tải lên. So với style hiện tại để biết ảnh cũ.
+  imageStyleKey   String?     @map("image_style_key") @db.Text
+  motion          Json?
+  tailFrames      Int?        @map("tail_frames")
+  quotes          Json?
+  audioAssetId    String?     @map("audio_asset_id") @db.Text
+  audioDurationMs Int?        @map("audio_duration_ms")
+  audioCues       Json?       @map("audio_cues")
+  audioTextHash   String?     @map("audio_text_hash") @db.Text
+  styleId         String?     @map("style_id") @db.Text
+  stylePreset     StudioStylePreset? @relation("SceneStyle", fields: [styleId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   video          StudioVideo  @relation(fields: [videoId], references: [id], onDelete: Cascade)
   selectedClip   StudioClip?  @relation("SelectedClip", fields: [selectedClipId], references: [id], onDelete: SetNull)
   clips          StudioClip[] @relation("SceneClips")
+  imageHistory   StudioSceneImage[]
 
   @@index([videoId, position])
   @@map("studio_scenes")
+}
+
+/// Ảnh cũ của một cảnh (ảnh hiện tại nằm ở StudioScene.imageAssetId). Giữ tối đa 5 bản mới nhất mỗi cảnh.
+model StudioSceneImage {
+  id        String      @id @default(uuid()) @db.Text
+  sceneId   String      @map("scene_id") @db.Text
+  assetId   String      @map("asset_id") @db.Text
+  /// Cùng nghĩa StudioScene.imageStyleKey lúc ảnh này còn là ảnh hiện tại.
+  styleKey  String?     @map("style_key") @db.Text
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  scene     StudioScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@index([sceneId, createdAt])
+  @@map("studio_scene_images")
 }
 
 model StudioMuseAccount {
@@ -914,4 +960,58 @@ model CrawlWorkerHeartbeat {
 
   @@index([lastHeartbeatAt(sort: Desc)])
   @@map("crawl_worker_heartbeats")
+}
+
+model StudioVoice {
+  id          String   @id @db.Text
+  engine      String   @default("vieneu") @db.Text
+  language    String   @default("vi") @db.Text
+  name        String   @db.Text
+  gender      String   @db.Text
+  region      String?  @db.Text
+  description String?  @db.Text
+  isCloned    Boolean  @default(false) @map("is_cloned")
+  featured    Boolean  @default(false)
+  syncedAt    DateTime @default(now()) @map("synced_at") @db.Timestamptz(6)
+
+  @@map("studio_voices")
+}
+
+model StudioVoicePreference {
+  userId         String @id @map("user_id") @db.Text
+  defaultVoiceId String? @map("default_voice_id") @db.Text
+  defaultSpeed   Float  @default(1) @map("default_speed")
+  favorites      Json   @default("[]")
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("studio_voice_preferences")
+}
+
+/// Thư viện phong cách ảnh dùng chung (seed từ Style Preset Library); video và từng cảnh chọn một style.
+model StudioStylePreset {
+  id             String   @id @db.Text
+  slug           String   @unique @db.Text
+  name           String   @db.Text
+  category       String   @db.Text
+  detailsStyle   String   @map("details_style") @db.Text
+  suitableFor    Json     @default("[]") @map("suitable_for")
+  moodTags       Json     @default("[]") @map("mood_tags")
+  colorPalette   Json     @default("[]") @map("color_palette")
+  lighting       String?  @db.Text
+  masterPrompt   String   @map("master_prompt") @db.Text
+  negativePrompt String?  @map("negative_prompt") @db.Text
+  composition    String?  @db.Text
+  output         Json     @default("{}")
+  previewImage   String   @map("preview_image") @db.Text
+  referenceImages Json    @default("[]") @map("reference_images")
+  metadata       Json     @default("{}")
+  version        Int      @default(1)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  videos         StudioVideo[] @relation("VideoStyle")
+  scenes         StudioScene[] @relation("SceneStyle")
+
+  @@index([category])
+  @@map("style_presets")
 }

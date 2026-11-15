@@ -6,11 +6,12 @@ import { prisma } from "@/server/db"
 import { getStudioUser } from "./access"
 import { enqueueJob, requestCancel } from "./jobs"
 import {
+  MAX_SCENES,
   SceneInputSchema,
   validateDialogue,
   type SceneInput,
 } from "./script-schema"
-import { getVideoForUser } from "./videos"
+import { getVideoForUser, requirePipeline } from "./videos"
 
 export type SaveScenesResult =
   | { ok: true }
@@ -51,6 +52,7 @@ export async function updateVideoCast(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   await prisma.studioVideo.update({
     where: { id: video.id },
@@ -89,6 +91,7 @@ export async function saveScenes(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   if (
     video.status !== "awaiting_review" &&
@@ -111,7 +114,7 @@ export async function saveScenes(
     return { ok: false, code: "BUSY" }
   }
 
-  if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > 30) {
+  if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > MAX_SCENES) {
     return { ok: false, code: "INVALID", scene: 0, field: "scenes" }
   }
 
@@ -232,6 +235,7 @@ export async function saveScenes(
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
+            continuity: sc.continuity?.trim() || null,
             ...(shouldResetNeedsFix ? { needsFix: false } : {}),
           },
         })
@@ -245,6 +249,7 @@ export async function saveScenes(
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
+            continuity: sc.continuity?.trim() || null,
           },
         })
       }
@@ -290,6 +295,7 @@ export async function rewriteScript(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   const clipCount = prisma.studioClip
     ? await prisma.studioClip.count({ where: { videoId } })

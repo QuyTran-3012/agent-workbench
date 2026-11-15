@@ -1,5 +1,5 @@
 @echo off
-rem Run the local web (next dev, hot reload) and Studio background worker (npm run worker) against the local PostgreSQL 17 service.
+rem Run the local web (next dev, hot reload), 4 Studio pg-boss workers (AI script 3, Muse session 1, Muse clips 3, render 2) and the prompt crawler against the local PostgreSQL 17 service.
 rem Edit files under app\src and the browser reloads on save. Close this window or press Ctrl+C to stop web and worker.
 rem Needs: Node 22 (nvm), service "postgresql-17" (data on D:\claude-storage-local\postgres), app\.env.
 setlocal
@@ -30,9 +30,18 @@ if not exist "node_modules" call npm ci || exit /b 1
 call npm run db:generate || exit /b 1
 call npm run db:deploy || exit /b 1
 
-rem 3. Studio background worker + Prompt crawler worker + Web with watch mode.
-echo Worker: starting Studio job queue worker in background...
-start "Studio Worker" /b cmd /c "npm run worker"
+rem 3. Studio pg-boss workers (one process per queue, global limits 3/1/3/2) + Prompt crawler worker + Web with watch mode.
+rem The old "npm run worker" is no longer started: it has no handler left for pg-boss queues. Legacy cutover: see docs\local-setup.md.
+echo Worker: starting Studio workers in background...
+start "Studio AI" /b cmd /c "npm run worker:studio-ai"
+start "Studio Muse Session" /b cmd /c "npm run worker:muse-session"
+start "Studio Muse Clips" /b cmd /c "npm run worker:muse-clips"
+start "Studio Render" /b cmd /c "npm run worker:render"
+if not "%CIT_DISABLED%"=="1" (
+  echo CIT Voice: starting local speech service on port 8001...
+  start "CIT Voice" /b powershell -NoProfile -ExecutionPolicy Bypass -File "..\tools\cit-voice.ps1" start
+  start "Studio TTS" /b cmd /c "npm run worker:tts"
+)
 if not "%PROMPT_WORKER_DISABLED%"=="1" (
   echo Worker: starting Prompt crawler worker in background...
   start "Prompt Worker" /b cmd /c "npm run worker:prompts"

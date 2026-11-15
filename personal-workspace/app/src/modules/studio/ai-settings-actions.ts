@@ -239,6 +239,17 @@ export type PollAiCheckJobResult =
   | { ok: true; status: string; error: string | null; result: unknown }
   | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" }
 
+export async function startHelloTest(): Promise<{ ok: true; jobId: string } | { ok: false; code: string }> {
+  const user = await getStudioUser()
+  if (!user) return { ok: false, code: "FORBIDDEN" }
+  try {
+    const job = await enqueueJob(prisma, { userId: user.id, type: "ai_check", payload: { helloTest: true } })
+    return { ok: true, jobId: job.id }
+  } catch {
+    return { ok: false, code: "QUEUE_UNAVAILABLE" }
+  }
+}
+
 export async function pollAiCheckJob(
   jobId: string
 ): Promise<PollAiCheckJobResult> {

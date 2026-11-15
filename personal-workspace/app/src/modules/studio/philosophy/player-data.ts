@@ -1,0 +1,264 @@
+import type { Prisma, PrismaClient } from "@/generated/prisma/client"
+import { DEFAULT_TAIL, sceneFrames } from "../remotion/philosophy-timing"
+import type { PhilosophyCompositionProps } from "../remotion/types"
+import { isSceneAudioFresh } from "./audio-hash"
+import { isImageStale } from "./image-stale"
+import type { CitCue } from "./cit-client"
+import {
+  PhiloMotionSchema,
+  StoredQuoteSchema,
+  TiktokCaptionSchema,
+  MusicOptionSchema,
+  type PhiloMeta,
+  type PhiloMotion,
+  type StoredQuote,
+} from "./script-schema"
+
+type Db = PrismaClient | Prisma.TransactionClient
+
+export type PhiloStage = "writing" | "review" | "preparing" | "ready" | "rendering" | "rendered"
+
+type StageVideo = {
+  status: string
+  voiceId: string | null
+  voiceSpeed: number | null
+  rendering?: boolean
+  hasCompletedRender?: boolean
+}
+type StageScene = {
+  narration: string | null
+  imageAssetId: string | null
+  audioAssetId: string | null
+  audioTextHash: string | null
+}
+
+/** Tính từ dữ liệu, không lưu. */
+export function philoStage(video: StageVideo, scenes: StageScene[]): PhiloStage {
+  if (video.status === "writing_script") return "writing"
+  if (video.rendering) return "rendering"
+  const complete = (s: StageScene) => Boolean(s.imageAssetId) && isSceneAudioFresh(s, video)
+  if (scenes.length > 0 && scenes.every(complete)) return video.hasCompletedRender ? "rendered" : "ready"
+  return scenes.some((s) => s.imageAssetId || s.audioAssetId) ? "preparing" : "review"
+}
+
+export type PhiloSceneView = {
+  id: string
+  position: number
+  name: string
+  narration: string
+  visual: string
+  quotes: StoredQuote[]
+  motion: PhiloMotion
+  tailFrames: number | null
+  imageAssetId: string | null
+  imageStale: boolean
+  /** Ảnh cũ của cảnh, mới nhất trước. */
+  imageHistory: { id: string; assetId: string; createdAt: Date }[]
+  hasAudio: boolean
+  audioUrl: string | null
+  audioCues: { start: number; end: number; text: string }[]
+  audioFresh: boolean
+  audioDurationMs: number | null
+  styleId: string | null
+}
+
+export type PhiloDemoView = {
+  id: string
+  status: string
+  progress: number
+  error: string | null
+  createdAt: Date
+  version: number
+  sizeBytes: number | null
+  durationSeconds: number | null
+}
+
+export type PhiloDetailData = {
+  video: {
+    id: string
+    name: string
+    status: string
+    voiceId: string | null
+    voiceName: string | null
+    voiceSpeed: number | null
+    language: "vi" | "en"
+    idea: string
+    sourceKind: "idea" | "script"
+    targetSeconds: number | null
+    aspect: "16:9" | "9:16"
+    style: string
+    musicAssetId: string | null
+    styleId: string | null
+    meta: PhiloMeta | null
+  }
+  scenes: PhiloSceneView[]
+  stage: PhiloStage
+  activeJob: { id: string; type: string; status: string; lastLog: string | null } | null
+  lastJobError: string | null
+  demos: PhiloDemoView[]
+  playerProps: PhilosophyCompositionProps | null
+}
+
+const DEFAULT_MOTION: PhiloMotion = { zoom: [1, 1.08], pan: "none", tick: false }
+const assetUrl = (id: string) => `/api/studio/assets/${id}`
+
+async function loadVideo(db: Db, userId: string, videoId: string) {
+  return db.studioVideo.findFirst({
+    where: { id: videoId, userId },
+    include: {
+      scenes: {
+        orderBy: { position: "asc" },
+        include: { imageHistory: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] } },
+      },
+    },
+  })
+}
+type LoadedVideo = NonNullable<Awaited<ReturnType<typeof loadVideo>>>
+
+function buildPlayerProps(video: LoadedVideo): PhilosophyCompositionProps | null {
+  if (video.scenes.length === 0) return null
+  const scenes: PhilosophyCompositionProps["scenes"] = []
+  for (const s of video.scenes) {
+    if (!s.imageAssetId || !s.audioAssetId || s.audioDurationMs == null || !Array.isArray(s.audioCues)) {
+      return null
+    }
+    if (!isSceneAudioFresh(s, video)) return null
+    const motion = PhiloMotionSchema.safeParse(s.motion)
+    const quotes = StoredQuoteSchema.array().safeParse(s.quotes ?? [])
+    scenes.push({
+      imageUrl: assetUrl(s.imageAssetId),
+      audioUrl: assetUrl(s.audioAssetId),
+      durationInFrames: sceneFrames(s.audioDurationMs, s.tailFrames ?? DEFAULT_TAIL),
+      cues: s.audioCues as unknown as CitCue[],
+      quotes: quotes.success ? quotes.data.map((q) => q.text) : [],
+      motion: motion.success ? motion.data : DEFAULT_MOTION,
+    })
+  }
+  // shortcut: tick và logo chưa có file được cấp phép, giống render-job (end card chỉ hiện chữ).
+  return {
+    aspect: video.aspect === "16:9" ? "16:9" : "9:16",
+    scenes,
+    musicUrl: video.musicAssetId ? assetUrl(video.musicAssetId) : null,
+    tickUrl: null,
+    logoUrl: null,
+  }
+}
+
+/** Props cho Player; null khi có cảnh thiếu ảnh hoặc audio (còn mới). */
+export async function getPhiloPlayerData(
+  db: Db,
+  userId: string,
+  videoId: string
+): Promise<PhilosophyCompositionProps | null> {
+  const video = await loadVideo(db, userId, videoId)
+  return video ? buildPlayerProps(video) : null
+}
+
+/** Mọi dữ liệu trang chi tiết video triết lý; null khi không phải video của user hoặc sai pipeline. */
+export async function getPhiloDetailData(
+  db: Db,
+  userId: string,
+  videoId: string
+): Promise<PhiloDetailData | null> {
+  const video = await loadVideo(db, userId, videoId)
+  if (!video || video.pipeline !== "philosophy") return null
+
+  const [voice, jobs, demos] = await Promise.all([
+    video.voiceId
+      ? db.studioVoice.findUnique({ where: { id: video.voiceId }, select: { name: true } })
+      : null,
+    db.studioJob.findMany({
+      where: { videoId, userId, type: { in: ["philo_script", "philo_tts", "philo_image", "muse_demo_render"] } },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    db.studioDemoRender.findMany({
+      where: { videoId, userId },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: { snapshot: { select: { version: true } } },
+    }),
+  ])
+
+  const active = jobs.find((j) => j.status === "queued" || j.status === "running") ?? null
+  const log = Array.isArray(active?.log) ? (active.log as unknown[]) : []
+  const lastLog = log.length ? log[log.length - 1] : null
+  const latest = jobs[0]
+  const raw = video.philoMeta as PhiloMeta | null
+  const tiktok = TiktokCaptionSchema.safeParse(raw?.tiktok)
+  const musicParsed = MusicOptionSchema.array().max(3).safeParse(raw?.music)
+  const music = musicParsed.success ? musicParsed.data : undefined
+
+  return {
+    video: {
+      id: video.id,
+      name: video.name,
+      status: video.status,
+      voiceId: video.voiceId,
+      voiceName: voice?.name ?? null,
+      voiceSpeed: video.voiceSpeed,
+      language: video.language === "en" ? "en" : "vi",
+      idea: video.idea,
+      sourceKind: video.sourceKind === "script" ? "script" : "idea",
+      targetSeconds: video.targetSeconds,
+      aspect: video.aspect === "16:9" ? "16:9" : "9:16",
+      style: video.style,
+      musicAssetId: video.musicAssetId,
+      styleId: video.styleId,
+      meta: tiktok.success && raw ? { title: raw.title, tiktok: tiktok.data, music, rawOutput: typeof raw.rawOutput === "string" ? raw.rawOutput : undefined } : null,
+    },
+    scenes: video.scenes.map((s) => {
+      const motion = PhiloMotionSchema.safeParse(s.motion)
+      const quotes = StoredQuoteSchema.array().safeParse(s.quotes ?? [])
+      return {
+        id: s.id,
+        position: s.position,
+        name: s.name ?? "",
+        narration: s.narration ?? "",
+        visual: s.visual ?? "",
+        quotes: quotes.success ? quotes.data : [],
+        motion: motion.success ? motion.data : DEFAULT_MOTION,
+        tailFrames: s.tailFrames,
+        imageAssetId: s.imageAssetId,
+        imageStale: isImageStale(s, video.styleId),
+        imageHistory: s.imageHistory.map((h) => ({ id: h.id, assetId: h.assetId, createdAt: h.createdAt })),
+        hasAudio: Boolean(s.audioAssetId),
+        audioUrl: s.audioAssetId ? assetUrl(s.audioAssetId) : null,
+        audioCues: Array.isArray(s.audioCues) ? (s.audioCues as unknown as { start: number; end: number; text: string }[]) : [],
+        audioFresh: isSceneAudioFresh(s, video),
+        audioDurationMs: s.audioDurationMs,
+        styleId: s.styleId,
+      }
+    }),
+    stage: philoStage(
+      {
+        status: video.status,
+        voiceId: video.voiceId,
+        voiceSpeed: video.voiceSpeed,
+        rendering: active?.type === "muse_demo_render",
+        hasCompletedRender: demos[0]?.status === "completed",
+      },
+      video.scenes
+    ),
+    activeJob: active
+      ? {
+          id: active.id,
+          type: active.type,
+          status: active.status,
+          lastLog: typeof lastLog === "string" ? lastLog : null,
+        }
+      : null,
+    lastJobError: !active && latest?.status === "failed" ? (latest.error ?? "UNKNOWN") : null,
+    demos: demos.map((d) => ({
+      id: d.id,
+      status: d.status,
+      progress: d.progress,
+      error: d.error,
+      createdAt: d.createdAt,
+      version: d.snapshot.version,
+      sizeBytes: d.sizeBytes,
+      durationSeconds: d.durationSeconds,
+    })),
+    playerProps: buildPlayerProps(video),
+  }
+}

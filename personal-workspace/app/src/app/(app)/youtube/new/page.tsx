@@ -8,15 +8,20 @@ import { requireStudioUser } from "@/modules/studio/access"
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
 import { listLibrary } from "@/modules/studio/library"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
+import { getVoicePreference, listVoices, refreshVoicesIfStale } from "@/modules/studio/philosophy/voices"
+import { prisma } from "@/server/db"
 
 export default async function NewStudioVideoPage() {
   const user = await requireStudioUser()
   const locale = await getLocale()
-  const [settings, characters, librarySettings, museAccounts] = await Promise.all([
+  await refreshVoicesIfStale()
+  const [settings, characters, librarySettings, museAccounts, voices, voicePref] = await Promise.all([
     getAiSettingsView(user.id),
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
     listMuseAccounts(user.id),
+    listVoices(),
+    getVoicePreference(prisma, user.id),
   ])
 
   const isVi = locale === "vi"
@@ -37,10 +42,12 @@ export default async function NewStudioVideoPage() {
         <NewVideoForm
           locale={locale}
           defaultLanguage={settings.defaultLanguage}
-          hasApiKey={Boolean(settings.keyLast4)}
+          hasApiKey={settings.hasApiKey}
           characters={characters}
           settings={librarySettings}
           accounts={museAccounts}
+          voices={voices}
+          voicePreference={voicePref}
         />
       </main>
     </StudioPageShell>

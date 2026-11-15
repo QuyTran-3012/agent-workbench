@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // Lets the dev server (HMR) work when opened by LAN IP.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   devIndicators: { position: "bottom-right" },
+  // Mặc định Server Action chỉ nhận 1 MB nên upload nhạc (tối đa 20 MB) và ảnh (5 MB) bị từ chối; chừa chỗ cho phần bao multipart.
+  experimental: { serverActions: { bodySizeLimit: "22mb" } },
   serverExternalPackages: ["pg", "@remotion/renderer", "@remotion/bundler"],
 }
 

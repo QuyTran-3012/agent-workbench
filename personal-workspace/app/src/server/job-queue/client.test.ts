@@ -111,7 +111,7 @@ describe("Job Queue Client Lifecycle", () => {
     const client = await startPromise;
     expect(manager.getStatus()).toBe("running");
     expect(mockStart).toHaveBeenCalledTimes(1);
-    expect(mockCreateQueue).toHaveBeenCalledTimes(4);
+    expect(mockCreateQueue).toHaveBeenCalledTimes(5);
 
     // Repeated start returns same client without re-running start
     const client2 = await manager.start();

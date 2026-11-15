@@ -1,5 +1,5 @@
 export const TARGET_SECONDS_MIN = 5
-export const TARGET_SECONDS_MAX = 450 // 30 cảnh × 15 giây, khớp AiScriptSchema.max(30)
+export const TARGET_SECONDS_MAX = 1800 // 30 phút = 120 cảnh × 15 giây, khớp MAX_SCENES
 
 /**
  * Parses a video length typed by the user: "1p45s", "1m45s", "1:45", "30s", "105", "2p".

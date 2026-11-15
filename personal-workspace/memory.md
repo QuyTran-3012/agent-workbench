@@ -37,3 +37,8 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Sandbox có thể khiến wrapper Graphify báo `No Python` dù Python311 vẫn chạy được: ngày 14/11, cùng lệnh `query` thành công khi chạy qua quyền ngoài sandbox được phê duyệt. Không kết luận Python bị gỡ chỉ từ lỗi venv hoặc PATH trống; xác minh quyền truy cập trước, không tự nâng cấp hay cài Python dùng chung.
 - Graphify hiện dùng Python 3.11 riêng trong `.tools/graphify/python/`; venv trỏ tới bản này và giữ nguyên gói đã ghim. Khi chuyển thư mục project, tạo lại venv vì đường dẫn trong `pyvenv.cfg` là tuyệt đối; hướng dẫn ở `docs/local-setup.md`.
 
+## 2026-11-15: Khôi phục server action trong dev
+- Nếu action mới có trong manifest nhưng POST lỗi `undefined.apply`, kiểm tra bằng cookie giả không rỗng: proxy cho qua, action đúng phải chuyển sang đăng nhập. Có thể khôi phục bằng restart web và đổi tên cache `.next/dev`; sau tạo cache mới cần tải lại trang để nhận action ID mới.
+- Khi khởi động Next bằng đường dẫn tuyệt đối tới Node 22, vẫn phải thêm Node 22 vào PATH cho tiến trình con PostCSS; chỉ chọn executable của tiến trình cha chưa đủ. Dùng `NEXT_BUILD_DIR` riêng khi QA build để tránh đụng output của dev đang chạy.
+- CIT cần cả dịch vụ Python ở cổng 8001 và worker `studio-tts`; chỉ chạy worker vẫn nhận `CIT_UNAVAILABLE`. Python trong `.venv` đã cài chạy được trực tiếp, không cần `uv` trong PATH; sandbox có thể chặn Python nền của uv dù môi trường không hỏng.
+

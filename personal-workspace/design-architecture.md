@@ -118,6 +118,10 @@ Chốt ngày 2026-11-14, chưa triển khai: dùng pg-boss trên PostgreSQL làm
 
 pg-boss quản lý phân phối và retry; dữ liệu nghiệp vụ vẫn ở các bảng ứng dụng. Ghi kết quả phải kiểm tra quyền của lần chạy, chống tác dụng phụ trùng khi retry. Login/check và clips dùng chung khóa tài khoản Muse; chỉ một job sử dụng tài khoản tại một thời điểm. Giới hạn render bên trong từng job và tổng connection pool để bảo vệ tài nguyên dùng chung. Tách tiến trình không bảo đảm cách ly CPU/RAM/đĩa hoặc lỗi PostgreSQL. Kế hoạch triển khai và nghiệm thu: [worker-platform-plan.md](docs/plans/worker-platform-plan.md).
 
+### Video triết lý (YouTube Studio)
+
+Ý tưởng → job `philo_script` (queue `studio-ai`, structured output, kiểm trích dẫn) → người dùng sửa cảnh, tải ảnh và nhạc → job `philo_tts` (queue `studio-tts`, concurrency 1) gọi CIT VieNeu ở `127.0.0.1:8001` lấy audio và cue → snapshot `pipeline: "philosophy"` → render `muse_demo_render` (queue `studio-render`) bằng composition `PhilosophyVertical` 1080×1920, rồi `verifyRenderedMp4`. Audio cũ được phát hiện bằng `audioTextHash` (engine, giọng, tốc độ, lời đọc). Spec: `../docs/superpowers/specs/2026-11-15-studio-philosophy-pipeline-design.md`. Chưa có logo và tick.wav (chưa rõ giấy phép).
+
 ### AI Studio — giai đoạn 9–10
 
 Chọn repo/file được phép → AI tạo đề xuất từ commit cụ thể → chạy trong môi trường riêng nếu cần → lưu diff và kết quả kiểm tra → người dùng xem preview/duyệt → tạo thay đổi Git → pipeline triển khai có kiểm soát.

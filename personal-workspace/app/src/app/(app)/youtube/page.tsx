@@ -7,27 +7,39 @@ import { buttonVariants } from "@/components/ui/button"
 import { getLocale } from "@/lib/get-locale"
 import { cn } from "@/lib/utils"
 import { requireStudioUser } from "@/modules/studio/access"
+import { refreshVoicesIfStale, listVoices } from "@/modules/studio/philosophy/voices"
+import { PhiloVideoDetail } from "@/components/studio/philosophy/philo-video-detail"
+import { listStylePresets } from "@/modules/studio/philosophy/styles"
+import { getPhiloDetailData } from "@/modules/studio/philosophy/player-data"
 import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
+import { PIPELINES } from "@/modules/studio/pipelines"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
 import { getVideoForUser, listVideos } from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
 
 interface PageProps {
-  searchParams: Promise<{ v?: string }>
+  searchParams: Promise<{ v?: string; pipeline?: string }>
 }
 
 export default async function StudioVideosPage({ searchParams }: PageProps) {
   const user = await requireStudioUser()
   const locale = await getLocale()
-  const { v } = await searchParams
-  const videos = await listVideos(user.id)
+  const { v, pipeline } = await searchParams
+  const enabledPipelines = PIPELINES.filter((p) => p.enabled)
+  const filter = (enabledPipelines.find((p) => p.id === pipeline) ?? enabledPipelines[0]).id
+  const videos = await listVideos(user.id, prisma, { pipeline: filter })
 
+  // Cột phải: trình sửa cảnh Muse hoặc chi tiết video triết lý, tùy bộ lọc quy trình.
+  const isPhilo = filter === "philosophy"
   const matchedRequested =
     typeof v === "string" && videos.some((item) => item.id === v) ? v : null
   const selectedId = matchedRequested ?? videos[0]?.id ?? null
+  const voices = isPhilo ? (await refreshVoicesIfStale(), await listVoices()) : []
+  const styles = isPhilo ? await listStylePresets(prisma) : []
+  const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
 
-  const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId
+  const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId && !isPhilo
     ? await Promise.all([
         getVideoForUser(prisma, user.id, selectedId),
         listLibrary(user.id, "character"),
@@ -35,7 +47,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         listMuseAccounts(user.id),
         getVideoPlayerData(selectedId),
       ])
-    : [null, [], [], [], null]
+    : [selectedId ? await getVideoForUser(prisma, user.id, selectedId) : null, [], [], [], null]
 
   const isVi = locale === "vi"
 
@@ -52,6 +64,26 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         </Link>
       }
     >
+      <nav
+        aria-label={isVi ? "Lọc theo quy trình" : "Filter by pipeline"}
+        className="mb-3 flex flex-wrap gap-2"
+      >
+        {enabledPipelines.map(({ id }) => (
+            <Link
+              key={id}
+              href={`/youtube?pipeline=${id}`}
+              aria-current={filter === id ? "page" : undefined}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium",
+                filter === id
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {id === "ai_muse" ? "AI Muse" : isVi ? "Triết lý" : "Philosophy"}
+            </Link>
+        ))}
+      </nav>
       <VideoMasterDetail
         videos={videos}
         selectedVideo={selectedVideo}
@@ -60,6 +92,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         settings={settings}
         museAccounts={museAccounts}
         playerData={playerData}
+        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} /> : undefined}
         locale={locale}
       />
     </StudioPageShell>

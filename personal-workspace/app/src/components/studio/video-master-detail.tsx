@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -33,6 +34,8 @@ interface VideoMasterDetailProps {
   settings: LibraryItemView[]
   museAccounts: MuseAccountView[]
   playerData?: VideoPlayerData | null
+  /** Chi tiết dựng sẵn (video triết lý) thay cho trình sửa cảnh Muse ở cột phải. */
+  detail?: ReactNode
   locale: Locale
 }
 
@@ -44,6 +47,7 @@ export function VideoMasterDetail({
   settings,
   museAccounts,
   playerData,
+  detail,
   locale,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
@@ -79,7 +83,11 @@ export function VideoMasterDetail({
     ? museAccounts.find((a) => a.id === selectedVideo.museAccountId)
     : undefined
   const detailStatusConfig = selectedVideo
-    ? getStudioStatusConfig(selectedVideo.status)
+    ? getStudioStatusConfig(
+        videos.find((v) => v.id === selectedVideo.id)?.rendering
+          ? "rendering"
+          : selectedVideo.status
+      )
     : null
   const detailStatusLabel = detailStatusConfig
     ? detailStatusConfig.label[locale]
@@ -111,13 +119,15 @@ export function VideoMasterDetail({
           <div className="space-y-1 overflow-y-auto p-1.5">
             {videos.map((video) => {
               const isSelected = selectedVideo?.id === video.id
-              const status = getStudioStatusConfig(video.status)
+              const status = getStudioStatusConfig(
+                video.rendering ? "rendering" : video.status
+              )
               const isPortrait = video.aspect === "9:16"
 
               return (
                 <Link
                   key={video.id}
-                  href={`/youtube?v=${video.id}`}
+                  href={video.pipeline === "philosophy" ? `/youtube?pipeline=philosophy&v=${video.id}` : `/youtube?v=${video.id}`}
                   aria-current={isSelected ? "page" : undefined}
                   title={video.name}
                   className={cn(
@@ -174,8 +184,13 @@ export function VideoMasterDetail({
                       </span>
                     </span>
 
-                    <span className="shrink-0 rounded border border-border/70 bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
-                      {video.aspect}
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="rounded border border-border/70 bg-background/70 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        {video.pipeline === "philosophy" ? "Video triết lý" : "Muse"}
+                      </span>
+                      <span className="rounded border border-border/70 bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                        {video.aspect}
+                      </span>
                     </span>
                   </div>
                 </Link>
@@ -192,7 +207,20 @@ export function VideoMasterDetail({
           !hasExplicitSelection ? "hidden lg:block" : "block"
         )}
       >
-        {selectedVideo && detailStatusConfig ? (
+        {detail ? (
+          <>
+            <div className="lg:hidden">
+              <Link
+                href="/youtube?pipeline=philosophy"
+                className="inline-flex min-h-[44px] items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                {isVi ? "Quay lại danh sách video" : "Back to videos"}
+              </Link>
+            </div>
+            {detail}
+          </>
+        ) : selectedVideo && detailStatusConfig ? (
           <>
             {/* Mobile back link to compact list */}
             <div className="lg:hidden">

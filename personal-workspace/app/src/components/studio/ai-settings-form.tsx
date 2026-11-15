@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Bot,
+  ImageIcon,
   Check,
   CheckCircle2,
   KeyRound,
@@ -26,9 +27,10 @@ import {
 } from "@/components/ui/card"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { saveStudioAiSelectionAction } from "@/modules/api-keys/actions"
+import { saveStudioAiSelectionAction, saveStudioImageAiSelectionAction } from "@/modules/api-keys/actions"
 import type { ApiProviderView } from "@/modules/api-keys/types"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
+import { startHelloTest, pollAiCheckJob } from "@/modules/studio/ai-settings-actions"
 
 export function AiSettingsForm({
   locale,
@@ -46,9 +48,67 @@ export function AiSettingsForm({
     modelId: initialSettings.selectedModelId,
   })
 
+  const [imageSelection, setImageSelection] = useState<AiProviderModelPickerValue>({
+    providerId: initialSettings.imageProviderId,
+    modelId: initialSettings.imageModelId,
+  })
+  const [imageSaved, setImageSaved] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [imagePending, startImageTransition] = useTransition()
+
+  function handleSaveImage(e: React.FormEvent) {
+    e.preventDefault()
+    setImageSaved(false)
+    setImageError(null)
+    startImageTransition(async () => {
+      const res = await saveStudioImageAiSelectionAction({
+        providerId: imageSelection.providerId,
+        modelId: imageSelection.modelId,
+      })
+      if (res.ok) {
+        setImageSaved(true)
+        setTimeout(() => setImageSaved(false), 3000)
+      } else {
+        setImageError(res.message || (isVi ? "Không thể lưu. Vui lòng thử lại." : "Failed to save. Please try again."))
+      }
+    })
+  }
+
   const [isPending, startTransition] = useTransition()
   const [savedNotice, setSavedNotice] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<string | null>(null)
+
+  async function handleHelloTest() {
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const started = await startHelloTest()
+      if (!started.ok) throw new Error(started.code)
+      for (let i = 0; i < 90; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        const job = await pollAiCheckJob(started.jobId)
+        if (!job.ok) throw new Error(job.code)
+        if (job.status === "succeeded") {
+          const result = job.result as { reply?: unknown; model?: unknown } | null
+          if (typeof result?.reply !== "string") throw new Error("INVALID_RESPONSE")
+          setTestResult(`${typeof result.model === "string" ? result.model + ": " : ""}${result.reply}`)
+          return
+        }
+        if (job.status === "failed" || job.status === "cancelled") {
+          const code = job.error?.match(/\b(?:AI_HTTP_\d{3}|AI_NETWORK_ERROR|AI_EMPTY_RESPONSE|NO_AI_KEY)\b/)?.[0]
+          throw new Error(code || job.status.toUpperCase())
+        }
+      }
+      throw new Error("TIMEOUT")
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "UNKNOWN"
+      setTestResult(`${isVi ? "Kiểm tra thất bại" : "Test failed"}: ${code}`)
+    } finally {
+      setTesting(false)
+    }
+  }
 
   const activeProvider = initialSettings.activeProvider
   const activeModel = initialSettings.activeModel
@@ -168,6 +228,59 @@ export function AiSettingsForm({
         </form>
       </Card>
 
+      {/* Cấu hình AI tạo ảnh */}
+      <Card className="border-border/80 bg-card">
+        <form onSubmit={handleSaveImage}>
+          <CardHeader>
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ImageIcon className="size-5" />
+              </div>
+              <div>
+                <CardTitle className="text-base font-semibold">
+                  {isVi ? "Cấu hình AI tạo ảnh" : "Image Generation AI Configuration"}
+                </CardTitle>
+                <CardDescription className="text-xs mt-0.5">
+                  {isVi
+                    ? "Chọn nhà cung cấp và mô hình tạo ảnh (ví dụ gpt-image-1, dall-e-3)."
+                    : "Choose the provider and model for image generation (e.g. gpt-image-1, dall-e-3)."}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 pb-6">
+            {imageError && (
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{imageError}</span>
+              </div>
+            )}
+            <AiProviderModelPicker
+              value={imageSelection}
+              onChange={setImageSelection}
+              providers={providers}
+              purpose="youtube-image"
+              locale={locale}
+              disabled={imagePending}
+            />
+          </CardContent>
+          <CardFooter className="flex items-center justify-between border-t bg-muted/20 px-4 py-3 sm:px-6">
+            <div>
+              {imageSaved && (
+                <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  <Check className="size-3.5" />
+                  {isVi ? "Đã lưu cấu hình AI tạo ảnh" : "Image AI settings saved"}
+                </span>
+              )}
+            </div>
+            <Button type="submit" size="sm" className="h-8 px-3.5 text-xs font-medium" disabled={imagePending}>
+              {imagePending && <LoaderCircle className="size-3.5 animate-spin mr-1.5" />}
+              {isVi ? "Lưu" : "Save"}
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+
       {/* Trạng thái hoạt động hiện tại của Scriptwriter */}
       <Card>
         <CardHeader className="pb-3">
@@ -182,6 +295,14 @@ export function AiSettingsForm({
         </CardHeader>
 
         <CardContent>
+          <div className="mb-4 flex flex-col items-start gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={testing || !activeProvider} onClick={handleHelloTest}>
+              {testing && <LoaderCircle className="size-4 animate-spin" />}
+              {testing ? (isVi ? "Đang gửi Hello…" : "Sending Hello…") : (isVi ? "Gửi Hello kiểm tra" : "Send Hello test")}
+            </Button>
+            <p className="text-xs text-muted-foreground">{isVi ? "Dùng model đã lưu; yêu cầu có thể tính phí." : "Uses the saved model; the request may incur charges."}</p>
+            {testResult && <p role="status" className="whitespace-pre-wrap break-words text-sm">{testResult}</p>}
+          </div>
           {activeProvider ? (
             <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/30 p-3.5 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">

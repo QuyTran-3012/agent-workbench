@@ -28,6 +28,8 @@ export type PhiloCompositionScene = {
 }
 
 export type PhilosophyCompositionProps = {
+  /** Mặc định 9:16 (video cũ chưa có trường này). */
+  aspect?: "16:9" | "9:16"
   scenes: PhiloCompositionScene[]
   musicUrl: string | null
   tickUrl: string | null

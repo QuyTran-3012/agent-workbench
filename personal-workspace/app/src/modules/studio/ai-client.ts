@@ -99,37 +99,55 @@ export function extractJson(text: string): unknown {
  * Gọi chat completions tới endpoint tương thích OpenAI.
  * Không bao giờ để lộ apiKey trong thông điệp lỗi hay response body.
  */
+export type ChatCompletionOptions = {
+  responseFormat?: { name: string; schema: Record<string, unknown> }
+}
+
 export async function chatCompletion(
   cred: AiCredentials,
   messages: ChatMessage[],
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  options?: ChatCompletionOptions
 ): Promise<{
   content: string
   usage?: { prompt_tokens: number; completion_tokens: number }
 }> {
   const endpoint = `${cred.baseUrl.replace(/\/+$/, "")}/chat/completions`
 
-  let res: Response
-  try {
-    res = await fetchImpl(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cred.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: cred.model,
-        messages,
-      }),
-      signal: AbortSignal.timeout(120_000),
-    })
-  } catch (err) {
-    if (err instanceof AiError) {
-      throw err
+  const send = async (responseFormat?: Record<string, unknown>): Promise<Response> => {
+    try {
+      return await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cred.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: cred.model,
+          messages,
+          ...(responseFormat ? { response_format: responseFormat } : {}),
+        }),
+        signal: AbortSignal.timeout(120_000),
+      })
+    } catch (err) {
+      if (err instanceof AiError) {
+        throw err
+      }
+      const rawMsg = err instanceof Error ? err.message : String(err)
+      const sanitized = cred.apiKey ? rawMsg.split(cred.apiKey).join("***") : rawMsg
+      throw new AiError("AI_NETWORK_ERROR", sanitized)
     }
-    const rawMsg = err instanceof Error ? err.message : String(err)
-    const sanitized = cred.apiKey ? rawMsg.split(cred.apiKey).join("***") : rawMsg
-    throw new AiError("AI_NETWORK_ERROR", sanitized)
+  }
+
+  const rf = options?.responseFormat
+  let res = await send(
+    rf
+      ? { type: "json_schema", json_schema: { name: rf.name, schema: rf.schema, strict: true } }
+      : undefined
+  )
+  // Provider không hỗ trợ json_schema (vd. DeepSeek) trả 400: thử đúng một lần với json_object.
+  if (rf && res.status === 400) {
+    res = await send({ type: "json_object" })
   }
 
   if (!res.ok) {
@@ -305,7 +323,7 @@ YÊU CẦU BẮT BUỘC:
 - Trong trường "setting": CHỈ sử dụng "slug" bối cảnh có trong danh sách. Nếu không có bối cảnh phù hợp thì đặt là null.
 
 3. VỀ PHÂN CẢNH VÀ THỜI LƯỢNG:
-- Mỗi cảnh là một clip video; trường "duration" chỉ được là 5, 10 hoặc 15 (giây). Từ 1 đến 30 cảnh.
+- Mỗi cảnh là một clip video; trường "duration" chỉ được là 5, 10 hoặc 15 (giây). Từ 1 đến 120 cảnh.
 - Trường "action" LUÔN LUÔN viết bằng tiếng Việt, miêu tả hành động rõ ràng, trực quan, sinh động như chỉ dẫn đạo diễn phim.
 
 4. VỀ LỜI THOẠI (DIALOGUE):

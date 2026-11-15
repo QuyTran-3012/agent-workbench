@@ -118,6 +118,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
 
     it("returns INVALID_STATUS when video status is not awaiting_review or draft", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "ready",
@@ -129,8 +130,9 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(res).toEqual({ ok: false, code: "INVALID_STATUS" })
     })
 
-    it("returns INVALID for empty scenes or more than 30 scenes", async () => {
+    it("returns INVALID for empty scenes or more than 120 scenes", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "draft",
@@ -140,7 +142,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       const emptyRes = await saveScenes("vid-1", [])
       expect(emptyRes).toEqual({ ok: false, code: "INVALID", scene: 0, field: "scenes" })
 
-      const tooMany = Array.from({ length: 31 }, () => ({
+      const tooMany = Array.from({ length: 121 }, () => ({
         action: "Action",
         characterIds: [],
         settingId: null,
@@ -152,6 +154,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
 
     it("returns INVALID with scene index and OVERLAP reason when dialogue overlaps, and writes nothing to DB", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "awaiting_review",
@@ -186,6 +189,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
 
     it("returns INVALID when characterIds contains an ID not in the user's character library", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "awaiting_review",
@@ -198,6 +202,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           characterIds: ["other-user-char-id"],
           settingId: "set-1",
           dialogue: [],
+          continuity: null,
         },
       ])
 
@@ -212,6 +217,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
 
     it("returns INVALID when settingId is not in the user's setting library", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "awaiting_review",
@@ -238,6 +244,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
 
     it("updates scene positions, updates existing scenes, creates new ones, and deletes removed scenes", async () => {
       mocks.findFirstVideo.mockResolvedValue({
+        pipeline: "ai_muse",
         id: "vid-1",
         userId: "user-1",
         status: "awaiting_review",
@@ -258,6 +265,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           characterIds: ["char-1"],
           settingId: null,
           dialogue: [],
+          continuity: null,
         },
         {
           id: "scene-a",
@@ -290,6 +298,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           characterIds: ["char-2"],
           settingId: "set-1",
           dialogue: [{ speaker: "Nam", text: "Xin chào", start: 0, end: 3 }],
+          continuity: null,
         },
       })
 
@@ -303,6 +312,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           characterIds: ["char-1"],
           settingId: null,
           dialogue: [],
+          continuity: null,
         },
       })
 
@@ -316,10 +326,26 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           characterIds: ["char-1", "char-2"],
           settingId: "set-1",
           dialogue: [],
+          continuity: null,
         },
       })
 
       expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
+    })
+  })
+
+  describe("pipeline guard", () => {
+    it("saveScenes and rewriteScript throw WRONG_PIPELINE on a philosophy video", async () => {
+      mocks.getStudioUser.mockResolvedValue({ id: "user-1" })
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1",
+        userId: "user-1",
+        pipeline: "philosophy",
+        status: "draft",
+        scenes: [],
+      })
+      await expect(saveScenes("vid-1", [])).rejects.toThrow("WRONG_PIPELINE")
+      await expect(rewriteScript("vid-1")).rejects.toThrow("WRONG_PIPELINE")
     })
   })
 
@@ -337,7 +363,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("returns BUSY when there is already a queued or running ai_script job", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue({ id: "job-active", status: "running" })
 
       const res = await rewriteScript("vid-1")
@@ -346,7 +372,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("returns NO_AI_KEY when user has no apiKeyEnc in studioAiSettings", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.findUniqueAiSettings.mockResolvedValue(null)
 
@@ -356,7 +382,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("enqueues ai_script job with videoUpdate to writing_script and returns jobId", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
       mocks.enqueueJob.mockResolvedValue({ id: "new-job-123" })
@@ -379,7 +405,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
       mocks.enqueueJob.mockRejectedValue(new Error("VIDEO_BUSY_OR_INVALID"))

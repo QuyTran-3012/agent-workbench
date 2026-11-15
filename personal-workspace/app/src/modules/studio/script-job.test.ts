@@ -234,6 +234,42 @@ describe("script-job", () => {
       expect(mockVideo.status).toBe("writing_script")
     })
 
+    it("gửi nguyên văn prompt đã lưu trong payload, không kèm thư viện, và lưu continuity", async () => {
+      ctx.job.payload = { prompt: "EXACT SAVED PROMPT" }
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "T",
+                  scenes: [
+                    {
+                      id: "c01",
+                      action: "Mèo nằm sưởi nắng",
+                      characters: ["fat-cat"],
+                      setting: "living-room",
+                      duration: 5,
+                      continuity: "Mèo vẫn ngậm cái đuôi",
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      const res = await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+      expect(body.messages).toEqual([{ role: "user", content: "EXACT SAVED PROMPT" }])
+      expect(res.attempts).toBe(1)
+      expect(mockScenes[0].dialogue).toEqual([])
+      expect((mockScenes[0] as { continuity?: string }).continuity).toBe("Mèo vẫn ngậm cái đuôi")
+    })
+
     it("lần 1 trả JSON hỏng, lần 2 trả JSON đúng thì lưu cảnh và trả attempts: 2", async () => {
       let callCount = 0
       const mockFetch = vi.fn().mockImplementation(async () => {
@@ -648,6 +684,19 @@ describe("script-job", () => {
   })
 
   describe("runAiCheckJob", () => {
+    it("gửi Hello bằng model đã chọn và trả về phản hồi", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: "Hello there!" } }] }),
+      })
+      const res = await runAiCheckJob({ ...ctx, job: { ...ctx.job, payload: { helloTest: true } } }, mockFetch as unknown as typeof fetch)
+      expect(res).toEqual({ model: "gpt-5", reply: "Hello there!" })
+      const [url, request] = mockFetch.mock.calls[0]
+      expect(url).toContain("/chat/completions")
+      expect(JSON.parse(request.body)).toMatchObject({ model: "gpt-5", messages: [{ role: "user", content: "Hello" }] })
+      expect(JSON.stringify(res)).not.toContain(TEST_API_KEY)
+    })
+
     it("throw NO_AI_KEY nếu chưa có API key", async () => {
       mocks.getAiCredentials.mockResolvedValue(null)
 

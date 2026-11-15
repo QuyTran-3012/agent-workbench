@@ -10,10 +10,10 @@ import type {
   StudioVideo,
 } from "@/generated/prisma/client"
 import { museRotationOrder } from "@/modules/studio/muse-accounts"
-import { buildScenePrompt } from "@/modules/studio/prompt"
+import { buildScenePrompt, samePromptIgnoringContinuity } from "@/modules/studio/prompt"
 import type { DialogueLine } from "@/modules/studio/script-schema"
 import { assetPath, clipPath, museProfileDir } from "@/modules/studio/storage"
-import { acquireProfileWithBackoff, releaseProfile } from "./lock"
+import { acquireProfileWithBackoff, reclaimOwnStaleLock, releaseProfile } from "./lock"
 import type { GenerateResult, MuseBrowser, MuseSession } from "./types"
 
 export type ClipsJobContext = {
@@ -58,10 +58,18 @@ export function imageNote(
   }
 }
 
+function prevContinuity(
+  scenes: Array<{ position: number; continuity: string | null }>,
+  position: number
+): string | null {
+  return scenes.find((s) => s.position === position - 1)?.continuity ?? null
+}
+
 function buildPromptForScene(
   scene: StudioScene,
   video: StudioVideo,
-  itemMap: Map<string, StudioLibraryItem>
+  itemMap: Map<string, StudioLibraryItem>,
+  previousContinuity: string | null = null
 ): string {
   const characters: Array<{ description: string }> = []
   for (const charId of scene.characterIds) {
@@ -92,6 +100,7 @@ function buildPromptForScene(
     style: video.style,
     aspect: video.aspect === "9:16" ? "9:16" : "16:9",
     duration: (scene.duration as 5 | 10 | 15) ?? 10,
+    previousContinuity,
   })
 }
 
@@ -209,6 +218,9 @@ export async function runMuseClipsJob(
         })
       }
 
+      if ((ctx.job.attempts ?? 1) > 1) {
+        await reclaimOwnStaleLock(ctx.db, nextAcc.id, ctx.job.id, executionToken)
+      }
       const acquired = await acquireProfileWithBackoff(
         ctx.db,
         nextAcc.id,
@@ -349,12 +361,12 @@ export async function runMuseClipsJob(
           continue
         }
       } else {
-        const prompt = buildPromptForScene(scene, video, itemMap)
+        const prompt = buildPromptForScene(scene, video, itemMap, prevContinuity(video.scenes, scene.position))
         const selectedClip = scene.selectedClipId ? clipMap.get(scene.selectedClipId) : null
         const isUpToDate =
           scene.selectedClipId &&
           selectedClip &&
-          selectedClip.prompt === prompt &&
+          samePromptIgnoringContinuity(selectedClip.prompt, prompt) &&
           !scene.needsFix
         if (isUpToDate && !missingJobClipFile) {
           continue
@@ -375,7 +387,7 @@ export async function runMuseClipsJob(
     for (const scene of targetScenes) {
       if (await ctx.cancelled()) break
 
-      const prompt = buildPromptForScene(scene, video, itemMap)
+      const prompt = buildPromptForScene(scene, video, itemMap, prevContinuity(video.scenes, scene.position))
 
       const imgs: Array<{ file: string; name: string }> = []
       for (const charId of scene.characterIds) {
@@ -679,8 +691,8 @@ export async function runMuseClipsJob(
               if (!sc.selectedClipId || !sc.selectedClip || sc.needsFix) {
                 return false
               }
-              const expectedPrompt = buildPromptForScene(sc, updatedVideo, itemMap)
-              return sc.selectedClip.prompt === expectedPrompt
+              const expectedPrompt = buildPromptForScene(sc, updatedVideo, itemMap, prevContinuity(updatedVideo.scenes, sc.position))
+              return samePromptIgnoringContinuity(sc.selectedClip.prompt, expectedPrompt)
             })
 
           const finalStatus = allDone ? "editing" : "awaiting_review"

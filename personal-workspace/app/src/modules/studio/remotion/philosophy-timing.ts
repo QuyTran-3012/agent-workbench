@@ -1,13 +1,18 @@
-// Kiểu cục bộ tối thiểu: Task 3 (philosophy/script-schema.ts) chưa có; thay bằng import khi sẵn sàng.
+import type { z } from "zod"
+import type { PhiloMotionSchema } from "../philosophy/script-schema"
+
 export type CitCue = { start: number; end: number; text?: string } // giây, tính từ đầu lời đọc
-export type PhiloMotion = { zoom: [number, number]; pan: -1 | 0 | 1 } // pan: hướng dịch ngang
+export type PhiloMotion = z.infer<typeof PhiloMotionSchema>
 
 export const PHILO_FPS = 30
 export const FADE = 12
 export const LEAD = 6
 export const DEFAULT_TAIL = 15
+export type PhiloAspect = "16:9" | "9:16"
 export const PHILO_WIDTH = 1080
 export const PHILO_HEIGHT = 1920
+export const philoDimensions = (aspect: PhiloAspect): { width: number; height: number } =>
+  aspect === "16:9" ? { width: 1920, height: 1080 } : { width: PHILO_WIDTH, height: PHILO_HEIGHT }
 export const PAN_PX = 30 // lab dùng -24..30 px
 
 export const sceneFrames = (audioMs: number, tail: number): number =>
@@ -49,7 +54,7 @@ export function highlightRanges(text: string, quotes: string[]): Array<{ text: s
   return out
 }
 
-export const panOffset = (pan: number, progress: number): { x: number; y: number } => ({
-  x: pan * PAN_PX * progress,
-  y: 0,
-})
+export const panOffset = (pan: PhiloMotion["pan"], progress: number): { x: number; y: number } => {
+  const d = PAN_PX * progress
+  return { x: pan === "left" ? -d : pan === "right" ? d : 0, y: pan === "up" ? -d : pan === "down" ? d : 0 }
+}

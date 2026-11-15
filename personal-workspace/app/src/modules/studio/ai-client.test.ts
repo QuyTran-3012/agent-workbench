@@ -118,6 +118,56 @@ describe("ai-client", () => {
       })
     })
 
+    describe("responseFormat", () => {
+      const okRes = {
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: "{}" } }] }),
+      }
+      const rf = { name: "script", schema: { type: "object" } }
+
+      it("gửi response_format json_schema strict khi có responseFormat", async () => {
+        const mockFetch = vi.fn().mockResolvedValue(okRes)
+        await chatCompletion(cred, messages, mockFetch as unknown as typeof fetch, {
+          responseFormat: rf,
+        })
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).response_format).toEqual({
+          type: "json_schema",
+          json_schema: { name: "script", schema: { type: "object" }, strict: true },
+        })
+      })
+
+      it("HTTP 400 thì gửi lại đúng một lần với json_object", async () => {
+        const mockFetch = vi
+          .fn()
+          .mockResolvedValueOnce({ ok: false, status: 400 })
+          .mockResolvedValueOnce(okRes)
+        const res = await chatCompletion(cred, messages, mockFetch as unknown as typeof fetch, {
+          responseFormat: rf,
+        })
+        expect(mockFetch).toHaveBeenCalledTimes(2)
+        expect(JSON.parse(mockFetch.mock.calls[1][1].body).response_format).toEqual({
+          type: "json_object",
+        })
+        expect(res.content).toBe("{}")
+      })
+
+      it("400 lần hai vẫn ném AI_HTTP_400, không gọi lần ba", async () => {
+        const mockFetch = vi.fn().mockResolvedValue({ ok: false, status: 400 })
+        await expect(
+          chatCompletion(cred, messages, mockFetch as unknown as typeof fetch, {
+            responseFormat: rf,
+          })
+        ).rejects.toMatchObject({ code: "AI_HTTP_400" })
+        expect(mockFetch).toHaveBeenCalledTimes(2)
+      })
+
+      it("không có responseFormat thì body không có response_format", async () => {
+        const mockFetch = vi.fn().mockResolvedValue(okRes)
+        await chatCompletion(cred, messages, mockFetch as unknown as typeof fetch)
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body)).not.toHaveProperty("response_format")
+      })
+    })
+
     it("throw AI_HTTP_401 khi HTTP lỗi và message KHÔNG chứa apiKey hoặc response body", async () => {
       const sensitiveResponseBody = JSON.stringify({
         error: { message: "Invalid API key sk-secret-test-key-12345" },

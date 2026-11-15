@@ -43,6 +43,7 @@ const activeJobs: Record<JobLane, Promise<void> | null> = {
   login: null,
   render: null,
   ai: null,
+  tts: null,
 }
 const sleepWakeCallbacks = new Set<() => void>()
 
@@ -302,12 +303,13 @@ export async function main() {
   }, 60_000)
 
   try {
-    await Promise.all([runLane("main"), runLane("login"), runLane("render")])
+    // Render chạy ở worker riêng (worker/studio-render.ts, queue studio-render): không còn lane render ở đây.
+    await Promise.all([runLane("main"), runLane("login")])
   } finally {
     clearInterval(requeueTimer)
   }
 
-  const pending = [activeJobs.main, activeJobs.login, activeJobs.render].filter(
+  const pending = [activeJobs.main, activeJobs.login].filter(
     (p): p is Promise<void> => p !== null
   )
   if (pending.length > 0) {

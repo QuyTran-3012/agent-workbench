@@ -1,0 +1,119 @@
+import { Prisma, type PrismaClient } from "@/generated/prisma/client"
+import { deleteAssetFileAndRecord, saveAudioAsset } from "../assets"
+import { computeAudioTextHash, cuesMatchNarration } from "./audio-hash"
+import { CitError, generateWithSubtitles } from "./cit-client"
+import { hasSuspiciousCue } from "./cue-anomaly"
+
+export const TTS_ENGINE = "vieneu"
+
+export type TtsJobContext = {
+  db: PrismaClient
+  job: { id: string; userId: string; videoId: string | null; sceneIds: string[] }
+  log(msg: string): Promise<void>
+  cancelled(): Promise<boolean>
+  heartbeat(): Promise<void>
+}
+
+export class TtsError extends Error {
+  code: string
+  constructor(code: string, message?: string) {
+    super(message ?? code)
+    this.name = "TtsError"
+    this.code = code
+  }
+}
+
+/** Job philo_tts: CIT đọc từng cảnh được chọn, lưu audio + cue. Một cảnh lỗi không làm hỏng các cảnh khác. */
+export async function runPhiloTtsJob(
+  ctx: TtsJobContext,
+  fetchImpl: typeof fetch = fetch
+): Promise<{ done: number; failed: number }> {
+  const { db, job } = ctx
+  if (!job.videoId) throw new TtsError("INVALID_JOB", "Job không có videoId")
+  const video = await db.studioVideo.findFirst({
+    where: { id: job.videoId, userId: job.userId, pipeline: "philosophy" },
+    select: { id: true, voiceId: true, voiceSpeed: true },
+  })
+  if (!video) throw new TtsError("VIDEO_NOT_FOUND")
+  if (!video.voiceId) throw new TtsError("NO_VOICE", "Video chưa chọn giọng đọc")
+  const voiceId = video.voiceId
+  const speed = video.voiceSpeed ?? 1
+
+  const scenes = await db.studioScene.findMany({
+    where: { videoId: video.id, id: { in: job.sceneIds } },
+    orderBy: { position: "asc" },
+  })
+
+  let done = 0
+  let failed = 0
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i]
+    if (await ctx.cancelled()) throw new TtsError("CANCELLED", "Tác vụ đã bị người dùng hủy")
+    await ctx.heartbeat()
+    const narration = scene.narration ?? ""
+    if (!narration.trim()) {
+      await ctx.log(`Cảnh ${scene.position + 1}: lời đọc trống, bỏ qua (EMPTY_NARRATION)`)
+      failed++
+      continue
+    }
+
+    let gen: Awaited<ReturnType<typeof generateWithSubtitles>>
+    try {
+      await ctx.log(`Đọc giọng cảnh ${scene.position + 1} (${i + 1}/${scenes.length})...`)
+      gen = await generateWithSubtitles({ text: narration, voiceId, speed }, fetchImpl)
+      // Âm thừa chèn giữa câu: đọc lại tối đa 2 lần, hết lượt thì dùng bản cuối và ghi log.
+      for (let retry = 1; retry <= 2 && hasSuspiciousCue(gen.cues); retry++) {
+        await ctx.log(`Cảnh ${scene.position + 1}: nghi có âm thừa, đọc lại lần ${retry}`)
+        gen = await generateWithSubtitles({ text: narration, voiceId, speed }, fetchImpl)
+      }
+      if (hasSuspiciousCue(gen.cues)) await ctx.log(`Cảnh ${scene.position + 1}: vẫn nghi có âm thừa, hãy nghe lại hoặc sửa lời đọc`)
+    } catch (err) {
+      if (err instanceof CitError && err.code === "CIT_UNAVAILABLE") {
+        await ctx.log(
+          "Không kết nối được dịch vụ CIT. Hãy bật CIT (địa chỉ trong CIT_TTS_URL) rồi bấm Đọc giọng lại; audio cũ được giữ nguyên."
+        )
+      }
+      throw err
+    }
+
+    if (!cuesMatchNarration(gen.cues, narration)) {
+      await ctx.log(`Cảnh ${scene.position + 1}: CUES_TEXT_MISMATCH, không lưu audio`)
+      failed++
+      continue
+    }
+
+    const saved = await saveAudioAsset(job.userId, new Uint8Array(gen.audio))
+    if (!saved.ok) {
+      await ctx.log(`Cảnh ${scene.position + 1}: ${saved.code}, không lưu audio`)
+      failed++
+      continue
+    }
+
+    let oldAssetId: string | null
+    try {
+      const old = await db.studioScene.findUnique({
+        where: { id: scene.id },
+        select: { audioAssetId: true },
+      })
+      oldAssetId = old?.audioAssetId ?? null
+      await db.studioScene.update({
+        where: { id: scene.id },
+        data: {
+          audioAssetId: saved.assetId,
+          audioDurationMs: Math.round(gen.durationSeconds * 1000),
+          audioCues: gen.cues as unknown as Prisma.InputJsonValue,
+          audioTextHash: computeAudioTextHash({ engine: TTS_ENGINE, voiceId, speed, narration }),
+        },
+      })
+    } catch (err) {
+      await deleteAssetFileAndRecord(job.userId, saved.assetId)
+      throw err
+    }
+    if (oldAssetId && oldAssetId !== saved.assetId) {
+      await deleteAssetFileAndRecord(job.userId, oldAssetId)
+    }
+    done++
+  }
+  await ctx.log(`Đọc giọng xong: ${done} cảnh thành công, ${failed} cảnh lỗi`)
+  return { done, failed }
+}

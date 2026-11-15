@@ -40,6 +40,14 @@ export const STUDIO_STATUS_CONFIG: Record<string, StatusBadgeConfig> = {
       "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
     dotClassName: "bg-purple-500 animate-pulse",
   },
+  // Trạng thái hiển thị (không lưu): đang render demo.
+  rendering: {
+    label: { vi: "Đang render demo", en: "Rendering demo" },
+    compactLabel: { vi: "Đang render", en: "Rendering" },
+    className:
+      "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
+    dotClassName: "bg-purple-500 animate-pulse",
+  },
   ready: {
     label: { vi: "Hoàn tất", en: "Ready" },
     compactLabel: { vi: "Hoàn tất", en: "Ready" },

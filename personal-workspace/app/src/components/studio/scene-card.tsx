@@ -44,6 +44,7 @@ export interface SceneCardData {
   characterIds: string[]
   settingId: string | null
   dialogue: DialogueLine[]
+  continuity?: string | null
   needsFix?: boolean
   clips?: ClipView[]
   selectedClipId?: string | null
@@ -60,6 +61,8 @@ export interface SceneCardProps {
   videoStyle: string
   videoAspect: "16:9" | "9:16"
   videoId?: string
+  /** continuity của cảnh liền trước, đưa vào prompt Muse của cảnh này. */
+  previousContinuity?: string | null
   disabled?: boolean
   isDirty?: boolean
   onChange: (updated: SceneCardData) => void
@@ -76,6 +79,7 @@ export function SceneCard({
   videoStyle,
   videoAspect,
   videoId,
+  previousContinuity = null,
   disabled = false,
   isDirty = false,
   onChange,
@@ -124,6 +128,7 @@ export function SceneCard({
       style: videoStyle,
       aspect: videoAspect,
       duration: currentDuration,
+      previousContinuity,
     })
   }, [
     scene.action,
@@ -136,6 +141,7 @@ export function SceneCard({
     videoStyle,
     videoAspect,
     currentDuration,
+    previousContinuity,
   ])
 
   // Real-time dialogue validation on client
@@ -280,6 +286,26 @@ export function SceneCard({
                   : `Describe in detail what happens in this ${currentDuration}-second clip...`
               }
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y min-h-[72px]"
+            />
+          </div>
+
+          {/* Continuity note for the next scene */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">
+              {isVi ? "Liên tục sang cảnh sau" : "Continuity into next scene"}
+            </Label>
+            <textarea
+              value={scene.continuity ?? ""}
+              onChange={(e) => onChange({ ...scene, continuity: e.target.value })}
+              disabled={disabled}
+              rows={2}
+              maxLength={1000}
+              placeholder={
+                isVi
+                  ? "Chi tiết cần giữ lại ở cảnh kế tiếp (tư thế, đạo cụ, ánh sáng...)"
+                  : "What must carry into the next scene (pose, prop, lighting...)"
+              }
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
           </div>
 

@@ -375,6 +375,8 @@ describe.skipIf(!enabled)(
 
       // Simulate worker claim on "render" lane:
       const { claimJob } = await import("./jobs")
+      // Mô phỏng hàng legacy: render mới chạy qua pg-boss nên claimJob bỏ qua hàng có boss_job_id.
+      await prisma.studioJob.update({ where: { id: render1.jobId }, data: { bossJobId: null } })
       const claimedJob = await claimJob(prisma, "render")
       expect(claimedJob).not.toBeNull()
       expect(claimedJob!.id).toBe(render1.jobId)
@@ -547,6 +549,67 @@ describe.skipIf(!enabled)(
       expect(completedInHistory).toBeDefined()
       expect(completedInHistory!.id).toBe(render1.demoRenderId)
       expect(completedInHistory!.sizeBytes).toBe(1024000)
+    })
+
+    it("philosophy video goes through the philosophy snapshot; an incomplete one is rejected", async () => {
+      const os = await import("node:os")
+      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "philo-demo-"))
+      const oldStorage = process.env.STUDIO_STORAGE_DIR
+      process.env.STUDIO_STORAGE_DIR = tmp
+      createdDirs.push(tmp)
+      try {
+        const { computeAudioTextHash } = await import("./philosophy/audio-hash")
+        const { assetPath } = await import("./storage")
+        const user = await prisma.user.create({
+          data: { id: randomUUID(), email: email("philo"), name: "Philo" },
+        })
+        mocks.getStudioUser.mockResolvedValue(user)
+        const video = await prisma.studioVideo.create({
+          data: {
+            userId: user.id, index: 1, name: "philo", pipeline: "philosophy", idea: "i", style: "",
+            aspect: "9:16", language: "vi", voiceId: "v1", voiceSpeed: 1, status: "awaiting_review",
+          },
+        })
+        const narration = "Cau mot."
+        const scene = await prisma.studioScene.create({
+          data: { videoId: video.id, position: 0, action: "", characterIds: [], dialogue: [], narration },
+        })
+
+        // Missing image/audio: rejected, nothing enqueued.
+        const bad = await requestDemoRender(video.id)
+        expect(bad.ok).toBe(false)
+        expect(await prisma.studioJob.count({ where: { videoId: video.id } })).toBe(0)
+
+        const mkAsset = async (kind: string, mime: string) => {
+          const a = await prisma.studioAsset.create({ data: { userId: user.id, kind, mime, size: 4 } })
+          await fs.mkdir(path.dirname(assetPath(user.id, a.id)), { recursive: true })
+          await fs.writeFile(assetPath(user.id, a.id), Buffer.from([1, 2, 3, 4]))
+          return a.id
+        }
+        const imageAssetId = await mkAsset("image", "image/png")
+        const audioAssetId = await mkAsset("audio", "audio/mpeg")
+        await prisma.studioScene.update({
+          where: { id: scene.id },
+          data: {
+            imageAssetId, audioAssetId, audioDurationMs: 1500,
+            audioCues: [{ start: 0, end: 1.5, text: narration }],
+            audioTextHash: computeAudioTextHash({ engine: "vieneu", voiceId: "v1", speed: 1, narration }),
+          },
+        })
+
+        const ok = await requestDemoRender(video.id)
+        expect(ok.ok).toBe(true)
+        if (!ok.ok) return
+        const job = await prisma.studioJob.findUnique({ where: { id: ok.jobId } })
+        expect(job!.type).toBe("muse_demo_render")
+        const demo = await prisma.studioDemoRender.findUnique({ where: { id: ok.demoRenderId } })
+        expect((job!.payload as { snapshotId: string }).snapshotId).toBe(demo!.snapshotId)
+        const snap = await prisma.studioVideoSnapshot.findUnique({ where: { id: demo!.snapshotId } })
+        expect((snap!.manifest as { pipeline: string }).pipeline).toBe("philosophy")
+      } finally {
+        if (oldStorage === undefined) delete process.env.STUDIO_STORAGE_DIR
+        else process.env.STUDIO_STORAGE_DIR = oldStorage
+      }
     })
   }
 )

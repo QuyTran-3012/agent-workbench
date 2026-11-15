@@ -1,5 +1,7 @@
 "use server"
 
+import fs from "node:fs/promises"
+import path from "node:path"
 import { revalidatePath } from "next/cache"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
@@ -10,7 +12,10 @@ import {
   validateSnapshotEligibility,
   type SnapshotValidationError,
 } from "./snapshot"
+import { getOrCreatePhiloSnapshot, type PhiloSnapshotError } from "./philosophy/snapshot"
+import { storageRoot } from "./storage"
 import { withVideoLock } from "./video-lock"
+import { requirePipeline } from "./videos"
 
 export type RequestDemoRenderResult =
   | {
@@ -23,7 +28,8 @@ export type RequestDemoRenderResult =
       ok: false
       error:
         | SnapshotValidationError
-        | { code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" }
+        | PhiloSnapshotError
+        | { code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "WRONG_PIPELINE" }
     }
 
 export type CancelDemoRenderResult =
@@ -52,10 +58,18 @@ export async function requestDemoRender(
   const result = await withVideoLock(prisma, videoId, async (tx) => {
     const video = await tx.studioVideo.findFirst({
       where: { id: videoId, userId: user.id },
-      select: { id: true },
+      select: { id: true, pipeline: true },
     })
     if (!video) {
       return { ok: false, error: { code: "NOT_FOUND" } } as const
+    }
+    const isPhilo = video.pipeline === "philosophy"
+    if (!isPhilo) {
+      try {
+        requirePipeline(video, "ai_muse")
+      } catch {
+        return { ok: false, error: { code: "WRONG_PIPELINE" } } as const
+      }
     }
 
     // Kiểm tra không có job nào đang chạy trên video này
@@ -72,11 +86,9 @@ export async function requestDemoRender(
     }
 
     // Lấy hoặc tạo snapshot bất biến trên cùng transaction tx
-    const snapshotRes = await getOrCreateSnapshot(
-      tx,
-      user.id,
-      video.id
-    )
+    const snapshotRes = isPhilo
+      ? await getOrCreatePhiloSnapshot(tx, user.id, video.id)
+      : await getOrCreateSnapshot(tx, user.id, video.id)
     if (!snapshotRes.ok) {
       return { ok: false, error: snapshotRes.error } as const
     }
@@ -431,4 +443,24 @@ export async function getVideoPlayerData(
     fps,
     totalFrames,
   }
+}
+
+export type DeleteDemoRenderResult = { ok: true } | { ok: false; code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" }
+
+/** Xóa một bản render đã xong/lỗi/hủy: xóa file MP4 rồi dòng DB. Bản đang xếp hàng hoặc đang render thì từ chối. */
+export async function deleteDemoRender(videoId: string, demoId: string): Promise<DeleteDemoRenderResult> {
+  const user = await getStudioUser()
+  if (!user) return { ok: false, code: "FORBIDDEN" }
+  if (!videoId || !demoId || typeof videoId !== "string" || typeof demoId !== "string") return { ok: false, code: "NOT_FOUND" }
+  const demo = await prisma.studioDemoRender.findFirst({ where: { id: demoId, videoId, userId: user.id } })
+  if (!demo) return { ok: false, code: "NOT_FOUND" }
+  if (demo.status === "queued" || demo.status === "rendering") return { ok: false, code: "BUSY" }
+  if (demo.filePath) {
+    const root = path.resolve(storageRoot()) + path.sep
+    const file = path.resolve(demo.filePath)
+    if (file.startsWith(root)) await fs.rm(file, { force: true })
+  }
+  await prisma.studioDemoRender.delete({ where: { id: demo.id } })
+  revalidatePath(`/youtube/videos/${videoId}`)
+  return { ok: true }
 }

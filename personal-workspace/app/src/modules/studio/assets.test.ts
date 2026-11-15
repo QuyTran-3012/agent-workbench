@@ -168,6 +168,19 @@ describe("Task 4: Studio assets (sniffImage, saveImageAsset, deleteAssetFileAndR
   })
 })
 
+describe("saveAudioAsset", () => {
+  it("rejects non-audio and oversize input without creating a record", async () => {
+    const { saveAudioAsset } = await import("./assets")
+    mocks.createAsset.mockClear()
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a])
+    expect(await saveAudioAsset("u", png)).toEqual({ ok: false, code: "INVALID_AUDIO" })
+    const big = new Uint8Array(AUDIO_MAX_BYTES + 1)
+    big.set([0x49, 0x44, 0x33])
+    expect(await saveAudioAsset("u", big)).toEqual({ ok: false, code: "TOO_LARGE" })
+    expect(mocks.createAsset).not.toHaveBeenCalled()
+  })
+})
+
 describe("sniffAudio", () => {
   const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0))
 

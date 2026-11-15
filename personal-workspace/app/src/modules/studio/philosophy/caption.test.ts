@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTiktokCaption, COMPOSED_NOTICE } from "./caption";
+import { buildTiktokCaption, COMPOSED_NOTICE, COMPOSED_NOTICE_EN } from "./caption";
 
 const sample = {
   opening: "Không phải mọi sự cô đơn đều đáng sợ.",
@@ -35,5 +35,13 @@ describe("buildTiktokCaption", () => {
     );
     expect(out.split("#TachTraVaChuyenDoi")).toHaveLength(2);
     expect(out.endsWith("#TachTraVaChuyenDoi #CoDon #SongCham #ChiemNghiem")).toBe(true);
+  });
+});
+
+describe("buildTiktokCaption language", () => {
+  it("language en dùng ghi chú tiếng Anh", () => {
+    const out = buildTiktokCaption(sample, { hasUnverifiedQuote: true, language: "en" });
+    expect(out).toContain(COMPOSED_NOTICE_EN);
+    expect(out).not.toContain(COMPOSED_NOTICE);
   });
 });

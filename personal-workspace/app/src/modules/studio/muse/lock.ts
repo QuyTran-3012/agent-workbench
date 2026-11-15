@@ -49,6 +49,29 @@ export async function releaseProfile(
   `
 }
 
+/**
+ * Retry của pg-boss chạy với executionToken mới; khoá do lần chạy trước của CHÍNH job này giữ
+ * đã mồ côi (lần đó đã kết thúc), nên giải phóng để lần này lấy được. Khoá của job khác không đụng tới.
+ */
+export async function reclaimOwnStaleLock(
+  db: PrismaClient,
+  accountId: string,
+  jobId: string,
+  attemptToken?: string
+): Promise<boolean> {
+  const token = attemptToken ?? null
+  const res = await db.$executeRaw`
+    UPDATE studio_muse_accounts
+    SET locked_by_job_id = NULL,
+        locked_by_attempt_token = NULL,
+        locked_at = NULL
+    WHERE id = ${accountId}
+      AND locked_by_job_id = ${jobId}
+      AND locked_by_attempt_token IS DISTINCT FROM ${token}::text
+  `
+  return Number(res) === 1
+}
+
 export async function reclaimStaleProfileLock(
   db: PrismaClient,
   accountId: string,

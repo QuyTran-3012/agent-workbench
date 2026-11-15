@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import { getSelectedScriptwriterAi } from "@/modules/api-keys/api-keys-repo"
 import { getStudioUser } from "@/modules/studio/access"
 import { enqueueJob } from "@/modules/studio/jobs"
 import {
@@ -10,6 +11,8 @@ import {
   deleteVideo,
   isValidVideoSource,
 } from "@/modules/studio/videos"
+import { SCRIPT_PROMPT_MAX_CHARS } from "@/modules/studio/script-prompt"
+import { PIPELINES, type PipelineId } from "@/modules/studio/pipelines"
 import { prisma } from "@/server/db"
 
 export type CreateVideoActionResult = {
@@ -18,6 +21,9 @@ export type CreateVideoActionResult = {
 }
 
 export type CreateVideoActionInput = {
+  pipeline?: string
+  voiceId?: string
+  voiceSpeed?: number
   idea: string
   style: string
   aspect: string
@@ -27,6 +33,8 @@ export type CreateVideoActionInput = {
   targetSeconds?: number | null
   sourceKind?: "idea" | "script"
   museAccountId?: string | null
+  /** Prompt tạo kịch bản đã duyệt ở form (ai_muse). Thiếu: worker dùng prompt mặc định. */
+  scriptPrompt?: string
 }
 
 export async function createVideoAction(
@@ -58,6 +66,20 @@ export async function createVideoAction(
     return { ok: false, code: "INVALID" }
   }
 
+  const pipeline = (input.pipeline ?? "ai_muse") as PipelineId
+  if (!PIPELINES.some((p) => p.id === pipeline && p.enabled)) {
+    return { ok: false, code: "INVALID" }
+  }
+  const isPhilo = pipeline === "philosophy"
+  if (
+    isPhilo &&
+    ((input.voiceId !== undefined && typeof input.voiceId !== "string") ||
+      (input.voiceSpeed !== undefined &&
+        !(Number.isFinite(input.voiceSpeed) && input.voiceSpeed > 0)))
+  ) {
+    return { ok: false, code: "INVALID" }
+  }
+
   if (input.aspect !== "16:9" && input.aspect !== "9:16") {
     return { ok: false, code: "INVALID" }
   }
@@ -83,32 +105,73 @@ export async function createVideoAction(
     }
   }
 
-  const settings = await prisma.studioAiSettings.findUnique({
-    where: { userId: user.id },
-    select: { apiKeyEnc: true },
-  })
+  let scriptPrompt: string | undefined
+  if (input.scriptPrompt !== undefined) {
+    if (
+      typeof input.scriptPrompt !== "string" ||
+      input.scriptPrompt.trim() === "" ||
+      input.scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS
+    ) {
+      return { ok: false, code: "INVALID" }
+    }
+    scriptPrompt = input.scriptPrompt
+  }
 
-  if (!settings || !settings.apiKeyEnc) {
+  // Cast phải thuộc thư viện của người dùng (prompt chỉ chứa mục đã chọn).
+  const castIds = [...(input.characterIds ?? []), ...(input.settingIds ?? [])]
+  if (castIds.length > 0) {
+    if (!castIds.every((id) => typeof id === "string" && id)) {
+      return { ok: false, code: "INVALID" }
+    }
+    const owned = await prisma.studioLibraryItem.count({
+      where: { userId: user.id, id: { in: castIds } },
+    })
+    if (owned !== new Set(castIds).size) {
+      return { ok: false, code: "INVALID" }
+    }
+  }
+
+  // Giọng phải đúng ngôn ngữ thoại (CIT chỉ chạy một model một lúc).
+  const wantedVoice = input.voiceId?.trim()
+  if (isPhilo && wantedVoice) {
+    const voice = await prisma.studioVoice.findUnique({
+      where: { id: wantedVoice },
+      select: { language: true },
+    })
+    if (voice && voice.language !== input.language) return { ok: false, code: "INVALID" }
+  }
+
+  const selection = await getSelectedScriptwriterAi(user.id)
+
+  if (!selection?.provider.hasKey) {
     return { ok: false, code: "NO_AI_KEY" }
   }
 
   const video = await createVideo(prisma, user.id, {
+    pipeline,
+    voiceId: input.voiceId?.trim() || undefined,
+    voiceSpeed: input.voiceSpeed,
     idea: trimmedIdea,
     style: trimmedStyle,
-    aspect: input.aspect,
-    language: input.language,
+    aspect: input.aspect as "16:9" | "9:16",
+    language: input.language as "vi" | "en",
     characterIds: input.characterIds,
     settingIds: input.settingIds,
     targetSeconds,
     sourceKind,
-    museAccountId: resolvedMuseAccountId,
+    museAccountId: isPhilo ? null : resolvedMuseAccountId,
   })
 
   try {
     await enqueueJob(prisma, {
       userId: user.id,
-      type: "ai_script",
+      type: isPhilo ? "philo_script" : "ai_script",
       videoId: video.id,
+      ...(isPhilo
+        ? { payload: { task: "philo_generate", ...(scriptPrompt ? { prompt: scriptPrompt } : {}) } }
+        : scriptPrompt
+          ? { payload: { prompt: scriptPrompt } }
+          : {}),
       videoUpdate: {
         allowedStatuses: ["draft"],
         targetStatus: "writing_script",

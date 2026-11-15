@@ -5,12 +5,14 @@ export const STUDIO_MUSE_SESSION_QUEUE = "studio-muse-session" as const;
 export const STUDIO_MUSE_CLIPS_QUEUE = "studio-muse-clips" as const;
 export const STUDIO_RENDER_QUEUE = "studio-render" as const;
 export const STUDIO_AI_QUEUE = "studio-ai" as const;
+export const STUDIO_TTS_QUEUE = "studio-tts" as const;
 
 export const STUDIO_QUEUES = [
   STUDIO_MUSE_SESSION_QUEUE,
   STUDIO_MUSE_CLIPS_QUEUE,
   STUDIO_RENDER_QUEUE,
   STUDIO_AI_QUEUE,
+  STUDIO_TTS_QUEUE,
 ] as const;
 
 export type StudioQueueName = (typeof STUDIO_QUEUES)[number];
@@ -20,6 +22,7 @@ export const QUEUE_CONCURRENCY_LIMITS: Record<StudioQueueName, number> = {
   [STUDIO_MUSE_CLIPS_QUEUE]: 3,
   [STUDIO_RENDER_QUEUE]: 2,
   [STUDIO_AI_QUEUE]: 3,
+  [STUDIO_TTS_QUEUE]: 1,
 };
 
 export const TOTAL_STUDIO_GLOBAL_CONCURRENCY = Object.values(
@@ -45,7 +48,7 @@ export interface StudioAiJobPayload extends BaseJobPayload {
   payloadVersion: 1;
   videoId?: string;
   userId?: string;
-  task: "generate" | "check";
+  task: "generate" | "check" | "philo_generate";
   generationToken: string;
   options?: Record<string, unknown>;
 }
@@ -74,6 +77,15 @@ export interface StudioRenderJobPayload extends BaseJobPayload {
   compositionId: string;
   generationToken: string;
   outputPath?: string;
+  demoRenderId?: string;
+  snapshotId?: string;
+}
+
+export interface StudioTtsJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  videoId: string;
+  sceneIds: string[];
+  generationToken: string;
 }
 
 export type StudioJobPayloadMap = {
@@ -81,6 +93,7 @@ export type StudioJobPayloadMap = {
   [STUDIO_MUSE_SESSION_QUEUE]: StudioMuseSessionJobPayload;
   [STUDIO_MUSE_CLIPS_QUEUE]: StudioMuseClipsJobPayload;
   [STUDIO_RENDER_QUEUE]: StudioRenderJobPayload;
+  [STUDIO_TTS_QUEUE]: StudioTtsJobPayload;
 };
 
 export type JobQueueLifecycleStatus =

@@ -8,6 +8,7 @@ import {
   getJobStatus,
 } from "@/modules/studio/jobs"
 import {
+  processStudioMuseClipsJob,
   startStudioMuseClipsWorker,
   type StudioMuseClipsWorkerHandle,
 } from "./studio-muse-clips"
@@ -669,6 +670,33 @@ describe.skipIf(!isTestDb)(
 
       // Hai video khác nhau chạy đồng thời độc lập!
       expect(maxConcurrentVideos).toBeGreaterThanOrEqual(2)
+    })
+    it("finalizes a running job whose cancel was requested before the retry claimed it", async () => {
+      const { user, video } = await createFixtureUserWithVideo("cancel-claim")
+      const job = await enqueueJob(
+        prisma,
+        { userId: user.id, type: "muse_clips", videoId: video.id, payload: {} },
+        { boss: testBoss }
+      )
+      createdJobIds.push(job.id)
+      if (job.bossJobId) createdBossJobIds.push(job.bossJobId)
+      // Previous attempt crashed mid-run with a stale token; user then asked to cancel.
+      await prisma.studioJob.update({
+        where: { id: job.id },
+        data: {
+          status: "running",
+          cancelRequested: true,
+          executionToken: "stale-token",
+          bossRetryCount: 0,
+        },
+      })
+      const result = await processStudioMuseClipsJob(
+        { id: job.bossJobId!, retryCount: 1, data: { jobId: job.id } } as never,
+        prisma
+      )
+      expect(result).toBe("completed")
+      const after = await prisma.studioJob.findUnique({ where: { id: job.id } })
+      expect(after?.status).toBe("cancelled")
     })
   }
 )

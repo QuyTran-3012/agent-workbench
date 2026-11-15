@@ -659,3 +659,25 @@ export async function getActiveYouTubeApiKey(
     return null
   }
 }
+
+/**
+ * Credentials của model tạo ảnh đã chọn trong YouTube Settings; null nếu chưa chọn hoặc thiếu key.
+ * CHÚ Ý BẢO MẬT: chỉ gọi ở server/worker, không import trong src/app/** hay src/components/**.
+ */
+export async function getSelectedImageAiCredentials(
+  userId: string
+): Promise<{ baseUrl: string; model: string; apiKey: string } | null> {
+  const studio = await prisma.studioAiSettings.findUnique({
+    where: { userId },
+    include: { imageProvider: true, imageModel: true },
+  })
+  const provider = studio?.imageProvider
+  if (!provider || provider.userId !== userId || !provider.apiKeyEnc) return null
+  const model = studio?.imageModel?.modelKey || provider.defaultModel
+  if (!model) return null
+  try {
+    return { baseUrl: provider.baseUrl, model, apiKey: decryptSecret(provider.apiKeyEnc) }
+  } catch {
+    return null
+  }
+}

@@ -30,5 +30,9 @@ describe("philosophy-timing", () => {
     ])
     expect(highlightRanges("abc", [])).toEqual([{ text: "abc", gold: false }])
   })
-  it("panOffset", () => expect(panOffset(-1, 0.5)).toEqual({ x: -15, y: 0 }))
+  it("panOffset", () => {
+    expect(panOffset("left", 0.5)).toEqual({ x: -15, y: 0 })
+    expect(panOffset("down", 0.5)).toEqual({ x: 0, y: 15 })
+    expect(panOffset("none", 1)).toEqual({ x: 0, y: 0 })
+  })
 })

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Plus } from "lucide-react"
 
 import { StudioPageShell } from "@/components/studio/studio-page-shell"
@@ -31,6 +31,8 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
   if (!video) {
     notFound()
   }
+
+  if (video.pipeline === "philosophy") redirect(`/youtube?pipeline=philosophy&v=${id}`)
 
   const [characters, settings, museAccounts, playerData] = await Promise.all([
     listLibrary(user.id, "character"),

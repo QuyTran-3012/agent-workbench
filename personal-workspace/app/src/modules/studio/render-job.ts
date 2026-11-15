@@ -12,8 +12,14 @@ import {
   isCancelRequested,
 } from "./jobs"
 import { parseRange } from "./range"
-import { COMPOSITION_ID } from "./remotion/Root"
-import type { CompositionSceneItem, MuseStitchedCompositionProps } from "./remotion/types"
+import { buildPhiloInputProps, startEphemeralAssetServer, verifyRenderedMp4 } from "./philosophy/render"
+import type { PhiloSnapshotManifest } from "./philosophy/snapshot"
+import { COMPOSITION_ID, PHILO_COMPOSITION_ID } from "./remotion/Root"
+import type {
+  CompositionSceneItem,
+  MuseStitchedCompositionProps,
+  PhilosophyCompositionProps,
+} from "./remotion/types"
 import type { SnapshotManifest, SnapshotSceneItem } from "./snapshot"
 import { clipPath, demoDir, demoPath, tempRenderPath } from "./storage"
 
@@ -130,16 +136,39 @@ export function startEphemeralClipServer(
 /**
  * Thực thi job render demo video từ snapshot cố định.
  */
+export function getRenderConcurrency(): number {
+  // shortcut: giới hạn cố định theo env, chưa tự đo tải host; tăng khi đo được máy còn dư CPU/RAM.
+  const raw = Number(process.env.STUDIO_RENDER_CONCURRENCY)
+  return Number.isInteger(raw) && raw >= 1 && raw <= 4 ? raw : 2
+}
+
 export async function runDemoRenderJob(ctx: {
   db: PrismaClient
   job: StudioJob
+  /** Token của lần xử lý hiện tại; thiếu thì chạy không fencing (worker cũ/test). */
+  attemptToken?: string
+  /** Abort khi worker tắt: dừng render, giữ job ở running để pg-boss retry. */
+  signal?: AbortSignal
 }): Promise<Record<string, unknown> | void> {
   const { db, job } = ctx
+  const token = ctx.attemptToken
+  const log = (msg: string) => appendLog(db, job.id, msg, token)
+  const finish = (result: Parameters<typeof finishJob>[2]) =>
+    finishJob(db, job.id, result, token)
+  // Mất quyền = job đã sang attempt khác hoặc đã kết thúc: không được ghi gì thêm.
+  const lostOwnership = async () => {
+    if (!token) return false
+    const row = await db.studioJob.findUnique({
+      where: { id: job.id },
+      select: { executionToken: true, status: true },
+    })
+    return !row || row.executionToken !== token || row.status !== "running"
+  }
   const payload = job.payload as unknown as DemoRenderJobPayload
 
   if (!payload?.demoRenderId || !payload?.snapshotId) {
-    await appendLog(db, job.id, "Lỗi: Payload thiếu demoRenderId hoặc snapshotId")
-    await finishJob(db, job.id, {
+    await log("Lỗi: Payload thiếu demoRenderId hoặc snapshotId")
+    await finish({
       status: "failed",
       error: "MISSING_PAYLOAD_FIELDS",
     })
@@ -150,8 +179,8 @@ export async function runDemoRenderJob(ctx: {
     where: { id: payload.demoRenderId, userId: job.userId },
   })
   if (!demoRender) {
-    await appendLog(db, job.id, "Lỗi: Không tìm thấy bản ghi StudioDemoRender")
-    await finishJob(db, job.id, { status: "failed", error: "DEMO_RENDER_NOT_FOUND" })
+    await log("Lỗi: Không tìm thấy bản ghi StudioDemoRender")
+    await finish({ status: "failed", error: "DEMO_RENDER_NOT_FOUND" })
     return { failed: true, error: "DEMO_RENDER_NOT_FOUND" }
   }
 
@@ -159,26 +188,28 @@ export async function runDemoRenderJob(ctx: {
     where: { id: payload.snapshotId, userId: job.userId },
   })
   if (!snapshotRecord) {
-    await appendLog(db, job.id, "Lỗi: Không tìm thấy bản ghi StudioVideoSnapshot")
+    await log("Lỗi: Không tìm thấy bản ghi StudioVideoSnapshot")
     await db.studioDemoRender.update({
       where: { id: demoRender.id },
       data: { status: "failed", error: "SNAPSHOT_NOT_FOUND", finishedAt: new Date() },
     })
-    await finishJob(db, job.id, { status: "failed", error: "SNAPSHOT_NOT_FOUND" })
+    await finish({ status: "failed", error: "SNAPSHOT_NOT_FOUND" })
     return { failed: true, error: "SNAPSHOT_NOT_FOUND" }
   }
 
-  const manifest = snapshotRecord.manifest as unknown as SnapshotManifest
+  const rawManifest = snapshotRecord.manifest as unknown as SnapshotManifest | PhiloSnapshotManifest
+  const philo = "pipeline" in rawManifest && rawManifest.pipeline === "philosophy"
+  const manifest = rawManifest as SnapshotManifest
   const videoId = snapshotRecord.videoId
 
   // Kiểm tra yêu cầu hủy sớm
   if (await isCancelRequested(db, job.id)) {
-    await appendLog(db, job.id, "Tác vụ đã bị hủy trước khi bắt đầu render")
+    await log("Tác vụ đã bị hủy trước khi bắt đầu render")
     await db.studioDemoRender.update({
       where: { id: demoRender.id },
       data: { status: "cancelled", finishedAt: new Date(), error: "Cancelled by user" },
     })
-    await finishJob(db, job.id, { status: "cancelled" })
+    await finish({ status: "cancelled" })
     return { cancelled: true }
   }
 
@@ -187,10 +218,7 @@ export async function runDemoRenderJob(ctx: {
     where: { id: demoRender.id },
     data: { status: "rendering", progress: 0 },
   })
-  await appendLog(
-    db,
-    job.id,
-    `Bắt đầu render demo cho video ${videoId} (Snapshot v${manifest.version}, ${manifest.scenes.length} cảnh)`
+  await log(`Bắt đầu render demo cho video ${videoId} (Snapshot v${manifest.version}, ${manifest.scenes.length} cảnh)`
   )
 
   const tempFile = tempRenderPath(job.userId, videoId, job.id)
@@ -198,39 +226,50 @@ export async function runDemoRenderJob(ctx: {
   const finalFile = demoPath(job.userId, videoId, demoRender.id)
 
   await fs.promises.mkdir(path.dirname(tempFile), { recursive: true })
+  await fs.promises.rm(tempFile, { force: true }).catch(() => {})
   await fs.promises.mkdir(targetDir, { recursive: true })
 
   // Khởi động clip streamer server
-  let clipServer: { port: number; baseUrl: string; close: () => Promise<void> } | null = null
+  let clipServer: { baseUrl: string; close: () => Promise<void> } | null = null
   let heartbeatTimer: NodeJS.Timeout | null = null
   const { cancelSignal, cancel } = makeCancelSignal()
+  if (ctx.signal?.aborted) cancel()
+  else ctx.signal?.addEventListener("abort", () => cancel(), { once: true })
 
   try {
-    clipServer = await startEphemeralClipServer(
-      job.userId,
-      videoId,
-      manifest.scenes
-    )
-
-    const compositionScenes: CompositionSceneItem[] = manifest.scenes.map((s) => ({
-      sceneId: s.sceneId,
-      position: s.position,
-      durationInFrames: s.durationInFrames,
-      clipUrl: `${clipServer!.baseUrl}/clips/${s.clipId}`,
-      clipWidth: s.clipWidth,
-      clipHeight: s.clipHeight,
-    }))
-
-    const inputProps: MuseStitchedCompositionProps = {
-      scenes: compositionScenes,
-      aspect: manifest.aspect,
-      width: manifest.width,
-      height: manifest.height,
-      fps: manifest.fps,
-      totalFrames: manifest.totalFrames,
+    let inputProps: MuseStitchedCompositionProps | PhilosophyCompositionProps
+    if (philo) {
+      const pm = rawManifest as PhiloSnapshotManifest
+      const ids = [...new Set([...pm.scenes.flatMap((s) => [s.imageAssetId, s.audioAssetId]), ...(pm.musicAssetId ? [pm.musicAssetId] : [])])]
+      const rows = await db.studioAsset.findMany({
+        where: { id: { in: ids }, userId: job.userId },
+        select: { id: true, mime: true },
+      })
+      clipServer = await startEphemeralAssetServer(job.userId, new Map(rows.map((r) => [r.id, r.mime])))
+      // shortcut: tick và logo chưa có nguồn cấp phép, để null (end card chỉ hiện chữ); thêm khi có file.
+      inputProps = buildPhiloInputProps(pm, clipServer.baseUrl, { tick: null, logo: null })
+    } else {
+      const server = await startEphemeralClipServer(job.userId, videoId, manifest.scenes)
+      clipServer = server
+      const compositionScenes: CompositionSceneItem[] = manifest.scenes.map((s) => ({
+        sceneId: s.sceneId,
+        position: s.position,
+        durationInFrames: s.durationInFrames,
+        clipUrl: `${server.baseUrl}/clips/${s.clipId}`,
+        clipWidth: s.clipWidth,
+        clipHeight: s.clipHeight,
+      }))
+      inputProps = {
+        scenes: compositionScenes,
+        aspect: manifest.aspect,
+        width: manifest.width,
+        height: manifest.height,
+        fps: manifest.fps,
+        totalFrames: manifest.totalFrames,
+      }
     }
 
-    await appendLog(db, job.id, "Đang đóng gói Remotion bundle...")
+    await log("Đang đóng gói Remotion bundle...")
     const bundleLocation = await bundle({
       entryPoint: path.resolve(
         process.cwd(),
@@ -244,24 +283,25 @@ export async function runDemoRenderJob(ctx: {
       throw new Error("CANCELLED")
     }
 
-    await appendLog(db, job.id, "Đang chọn composition...")
+    await log("Đang chọn composition...")
     const composition = await selectComposition({
       serveUrl: bundleLocation,
-      id: COMPOSITION_ID,
+      id: philo ? PHILO_COMPOSITION_ID : COMPOSITION_ID,
       inputProps,
     })
 
-    await appendLog(
-      db,
-      job.id,
-      `Đang render ${composition.durationInFrames} khung hình (${manifest.width}x${manifest.height} @ ${manifest.fps}fps)...`
+    await log(`Đang render ${composition.durationInFrames} khung hình (${manifest.width}x${manifest.height} @ ${manifest.fps}fps)...`
     )
 
     // Khởi động heartbeat và giám sát hủy định kỳ
     heartbeatTimer = setInterval(async () => {
       try {
-        await heartbeat(db, job.id)
-        if (await isCancelRequested(db, job.id)) {
+        await heartbeat(db, job.id, token)
+        if (
+          ctx.signal?.aborted ||
+          (await isCancelRequested(db, job.id)) ||
+          (await lostOwnership())
+        ) {
           cancel()
         }
       } catch {
@@ -277,11 +317,12 @@ export async function runDemoRenderJob(ctx: {
       outputLocation: tempFile,
       inputProps,
       cancelSignal,
+      concurrency: getRenderConcurrency(),
       onProgress: async ({ progress }) => {
         const percent = Math.round(progress * 100)
         if (percent >= lastLoggedProgress + 20) {
           lastLoggedProgress = percent
-          await appendLog(db, job.id, `Tiến độ render: ${percent}%`)
+          await log(`Tiến độ render: ${percent}%`)
         }
         await db.studioDemoRender.update({
           where: { id: demoRender.id },
@@ -291,6 +332,15 @@ export async function runDemoRenderJob(ctx: {
     })
 
     if (heartbeatTimer) clearInterval(heartbeatTimer)
+
+    if (philo) {
+      await verifyRenderedMp4(tempFile, {
+        width: manifest.width,
+        height: manifest.height,
+        fps: manifest.fps,
+        totalFrames: manifest.totalFrames,
+      })
+    }
 
     // Xác nhận file tạm có tồn tại và hợp lệ
     const stat = await fs.promises.stat(tempFile)
@@ -307,16 +357,28 @@ export async function runDemoRenderJob(ctx: {
     try {
       const publishDecision = await db.$transaction(async (tx) => {
         const rows = await tx.$queryRaw<
-          Array<{ id: string; status: string; cancel_requested: boolean }>
+          Array<{
+            id: string
+            status: string
+            cancel_requested: boolean
+            execution_token: string | null
+          }>
         >`
-          SELECT id, status, cancel_requested
+          SELECT id, status, cancel_requested, execution_token
           FROM studio_jobs
           WHERE id = ${job.id}
           FOR UPDATE
         `
         const jobRow = rows[0]
-        if (!jobRow || jobRow.status !== "running" || jobRow.cancel_requested) {
-          return { canPublish: false as const }
+        if (
+          !jobRow ||
+          jobRow.status !== "running" ||
+          (token && jobRow.execution_token !== token)
+        ) {
+          return { canPublish: false as const, stale: true }
+        }
+        if (jobRow.cancel_requested) {
+          return { canPublish: false as const, stale: false }
         }
 
         // Di chuyển an toàn từ file tạm sang file chính thức trước khi cập nhật DB.
@@ -361,6 +423,11 @@ export async function runDemoRenderJob(ctx: {
         }
       })
 
+      if (!publishDecision.canPublish && publishDecision.stale) {
+        // Attempt cũ: attempt mới sở hữu job và file, chỉ dọn file tạm của mình.
+        await fs.promises.rm(tempFile, { force: true }).catch(() => {})
+        return { stale: true }
+      }
       if (!publishDecision.canPublish) {
         // Yêu cầu hủy đã đến TRƯỚC khi công bố kết thúc: HỦY THẮNG
         if (finalFileCreated && fs.existsSync(finalFile)) {
@@ -369,10 +436,7 @@ export async function runDemoRenderJob(ctx: {
         if (fs.existsSync(tempFile)) {
           await fs.promises.rm(tempFile, { force: true }).catch(() => {})
         }
-        await appendLog(
-          db,
-          job.id,
-          "Tác vụ render demo đã bị hủy trước khi công bố kết quả."
+        await log("Tác vụ render demo đã bị hủy trước khi công bố kết quả."
         )
         await db.studioDemoRender.update({
           where: { id: demoRender.id },
@@ -382,7 +446,7 @@ export async function runDemoRenderJob(ctx: {
             error: "Cancelled by user",
           },
         })
-        await finishJob(db, job.id, { status: "cancelled" })
+        await finish({ status: "cancelled" })
         return { cancelled: true }
       }
 
@@ -391,10 +455,7 @@ export async function runDemoRenderJob(ctx: {
       await fs.promises.rm(tempFile, { force: true }).catch(() => {})
 
       try {
-        await appendLog(
-          db,
-          job.id,
-          `Render demo thành công! Dung lượng: ${publishDecision.sizeBytes} bytes, thời lượng: ${publishDecision.durationSeconds}s`
+        await log(`Render demo thành công! Dung lượng: ${publishDecision.sizeBytes} bytes, thời lượng: ${publishDecision.durationSeconds}s`
         )
       } catch (logErr) {
         // Nếu transaction công bố demo đã commit thành công, lỗi ghi log sau đó
@@ -428,6 +489,20 @@ export async function runDemoRenderJob(ctx: {
       // Bỏ qua lỗi dọn file tạm
     }
 
+    if (ctx.signal?.aborted && !(await isCancelRequested(db, job.id))) {
+      // Worker đang tắt: trả demo về queued, để attempt sau (pg-boss retry) render lại.
+      await db.studioDemoRender
+        .updateMany({
+          where: { id: demoRender.id, status: "rendering" },
+          data: { status: "queued", progress: 0 },
+        })
+        .catch(() => {})
+      throw new Error("SHUTDOWN")
+    }
+    if (await lostOwnership()) {
+      return { stale: true }
+    }
+
     const message = err instanceof Error ? err.message : String(err)
     const wasCancelled =
       message.includes("CANCELLED") ||
@@ -435,15 +510,15 @@ export async function runDemoRenderJob(ctx: {
       (await isCancelRequested(db, job.id))
 
     if (wasCancelled) {
-      await appendLog(db, job.id, "Tác vụ render demo đã bị hủy thành công.")
+      await log("Tác vụ render demo đã bị hủy thành công.")
       await db.studioDemoRender.update({
         where: { id: demoRender.id },
         data: { status: "cancelled", finishedAt: new Date(), error: "Cancelled by user" },
       })
-      await finishJob(db, job.id, { status: "cancelled" })
+      await finish({ status: "cancelled" })
       return { cancelled: true }
     } else {
-      await appendLog(db, job.id, `Lỗi trong quá trình render: ${message}`)
+      await log(`Lỗi trong quá trình render: ${message}`)
       await db.studioDemoRender.update({
         where: { id: demoRender.id },
         data: {
@@ -452,7 +527,7 @@ export async function runDemoRenderJob(ctx: {
           finishedAt: new Date(),
         },
       })
-      await finishJob(db, job.id, { status: "failed", error: message })
+      await finish({ status: "failed", error: message })
       return { failed: true, error: message }
     }
   } finally {

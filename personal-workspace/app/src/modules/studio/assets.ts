@@ -107,6 +107,32 @@ export async function saveImageAsset(
   return { ok: true, assetId }
 }
 
+export async function saveAudioAsset(
+  userId: string,
+  bytes: Uint8Array
+): Promise<
+  { ok: true; assetId: string; mime: string } | { ok: false; code: "INVALID_AUDIO" | "TOO_LARGE" }
+> {
+  if (bytes.byteLength === 0) return { ok: false, code: "INVALID_AUDIO" }
+  if (bytes.byteLength > AUDIO_MAX_BYTES) return { ok: false, code: "TOO_LARGE" }
+  const mime = sniffAudio(bytes)
+  if (!mime) return { ok: false, code: "INVALID_AUDIO" }
+
+  const assetId = randomUUID()
+  const dest = assetPath(userId, assetId)
+  await fs.mkdir(path.dirname(dest), { recursive: true })
+  await fs.writeFile(dest, bytes)
+  try {
+    await prisma.studioAsset.create({
+      data: { id: assetId, userId, kind: "audio", mime, size: bytes.byteLength },
+    })
+  } catch (error) {
+    await fs.rm(dest, { force: true }).catch(() => {})
+    throw error
+  }
+  return { ok: true, assetId, mime }
+}
+
 export async function deleteAssetFileAndRecord(
   userId: string,
   assetId: string
