@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "purpose": "Normalized error contracts, exit codes, stderr patterns, and recovery actions across CLIs",
+  "provenance": "mixed (auth probes are real zero-quota captures; live runtime errors are spec_derived_unverified)",
+  "failClosedPolicy": "All adapters in T4/T8 must treat unmapped or unrecognized error signatures and non-zero exit codes as fail-closed (BLOCK_STAGE). Do NOT assume safe continuation without verified handling.",
+  "scenarios": [
+    {
+      "errorKind": "AUTH_REQUIRED",
+      "exitCode": 1,
+      "signatures": {
+        "claude": {
+          "probeOutput": "{\"loggedIn\": false}",
+          "provenance": "real_capture_no_quota"
+        },
+        "codex": {
+          "probeOutput": "Not logged in (exit code non-zero when unauthenticated)",
+          "provenance": "spec_derived_unverified"
+        },
+        "agy": {
+          "probeOutput": "Failed to fetch available models / exit code non-zero",
+          "provenance": "spec_derived_unverified"
+        }
+      },
+      "orchestratorAction": "BLOCK_STAGE: Notify admin via UI/Telegram; do NOT retry in automated loop."
+    },
+    {
+      "errorKind": "RATE_LIMIT",
+      "exitCode": 1,
+      "provenance": "spec_derived_unverified (not live triggered to preserve quota)",
+      "signatures": {
+        "claude": {
+          "stderr": "429 Too Many Requests: usage tier limits exceeded."
+        },
+        "codex": {
+          "stderr": "Rate limit reached for model tier.",
+          "rpcPayload": "{\"rateLimitReachedType\": \"primary\"}"
+        },
+        "agy": {
+          "stderr": "Quota exceeded for quota metric in model group."
+        }
+      },
+      "orchestratorAction": "PAUSE_QUEUE: Delay retry until window reset time reported by quota probe."
+    },
+    {
+      "errorKind": "TIMEOUT",
+      "exitCode": 128,
+      "provenance": "spec_derived_unverified",
+      "signatures": {
+        "claude": {
+          "mechanism": "Process tree terminated by watchdog via taskkill /PID <pid> /T /F on Windows."
+        },
+        "codex": {
+          "mechanism": "Watchdog timeout exceeded; terminated with process tree kill."
+        },
+        "agy": {
+          "mechanism": "Relay watchdog or stall detection fired; terminated with taskkill /T /F."
+        }
+      },
+      "orchestratorAction": "MARK_FAILED: Kill process tree, reap orphaned processes, emit task.failed event."
+    },
+    {
+      "errorKind": "PERMISSION_DENIED",
+      "exitCode": 1,
+      "provenance": "spec_derived_unverified",
+      "signatures": {
+        "claude": {
+          "stderr": "Command execution rejected by permission policy."
+        },
+        "codex": {
+          "stderr": "Sandbox policy violation: write access denied to path outside workspace root."
+        },
+        "agy": {
+          "stderr": "A tool required permission that headless mode cannot prompt for."
+        }
+      },
+      "orchestratorAction": "FAIL_CLOSED: Halt stage immediately; verify working tree cleanliness via git status; do NOT auto-retry with bypass flags."
+    },
+    {
+      "errorKind": "VERIFICATION_FAILED",
+      "exitCode": 1,
+      "provenance": "spec_derived_unverified",
+      "signatures": {
+        "general": {
+          "details": "npm test, npx vitest, or typecheck failed in verification loop.",
+          "loopLimit": 3
+        }
+      },
+      "orchestratorAction": "INCREMENT_ATTEMPT: Handoff bug report back to developer role (maximum 3 attempts)."
+    }
+  ]
+}
