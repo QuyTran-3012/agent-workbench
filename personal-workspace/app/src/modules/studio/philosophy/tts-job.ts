@@ -3,6 +3,7 @@ import { deleteAssetFileAndRecord, saveAudioAsset } from "../assets"
 import { computeAudioTextHash, cuesMatchNarration } from "./audio-hash"
 import { CitError, generateWithSubtitles } from "./cit-client"
 import { hasSuspiciousCue } from "./cue-anomaly"
+import { runPool } from "./pool"
 
 export const TTS_ENGINE = "vieneu"
 
@@ -23,6 +24,8 @@ export class TtsError extends Error {
   }
 }
 
+const TTS_CONCURRENCY = 4
+
 /** Job philo_tts: CIT đọc từng cảnh được chọn, lưu audio + cue. Một cảnh lỗi không làm hỏng các cảnh khác. */
 export async function runPhiloTtsJob(
   ctx: TtsJobContext,
@@ -35,6 +38,7 @@ export async function runPhiloTtsJob(
     select: { id: true, voiceId: true, voiceSpeed: true },
   })
   if (!video) throw new TtsError("VIDEO_NOT_FOUND")
+  await db.studioVideo.updateMany({ where: { id: video.id, status: "awaiting_review" }, data: { status: "editing" } }) // sửa lại thì chưa Done
   if (!video.voiceId) throw new TtsError("NO_VOICE", "Video chưa chọn giọng đọc")
   const voiceId = video.voiceId
   const speed = video.voiceSpeed ?? 1
@@ -46,15 +50,19 @@ export async function runPhiloTtsJob(
 
   let done = 0
   let failed = 0
-  for (let i = 0; i < scenes.length; i++) {
-    const scene = scenes[i]
+  const total = scenes.length
+  const progress = () => ctx.log(`Tiến độ: ${done}/${total}, lỗi ${failed}`)
+  await progress()
+  // shortcut: tối đa 4 cảnh đọc cùng lúc (CIT chạy máy local), tăng TTS_CONCURRENCY nếu máy chịu được
+  await runPool(scenes, TTS_CONCURRENCY, async (scene, i) => {
     if (await ctx.cancelled()) throw new TtsError("CANCELLED", "Tác vụ đã bị người dùng hủy")
     await ctx.heartbeat()
     const narration = scene.narration ?? ""
     if (!narration.trim()) {
       await ctx.log(`Cảnh ${scene.position + 1}: lời đọc trống, bỏ qua (EMPTY_NARRATION)`)
       failed++
-      continue
+      await progress()
+      return
     }
 
     let gen: Awaited<ReturnType<typeof generateWithSubtitles>>
@@ -79,14 +87,16 @@ export async function runPhiloTtsJob(
     if (!cuesMatchNarration(gen.cues, narration)) {
       await ctx.log(`Cảnh ${scene.position + 1}: CUES_TEXT_MISMATCH, không lưu audio`)
       failed++
-      continue
+      await progress()
+      return
     }
 
     const saved = await saveAudioAsset(job.userId, new Uint8Array(gen.audio))
     if (!saved.ok) {
       await ctx.log(`Cảnh ${scene.position + 1}: ${saved.code}, không lưu audio`)
       failed++
-      continue
+      await progress()
+      return
     }
 
     let oldAssetId: string | null
@@ -113,7 +123,8 @@ export async function runPhiloTtsJob(
       await deleteAssetFileAndRecord(job.userId, oldAssetId)
     }
     done++
-  }
+    await progress()
+  })
   await ctx.log(`Đọc giọng xong: ${done} cảnh thành công, ${failed} cảnh lỗi`)
   return { done, failed }
 }

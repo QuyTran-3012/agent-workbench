@@ -146,7 +146,7 @@ describe.skipIf(!enabled)("runPhiloScriptJob (isolated test database)", () => {
       quotes: [],
     })
     const v = await prisma.studioVideo.findUniqueOrThrow({ where: { id: video.id } })
-    expect(v.status).toBe("awaiting_review")
+    expect(v.status).toBe("editing")
     expect((v.philoMeta as { title: string }).title).toBe("Tiêu đề?")
   })
 

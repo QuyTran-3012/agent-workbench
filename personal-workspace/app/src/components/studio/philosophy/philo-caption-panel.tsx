@@ -1,5 +1,6 @@
 "use client"
 
+import { copyText } from "@/lib/copy-text"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Copy, Pencil } from "lucide-react"
@@ -130,7 +131,7 @@ export function PhiloCaptionPanel({
           size="sm"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(caption)
+              await copyText(caption)
               setCopied(true)
               setTimeout(() => setCopied(false), 2000)
             } catch {

@@ -171,6 +171,10 @@ model StudioVideo {
   voiceId       String?            @map("voice_id") @db.Text
   voiceSpeed    Float?             @map("voice_speed")
   musicAssetId  String?            @map("music_asset_id") @db.Text
+  musicVolume   Float              @default(0.22) @map("music_volume")
+  layout        String             @default("fullbleed") @db.Text
+  outroAssetId  String?            @map("outro_asset_id") @db.Text
+  outroEnabled  Boolean            @default(true) @map("outro_enabled")
   styleId       String?            @map("style_id") @db.Text
   stylePreset   StudioStylePreset? @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
   philoMeta     Json?              @map("philo_meta")
@@ -1014,4 +1018,17 @@ model StudioStylePreset {
 
   @@index([category])
   @@map("style_presets")
+}
+
+/// Nhạc nền có sẵn dùng chung cho video triết lý (nhập từ youtube-channel); file nằm trong DB, chọn thì sao chép thành asset của video.
+model StudioMusicTrack {
+  id        String   @id @default(uuid()) @db.Text
+  slug      String   @unique @db.Text
+  name      String   @db.Text
+  mime      String   @db.Text
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("studio_music_tracks")
 }

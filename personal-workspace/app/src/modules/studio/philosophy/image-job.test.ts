@@ -11,10 +11,11 @@ const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64")
 const okFetch = (async () => new Response(JSON.stringify({ data: [{ b64_json: png }] }))) as unknown as typeof fetch
 const badFetch = (async () => new Response("{}", { status: 401 })) as unknown as typeof fetch
 
-function makeCtx(scenes: Array<{ id: string; position: number; visual: string; imageAssetId?: string | null }>) {
+function makeCtx(scenes: Array<{ id: string; position: number; visual: string; imageAssetId?: string | null }>, outroAssetId: string | null = null, outroEnabled = true) {
   const update = vi.fn(async () => ({ count: 1 }))
+  const videoUpdate = vi.fn(async () => ({ count: 1 }))
   const db = {
-    studioVideo: { findFirst: vi.fn(async () => ({ id: "v1", aspect: "9:16", styleId: null })) },
+    studioVideo: { findFirst: vi.fn(async () => ({ id: "v1", aspect: "9:16", styleId: null, layout: "fullbleed", outroAssetId, outroEnabled })), updateMany: videoUpdate },
     studioStylePreset: { findMany: vi.fn(async () => []) },
     studioScene: {
       findMany: vi.fn(async () => scenes),
@@ -31,7 +32,7 @@ function makeCtx(scenes: Array<{ id: string; position: number; visual: string; i
     cancelled: async () => false,
     heartbeat: async () => {},
   }
-  return { ctx, update }
+  return { ctx, update, videoUpdate }
 }
 
 describe("runPhiloImageJob", () => {
@@ -48,6 +49,21 @@ describe("runPhiloImageJob", () => {
     const res = await runPhiloImageJob(ctx, okFetch)
     expect(res).toEqual({ done: 1, failed: 1 })
     expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it("creates the default outro image once, and not when the video already has one", async () => {
+    const first = makeCtx([{ id: "s1", position: 0, visual: "x" }])
+    await runPhiloImageJob(first.ctx, okFetch)
+    expect(first.videoUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { outroAssetId: "a1" } }))
+    const second = makeCtx([{ id: "s1", position: 0, visual: "x" }], "old")
+    await runPhiloImageJob(second.ctx, okFetch)
+    expect(second.videoUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ data: { outroAssetId: expect.anything() } }))
+  })
+
+  it("skips the outro when disabled", async () => {
+    const m = makeCtx([{ id: "s1", position: 0, visual: "x" }], null, false)
+    await runPhiloImageJob(m.ctx, okFetch)
+    expect(m.videoUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ data: { outroAssetId: expect.anything() } }))
   })
 
   it("fails the job with the first code when every scene fails", async () => {

@@ -6,7 +6,7 @@ import dynamic from "next/dynamic"
 import { LoaderCircle } from "lucide-react"
 
 import { PhilosophyComposition } from "@/modules/studio/remotion/PhilosophyComposition"
-import { PHILO_FPS, philoDimensions, totalFrames } from "@/modules/studio/remotion/philosophy-timing"
+import { PHILO_FPS, philoDimensions, sceneFrameList, totalFrames } from "@/modules/studio/remotion/philosophy-timing"
 import type { PhilosophyCompositionProps } from "@/modules/studio/remotion/types"
 
 const RemotionPlayer = dynamic(() => import("@remotion/player").then((m) => m.Player), {
@@ -26,7 +26,7 @@ export function PhiloPlayer({ props }: { props: PhilosophyCompositionProps }) {
       <RemotionPlayer
         component={PhilosophyComposition as unknown as React.ComponentType<Record<string, unknown>>}
         inputProps={props as unknown as Record<string, unknown>}
-        durationInFrames={Math.max(1, totalFrames(props.scenes.map((s) => s.durationInFrames)))}
+        durationInFrames={Math.max(1, totalFrames(sceneFrameList(props.scenes, Boolean(props.outroUrl))))}
         compositionWidth={width}
         compositionHeight={height}
         fps={PHILO_FPS}

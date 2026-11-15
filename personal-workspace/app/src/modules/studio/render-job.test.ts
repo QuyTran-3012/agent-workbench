@@ -459,6 +459,7 @@ describe("runDemoRenderJob error and cancel handling", () => {
         const fakeTx = {
           $queryRaw: vi.fn().mockResolvedValue([{ id: jobId, status: "running", cancel_requested: false }]),
           studioDemoRender: { update: updateDemoMock },
+          studioVideo: { updateMany: vi.fn() },
           studioJob: { update: updateJobMock },
         }
         const result = await callback(fakeTx)

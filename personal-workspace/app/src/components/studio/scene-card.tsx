@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useMemo, useState } from "react"
 import {
@@ -178,7 +179,7 @@ export function SceneCard({
 
   async function handleCopyPrompt() {
     try {
-      await navigator.clipboard.writeText(computedPrompt)
+      await copyText(computedPrompt)
       setCopiedPrompt(true)
       setTimeout(() => setCopiedPrompt(false), 1500)
     } catch {

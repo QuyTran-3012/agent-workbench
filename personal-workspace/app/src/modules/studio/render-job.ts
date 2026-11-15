@@ -240,7 +240,7 @@ export async function runDemoRenderJob(ctx: {
     let inputProps: MuseStitchedCompositionProps | PhilosophyCompositionProps
     if (philo) {
       const pm = rawManifest as PhiloSnapshotManifest
-      const ids = [...new Set([...pm.scenes.flatMap((s) => [s.imageAssetId, s.audioAssetId]), ...(pm.musicAssetId ? [pm.musicAssetId] : [])])]
+      const ids = [...new Set([...pm.scenes.flatMap((s) => [s.imageAssetId, s.audioAssetId]), ...(pm.musicAssetId ? [pm.musicAssetId] : []), ...(pm.outroAssetId ? [pm.outroAssetId] : [])])]
       const rows = await db.studioAsset.findMany({
         where: { id: { in: ids }, userId: job.userId },
         select: { id: true, mime: true },
@@ -401,6 +401,12 @@ export async function runDemoRenderJob(ctx: {
             durationSeconds,
             finishedAt: new Date(),
           },
+        })
+
+        // Video triết lý: render xong là Done, sang chờ duyệt.
+        await tx.studioVideo.updateMany({
+          where: { id: demoRender.videoId, pipeline: "philosophy", status: "editing" },
+          data: { status: "awaiting_review" },
         })
 
         await tx.studioJob.update({

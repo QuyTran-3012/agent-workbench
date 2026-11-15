@@ -36,14 +36,16 @@ export async function requestImagesAction(videoId: string, sceneIds?: string[]):
     let picked: string[]
     if (sceneIds) {
       const own = new Set(scenes.map((s) => s.id))
-      if (sceneIds.length === 0 || !sceneIds.every((id) => own.has(id))) return { ok: false, code: "INVALID" }
+      // [] = chỉ tạo (lại) ảnh cảnh kết.
+      if (!sceneIds.every((id) => own.has(id)) || (sceneIds.length === 0 && !video.outroEnabled)) return { ok: false, code: "INVALID" }
       picked = [...new Set(sceneIds)]
     } else {
       picked = scenes
         .filter((s) => s.visual?.trim() && (!s.imageAssetId || isImageStale(s, video.styleId)))
         .map((s) => s.id)
     }
-    if (picked.length === 0) return { ok: false, code: "NOTHING_TO_DO" }
+    // Video cũ chưa có ảnh cảnh kết: vẫn cho chạy job (không cảnh nào) để tạo riêng ảnh kết.
+    if (picked.length === 0 && (video.outroAssetId || !video.outroEnabled)) return { ok: false, code: "NOTHING_TO_DO" }
     try {
       const { id } = await enqueueJob(tx as unknown as PrismaClient, {
         userId: user.id,

@@ -70,7 +70,10 @@ async function run(
       select: { id: true, musicAssetId: true },
     })
     if (!fresh) return { ok: false, code: "NOT_FOUND" } as Fail
-    return fn(tx, { userId: user.id, video: fresh })
+    const out = await fn(tx, { userId: user.id, video: fresh })
+    // Sửa gì cũng lùi về "Đang sửa" (render lại xong mới Done).
+    if (out.ok) await tx.studioVideo.updateMany({ where: { id: video.id, status: "awaiting_review" }, data: { status: "editing" } })
+    return out
   })
 
   if (!res.ok) return res as Fail
@@ -127,6 +130,44 @@ export async function uploadSceneImageAction(
   return setSceneImage(videoId, sceneId, new Uint8Array(await file.arrayBuffer()))
 }
 
+export async function uploadOutroImageAction(videoId: string, formData: FormData): Promise<MediaResult> {
+  const file = fileFrom(formData)
+  if (!file) return { ok: false, code: "INVALID_IMAGE" }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  return run(videoId, async (tx, { userId, video }) =>
+    replaceAsset(
+      userId,
+      () => saveImageAsset(userId, bytes),
+      async (assetId) => {
+        const old = await tx.studioVideo.findUnique({ where: { id: video.id }, select: { outroAssetId: true } })
+        await tx.studioVideo.update({ where: { id: video.id }, data: { outroAssetId: assetId, outroEnabled: true } })
+        return { ok: true as const, drop: old?.outroAssetId ? [old.outroAssetId] : [] }
+      }
+    )
+  )
+}
+
+export async function setMusicVolumeAction(videoId: string, volume: number): Promise<MediaResult> {
+  if (typeof volume !== "number" || !Number.isFinite(volume) || volume < 0 || volume > 1) return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    await tx.studioVideo.update({ where: { id: video.id }, data: { musicVolume: volume } })
+    return { ok: true as const, drop: [] }
+  })
+}
+
+/** Tắt = xóa cảnh kết (và ảnh), video không còn cảnh thương hiệu; bật lại để tạo hoặc tải ảnh mới. */
+export async function setOutroEnabledAction(videoId: string, enabled: boolean): Promise<MediaResult> {
+  if (typeof enabled !== "boolean") return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    const old = await tx.studioVideo.findUnique({ where: { id: video.id }, select: { outroAssetId: true } })
+    await tx.studioVideo.update({
+      where: { id: video.id },
+      data: enabled ? { outroEnabled: true } : { outroEnabled: false, outroAssetId: null },
+    })
+    return { ok: true as const, drop: !enabled && old?.outroAssetId ? [old.outroAssetId] : [] }
+  })
+}
+
 /** Đưa một ảnh cũ trong lịch sử về làm ảnh hiện tại; ảnh hiện tại đi vào lịch sử (hoán đổi, không mất ảnh nào). */
 export async function restoreSceneImageAction(
   videoId: string,
@@ -154,6 +195,24 @@ export async function uploadMusicAction(videoId: string, formData: FormData): Pr
   // Reject before reading the body into memory.
   if (file.size > 20 * 1024 * 1024) return { ok: false, code: "FILE_TOO_LARGE" }
   const bytes = new Uint8Array(await file.arrayBuffer())
+  return run(videoId, async (tx, { userId, video }) =>
+    replaceAsset(
+      userId,
+      () => saveAudioAsset(userId, bytes),
+      async (assetId) => {
+        await tx.studioVideo.update({ where: { id: video.id }, data: { musicAssetId: assetId } })
+        return { ok: true as const, drop: video.musicAssetId ? [video.musicAssetId] : [] }
+      }
+    )
+  )
+}
+
+/** Chọn nhạc có sẵn: sao chép thành asset riêng của video (xóa nhạc video không đụng tới thư viện). */
+export async function selectMusicTrackAction(videoId: string, trackId: string): Promise<MediaResult> {
+  if (!trackId || typeof trackId !== "string") return { ok: false, code: "INVALID" }
+  const track = await prisma.studioMusicTrack.findUnique({ where: { id: trackId }, select: { data: true } })
+  if (!track) return { ok: false, code: "NOT_FOUND" }
+  const bytes = new Uint8Array(track.data)
   return run(videoId, async (tx, { userId, video }) =>
     replaceAsset(
       userId,
@@ -310,6 +369,14 @@ export async function setVideoStyleAction(videoId: string, styleId: string | nul
     }
     await tx.studioVideo.update({ where: { id: video.id }, data: { styleId } })
     if (applyToAll) await tx.studioScene.updateMany({ where: { videoId: video.id }, data: { styleId: null } })
+    return { ok: true as const }
+  })
+}
+
+export async function setVideoLayoutAction(videoId: string, layout: string): Promise<MediaResult> {
+  if (layout !== "fullbleed" && layout !== "framed") return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    await tx.studioVideo.update({ where: { id: video.id }, data: { layout } })
     return { ok: true as const }
   })
 }

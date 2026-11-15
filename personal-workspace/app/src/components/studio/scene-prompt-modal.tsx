@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useState } from "react"
 import { Check, Copy, Sparkles } from "lucide-react"
@@ -38,7 +39,7 @@ export function ScenePromptModal({
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(prompt)
+      await copyText(prompt)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {

@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useMemo, useState } from "react"
 import { Check, Copy, Download, FileCode2 } from "lucide-react"
@@ -90,7 +91,7 @@ export function ScriptJsonDialog({
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(formattedJson)
+      await copyText(formattedJson)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {

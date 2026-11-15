@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Calendar,
   Film,
+  LoaderCircle,
   Globe,
   Monitor,
   Palette,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react"
 
 import { DeleteVideoButton } from "@/components/studio/delete-video-button"
+import { ListAutoRefresh } from "@/components/studio/list-auto-refresh"
 import { JobStatus } from "@/components/studio/job-status"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { VideoPlayerCard } from "@/components/studio/video-player-card"
@@ -96,6 +98,7 @@ export function VideoMasterDetail({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
       {/* Left Column (3/12): Compact Video List */}
+      <ListAutoRefresh active={videos.some((v) => v.job)} />
       <aside
         aria-label={isVi ? "Danh sách video" : "Video list"}
         className={cn(
@@ -193,6 +196,13 @@ export function VideoMasterDetail({
                       </span>
                     </span>
                   </div>
+                  {video.job && (
+                    <p className="flex items-center gap-1.5 pl-5.5 text-[11px] text-primary">
+                      <LoaderCircle className="size-3 animate-spin" />
+                      {{ philo_tts: "Đang tạo giọng", philo_image: "Đang tạo ảnh", philo_script: "Đang viết kịch bản" }[video.job.type] ?? "Đang xử lý"}
+                      {video.job.progress ? ` · ${video.job.progress}` : ""}
+                    </p>
+                  )}
                 </Link>
               )
             })}

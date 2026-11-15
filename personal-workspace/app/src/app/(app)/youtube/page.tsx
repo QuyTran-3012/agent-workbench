@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { requireStudioUser } from "@/modules/studio/access"
 import { refreshVoicesIfStale, listVoices } from "@/modules/studio/philosophy/voices"
 import { PhiloVideoDetail } from "@/components/studio/philosophy/philo-video-detail"
+import { listMusicTracks } from "@/modules/studio/philosophy/music-tracks"
 import { listStylePresets } from "@/modules/studio/philosophy/styles"
 import { getPhiloDetailData } from "@/modules/studio/philosophy/player-data"
 import { getVideoPlayerData } from "@/modules/studio/demo-actions"
@@ -37,6 +38,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
   const selectedId = matchedRequested ?? videos[0]?.id ?? null
   const voices = isPhilo ? (await refreshVoicesIfStale(), await listVoices()) : []
   const styles = isPhilo ? await listStylePresets(prisma) : []
+  const musicTracks = isPhilo ? await listMusicTracks(prisma) : []
   const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
 
   const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId && !isPhilo
@@ -92,7 +94,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         settings={settings}
         museAccounts={museAccounts}
         playerData={playerData}
-        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} /> : undefined}
+        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} musicTracks={musicTracks} /> : undefined}
         locale={locale}
       />
     </StudioPageShell>

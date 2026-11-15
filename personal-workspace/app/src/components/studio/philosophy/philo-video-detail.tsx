@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, FileText, LoaderCircle, Music, Play, Plus, RefreshCw, Sparkles, StopCircle, Trash2, Mic } from "lucide-react"
+import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, RefreshCw, Sparkles, StopCircle, Trash2, Mic, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +18,7 @@ import { cancelDemoRender, deleteDemoRender, requestDemoRender } from "@/modules
 import {
   addPhiloSceneAction,
   removeMusicAction,
+  selectMusicTrackAction,
   reorderPhiloScenesAction,
   setPhiloVoiceAction,
   uploadMusicAction,
@@ -31,10 +32,13 @@ import { ScriptPromptEditor } from "@/components/studio/script-prompt-editor"
 import { buildPhiloPromptText } from "@/modules/studio/philosophy/prompt"
 import { DEFAULT_MUSIC_OPTIONS, pixabayMusicUrl } from "@/modules/studio/philosophy/script-schema"
 import { PhiloCaptionPanel } from "./philo-caption-panel"
+import { MusicPreview } from "./music-preview"
 import { PhiloPlayer } from "./philo-player"
 import { PhiloSceneCard, actionErrorText } from "./philo-scene-card"
+import { LayoutPicker } from "./layout-picker"
 import { StylePicker } from "./style-picker"
-import { setVideoStyleAction } from "@/modules/studio/philosophy/media-actions"
+import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
+import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
 import type { StyleView } from "@/modules/studio/philosophy/styles"
 
 const STAGES: Array<{ id: PhiloStage; label: string }> = [
@@ -67,7 +71,7 @@ function renderErrorText(error: { code: string; position?: number }): string {
   return map[error.code] ? `${map[error.code]}${at}.` : actionErrorText(error.code)
 }
 
-export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[] }) {
+export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[]; musicTracks?: MusicTrackView[] }) {
   const router = useRouter()
   const { video, scenes, stage, activeJob, lastJobError, demos, playerProps } = data
   const [error, setError] = useState<string | null>(null)
@@ -76,6 +80,8 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
   const musicRef = useRef<HTMLInputElement>(null)
   // Prompt viết kịch bản: bản tự dựng từ ý tưởng của video, người dùng có thể sửa tay trước khi tạo lại.
   const [musicOpen, setMusicOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [vol, setVol] = useState(Math.round(video.musicVolume * 100))
   const [rawOpen, setRawOpen] = useState(false)
   const [viewDemoId, setViewDemoId] = useState<string | null>(null)
   // Giống Muse: thu gọn = một cảnh đang chọn + danh sách thả xuống; mở rộng = mọi cảnh.
@@ -103,6 +109,7 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
   }, [busy, router])
 
   const locked = busy || pending
+  const outroFileRef = useRef<HTMLInputElement>(null)
   const voiceReady = Boolean(video.voiceId)
   const langVoices = voices.filter((v) => v.language === video.language)
   const allQuotes = scenes.flatMap((s) => s.quotes)
@@ -206,18 +213,20 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
               />
             </>
           )}
+          <span>Bố cục:</span>
+          <LayoutPicker value={video.layout} disabled={locked} onChange={(id) => act(() => setVideoLayoutAction(video.id, id))} />
           {langVoices.length === 0 && <span>Chưa có giọng {video.language === "en" ? "tiếng Anh" : "tiếng Việt"}. Hãy bật CIT rồi tải lại trang.</span>}
         </div>
         {activeJob && (() => {
-          const m = /\((\d+)\/(\d+)\)/.exec(activeJob.lastLog ?? "")
-          const pct = m ? Math.round(((Number(m[1]) - 1) / Number(m[2])) * 100) : null
+          const pr = activeJob.progress
+          const pct = pr && pr.total > 0 ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : null
           return (
             <div role="status" className="space-y-1.5 text-sm">
-              <p className="flex items-center gap-2">
+              <p className="flex flex-wrap items-center gap-x-2">
                 <LoaderCircle className="size-4 animate-spin" />
                 {JOB_LABEL[activeJob.type] ?? "Đang xử lý"}
-                {m ? ` ${m[1]}/${m[2]}` : ""}
-                {activeJob.lastLog ? <span className="text-muted-foreground [overflow-wrap:anywhere]"> · {activeJob.lastLog}</span> : null}
+                {pr ? ` · ${pr.done}/${pr.total} hoàn thành` : ""}
+                {pr && pr.failed > 0 ? <span className="text-destructive"> · {pr.failed} lỗi</span> : null}
               </p>
               {pct !== null && (
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -279,6 +288,7 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
                 voiceReady={voiceReady}
                 styles={styles}
                 aspect={video.aspect}
+                layout={video.layout}
                 videoStyleId={video.styleId}
                 onReorder={expanded ? reorder : undefined}
                 onDone={(err) => {
@@ -288,6 +298,51 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
               />
             ))}
           </ul>
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+            {video.outroEnabled && video.outroAssetId ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/studio/assets/${video.outroAssetId}`} alt="Cảnh kết" className="h-24 w-16 rounded object-cover" />
+            ) : (
+              <div className="flex h-24 w-16 items-center justify-center rounded border border-dashed border-border text-center text-xs text-muted-foreground">{video.outroEnabled ? "Chưa có" : "Đã xóa"}</div>
+            )}
+            <div className="min-w-0 flex-1 space-y-2 text-sm">
+              <p className="font-medium">Cảnh kết thương hiệu (cuối video, 3 giây, không giọng)</p>
+              {video.outroEnabled ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => requestImagesAction(video.id, []))}>
+                    <Sparkles className="size-4" /> {video.outroAssetId ? "Tạo lại ảnh" : "Tạo ảnh"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => outroFileRef.current?.click()}>
+                    <ImageUp className="size-4" /> {video.outroAssetId ? "Đổi ảnh" : "Tải ảnh lên"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => setOutroEnabledAction(video.id, false))}>
+                    <Trash2 className="size-4" /> Xóa cảnh kết
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">Video không có cảnh kết thương hiệu.</p>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => setOutroEnabledAction(video.id, true))}>
+                    <Plus className="size-4" /> Thêm lại cảnh kết
+                  </Button>
+                </>
+              )}
+              <input
+                ref={outroFileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (!file) return
+                  const fd = new FormData()
+                  fd.set("file", file)
+                  act(() => uploadOutroImageAction(video.id, fd))
+                }}
+              />
+            </div>
+          </div>
         </section>
 
         <aside className="space-y-4">
@@ -364,12 +419,12 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
             </div>
           )}
           <Dialog open={viewDemoId !== null} onOpenChange={(o) => !o && setViewDemoId(null)}>
-            <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-3xl">
+            <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-xl">
               <DialogHeader>
                 <DialogTitle>Xem bản render</DialogTitle>
                 <DialogDescription className="sr-only">Video MP4 đã render</DialogDescription>
               </DialogHeader>
-              {viewDemoId && <video key={viewDemoId} controls autoPlay src={`/api/studio/demos/${viewDemoId}`} className="w-full rounded-lg bg-black" />}
+              {viewDemoId && <video key={viewDemoId} controls autoPlay src={`/api/studio/demos/${viewDemoId}`} className="mx-auto max-h-[75vh] max-w-full rounded-lg bg-black" />}
             </DialogContent>
           </Dialog>
 
@@ -393,9 +448,9 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
               <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => musicRef.current?.click()}>
                 <Music className="size-4" /> {video.musicAssetId ? "Đổi nhạc" : "Chọn file nhạc"}
               </Button>
-              {video.musicAssetId && (
-                <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={() => act(() => removeMusicAction(video.id))}>
-                  <Trash2 className="size-4" /> Bỏ nhạc
+              {musicTracks.length > 0 && (
+                <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => setLibraryOpen(true)}>
+                  <Music className="size-4" /> Nhạc có sẵn
                 </Button>
               )}
               {video.meta ? (
@@ -409,6 +464,41 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
                 </Button>
               ) : null}
             </div>
+            {video.musicAssetId && (
+              <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 text-xs font-medium text-primary">
+                <Music className="size-3.5" />
+                <span className="flex-1">Đang dùng nhạc nền</span>
+                <button
+                  type="button"
+                  disabled={locked}
+                  aria-label="Bỏ nhạc nền"
+                  title="Bỏ nhạc nền"
+                  onClick={() => act(() => removeMusicAction(video.id))}
+                  className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-50"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            )}
+            {video.musicAssetId && (
+              <label className="flex items-center gap-3 text-xs">
+                <span className="shrink-0">Âm lượng</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={vol}
+                  disabled={locked}
+                  aria-label="Âm lượng nhạc nền"
+                  onChange={(e) => setVol(Number(e.target.value))}
+                  onPointerUp={() => act(() => setMusicVolumeAction(video.id, vol / 100))}
+                  onKeyUp={() => act(() => setMusicVolumeAction(video.id, vol / 100))}
+                  className="h-1.5 flex-1 accent-primary"
+                />
+                <span className="w-9 text-right tabular-nums text-muted-foreground">{vol}%</span>
+              </label>
+            )}
             <p className="text-xs text-muted-foreground">
               Chỉ dùng nhạc bạn có bản quyền hoặc giấy phép sử dụng. Tối đa 20 MB.
             </p>
@@ -420,6 +510,26 @@ export function PhiloVideoDetail({ data, voices = [], styles = [] }: { data: Phi
           </div>
         </aside>
       </div>
+
+      <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
+          <DialogHeader>
+            <DialogTitle>Nhạc nền có sẵn</DialogTitle>
+            <DialogDescription className="text-xs">Nghe thử rồi bấm &quot;Dùng bài này&quot;. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3">
+            {musicTracks.map((t) => (
+              <li key={t.id} className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                <p className="font-medium [overflow-wrap:anywhere]">{t.name}</p>
+                <MusicPreview src={`/api/studio/music/${t.id}`} />
+                <Button type="button" size="sm" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
+                  Dùng bài này
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={musicOpen} onOpenChange={setMusicOpen}>
         <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">

@@ -67,6 +67,8 @@ export type VideoListItem = {
   createdAt: Date
   /** Có bản render demo đang xếp hàng hoặc chạy. */
   rendering: boolean
+  /** Job tạo giọng/ảnh/kịch bản đang chạy: loại job và tiến độ (nếu có). */
+  job: { type: string; progress: string | null } | null
 }
 
 function isConflictError(err: unknown): boolean {
@@ -260,10 +262,27 @@ export async function listVideos(
         select: { id: true },
         take: 1,
       },
+      jobs: {
+        where: { status: { in: ["queued", "running"] }, type: { in: ["philo_script", "philo_tts", "philo_image"] } },
+        select: { type: true, log: true },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
     },
     orderBy: [{ createdAt: "desc" }, { index: "desc" }],
   })
-  return rows.map(({ demoRenders, ...v }) => ({ ...v, rendering: demoRenders.length > 0 }))
+  return rows.map(({ demoRenders, jobs, ...v }) => {
+    const j = jobs[0]
+    let progress: string | null = null
+    if (j && Array.isArray(j.log)) {
+      for (let k = j.log.length - 1; k >= 0 && !progress; k--) {
+        const msg = (j.log[k] as { msg?: unknown } | null)?.msg
+        const m = typeof msg === "string" ? /^Tiến độ: (\d+\/\d+), lỗi (\d+)/.exec(msg) : null
+        if (m) progress = Number(m[2]) > 0 ? `${m[1]} · ${m[2]} lỗi` : m[1]
+      }
+    }
+    return { ...v, rendering: demoRenders.length > 0, job: j ? { type: j.type, progress } : null }
+  })
 }
 
 export type VideoForUser = {

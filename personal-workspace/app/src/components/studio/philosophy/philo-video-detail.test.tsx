@@ -13,6 +13,8 @@ vi.mock("@/modules/studio/philosophy/media-actions", () => ({
   deletePhiloSceneAction: vi.fn(),
   removeMusicAction: vi.fn(),
   reorderPhiloScenesAction: vi.fn(),
+  selectMusicTrackAction: vi.fn(),
+  setMusicVolumeAction: vi.fn(),
   updatePhiloSceneAction: vi.fn(),
   uploadMusicAction: vi.fn(),
   uploadSceneImageAction: vi.fn(),
@@ -40,6 +42,7 @@ const scene = (over: Partial<PhiloSceneView> = {}): PhiloSceneView => ({
   tailFrames: null,
   imageAssetId: "img",
   imageStale: false,
+  imageCreatedAt: null,
   imageHistory: [],
   hasAudio: true,
   audioUrl: "/api/studio/assets/a1",
@@ -50,7 +53,7 @@ const scene = (over: Partial<PhiloSceneView> = {}): PhiloSceneView => ({
 })
 
 const data = (over: Partial<PhiloDetailData> = {}): PhiloDetailData => ({
-  video: { id: "v1", name: "Video 1", status: "awaiting_review", voiceId: "v", voiceName: "Giọng A", voiceSpeed: 0.95, language: "vi", idea: "Ý tưởng", sourceKind: "idea", targetSeconds: null, aspect: "9:16", style: "", styleId: null, musicAssetId: null, meta: { title: "Tiêu đề", tiktok } },
+  video: { id: "v1", name: "Video 1", status: "awaiting_review", voiceId: "v", voiceName: "Giọng A", voiceSpeed: 0.95, language: "vi", idea: "Ý tưởng", sourceKind: "idea", targetSeconds: null, aspect: "9:16", style: "", styleId: null, layout: "fullbleed", outroAssetId: "o1", outroEnabled: true, musicAssetId: null, musicVolume: 0.22, meta: { title: "Tiêu đề", tiktok } },
   scenes: [scene()],
   stage: "ready",
   activeJob: null,
@@ -67,7 +70,7 @@ describe("PhiloVideoDetail", () => {
     expect(html(data({ lastJobError: "CIT_UNAVAILABLE" }))).toContain("Lần đọc giọng trước")
     expect(html(data({
       lastJobError: "CIT_UNAVAILABLE",
-      activeJob: { id: "retry", type: "philo_tts", status: "queued", lastLog: null },
+      activeJob: { id: "retry", type: "philo_tts", status: "queued", lastLog: null, progress: null },
     }))).not.toContain('role="alert"')
   })
 

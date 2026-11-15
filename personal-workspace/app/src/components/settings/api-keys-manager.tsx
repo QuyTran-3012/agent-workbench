@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useState, useTransition } from "react"
 import {
@@ -228,7 +229,7 @@ export function ApiKeysManager({
   async function handleCopyKey() {
     if (!revealedKey) return
     try {
-      await navigator.clipboard.writeText(revealedKey)
+      await copyText(revealedKey)
       setHasCopied(true)
       setActionNotice({
         ok: true,

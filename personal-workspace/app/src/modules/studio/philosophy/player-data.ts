@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client"
-import { DEFAULT_TAIL, sceneFrames } from "../remotion/philosophy-timing"
+import { DEFAULT_TAIL, parseLayout, sceneFrames, type PhiloLayout } from "../remotion/philosophy-timing"
 import type { PhilosophyCompositionProps } from "../remotion/types"
 import { isSceneAudioFresh } from "./audio-hash"
 import { isImageStale } from "./image-stale"
@@ -51,9 +51,11 @@ export type PhiloSceneView = {
   motion: PhiloMotion
   tailFrames: number | null
   imageAssetId: string | null
+  /** Ngày giờ tạo file ảnh hiện tại. */
+  imageCreatedAt: Date | null
   imageStale: boolean
   /** Ảnh cũ của cảnh, mới nhất trước. */
-  imageHistory: { id: string; assetId: string; createdAt: Date }[]
+  imageHistory: { id: string; assetId: string; createdAt: Date; assetCreatedAt: Date | null }[]
   hasAudio: boolean
   audioUrl: string | null
   audioCues: { start: number; end: number; text: string }[]
@@ -88,12 +90,16 @@ export type PhiloDetailData = {
     aspect: "16:9" | "9:16"
     style: string
     musicAssetId: string | null
+    musicVolume: number
     styleId: string | null
+    layout: PhiloLayout
+    outroAssetId: string | null
+    outroEnabled: boolean
     meta: PhiloMeta | null
   }
   scenes: PhiloSceneView[]
   stage: PhiloStage
-  activeJob: { id: string; type: string; status: string; lastLog: string | null } | null
+  activeJob: { id: string; type: string; status: string; lastLog: string | null; progress: { done: number; total: number; failed: number } | null } | null
   lastJobError: string | null
   demos: PhiloDemoView[]
   playerProps: PhilosophyCompositionProps | null
@@ -127,6 +133,7 @@ function buildPlayerProps(video: LoadedVideo): PhilosophyCompositionProps | null
     const quotes = StoredQuoteSchema.array().safeParse(s.quotes ?? [])
     scenes.push({
       imageUrl: assetUrl(s.imageAssetId),
+      title: s.name ?? "",
       audioUrl: assetUrl(s.audioAssetId),
       durationInFrames: sceneFrames(s.audioDurationMs, s.tailFrames ?? DEFAULT_TAIL),
       cues: s.audioCues as unknown as CitCue[],
@@ -137,8 +144,11 @@ function buildPlayerProps(video: LoadedVideo): PhilosophyCompositionProps | null
   // shortcut: tick và logo chưa có file được cấp phép, giống render-job (end card chỉ hiện chữ).
   return {
     aspect: video.aspect === "16:9" ? "16:9" : "9:16",
+    layout: parseLayout(video.layout),
     scenes,
+    outroUrl: video.outroEnabled && video.outroAssetId ? assetUrl(video.outroAssetId) : null,
     musicUrl: video.musicAssetId ? assetUrl(video.musicAssetId) : null,
+    musicVolume: video.musicVolume,
     tickUrl: null,
     logoUrl: null,
   }
@@ -163,6 +173,10 @@ export async function getPhiloDetailData(
   const video = await loadVideo(db, userId, videoId)
   if (!video || video.pipeline !== "philosophy") return null
 
+  const assetIds = video.scenes.flatMap((s) => [s.imageAssetId, ...s.imageHistory.map((h) => h.assetId)]).filter((x): x is string => Boolean(x))
+  const assetDates = new Map(
+    (await db.studioAsset.findMany({ where: { id: { in: assetIds } }, select: { id: true, createdAt: true } })).map((a) => [a.id, a.createdAt])
+  )
   const [voice, jobs, demos] = await Promise.all([
     video.voiceId
       ? db.studioVoice.findUnique({ where: { id: video.voiceId }, select: { name: true } })
@@ -182,7 +196,13 @@ export async function getPhiloDetailData(
 
   const active = jobs.find((j) => j.status === "queued" || j.status === "running") ?? null
   const log = Array.isArray(active?.log) ? (active.log as unknown[]) : []
-  const lastLog = log.length ? log[log.length - 1] : null
+  const msgOf = (e: unknown): string => (typeof e === "string" ? e : typeof (e as { msg?: unknown })?.msg === "string" ? (e as { msg: string }).msg : "")
+  const lastLog = log.length ? msgOf(log[log.length - 1]) || null : null
+  let progress: { done: number; total: number; failed: number } | null = null
+  for (let k = log.length - 1; k >= 0 && !progress; k--) {
+    const m = /^Tiến độ: (\d+)\/(\d+), lỗi (\d+)/.exec(msgOf(log[k]))
+    if (m) progress = { done: Number(m[1]), total: Number(m[2]), failed: Number(m[3]) }
+  }
   const latest = jobs[0]
   const raw = video.philoMeta as PhiloMeta | null
   const tiktok = TiktokCaptionSchema.safeParse(raw?.tiktok)
@@ -204,7 +224,11 @@ export async function getPhiloDetailData(
       aspect: video.aspect === "16:9" ? "16:9" : "9:16",
       style: video.style,
       musicAssetId: video.musicAssetId,
+      musicVolume: video.musicVolume,
       styleId: video.styleId,
+      layout: parseLayout(video.layout),
+      outroAssetId: video.outroAssetId,
+      outroEnabled: video.outroEnabled,
       meta: tiktok.success && raw ? { title: raw.title, tiktok: tiktok.data, music, rawOutput: typeof raw.rawOutput === "string" ? raw.rawOutput : undefined } : null,
     },
     scenes: video.scenes.map((s) => {
@@ -220,8 +244,9 @@ export async function getPhiloDetailData(
         motion: motion.success ? motion.data : DEFAULT_MOTION,
         tailFrames: s.tailFrames,
         imageAssetId: s.imageAssetId,
+        imageCreatedAt: s.imageAssetId ? (assetDates.get(s.imageAssetId) ?? null) : null,
         imageStale: isImageStale(s, video.styleId),
-        imageHistory: s.imageHistory.map((h) => ({ id: h.id, assetId: h.assetId, createdAt: h.createdAt })),
+        imageHistory: s.imageHistory.map((h) => ({ id: h.id, assetId: h.assetId, createdAt: h.createdAt, assetCreatedAt: assetDates.get(h.assetId) ?? null })),
         hasAudio: Boolean(s.audioAssetId),
         audioUrl: s.audioAssetId ? assetUrl(s.audioAssetId) : null,
         audioCues: Array.isArray(s.audioCues) ? (s.audioCues as unknown as { start: number; end: number; text: string }[]) : [],
@@ -245,7 +270,8 @@ export async function getPhiloDetailData(
           id: active.id,
           type: active.type,
           status: active.status,
-          lastLog: typeof lastLog === "string" ? lastLog : null,
+          lastLog,
+          progress,
         }
       : null,
     lastJobError: !active && latest?.status === "failed" ? (latest.error ?? "UNKNOWN") : null,

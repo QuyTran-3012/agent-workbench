@@ -1,0 +1,1 @@
+ALTER TABLE "studio_videos" ADD COLUMN "music_volume" DOUBLE PRECISION NOT NULL DEFAULT 0.22;

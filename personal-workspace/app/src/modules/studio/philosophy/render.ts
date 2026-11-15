@@ -77,15 +77,19 @@ export function buildPhiloInputProps(
   const url = (id: string) => `${baseUrl}/assets/${id}`
   return {
     aspect: manifest.aspect ?? "9:16",
+    layout: manifest.layout ?? "fullbleed",
     scenes: manifest.scenes.map((s) => ({
       imageUrl: url(s.imageAssetId),
+      title: s.name,
       audioUrl: url(s.audioAssetId),
       durationInFrames: s.durationInFrames,
       cues: s.audioCues,
       quotes: s.quotes.map((q) => q.text),
       motion: s.motion,
     })),
+    outroUrl: manifest.outroAssetId ? url(manifest.outroAssetId) : null,
     musicUrl: manifest.musicAssetId ? url(manifest.musicAssetId) : null,
+    musicVolume: manifest.musicVolume,
     tickUrl: staticUrls.tick,
     logoUrl: staticUrls.logo,
   }

@@ -6,6 +6,9 @@ import {
   PHILO_FPS,
   philoDimensions,
   type PhiloAspect,
+  type PhiloLayout,
+  parseLayout,
+  sceneFrameList,
   sceneFrames,
   totalFrames,
 } from "../remotion/philosophy-timing"
@@ -26,12 +29,15 @@ export type PhiloSnapshotManifest = {
   pipeline: "philosophy"
   videoId: string
   aspect: PhiloAspect
+  layout?: PhiloLayout
   width: number
   height: number
   fps: 30
   totalFrames: number
   totalDurationMs: number
   musicAssetId: string | null
+  musicVolume?: number
+  outroAssetId?: string | null
   scenes: Array<{
     sceneId: string
     position: number
@@ -41,6 +47,7 @@ export type PhiloSnapshotManifest = {
     audioCues: CitCue[]
     durationInFrames: number
     narration: string
+    name?: string
     quotes: StoredQuote[]
     motion: PhiloMotion
     tailFrames: number
@@ -117,6 +124,7 @@ export async function validatePhiloSnapshot(
       audioCues,
       durationInFrames: sceneFrames(s.audioDurationMs, tailFrames),
       narration,
+      name: s.name ?? "",
       quotes: quotes.data,
       motion: motion.success ? motion.data : DEFAULT_MOTION,
       tailFrames,
@@ -127,19 +135,24 @@ export async function validatePhiloSnapshot(
     return { ok: false, error: { code: "ASSET_FILE_NOT_FOUND" } }
   }
 
-  const total = totalFrames(scenes.map((s) => s.durationInFrames))
+  const outroAssetId =
+    video.outroAssetId && fs.existsSync(assetPath(userId, video.outroAssetId)) ? video.outroAssetId : null
+  const total = totalFrames(sceneFrameList(scenes, Boolean(outroAssetId)))
   const aspect: PhiloAspect = video.aspect === "16:9" ? "16:9" : "9:16"
   const { width, height } = philoDimensions(aspect)
   const manifestData: ManifestData = {
     pipeline: "philosophy",
     videoId,
     aspect,
+    layout: parseLayout(video.layout),
     width,
     height,
     fps: PHILO_FPS,
     totalFrames: total,
     totalDurationMs: Math.round((total / PHILO_FPS) * 1000),
     musicAssetId: video.musicAssetId,
+    musicVolume: video.musicVolume,
+    outroAssetId,
     scenes,
   }
   const snapshotHash = crypto

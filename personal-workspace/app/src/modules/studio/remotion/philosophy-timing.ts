@@ -9,10 +9,18 @@ export const FADE = 12
 export const LEAD = 6
 export const DEFAULT_TAIL = 15
 export type PhiloAspect = "16:9" | "9:16"
+export type PhiloLayout = "fullbleed" | "framed"
+export const parseLayout = (v: unknown): PhiloLayout => (v === "framed" ? "framed" : "fullbleed")
 export const PHILO_WIDTH = 1080
 export const PHILO_HEIGHT = 1920
 export const philoDimensions = (aspect: PhiloAspect): { width: number; height: number } =>
   aspect === "16:9" ? { width: 1920, height: 1080 } : { width: PHILO_WIDTH, height: PHILO_HEIGHT }
+/** Cảnh kết thương hiệu: ảnh tĩnh, không giọng đọc, ghép sau cảnh cuối. */
+export const OUTRO_FRAMES = 90
+export const sceneFrameList = (scenes: { durationInFrames: number }[], hasOutro: boolean): number[] => [
+  ...scenes.map((s) => s.durationInFrames),
+  ...(hasOutro ? [OUTRO_FRAMES] : []),
+]
 export const PAN_PX = 30 // lab dùng -24..30 px
 
 export const sceneFrames = (audioMs: number, tail: number): number =>

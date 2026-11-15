@@ -183,7 +183,7 @@ export async function runPhiloScriptJob(
       where: { id: video.id, executionToken: ctx.executionToken },
       data: {
         name: final.title,
-        status: "awaiting_review",
+        status: "editing", // chờ người dùng bấm Done mới sang awaiting_review
         scriptIssues: Prisma.DbNull,
         philoMeta: meta as unknown as Prisma.InputJsonValue,
       },

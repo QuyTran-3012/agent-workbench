@@ -5,7 +5,7 @@ import { AlertTriangle, History, ChevronDown, GripVertical, ImageUp, Mic, Pencil
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { buildImagePrompt } from "@/modules/studio/philosophy/image-prompt"
+import { buildImagePrompt, frameRatio } from "@/modules/studio/philosophy/image-prompt"
 import { cn } from "@/lib/utils"
 import {
   deletePhiloSceneAction,
@@ -66,12 +66,13 @@ export function PhiloSceneCard(props: {
   voiceReady: boolean
   styles?: StyleView[]
   aspect?: "16:9" | "9:16"
+  layout?: string
   videoStyleId?: string | null
   /** Kéo thả: đưa cảnh ở vị trí `from` tới vị trí `to`. */
   onReorder?: (from: number, to: number) => void
   onDone: (error?: string) => void
 }) {
-  const { videoId, scene, locked, voiceReady, styles = [], aspect = "9:16", videoStyleId = null, onReorder, onDone } = props
+  const { videoId, scene, locked, voiceReady, styles = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
   const resolvedStyle = styles.find((s) => s.id === (scene.styleId ?? videoStyleId)) ?? null
   const [name, setName] = useState(scene.name)
   const [narration, setNarration] = useState(scene.narration)
@@ -165,9 +166,14 @@ export function PhiloSceneCard(props: {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className={cn("relative shrink-0", aspect === "9:16" ? "w-32 sm:w-40" : "w-48 sm:w-64")}>
           {scene.imageAssetId ? (
-            <button type="button" onClick={() => setViewOpen(true)} title="Xem ảnh lớn và prompt" className="block w-full overflow-hidden rounded-lg border border-border">
+            <button type="button" onClick={() => setViewOpen(true)} title="Xem ảnh lớn và prompt" className="relative block w-full overflow-hidden rounded-lg border border-border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/studio/assets/${scene.imageAssetId}`} alt={`Ảnh cảnh ${scene.position + 1}`} className={cn("w-full object-cover", aspect === "9:16" ? "aspect-[9/16]" : "aspect-video")} />
+              {scene.imageCreatedAt && (
+                <span className="absolute bottom-0 right-0 rounded-tl bg-black/60 px-1 py-0.5 text-[10px] leading-none text-white">
+                  {new Date(scene.imageCreatedAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}
+                </span>
+              )}
             </button>
           ) : (
             <div className={cn("flex w-full items-center justify-center rounded-lg border border-dashed border-border text-xs text-muted-foreground", aspect === "9:16" ? "aspect-[9/16]" : "aspect-video")}>Chưa có ảnh</div>
@@ -183,7 +189,7 @@ export function PhiloSceneCard(props: {
                   key={h.id}
                   type="button"
                   onClick={() => setCompareId(h.id)}
-                  title={`Bản cũ ${i + 1} · ${new Date(h.createdAt).toLocaleString("vi-VN")}`}
+                  title={`Bản cũ ${i + 1} · ${new Date(h.assetCreatedAt ?? h.createdAt).toLocaleString("vi-VN")}`}
                   className="overflow-hidden rounded border border-border hover:ring-1 hover:ring-primary"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -359,7 +365,7 @@ export function PhiloSceneCard(props: {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { label: "Hiện tại", id: scene.imageAssetId },
-                  { label: `Bản cũ · ${new Date(compare.createdAt).toLocaleString("vi-VN")}`, id: compare.assetId },
+                  { label: `Bản cũ · ${new Date(compare.assetCreatedAt ?? compare.createdAt).toLocaleString("vi-VN")}`, id: compare.assetId },
                 ].map((c) => (
                   <figure key={c.label} className="space-y-1">
                     <figcaption className="text-xs font-medium text-muted-foreground">{c.label}</figcaption>
@@ -397,7 +403,7 @@ export function PhiloSceneCard(props: {
             <img src={`/api/studio/assets/${scene.imageAssetId}`} alt={`Ảnh cảnh ${scene.position + 1}`} className="mx-auto max-h-[65vh] w-auto rounded-lg border border-border object-contain" />
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Prompt gửi tới model ảnh (từ mô tả hình ảnh đã lưu)</p>
-              <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{buildImagePrompt(scene.visual, resolvedStyle, aspect)}</pre>
+              <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{buildImagePrompt(scene.visual, resolvedStyle, aspect, frameRatio(layout, aspect))}</pre>
             </div>
           </DialogContent>
         </Dialog>
