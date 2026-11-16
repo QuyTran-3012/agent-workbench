@@ -181,6 +181,9 @@ export async function runMuseClipsJob(
   let currentAccount: StudioMuseAccount | null = null
   const sentInCurrentSession = new Set<string>()
   let freshChat = true
+  // Chat lifecycle, consumed by the first account open: whole-video send replaces the old chat,
+  // a single-scene resend continues in it.
+  let chatOpts: { deleteName?: string; reuseName?: string } = {}
   const failedAccountIds = new Set<string>()
   const busyAccountIds = new Set<string>()
 
@@ -246,7 +249,9 @@ export async function runMuseClipsJob(
       try {
         const profileDir = museProfileDir(ctx.job.userId, nextAcc.id)
         session = await browser.open(profileDir, { hidden: museBrowserHidden })
-        await session.newChat()
+        const opened = await session.newChat(chatOpts)
+        chatOpts = {}
+        if (opened?.reused) freshChat = false
 
         currentSession = session
         currentAccount = nextAcc
@@ -311,6 +316,12 @@ export async function runMuseClipsJob(
     const targetSceneIds: string[] | undefined = Array.isArray(payload.sceneIds)
       ? payload.sceneIds
       : undefined
+
+    if ((ctx.job.attempts ?? 1) <= 1) {
+      chatOpts = targetSceneIds
+        ? { reuseName: video.name }
+        : { deleteName: video.name }
+    }
 
     const targetScenes: StudioScene[] = []
     for (const scene of video.scenes) {

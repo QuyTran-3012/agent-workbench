@@ -517,7 +517,7 @@ describe("pythonMuse.open & MuseSession", () => {
 
     const newChatPromise = session.newChat()
     emitJson({ type: "result", data: {} })
-    await expect(newChatPromise).resolves.toBeUndefined()
+    await expect(newChatPromise).resolves.toEqual({ reused: false })
 
     expect(JSON.parse(stdinChunks[1].trim())).toEqual({ cmd: "new_chat" })
   })

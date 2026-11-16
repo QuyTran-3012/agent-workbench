@@ -15,7 +15,10 @@ export type GenerateResult =
   | { kind: "no_video" }
 
 export interface MuseSession {
-  newChat(): Promise<void>
+  newChat(opts?: {
+    deleteName?: string
+    reuseName?: string
+  }): Promise<{ reused: boolean } | void>
   reload(): Promise<{ freshChat: boolean }>
   generate(input: {
     prompt: string

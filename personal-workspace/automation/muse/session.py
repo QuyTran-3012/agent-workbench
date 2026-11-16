@@ -142,6 +142,44 @@ def ensure_name(page: Any, name: str) -> bool:
     return True
 
 
+def _ensure_chat_panel(page: Any) -> None:
+    keep_chat_panel(page)
+
+
+def _rows_named(page: Any, name: str) -> Any:
+    return page.locator(ROW).filter(has=page.locator(f'span[title="{name}"]'))
+
+
+def delete_chats(page: Any, name: str) -> int:
+    """Delete every chat titled `name` (port of muse_video.py's delete_chats)."""
+    removed = 0
+    while removed < 20:
+        rows = _rows_named(page, name)
+        if rows.count() == 0:
+            break
+        _thread_menu(page, rows.first, "delete")
+        _human_click(
+            page,
+            page.locator('[role="dialog"] [data-pel-click="chat_thread_delete_confirm"]').first,
+        )
+        _pause(page)
+        removed += 1
+    return removed
+
+
+def open_chat(page: Any, name: str) -> bool:
+    """Open the existing chat titled `name`; False when there is none."""
+    rows = _rows_named(page, name)
+    if rows.count() == 0:
+        return False
+    _human_click(page, rows.first)
+    page.wait_for_function(
+        "() => location.pathname.includes('/thread/') && !location.pathname.endsWith('/thread/new')",
+        timeout=15_000,
+    )
+    return True
+
+
 def _new_chat(page: Any) -> None:
     try:
         page.wait_for_function(CHAT_UI_JS, timeout=30_000)
@@ -476,8 +514,20 @@ class MuseSession:
         self._page = page
         self._closed = False
 
-    def new_chat(self) -> None:
+    def new_chat(
+        self, delete_name: Optional[str] = None, reuse_name: Optional[str] = None
+    ) -> Dict[str, bool]:
+        """Open a chat. `reuse_name`: continue the existing chat with that name if any.
+        `delete_name`: delete all chats with that name first. Otherwise a new chat."""
+        if reuse_name:
+            _ensure_chat_panel(self._page)
+            if open_chat(self._page, reuse_name):
+                return {"reused": True}
+        if delete_name:
+            _ensure_chat_panel(self._page)
+            delete_chats(self._page, delete_name)
         _new_chat(self._page)
+        return {"reused": False}
 
     def reload(self) -> Dict[str, bool]:
         self._page.reload()

@@ -58,9 +58,11 @@ class FakeSession:
         self._bsession.lifecycle = MagicMock()
         self._generate_called = False
 
-    def new_chat(self):
+    def new_chat(self, **opts):
         if self._closed:
             raise RuntimeError("Session closed")
+        self.new_chat_opts = opts
+        return {"reused": bool(opts.get("reuse_name"))}
 
     def reload(self):
         if self._closed:
@@ -291,10 +293,25 @@ class TestCliOpenCommand(unittest.TestCase):
 
         frames = [json.loads(line) for line in output.splitlines() if line.strip()]
         self.assertEqual(len(frames), 3)
-        self.assertEqual(frames[0], {"type": "result", "data": {}})
+        self.assertEqual(frames[0], {"type": "result", "data": {"reused": False}})
         self.assertEqual(frames[1], {"type": "result", "data": {"fresh_chat": True}})
         self.assertEqual(frames[2], {"type": "result", "data": {}})
         self.assertTrue(fake_session._closed)
+
+    def test_new_chat_passes_lifecycle_options(self):
+        fake_session = FakeSession()
+        commands = [
+            {"command": "open", "profileDir": "D:/fake/profile", "hidden": True},
+            {"cmd": "new_chat", "deleteName": "vid"},
+            {"cmd": "new_chat", "reuseName": "vid"},
+            {"cmd": "close"},
+        ]
+        input_text = "\n".join(json.dumps(c) for c in commands) + "\n"
+        with patch("automation.muse.cli.open_session", return_value=fake_session):
+            output = run_cli_with_stdin(input_text)
+        frames = [json.loads(line) for line in output.splitlines() if line.strip()]
+        self.assertEqual(fake_session.new_chat_opts, {"reuse_name": "vid"})
+        self.assertEqual(frames[1]["data"], {"reused": True})
 
     def test_open_generate_video(self):
         fake_session = FakeSession()
@@ -726,7 +743,7 @@ class TestCliOpenCommand(unittest.TestCase):
         self.assertEqual(frames[1]["code"], "INTERNAL")
         self.assertIn("Unknown command", frames[1]["message"])
 
-        self.assertEqual(frames[2], {"type": "result", "data": {}})
+        self.assertEqual(frames[2], {"type": "result", "data": {"reused": False}})
         self.assertEqual(frames[3], {"type": "result", "data": {}})
 
     def test_muse_error_during_command_emitted_cleanly(self):
