@@ -250,7 +250,7 @@ describe.skipIf(!enabled)(
       expect(await requestCancel(prisma, owner.id, finishedJob.id)).toBe(false)
     })
 
-    it("appends log entries and keeps the last 200 entries in order", async () => {
+    it("appends log entries and keeps the last 1000 entries in order", async () => {
       const user = await createUser("c5")
       const job = await prisma.studioJob.create({
         data: {
@@ -261,7 +261,7 @@ describe.skipIf(!enabled)(
         },
       })
 
-      for (let i = 1; i <= 205; i++) {
+      for (let i = 1; i <= 1005; i++) {
         await appendLog(prisma, job.id, `message-${i}`)
       }
 
@@ -270,9 +270,9 @@ describe.skipIf(!enabled)(
       })
 
       const logs = updatedJob.log as Array<{ at: string; msg: string }>
-      expect(logs).toHaveLength(200)
+      expect(logs).toHaveLength(1000)
       expect(logs[0].msg).toBe("message-6")
-      expect(logs[199].msg).toBe("message-205")
+      expect(logs[999].msg).toBe("message-1005")
       expect(new Date(logs[0].at).getTime()).not.toBeNaN()
     })
 

@@ -12,10 +12,12 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { MuseRunLogDialog } from "@/components/studio/muse-run-log-dialog"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { sendToMuse, type SendToMuseResult } from "@/modules/studio/clip-actions"
 import { formatSendToMuseError } from "@/modules/studio/clips"
+import { parseMuseProgress } from "@/modules/studio/muse/progress"
 import { cancelJob, rewriteScript } from "@/modules/studio/scene-actions"
 
 const RELOGIN_MUSE_ERRORS = new Set([
@@ -220,7 +222,7 @@ export function JobStatus({
   const router = useRouter()
   const isVi = locale === "vi"
   const [isPending, startTransition] = useTransition()
-  const [showLogs, setShowLogs] = useState(false)
+  const [isLogDialogOpen, setIsLogDialogOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const isScriptJob = latestJob?.type === "ai_script"
@@ -314,9 +316,14 @@ export function JobStatus({
     isMuseClipsJob &&
     Boolean(latestJob?.error && RELOGIN_MUSE_ERRORS.has(latestJob.error))
 
-  const logs = Array.isArray(latestJob?.log)
-    ? (latestJob.log as Array<{ at?: string; msg?: string } | string>)
-    : []
+  const progress = isMuseClipsJob ? parseMuseProgress(latestJob?.log) : null
+  const progressPercent =
+    progress && progress.total > 0
+      ? Math.min(
+          100,
+          Math.max(0, Math.round((progress.done / progress.total) * 100))
+        )
+      : 0
 
   const errorInfo = isFailed
     ? formatJobError(latestJob?.error, locale)
@@ -440,43 +447,68 @@ export function JobStatus({
           </div>
         )}
 
-        {logs.length > 0 && (
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => setShowLogs((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        {isMuseClipsJob && progress && (
+          <div className="space-y-1.5 pt-0.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {isVi
+                  ? `Xong ${progress.done}/${progress.total} · Lỗi `
+                  : `Done ${progress.done}/${progress.total} · Failed `}
+                <span
+                  className={cn(
+                    "text-destructive",
+                    progress.failed > 0 ? "font-semibold" : "font-normal"
+                  )}
+                >
+                  {progress.failed}
+                </span>
+              </span>
+              <span className="tabular-nums font-medium">
+                {progressPercent}%
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={
+                isVi
+                  ? `Tiến độ ${progress.done}/${progress.total}`
+                  : `Progress ${progress.done}/${progress.total}`
+              }
+              className="h-2 w-full overflow-hidden rounded-full bg-secondary"
             >
-              <Terminal className="h-3.5 w-3.5" />
-              {showLogs
-                ? isVi
-                  ? "Ẩn nhật ký tiến trình"
-                  : "Hide progress logs"
-                : isVi
-                  ? `Xem nhật ký tiến trình (${logs.length})`
-                  : `View progress logs (${logs.length})`}
-            </button>
-
-            {showLogs && (
-              <div className="max-h-48 overflow-y-auto rounded-md bg-muted/60 p-2.5 font-mono text-xs text-muted-foreground">
-                {logs.map((log, idx) => {
-                  const text = typeof log === "string" ? log : log.msg ?? ""
-                  const time =
-                    typeof log === "object" && log.at
-                      ? new Date(log.at).toLocaleTimeString()
-                      : ""
-                  return (
-                    <div key={idx} className="leading-relaxed">
-                      {time && <span className="opacity-60">[{time}] </span>}
-                      <span>{text}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+              <div
+                className="h-full bg-primary transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
           </div>
         )}
+
+        <div className="pt-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsLogDialogOpen(true)}
+            className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            {isVi ? "Xem log" : "View log"}
+          </Button>
+        </div>
       </CardContent>
+
+      <MuseRunLogDialog
+        open={isLogDialogOpen}
+        onOpenChange={setIsLogDialogOpen}
+        videoId={videoId}
+        jobType={latestJob?.type}
+        latestJobLog={latestJob?.log}
+        locale={locale}
+      />
     </Card>
   )
 }

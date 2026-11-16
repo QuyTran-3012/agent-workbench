@@ -455,7 +455,7 @@ export async function appendLog(
           ) || jsonb_build_array(jsonb_build_object('at', ${entryAt}::text, 'msg', ${msg}::text))
         ) WITH ORDINALITY AS t(elem, idx)
         ORDER BY idx DESC
-        LIMIT 200
+        LIMIT 1000
       ) sub
     )
     WHERE id = ${jobId}
