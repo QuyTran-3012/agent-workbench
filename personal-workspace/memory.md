@@ -46,3 +46,9 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-16: Request intake lifecycle state
 
 - Creation endpoints must not let client payloads choose lifecycle state. Force the server-defined initial state after validation, and regression-test a forged terminal state by asserting the service receives `DRAFT`.
+
+## 2026-11-16: Muse AI update (T1–T6)
+- Hai session cùng commit lên main có thể ghi đè `schema.prisma` bằng bản cũ: `de0a14f` (ai-office-clone) làm mất 3 cột `museNoVoice/museSubtitles/museVoiceMerge` của T4, phát hiện qua typecheck/test lỗi; khôi phục ở `3b55df3`. Sau mỗi commit của session khác, kiểm `git show HEAD:...schema.prisma` còn đủ cột trước khi review tiếp.
+- Hash snapshot Muse gồm subtitles, captions, `audioAssetId`, `audioOffsetMs`: đổi công thức hash làm snapshot/demo cũ báo lỗi thời một lần, chấp nhận được.
+- Test DB `personal_workspace_test` lệch migration AI Office nên `migrate deploy` lỗi; thêm cột bằng SQL cộng thêm qua `pg`, rồi `db:generate`. Slot worktree không có `.env`/`node_modules`: `npm test` và build đầy đủ chỉ chạy ở main.
+- Chưa kiểm render Muse thật có giọng CIT (cần clip Muse và CIT cổng 8001).
