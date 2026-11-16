@@ -10,6 +10,8 @@ import {
 import { getAiOfficeCloneWorkOptions } from "@/server/job-queue/registry"
 import { executeFakeTaskRun } from "./adapters/fake"
 import { runReaperPass } from "./reaper"
+import { runCliHealthCheck } from "./cli-health"
+import type { AiOfficeCloneCliCheckPayload } from "./queue"
 
 export interface AiOfficeCloneWorkerOptions {
   db?: PrismaClient
@@ -43,9 +45,20 @@ export async function startAiOfficeCloneWorker(
   let isStopping = false
   let reaperTimer: NodeJS.Timeout | null = null
 
-  // Process a single job
-  const processJob = async (job: Job<AiOfficeCloneJobPayload>) => {
+  // Process a single job (either a task run or a CLI health check)
+  const processJob = async (job: Job<AiOfficeCloneJobPayload | AiOfficeCloneCliCheckPayload>) => {
     const data = job.data
+    // Handle CLI health check job
+    if ("cli" in data && "kind" in data) {
+      try {
+        await runCliHealthCheck(data.cli, data.kind, { db })
+      } catch (err) {
+        console.error(`[ai-office-clone:worker] CLI check failed for ${data.cli}:`, err)
+        throw err
+      }
+      return
+    }
+
     try {
       const result = await executeFakeTaskRun(db, {
         projectId: data.projectId,
@@ -68,7 +81,7 @@ export async function startAiOfficeCloneWorker(
       workOptions.localConcurrency = options.concurrency
     }
 
-    await boss.work<AiOfficeCloneJobPayload>(
+    await boss.work<AiOfficeCloneJobPayload | AiOfficeCloneCliCheckPayload>(
       AI_OFFICE_CLONE_QUEUE,
       workOptions,
       async ([job]) => {

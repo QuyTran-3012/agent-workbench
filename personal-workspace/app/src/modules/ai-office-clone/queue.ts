@@ -95,3 +95,65 @@ export async function enqueueAiOfficeCloneJob(
     }
   }
 }
+export interface AiOfficeCloneCliCheckPayload {
+  payloadVersion: 1
+  jobId: string
+  createdAt: string
+  cli: "claude" | "agy" | "codex"
+  kind: "quick" | "smoke"
+}
+
+export async function enqueueCliCheckJob(
+  boss: PgBoss | null | undefined,
+  payload: { cli: "claude" | "agy" | "codex"; kind: "quick" | "smoke" },
+  options?: SendOptions
+): Promise<EnqueueResult> {
+  if (!boss) {
+    return {
+      enqueued: false,
+      error: "PgBoss instance not provided or unavailable",
+    }
+  }
+
+  const jobPayload: AiOfficeCloneCliCheckPayload = {
+    payloadVersion: 1,
+    jobId: `cli-check-${payload.cli}-${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    cli: payload.cli,
+    kind: payload.kind,
+  }
+
+  try {
+    const sendOptions: SendOptions = {
+      singletonKey: `cli-check-${payload.cli}-${payload.kind}`,
+      priority: payload.kind === "smoke" ? 2 : 1,
+      expireInSeconds: payload.kind === "smoke" ? 120 : 30,
+      retryLimit: 1,
+      ...options,
+    }
+
+    const jobId = await boss.send(
+      AI_OFFICE_CLONE_QUEUE,
+      jobPayload,
+      sendOptions
+    )
+
+    if (!jobId) {
+      return {
+        enqueued: false,
+        error: `A ${payload.kind} check for CLI '${payload.cli}' is already in progress`,
+      }
+    }
+
+    return {
+      enqueued: true,
+      jobId,
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return {
+      enqueued: false,
+      error: message,
+    }
+  }
+}

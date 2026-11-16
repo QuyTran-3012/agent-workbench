@@ -166,9 +166,6 @@ model StudioVideo {
   targetSeconds Int?               @map("target_seconds")
   sourceKind    String             @default("idea") @map("source_kind") @db.Text
   museAccountId String?            @map("muse_account_id") @db.Text
-  museNoVoice    Boolean            @default(false) @map("muse_no_voice")
-  museSubtitles  Boolean            @default(false) @map("muse_subtitles")
-  museVoiceMerge Boolean            @default(false) @map("muse_voice_merge")
   status        String             @default("draft") @db.Text
   scriptIssues  Json?              @map("script_issues")
   executionToken String?           @map("execution_token") @db.Text
@@ -1285,4 +1282,22 @@ model AiOfficeCloneAuditLog {
   @@index([target])
   @@index([createdAt(sort: Desc)])
   @@map("ai_office_clone_audit_logs")
+}
+
+model AiOfficeCloneCliCheck {
+  id              String   @id @default(uuid()) @db.Text
+  cli             String   @db.Text
+  kind            String   @db.Text
+  binaryPath      String?  @map("binary_path") @db.Text
+  version         String?  @db.Text
+  expectedVersion String?  @map("expected_version") @db.Text
+  authOk          Boolean? @map("auth_ok") @db.Boolean
+  status          String   @db.Text
+  durationMs      Int      @map("duration_ms") @db.Integer
+  error           String?  @db.Text
+  checkedAt       DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@index([cli, checkedAt(sort: Desc)])
+  @@index([checkedAt(sort: Desc)])
+  @@map("ai_office_clone_cli_checks")
 }
