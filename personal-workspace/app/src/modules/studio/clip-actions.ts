@@ -172,7 +172,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         language,
         style: video.style,
         aspect,
-        duration: (scene.duration as 5 | 10 | 15) ?? 10,
+        duration: scene.duration ?? 10,
         previousContinuity: scenes[index - 1]?.continuity ?? null,
       })
       const selectedClip = scene.selectedClipId

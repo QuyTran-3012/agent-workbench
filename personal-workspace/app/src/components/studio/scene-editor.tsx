@@ -99,7 +99,7 @@ export function SceneEditor({
     video.scenes.map((s, idx) => ({
       id: s.id,
       position: idx,
-      duration: (s.duration as 5 | 10 | 15) ?? 10,
+      duration: s.duration ?? 10,
       action: s.action,
       characterIds: s.characterIds,
       settingId: s.settingId,

@@ -179,8 +179,8 @@ export async function runScriptJob(
         role: "user",
         content:
           savedPrompt
-            ? "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Allowed duration values are 5, 10 or 15; at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks."
-            : "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": 5 | 10 | 15, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration chỉ được là 5, 10 hoặc 15; tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
+            ? "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Duration must be an integer from 8 to 15 (stored range 5–15); at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks."
+            : "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": number, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration là số nguyên từ 8 đến 15 (khoảng lưu trữ 5–15); tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
       },
     ]
 

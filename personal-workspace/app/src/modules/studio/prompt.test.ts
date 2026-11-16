@@ -13,18 +13,18 @@ describe("prompt: buildScenePrompt", () => {
       aspect: "9:16",
     });
 
-    expect(prompt.startsWith("Cô gái vẫy tay. Nhân vật: ")).toBe(true);
-    expect(prompt).toContain("Bối cảnh: phòng ngủ hiện đại.");
-    expect(prompt).toContain("Phong cách: dọc 9:16.");
-    expect(prompt).toContain("Khung hình dọc 9:16.");
-    expect(prompt.endsWith("không tạo ảnh tĩnh.")).toBe(true);
+    expect(prompt.startsWith("Cô gái vẫy tay. Character: ")).toBe(true);
+    expect(prompt).toContain("Setting: phòng ngủ hiện đại.");
+    expect(prompt).toContain("Style: dọc 9:16.");
+    expect(prompt).toContain("Vertical 9:16 frame.");
+    expect(prompt.endsWith("not a still image.")).toBe(true);
     expect(prompt).not.toContain("..");
-    expect(prompt).not.toContain("Lời thoại");
+    expect(prompt).not.toContain("Dialogue in");
 
     // Aspect comes immediately before the final requirement
     expect(
       prompt.includes(
-        "Khung hình dọc 9:16. Yêu cầu: tạo VIDEO 10 giây có chuyển động và tiếng, không tạo ảnh tĩnh.",
+        "Vertical 9:16 frame. Requirement: create a 10-second VIDEO with motion and sound, not a still image.",
       ),
     ).toBe(true);
   });
@@ -41,7 +41,7 @@ describe("prompt: buildScenePrompt", () => {
     });
 
     expect(prompt).toContain(
-      'Lời thoại bằng tiếng Anh, nói rõ ràng: Cô gái nói "Hi there!".',
+      'Dialogue in English, spoken clearly: Cô gái says "Hi there!".',
     );
     expect(prompt).not.toContain("Chào nhé");
     expect(prompt).not.toContain("..");
@@ -65,18 +65,18 @@ describe("prompt: buildScenePrompt", () => {
     });
 
     expect(prompt.startsWith("Hai người trò chuyện trong quán cà phê. ")).toBe(true);
-    expect(prompt).toContain("Nhân vật: chàng trai đeo kính.");
-    expect(prompt).toContain("Nhân vật: cô gái mặc áo xanh.");
-    expect(prompt).toContain("Bối cảnh: quán cà phê ven đường.");
+    expect(prompt).toContain("Character: chàng trai đeo kính.");
+    expect(prompt).toContain("Character: cô gái mặc áo xanh.");
+    expect(prompt).toContain("Setting: quán cà phê ven đường.");
     expect(prompt).toContain(
-      'Lời thoại bằng tiếng Việt, nói rõ ràng: Chàng trai nói "Hôm nay trời đẹp quá!"; Cô gái nói "Đúng vậy anh.".',
+      'Dialogue in Vietnamese, spoken clearly: Chàng trai says "Hôm nay trời đẹp quá!"; Cô gái says "Đúng vậy anh.".',
     );
-    expect(prompt).toContain("Phong cách: điện ảnh ấm áp.");
-    expect(prompt).toContain("Khung hình ngang 16:9.");
+    expect(prompt).toContain("Style: điện ảnh ấm áp.");
+    expect(prompt).toContain("Horizontal 16:9 frame.");
     expect(prompt).toContain(
-      "Khung hình ngang 16:9. Yêu cầu: tạo VIDEO 10 giây có chuyển động và tiếng, không tạo ảnh tĩnh.",
+      "Horizontal 16:9 frame. Requirement: create a 10-second VIDEO with motion and sound, not a still image.",
     );
-    expect(prompt.endsWith("không tạo ảnh tĩnh.")).toBe(true);
+    expect(prompt.endsWith("not a still image.")).toBe(true);
     expect(prompt).not.toContain("..");
   });
 
@@ -91,9 +91,9 @@ describe("prompt: buildScenePrompt", () => {
       aspect: "16:9",
     });
 
-    expect(prompt).not.toContain("Bối cảnh:");
-    expect(prompt).not.toContain("Phong cách:");
-    expect(prompt).toContain("Khung hình ngang 16:9.");
-    expect(prompt.endsWith("không tạo ảnh tĩnh.")).toBe(true);
+    expect(prompt).not.toContain("Setting:");
+    expect(prompt).not.toContain("Style:");
+    expect(prompt).toContain("Horizontal 16:9 frame.");
+    expect(prompt.endsWith("not a still image.")).toBe(true);
   });
 });

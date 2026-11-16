@@ -413,7 +413,7 @@ export async function getVideoForUser(
       language,
       style: video.style,
       aspect,
-      duration: (scene.duration as 5 | 10 | 15) ?? 10,
+      duration: scene.duration ?? 10,
       previousContinuity: video.scenes[index - 1]?.continuity ?? null,
     })
 

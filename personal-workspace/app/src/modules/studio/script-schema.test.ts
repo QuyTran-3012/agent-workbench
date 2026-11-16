@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CLIP_SECONDS,
+  SCENE_SECONDS_MIN,
+  SCENE_SECONDS_MAX,
   validateDialogue,
   DialogueLineSchema,
   SceneInputSchema,
@@ -11,8 +13,10 @@ import {
 } from "./script-schema";
 
 describe("script-schema: validateDialogue", () => {
-  it("CLIP_SECONDS is 10", () => {
+  it("CLIP_SECONDS is 10, SCENE_SECONDS_MIN is 5, SCENE_SECONDS_MAX is 15", () => {
     expect(CLIP_SECONDS).toBe(10);
+    expect(SCENE_SECONDS_MIN).toBe(5);
+    expect(SCENE_SECONDS_MAX).toBe(15);
   });
 
   it("passes for valid contiguous dialogue lines", () => {
@@ -252,5 +256,55 @@ describe("script-schema: AiScriptSchema", () => {
       ],
     };
     expect(SceneInputSchema.safeParse(sceneInput3Lines).success).toBe(false);
+  });
+
+  it("validates duration as integer between 5 and 15 (inclusive)", () => {
+    // Valid durations in SceneInputSchema
+    for (const d of [5, 8, 10, 12, 15]) {
+      expect(
+        SceneInputSchema.safeParse({
+          action: "Valid action",
+          characterIds: [],
+          settingId: null,
+          dialogue: [],
+          duration: d,
+        }).success,
+      ).toBe(true);
+    }
+
+    // Invalid durations in SceneInputSchema
+    for (const d of [4, 16, 7.5, 0, -5]) {
+      expect(
+        SceneInputSchema.safeParse({
+          action: "Invalid action",
+          characterIds: [],
+          settingId: null,
+          dialogue: [],
+          duration: d,
+        }).success,
+      ).toBe(false);
+    }
+
+    // Valid durations in AiSceneSchema
+    for (const d of [5, 8, 10, 15]) {
+      expect(
+        AiSceneSchema.safeParse({
+          action: "Valid action",
+          characters: [],
+          duration: d,
+        }).success,
+      ).toBe(true);
+    }
+
+    // Invalid durations in AiSceneSchema
+    for (const d of [4, 16, 9.9, -1]) {
+      expect(
+        AiSceneSchema.safeParse({
+          action: "Invalid action",
+          characters: [],
+          duration: d,
+        }).success,
+      ).toBe(false);
+    }
   });
 });

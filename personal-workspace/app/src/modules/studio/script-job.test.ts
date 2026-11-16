@@ -331,7 +331,7 @@ describe("script-job", () => {
       const lastMessage =
         secondCallBody.messages[secondCallBody.messages.length - 1].content
       expect(lastMessage).toContain('"duration"')
-      expect(lastMessage).toContain("5, 10 hoặc 15")
+      expect(lastMessage).toContain("8 đến 15")
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {

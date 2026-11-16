@@ -82,9 +82,9 @@ describe("continuity and optional dialogue", () => {
       style: "",
       aspect: "16:9" as const,
     }
-    expect(buildScenePrompt(input)).not.toContain("Liên tục")
+    expect(buildScenePrompt(input)).not.toContain("Continuity")
     expect(buildScenePrompt({ ...input, previousContinuity: "Scarf stays red" })).toContain(
-      "Liên tục từ cảnh trước: Scarf stays red."
+      "Continuity from previous scene: Scarf stays red."
     )
   })
 

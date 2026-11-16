@@ -72,7 +72,7 @@ export async function updateVideoCast(
  */
 export async function saveScenes(
   videoId: string,
-  scenes: Array<SceneInput & { id?: string; duration?: 5 | 10 | 15 }>
+  scenes: Array<SceneInput & { id?: string; duration?: number }>
 ): Promise<SaveScenesResult> {
   const user = await getStudioUser()
   if (!user) {

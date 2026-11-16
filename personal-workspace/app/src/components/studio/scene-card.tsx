@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   ImageIcon,
@@ -40,7 +41,7 @@ import { ScenePromptModal } from "./scene-prompt-modal"
 export interface SceneCardData {
   id?: string
   position: number
-  duration?: 5 | 10 | 15
+  duration?: number
   action: string
   characterIds: string[]
   settingId: string | null
@@ -87,7 +88,7 @@ export function SceneCard({
   onDelete,
 }: SceneCardProps) {
   const isVi = locale === "vi"
-  const currentDuration: 5 | 10 | 15 = scene.duration ?? 10
+  const currentDuration = scene.duration ?? 10
 
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [showPromptModal, setShowPromptModal] = useState(false)
@@ -154,7 +155,7 @@ export function SceneCard({
     onChange({ ...scene, action: val })
   }
 
-  function handleDurationChange(dur: 5 | 10 | 15) {
+  function handleDurationChange(dur: number) {
     onChange({ ...scene, duration: dur })
   }
 
@@ -207,30 +208,28 @@ export function SceneCard({
               {isVi ? `Cảnh ${index + 1}` : `Scene ${index + 1}`}
             </span>
 
-            {/* Duration setting buttons: 5s, 10s, 15s */}
-            <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5">
-              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 text-[11px] font-medium text-muted-foreground">
+            {/* Duration setting compact select: 5s - 15s */}
+            <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
                 <Clock className="h-3 w-3" />
-                {isVi ? "Thời lượng:" : "Time:"}
+                <span className="hidden sm:inline">{isVi ? "Thời lượng:" : "Time:"}</span>
               </span>
-              {[5, 10, 15].map((d) => (
-                <button
-                  key={d}
-                  type="button"
+              <div className="relative inline-flex items-center">
+                <select
                   disabled={disabled}
-                  onClick={() => handleDurationChange(d as 5 | 10 | 15)}
-                  className={cn(
-                    "rounded-md px-2 py-0.5 text-xs font-mono font-semibold transition-all",
-                    currentDuration === d
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                    disabled && "pointer-events-none opacity-50"
-                  )}
-                  title={isVi ? `Clip thời lượng ${d} giây` : `${d} seconds clip`}
+                  value={currentDuration}
+                  onChange={(e) => handleDurationChange(Number(e.target.value))}
+                  aria-label={isVi ? "Thời lượng cảnh" : "Scene duration"}
+                  className="h-6 appearance-none rounded border-0 bg-transparent pl-1 pr-5 text-xs font-mono font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring dark:[color-scheme:dark] [color-scheme:light] cursor-pointer"
                 >
-                  {d}s
-                </button>
-              ))}
+                  {Array.from({ length: 11 }, (_, i) => i + 5).map((d) => (
+                    <option key={d} value={d}>
+                      {d}s
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-0.5 h-3 w-3 text-muted-foreground" />
+              </div>
             </div>
 
             {scene.needsFix && (
