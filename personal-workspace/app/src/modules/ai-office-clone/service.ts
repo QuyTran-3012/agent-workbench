@@ -1,18 +1,38 @@
 import { prisma } from "@/server/db"
 import { recordAuditLog } from "./audit"
 import { recordEvent } from "./events"
+import { type ProjectUpdateInput } from "./projects"
 import {
   addTaskDependency,
+  createAgentProfile,
   createPlan,
   createProject,
   createRequest,
   createTaskRun,
+  deleteAgentProfile,
+  deleteProject,
+  getAgentProfileById,
   getLatestApprovalDecision,
+  getProjectById,
   getTaskDependencies,
+  listAgentProfiles,
+  listProjects,
   recordApproval,
+  seedAgentProfiles,
   supersedeOldPlans,
+  updateAgentProfileWithVersion,
+  updateProjectWithVersion,
   updateTaskStateWithVersion,
 } from "./repository"
+import {
+  captureProfileSnapshot,
+  checkDeveloperQaCliConflict,
+  loadSeedProfilesFromYaml,
+  resolveEffectiveProfiles,
+  type AgentProfileCreateInput,
+  type AgentProfileUpdateInput,
+  type BaseProfileRecord,
+} from "./roles"
 import { assertValidTaskTransition } from "./state-machine"
 import { type TaskState } from "./types"
 import {
@@ -430,8 +450,16 @@ export async function startTaskService(input: StartTaskInput) {
       nextState: "QUEUED",
     })
 
+    // Capture immutable snapshot of agent profiles for this run if not already supplied
+    const profileSnapshot =
+      input.profileSnapshot ??
+      (await captureProfileSnapshot(tx, task.projectId))
+
     // Create Task Run with idempotency key
-    const taskRun = await createTaskRun(tx, input)
+    const taskRun = await createTaskRun(tx, {
+      ...input,
+      profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
+    })
 
     await recordAuditLog(tx, {
       actor: input.actorId,
@@ -619,5 +647,291 @@ export async function retryTaskService(
     })
 
     return { task: updated, run }
+  })
+}
+
+// -------------------------------------------------------------
+// Project CRUD & Settings Service (T5)
+// -------------------------------------------------------------
+
+export async function listProjectsService() {
+  return prisma.$transaction(async (tx) => {
+    return listProjects(tx)
+  })
+}
+
+export async function getProjectService(projectId: string) {
+  return prisma.$transaction(async (tx) => {
+    return getProjectById(tx, projectId)
+  })
+}
+
+export async function updateProjectService(
+  projectId: string,
+  input: ProjectUpdateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getProjectById(tx, projectId)
+    if (!existing) {
+      throw new Error(`Project '${projectId}' not found.`)
+    }
+
+    const updated = await updateProjectWithVersion(tx, {
+      projectId,
+      expectedVersion: input.expectedVersion,
+      updates: {
+        name: input.name,
+        repoRoot: input.repoRoot,
+        defaultBranch: input.defaultBranch,
+        protectedBranches: input.protectedBranches,
+        concurrencyLimit: input.concurrencyLimit,
+        deployConfig: input.deployConfig,
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "project.update",
+      target: projectId,
+      before: {
+        name: existing.name,
+        repoRoot: existing.repoRoot,
+        defaultBranch: existing.defaultBranch,
+        concurrencyLimit: existing.concurrencyLimit,
+        version: existing.version,
+      },
+      after: {
+        name: updated.name,
+        repoRoot: updated.repoRoot,
+        defaultBranch: updated.defaultBranch,
+        concurrencyLimit: updated.concurrencyLimit,
+        version: updated.version,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId: updated.id,
+      type: "project.updated",
+      payload: {
+        name: updated.name,
+        concurrencyLimit: updated.concurrencyLimit,
+        version: updated.version,
+      },
+    })
+
+    return updated
+  })
+}
+
+export async function deleteProjectService(projectId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getProjectById(tx, projectId)
+    if (!existing) {
+      throw new Error(`Project '${projectId}' not found.`)
+    }
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "project.delete",
+      target: projectId,
+      before: {
+        key: existing.key,
+        name: existing.name,
+        repoRoot: existing.repoRoot,
+        defaultBranch: existing.defaultBranch,
+        protectedBranches: existing.protectedBranches,
+        concurrencyLimit: existing.concurrencyLimit,
+        version: existing.version,
+      },
+    })
+
+    const deleted = await deleteProject(tx, projectId)
+
+    return deleted
+  })
+}
+
+// -------------------------------------------------------------
+// Agent Profile CRUD & Seed Service (T5)
+// -------------------------------------------------------------
+
+export async function listProfilesService(projectId?: string | null) {
+  return prisma.$transaction(async (tx) => {
+    return listAgentProfiles(tx, projectId)
+  })
+}
+
+export async function getEffectiveProfilesService(projectId?: string | null) {
+  return prisma.$transaction(async (tx) => {
+    const globalProfiles = await listAgentProfiles(tx, null)
+    let projectProfiles: BaseProfileRecord[] = []
+    if (projectId) {
+      projectProfiles = await listAgentProfiles(tx, projectId)
+    }
+
+    const effective = resolveEffectiveProfiles(globalProfiles, projectProfiles)
+    const warning = checkDeveloperQaCliConflict(effective)
+
+    return {
+      profiles: effective,
+      warning,
+      projectId: projectId ?? null,
+    }
+  })
+}
+
+export async function createProfileService(
+  input: AgentProfileCreateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const profile = await createAgentProfile(tx, input)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.create",
+      target: profile.id,
+      after: {
+        stage: profile.stage,
+        role: profile.role,
+        cli: profile.cli,
+        projectId: profile.projectId,
+      },
+    })
+
+    if (profile.projectId) {
+      await recordEvent(tx, {
+        projectId: profile.projectId,
+        type: "agent_profile.created",
+        payload: {
+          profileId: profile.id,
+          stage: profile.stage,
+          role: profile.role,
+          cli: profile.cli,
+        },
+      })
+    }
+
+    return profile
+  })
+}
+
+export async function updateProfileService(
+  profileId: string,
+  input: AgentProfileUpdateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getAgentProfileById(tx, profileId)
+    if (!existing) {
+      throw new Error(`Agent profile '${profileId}' not found.`)
+    }
+
+    const updated = await updateAgentProfileWithVersion(tx, {
+      profileId,
+      expectedVersion: input.expectedVersion,
+      updates: {
+        cli: input.cli,
+        model: input.model,
+        effort: input.effort,
+        skills: input.skills,
+        permissions: input.permissions as unknown as Record<string, unknown>,
+        enabled: input.enabled,
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.update",
+      target: profileId,
+      before: {
+        cli: existing.cli,
+        model: existing.model,
+        effort: existing.effort,
+        enabled: existing.enabled,
+        version: existing.version,
+      },
+      after: {
+        cli: updated.cli,
+        model: updated.model,
+        effort: updated.effort,
+        enabled: updated.enabled,
+        version: updated.version,
+      },
+    })
+
+    if (updated.projectId) {
+      await recordEvent(tx, {
+        projectId: updated.projectId,
+        type: "agent_profile.updated",
+        payload: {
+          profileId: updated.id,
+          stage: updated.stage,
+          role: updated.role,
+          cli: updated.cli,
+          version: updated.version,
+        },
+      })
+    }
+
+    return updated
+  })
+}
+
+export async function deleteProfileService(profileId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getAgentProfileById(tx, profileId)
+    if (!existing) {
+      throw new Error(`Agent profile '${profileId}' not found.`)
+    }
+
+    const deleted = await deleteAgentProfile(tx, profileId)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.delete",
+      target: profileId,
+      before: {
+        stage: existing.stage,
+        role: existing.role,
+        cli: existing.cli,
+        projectId: existing.projectId,
+      },
+    })
+
+    if (existing.projectId) {
+      await recordEvent(tx, {
+        projectId: existing.projectId,
+        type: "agent_profile.deleted",
+        payload: {
+          profileId: existing.id,
+          stage: existing.stage,
+          role: existing.role,
+        },
+      })
+    }
+
+    return deleted
+  })
+}
+
+export async function seedProfilesService(
+  actorId: string,
+  force = false,
+  customYamlPath?: string
+) {
+  const seedInputs = loadSeedProfilesFromYaml(customYamlPath)
+  return prisma.$transaction(async (tx) => {
+    const seeded = await seedAgentProfiles(tx, seedInputs, force)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.seed",
+      target: "global",
+      after: { count: seeded.length, force },
+    })
+
+    return seeded
   })
 }

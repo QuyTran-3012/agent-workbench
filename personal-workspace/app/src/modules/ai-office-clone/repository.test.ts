@@ -118,4 +118,234 @@ describe("AI Office Clone Repository & Cycle Detection Unit Tests", () => {
     ).rejects.toThrow(TaskPlanProjectMismatchError)
     expect(create).not.toHaveBeenCalled()
   })
+
+  describe("T5 Agent Profiles & Project Repository Tests", () => {
+    it("throws DuplicateProfileError when adding a duplicate profile with NULL projectId", async () => {
+      const { createAgentProfile, DuplicateProfileError } = await import("./repository")
+      const mockTx = {
+        aiOfficeCloneAgentProfile: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: "profile-1",
+            projectId: null,
+            stage: "requirements",
+            role: "requirement-analyst",
+          }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await expect(
+        createAgentProfile(mockTx, {
+          projectId: null,
+          stage: "requirements",
+          role: "requirement-analyst",
+          cli: "claude",
+        })
+      ).rejects.toThrow(DuplicateProfileError)
+    })
+
+    it("throws ApproverRoleCannotHaveCliError when creating an approver profile with a CLI", async () => {
+      const { createAgentProfile } = await import("./repository")
+      const { ApproverRoleCannotHaveCliError } = await import("./roles")
+      const mockTx = {} as unknown as PrismaTransactionClient
+
+      await expect(
+        createAgentProfile(mockTx, {
+          stage: "approval",
+          role: "plan-approver",
+          cli: "claude",
+        })
+      ).rejects.toThrow(ApproverRoleCannotHaveCliError)
+    })
+
+    it("throws ConcurrencyVersionError when updating project with mismatched expectedVersion", async () => {
+      const { updateProjectWithVersion, ConcurrencyVersionError } = await import("./repository")
+      const mockTx = {
+        aiOfficeCloneProject: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "prj-1",
+            version: 2,
+            defaultBranch: "main",
+            protectedBranches: ["main"],
+          }),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await expect(
+        updateProjectWithVersion(mockTx, {
+          projectId: "prj-1",
+          expectedVersion: 1,
+          updates: { name: "New Name" },
+        })
+      ).rejects.toThrow(ConcurrencyVersionError)
+    })
+
+    it("partial update of protectedBranches preserves existing non-main defaultBranch", async () => {
+      const { updateProjectWithVersion } = await import("./repository")
+      let capturedUpdateData: Record<string, unknown> = {}
+      const mockTx = {
+        aiOfficeCloneProject: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "prj-dev",
+            version: 1,
+            defaultBranch: "develop",
+            protectedBranches: ["develop", "staging"],
+          }),
+          updateMany: vi.fn().mockImplementation((args: { data: Record<string, unknown> }) => {
+            capturedUpdateData = args.data
+            return { count: 1 }
+          }),
+          findUniqueOrThrow: vi.fn().mockResolvedValue({
+            id: "prj-dev",
+            version: 2,
+            defaultBranch: "develop",
+            protectedBranches: ["develop", "release/v1"],
+          }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      const updated = await updateProjectWithVersion(mockTx, {
+        projectId: "prj-dev",
+        expectedVersion: 1,
+        updates: {
+          protectedBranches: ["release/v1"],
+        },
+      })
+
+      expect(updated).toBeDefined()
+      // Notice: develop was preserved in protectedBranches, not replaced by 'main'
+      expect(capturedUpdateData.protectedBranches).toContain("develop")
+      expect(capturedUpdateData.protectedBranches).toContain("release/v1")
+      expect(capturedUpdateData.protectedBranches).not.toContain("main")
+    })
+
+    it("partial update of defaultBranch ensures new default branch is protected", async () => {
+      const { updateProjectWithVersion } = await import("./repository")
+      let capturedUpdateData: Record<string, unknown> = {}
+      const mockTx = {
+        aiOfficeCloneProject: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "prj-main",
+            version: 1,
+            defaultBranch: "main",
+            protectedBranches: ["main"],
+          }),
+          updateMany: vi.fn().mockImplementation((args: { data: Record<string, unknown> }) => {
+            capturedUpdateData = args.data
+            return { count: 1 }
+          }),
+          findUniqueOrThrow: vi.fn().mockResolvedValue({
+            id: "prj-main",
+            version: 2,
+            defaultBranch: "production",
+            protectedBranches: ["main", "production"],
+          }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await updateProjectWithVersion(mockTx, {
+        projectId: "prj-main",
+        expectedVersion: 1,
+        updates: {
+          defaultBranch: "production",
+        },
+      })
+
+      expect(capturedUpdateData.defaultBranch).toBe("production")
+      expect(capturedUpdateData.protectedBranches).toContain("production")
+    })
+
+    it("updateProjectWithVersion rejects invalid branch names", async () => {
+      const { updateProjectWithVersion } = await import("./repository")
+      const mockTx = {
+        aiOfficeCloneProject: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "prj-1",
+            version: 1,
+            defaultBranch: "main",
+            protectedBranches: ["main"],
+          }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await expect(
+        updateProjectWithVersion(mockTx, {
+          projectId: "prj-1",
+          expectedVersion: 1,
+          updates: {
+            defaultBranch: "invalid//branch",
+          },
+        })
+      ).rejects.toThrow(/Default branch name 'invalid\/\/branch' is invalid/)
+
+      await expect(
+        updateProjectWithVersion(mockTx, {
+          projectId: "prj-1",
+          expectedVersion: 1,
+          updates: {
+            protectedBranches: ["main", "bad..branch"],
+          },
+        })
+      ).rejects.toThrow(/Protected branch name 'bad\.\.branch' is invalid/)
+    })
+
+    it("createProject supports defaultBranch different from main and validates it", async () => {
+      const { createProject } = await import("./repository")
+      let createdData: Record<string, unknown> = {}
+      const mockTx = {
+        aiOfficeCloneProject: {
+          create: vi.fn().mockImplementation((args: { data: Record<string, unknown> }) => {
+            createdData = args.data
+            return { id: "new-prj", ...args.data }
+          }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await createProject(mockTx, {
+        key: "test-dev",
+        name: "Dev Project",
+        repoRoot: "D:\\Claude-storage",
+        defaultBranch: "develop",
+        protectedBranches: ["staging"],
+        ownerId: "user-1",
+      })
+
+      expect(createdData.defaultBranch).toBe("develop")
+      expect(createdData.protectedBranches).toContain("develop")
+      expect(createdData.protectedBranches).toContain("staging")
+      expect(createdData.protectedBranches).not.toContain("main")
+
+      await expect(
+        createProject(mockTx, {
+          key: "test-bad",
+          name: "Bad Project",
+          repoRoot: "D:\\Claude-storage",
+          defaultBranch: "bad..branch",
+          ownerId: "user-1",
+        })
+      ).rejects.toThrow(/Default branch name 'bad\.\.branch' is invalid/)
+    })
+
+    it("throws ConcurrencyVersionError when updating agent profile with mismatched expectedVersion", async () => {
+      const { updateAgentProfileWithVersion, ConcurrencyVersionError } = await import("./repository")
+      const mockTx = {
+        aiOfficeCloneAgentProfile: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "prof-1",
+            role: "developer",
+            version: 2,
+          }),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+      } as unknown as PrismaTransactionClient
+
+      await expect(
+        updateAgentProfileWithVersion(mockTx, {
+          profileId: "prof-1",
+          expectedVersion: 1,
+          updates: { model: "gemini-3.8-flash-high" },
+        })
+      ).rejects.toThrow(ConcurrencyVersionError)
+    })
+  })
 })

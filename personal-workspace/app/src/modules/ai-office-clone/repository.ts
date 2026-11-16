@@ -1,5 +1,10 @@
 import { Prisma } from "@/generated/prisma/client"
 import { type PrismaTransactionClient } from "./events"
+import { isValidGitBranch, validateProtectedBranches, validateRepoRoot } from "./projects"
+import {
+  assertNonApproverCli,
+  type AgentProfileCreateInput,
+} from "./roles"
 import {
   PlanCreateSchema,
   ProjectCreateSchema,
@@ -15,11 +20,30 @@ import {
 } from "./validation"
 
 export class ConcurrencyVersionError extends Error {
-  constructor(public readonly taskId: string, public readonly expectedVersion: number) {
+  constructor(
+    public readonly taskId: string,
+    public readonly expectedVersion: number,
+    public readonly resourceType: string = "resource"
+  ) {
     super(
-      `Optimistic concurrency violation: task '${taskId}' is no longer at expected version ${expectedVersion}.`
+      `Optimistic concurrency violation: ${resourceType} '${taskId}' is no longer at expected version ${expectedVersion}.`
     )
     this.name = "ConcurrencyVersionError"
+  }
+}
+
+export class DuplicateProfileError extends Error {
+  constructor(
+    public readonly stage: string,
+    public readonly role: string,
+    public readonly projectId?: string | null
+  ) {
+    super(
+      `Profile already exists for stage '${stage}', role '${role}' in ${
+        projectId ? `project '${projectId}'` : "global configuration"
+      }.`
+    )
+    this.name = "DuplicateProfileError"
   }
 }
 
@@ -74,7 +98,13 @@ export async function createProject(
   input: ProjectCreateInput
 ) {
   const data = ProjectCreateSchema.parse(input)
-  const protectedBranchesJson = data.protectedBranches as Prisma.InputJsonValue
+  validateRepoRoot(data.repoRoot)
+  const normalizedBranches = validateProtectedBranches(
+    data.protectedBranches,
+    data.defaultBranch
+  )
+
+  const protectedBranchesJson = normalizedBranches as Prisma.InputJsonValue
   const deployConfigJson = (data.deployConfig ?? Prisma.DbNull) as Prisma.InputJsonValue
 
   return tx.aiOfficeCloneProject.create({
@@ -87,6 +117,7 @@ export async function createProject(
       concurrencyLimit: data.concurrencyLimit,
       deployConfig: deployConfigJson,
       ownerId: data.ownerId,
+      version: 1,
     },
   })
 }
@@ -106,6 +137,118 @@ export async function getProjectByKey(
 ) {
   return tx.aiOfficeCloneProject.findUnique({
     where: { key },
+  })
+}
+
+export async function listProjects(tx: PrismaTransactionClient) {
+  return tx.aiOfficeCloneProject.findMany({
+    orderBy: { createdAt: "asc" },
+  })
+}
+
+export async function updateProjectWithVersion(
+  tx: PrismaTransactionClient,
+  params: {
+    projectId: string
+    expectedVersion: number
+    updates: {
+      name?: string
+      repoRoot?: string
+      defaultBranch?: string
+      protectedBranches?: string[]
+      concurrencyLimit?: number
+      deployConfig?: unknown
+    }
+  }
+) {
+  if (params.updates.repoRoot !== undefined) {
+    validateRepoRoot(params.updates.repoRoot)
+  }
+
+  const existing = await tx.aiOfficeCloneProject.findUnique({
+    where: { id: params.projectId },
+    select: {
+      id: true,
+      version: true,
+      defaultBranch: true,
+      protectedBranches: true,
+    },
+  })
+
+  if (!existing) {
+    throw new Error(`Project '${params.projectId}' not found.`)
+  }
+
+  if (existing.version !== params.expectedVersion) {
+    throw new ConcurrencyVersionError(params.projectId, params.expectedVersion, "project")
+  }
+
+  const data: Prisma.AiOfficeCloneProjectUpdateInput = {
+    version: { increment: 1 },
+  }
+
+  if (params.updates.name !== undefined) data.name = params.updates.name
+  if (params.updates.repoRoot !== undefined) data.repoRoot = params.updates.repoRoot
+
+  const effectiveDefaultBranch =
+    params.updates.defaultBranch !== undefined
+      ? params.updates.defaultBranch
+      : existing.defaultBranch
+
+  if (params.updates.defaultBranch !== undefined) {
+    if (!isValidGitBranch(params.updates.defaultBranch)) {
+      throw new Error(`Default branch name '${params.updates.defaultBranch}' is invalid.`)
+    }
+    data.defaultBranch = params.updates.defaultBranch
+  }
+
+  if (params.updates.protectedBranches !== undefined) {
+    const normalized = validateProtectedBranches(
+      params.updates.protectedBranches,
+      effectiveDefaultBranch
+    )
+    data.protectedBranches = normalized as Prisma.InputJsonValue
+  } else if (params.updates.defaultBranch !== undefined) {
+    const currentBranches = Array.isArray(existing.protectedBranches)
+      ? (existing.protectedBranches as string[])
+      : [existing.defaultBranch]
+    const normalized = validateProtectedBranches(
+      currentBranches,
+      effectiveDefaultBranch
+    )
+    data.protectedBranches = normalized as Prisma.InputJsonValue
+  }
+
+  if (params.updates.concurrencyLimit !== undefined) {
+    data.concurrencyLimit = params.updates.concurrencyLimit
+  }
+  if (params.updates.deployConfig !== undefined) {
+    data.deployConfig = (params.updates.deployConfig ?? Prisma.DbNull) as Prisma.InputJsonValue
+  }
+
+  const result = await tx.aiOfficeCloneProject.updateMany({
+    where: {
+      id: params.projectId,
+      version: params.expectedVersion,
+    },
+    data,
+  })
+
+  if (result.count === 0) {
+    throw new ConcurrencyVersionError(params.projectId, params.expectedVersion, "project")
+  }
+
+  return tx.aiOfficeCloneProject.findUniqueOrThrow({
+    where: { id: params.projectId },
+  })
+}
+
+export async function deleteProject(
+  tx: PrismaTransactionClient,
+  projectId: string
+) {
+  return tx.aiOfficeCloneProject.delete({
+    where: { id: projectId },
   })
 }
 
@@ -521,4 +664,202 @@ export async function recordArtifact(
       version: params.version ?? 1,
     },
   })
+}
+
+// -------------------------------------------------------------
+// Agent Profiles (T5)
+// -------------------------------------------------------------
+
+export async function createAgentProfile(
+  tx: PrismaTransactionClient,
+  input: AgentProfileCreateInput
+) {
+  assertNonApproverCli(input.role, input.cli)
+
+  // Defensive unique check supporting NULL project_id
+  const existing = await tx.aiOfficeCloneAgentProfile.findFirst({
+    where: {
+      projectId: input.projectId ?? null,
+      stage: input.stage,
+      role: input.role,
+    },
+  })
+
+  if (existing) {
+    throw new DuplicateProfileError(input.stage, input.role, input.projectId)
+  }
+
+  return tx.aiOfficeCloneAgentProfile.create({
+    data: {
+      projectId: input.projectId ?? null,
+      stage: input.stage,
+      role: input.role,
+      cli: input.cli,
+      model: input.model ?? null,
+      effort: input.effort ?? null,
+      skills: (input.skills ?? []) as Prisma.InputJsonValue,
+      permissions: (input.permissions ?? {}) as Prisma.InputJsonValue,
+      enabled: input.enabled ?? true,
+      version: 1,
+    },
+  })
+}
+
+export async function getAgentProfileById(
+  tx: PrismaTransactionClient,
+  id: string
+) {
+  return tx.aiOfficeCloneAgentProfile.findUnique({
+    where: { id },
+  })
+}
+
+export async function getAgentProfile(
+  tx: PrismaTransactionClient,
+  params: {
+    projectId?: string | null
+    stage: string
+    role: string
+  }
+) {
+  return tx.aiOfficeCloneAgentProfile.findFirst({
+    where: {
+      projectId: params.projectId ?? null,
+      stage: params.stage,
+      role: params.role,
+    },
+  })
+}
+
+export async function listAgentProfiles(
+  tx: PrismaTransactionClient,
+  projectId?: string | null
+) {
+  return tx.aiOfficeCloneAgentProfile.findMany({
+    where: {
+      projectId: projectId === undefined ? undefined : projectId,
+    },
+    orderBy: [{ stage: "asc" }, { role: "asc" }],
+  })
+}
+
+export async function updateAgentProfileWithVersion(
+  tx: PrismaTransactionClient,
+  params: {
+    profileId: string
+    expectedVersion: number
+    updates: {
+      cli?: string
+      model?: string | null
+      effort?: string | null
+      skills?: string[]
+      permissions?: Record<string, unknown>
+      enabled?: boolean
+    }
+  }
+) {
+  const current = await tx.aiOfficeCloneAgentProfile.findUnique({
+    where: { id: params.profileId },
+  })
+
+  if (!current) {
+    throw new ConcurrencyVersionError(params.profileId, params.expectedVersion, "agent profile")
+  }
+
+  if (params.updates.cli) {
+    assertNonApproverCli(current.role, params.updates.cli)
+  }
+
+  const data: Prisma.AiOfficeCloneAgentProfileUpdateInput = {
+    version: { increment: 1 },
+  }
+
+  if (params.updates.cli !== undefined) data.cli = params.updates.cli
+  if (params.updates.model !== undefined) data.model = params.updates.model
+  if (params.updates.effort !== undefined) data.effort = params.updates.effort
+  if (params.updates.skills !== undefined) {
+    data.skills = params.updates.skills as Prisma.InputJsonValue
+  }
+  if (params.updates.permissions !== undefined) {
+    data.permissions = params.updates.permissions as Prisma.InputJsonValue
+  }
+  if (params.updates.enabled !== undefined) data.enabled = params.updates.enabled
+
+  const result = await tx.aiOfficeCloneAgentProfile.updateMany({
+    where: {
+      id: params.profileId,
+      version: params.expectedVersion,
+    },
+    data,
+  })
+
+  if (result.count === 0) {
+    throw new ConcurrencyVersionError(params.profileId, params.expectedVersion, "agent profile")
+  }
+
+  return tx.aiOfficeCloneAgentProfile.findUniqueOrThrow({
+    where: { id: params.profileId },
+  })
+}
+
+export async function deleteAgentProfile(
+  tx: PrismaTransactionClient,
+  id: string
+) {
+  return tx.aiOfficeCloneAgentProfile.delete({
+    where: { id },
+  })
+}
+
+export async function seedAgentProfiles(
+  tx: PrismaTransactionClient,
+  profiles: AgentProfileCreateInput[],
+  overwriteExisting = false
+) {
+  const results = []
+  for (const p of profiles) {
+    assertNonApproverCli(p.role, p.cli)
+    const existing = await tx.aiOfficeCloneAgentProfile.findFirst({
+      where: {
+        projectId: p.projectId ?? null,
+        stage: p.stage,
+        role: p.role,
+      },
+    })
+
+    if (!existing) {
+      const created = await tx.aiOfficeCloneAgentProfile.create({
+        data: {
+          projectId: p.projectId ?? null,
+          stage: p.stage,
+          role: p.role,
+          cli: p.cli,
+          model: p.model ?? null,
+          effort: p.effort ?? null,
+          skills: (p.skills ?? []) as Prisma.InputJsonValue,
+          permissions: (p.permissions ?? {}) as Prisma.InputJsonValue,
+          enabled: p.enabled ?? true,
+          version: 1,
+        },
+      })
+      results.push(created)
+    } else if (overwriteExisting) {
+      const updated = await tx.aiOfficeCloneAgentProfile.update({
+        where: { id: existing.id },
+        data: {
+          cli: p.cli,
+          model: p.model ?? null,
+          effort: p.effort ?? null,
+          skills: (p.skills ?? []) as Prisma.InputJsonValue,
+          permissions: (p.permissions ?? {}) as Prisma.InputJsonValue,
+          enabled: p.enabled ?? true,
+          version: { increment: 1 },
+        },
+      })
+      results.push(updated)
+    } else {
+      results.push(existing)
+    }
+  }
+  return results
 }

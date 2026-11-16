@@ -27,6 +27,7 @@ interface MockTransaction {
   aiOfficeCloneApproval: Record<string, MockFunction>
   aiOfficeCloneEvent: Record<string, MockFunction>
   aiOfficeCloneAuditLog: Record<string, MockFunction>
+  aiOfficeCloneAgentProfile: Record<string, MockFunction>
   $executeRaw: MockFunction
   $queryRaw: MockFunction
 }
@@ -35,6 +36,10 @@ const mockTx: MockTransaction = {
   aiOfficeCloneProject: {
     create: vi.fn(),
     findUnique: vi.fn(),
+    findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "prj-1", version: 2 }),
+    findMany: vi.fn(),
+    updateMany: vi.fn(),
+    delete: vi.fn(),
   },
   aiOfficeCloneRequest: {
     create: vi.fn(),
@@ -58,7 +63,7 @@ const mockTx: MockTransaction = {
   },
   aiOfficeCloneTaskRun: {
     create: vi.fn(),
-    findUnique: vi.fn(),
+    findUnique: vi.fn().mockResolvedValue(null),
     findFirst: vi.fn(),
   },
   aiOfficeCloneApproval: {
@@ -86,6 +91,16 @@ const mockTx: MockTransaction = {
       after: null,
       createdAt: new Date(),
     }),
+  },
+  aiOfficeCloneAgentProfile: {
+    create: vi.fn(),
+    findUnique: vi.fn(),
+    findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "prof-1", version: 2 }),
+    findFirst: vi.fn(),
+    findMany: vi.fn().mockResolvedValue([]),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+    delete: vi.fn(),
   },
   $executeRaw: vi.fn().mockResolvedValue(1),
   $queryRaw: vi.fn().mockResolvedValue([]),
@@ -343,13 +358,212 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
       idempotencyKey: "duplicate-key",
     })
 
-    await expect(
-      startTaskService({
-        taskId: "task-1",
-        actorId: "user-1",
-        expectedVersion: 1,
-        idempotencyKey: "duplicate-key",
+      await expect(
+        startTaskService({
+          taskId: "task-1",
+          actorId: "user-1",
+          expectedVersion: 1,
+          idempotencyKey: "duplicate-key",
+        })
+      ).rejects.toThrow(IdempotencyConflictError)
+    })
+
+    describe("T5 Project & Profile Concurrency & Snapshot Tests", () => {
+      it("Hai tab lưu cùng version trên project: tab sau bị 409 ConcurrencyVersionError", async () => {
+        const { updateProjectService } = await import("./service")
+
+        // First tab loads project at version 1
+        mockTx.aiOfficeCloneProject.findUnique.mockResolvedValue({
+          id: "prj-1",
+          name: "Project Initial",
+          repoRoot: "D:\\Claude-storage",
+          defaultBranch: "main",
+          protectedBranches: ["main"],
+          concurrencyLimit: 1,
+          version: 1,
+        })
+
+        // Tab 1 succeeds: updateMany matching version 1 returns count: 1
+        mockTx.aiOfficeCloneProject.updateMany.mockResolvedValueOnce({ count: 1 })
+        const res1 = await updateProjectService(
+          "prj-1",
+          { name: "Updated by Tab 1", expectedVersion: 1 },
+          "user-1"
+        )
+        expect(res1).toBeDefined()
+
+        // Tab 2 attempts to save with expectedVersion: 1, but DB is now version 2!
+        mockTx.aiOfficeCloneProject.updateMany.mockResolvedValueOnce({ count: 0 })
+        await expect(
+          updateProjectService(
+            "prj-1",
+            { name: "Updated by Tab 2", expectedVersion: 1 },
+            "user-2"
+          )
+        ).rejects.toThrow(ConcurrencyVersionError)
       })
-    ).rejects.toThrow(IdempotencyConflictError)
+
+      it("Hai tab lưu cùng version trên role: tab sau bị 409 ConcurrencyVersionError", async () => {
+        const { updateProfileService } = await import("./service")
+
+        mockTx.aiOfficeCloneAgentProfile.findUnique.mockResolvedValue({
+          id: "prof-1",
+          stage: "implementation",
+          role: "developer",
+          cli: "agy",
+          model: "gemini-3.8-flash-high",
+          effort: "high",
+          version: 1,
+        })
+
+        // Tab 1 succeeds
+        mockTx.aiOfficeCloneAgentProfile.updateMany.mockResolvedValueOnce({ count: 1 })
+        const res1 = await updateProfileService(
+          "prof-1",
+          { model: "gemini-3.8-flash-medium", expectedVersion: 1 },
+          "user-1"
+        )
+        expect(res1).toBeDefined()
+
+        // Tab 2 fails with 409 because DB record is no longer version 1
+        mockTx.aiOfficeCloneAgentProfile.updateMany.mockResolvedValueOnce({ count: 0 })
+        await expect(
+          updateProfileService(
+            "prof-1",
+            { model: "gemini-ultra", expectedVersion: 1 },
+            "user-2"
+          )
+        ).rejects.toThrow(ConcurrencyVersionError)
+      })
+
+      it("Run đang chạy giữ nguyên profile snapshot bất biến", async () => {
+        mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+          id: "task-1",
+          projectId: "prj-1",
+          state: "APPROVED",
+          version: 1,
+          planId: "plan-1",
+          plan: { planVersion: 1, digest: activeDigest },
+        })
+
+        mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+          {
+            id: "appr-1",
+            digest: activeDigest,
+            action: "approve",
+            taskIds: ["task-1"],
+          },
+        ])
+
+        mockTx.aiOfficeCloneTaskDependency.findMany.mockResolvedValueOnce([])
+        mockTx.aiOfficeCloneTask.updateMany.mockResolvedValueOnce({ count: 1 })
+        mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+          id: "task-1",
+          state: "QUEUED",
+          version: 2,
+        })
+
+        // Mock global profiles in DB
+        mockTx.aiOfficeCloneAgentProfile.findMany.mockResolvedValue([
+          {
+            stage: "implementation",
+            role: "developer",
+            cli: "agy",
+            model: "gemini-3.8-flash-high",
+            effort: "high",
+            skills: ["shadcn"],
+            permissions: {},
+            enabled: true,
+            version: 1,
+          },
+        ])
+
+        mockTx.aiOfficeCloneTaskRun.findUnique.mockResolvedValueOnce(null)
+        mockTx.aiOfficeCloneTaskRun.findFirst.mockResolvedValueOnce(null)
+
+        interface SavedRunInfo {
+          profileSnapshot?: {
+            profiles: Array<{ role: string; model: string }>
+          }
+        }
+        let savedRunData: SavedRunInfo | null = null
+        mockTx.aiOfficeCloneTaskRun.create.mockImplementationOnce(
+          ({ data }: { data: SavedRunInfo }) => {
+            savedRunData = data
+            return Promise.resolve({
+              id: "run-1",
+              attempt: 1,
+              profileSnapshot: data.profileSnapshot,
+            })
+          }
+        )
+
+        const outcome = await startTaskService({
+          taskId: "task-1",
+          actorId: "user-1",
+          expectedVersion: 1,
+          idempotencyKey: "key-snap-1",
+        })
+
+        expect(outcome.run).toBeDefined()
+        expect(outcome.task).toBeDefined()
+        // Snapshot was automatically captured into the task run
+        expect(savedRunData).toBeDefined()
+        const saved = savedRunData as unknown as SavedRunInfo
+        expect(saved.profileSnapshot).toBeDefined()
+        expect(saved.profileSnapshot?.profiles).toHaveLength(1)
+        expect(saved.profileSnapshot?.profiles[0].role).toBe("developer")
+        expect(saved.profileSnapshot?.profiles[0].model).toBe("gemini-3.8-flash-high")
+      })
+
+      it("deleteProjectService records audit log, deletes project, and does not record cascading event", async () => {
+        const { deleteProjectService } = await import("./service")
+
+        mockTx.aiOfficeCloneProject.findUnique.mockResolvedValueOnce({
+          id: "prj-del-1",
+          key: "del-key",
+          name: "Project to Delete",
+          repoRoot: "D:\\Claude-storage",
+          defaultBranch: "main",
+          protectedBranches: ["main"],
+          concurrencyLimit: 1,
+          version: 1,
+        })
+
+        mockTx.aiOfficeCloneProject.delete.mockResolvedValueOnce({
+          id: "prj-del-1",
+          key: "del-key",
+        })
+
+        const deleted = await deleteProjectService("prj-del-1", "admin-1")
+
+        expect(deleted).toBeDefined()
+        expect(deleted.id).toBe("prj-del-1")
+
+        // Audit log was recorded
+        expect(mockTx.aiOfficeCloneAuditLog.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              actor: "admin-1",
+              action: "project.delete",
+              target: "prj-del-1",
+            }),
+          })
+        )
+
+        // Project was deleted
+        expect(mockTx.aiOfficeCloneProject.delete).toHaveBeenCalledWith({
+          where: { id: "prj-del-1" },
+        })
+
+        // Critically: aiOfficeCloneEvent was NOT created for project.deleted to avoid FK violation rollback
+        expect(mockTx.aiOfficeCloneEvent.create).not.toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              type: "project.deleted",
+            }),
+          })
+        )
+      })
+    })
   })
-})
