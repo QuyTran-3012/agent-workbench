@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils"
 import type { VideoPlayerData } from "@/modules/studio/demo-actions"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { VoiceView } from "@/modules/studio/philosophy/voices"
 import type { VideoForUser, VideoListItem } from "@/modules/studio/videos"
 
 interface VideoMasterDetailProps {
@@ -40,6 +41,15 @@ interface VideoMasterDetailProps {
   /** Chi tiết dựng sẵn (video triết lý) thay cho trình sửa cảnh Muse ở cột phải. */
   detail?: ReactNode
   locale: Locale
+  voices?: VoiceView[]
+  voiceId?: string | null
+  voiceSpeed?: number | null
+  audioScenes?: Array<{
+    id: string
+    dialogue: unknown
+    audioAssetId: string | null
+    audioTextHash: string | null
+  }>
 }
 
 export function VideoMasterDetail({
@@ -52,6 +62,10 @@ export function VideoMasterDetail({
   playerData,
   detail,
   locale,
+  voices,
+  voiceId,
+  voiceSpeed,
+  audioScenes,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
 
@@ -379,6 +393,10 @@ export function VideoMasterDetail({
                 voiceMerge={selectedVideo.museVoiceMerge}
                 disabled={isBusy}
                 locale={locale}
+                voices={voices}
+                voiceId={voiceId}
+                voiceSpeed={voiceSpeed}
+                scenes={audioScenes}
               />
             )}
 

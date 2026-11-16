@@ -271,4 +271,73 @@ describe("VideoPlayerCard old demo selection & view resilience", () => {
       }),
     ])
   })
+
+  it("passes audioUrl and audioOffsetFrames to Player when present", () => {
+    const playerData: VideoPlayerData = {
+      ...basePlayerData,
+      scenesForPlayer: [
+        {
+          sceneId: "s1",
+          position: 1,
+          durationInFrames: 150,
+          clipUrl: "/api/studio/clips/c1",
+          audioUrl: "/api/studio/assets/asset-audio-1",
+          audioOffsetFrames: 15,
+        },
+      ],
+    }
+
+    renderToString(
+      <VideoPlayerCard
+        videoId="video-1"
+        videoName="Video Thử Nghiệm"
+        playerData={playerData}
+        locale="vi"
+      />
+    )
+
+    const inputProps = (capturedPlayerProps as unknown as { inputProps?: Record<string, unknown> })
+      ?.inputProps
+    expect(inputProps?.scenes).toEqual([
+      expect.objectContaining({
+        sceneId: "s1",
+        audioUrl: "/api/studio/assets/asset-audio-1",
+        audioOffsetFrames: 15,
+      }),
+    ])
+  })
+
+  it("renders warning for NEEDS_AUDIO error code", () => {
+    const playerData: VideoPlayerData = {
+      ...basePlayerData,
+      eligibility: {
+        ok: false,
+        error: {
+          code: "NEEDS_AUDIO",
+          position: 2,
+          sceneId: "s2",
+        },
+      },
+    }
+
+    const htmlVi = renderToString(
+      <VideoPlayerCard
+        videoId="video-1"
+        videoName="Video Thử Nghiệm"
+        playerData={playerData}
+        locale="vi"
+      />
+    )
+    expect(htmlVi).toContain("Cảnh số 2 có lời thoại nhưng chưa có giọng đọc hoặc giọng đã cũ.")
+
+    const htmlEn = renderToString(
+      <VideoPlayerCard
+        videoId="video-1"
+        videoName="Test Video"
+        playerData={playerData}
+        locale="en"
+      />
+    )
+    expect(htmlEn).toContain("Scene 2 has dialogue but is missing current voice audio.")
+  })
 })

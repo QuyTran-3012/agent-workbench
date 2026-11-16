@@ -12,6 +12,8 @@ export type CompositionSceneItem = {
   clipWidth?: number
   clipHeight?: number
   captions?: CompositionCaptionItem[]
+  audioUrl?: string
+  audioOffsetFrames?: number
 }
 
 export type MuseStitchedCompositionProps = {

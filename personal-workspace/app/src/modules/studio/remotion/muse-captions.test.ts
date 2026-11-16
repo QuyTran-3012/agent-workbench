@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activeCaptionAtFrame, type MuseCaptionItem } from "./muse-captions"
+import { activeCaptionAtFrame, audioOffsetMsToFrames, type MuseCaptionItem } from "./muse-captions"
 
 describe("activeCaptionAtFrame", () => {
   const sampleCaptions: MuseCaptionItem[] = [
@@ -74,5 +74,29 @@ describe("activeCaptionAtFrame", () => {
     // 60fps: 1000ms là frame 60
     expect(activeCaptionAtFrame(sampleCaptions, 60, 60)?.text).toBe("Xin chào bạn")
     expect(activeCaptionAtFrame(sampleCaptions, 59, 60)).toBeNull()
+  })
+})
+
+describe("audioOffsetMsToFrames", () => {
+  it("returns 0 for non-positive or missing offset or fps", () => {
+    expect(audioOffsetMsToFrames(0, 30)).toBe(0)
+    expect(audioOffsetMsToFrames(-100, 30)).toBe(0)
+    expect(audioOffsetMsToFrames(null, 30)).toBe(0)
+    expect(audioOffsetMsToFrames(undefined, 30)).toBe(0)
+    expect(audioOffsetMsToFrames(1000, 0)).toBe(0)
+    expect(audioOffsetMsToFrames(1000, -30)).toBe(0)
+  })
+
+  it("converts milliseconds to frames rounded accurately at given fps", () => {
+    // 1000ms at 30fps -> 30 frames
+    expect(audioOffsetMsToFrames(1000, 30)).toBe(30)
+    // 500ms at 30fps -> 15 frames
+    expect(audioOffsetMsToFrames(500, 30)).toBe(15)
+    // 1200ms at 30fps -> 36 frames
+    expect(audioOffsetMsToFrames(1200, 30)).toBe(36)
+    // 1000ms at 24fps -> 24 frames
+    expect(audioOffsetMsToFrames(1000, 24)).toBe(24)
+    // 333ms at 30fps -> Math.round((333/1000)*30) = Math.round(9.99) = 10 frames
+    expect(audioOffsetMsToFrames(333, 30)).toBe(10)
   })
 })

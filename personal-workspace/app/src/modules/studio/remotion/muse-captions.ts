@@ -27,3 +27,14 @@ export function activeCaptionAtFrame(
 }
 
 export const getActiveCaption = activeCaptionAtFrame
+
+/**
+ * Chuyển đổi độ lệch audio (mili giây) sang số frame dựa trên fps của composition.
+ */
+export function audioOffsetMsToFrames(
+  offsetMs: number | undefined | null,
+  fps: number
+): number {
+  if (!offsetMs || offsetMs <= 0 || fps <= 0) return 0
+  return Math.round((offsetMs / 1000) * fps)
+}

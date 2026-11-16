@@ -297,6 +297,10 @@ export function VideoPlayerCard({
                   (isVi
                     ? `Không thể đọc thời lượng hoặc file clip cảnh ${eligibility.error.position} bị lỗi/hỏng.`
                     : `Cannot read duration or clip file is corrupt for scene ${eligibility.error.position}.`)}
+                {eligibility.error.code === "NEEDS_AUDIO" &&
+                  (isVi
+                    ? `Cảnh số ${eligibility.error.position} có lời thoại nhưng chưa có giọng đọc hoặc giọng đã cũ.`
+                    : `Scene ${eligibility.error.position} has dialogue but is missing current voice audio.`)}
               </p>
             </div>
           </div>

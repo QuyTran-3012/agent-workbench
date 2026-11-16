@@ -7,6 +7,7 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { getStudioUser } from "./access"
 import { enqueueJob } from "./jobs"
+import { audioOffsetMsToFrames } from "./remotion/muse-captions"
 import {
   getOrCreateSnapshot,
   validateSnapshotEligibility,
@@ -312,6 +313,8 @@ export type VideoPlayerData = {
     durationInFrames: number
     clipUrl: string
     captions?: Array<{ text: string; startMs: number; endMs: number }>
+    audioUrl?: string
+    audioOffsetFrames?: number
   }>
   subtitles?: boolean
   aspect: "16:9" | "9:16"
@@ -426,6 +429,8 @@ export async function getVideoPlayerData(
       durationInFrames: s.durationInFrames,
       clipUrl: `/api/studio/clips/${s.clipId}`,
       captions: s.captions,
+      audioUrl: s.audioAssetId ? `/api/studio/assets/${s.audioAssetId}` : undefined,
+      audioOffsetFrames: audioOffsetMsToFrames(s.audioOffsetMs, fps),
     }))
     totalFrames = eligibilityRes.manifestData.totalFrames
   }

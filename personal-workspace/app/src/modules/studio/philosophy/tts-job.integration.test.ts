@@ -111,4 +111,115 @@ describe.skipIf(!enabled)("philosophy TTS job (isolated test database)", () => {
     const { ctx } = await setup(null)
     await expect(runPhiloTtsJob(ctx, citFetch())).rejects.toMatchObject({ code: "NO_VOICE" })
   })
+
+  it("accepts ai_muse video when museVoiceMerge is true and reads dialogue text", async () => {
+    const user = await prisma.user.create({
+      data: { id: randomUUID(), email: `${prefix}-${randomUUID()}@example.test`, name: "U" },
+    })
+    const video = await prisma.studioVideo.create({
+      data: {
+        userId: user.id,
+        index: 1,
+        name: "muse-v",
+        pipeline: "ai_muse",
+        idea: "i",
+        style: "",
+        aspect: "16:9",
+        language: "vi",
+        status: "editing",
+        museNoVoice: true,
+        museVoiceMerge: true,
+        voiceId: "voice-1",
+        voiceSpeed: 1,
+      },
+    })
+    const scene1 = await prisma.studioScene.create({
+      data: {
+        videoId: video.id,
+        position: 0,
+        action: "",
+        characterIds: [],
+        dialogue: [
+          { speaker: "A", text: "Xin chào bạn.", start: 0, end: 1 },
+          { speaker: "B", text: "Tôi là trợ lý AI.", start: 1, end: 2 },
+        ],
+        narration: "",
+      },
+    })
+    const scene2 = await prisma.studioScene.create({
+      data: {
+        videoId: video.id,
+        position: 1,
+        action: "",
+        characterIds: [],
+        dialogue: [],
+        narration: "",
+      },
+    })
+    const ctx = {
+      db: prisma,
+      job: { id: randomUUID(), userId: user.id, videoId: video.id, sceneIds: [scene1.id, scene2.id] },
+      log: async () => {},
+      cancelled: async () => false,
+      heartbeat: async () => {},
+    }
+
+    const res = await runPhiloTtsJob(ctx, citFetch())
+    // scene1 thành công (done: 1), scene2 dialogue trống bị bỏ qua (failed: 1)
+    expect(res).toEqual({ done: 1, failed: 1 })
+
+    const s1 = await prisma.studioScene.findUnique({ where: { id: scene1.id } })
+    expect(s1?.audioAssetId).toBeTruthy()
+    expect(s1?.audioDurationMs).toBe(1500)
+    expect(
+      isSceneAudioFresh(
+        { narration: "Xin chào bạn. Tôi là trợ lý AI.", audioAssetId: s1?.audioAssetId ?? null, audioTextHash: s1?.audioTextHash ?? null },
+        { voiceId: "voice-1", voiceSpeed: 1 }
+      )
+    ).toBe(true)
+
+    const s2 = await prisma.studioScene.findUnique({ where: { id: scene2.id } })
+    expect(s2?.audioAssetId).toBeNull()
+  })
+
+  it("rejects ai_muse video when museVoiceMerge is false with VIDEO_NOT_FOUND", async () => {
+    const user = await prisma.user.create({
+      data: { id: randomUUID(), email: `${prefix}-${randomUUID()}@example.test`, name: "U" },
+    })
+    const video = await prisma.studioVideo.create({
+      data: {
+        userId: user.id,
+        index: 1,
+        name: "muse-no-merge",
+        pipeline: "ai_muse",
+        idea: "i",
+        style: "",
+        aspect: "16:9",
+        language: "vi",
+        status: "editing",
+        museNoVoice: false,
+        museVoiceMerge: false,
+        voiceId: "voice-1",
+        voiceSpeed: 1,
+      },
+    })
+    const scene = await prisma.studioScene.create({
+      data: {
+        videoId: video.id,
+        position: 0,
+        action: "",
+        characterIds: [],
+        dialogue: [{ speaker: "A", text: "Thoại", start: 0, end: 1 }],
+      },
+    })
+    const ctx = {
+      db: prisma,
+      job: { id: randomUUID(), userId: user.id, videoId: video.id, sceneIds: [scene.id] },
+      log: async () => {},
+      cancelled: async () => false,
+      heartbeat: async () => {},
+    }
+
+    await expect(runPhiloTtsJob(ctx, citFetch())).rejects.toMatchObject({ code: "VIDEO_NOT_FOUND" })
+  })
 })

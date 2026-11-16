@@ -5,7 +5,7 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { getStudioUser } from "../access"
 import { enqueueJob } from "../jobs"
-import { requirePipeline } from "../videos"
+import { museVoiceText } from "../muse/voice-text"
 import { withVideoLock } from "../video-lock"
 import { isSceneAudioFresh } from "./audio-hash"
 
@@ -28,9 +28,9 @@ export async function requestTtsAction(
   const res = await withVideoLock(prisma, videoId, async (tx): Promise<TtsActionResult> => {
     const video = await tx.studioVideo.findFirst({ where: { id: videoId, userId: user.id } })
     if (!video) return { ok: false, code: "NOT_FOUND" }
-    try {
-      requirePipeline(video, "philosophy")
-    } catch {
+    const isPhilo = video.pipeline === "philosophy"
+    const isMuseVoiceMerge = video.pipeline === "ai_muse" && Boolean(video.museVoiceMerge)
+    if (!isPhilo && !isMuseVoiceMerge) {
       return { ok: false, code: "WRONG_PIPELINE" }
     }
     if (!video.voiceId) return { ok: false, code: "NO_VOICE" }
@@ -38,13 +38,25 @@ export async function requestTtsAction(
     if (voice && voice.language !== video.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
 
     const scenes = await tx.studioScene.findMany({ where: { videoId: video.id } })
+    const isFresh = (s: typeof scenes[number]) => {
+      if (video.pipeline === "ai_muse") {
+        const text = museVoiceText(s.dialogue)
+        if (!text) return true
+        return isSceneAudioFresh(
+          { narration: text, audioAssetId: s.audioAssetId, audioTextHash: s.audioTextHash },
+          video
+        )
+      }
+      return isSceneAudioFresh(s, video)
+    }
+
     let picked: string[]
     if (sceneIds) {
       const own = new Set(scenes.map((s) => s.id))
       if (sceneIds.length === 0 || !sceneIds.every((id) => own.has(id))) return { ok: false, code: "INVALID" }
       picked = [...new Set(sceneIds)]
     } else {
-      picked = scenes.filter((s) => !isSceneAudioFresh(s, video)).map((s) => s.id)
+      picked = scenes.filter((s) => !isFresh(s)).map((s) => s.id)
     }
     if (picked.length === 0) return { ok: false, code: "NOTHING_TO_DO" }
 

@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client"
 import { deleteAssetFileAndRecord, saveAudioAsset } from "../assets"
+import { museVoiceText } from "../muse/voice-text"
 import { computeAudioTextHash, cuesMatchNarration } from "./audio-hash"
 import { CitError, generateWithSubtitles } from "./cit-client"
 import { hasSuspiciousCue } from "./cue-anomaly"
@@ -34,8 +35,15 @@ export async function runPhiloTtsJob(
   const { db, job } = ctx
   if (!job.videoId) throw new TtsError("INVALID_JOB", "Job không có videoId")
   const video = await db.studioVideo.findFirst({
-    where: { id: job.videoId, userId: job.userId, pipeline: "philosophy" },
-    select: { id: true, voiceId: true, voiceSpeed: true },
+    where: {
+      id: job.videoId,
+      userId: job.userId,
+      OR: [
+        { pipeline: "philosophy" },
+        { pipeline: "ai_muse", museVoiceMerge: true },
+      ],
+    },
+    select: { id: true, pipeline: true, voiceId: true, voiceSpeed: true },
   })
   if (!video) throw new TtsError("VIDEO_NOT_FOUND")
   await db.studioVideo.updateMany({ where: { id: video.id, status: "awaiting_review" }, data: { status: "editing" } }) // sửa lại thì chưa Done
@@ -57,8 +65,11 @@ export async function runPhiloTtsJob(
   await runPool(scenes, TTS_CONCURRENCY, async (scene, i) => {
     if (await ctx.cancelled()) throw new TtsError("CANCELLED", "Tác vụ đã bị người dùng hủy")
     await ctx.heartbeat()
-    const narration = scene.narration ?? ""
-    if (!narration.trim()) {
+    const text =
+      video.pipeline === "ai_muse"
+        ? museVoiceText(scene.dialogue)
+        : (scene.narration ?? "")
+    if (!text.trim()) {
       await ctx.log(`Cảnh ${scene.position + 1}: lời đọc trống, bỏ qua (EMPTY_NARRATION)`)
       failed++
       await progress()
@@ -68,11 +79,11 @@ export async function runPhiloTtsJob(
     let gen: Awaited<ReturnType<typeof generateWithSubtitles>>
     try {
       await ctx.log(`Đọc giọng cảnh ${scene.position + 1} (${i + 1}/${scenes.length})...`)
-      gen = await generateWithSubtitles({ text: narration, voiceId, speed }, fetchImpl)
+      gen = await generateWithSubtitles({ text, voiceId, speed }, fetchImpl)
       // Âm thừa chèn giữa câu: đọc lại tối đa 2 lần, hết lượt thì dùng bản cuối và ghi log.
       for (let retry = 1; retry <= 2 && hasSuspiciousCue(gen.cues); retry++) {
         await ctx.log(`Cảnh ${scene.position + 1}: nghi có âm thừa, đọc lại lần ${retry}`)
-        gen = await generateWithSubtitles({ text: narration, voiceId, speed }, fetchImpl)
+        gen = await generateWithSubtitles({ text, voiceId, speed }, fetchImpl)
       }
       if (hasSuspiciousCue(gen.cues)) await ctx.log(`Cảnh ${scene.position + 1}: vẫn nghi có âm thừa, hãy nghe lại hoặc sửa lời đọc`)
     } catch (err) {
@@ -84,7 +95,7 @@ export async function runPhiloTtsJob(
       throw err
     }
 
-    if (!cuesMatchNarration(gen.cues, narration)) {
+    if (!cuesMatchNarration(gen.cues, text)) {
       await ctx.log(`Cảnh ${scene.position + 1}: CUES_TEXT_MISMATCH, không lưu audio`)
       failed++
       await progress()
@@ -112,7 +123,7 @@ export async function runPhiloTtsJob(
           audioAssetId: saved.assetId,
           audioDurationMs: Math.round(gen.durationSeconds * 1000),
           audioCues: gen.cues as unknown as Prisma.InputJsonValue,
-          audioTextHash: computeAudioTextHash({ engine: TTS_ENGINE, voiceId, speed, narration }),
+          audioTextHash: computeAudioTextHash({ engine: TTS_ENGINE, voiceId, speed, narration: text }),
         },
       })
     } catch (err) {

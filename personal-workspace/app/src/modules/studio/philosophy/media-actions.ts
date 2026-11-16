@@ -6,7 +6,6 @@ import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { getStudioUser } from "../access"
 import { deleteAssetFileAndRecord, saveAudioAsset, saveImageAsset } from "../assets"
-import { requirePipeline } from "../videos"
 import { pushImageHistory } from "./image-history"
 import { withVideoLock } from "../video-lock"
 import {
@@ -44,7 +43,8 @@ async function run(
   videoId: string,
   fn: (tx: Tx, ctx: { userId: string; video: { id: string; musicAssetId: string | null } }) => Promise<
     ({ ok: true; drop?: string[] } & Record<string, unknown>) | Fail
-  >
+  >,
+  allowedPipelines: string[] = ["philosophy"]
 ): Promise<({ ok: true } & Record<string, unknown>) | Fail> {
   const user = await getStudioUser()
   if (!user) return { ok: false, code: "FORBIDDEN" }
@@ -52,9 +52,7 @@ async function run(
 
   const video = await prisma.studioVideo.findFirst({ where: { id: videoId, userId: user.id } })
   if (!video) return { ok: false, code: "NOT_FOUND" }
-  try {
-    requirePipeline(video, "philosophy")
-  } catch {
+  if (!allowedPipelines.includes(video.pipeline)) {
     return { ok: false, code: "WRONG_PIPELINE" }
   }
 
@@ -348,16 +346,20 @@ export async function updatePhiloMetaAction(videoId: string, meta: PhiloMeta): P
 export async function setPhiloVoiceAction(videoId: string, voiceId: string, speed?: number): Promise<MediaResult> {
   if (typeof voiceId !== "string" || !voiceId || voiceId.length > 200) return { ok: false, code: "INVALID" }
   if (speed !== undefined && !(Number.isFinite(speed) && speed >= 0.5 && speed <= 2)) return { ok: false, code: "INVALID" }
-  return run(videoId, async (tx, { video }) => {
-    const [voice, cur] = await Promise.all([
-      tx.studioVoice.findUnique({ where: { id: voiceId }, select: { language: true } }),
-      tx.studioVideo.findUnique({ where: { id: video.id }, select: { language: true, voiceSpeed: true } }),
-    ])
-    if (!voice || !cur) return { ok: false, code: "NOT_FOUND" }
-    if (voice.language !== cur.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
-    await tx.studioVideo.update({ where: { id: video.id }, data: { voiceId, voiceSpeed: speed ?? cur.voiceSpeed ?? 1 } })
-    return { ok: true as const }
-  })
+  return run(
+    videoId,
+    async (tx, { video }) => {
+      const [voice, cur] = await Promise.all([
+        tx.studioVoice.findUnique({ where: { id: voiceId }, select: { language: true } }),
+        tx.studioVideo.findUnique({ where: { id: video.id }, select: { language: true, voiceSpeed: true } }),
+      ])
+      if (!voice || !cur) return { ok: false, code: "NOT_FOUND" }
+      if (voice.language !== cur.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
+      await tx.studioVideo.update({ where: { id: video.id }, data: { voiceId, voiceSpeed: speed ?? cur.voiceSpeed ?? 1 } })
+      return { ok: true as const }
+    },
+    ["philosophy", "ai_muse"]
+  )
 }
 
 /** Chọn style ảnh mặc định của video; applyToAll xóa style riêng của từng cảnh để mọi cảnh dùng style này. */

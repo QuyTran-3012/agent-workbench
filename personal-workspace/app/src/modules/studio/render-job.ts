@@ -15,6 +15,7 @@ import { parseRange } from "./range"
 import { buildPhiloInputProps, startEphemeralAssetServer, verifyRenderedMp4 } from "./philosophy/render"
 import type { PhiloSnapshotManifest } from "./philosophy/snapshot"
 import { COMPOSITION_ID, PHILO_COMPOSITION_ID } from "./remotion/Root"
+import { audioOffsetMsToFrames } from "./remotion/muse-captions"
 import type {
   CompositionSceneItem,
   MuseStitchedCompositionProps,
@@ -25,7 +26,7 @@ import {
   type SnapshotManifest,
   type SnapshotSceneItem,
 } from "./snapshot"
-import { clipPath, demoDir, demoPath, tempRenderPath } from "./storage"
+import { assetPath, clipPath, demoDir, demoPath, tempRenderPath } from "./storage"
 
 export type DemoRenderJobPayload = {
   demoRenderId: string
@@ -53,15 +54,77 @@ export function startEphemeralClipServer(
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1")
-    const match = /^\/clips\/([A-Za-z0-9_-]+)$/.exec(url.pathname)
+    const clipMatch = /^\/clips\/([A-Za-z0-9_-]+)$/.exec(url.pathname)
+    const assetMatch = /^\/assets\/([A-Za-z0-9_-]+)$/.exec(url.pathname)
 
-    if (!match) {
+    if (assetMatch) {
+      const assetId = assetMatch[1]
+      const hasAsset = scenes.some((s) => s.audioAssetId === assetId)
+      if (!hasAsset) {
+        res.writeHead(404, { "Content-Type": "text/plain" })
+        res.end("Asset Not Found")
+        return
+      }
+
+      let filePath: string
+      try {
+        filePath = assetPath(userId, assetId)
+      } catch {
+        res.writeHead(400, { "Content-Type": "text/plain" })
+        res.end("Invalid Path")
+        return
+      }
+
+      fs.stat(filePath, (err, stats) => {
+        if (err || !stats.isFile()) {
+          res.writeHead(404, { "Content-Type": "text/plain" })
+          res.end("File Not Found")
+          return
+        }
+
+        const size = stats.size
+        const rangeHeader = req.headers.range
+        const parsed = parseRange(rangeHeader, size)
+
+        if (parsed === "unsatisfiable") {
+          res.writeHead(416, {
+            "Accept-Ranges": "bytes",
+            "Content-Range": `bytes */${size}`,
+          })
+          res.end()
+          return
+        }
+
+        if (parsed !== null) {
+          const { start, end } = parsed
+          const chunkLength = end - start + 1
+          res.writeHead(206, {
+            "Accept-Ranges": "bytes",
+            "Content-Type": "audio/mpeg",
+            "Content-Range": `bytes ${start}-${end}/${size}`,
+            "Content-Length": String(chunkLength),
+          })
+          fs.createReadStream(filePath, { start, end }).pipe(res)
+          return
+        }
+
+        res.writeHead(200, {
+          "Accept-Ranges": "bytes",
+          "Content-Type": "audio/mpeg",
+          "Content-Length": String(size),
+        })
+        fs.createReadStream(filePath).pipe(res)
+      })
+      return
+    }
+
+    if (!clipMatch) {
       res.writeHead(404, { "Content-Type": "text/plain" })
       res.end("Not Found")
       return
     }
 
-    const clipId = match[1]
+    const clipId = clipMatch[1]
     const scene = clipMap.get(clipId)
     if (!scene) {
       res.writeHead(404, { "Content-Type": "text/plain" })
@@ -263,6 +326,8 @@ export async function runDemoRenderJob(ctx: {
         clipWidth: s.clipWidth,
         clipHeight: s.clipHeight,
         captions: s.captions ?? [],
+        audioUrl: s.audioAssetId ? `${server.baseUrl}/assets/${s.audioAssetId}` : undefined,
+        audioOffsetFrames: audioOffsetMsToFrames(s.audioOffsetMs, manifest.fps),
       }))
       inputProps = {
         scenes: compositionScenes,

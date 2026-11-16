@@ -1,6 +1,7 @@
 import React from "react"
 import {
   AbsoluteFill,
+  Audio,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -117,6 +118,11 @@ export const MuseStitchedComposition: React.FC<MuseStitchedCompositionProps> = (
               }}
             />
           </AbsoluteFill>
+          {scene.audioUrl && (
+            <Sequence from={scene.audioOffsetFrames ?? 0} layout="none">
+              <Audio src={scene.audioUrl} />
+            </Sequence>
+          )}
           {subtitles && scene.captions && scene.captions.length > 0 && (
             <MuseSceneSubtitle captions={scene.captions} />
           )}

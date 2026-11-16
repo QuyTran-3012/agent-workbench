@@ -3,6 +3,9 @@ import fs from "node:fs"
 import type { Prisma, PrismaClient, StudioVideoSnapshot } from "@/generated/prisma/client"
 import { sceneClipState } from "./clips"
 import { readMediaMetadata, type MediaMetadata } from "./media-metadata"
+import { museVoiceText } from "./muse/voice-text"
+import { isSceneAudioFresh } from "./philosophy/audio-hash"
+import type { CitCue } from "./philosophy/cit-client"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
 import { clipPath } from "./storage"
@@ -37,6 +40,8 @@ export type SnapshotSceneItem = {
   clipHeight: number
   dialogue: DialogueLine[]
   captions: SnapshotCaptionItem[]
+  audioAssetId?: string | null
+  audioOffsetMs?: number
 }
 
 export type SnapshotManifest = {
@@ -62,6 +67,7 @@ export type SnapshotValidationErrorCode =
   | "STALE_CLIP"
   | "CLIP_FILE_NOT_FOUND"
   | "CLIP_METADATA_UNREADABLE"
+  | "NEEDS_AUDIO"
 
 export type SnapshotValidationError = {
   code: SnapshotValidationErrorCode
@@ -126,13 +132,15 @@ export function normalizeSnapshotManifest(raw: unknown): SnapshotManifest {
           ...s,
           captions: Array.isArray(s.captions) ? s.captions : [],
           dialogue: Array.isArray(s.dialogue) ? s.dialogue : [],
+          audioAssetId: typeof s.audioAssetId === "string" ? s.audioAssetId : (s.audioAssetId ?? null),
+          audioOffsetMs: typeof s.audioOffsetMs === "number" ? s.audioOffsetMs : 0,
         }))
       : [],
   }
 }
 
 /**
- * Tính mã băm SHA-256 từ danh sách cảnh, clip và trạng thái phụ đề được chọn để kiểm tra tính bất biến / thay đổi.
+ * Tính mã băm SHA-256 từ danh sách cảnh, clip, audio và trạng thái phụ đề được chọn để kiểm tra tính bất biến / thay đổi.
  */
 export function computeSnapshotHash(
   aspect: string,
@@ -143,6 +151,8 @@ export function computeSnapshotHash(
     clipId: string
     clipVersion: number
     captions?: SnapshotCaptionItem[]
+    audioAssetId?: string | null
+    audioOffsetMs?: number
   }>,
   subtitles: boolean = false
 ): string {
@@ -155,6 +165,8 @@ export function computeSnapshotHash(
       duration: s.duration,
       clipId: s.clipId,
       clipVersion: s.clipVersion,
+      audioAssetId: s.audioAssetId ?? null,
+      audioOffsetMs: s.audioOffsetMs ?? 0,
       captions: (s.captions ?? []).map((c) => ({
         text: c.text,
         startMs: c.startMs,
@@ -251,7 +263,47 @@ export async function validateSnapshotEligibility(
       ? (scene.dialogue as unknown as DialogueLine[])
       : []
 
-    const captions = buildSceneCaptions(dialogue)
+    let captions = buildSceneCaptions(dialogue)
+    let audioAssetId: string | null = null
+    let audioOffsetMs = 0
+
+    if (video.museVoiceMerge) {
+      const voiceText = museVoiceText(dialogue)
+      if (voiceText.length > 0) {
+        const fresh = isSceneAudioFresh(
+          { narration: voiceText, audioAssetId: scene.audioAssetId, audioTextHash: scene.audioTextHash },
+          video
+        )
+        if (!fresh) {
+          return {
+            ok: false,
+            error: {
+              code: "NEEDS_AUDIO",
+              sceneId: scene.id,
+              position: scene.position,
+              reason: `Scene ${scene.position} has voice text but missing or stale audio`,
+            },
+          }
+        }
+
+        audioAssetId = scene.audioAssetId ?? null
+        audioOffsetMs =
+          dialogue.length > 0 && typeof dialogue[0].start === "number"
+            ? Math.round(dialogue[0].start * 1000)
+            : 0
+
+        if (Array.isArray(scene.audioCues)) {
+          const cues = scene.audioCues as unknown as CitCue[]
+          captions = cues.map((cue) => ({
+            text: cue.text,
+            startMs: Math.round(cue.start * 1000) + audioOffsetMs,
+            endMs: Math.round(cue.end * 1000) + audioOffsetMs,
+          }))
+        } else {
+          captions = []
+        }
+      }
+    }
 
     const currentPrompt = buildScenePrompt({
       action: scene.action,
@@ -356,6 +408,8 @@ export async function validateSnapshotEligibility(
       clipHeight: scene.selectedClip.height,
       dialogue,
       captions,
+      audioAssetId,
+      audioOffsetMs,
     })
   }
 
@@ -368,6 +422,8 @@ export async function validateSnapshotEligibility(
       clipId: s.clipId,
       clipVersion: s.clipVersion,
       captions: s.captions,
+      audioAssetId: s.audioAssetId,
+      audioOffsetMs: s.audioOffsetMs,
     })),
     subtitles
   )

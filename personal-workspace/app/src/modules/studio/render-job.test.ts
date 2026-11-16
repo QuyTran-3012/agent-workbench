@@ -117,6 +117,56 @@ describe("startEphemeralClipServer", () => {
       await server.close()
     }
   })
+
+  it("serves audio assets with Range and full content, rejects unknown assets", async () => {
+    const assetId = "audio-asset-1"
+    const audioBytes = Buffer.from("audio-data-bytes-abcdefghij")
+    const assetFilePath = path.join(testDir, "studio", userId, "library", assetId)
+    fs.mkdirSync(path.dirname(assetFilePath), { recursive: true })
+    fs.writeFileSync(assetFilePath, audioBytes)
+
+    const scenes = [
+      {
+        sceneId,
+        position: 1,
+        duration: 10,
+        durationInFrames: 300,
+        clipId,
+        clipVersion,
+        clipWidth: 1280,
+        clipHeight: 720,
+        dialogue: [],
+        captions: [],
+        audioAssetId: assetId,
+        audioOffsetMs: 500,
+      },
+    ]
+
+    const server = await startEphemeralClipServer(userId, videoId, scenes)
+    try {
+      // 1. Full audio GET
+      const resFull = await fetch(`${server.baseUrl}/assets/${assetId}`)
+      expect(resFull.status).toBe(200)
+      expect(resFull.headers.get("Content-Type")).toBe("audio/mpeg")
+      const text = await resFull.text()
+      expect(text).toBe("audio-data-bytes-abcdefghij")
+
+      // 2. Range audio GET
+      const resRange = await fetch(`${server.baseUrl}/assets/${assetId}`, {
+        headers: { Range: "bytes=0-9" },
+      })
+      expect(resRange.status).toBe(206)
+      expect(resRange.headers.get("Content-Range")).toBe(`bytes 0-9/${audioBytes.length}`)
+      const rangeText = await resRange.text()
+      expect(rangeText).toBe("audio-data")
+
+      // 3. Unknown asset -> 404
+      const resUnknown = await fetch(`${server.baseUrl}/assets/unknown-asset`)
+      expect(resUnknown.status).toBe(404)
+    } finally {
+      await server.close()
+    }
+  })
 })
 
 describe("runDemoRenderJob error and cancel handling", () => {

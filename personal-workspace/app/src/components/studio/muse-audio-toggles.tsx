@@ -1,12 +1,19 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { VolumeX, Subtitles, Mic } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { VolumeX, Subtitles, Mic, ChevronDown, LoaderCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { setMuseAudioOptions } from "@/modules/studio/muse/audio-options-actions"
+import { museVoiceText } from "@/modules/studio/muse/voice-text"
+import { isSceneAudioFresh } from "@/modules/studio/philosophy/audio-hash"
+import { setPhiloVoiceAction } from "@/modules/studio/philosophy/media-actions"
+import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
+import type { VoiceView } from "@/modules/studio/philosophy/voices"
 
 interface MuseAudioTogglesProps {
   videoId: string
@@ -15,6 +22,15 @@ interface MuseAudioTogglesProps {
   voiceMerge: boolean
   disabled?: boolean
   locale: Locale
+  voiceId?: string | null
+  voiceSpeed?: number | null
+  voices?: VoiceView[]
+  scenes?: Array<{
+    id: string
+    dialogue: unknown
+    audioAssetId: string | null
+    audioTextHash: string | null
+  }>
 }
 
 export function MuseAudioToggles({
@@ -24,16 +40,24 @@ export function MuseAudioToggles({
   voiceMerge: initialVoiceMerge,
   disabled = false,
   locale,
+  voiceId = null,
+  voiceSpeed = 1,
+  voices = [],
+  scenes = [],
 }: MuseAudioTogglesProps) {
+  const router = useRouter()
   const isVi = locale === "vi"
 
   const [noVoice, setNoVoice] = useState(initialNoVoice)
   const [subtitles, setSubtitles] = useState(initialSubtitles)
   const [voiceMerge, setVoiceMerge] = useState(initialVoiceMerge)
+  const [currentVoiceId, setCurrentVoiceId] = useState<string | null>(voiceId)
+  const [currentSpeed, setCurrentSpeed] = useState<number>(voiceSpeed ?? 1)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [isTtsPending, startTtsTransition] = useTransition()
 
-  const isDisabled = disabled || isPending
+  const isDisabled = disabled || isPending || isTtsPending
   const isVoiceMergeDisabled = isDisabled || !noVoice
 
   const handleNoVoiceChange = (checked: boolean) => {
@@ -83,6 +107,19 @@ export function MuseAudioToggles({
     })
   }
 
+  // Thống kê cảnh có lời thoại và cảnh đã có audio tươi mới khớp hash
+  const dialogueScenes = scenes.filter((s) => museVoiceText(s.dialogue).length > 0)
+  const totalAudioScenes = dialogueScenes.length
+  const freshAudioScenes = dialogueScenes.filter((s) => {
+    const text = museVoiceText(s.dialogue)
+    return isSceneAudioFresh(
+      { narration: text, audioAssetId: s.audioAssetId, audioTextHash: s.audioTextHash },
+      { voiceId: currentVoiceId, voiceSpeed: currentSpeed }
+    )
+  }).length
+  const needAudioCount = totalAudioScenes - freshAudioScenes
+  const voiceReady = Boolean(currentVoiceId)
+
   return (
     <section className="rounded-xl border border-border bg-card p-3.5 sm:p-4 shadow-xs space-y-3.5">
       <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
@@ -106,9 +143,13 @@ export function MuseAudioToggles({
               ? isVi
                 ? "Video đang xử lý hoặc render, không thể đổi tùy chọn."
                 : "Video is busy processing or rendering."
-              : isVi
-                ? "Có lỗi xảy ra khi lưu tùy chọn."
-                : "Failed to update audio options."}
+              : error === "CIT_UNAVAILABLE"
+                ? isVi
+                  ? "Không kết nối được dịch vụ CIT. Hãy bật CIT rồi bấm Đọc giọng lại."
+                  : "CIT service unavailable. Please check CIT service."
+                : isVi
+                  ? `Có lỗi xảy ra: ${error}`
+                  : `Error: ${error}`}
         </p>
       )}
 
@@ -203,6 +244,109 @@ export function MuseAudioToggles({
           </p>
         </div>
       </div>
+
+      {/* Voice selection & TTS generation UI when voice merge is on */}
+      {voiceMerge && (
+        <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-border/60 text-xs text-muted-foreground">
+          <label htmlFor={`muse-voice-${videoId}`} className="font-medium text-foreground">
+            {isVi ? "Giọng đọc:" : "Voice:"}
+          </label>
+          <div className="relative">
+            <select
+              id={`muse-voice-${videoId}`}
+              value={currentVoiceId ?? ""}
+              disabled={isDisabled}
+              onChange={(e) => {
+                const val = e.target.value
+                if (!val) return
+                setCurrentVoiceId(val)
+                startTransition(async () => {
+                  const res = await setPhiloVoiceAction(videoId, val, currentSpeed)
+                  if (!res.ok) {
+                    setError(res.code)
+                  } else {
+                    router.refresh()
+                  }
+                })
+              }}
+              className="h-8 appearance-none rounded-md border border-input bg-background px-2.5 py-1 pr-8 text-xs text-foreground dark:[color-scheme:dark] [color-scheme:light]"
+            >
+              {!voiceReady && (
+                <option value="">-- {isVi ? "Chưa chọn giọng" : "Select voice"} --</option>
+              )}
+              {voices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          </div>
+
+          <label htmlFor={`muse-voice-speed-${videoId}`} className="font-medium text-foreground">
+            {isVi ? "Tốc độ:" : "Speed:"}
+          </label>
+          <input
+            id={`muse-voice-speed-${videoId}`}
+            key={currentSpeed}
+            type="number"
+            min={0.5}
+            max={2}
+            step={0.05}
+            defaultValue={currentSpeed}
+            disabled={isDisabled || !voiceReady}
+            onBlur={(e) => {
+              const n = Number(e.target.value)
+              if (n !== currentSpeed && currentVoiceId) {
+                setCurrentSpeed(n)
+                startTransition(async () => {
+                  const res = await setPhiloVoiceAction(videoId, currentVoiceId, n)
+                  if (!res.ok) {
+                    setError(res.code)
+                  } else {
+                    router.refresh()
+                  }
+                })
+              }
+            }}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className="h-8 w-16 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+          />
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isDisabled || !voiceReady || needAudioCount === 0}
+            onClick={() => {
+              setError(null)
+              startTtsTransition(async () => {
+                const res = await requestTtsAction(videoId)
+                if (!res.ok) {
+                  setError(res.code)
+                } else {
+                  router.refresh()
+                }
+              })
+            }}
+            className="h-8 text-xs font-medium"
+          >
+            {isTtsPending ? (
+              <LoaderCircle className="mr-1.5 size-3.5 animate-spin" />
+            ) : (
+              <Mic className="mr-1.5 size-3.5 text-primary" />
+            )}
+            {isVi ? "Đọc giọng" : "Generate voice"}
+            {needAudioCount > 0 ? ` (${needAudioCount})` : ""}
+          </Button>
+
+          <span className="text-xs font-medium text-muted-foreground sm:ml-auto">
+            {isVi
+              ? `${freshAudioScenes}/${totalAudioScenes} cảnh có giọng đọc hiện tại`
+              : `${freshAudioScenes}/${totalAudioScenes} scenes have current audio`}
+          </span>
+        </div>
+      )}
     </section>
   )
 }
