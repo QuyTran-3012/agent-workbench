@@ -11,6 +11,8 @@ import {
   getWorkOptionsForQueue,
   getCanonicalGroupId,
   getQueueDefinition,
+  getAiOfficeCloneCanonicalGroupId,
+  getAiOfficeCloneWorkOptions,
 } from "./registry";
 
 describe("Global Concurrency Contract & pg-boss Published API", () => {
@@ -93,5 +95,22 @@ describe("Global Concurrency Contract & pg-boss Published API", () => {
 
     expect(excessIds).toEqual(["job-2"]);
     expect(activeCounts.get("studio-muse-session")).toBe(1);
+  });
+
+  it("verifies ai-office-clone queue is completely isolated from Studio concurrency limits", () => {
+    const cloneGroup = getAiOfficeCloneCanonicalGroupId();
+    expect(cloneGroup).toBe("ai-office-clone");
+
+    // Must not match any Studio group
+    for (const queue of STUDIO_QUEUES) {
+      expect(cloneGroup).not.toBe(getCanonicalGroupId(queue));
+    }
+
+    const cloneOpts = getAiOfficeCloneWorkOptions();
+    expect(cloneOpts.groupConcurrency).toBe(5);
+    expect(cloneOpts.localConcurrency).toBe(5);
+
+    // Studio global total remains 10 and does not count ai-office-clone
+    expect(TOTAL_STUDIO_GLOBAL_CONCURRENCY).toBe(10);
   });
 });

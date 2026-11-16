@@ -82,14 +82,20 @@ export async function recordEvent(
 
 /**
  * Query events for a project after a specific event ID for SSE replay.
+ * Optionally filters by taskId directly in the database to prevent cursor stalling.
  */
 export async function getEventsAfter(
   projectId: string,
   afterId?: bigint | string | null,
-  limit = 100
+  limit = 100,
+  taskId?: string | null
 ): Promise<EventRecord[]> {
   const where: Prisma.AiOfficeCloneEventWhereInput = {
     projectId,
+  }
+
+  if (taskId) {
+    where.taskId = taskId
   }
 
   if (afterId !== undefined && afterId !== null) {

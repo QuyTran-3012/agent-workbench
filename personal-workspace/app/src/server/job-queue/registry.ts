@@ -9,6 +9,9 @@ import {
   STUDIO_RENDER_QUEUE,
   STUDIO_AI_QUEUE,
   STUDIO_TTS_QUEUE,
+  AI_OFFICE_CLONE_QUEUE,
+  type AiOfficeCloneQueueName,
+  type AiOfficeCloneQueueDefinition,
 } from "./types";
 
 export const QUEUE_DEFINITIONS: Record<StudioQueueName, QueueDefinition> = {
@@ -94,4 +97,48 @@ export async function registerStudioQueues(boss: PgBoss): Promise<void> {
       expireInSeconds: def.expireInSeconds,
     });
   }
+}
+
+// -------------------------------------------------------------
+// AI Office Clone Queue Registry
+// -------------------------------------------------------------
+
+export const AI_OFFICE_CLONE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
+  name: AI_OFFICE_CLONE_QUEUE,
+  globalConcurrency: 5,
+  retryLimit: 3,
+  retryDelay: 10,
+  retryBackoff: true,
+  expireInSeconds: 900,
+};
+
+export function isAiOfficeCloneQueue(
+  name: string
+): name is AiOfficeCloneQueueName {
+  return name === AI_OFFICE_CLONE_QUEUE;
+}
+
+export function getAiOfficeCloneQueueDefinition(): AiOfficeCloneQueueDefinition {
+  return AI_OFFICE_CLONE_QUEUE_DEFINITION;
+}
+
+export function getAiOfficeCloneCanonicalGroupId(): string {
+  return AI_OFFICE_CLONE_QUEUE;
+}
+
+export function getAiOfficeCloneWorkOptions(): WorkOptions {
+  return {
+    groupConcurrency: AI_OFFICE_CLONE_QUEUE_DEFINITION.globalConcurrency,
+    localConcurrency: AI_OFFICE_CLONE_QUEUE_DEFINITION.globalConcurrency,
+  };
+}
+
+export async function registerAiOfficeCloneQueues(boss: PgBoss): Promise<void> {
+  const def = AI_OFFICE_CLONE_QUEUE_DEFINITION;
+  await boss.createQueue(def.name, {
+    retryLimit: def.retryLimit,
+    retryDelay: def.retryDelay,
+    retryBackoff: def.retryBackoff,
+    expireInSeconds: def.expireInSeconds,
+  });
 }

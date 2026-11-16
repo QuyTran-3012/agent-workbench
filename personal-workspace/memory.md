@@ -42,3 +42,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Khi khởi động Next bằng đường dẫn tuyệt đối tới Node 22, vẫn phải thêm Node 22 vào PATH cho tiến trình con PostCSS; chỉ chọn executable của tiến trình cha chưa đủ. Dùng `NEXT_BUILD_DIR` riêng khi QA build để tránh đụng output của dev đang chạy.
 - CIT cần cả dịch vụ Python ở cổng 8001 và worker `studio-tts`; chỉ chạy worker vẫn nhận `CIT_UNAVAILABLE`. Python trong `.venv` đã cài chạy được trực tiếp, không cần `uv` trong PATH; sandbox có thể chặn Python nền của uv dù môi trường không hỏng.
 
+
+## 2026-11-16: Request intake lifecycle state
+
+- Creation endpoints must not let client payloads choose lifecycle state. Force the server-defined initial state after validation, and regression-test a forged terminal state by asserting the service receives `DRAFT`.

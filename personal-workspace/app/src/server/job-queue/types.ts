@@ -110,6 +110,32 @@ export interface JobQueueConfig {
   supervise?: boolean;
 }
 
+// -------------------------------------------------------------
+// AI Office Clone Queue Types
+// -------------------------------------------------------------
+
+export const AI_OFFICE_CLONE_QUEUE = "ai-office-clone" as const;
+export type AiOfficeCloneQueueName = typeof AI_OFFICE_CLONE_QUEUE;
+
+export interface AiOfficeCloneJobPayload extends BaseJobPayload {
+  payloadVersion: 1;
+  projectId: string;
+  taskId: string;
+  taskRunId: string;
+  attempt: number;
+  idempotencyKey: string;
+  stage?: string;
+}
+
+export interface AiOfficeCloneQueueDefinition {
+  name: AiOfficeCloneQueueName;
+  globalConcurrency: number;
+  retryLimit: number;
+  retryDelay: number;
+  retryBackoff: boolean;
+  expireInSeconds: number;
+}
+
 export interface PrismaTransactionLike {
   $queryRawUnsafe<T = unknown>(query: string, ...values: unknown[]): Promise<T>;
 }

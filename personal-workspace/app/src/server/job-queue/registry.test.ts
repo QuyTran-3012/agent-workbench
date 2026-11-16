@@ -7,6 +7,7 @@ import {
   STUDIO_AI_QUEUE,
   QUEUE_CONCURRENCY_LIMITS,
   TOTAL_STUDIO_GLOBAL_CONCURRENCY,
+  AI_OFFICE_CLONE_QUEUE,
   type StudioQueueName,
 } from "./types";
 import {
@@ -15,6 +16,11 @@ import {
   getCanonicalGroupId,
   getWorkOptionsForQueue,
   registerStudioQueues,
+  isAiOfficeCloneQueue,
+  getAiOfficeCloneQueueDefinition,
+  getAiOfficeCloneCanonicalGroupId,
+  getAiOfficeCloneWorkOptions,
+  registerAiOfficeCloneQueues,
 } from "./registry";
 import type { PgBoss } from "pg-boss";
 
@@ -108,5 +114,43 @@ describe("Queue Registry", () => {
     );
     expect((sessionQueue?.options as { expireInSeconds: number }).expireInSeconds).toBe(300);
     expect((sessionQueue?.options as { retryLimit: number }).retryLimit).toBe(2);
+  });
+
+  describe("AI Office Clone Queue Registry", () => {
+    it("defines the ai-office-clone queue distinctly from Studio queues", () => {
+      expect(AI_OFFICE_CLONE_QUEUE).toBe("ai-office-clone");
+      expect(isStudioQueue(AI_OFFICE_CLONE_QUEUE)).toBe(false);
+      expect(isAiOfficeCloneQueue("ai-office-clone")).toBe(true);
+      expect(isAiOfficeCloneQueue("studio-ai")).toBe(false);
+    });
+
+    it("configures concurrency and work options for ai-office-clone", () => {
+      const def = getAiOfficeCloneQueueDefinition();
+      expect(def.name).toBe("ai-office-clone");
+      expect(def.globalConcurrency).toBe(5);
+      expect(def.retryLimit).toBe(3);
+      expect(def.expireInSeconds).toBe(900);
+
+      const workOpts = getAiOfficeCloneWorkOptions();
+      expect(workOpts.groupConcurrency).toBe(5);
+      expect(workOpts.localConcurrency).toBe(5);
+
+      expect(getAiOfficeCloneCanonicalGroupId()).toBe("ai-office-clone");
+    });
+
+    it("registers ai-office-clone queue on pg-boss instance", async () => {
+      const createdQueues: Array<{ name: string; options: unknown }> = [];
+      const mockBoss = {
+        createQueue: vi.fn().mockImplementation(async (name: string, options: unknown) => {
+          createdQueues.push({ name, options });
+        }),
+      } as unknown as PgBoss;
+
+      await registerAiOfficeCloneQueues(mockBoss);
+
+      expect(mockBoss.createQueue).toHaveBeenCalledTimes(1);
+      expect(createdQueues[0].name).toBe("ai-office-clone");
+      expect((createdQueues[0].options as { expireInSeconds: number }).expireInSeconds).toBe(900);
+    });
   });
 });

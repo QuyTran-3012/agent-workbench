@@ -46,6 +46,10 @@ if not "%PROMPT_WORKER_DISABLED%"=="1" (
   echo Worker: starting Prompt crawler worker in background...
   start "Prompt Worker" /b cmd /c "npm run worker:prompts"
 )
+if "%AI_OFFICE_CLONE_WORKER_ENABLED%"=="1" (
+  echo Worker: starting AI Office Clone worker in background...
+  start "AI Office Clone Worker" /b cmd /c "npm run worker:ai-office-clone"
+)
 echo Web: http://localhost:%PORT%  (hot reload on file save)
 rem -H 0.0.0.0 makes the server reachable by IP from other devices on the LAN.
 call npx next dev -H 0.0.0.0 -p %PORT%
