@@ -142,6 +142,195 @@ export const TaskTransitionInputSchema = z.object({
   reason: z.string().optional(),
 })
 
+// -------------------------------------------------------------
+// Tasks.json Schema and Cycle Detection (T6)
+// -------------------------------------------------------------
+
+export const MAX_TASKS_JSON_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
+export const MAX_TASKS_PER_PLAN = 50
+
+export const TaskPlanItemSchema = z.object({
+  key: z
+    .string()
+    .min(1)
+    .regex(/^TASK-\d+$/i, "Task key must match TASK-<n> format (e.g. TASK-1, TASK-001)"),
+  title: z.string().min(1).max(250),
+  phase: z.string().min(1).default("implementation"),
+  assignedRole: z.string().min(1).default("developer"),
+  priority: z.enum(TASK_PRIORITIES).default("medium"),
+  dependencies: z
+    .array(z.string().regex(/^TASK-\d+$/i, "Dependency must match TASK-<n> format"))
+    .default([]),
+  inputs: z.array(z.string()).default([]),
+  outputs: z.array(z.string()).default([]),
+  skills: z.array(z.string()).default([]),
+  qualityGates: z.array(z.string()).default([]),
+  description: z.string().optional().nullable(),
+})
+
+export type TaskPlanItem = z.infer<typeof TaskPlanItemSchema>
+
+/**
+ * Validates array or object-wrapped tasks.json, enforces unique keys,
+ * valid dependency targets and absence of cyclic dependencies.
+ */
+export const TasksJsonSchema = z
+  .union([
+    z.array(TaskPlanItemSchema),
+    z.object({
+      tasks: z.array(TaskPlanItemSchema),
+    }).transform((obj) => obj.tasks),
+  ])
+  .superRefine((tasks, ctx) => {
+    if (tasks.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "tasks.json must contain at least one task",
+      })
+      return
+    }
+
+    if (tasks.length > MAX_TASKS_PER_PLAN) {
+      ctx.addIssue({
+        code: "custom",
+        message: `tasks.json exceeds maximum allowed ${MAX_TASKS_PER_PLAN} tasks (got ${tasks.length})`,
+      })
+      return
+    }
+
+    // 1. Uniqueness of keys (case-insensitive)
+    const keyMap = new Map<string, string>() // normalizedKey -> originalKey
+    for (let i = 0; i < tasks.length; i++) {
+      const task = tasks[i]
+      const normKey = task.key.toUpperCase()
+      if (keyMap.has(normKey)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [i, "key"],
+          message: `Duplicate task key detected: '${task.key}'`,
+        })
+      } else {
+        keyMap.set(normKey, task.key)
+      }
+    }
+
+    // 2. Dependency resolution and self-dependency checks
+    for (let i = 0; i < tasks.length; i++) {
+      const task = tasks[i]
+      const normKey = task.key.toUpperCase()
+
+      for (let j = 0; j < task.dependencies.length; j++) {
+        const depKey = task.dependencies[j]
+        const normDep = depKey.toUpperCase()
+
+        if (normKey === normDep) {
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "dependencies", j],
+            message: `Task '${task.key}' cannot depend on itself`,
+          })
+          continue
+        }
+
+        if (!keyMap.has(normDep)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "dependencies", j],
+            message: `Task '${task.key}' depends on non-existent task '${depKey}'`,
+          })
+        }
+      }
+    }
+
+    // 3. Cyclic dependency detection via DFS
+    const adj = new Map<string, string[]>()
+    for (const task of tasks) {
+      adj.set(task.key.toUpperCase(), task.dependencies.map((d) => d.toUpperCase()))
+    }
+
+    const visited = new Map<string, 0 | 1 | 2>() // 0: unvisited, 1: visiting, 2: visited
+    for (const key of adj.keys()) {
+      visited.set(key, 0)
+    }
+
+    const cyclePath: string[] = []
+    function hasCycle(node: string): boolean {
+      visited.set(node, 1)
+      cyclePath.push(node)
+
+      const neighbors = adj.get(node) ?? []
+      for (const neighbor of neighbors) {
+        if (!visited.has(neighbor)) continue
+        const state = visited.get(neighbor)
+        if (state === 1) {
+          cyclePath.push(neighbor)
+          return true
+        }
+        if (state === 0) {
+          if (hasCycle(neighbor)) return true
+        }
+      }
+
+      cyclePath.pop()
+      visited.set(node, 2)
+      return false
+    }
+
+    for (const key of adj.keys()) {
+      if (visited.get(key) === 0) {
+        if (hasCycle(key)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Cyclic dependency detected in tasks.json: ${cyclePath.join(" -> ")}`,
+          })
+          break
+        }
+      }
+    }
+  })
+
+export class TasksJsonValidationError extends Error {
+  constructor(message: string, public readonly issues?: z.ZodIssue[]) {
+    super(message)
+    this.name = "TasksJsonValidationError"
+  }
+}
+
+/**
+ * Safely parses and validates tasks.json string.
+ */
+export function parseAndValidateTasksJson(
+  rawContent: string,
+  options?: { maxSizeBytes?: number }
+): TaskPlanItem[] {
+  const maxBytes = options?.maxSizeBytes ?? MAX_TASKS_JSON_SIZE_BYTES
+  const byteLength = Buffer.byteLength(rawContent, "utf8")
+  if (byteLength > maxBytes) {
+    throw new TasksJsonValidationError(
+      `tasks.json size (${byteLength} bytes) exceeds limit of ${maxBytes} bytes`
+    )
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(rawContent)
+  } catch (err) {
+    throw new TasksJsonValidationError(
+      `Invalid JSON in tasks.json: ${err instanceof Error ? err.message : String(err)}`
+    )
+  }
+
+  const result = TasksJsonSchema.safeParse(parsed)
+  if (!result.success) {
+    const errorDetails = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
+      .join("; ")
+    throw new TasksJsonValidationError(`tasks.json validation failed: ${errorDetails}`, result.error.issues)
+  }
+
+  return result.data
+}
+
 export type ProjectCreateInput = z.input<typeof ProjectCreateSchema>
 export type RequestCreateInput = z.input<typeof RequestCreateSchema>
 export type PlanCreateInput = z.input<typeof PlanCreateSchema>

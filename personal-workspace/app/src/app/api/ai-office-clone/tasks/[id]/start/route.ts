@@ -6,6 +6,7 @@ import {
   verifyTaskAccess,
 } from "@/modules/ai-office-clone/access"
 import {
+  ConcurrencyLimitExceededError,
   startTaskService,
   TaskDependencyBlockedError,
   TaskMissingApprovalError,
@@ -102,6 +103,7 @@ export async function POST(
     if (
       err instanceof TaskDependencyBlockedError ||
       err instanceof TaskMissingApprovalError ||
+      err instanceof ConcurrencyLimitExceededError ||
       err instanceof ConcurrencyVersionError ||
       err instanceof IdempotencyConflictError
     ) {

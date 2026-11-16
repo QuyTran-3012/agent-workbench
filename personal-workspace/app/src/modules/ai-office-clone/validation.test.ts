@@ -5,6 +5,8 @@ import {
   PlanCreateSchema,
   ProjectCreateSchema,
   StartTaskInputSchema,
+  parseAndValidateTasksJson,
+  TasksJsonValidationError,
 } from "./validation"
 
 describe("AI Office Clone Contracts & Validation", () => {
@@ -127,5 +129,105 @@ describe("AI Office Clone Contracts & Validation", () => {
       },
     })
     expect(valid.success).toBe(true)
+  })
+
+  describe("tasks.json validation (T6)", () => {
+    it("parses valid array format tasks.json", () => {
+      const validTasks = [
+        {
+          key: "TASK-1",
+          title: "Implement database schema",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          dependencies: [],
+        },
+        {
+          key: "TASK-2",
+          title: "Implement verification tests",
+          phase: "verification",
+          assignedRole: "qa-engineer",
+          priority: "medium",
+          dependencies: ["TASK-1"],
+        },
+      ]
+
+      const parsed = parseAndValidateTasksJson(JSON.stringify(validTasks))
+      expect(parsed).toHaveLength(2)
+      expect(parsed[0].key).toBe("TASK-1")
+      expect(parsed[1].dependencies).toEqual(["TASK-1"])
+    })
+
+    it("parses valid object-wrapped format { tasks: [...] }", () => {
+      const payload = {
+        tasks: [
+          {
+            key: "TASK-001",
+            title: "Task 1",
+            dependencies: [],
+          },
+        ],
+      }
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].key).toBe("TASK-001")
+    })
+
+    it("rejects duplicate task keys", () => {
+      const payload = [
+        { key: "TASK-1", title: "Task 1" },
+        { key: "TASK-1", title: "Task 1 duplicate" },
+      ]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(payload))).toThrowError(
+        TasksJsonValidationError
+      )
+    })
+
+    it("rejects self-dependencies", () => {
+      const payload = [{ key: "TASK-1", title: "Self dependent", dependencies: ["TASK-1"] }]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(payload))).toThrowError(
+        /cannot depend on itself/
+      )
+    })
+
+    it("rejects non-existent dependency targets", () => {
+      const payload = [{ key: "TASK-1", title: "Missing dep", dependencies: ["TASK-999"] }]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(payload))).toThrowError(
+        /non-existent task 'TASK-999'/
+      )
+    })
+
+    it("detects and rejects direct and indirect dependency cycles", () => {
+      // Direct cycle: TASK-1 -> TASK-2 -> TASK-1
+      const directCycle = [
+        { key: "TASK-1", title: "T1", dependencies: ["TASK-2"] },
+        { key: "TASK-2", title: "T2", dependencies: ["TASK-1"] },
+      ]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(directCycle))).toThrowError(
+        /Cyclic dependency detected/
+      )
+
+      // Indirect cycle: TASK-1 -> TASK-2 -> TASK-3 -> TASK-1
+      const indirectCycle = [
+        { key: "TASK-1", title: "T1", dependencies: ["TASK-3"] },
+        { key: "TASK-2", title: "T2", dependencies: ["TASK-1"] },
+        { key: "TASK-3", title: "T3", dependencies: ["TASK-2"] },
+      ]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(indirectCycle))).toThrowError(
+        /Cyclic dependency detected/
+      )
+    })
+
+    it("rejects payloads exceeding size limits or empty arrays", () => {
+      expect(() => parseAndValidateTasksJson("[]")).toThrowError(
+        /must contain at least one task/
+      )
+      expect(() => parseAndValidateTasksJson("invalid json")).toThrowError(
+        /Invalid JSON/
+      )
+      expect(() =>
+        parseAndValidateTasksJson('[{"key":"TASK-1","title":"T1"}]', { maxSizeBytes: 10 })
+      ).toThrowError(/exceeds limit/)
+    })
   })
 })

@@ -1,6 +1,9 @@
 import { prisma } from "@/server/db"
+import type { PrismaClient } from "@/generated/prisma/client"
 import { recordAuditLog } from "./audit"
-import { recordEvent } from "./events"
+import { recordEvent, type PrismaTransactionClient } from "./events"
+
+type DbClient = PrismaClient | PrismaTransactionClient
 import { type ProjectUpdateInput } from "./projects"
 import {
   addTaskDependency,
@@ -13,10 +16,17 @@ import {
   deleteProject,
   getAgentProfileById,
   getLatestApprovalDecision,
+  getLatestCliCheck,
+  getPlanWithDetails,
   getProjectById,
+  getRequestWithDetails,
   getTaskDependencies,
+  getTaskWithDetails,
   listAgentProfiles,
+  listPlans,
   listProjects,
+  listRequests,
+  listTasks,
   recordApproval,
   seedAgentProfiles,
   supersedeOldPlans,
@@ -24,6 +34,7 @@ import {
   updateProjectWithVersion,
   updateTaskStateWithVersion,
 } from "./repository"
+import { isCliReadyForExecution } from "./cli-health"
 import {
   captureProfileSnapshot,
   checkDeveloperQaCliConflict,
@@ -87,6 +98,19 @@ export class TaskMissingApprovalError extends Error {
   }
 }
 
+export class ConcurrencyLimitExceededError extends Error {
+  constructor(
+    public readonly projectId: string,
+    public readonly limit: number,
+    public readonly activeCount: number
+  ) {
+    super(
+      `Project '${projectId}' concurrency limit reached (${activeCount}/${limit} active task runs).`
+    )
+    this.name = "ConcurrencyLimitExceededError"
+  }
+}
+
 // -------------------------------------------------------------
 // Project & Request Service
 // -------------------------------------------------------------
@@ -146,9 +170,11 @@ export async function createRequestService(
 
 export async function submitPlanService(
   input: PlanCreateInput,
-  actorId: string
+  actorId: string,
+  client?: DbClient
 ) {
-  return prisma.$transaction(async (tx) => {
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
     const request = await tx.aiOfficeCloneRequest.findUniqueOrThrow({
       where: { id: input.requestId },
     })
@@ -232,13 +258,14 @@ export async function submitPlanService(
 // Plan & Task Approval Service
 // -------------------------------------------------------------
 
-export async function approvePlanService(input: ApprovalInput) {
+export async function approvePlanService(input: ApprovalInput, client?: DbClient) {
   const data = ApprovalInputSchema.parse(input)
   if (data.scope !== "plan") {
     throw new Error("approvePlanService only accepts plan-scope approvals.")
   }
 
-  return prisma.$transaction(async (tx) => {
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
     // Find active plan by targetId (could be planId or requestId)
     const plan = await tx.aiOfficeClonePlan.findFirst({
       where: {
@@ -382,8 +409,9 @@ export async function addDependenciesService(
 // Start Task Service (Atomic, Idempotent, Concurrency-Safe)
 // -------------------------------------------------------------
 
-export async function startTaskService(input: StartTaskInput) {
-  const outcome = await prisma.$transaction(async (tx) => {
+export async function startTaskService(input: StartTaskInput, client?: DbClient) {
+  const db = (client ?? prisma) as PrismaClient
+  const outcome = await db.$transaction(async (tx) => {
     const task = await tx.aiOfficeCloneTask.findUniqueOrThrow({
       where: { id: input.taskId },
       include: {
@@ -441,6 +469,56 @@ export async function startTaskService(input: StartTaskInput) {
       }
     }
 
+    // Check project concurrency limit: serialize on the project row to eliminate TOCTOU race conditions
+    await tx.$queryRaw`SELECT id FROM ai_office_clone_projects WHERE id = ${task.projectId} FOR UPDATE`
+
+    const project = await tx.aiOfficeCloneProject.findUnique({
+      where: { id: task.projectId },
+      select: { concurrencyLimit: true },
+    })
+
+    const limit = project?.concurrencyLimit ?? 1
+
+    if (!tx.aiOfficeCloneTask || typeof tx.aiOfficeCloneTask.count !== "function") {
+      throw new Error(
+        "Transaction client must support aiOfficeCloneTask.count for atomic concurrency verification."
+      )
+    }
+
+    const activeTaskCount = await tx.aiOfficeCloneTask.count({
+      where: {
+        projectId: task.projectId,
+        state: { in: ["QUEUED", "RUNNING", "VERIFYING"] },
+      },
+    })
+
+    if (activeTaskCount >= limit) {
+      throw new ConcurrencyLimitExceededError(
+        task.projectId,
+        limit,
+        activeTaskCount
+      )
+    }
+
+    // Capture immutable snapshot of agent profiles for this run if not already supplied
+    const profileSnapshot =
+      input.profileSnapshot ??
+      (await captureProfileSnapshot(tx, task.projectId))
+
+    // Check developer CLI readiness in snapshot if developer profile exists
+    const profiles = profileSnapshot as Record<string, unknown>
+    const devProfile =
+      profiles["implementation.developer"] ??
+      profiles["implementation::developer"] ??
+      profiles["developer"]
+    if (devProfile && typeof devProfile === "object" && "cli" in devProfile) {
+      const cliName = (devProfile as { cli: string }).cli as "claude" | "agy" | "codex"
+      const latestCheck = await getLatestCliCheck(tx, cliName)
+      if (latestCheck && !isCliReadyForExecution(latestCheck)) {
+        throw new Error(`CLI '${cliName}' assigned to developer is not ready for execution`)
+      }
+    }
+
     // Atomic optimistic update from APPROVED -> QUEUED
     // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
     assertValidTaskTransition("APPROVED", "QUEUED")
@@ -449,11 +527,6 @@ export async function startTaskService(input: StartTaskInput) {
       expectedVersion: input.expectedVersion,
       nextState: "QUEUED",
     })
-
-    // Capture immutable snapshot of agent profiles for this run if not already supplied
-    const profileSnapshot =
-      input.profileSnapshot ??
-      (await captureProfileSnapshot(tx, task.projectId))
 
     // Create Task Run with idempotency key
     const taskRun = await createTaskRun(tx, {
@@ -934,4 +1007,44 @@ export async function seedProfilesService(
 
     return seeded
   })
+}
+
+// -------------------------------------------------------------
+// Read Services for Work, Requests, Plans, and Tasks (T6)
+// -------------------------------------------------------------
+
+export async function listRequestsService(projectId?: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listRequests(db, projectId ? { projectId } : undefined)
+}
+
+export async function getRequestService(requestId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getRequestWithDetails(db, requestId)
+}
+
+export async function listPlansService(
+  filter?: { requestId?: string; projectId?: string },
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listPlans(db, filter)
+}
+
+export async function getPlanService(planId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getPlanWithDetails(db, planId)
+}
+
+export async function listTasksService(
+  filter?: { projectId?: string; planId?: string; state?: string },
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listTasks(db, filter)
+}
+
+export async function getTaskService(taskId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getTaskWithDetails(db, taskId)
 }

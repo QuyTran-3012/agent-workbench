@@ -328,6 +328,169 @@ export async function supersedeOldPlans(
   })
 }
 
+export async function listPlans(
+  tx: PrismaTransactionClient,
+  filter?: { requestId?: string; projectId?: string }
+) {
+  return tx.aiOfficeClonePlan.findMany({
+    where: {
+      ...(filter?.requestId ? { requestId: filter.requestId } : {}),
+      ...(filter?.projectId ? { request: { projectId: filter.projectId } } : {}),
+    },
+    include: {
+      request: {
+        select: { id: true, title: true, projectId: true },
+      },
+      _count: {
+        select: { tasks: true, artifacts: true },
+      },
+    },
+    orderBy: { planVersion: "desc" },
+  })
+}
+
+export async function getLatestCliCheck(
+  tx: PrismaTransactionClient,
+  cli: string
+) {
+  return tx.aiOfficeCloneCliCheck.findFirst({
+    where: { cli },
+    orderBy: { checkedAt: "desc" },
+  })
+}
+
+export async function getPlanWithDetails(
+  tx: PrismaTransactionClient,
+  planId: string
+) {
+  return tx.aiOfficeClonePlan.findUnique({
+    where: { id: planId },
+    include: {
+      request: {
+        include: { project: true },
+      },
+      tasks: {
+        orderBy: { key: "asc" },
+        include: {
+          dependencies: {
+            include: {
+              dependsOnTask: { select: { id: true, key: true, title: true, state: true } },
+            },
+          },
+        },
+      },
+      artifacts: {
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  })
+}
+
+export async function listRequests(
+  tx: PrismaTransactionClient,
+  filter?: { projectId?: string }
+) {
+  return tx.aiOfficeCloneRequest.findMany({
+    where: {
+      ...(filter?.projectId ? { projectId: filter.projectId } : {}),
+    },
+    include: {
+      project: {
+        select: { id: true, key: true, name: true },
+      },
+      plans: {
+        where: { status: "active" },
+        orderBy: { planVersion: "desc" },
+        take: 1,
+      },
+      _count: {
+        select: { plans: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  })
+}
+
+export async function getRequestWithDetails(
+  tx: PrismaTransactionClient,
+  requestId: string
+) {
+  return tx.aiOfficeCloneRequest.findUnique({
+    where: { id: requestId },
+    include: {
+      project: true,
+      plans: {
+        orderBy: { planVersion: "desc" },
+        include: {
+          _count: { select: { tasks: true, artifacts: true } },
+        },
+      },
+    },
+  })
+}
+
+export async function countActiveTasksForProject(
+  tx: PrismaTransactionClient,
+  projectId: string
+): Promise<number> {
+  return tx.aiOfficeCloneTask.count({
+    where: {
+      projectId,
+      state: { in: ["QUEUED", "RUNNING", "VERIFYING"] },
+    },
+  })
+}
+
+export async function listTasks(
+  tx: PrismaTransactionClient,
+  filter?: { projectId?: string; planId?: string; state?: string }
+) {
+  return tx.aiOfficeCloneTask.findMany({
+    where: {
+      ...(filter?.projectId ? { projectId: filter.projectId } : {}),
+      ...(filter?.planId ? { planId: filter.planId } : {}),
+      ...(filter?.state ? { state: filter.state } : {}),
+    },
+    include: {
+      project: { select: { id: true, key: true, name: true } },
+      plan: { select: { id: true, planVersion: true, digest: true } },
+      dependencies: {
+        include: {
+          dependsOnTask: { select: { id: true, key: true, title: true, state: true } },
+        },
+      },
+    },
+    orderBy: { key: "asc" },
+  })
+}
+
+export async function getTaskWithDetails(
+  tx: PrismaTransactionClient,
+  taskId: string
+) {
+  return tx.aiOfficeCloneTask.findUnique({
+    where: { id: taskId },
+    include: {
+      project: true,
+      plan: {
+        include: { request: true },
+      },
+      dependencies: {
+        include: {
+          dependsOnTask: true,
+        },
+      },
+      runs: {
+        orderBy: { attempt: "desc" },
+        take: 5,
+      },
+      artifacts: {
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  })
+}
+
 // -------------------------------------------------------------
 // Tasks & Concurrency
 // -------------------------------------------------------------

@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const projectId = searchParams.get("projectId")
   const planId = searchParams.get("planId")
+  const state = searchParams.get("state")
 
   if (!projectId) {
     return Response.json(
@@ -25,9 +26,12 @@ export async function GET(req: NextRequest) {
   const access = await verifyProjectOwnership(projectId, auth.user)
   if (access.error) return access.error
 
-  const where: { projectId: string; planId?: string } = { projectId }
+  const where: { projectId: string; planId?: string; state?: string } = { projectId }
   if (planId) {
     where.planId = planId
+  }
+  if (state) {
+    where.state = state
   }
 
   const tasks = await prisma.aiOfficeCloneTask.findMany({

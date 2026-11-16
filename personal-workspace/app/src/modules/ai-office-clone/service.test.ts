@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import type { PrismaClient } from "@/generated/prisma/client"
 import { type PrismaTransactionClient } from "./events"
 import {
   ConcurrencyVersionError,
@@ -6,6 +7,7 @@ import {
 } from "./repository"
 import {
   approvePlanService,
+  ConcurrencyLimitExceededError,
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
@@ -56,6 +58,7 @@ const mockTx: MockTransaction = {
     findUniqueOrThrow: vi.fn(),
     findMany: vi.fn(),
     updateMany: vi.fn(),
+    count: vi.fn().mockResolvedValue(0),
   },
   aiOfficeCloneTaskDependency: {
     findMany: vi.fn(),
@@ -366,6 +369,300 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
           idempotencyKey: "duplicate-key",
         })
       ).rejects.toThrow(IdempotencyConflictError)
+    })
+
+    it("start task blocks when project concurrency limit is reached", async () => {
+      mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+        id: "task-1",
+        projectId: "prj-1",
+        state: "APPROVED",
+        version: 1,
+        planId: "plan-1",
+        plan: { planVersion: 1, digest: activeDigest },
+      })
+
+      mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+        {
+          id: "appr-1",
+          digest: activeDigest,
+          action: "approve",
+          taskIds: ["task-1"],
+        },
+      ])
+
+      mockTx.aiOfficeCloneTaskDependency.findMany.mockResolvedValueOnce([])
+
+      // Project concurrency limit is 1, and 1 task is already active
+      mockTx.aiOfficeCloneProject.findUnique.mockResolvedValueOnce({
+        id: "prj-1",
+        concurrencyLimit: 1,
+      })
+      mockTx.aiOfficeCloneTask.count.mockResolvedValueOnce(1)
+
+      await expect(
+        startTaskService({
+          taskId: "task-1",
+          actorId: "user-1",
+          expectedVersion: 1,
+          idempotencyKey: "key-concurrency-1",
+        })
+      ).rejects.toThrow(ConcurrencyLimitExceededError)
+    })
+
+    it("tái hiện Start song song bằng Promise.all: project row lock tuần tự hóa hai transaction thực tế, chỉ một task chiếm slot khi concurrencyLimit = 1", async () => {
+      const limit = 1
+      const activeTasks = new Set<string>()
+
+      // Harness mô phỏng cơ chế khóa hàng PostgreSQL (SELECT ... FOR UPDATE) trên project row
+      class ProjectRowLockManager {
+        private currentLock: Promise<void> | null = null
+        private releaseLock: (() => void) | null = null
+
+        async acquireLock(projectId: string): Promise<void> {
+          if (!projectId) return
+          while (this.currentLock) {
+            await this.currentLock
+          }
+          this.currentLock = new Promise<void>((resolve) => {
+            this.releaseLock = () => {
+              this.currentLock = null
+              resolve()
+            }
+          })
+        }
+
+        release(): void {
+          if (this.releaseLock) {
+            const release = this.releaseLock
+            this.releaseLock = null
+            release()
+          }
+        }
+      }
+
+      const lockManager = new ProjectRowLockManager()
+
+      // Tạo transaction client độc lập cho mỗi lệnh Start song song
+      const createTx = () => {
+        let holdsLock = false
+
+        const tx = {
+          ...mockTx,
+          $queryRaw: vi.fn().mockImplementation(async (strings: TemplateStringsArray | string, ...values: unknown[]) => {
+            const sql = typeof strings === "string" ? strings : Array.isArray(strings) ? strings.join(" ") : ""
+            if (sql.includes("FOR UPDATE") || sql.includes("ai_office_clone_projects")) {
+              const projectId = (values[0] as string) || "prj-1"
+              await lockManager.acquireLock(projectId)
+              holdsLock = true
+              return [{ id: projectId, concurrency_limit: limit }]
+            }
+            return []
+          }),
+          aiOfficeCloneProject: {
+            ...mockTx.aiOfficeCloneProject,
+            findUnique: vi.fn().mockResolvedValue({ id: "prj-1", concurrencyLimit: limit }),
+          },
+          aiOfficeCloneTask: {
+            ...mockTx.aiOfficeCloneTask,
+            findUniqueOrThrow: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => ({
+              id: where.id,
+              projectId: "prj-1",
+              state: "APPROVED",
+              version: 1,
+              planId: "plan-1",
+              plan: { planVersion: 1, digest: activeDigest },
+            })),
+            count: vi.fn().mockImplementation(async () => {
+              // Delay nhỏ mô phỏng transaction IO thực tế khi đang giữ lock
+              await new Promise((r) => setTimeout(r, 15))
+              return activeTasks.size
+            }),
+            updateMany: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => {
+              activeTasks.add(where.id)
+              return { count: 1 }
+            }),
+          },
+          aiOfficeCloneApproval: {
+            findMany: vi.fn().mockResolvedValue([
+              { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-1", "task-2"] },
+            ]),
+          },
+          aiOfficeCloneTaskDependency: { findMany: vi.fn().mockResolvedValue([]) },
+          aiOfficeCloneAgentProfile: { findMany: vi.fn().mockResolvedValue([]) },
+          aiOfficeCloneTaskRun: {
+            findUnique: vi.fn().mockResolvedValue(null),
+            findFirst: vi.fn().mockResolvedValue(null),
+            create: vi.fn().mockImplementation(async ({ data }: { data: { taskId: string; [key: string]: unknown } }) => ({
+              id: `run-${data.taskId}`,
+              ...data,
+              attempt: 1,
+            })),
+          },
+          aiOfficeCloneAuditLog: { create: vi.fn().mockResolvedValue({}) },
+          aiOfficeCloneEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+        }
+
+        return {
+          tx,
+          cleanup: () => {
+            if (holdsLock) {
+              lockManager.release()
+            }
+          },
+        }
+      }
+
+      const mockDb = {
+        $transaction: vi.fn().mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => {
+          const { tx, cleanup } = createTx()
+          try {
+            return await cb(tx)
+          } finally {
+            cleanup()
+          }
+        }),
+      }
+
+      // Gọi đồng thời 2 lệnh Start bằng Promise.allSettled
+      const [res1, res2] = await Promise.allSettled([
+        startTaskService(
+          { taskId: "task-1", actorId: "user-1", expectedVersion: 1, idempotencyKey: "key-task-1" },
+          mockDb as unknown as PrismaClient
+        ),
+        startTaskService(
+          { taskId: "task-2", actorId: "user-2", expectedVersion: 1, idempotencyKey: "key-task-2" },
+          mockDb as unknown as PrismaClient
+        ),
+      ])
+
+      const fulfilled = [res1, res2].filter((r) => r.status === "fulfilled")
+      const rejected = [res1, res2].filter((r) => r.status === "rejected")
+
+      // Đúng 1 task chiếm slot và 1 task bị từ chối
+      expect(fulfilled).toHaveLength(1)
+      expect(rejected).toHaveLength(1)
+
+      const rejectionReason = (rejected[0] as PromiseRejectedResult).reason
+      expect(rejectionReason).toBeInstanceOf(ConcurrencyLimitExceededError)
+      expect(rejectionReason.message).toContain("Project 'prj-1' concurrency limit reached")
+
+      // Tổng số active tasks trong database luôn giữ đúng <= limit = 1
+      expect(activeTasks.size).toBe(1)
+    })
+
+    it("chứng minh sự cần thiết của project row lock: nếu không có khóa hàng tuần tự hóa, hai Start song song có thể race vượt limit", async () => {
+      const limit = 1
+      const activeTasks = new Set<string>()
+
+      // Mô phỏng race condition khi 2 transaction đọc count đồng thời trước khi ghi
+      let countReadCount = 0
+      const txWithRace = {
+        ...mockTx,
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        aiOfficeCloneProject: {
+          ...mockTx.aiOfficeCloneProject,
+          findUnique: vi.fn().mockResolvedValue({ id: "prj-1", concurrencyLimit: limit }),
+        },
+        aiOfficeCloneTask: {
+          ...mockTx.aiOfficeCloneTask,
+          findUniqueOrThrow: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => ({
+            id: where.id,
+            projectId: "prj-1",
+            state: "APPROVED",
+            version: 1,
+            planId: "plan-1",
+            plan: { planVersion: 1, digest: activeDigest },
+          })),
+          count: vi.fn().mockImplementation(async () => {
+            countReadCount++
+            // Cả hai lệnh đọc count đều thấy 0 trước khi bất kỳ lệnh nào commit
+            return 0
+          }),
+          updateMany: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => {
+            activeTasks.add(where.id)
+            return { count: 1 }
+          }),
+        },
+        aiOfficeCloneApproval: {
+          findMany: vi.fn().mockResolvedValue([
+            { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-1", "task-2"] },
+          ]),
+        },
+        aiOfficeCloneTaskDependency: { findMany: vi.fn().mockResolvedValue([]) },
+        aiOfficeCloneAgentProfile: { findMany: vi.fn().mockResolvedValue([]) },
+        aiOfficeCloneTaskRun: {
+          findUnique: vi.fn().mockResolvedValue(null),
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockImplementation(async ({ data }: { data: { taskId: string; [key: string]: unknown } }) => ({
+            id: `run-${data.taskId}`,
+            ...data,
+            attempt: 1,
+          })),
+        },
+        aiOfficeCloneAuditLog: { create: vi.fn().mockResolvedValue({}) },
+        aiOfficeCloneEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+      }
+
+      const mockDbRace = {
+        $transaction: vi.fn().mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => {
+          return await cb(txWithRace)
+        }),
+      }
+
+      // Khi không có khóa hàng tuần tự hóa, cả hai Start chạy song song đều đọc được activeCount = 0
+      const results = await Promise.all([
+        startTaskService(
+          { taskId: "task-1", actorId: "user-1", expectedVersion: 1, idempotencyKey: "k1" },
+          mockDbRace as unknown as PrismaClient
+        ),
+        startTaskService(
+          { taskId: "task-2", actorId: "user-2", expectedVersion: 1, idempotencyKey: "k2" },
+          mockDbRace as unknown as PrismaClient
+        ),
+      ])
+
+      // Cả hai đều lọt qua và vượt quá limit (activeTasks.size = 2 > limit = 1)
+      expect(results).toHaveLength(2)
+      expect(activeTasks.size).toBe(2)
+      expect(countReadCount).toBe(2)
+    })
+
+    it("fail-closed khi transaction client thiếu aiOfficeCloneTask.count, không tự mặc định 0 để bỏ qua limit", async () => {
+      const brokenTx = {
+        ...mockTx,
+        aiOfficeCloneProject: {
+          ...mockTx.aiOfficeCloneProject,
+          findUnique: vi.fn().mockResolvedValue({ id: "prj-1", concurrencyLimit: 1 }),
+        },
+        aiOfficeCloneTask: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({
+            id: "task-1",
+            projectId: "prj-1",
+            state: "APPROVED",
+            version: 1,
+            planId: "plan-1",
+            plan: { planVersion: 1, digest: activeDigest },
+          }),
+          count: undefined,
+        },
+        aiOfficeCloneApproval: {
+          findMany: vi.fn().mockResolvedValue([
+            { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-1"] },
+          ]),
+        },
+        aiOfficeCloneTaskDependency: { findMany: vi.fn().mockResolvedValue([]) },
+      }
+
+      const mockDb = {
+        $transaction: vi.fn().mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb(brokenTx)),
+      }
+
+      await expect(
+        startTaskService(
+          { taskId: "task-1", actorId: "user-1", expectedVersion: 1, idempotencyKey: "key-broken" },
+          mockDb as unknown as PrismaClient
+        )
+      ).rejects.toThrow(/Transaction client must support aiOfficeCloneTask.count/)
     })
 
     describe("T5 Project & Profile Concurrency & Snapshot Tests", () => {

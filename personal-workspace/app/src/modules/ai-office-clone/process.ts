@@ -1,0 +1,207 @@
+import "server-only"
+
+import { spawn, type ChildProcess } from "node:child_process"
+
+export const DEFAULT_PROCESS_TIMEOUT_MS = 60_000
+
+export class SandboxUnverifiedError extends Error {
+  constructor(
+    message = "Host process execution is blocked: container/executor sandbox isolation has not been verified."
+  ) {
+    super(message)
+    this.name = "SandboxUnverifiedError"
+  }
+}
+
+export interface VerifiedSandboxExecutor {
+  kind: "container" | "microvm"
+  containerId: string
+  isIsolated: true
+  execute: (options: ProcessExecutionOptions) => Promise<ProcessExecutionResult>
+}
+
+export interface ProcessExecutionOptions {
+  command: string
+  args: string[]
+  cwd?: string
+  timeoutMs?: number
+  env?: Record<string, string | undefined>
+  stdin?: string | Buffer
+  signal?: AbortSignal
+  sanitizeEnv?: boolean
+  shell?: boolean
+  sandboxExecutor?: unknown
+  spawnFn?: typeof spawn
+}
+
+export interface ProcessExecutionResult {
+  exitCode: number
+  stdout: string
+  stderr: string
+  durationMs: number
+  timedOut: boolean
+  error?: string
+}
+
+export class ProcessTimeoutError extends Error {
+  constructor(public readonly command: string, public readonly timeoutMs: number) {
+    super(`Process '${command}' timed out after ${timeoutMs}ms`)
+    this.name = "ProcessTimeoutError"
+  }
+}
+
+/**
+ * Filter and sanitize environment variables to isolate CLI subprocesses
+ * and prevent credentials, tokens, or DB passwords from leaking.
+ */
+export function buildSanitizedEnvironment(
+  customEnv?: Record<string, string | undefined>
+): NodeJS.ProcessEnv {
+  const allowedKeys = new Set([
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "WINDIR",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "USERPROFILE",
+    "HOME",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "TEMP",
+    "TMP",
+    "COMSPEC",
+    "SHELL",
+    "TERM",
+    "LANG",
+    "LC_ALL",
+    "NODE_ENV",
+    "PUBLIC_URL",
+  ])
+
+  const sanitized: NodeJS.ProcessEnv = {
+    NODE_ENV: (process.env.NODE_ENV as "development" | "production" | "test") || "development",
+  }
+
+  // Copy only allowed safe host variables
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value === undefined) continue
+    const upperKey = key.toUpperCase()
+
+    // Explicitly reject any variable that might contain sensitive data
+    if (
+      upperKey.includes("TOKEN") ||
+      upperKey.includes("SECRET") ||
+      upperKey.includes("KEY") ||
+      upperKey.includes("AUTH") ||
+      upperKey.includes("PASS") ||
+      upperKey.includes("COOKIE") ||
+      upperKey.includes("DATABASE") ||
+      upperKey.includes("CREDENTIAL") ||
+      upperKey.includes("SUPERUSER")
+    ) {
+      continue
+    }
+
+    if (allowedKeys.has(upperKey)) {
+      sanitized[key] = value
+    }
+  }
+
+  // Merge custom additions if provided, but enforce allowlist and secret stripping
+  if (customEnv) {
+    for (const [key, value] of Object.entries(customEnv)) {
+      if (value === undefined) continue
+      const upperKey = key.toUpperCase()
+
+      // Explicitly reject any variable that might contain sensitive data
+      if (
+        upperKey.includes("TOKEN") ||
+        upperKey.includes("SECRET") ||
+        upperKey.includes("KEY") ||
+        upperKey.includes("AUTH") ||
+        upperKey.includes("PASS") ||
+        upperKey.includes("COOKIE") ||
+        upperKey.includes("DATABASE") ||
+        upperKey.includes("CREDENTIAL") ||
+        upperKey.includes("SUPERUSER")
+      ) {
+        continue
+      }
+
+      // Reject arbitrary keys not in allowlist
+      if (allowedKeys.has(upperKey)) {
+        sanitized[key] = value
+      }
+    }
+  }
+
+  return sanitized
+}
+
+/**
+ * Terminate a child process and all of its spawned children (tree kill).
+ */
+export async function terminateProcessTree(child: ChildProcess): Promise<void> {
+  if (!child || child.killed || child.exitCode !== null) return
+
+  const pid = child.pid
+  if (!pid) return
+
+  if (process.platform === "win32") {
+    // Windows: taskkill /PID <pid> /T /F
+    try {
+      const killer = spawn("taskkill", ["/PID", String(pid), "/T", "/F"], {
+        windowsHide: true,
+        shell: false,
+      })
+      await new Promise<void>((resolve) => {
+        killer.on("close", () => resolve())
+        killer.on("error", () => resolve())
+      })
+    } catch {
+      try {
+        child.kill("SIGKILL")
+      } catch {
+        // ignore
+      }
+    }
+  } else {
+    // Unix: kill process group if possible, else standard SIGKILL
+    try {
+      process.kill(-pid, "SIGKILL")
+    } catch {
+      try {
+        child.kill("SIGKILL")
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+/**
+ * Subprocess execution wrapper for AI Office Clone.
+ *
+ * Fail-closed security boundary:
+ * T0 established that worktree isolation, environment sanitization, and shell:false do NOT
+ * constitute an OS sandbox. Host processes retain ambient access to filesystem files, user credentials,
+ * and local network.
+ *
+ * A verified container/microVM sandbox has NOT been integrated in this repository or in T6.
+ * Caller-supplied executors or boolean properties (such as isIsolated: true) do NOT prove
+ * container/microVM isolation and must NEVER be trusted.
+ *
+ * Therefore, runSecureProcess is unconditionally fail-closed: it strictly prohibits spawning
+ * processes on the host and refuses arbitrary executor delegation until an official, verified
+ * container runtime boundary is established and validated.
+ */
+export async function runSecureProcess(
+  options?: ProcessExecutionOptions
+): Promise<ProcessExecutionResult> {
+  void options
+  throw new SandboxUnverifiedError(
+    "Host process execution is blocked: verified container/executor sandbox isolation has not been integrated. " +
+    "Worktree isolation, clean environment variables, and caller-provided executor flags alone do NOT establish a secure sandbox."
+  )
+}
