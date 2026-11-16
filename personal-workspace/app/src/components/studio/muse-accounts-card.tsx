@@ -135,7 +135,7 @@ export function MuseAccountsCard({
   }
 
   // Handle Save Timeout
-  async function handleSaveTimeout(e: React.FormEvent) {
+  async function handleSaveTimeout(e: React.FormEvent, hiddenOverride?: boolean) {
     e.preventDefault()
     setTimeoutSaved(false)
     const val = Number(timeoutSec)
@@ -152,7 +152,7 @@ export function MuseAccountsCard({
     try {
       const res = await saveMuseSettings({
         clipTimeoutSec: val,
-        museBrowserHidden: browserHidden,
+        museBrowserHidden: hiddenOverride ?? browserHidden,
       })
       if (res.ok) {
         setTimeoutSaved(true)
@@ -362,9 +362,9 @@ export function MuseAccountsCard({
                   <button
                     type="button"
                     aria-pressed={browserHidden}
-                    onClick={() => {
+                    onClick={(e) => {
                       setBrowserHidden(true)
-                      setTimeoutSaved(false)
+                      void handleSaveTimeout(e, true)
                     }}
                     className={cn(
                       "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:px-3",
@@ -379,9 +379,9 @@ export function MuseAccountsCard({
                   <button
                     type="button"
                     aria-pressed={!browserHidden}
-                    onClick={() => {
+                    onClick={(e) => {
                       setBrowserHidden(false)
-                      setTimeoutSaved(false)
+                      void handleSaveTimeout(e, false)
                     }}
                     className={cn(
                       "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer sm:px-3",
