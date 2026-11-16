@@ -4,8 +4,10 @@ import path from "node:path"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "@/server/db"
 import {
+  buildSceneCaptions,
   computeSnapshotHash,
   getOrCreateSnapshot,
+  normalizeSnapshotManifest,
   validateSnapshotEligibility,
 } from "./snapshot"
 import { clipPath } from "./storage"
@@ -48,6 +50,86 @@ describe("computeSnapshotHash", () => {
     expect(hashA).not.toBe(hashB)
     expect(hashA).not.toBe(hashC)
     expect(hashA).not.toBe(hashPortrait)
+  })
+
+  it("changes hash when subtitles toggle", () => {
+    const scenes = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const hashWithoutSubtitles = computeSnapshotHash("16:9", scenes, false)
+    const hashWithSubtitles = computeSnapshotHash("16:9", scenes, true)
+    expect(hashWithoutSubtitles).not.toBe(hashWithSubtitles)
+  })
+
+  it("changes hash when captions change", () => {
+    const scenesWithoutCaps = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const scenesWithCaps = [
+      {
+        sceneId: "s1",
+        position: 1,
+        duration: 10,
+        clipId: "c1",
+        clipVersion: 1,
+        captions: [{ text: "Chào bạn", startMs: 1000, endMs: 2500 }],
+      },
+    ]
+    const hash1 = computeSnapshotHash("16:9", scenesWithoutCaps, true)
+    const hash2 = computeSnapshotHash("16:9", scenesWithCaps, true)
+    expect(hash1).not.toBe(hash2)
+  })
+})
+
+describe("buildSceneCaptions and manifest normalization", () => {
+  it("builds captions from dialogue lines with startMs and endMs in milliseconds", () => {
+    const dialogue = [
+      { speaker: "Nam", text: "Xin chào thế giới", start: 0.5, end: 2.3 },
+      { speaker: "Lan", text: "Chào Nam nhé", start: 3.0, end: 5.2 },
+    ]
+    const captions = buildSceneCaptions(dialogue)
+    expect(captions).toEqual([
+      { text: "Xin chào thế giới", startMs: 500, endMs: 2300 },
+      { text: "Chào Nam nhé", startMs: 3000, endMs: 5200 },
+    ])
+  })
+
+  it("handles empty or invalid dialogue safely", () => {
+    expect(buildSceneCaptions([])).toEqual([])
+    expect(buildSceneCaptions(null)).toEqual([])
+    expect(buildSceneCaptions(undefined)).toEqual([])
+  })
+
+  it("accepts old manifests without subtitles or captions, defaulting to false and []", () => {
+    const oldManifest = {
+      version: 1,
+      videoId: "v-old",
+      aspect: "16:9" as const,
+      width: 1280,
+      height: 720,
+      fps: 30,
+      totalFrames: 300,
+      totalDurationMs: 10000,
+      scenes: [
+        {
+          sceneId: "s1",
+          position: 1,
+          duration: 10,
+          durationInFrames: 300,
+          clipId: "c1",
+          clipVersion: 1,
+          clipWidth: 1280,
+          clipHeight: 720,
+          dialogue: [],
+        },
+      ],
+    }
+
+    const normalized = normalizeSnapshotManifest(oldManifest)
+    expect(normalized.subtitles).toBe(false)
+    expect(normalized.scenes[0].captions).toEqual([])
+    expect(normalized.version).toBe(1)
+    expect(normalized.videoId).toBe("v-old")
   })
 })
 

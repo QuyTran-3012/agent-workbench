@@ -33,6 +33,7 @@ export const RemotionRoot: React.FC = () => {
       height={720}
       defaultProps={{
         scenes: [],
+        subtitles: false,
         aspect: "16:9",
         width: 1280,
         height: 720,

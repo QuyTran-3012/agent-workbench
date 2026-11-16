@@ -20,7 +20,11 @@ import type {
   MuseStitchedCompositionProps,
   PhilosophyCompositionProps,
 } from "./remotion/types"
-import type { SnapshotManifest, SnapshotSceneItem } from "./snapshot"
+import {
+  normalizeSnapshotManifest,
+  type SnapshotManifest,
+  type SnapshotSceneItem,
+} from "./snapshot"
 import { clipPath, demoDir, demoPath, tempRenderPath } from "./storage"
 
 export type DemoRenderJobPayload = {
@@ -199,7 +203,7 @@ export async function runDemoRenderJob(ctx: {
 
   const rawManifest = snapshotRecord.manifest as unknown as SnapshotManifest | PhiloSnapshotManifest
   const philo = "pipeline" in rawManifest && rawManifest.pipeline === "philosophy"
-  const manifest = rawManifest as SnapshotManifest
+  const manifest = philo ? (rawManifest as unknown as SnapshotManifest) : normalizeSnapshotManifest(rawManifest)
   const videoId = snapshotRecord.videoId
 
   // Kiểm tra yêu cầu hủy sớm
@@ -258,9 +262,11 @@ export async function runDemoRenderJob(ctx: {
         clipUrl: `${server.baseUrl}/clips/${s.clipId}`,
         clipWidth: s.clipWidth,
         clipHeight: s.clipHeight,
+        captions: s.captions ?? [],
       }))
       inputProps = {
         scenes: compositionScenes,
+        subtitles: manifest.subtitles,
         aspect: manifest.aspect,
         width: manifest.width,
         height: manifest.height,

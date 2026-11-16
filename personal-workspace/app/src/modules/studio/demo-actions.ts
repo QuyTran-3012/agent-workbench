@@ -311,7 +311,9 @@ export type VideoPlayerData = {
     position: number
     durationInFrames: number
     clipUrl: string
+    captions?: Array<{ text: string; startMs: number; endMs: number }>
   }>
+  subtitles?: boolean
   aspect: "16:9" | "9:16"
   width: number
   height: number
@@ -333,6 +335,7 @@ export async function getVideoPlayerData(
     select: {
       id: true,
       aspect: true,
+      museSubtitles: true,
     },
   })
   if (!video) return null
@@ -422,6 +425,7 @@ export async function getVideoPlayerData(
       position: s.position,
       durationInFrames: s.durationInFrames,
       clipUrl: `/api/studio/clips/${s.clipId}`,
+      captions: s.captions,
     }))
     totalFrames = eligibilityRes.manifestData.totalFrames
   }
@@ -437,6 +441,9 @@ export async function getVideoPlayerData(
     latestDemo: mappedDemos[0] ?? null,
     demoHistory: mappedDemos,
     scenesForPlayer,
+    subtitles: eligibilityRes.ok
+      ? eligibilityRes.manifestData.subtitles
+      : Boolean(video.museSubtitles),
     aspect,
     width,
     height,

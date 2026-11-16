@@ -85,6 +85,7 @@ describe("startEphemeralClipServer", () => {
         clipWidth: 1280,
         clipHeight: 720,
         dialogue: [],
+        captions: [],
       },
     ]
 
@@ -639,6 +640,7 @@ describe("runDemoRenderJob error and cancel handling", () => {
         const fakeTx = {
           $queryRaw: vi.fn().mockResolvedValue([{ id: jobId, status: "running", cancel_requested: false }]),
           studioDemoRender: { update: updateDemoMock },
+          studioVideo: { updateMany: vi.fn() },
           studioJob: { update: updateJobMock },
         }
         return await callback(fakeTx)
@@ -726,6 +728,121 @@ describe("runDemoRenderJob error and cancel handling", () => {
         delete process.env.STUDIO_STORAGE_DIR
       }
       fs.rmSync(testDir, { recursive: true, force: true })
+    }
+  })
+
+  it("passes subtitles and captions through inputProps to renderMedia", async () => {
+    let testDir: string | undefined
+    let originalEnv: string | undefined
+    try {
+      originalEnv = process.env.STUDIO_STORAGE_DIR
+      testDir = fs.mkdtempSync(path.join(os.tmpdir(), "render-job-subs-test-"))
+      process.env.STUDIO_STORAGE_DIR = testDir
+
+      const userId = "user-subs"
+      const videoId = "video-subs"
+      const demoId = "demo-subs"
+      const snapId = "snap-subs"
+      const jobId = "job-subs"
+
+      const clipDir = path.join(testDir, "studio", userId, "videos", videoId, "clips", "s1")
+      fs.mkdirSync(clipDir, { recursive: true })
+      fs.writeFileSync(path.join(clipDir, "1.mp4"), "clip-bytes")
+
+      const updateDemoMock = vi.fn().mockResolvedValue({})
+      const updateJobMock = vi.fn().mockResolvedValue({})
+      const executeRawMock = vi.fn().mockResolvedValue(1)
+
+      const transactionMock = vi.fn().mockImplementation(async (callback) => {
+        const fakeTx = {
+          $queryRaw: vi.fn().mockResolvedValue([{ id: jobId, status: "running", cancel_requested: false }]),
+          studioDemoRender: { update: updateDemoMock },
+          studioVideo: { updateMany: vi.fn() },
+          studioJob: { update: updateJobMock },
+        }
+        return await callback(fakeTx)
+      })
+
+      const db = {
+        studioDemoRender: {
+          findFirst: vi.fn().mockResolvedValue({ id: demoId, userId }),
+          update: updateDemoMock,
+        },
+        studioVideoSnapshot: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: snapId,
+            userId,
+            videoId,
+            manifest: {
+              version: 1,
+              subtitles: true,
+              aspect: "16:9",
+              width: 1280,
+              height: 720,
+              fps: 30,
+              totalFrames: 300,
+              totalDurationMs: 10000,
+              scenes: [
+                {
+                  sceneId: "s1",
+                  position: 1,
+                  duration: 10,
+                  durationInFrames: 300,
+                  clipId: "c1",
+                  clipVersion: 1,
+                  clipWidth: 1280,
+                  clipHeight: 720,
+                  dialogue: [{ speaker: "A", text: "Xin chào", start: 1, end: 3 }],
+                  captions: [{ text: "Xin chào", startMs: 1000, endMs: 3000 }],
+                },
+              ],
+            },
+          }),
+        },
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({ cancelRequested: false, status: "running" }),
+          update: updateJobMock,
+          updateMany: updateJobMock,
+        },
+        $transaction: transactionMock,
+        $executeRaw: executeRawMock,
+      } as unknown as PrismaClient
+
+      const job = {
+        id: jobId,
+        userId,
+        payload: { demoRenderId: demoId, snapshotId: snapId },
+      } as unknown as StudioJob
+
+      const outcome = await runDemoRenderJob({ db, job })
+      expect(outcome).toEqual({
+        demoRenderId: demoId,
+        durationSeconds: 10,
+        sizeBytes: expect.any(Number),
+      })
+
+      expect(mockRenderMedia).toHaveBeenCalledWith(
+        expect.objectContaining({
+          inputProps: expect.objectContaining({
+            subtitles: true,
+            scenes: [
+              expect.objectContaining({
+                sceneId: "s1",
+                captions: [{ text: "Xin chào", startMs: 1000, endMs: 3000 }],
+              }),
+            ],
+          }),
+        })
+      )
+    } finally {
+      if (originalEnv !== undefined) {
+        process.env.STUDIO_STORAGE_DIR = originalEnv
+      } else {
+        delete process.env.STUDIO_STORAGE_DIR
+      }
+      if (testDir) {
+        fs.rmSync(testDir, { recursive: true, force: true })
+      }
     }
   })
 })

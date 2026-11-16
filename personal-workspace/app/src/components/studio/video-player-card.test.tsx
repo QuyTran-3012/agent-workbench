@@ -10,9 +10,12 @@ vi.mock("next/navigation", () => ({
   }),
 }))
 
+let capturedPlayerProps: Record<string, unknown> | null = null
+
 vi.mock("next/dynamic", () => ({
   default: () => {
-    return function MockRemotionPlayer() {
+    return function MockRemotionPlayer(props: Record<string, unknown>) {
+      capturedPlayerProps = props
       return <div data-testid="remotion-player">Remotion Player Mock</div>
     }
   },
@@ -230,5 +233,42 @@ describe("VideoPlayerCard old demo selection & view resilience", () => {
 
     // 2. Tab switcher is available
     expect(html).toContain("Xem video đã render")
+  })
+
+  it("passes subtitles and scene captions to RemotionPlayer inputProps", () => {
+    const playerData: VideoPlayerData = {
+      ...basePlayerData,
+      subtitles: true,
+      scenesForPlayer: [
+        {
+          sceneId: "s1",
+          position: 1,
+          durationInFrames: 150,
+          clipUrl: "/api/studio/clips/c1",
+          captions: [{ text: "Xin chào", startMs: 500, endMs: 2000 }],
+        },
+      ],
+    }
+
+    renderToString(
+      <VideoPlayerCard
+        videoId="video-1"
+        videoName="Video Thử Nghiệm"
+        playerData={playerData}
+        locale="vi"
+      />
+    )
+
+    expect(capturedPlayerProps).not.toBeNull()
+    const inputProps = (capturedPlayerProps as unknown as { inputProps?: Record<string, unknown> })
+      ?.inputProps
+    expect(inputProps).toBeDefined()
+    expect(inputProps?.subtitles).toBe(true)
+    expect(inputProps?.scenes).toEqual([
+      expect.objectContaining({
+        sceneId: "s1",
+        captions: [{ text: "Xin chào", startMs: 500, endMs: 2000 }],
+      }),
+    ])
   })
 })

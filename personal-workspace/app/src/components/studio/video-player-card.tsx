@@ -69,6 +69,7 @@ export function VideoPlayerCard({
     latestDemo,
     demoHistory,
     scenesForPlayer,
+    subtitles,
     aspect,
     width,
     height,
@@ -340,6 +341,7 @@ export function VideoPlayerCard({
                   component={MuseStitchedComposition as unknown as React.ComponentType<Record<string, unknown>>}
                   inputProps={{
                     scenes: scenesForPlayer,
+                    subtitles,
                     aspect,
                     width,
                     height,

@@ -1,3 +1,9 @@
+export type CompositionCaptionItem = {
+  text: string
+  startMs: number
+  endMs: number
+}
+
 export type CompositionSceneItem = {
   sceneId: string
   position: number
@@ -5,10 +11,12 @@ export type CompositionSceneItem = {
   clipUrl: string
   clipWidth?: number
   clipHeight?: number
+  captions?: CompositionCaptionItem[]
 }
 
 export type MuseStitchedCompositionProps = {
   scenes: CompositionSceneItem[]
+  subtitles?: boolean
   aspect: "16:9" | "9:16"
   width: number
   height: number
