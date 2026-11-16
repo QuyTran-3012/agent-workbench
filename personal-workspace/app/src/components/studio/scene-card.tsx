@@ -61,6 +61,8 @@ export interface SceneCardProps {
   availableSettings: LibraryItemView[]
   videoLanguage: "vi" | "en"
   videoStyle: string
+  /** Muse "không tiếng nói": prompt xem trước phải khớp prompt server gửi đi. */
+  noVoice?: boolean
   videoAspect: "16:9" | "9:16"
   videoId?: string
   /** continuity của cảnh liền trước, đưa vào prompt Muse của cảnh này. */
@@ -79,6 +81,7 @@ export function SceneCard({
   availableSettings,
   videoLanguage,
   videoStyle,
+  noVoice = false,
   videoAspect,
   videoId,
   previousContinuity = null,
@@ -131,8 +134,10 @@ export function SceneCard({
       aspect: videoAspect,
       duration: currentDuration,
       previousContinuity,
+      noVoice,
     })
   }, [
+    noVoice,
     scene.action,
     scene.characterIds,
     scene.settingId,

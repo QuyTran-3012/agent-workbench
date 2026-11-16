@@ -891,6 +891,7 @@ export function SceneEditor({
                 availableSettings={settings}
                 videoLanguage={video.language === "en" ? "en" : "vi"}
                 videoStyle={video.style}
+                noVoice={video.museNoVoice}
                 videoAspect={video.aspect === "9:16" ? "9:16" : "16:9"}
                 videoId={video.id}
                 previousContinuity={idx > 0 ? scenes[idx - 1].continuity ?? null : null}
