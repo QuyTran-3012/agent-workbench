@@ -126,7 +126,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       const res = imageNote(imgs, new Set())
       expect(res.attach).toEqual(["path/to/lan.png", "path/to/nam.png"])
       expect(res.note).toBe(
-        "Ảnh đính kèm lần lượt là: ảnh 1 là Lan; ảnh 2 là Nam. Vẽ nhân vật và bối cảnh giống hệt ảnh mẫu."
+        "Attached images in order: image 1 is Lan; image 2 is Nam. Draw the characters and setting exactly like the reference images."
       )
     })
 
@@ -139,7 +139,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       const res = imageNote(imgs, sent)
       expect(res.attach).toEqual(["path/to/nam.png"])
       expect(res.note).toBe(
-        "Ảnh đính kèm lần lượt là: ảnh 1 là Nam. Dùng lại ảnh mẫu đã gửi ở tin trước cho: Lan. Vẽ nhân vật và bối cảnh giống hệt ảnh mẫu."
+        "Attached images in order: image 1 is Nam. Reuse the reference images sent earlier for: Lan. Draw the characters and setting exactly like the reference images."
       )
     })
 
@@ -149,7 +149,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       const res = imageNote(imgs, sent)
       expect(res.attach).toEqual([])
       expect(res.note).toBe(
-        "Dùng lại ảnh mẫu đã gửi ở tin trước cho: Lan. Vẽ nhân vật và bối cảnh giống hệt ảnh mẫu."
+        "Reuse the reference images sent earlier for: Lan. Draw the characters and setting exactly like the reference images."
       )
     })
   })
@@ -1198,13 +1198,13 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       const pathY = assetPath(user.id, assetY.id)
 
       expect(generatedCalls[0].images).toEqual([pathX])
-      expect(generatedCalls[0].prompt).toContain("Tên đoạn chat: Video-Imgs.")
-      expect(generatedCalls[0].prompt).toContain("Ảnh đính kèm lần lượt là: ảnh 1 là Nhân vật X")
+      expect(generatedCalls[0].prompt).toContain("Chat name: Video-Imgs.")
+      expect(generatedCalls[0].prompt).toContain("Attached images in order: image 1 is Nhân vật X")
 
       expect(generatedCalls[1].images).toEqual([pathY])
-      expect(generatedCalls[1].prompt).not.toContain("Tên đoạn chat:")
-      expect(generatedCalls[1].prompt).toContain("Ảnh đính kèm lần lượt là: ảnh 1 là Nhân vật Y")
-      expect(generatedCalls[1].prompt).toContain("Dùng lại ảnh mẫu đã gửi ở tin trước cho: Nhân vật X")
+      expect(generatedCalls[1].prompt).not.toContain("Chat name:")
+      expect(generatedCalls[1].prompt).toContain("Attached images in order: image 1 is Nhân vật Y")
+      expect(generatedCalls[1].prompt).toContain("Reuse the reference images sent earlier for: Nhân vật X")
 
       await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
     })
@@ -1960,6 +1960,278 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       expect(videoAfter.executionToken).toBe(attempt2Token)
 
       await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+    })
+
+    describe("last frame & progress logging requirements", () => {
+      it("scene 1 has no frame, scene 2 attaches frame from this run's clip with English note", async () => {
+        const user = await createUser("lf1")
+        const acc = await createAccount(user.id, "Acc_LF1", 0)
+        void acc
+        const video = await createVideoWithScenes(user.id, 2)
+        const job = await createJob(user.id, video.id)
+        const logs: string[] = []
+        const ctx: ClipsJobContext = {
+          db: prisma,
+          job,
+          log: async (msg) => {
+            logs.push(msg)
+          },
+          cancelled: async () => false,
+        }
+
+        const generatedCalls: Array<{ prompt: string; images: string[] }> = []
+        const mockSession: MuseSession = {
+          newChat: vi.fn().mockResolvedValue(undefined),
+          reload: vi.fn().mockResolvedValue({ freshChat: false }),
+          generate: vi.fn(async (input) => {
+            generatedCalls.push({ prompt: input.prompt, images: input.images })
+            return {
+              kind: "video" as const,
+              bytes: Buffer.from("fake-video-bytes"),
+              width: 1280,
+              height: 720,
+              genMs: 15000,
+            }
+          }),
+          close: vi.fn().mockResolvedValue(undefined),
+        }
+
+        const mockBrowser: MuseBrowser = {
+          open: vi.fn().mockResolvedValue(mockSession),
+          login: vi.fn().mockResolvedValue(undefined),
+          check: vi.fn().mockResolvedValue("ok"),
+        }
+
+        const extractedFiles: string[] = []
+        const extractLastFrameMock = vi.fn(async (clipFile: string) => {
+          extractedFiles.push(clipFile)
+          return `${clipFile}.last.jpg`
+        })
+
+        const res = await runMuseClipsJob(ctx, mockBrowser, {
+          extractLastFrame: extractLastFrameMock,
+        })
+
+        expect(res).toEqual({ done: 2, needsFix: 0, skipped: 0 })
+        expect(generatedCalls).toHaveLength(2)
+
+        // Scene 1 has no frame
+        const frameNoteText =
+          "The last attached image is the final frame of the previous scene. Start this scene seamlessly from that exact frame, keeping composition, character positions and lighting."
+        expect(generatedCalls[0].images).toEqual([])
+        expect(generatedCalls[0].prompt).not.toContain(frameNoteText)
+
+        // Scene 2 has frame attached from scene 1
+        const expectedScene1Clip = clipPath(user.id, video.id, video.scenes[0].id, 1)
+        expect(extractedFiles).toHaveLength(1)
+        expect(extractedFiles[0]).toBe(expectedScene1Clip)
+        expect(generatedCalls[1].images).toEqual([`${expectedScene1Clip}.last.jpg`])
+        expect(generatedCalls[1].prompt).toContain(frameNoteText)
+
+        // Verify progress logs
+        expect(logs).toContain("Tiến độ: 0/2, lỗi 0")
+        expect(logs).toContain("Tiến độ: 1/2, lỗi 0")
+        expect(logs).toContain("Tiến độ: 2/2, lỗi 0")
+
+        await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+      })
+
+      it("scene 2 attaches frame from existing selected clip in DB", async () => {
+        const user = await createUser("lf2")
+        const acc = await createAccount(user.id, "Acc_LF2", 0)
+        const video = await createVideoWithScenes(user.id, 2)
+        const s1 = video.scenes[0]
+        const s2 = video.scenes[1]
+
+        const prompt1 = buildScenePrompt({
+          action: s1.action,
+          characters: [],
+          setting: null,
+          dialogue: [],
+          language: "vi",
+          style: video.style,
+          aspect: video.aspect as "16:9" | "9:16",
+          duration: 10,
+        })
+
+        const clip1 = await prisma.studioClip.create({
+          data: {
+            id: randomUUID(),
+            userId: user.id,
+            videoId: video.id,
+            sceneId: s1.id,
+            version: 1,
+            prompt: prompt1,
+            width: 1280,
+            height: 720,
+            sizeBytes: 1000,
+            genMs: 15000,
+            attempts: 1,
+            orientationWarning: false,
+            museAccountId: acc.id,
+          },
+        })
+        await prisma.studioScene.update({
+          where: { id: s1.id },
+          data: { selectedClipId: clip1.id },
+        })
+
+        // Target only scene 2
+        const job = await createJob(user.id, video.id, { sceneIds: [s2.id] })
+        const ctx: ClipsJobContext = {
+          db: prisma,
+          job,
+          log: async () => {},
+          cancelled: async () => false,
+        }
+
+        const generatedCalls: Array<{ prompt: string; images: string[] }> = []
+        const mockSession: MuseSession = {
+          newChat: vi.fn().mockResolvedValue(undefined),
+          reload: vi.fn().mockResolvedValue({ freshChat: false }),
+          generate: vi.fn(async (input) => {
+            generatedCalls.push({ prompt: input.prompt, images: input.images })
+            return {
+              kind: "video" as const,
+              bytes: Buffer.from("fake-video-bytes"),
+              width: 1280,
+              height: 720,
+              genMs: 15000,
+            }
+          }),
+          close: vi.fn().mockResolvedValue(undefined),
+        }
+
+        const mockBrowser: MuseBrowser = {
+          open: vi.fn().mockResolvedValue(mockSession),
+          login: vi.fn().mockResolvedValue(undefined),
+          check: vi.fn().mockResolvedValue("ok"),
+        }
+
+        const extractedFiles: string[] = []
+        const extractLastFrameMock = vi.fn(async (clipFile: string) => {
+          extractedFiles.push(clipFile)
+          return `${clipFile}.last.jpg`
+        })
+
+        const res = await runMuseClipsJob(ctx, mockBrowser, {
+          extractLastFrame: extractLastFrameMock,
+        })
+
+        expect(res).toEqual({ done: 1, needsFix: 0, skipped: 1 })
+        expect(generatedCalls).toHaveLength(1)
+
+        const expectedScene1Clip = clipPath(user.id, video.id, s1.id, 1)
+        expect(extractedFiles).toEqual([expectedScene1Clip])
+        expect(generatedCalls[0].images).toEqual([`${expectedScene1Clip}.last.jpg`])
+        expect(generatedCalls[0].prompt).toContain(
+          "The last attached image is the final frame of the previous scene. Start this scene seamlessly from that exact frame, keeping composition, character positions and lighting."
+        )
+
+        await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+      })
+
+      it("frame extraction failure does not fail the scene and logs warning", async () => {
+        const user = await createUser("lf3")
+        const acc = await createAccount(user.id, "Acc_LF3", 0)
+        void acc
+        const video = await createVideoWithScenes(user.id, 2)
+        const job = await createJob(user.id, video.id)
+        const logs: string[] = []
+        const ctx: ClipsJobContext = {
+          db: prisma,
+          job,
+          log: async (msg) => {
+            logs.push(msg)
+          },
+          cancelled: async () => false,
+        }
+
+        const generatedCalls: Array<{ prompt: string; images: string[] }> = []
+        const mockSession: MuseSession = {
+          newChat: vi.fn().mockResolvedValue(undefined),
+          reload: vi.fn().mockResolvedValue({ freshChat: false }),
+          generate: vi.fn(async (input) => {
+            generatedCalls.push({ prompt: input.prompt, images: input.images })
+            return {
+              kind: "video" as const,
+              bytes: Buffer.from("fake-video-bytes"),
+              width: 1280,
+              height: 720,
+              genMs: 15000,
+            }
+          }),
+          close: vi.fn().mockResolvedValue(undefined),
+        }
+
+        const mockBrowser: MuseBrowser = {
+          open: vi.fn().mockResolvedValue(mockSession),
+          login: vi.fn().mockResolvedValue(undefined),
+          check: vi.fn().mockResolvedValue("ok"),
+        }
+
+        const extractLastFrameMock = vi.fn(async () => {
+          const err = new Error("Mock extraction failed")
+          Object.assign(err, { code: "FFMPEG_CRASH" })
+          throw err
+        })
+
+        const res = await runMuseClipsJob(ctx, mockBrowser, {
+          extractLastFrame: extractLastFrameMock,
+        })
+
+        expect(res).toEqual({ done: 2, needsFix: 0, skipped: 0 })
+        expect(generatedCalls).toHaveLength(2)
+
+        // Frame extraction error logged
+        expect(logs).toContain(
+          "Cảnh 2: không cắt được khung cuối cảnh trước (FFMPEG_CRASH), gửi không kèm ảnh nối"
+        )
+
+        // Scene 2 generated without frame
+        expect(generatedCalls[1].images).toEqual([])
+        expect(generatedCalls[1].prompt).not.toContain("The last attached image is the final frame")
+
+        await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+      })
+
+      it("logs progress on needsFix failure after 3 attempts", async () => {
+        const user = await createUser("lf4")
+        const acc = await createAccount(user.id, "Acc_LF4", 0)
+        void acc
+        const video = await createVideoWithScenes(user.id, 1)
+        const job = await createJob(user.id, video.id)
+        const logs: string[] = []
+        const ctx: ClipsJobContext = {
+          db: prisma,
+          job,
+          log: async (msg) => {
+            logs.push(msg)
+          },
+          cancelled: async () => false,
+        }
+
+        const mockSession: MuseSession = {
+          newChat: vi.fn().mockResolvedValue(undefined),
+          reload: vi.fn().mockResolvedValue({ freshChat: false }),
+          generate: vi.fn().mockRejectedValue(new Error("Generation failed")),
+          close: vi.fn().mockResolvedValue(undefined),
+        }
+
+        const mockBrowser: MuseBrowser = {
+          open: vi.fn().mockResolvedValue(mockSession),
+          login: vi.fn().mockResolvedValue(undefined),
+          check: vi.fn().mockResolvedValue("ok"),
+        }
+
+        const res = await runMuseClipsJob(ctx, mockBrowser)
+
+        expect(res).toEqual({ done: 0, needsFix: 1, skipped: 0 })
+        expect(logs).toContain("Tiến độ: 0/1, lỗi 0")
+        expect(logs).toContain("Tiến độ: 0/1, lỗi 1")
+
+        await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
+      })
     })
   })
 })

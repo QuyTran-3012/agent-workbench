@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
 import type {
@@ -13,6 +12,7 @@ import { museRotationOrder } from "@/modules/studio/muse-accounts"
 import { buildScenePrompt, samePromptIgnoringContinuity } from "@/modules/studio/prompt"
 import type { DialogueLine } from "@/modules/studio/script-schema"
 import { assetPath, clipPath, museProfileDir } from "@/modules/studio/storage"
+import { extractLastFrame } from "./last-frame"
 import { acquireProfileWithBackoff, reclaimOwnStaleLock, releaseProfile } from "./lock"
 import type { GenerateResult, MuseBrowser, MuseSession } from "./types"
 
@@ -42,15 +42,15 @@ export function imageNote(
   const notes: string[] = []
   if (newImgs.length > 0) {
     notes.push(
-      "Ảnh đính kèm lần lượt là: " +
-        newImgs.map((x, idx) => `ảnh ${idx + 1} là ${x.name}`).join("; ")
+      "Attached images in order: " +
+        newImgs.map((x, idx) => `image ${idx + 1} is ${x.name}`).join("; ")
     )
   }
   if (oldNames.length > 0) {
-    notes.push("Dùng lại ảnh mẫu đã gửi ở tin trước cho: " + oldNames.join("; "))
+    notes.push("Reuse the reference images sent earlier for: " + oldNames.join("; "))
   }
   if (notes.length > 0) {
-    notes.push("Vẽ nhân vật và bối cảnh giống hệt ảnh mẫu")
+    notes.push("Draw the characters and setting exactly like the reference images")
   }
   return {
     attach: newImgs.map((x) => x.file),
@@ -99,7 +99,7 @@ function buildPromptForScene(
     language: video.language === "en" ? "en" : "vi",
     style: video.style,
     aspect: video.aspect === "9:16" ? "9:16" : "16:9",
-    duration: (scene.duration as 5 | 10 | 15) ?? 10,
+    duration: scene.duration ?? 10,
     previousContinuity,
   })
 }
@@ -121,11 +121,13 @@ export async function runMuseClipsJob(
     sleep?: (ms: number) => Promise<void>
     random?: () => number
     acquireMaxWaitMs?: number
+    extractLastFrame?: (clipFile: string) => Promise<string>
   }
 ): Promise<{ done: number; needsFix: number; skipped: number }> {
   // Test options
   const _sleep = opts?.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   const _random = opts?.random ?? Math.random
+  const _extractLastFrame = opts?.extractLastFrame ?? extractLastFrame
   void _sleep
   void _random
 
@@ -382,10 +384,59 @@ export async function runMuseClipsJob(
       return { done: 0, needsFix: 0, skipped: video.scenes.length }
     }
 
+    const total = targetScenes.length
+    await ctx.log(`Tiến độ: 0/${total}, lỗi 0`)
+
     await switchAccount()
+
+    const runClips = new Map<string, string>()
 
     for (const scene of targetScenes) {
       if (await ctx.cancelled()) break
+
+      let prevClipFile: string | null = null
+      if (scene.position > 0) {
+        const prevScene = video.scenes.find((s) => s.position === scene.position - 1)
+        if (prevScene) {
+          if (runClips.has(prevScene.id)) {
+            prevClipFile = runClips.get(prevScene.id)!
+          } else {
+            const prevDbScene = await ctx.db.studioScene.findUnique({
+              where: { id: prevScene.id },
+              select: {
+                selectedClipId: true,
+                selectedClip: { select: { version: true } },
+              },
+            })
+            if (prevDbScene?.selectedClip) {
+              prevClipFile = clipPath(
+                ctx.job.userId,
+                video.id,
+                prevScene.id,
+                prevDbScene.selectedClip.version
+              )
+            }
+          }
+        }
+      }
+
+      let framePath: string | null = null
+      if (prevClipFile) {
+        try {
+          framePath = await _extractLastFrame(prevClipFile)
+        } catch (err: unknown) {
+          const code =
+            typeof err === "object" && err !== null && "code" in err && (err as { code?: unknown }).code
+              ? String((err as { code?: unknown }).code)
+              : err instanceof Error
+                ? err.message
+                : String(err)
+          await ctx.log(
+            `Cảnh ${scene.position + 1}: không cắt được khung cuối cảnh trước (${code}), gửi không kèm ảnh nối`
+          )
+          framePath = null
+        }
+      }
 
       const prompt = buildPromptForScene(scene, video, itemMap, prevContinuity(video.scenes, scene.position))
 
@@ -427,9 +478,12 @@ export async function runMuseClipsJob(
             freshChat || attempt > 1 ? [10000, 15000] : [20000, 30000]
 
           const { attach, note } = imageNote(imgs, sentInCurrentSession)
-          const imagesToSend = attach
-          const tail = freshChat ? ` Tên đoạn chat: ${video.name}.` : ""
-          const fullPrompt = [prompt, note, tail]
+          const imagesToSend = framePath ? [...attach, framePath] : attach
+          const frameNote = framePath
+            ? "The last attached image is the final frame of the previous scene. Start this scene seamlessly from that exact frame, keeping composition, character positions and lighting."
+            : ""
+          const tail = freshChat ? ` Chat name: ${video.name}.` : ""
+          const fullPrompt = [prompt, note, frameNote, tail]
             .filter(Boolean)
             .join(" ")
             .replace(/\s+/g, " ")
@@ -509,6 +563,7 @@ export async function runMuseClipsJob(
               `Cảnh ${scene.position + 1}: 3 lần không ra video, cần sửa hành động`
             )
             needsFixCount++
+            await ctx.log(`Tiến độ: ${doneCount}/${total}, lỗi ${needsFixCount}`)
             break
           }
           attempt++
@@ -613,6 +668,8 @@ export async function runMuseClipsJob(
             throw writeErr
           }
 
+          runClips.set(scene.id, targetPath)
+
           await ctx.log(
             `Cảnh ${scene.position + 1}: xong sau ${Math.round(res.genMs / 1000)}s (tài khoản ${currentAccount!.name})`
           )
@@ -622,6 +679,7 @@ export async function runMuseClipsJob(
           }
           freshChat = false
           doneCount++
+          await ctx.log(`Tiến độ: ${doneCount}/${total}, lỗi ${needsFixCount}`)
           break
         } else {
           // res.kind === "no_video"
@@ -637,6 +695,7 @@ export async function runMuseClipsJob(
               `Cảnh ${scene.position + 1}: 3 lần không ra video, cần sửa hành động`
             )
             needsFixCount++
+            await ctx.log(`Tiến độ: ${doneCount}/${total}, lỗi ${needsFixCount}`)
             break
           }
           attempt++
