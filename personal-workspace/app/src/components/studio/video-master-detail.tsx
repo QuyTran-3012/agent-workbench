@@ -17,6 +17,7 @@ import {
 import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { ListAutoRefresh } from "@/components/studio/list-auto-refresh"
 import { JobStatus } from "@/components/studio/job-status"
+import { MuseAudioToggles } from "@/components/studio/muse-audio-toggles"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { VideoPlayerCard } from "@/components/studio/video-player-card"
 import { getStudioStatusConfig } from "@/components/studio/studio-status"
@@ -84,9 +85,18 @@ export function VideoMasterDetail({
   const assignedAccount = selectedVideo
     ? museAccounts.find((a) => a.id === selectedVideo.museAccountId)
     : undefined
+  const isRendering = Boolean(
+    selectedVideo && videos.find((v) => v.id === selectedVideo.id)?.rendering
+  )
+  const isBusy = Boolean(
+    selectedVideo &&
+      (selectedVideo.activeJob !== null ||
+        selectedVideo.status === "generating_clips" ||
+        isRendering)
+  )
   const detailStatusConfig = selectedVideo
     ? getStudioStatusConfig(
-        videos.find((v) => v.id === selectedVideo.id)?.rendering
+        isRendering
           ? "rendering"
           : selectedVideo.status
       )
@@ -359,6 +369,18 @@ export function VideoMasterDetail({
               latestJob={selectedVideo.latestJob}
               locale={locale}
             />
+
+            {selectedVideo.pipeline === "ai_muse" && (
+              <MuseAudioToggles
+                key={`audio-toggles-${selectedVideo.id}-${selectedVideo.updatedAt.getTime()}`}
+                videoId={selectedVideo.id}
+                noVoice={selectedVideo.museNoVoice}
+                subtitles={selectedVideo.museSubtitles}
+                voiceMerge={selectedVideo.museVoiceMerge}
+                disabled={isBusy}
+                locale={locale}
+              />
+            )}
 
             {playerData && (
               <VideoPlayerCard

@@ -71,6 +71,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         aspect: true,
         language: true,
         museAccountId: true,
+        museNoVoice: true,
       },
     })
     if (!video) {
@@ -174,6 +175,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         aspect,
         duration: scene.duration ?? 10,
         previousContinuity: scenes[index - 1]?.continuity ?? null,
+        noVoice: video.museNoVoice,
       })
       const selectedClip = scene.selectedClipId
         ? (clipById.get(scene.selectedClipId) ?? null)

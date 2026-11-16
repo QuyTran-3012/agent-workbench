@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildScenePrompt } from "./prompt";
+import { buildScenePrompt, samePromptIgnoringContinuity } from "./prompt";
 
 describe("prompt: buildScenePrompt", () => {
   it("matches lab selftest behavior without dialogue", () => {
@@ -95,5 +95,75 @@ describe("prompt: buildScenePrompt", () => {
     expect(prompt).not.toContain("Style:");
     expect(prompt).toContain("Horizontal 16:9 frame.");
     expect(prompt.endsWith("not a still image.")).toBe(true);
+  });
+
+  it("handles noVoice: true by omitting dialogue and appending ambient sound note to action", () => {
+    const prompt = buildScenePrompt({
+      action: "Cô gái vẫy tay.",
+      characters: [{ description: "Cô gái trẻ tóc dài" }],
+      setting: { description: "phòng ngủ hiện đại" },
+      dialogue: [{ speaker: "Cô gái", text: "Chào buổi sáng!", start: 0, end: 2 }],
+      language: "vi",
+      style: "dọc 9:16",
+      aspect: "9:16",
+      noVoice: true,
+    });
+
+    expect(prompt).toContain(
+      "Cô gái vẫy tay. No narration or spoken voice; keep ambient sound such as waves and background music."
+    );
+    expect(prompt).not.toContain("Dialogue in");
+    expect(prompt).not.toContain("Chào buổi sáng");
+    expect(prompt).toContain("Setting: phòng ngủ hiện đại.");
+    expect(prompt).toContain("Style: dọc 9:16.");
+    expect(prompt).toContain("Vertical 9:16 frame.");
+  });
+
+  it("handles noVoice: true with empty initial action", () => {
+    const prompt = buildScenePrompt({
+      action: "",
+      characters: [{ description: "Cô gái trẻ tóc dài" }],
+      setting: null,
+      dialogue: [{ speaker: "Cô gái", text: "Alo", start: 0, end: 1 }],
+      language: "vi",
+      style: "phim hoạt hình",
+      aspect: "16:9",
+      noVoice: true,
+    });
+
+    expect(
+      prompt.startsWith(
+        "No narration or spoken voice; keep ambient sound such as waves and background music. Character: "
+      )
+    ).toBe(true);
+    expect(prompt).not.toContain("Dialogue in");
+  });
+
+  it("ensures samePromptIgnoringContinuity works with noVoice: true", () => {
+    const prompt1 = buildScenePrompt({
+      action: "Chạy bộ trên bãi biển",
+      characters: [{ description: "vận động viên" }],
+      setting: { description: "bờ biển buổi sáng" },
+      dialogue: [{ speaker: "Nam", text: "Cố lên nào!", start: 0, end: 2 }],
+      language: "vi",
+      style: "thực tế",
+      aspect: "16:9",
+      previousContinuity: "duy trì hướng chạy từ trái sang phải",
+      noVoice: true,
+    });
+
+    const prompt2 = buildScenePrompt({
+      action: "Chạy bộ trên bãi biển",
+      characters: [{ description: "vận động viên" }],
+      setting: { description: "bờ biển buổi sáng" },
+      dialogue: [{ speaker: "Nam", text: "Cố lên nào!", start: 0, end: 2 }],
+      language: "vi",
+      style: "thực tế",
+      aspect: "16:9",
+      previousContinuity: "khác biệt về continuity cảnh trước",
+      noVoice: true,
+    });
+
+    expect(samePromptIgnoringContinuity(prompt1, prompt2)).toBe(true);
   });
 });

@@ -101,6 +101,7 @@ function buildPromptForScene(
     aspect: video.aspect === "9:16" ? "9:16" : "16:9",
     duration: scene.duration ?? 10,
     previousContinuity,
+    noVoice: video.museNoVoice,
   })
 }
 

@@ -11,6 +11,8 @@ export interface BuildScenePromptInput {
   duration?: number;
   /** continuity của cảnh liền trước (dặn cảnh này phải giữ gì). */
   previousContinuity?: string | null;
+  /** Bật tùy chọn không tiếng nói: bỏ toàn bộ dialogue, thêm câu ambient sound vào action. */
+  noVoice?: boolean;
 }
 
 function cleanText(s: string): string {
@@ -25,7 +27,13 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
   const parts: string[] = [];
 
   // 1. Action
-  const action = cleanText(input.action);
+  const noVoiceSentence =
+    "No narration or spoken voice; keep ambient sound such as waves and background music";
+  let action = cleanText(input.action);
+  if (input.noVoice) {
+    action =
+      action.length > 0 ? `${action}. ${noVoiceSentence}` : noVoiceSentence;
+  }
   if (action.length > 0) {
     parts.push(action);
   }
@@ -53,7 +61,7 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
   }
 
   // 4. Dialogue
-  if (input.dialogue && input.dialogue.length > 0) {
+  if (!input.noVoice && input.dialogue && input.dialogue.length > 0) {
     const langLabel = input.language === "en" ? "English" : "Vietnamese";
     const lines = input.dialogue.map((d) => {
       const cleanSpeaker = cleanWhitespace(d.speaker);

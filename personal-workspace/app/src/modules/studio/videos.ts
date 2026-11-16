@@ -300,6 +300,9 @@ export type VideoForUser = {
   targetSeconds: number | null
   sourceKind: string
   museAccountId: string | null
+  museNoVoice: boolean
+  museSubtitles: boolean
+  museVoiceMerge: boolean
   status: string
   createdAt: Date
   updatedAt: Date
@@ -415,6 +418,7 @@ export async function getVideoForUser(
       aspect,
       duration: scene.duration ?? 10,
       previousContinuity: video.scenes[index - 1]?.continuity ?? null,
+      noVoice: video.museNoVoice,
     })
 
     const rawClips = Array.isArray((scene as { clips?: unknown[] }).clips)
