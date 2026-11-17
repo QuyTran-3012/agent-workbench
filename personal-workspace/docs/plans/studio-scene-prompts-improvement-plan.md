@@ -79,7 +79,7 @@ Vị trí bằng chứng: `new-video-form.tsx`, `script-prompt-editor.tsx`, `vid
 
 - [ ] `muse_script`: cố định nhận diện, cho phép diễn xuất; mỗi clip một hành động chính/thiết lập máy quay; mô tả đầu/cuối cảnh; thoại có thời gian đọc; hook và kết quả theo câu chuyện khi đầu vào là idea.
 - [ ] Giữ nguyên nội dung, thứ tự, ngôn ngữ và tên người nói của kịch bản hoàn chỉnh; chia cảnh thay vì cắt lời khi vượt giới hạn.
-- [ ] Chuẩn hóa thời lượng giữa template DB, đường dự phòng và retry. Xác minh khả năng thực tế của adapter Muse trước khi chọn tập thời lượng; không dựa riêng vào ghi chú cũ hoặc sửa âm thầm duration scene đã có. Hiện template DB 8–15, schema 5–15, fallback 5/10/15 (xem dòng bổ sung ở bảng phát hiện) (chưa xác minh trên Muse).
+- [ ] Chuẩn hóa thời lượng giữa template DB, đường dự phòng và retry. Xác minh khả năng thực tế của adapter Muse trước khi chọn tập thời lượng; không dựa riêng vào ghi chú cũ hoặc sửa âm thầm duration scene đã có. Chốt theo `memory.md` (2026-11-10): Muse chỉ nhận 5/10/15 giây; template, schema AI và retry đều dùng `MUSE_SCENE_SECONDS`. Cảnh nhập tay vẫn 5–15 (chưa kiểm trên Muse thật).
 - [ ] `philosophy_system`: một thông điệp/câu chuyện; hook gần gũi; visual tự đủ thông tin, mô tả nhận diện lặp lại; hình ảnh bổ sung lời kể; tuân theo tỷ lệ được truyền; nhạc/trích dẫn không bịa nguồn.
 - [ ] Tự kiểm tra kết quả trong phạm vi schema; không xuất thêm trường chưa được hỗ trợ.
 - [x] Soạn bản trước/sau cho hai dòng DB. Khi triển khai dùng script cập nhật có kiểm tra bản cũ trong transaction, lưu bản khôi phục ngoài git; không sửa migration đã chạy hoặc ghi đè bản admin sửa mới hơn. (Đã soạn bản mới và script cập nhật có kiểm tra bản cũ, commit `62b04c8`; mới chạy dry-run, **chưa áp dụng vào DB**, `--apply` chờ người dùng duyệt.)
@@ -179,6 +179,6 @@ Kế hoạch này không bao gồm tự tạo lại toàn bộ media cũ, đăng
 | Giai đoạn A: draft/đóng băng request/prompt DB | Đã code | Unit test; chưa kiểm tay trên UI |
 | Giai đoạn A: builder cảnh Muse, prompt ảnh Philosophy | Đã code | Unit test; chưa kiểm chất lượng ảnh thật, chưa render Muse thật |
 | Giai đoạn A: prompt gốc mới trong DB | Chưa áp dụng | Script mới dry-run; `--apply` chờ người dùng duyệt |
-| Giai đoạn A: thời lượng Muse | Chưa xác minh | Chưa kiểm khoảng 8-15 giây trên Muse thật |
+| Giai đoạn A: thời lượng Muse | Chưa xác minh | Muse chỉ nhận 5/10/15 giây (theo memory.md); chưa kiểm trên Muse thật |
 | Giai đoạn B, C (migration, lịch sử, transitionMode) | Chưa làm | |
 | Kiểm chứng | Chưa xong | Gate cuối 2026-11-17 chưa xanh (1 test `scene-actions.test.ts` cũ theo builder Muse, build lỗi ai-office-clone); chưa kiểm tay UI; chưa sinh media thật |

@@ -3,8 +3,8 @@ import { z } from "zod";
 export const CLIP_SECONDS = 10;
 export const SCENE_SECONDS_MIN = 5;
 export const SCENE_SECONDS_MAX = 15;
-// Lower bound the Muse prompt template asks for (DB template 8–15); unverified on Muse itself.
-export const MUSE_PROMPT_SECONDS_MIN = 8;
+// Muse only accepts these scene lengths (memory.md 2026-11-10); only AI-generated scripts are restricted to them.
+export const MUSE_SCENE_SECONDS = [5, 10, 15] as const;
 export const CONTINUITY_MAX_CHARS = 1000;
 export const MAX_SCENES = 120;
 
@@ -122,7 +122,10 @@ export const AiSceneSchema = z.object({
     .transform((v) => v ?? null),
   // Thiếu "dialogue" nghĩa là cảnh không có lời thoại.
   dialogue: z.array(AiDialogueLineSchema).max(10).optional().transform((v) => v ?? []),
-  duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
+  duration: z
+    .number()
+    .refine((v) => (MUSE_SCENE_SECONDS as readonly number[]).includes(v))
+    .optional(),
   id: z.string().trim().max(40).optional(),
   continuity: z
     .string()
