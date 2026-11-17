@@ -539,7 +539,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(scene.prompt).toContain("Cô gái ngắm cảnh hồ.")
       expect(scene.prompt).toContain("Character: Cô gái trẻ tóc dài.")
       expect(scene.prompt).toContain("Setting: Quán cafe phong cách vintage ấm cúng.")
-      expect(scene.prompt).toContain('Dialogue in Vietnamese, spoken clearly: Linh says "Hồ đẹp quá!".')
+      expect(scene.prompt).toContain('Dialogue in Vietnamese, spoken clearly: Linh says "Hồ đẹp quá!" from 0s to 3s.')
       expect(scene.prompt).toContain("Style: Anime hoạ nước.")
       expect(scene.prompt).toContain("Horizontal 16:9 frame.")
       expect(scene.prompt).toContain("Requirement: create a 10-second VIDEO with motion and sound, not a still image.")
