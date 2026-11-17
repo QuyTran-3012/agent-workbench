@@ -705,6 +705,52 @@ describe("script-job", () => {
       expect(mockScenes).toHaveLength(1)
       expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
     })
+
+    const oneSceneReply = (extra: Record<string, unknown>) =>
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "Mèo nằm", characters: [], setting: null, duration: 5 }],
+                  ...extra,
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+    const videoUpdateData = () =>
+      (mockDb.studioVideo.updateMany as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .map((c) => c[0].data as Record<string, unknown>)
+        .find((d) => d.status === "awaiting_review")
+
+    it("video.style rỗng thì lưu style AI đã trim", async () => {
+      mockVideo.style = ""
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "  soft watercolor  " }) as unknown as typeof fetch
+      )
+      expect(videoUpdateData()).toMatchObject({ style: "soft watercolor" })
+      expect(mockVideo.style).toBe("soft watercolor")
+    })
+
+    it("video.style có sẵn thì giữ nguyên, không đổi name", async () => {
+      mockVideo.style = "anime"
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "noir" }) as unknown as typeof fetch
+      )
+      const data = videoUpdateData()
+      expect(data).toBeDefined()
+      expect(data).not.toHaveProperty("style")
+      expect(data).not.toHaveProperty("name")
+      expect(mockVideo.style).toBe("anime")
+      expect(mockVideo.name).toBe("video-muse-ai-1")
+    })
   })
 
   describe("runAiCheckJob", () => {

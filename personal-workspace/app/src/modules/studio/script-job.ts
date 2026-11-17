@@ -448,10 +448,13 @@ export async function runScriptJob(
     }
 
     // 4. Cập nhật trạng thái video có điều kiện executionToken
+    // Style AI chỉ lưu khi video chưa có style; không bao giờ ghi đè style người dùng và không đổi name.
+    const styleFromAi = !video.style.trim() && parsedScript.style ? parsedScript.style : null
     const videoUpdated = await tx.studioVideo.updateMany({
       where: { id: video.id, executionToken: ctx.executionToken },
       data: {
         status: "awaiting_review",
+        ...(styleFromAi ? { style: styleFromAi } : {}),
         scriptIssues:
           issues.length > 0
             ? (issues as unknown as Prisma.InputJsonValue)
