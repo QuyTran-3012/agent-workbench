@@ -37,6 +37,24 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
     typeof v === "string" && videos.some((item) => item.id === v) ? v : null
   const selectedId = matchedRequested ?? videos[0]?.id ?? null
   const voices = isPhilo ? (await refreshVoicesIfStale(), await listVoices()) : []
+  const museAudio =
+    selectedId && !isPhilo
+      ? await prisma.studioVideo.findFirst({
+          where: { id: selectedId, userId: user.id },
+          select: {
+            language: true,
+            voiceId: true,
+            voiceSpeed: true,
+            scenes: {
+              select: { id: true, dialogue: true, audioAssetId: true, audioTextHash: true },
+              orderBy: { position: "asc" },
+            },
+          },
+        })
+      : null
+  const museVoices = museAudio
+    ? (await refreshVoicesIfStale(), await listVoices()).filter((v) => !v.language || v.language === museAudio.language)
+    : []
   const styles = isPhilo ? await listStylePresets(prisma) : []
   const musicTracks = isPhilo ? await listMusicTracks(prisma) : []
   const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
@@ -96,6 +114,10 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         playerData={playerData}
         detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} musicTracks={musicTracks} /> : undefined}
         locale={locale}
+        voices={museVoices}
+        voiceId={museAudio?.voiceId ?? null}
+        voiceSpeed={museAudio?.voiceSpeed ?? 1}
+        audioScenes={museAudio?.scenes ?? []}
       />
     </StudioPageShell>
   )

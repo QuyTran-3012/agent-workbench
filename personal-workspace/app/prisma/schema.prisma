@@ -74,6 +74,16 @@ model StudioAiSettings {
   @@map("studio_ai_settings")
 }
 
+// Prompt kịch bản do admin sửa; thiếu dòng thì code dùng bản mặc định (xem script-prompt-store.ts).
+model StudioScriptPrompt {
+  key       String   @id @db.Text
+  content   String   @db.Text
+  updatedBy String?  @map("updated_by") @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("studio_script_prompts")
+}
+
 model ApiProvider {
   id               String             @id @default(uuid()) @db.Text
   userId           String             @map("user_id") @db.Text
@@ -980,6 +990,8 @@ model StudioVoice {
   description String?  @db.Text
   isCloned    Boolean  @default(false) @map("is_cloned")
   featured    Boolean  @default(false)
+  ownerId     String?  @map("owner_id") @db.Text
+  previewUrl  String?  @map("preview_url") @db.Text
   syncedAt    DateTime @default(now()) @map("synced_at") @db.Timestamptz(6)
 
   @@map("studio_voices")

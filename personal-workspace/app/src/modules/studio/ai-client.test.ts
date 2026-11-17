@@ -76,6 +76,21 @@ describe("ai-client", () => {
       { role: "user", content: "Write a script" },
     ]
 
+    it("gộp các chunk SSE thành content và usage", async () => {
+      const sse =
+        'data: {"choices":[{"delta":{"content":"{\\"sce"}}]}\r\n\r\n' +
+        'data: {"choices":[{"delta":{"content":"nes\\":[]}"}}]}\n\n' +
+        'data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3}}\n\n' +
+        "data: [DONE]\n\n"
+      const mockFetch = vi.fn().mockResolvedValue(
+        new Response(sse, { headers: { "content-type": "text/event-stream" } })
+      )
+      const res = await chatCompletion(cred, messages, mockFetch as unknown as typeof fetch)
+      expect(res.content).toBe('{"scenes":[]}')
+      expect(res.usage).toEqual({ prompt_tokens: 7, completion_tokens: 3 })
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body).stream).toBe(true)
+    })
+
     it("gửi đúng URL, method, headers và body tới endpoint", async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
@@ -107,6 +122,8 @@ describe("ai-client", () => {
       expect(JSON.parse(init.body)).toEqual({
         model: "gpt-5",
         messages,
+        stream: true,
+        stream_options: { include_usage: true },
       })
 
       expect(res).toEqual({

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   updateVideo: vi.fn(),
   findManyLibraryItem: vi.fn(),
   findFirstJob: vi.fn(),
-  findUniqueAiSettings: vi.fn(),
+  getSelectedAi: vi.fn(),
   deleteManyScene: vi.fn(),
   updateScene: vi.fn(),
   createScene: vi.fn(),
@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/modules/studio/access", () => ({
   getStudioUser: mocks.getStudioUser,
+}))
+
+vi.mock("@/modules/api-keys/api-keys-repo", () => ({
+  getSelectedScriptwriterAi: mocks.getSelectedAi,
 }))
 
 vi.mock("next/cache", () => ({
@@ -56,9 +60,6 @@ vi.mock("@/server/db", () => ({
     },
     studioJob: {
       findFirst: mocks.findFirstJob,
-    },
-    studioAiSettings: {
-      findUnique: mocks.findUniqueAiSettings,
     },
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => {
       if (typeof cb === "function") {
@@ -371,10 +372,10 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(mocks.enqueueJob).not.toHaveBeenCalled()
     })
 
-    it("returns NO_AI_KEY when user has no apiKeyEnc in studioAiSettings", async () => {
+    it("returns NO_AI_KEY when the selected provider has no key", async () => {
       mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue(null)
 
       const res = await rewriteScript("vid-1")
       expect(res).toEqual({ ok: false, code: "NO_AI_KEY" })
@@ -384,7 +385,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     it("enqueues ai_script job with videoUpdate to writing_script and returns jobId", async () => {
       mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockResolvedValue({ id: "new-job-123" })
 
       const res = await rewriteScript("vid-1")
@@ -407,7 +408,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
       mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockRejectedValue(new Error("VIDEO_BUSY_OR_INVALID"))
 
       const res = await rewriteScript("vid-1")

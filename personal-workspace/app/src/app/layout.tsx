@@ -13,7 +13,10 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-sans",
 })
 
-export const metadata: Metadata = { title: "Personal Workspace" }
+export const metadata: Metadata = {
+  title: "Personal Workspace",
+  icons: { icon: "/icon.svg" },
+}
 
 export default async function RootLayout({
   children,

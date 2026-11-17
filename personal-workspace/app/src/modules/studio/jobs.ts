@@ -816,7 +816,15 @@ export async function requestCancel(
         queueName = STUDIO_TTS_QUEUE
       }
       if (queueName) {
+        // Job đang chờ pg-boss thử lại (vừa lỗi mạng) không có worker nào chốt cờ hủy: chốt luôn, khỏi chờ đối soát 2-3 phút.
+        const queued = await bossClient.getJobById(queueName, cancelData.bossJobId)
         await bossClient.cancel(queueName, cancelData.bossJobId)
+        if (queued && queued.state !== "active") {
+          await db.studioJob.updateMany({
+            where: { id: jobId, status: "running" },
+            data: { status: "cancelled", finishedAt: new Date() },
+          })
+        }
       }
     } catch {
       // Bỏ qua lỗi pg-boss cancel; trạng thái DB cancel_requested/cancelled là nguồn chân lý

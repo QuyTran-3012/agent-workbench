@@ -14,11 +14,11 @@
 
 ## Bảng giao việc
 
-Agent và model là đề xuất cho tới khi người dùng duyệt. Giao qua `cli` = chạy bằng `codex-delegate` / `agy-delegate`; `ide` = người lập plan gọi `delegate-handoff`, người dùng dán prompt sang IDE. Task giao Claude luôn là `ide`. Cột Model / effort ghi `<model> / <effort>`, hoặc chỉ `<model>`.
+Execution target, model và worktree là đề xuất tới khi duyệt. Chọn `agy-cli`, `antigravity-desktop` hoặc `codex-cli`; slot là `worktree-task-1..3`, dùng chung cho mọi target; chọn slot sạch chưa có task `running`/`review` giữ; task song song dùng slot khác nhau. Ghi đường dẫn worktree tuyệt đối. Model / effort ghi `<model> / <effort>` hoặc chỉ `<model>`.
 
-| ID | Việc | Mức | Lane | Agent | Model / effort | Giao qua | File được sửa | Phụ thuộc | Trạng thái | Commit |
-|---|---|---|---|---|---|---|---|---|---|---|
-| T1 | | L1 | | | | cli | | – | pending | |
+| ID | Việc | Mức | Lane | Agent / target | Model / effort | Worktree slot | Worktree path | File được sửa | Phụ thuộc | Trạng thái | Commit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | | L1 | | agy-cli / antigravity-desktop / codex-cli | | | | | – | pending | |
 
 ## Lệnh kiểm tra
 
@@ -26,7 +26,7 @@ Agent và model là đề xuất cho tới khi người dùng duyệt. Giao qua 
 
 ## Cần người dùng quyết định
 
-- <Model cho từng task, và các câu hỏi còn mở.>
+- <Model, execution target và các câu hỏi còn mở.>
 
 ## Nhật ký review
 

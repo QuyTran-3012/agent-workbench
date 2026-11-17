@@ -103,6 +103,43 @@ export type ChatCompletionOptions = {
   responseFormat?: { name: string; schema: Record<string, unknown> }
 }
 
+const CHAT_TIMEOUT_MS = 300_000
+
+/** Đọc luồng SSE của chat completions và gộp về dạng phản hồi không stream. */
+async function readSseCompletion(res: Response): Promise<unknown> {
+  if (!res.body) throw new AiError("AI_EMPTY_RESPONSE")
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ""
+  let content = ""
+  let usage: unknown
+  const handle = (line: string) => {
+    if (!line.startsWith("data:")) return
+    const payload = line.slice(5).trim()
+    if (!payload || payload === "[DONE]") return
+    try {
+      const chunk = JSON.parse(payload) as {
+        choices?: Array<{ delta?: { content?: unknown } }>
+        usage?: unknown
+      }
+      const piece = chunk.choices?.[0]?.delta?.content
+      if (typeof piece === "string") content += piece
+      if (chunk.usage) usage = chunk.usage
+    } catch {
+      // dòng keep-alive hoặc chunk hỏng: bỏ qua
+    }
+  }
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += value
+    const lines = buf.split("\n")
+    buf = lines.pop() ?? ""
+    lines.forEach(handle)
+  }
+  handle(buf)
+  return { choices: [{ message: { content } }], usage }
+}
+
 export async function chatCompletion(
   cred: AiCredentials,
   messages: ChatMessage[],
@@ -125,9 +162,12 @@ export async function chatCompletion(
         body: JSON.stringify({
           model: cred.model,
           messages,
+          stream: true,
+          stream_options: { include_usage: true },
           ...(responseFormat ? { response_format: responseFormat } : {}),
         }),
-        signal: AbortSignal.timeout(120_000),
+        // Hạn chót cho cả lúc chờ phản hồi lẫn lúc đọc hết luồng.
+        signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
       })
     } catch (err) {
       if (err instanceof AiError) {
@@ -156,8 +196,17 @@ export async function chatCompletion(
 
   let data: unknown
   try {
-    data = await res.json()
-  } catch {
+    data = res.headers?.get?.("content-type")?.includes("text/event-stream")
+      ? await readSseCompletion(res)
+      : await res.json()
+  } catch (err) {
+    if (err instanceof AiError) throw err
+    const rawMsg = err instanceof Error ? err.message : String(err)
+    // Luồng bị ngắt giữa chừng (timeout/hủy) là lỗi mạng; thân rỗng/sai định dạng là phản hồi rỗng.
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError" || err.name === "TypeError")) {
+      const sanitized = cred.apiKey ? rawMsg.split(cred.apiKey).join("***") : rawMsg
+      throw new AiError("AI_NETWORK_ERROR", sanitized)
+    }
     throw new AiError("AI_EMPTY_RESPONSE")
   }
 

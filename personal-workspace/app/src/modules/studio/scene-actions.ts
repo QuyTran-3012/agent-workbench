@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
+import { getSelectedScriptwriterAi } from "@/modules/api-keys/api-keys-repo"
 import { getStudioUser } from "./access"
 import { enqueueJob, requestCancel } from "./jobs"
 import {
@@ -316,11 +317,9 @@ export async function rewriteScript(
     return { ok: false, code: "BUSY" }
   }
 
-  const settings = await prisma.studioAiSettings.findUnique({
-    where: { userId: user.id },
-    select: { apiKeyEnc: true },
-  })
-  if (!settings?.apiKeyEnc) {
+  // Key nằm ở provider đã chọn (api-keys), không còn ở cột legacy studioAiSettings.apiKeyEnc.
+  const selection = await getSelectedScriptwriterAi(user.id)
+  if (!selection?.provider.hasKey) {
     return { ok: false, code: "NO_AI_KEY" }
   }
 

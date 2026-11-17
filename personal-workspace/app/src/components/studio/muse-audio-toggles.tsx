@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { VolumeX, Subtitles, Mic, ChevronDown, LoaderCircle } from "lucide-react"
+import { VolumeX, Subtitles, Mic, LoaderCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { museVoiceText } from "@/modules/studio/muse/voice-text"
 import { isSceneAudioFresh } from "@/modules/studio/philosophy/audio-hash"
 import { setPhiloVoiceAction } from "@/modules/studio/philosophy/media-actions"
 import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
+import { speedRange, VoicePicker } from "@/components/studio/voice-picker"
 import type { VoiceView } from "@/modules/studio/philosophy/voices"
 
 interface MuseAudioTogglesProps {
@@ -58,6 +59,7 @@ export function MuseAudioToggles({
   const [isTtsPending, startTtsTransition] = useTransition()
 
   const isDisabled = disabled || isPending || isTtsPending
+  const speedLimits = speedRange(voices.find((v) => v.id === currentVoiceId)?.engine)
   const isVoiceMergeDisabled = isDisabled || !noVoice
 
   const handleNoVoiceChange = (checked: boolean) => {
@@ -143,6 +145,10 @@ export function MuseAudioToggles({
               ? isVi
                 ? "Video đang xử lý hoặc render, không thể đổi tùy chọn."
                 : "Video is busy processing or rendering."
+              : error === "ELEVEN_NO_KEY"
+                ? isVi
+                  ? "Chưa đặt ELEVENLABS_API_KEY trong .env."
+                  : "ELEVENLABS_API_KEY is not set in .env."
               : error === "CIT_UNAVAILABLE"
                 ? isVi
                   ? "Không kết nối được dịch vụ CIT. Hãy bật CIT rồi bấm Đọc giọng lại."
@@ -251,47 +257,44 @@ export function MuseAudioToggles({
           <label htmlFor={`muse-voice-${videoId}`} className="font-medium text-foreground">
             {isVi ? "Giọng đọc:" : "Voice:"}
           </label>
-          <div className="relative">
-            <select
-              id={`muse-voice-${videoId}`}
-              value={currentVoiceId ?? ""}
-              disabled={isDisabled}
-              onChange={(e) => {
-                const val = e.target.value
-                if (!val) return
-                setCurrentVoiceId(val)
-                startTransition(async () => {
-                  const res = await setPhiloVoiceAction(videoId, val, currentSpeed)
-                  if (!res.ok) {
-                    setError(res.code)
-                  } else {
-                    router.refresh()
-                  }
-                })
-              }}
-              className="h-8 appearance-none rounded-md border border-input bg-background px-2.5 py-1 pr-8 text-xs text-foreground dark:[color-scheme:dark] [color-scheme:light]"
-            >
-              {!voiceReady && (
-                <option value="">-- {isVi ? "Chưa chọn giọng" : "Select voice"} --</option>
-              )}
-              {voices.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <VoicePicker
+            id={`muse-voice-${videoId}`}
+            voices={voices}
+            value={currentVoiceId}
+            disabled={isDisabled}
+            placeholder={`-- ${isVi ? "Chưa chọn giọng" : "Select voice"} --`}
+            className="h-8 appearance-none rounded-md border border-input bg-background px-2.5 py-1 pr-8 text-xs text-foreground dark:[color-scheme:dark] [color-scheme:light]"
+            onChange={(val) => {
+              setCurrentVoiceId(val)
+              startTransition(async () => {
+                const res = await setPhiloVoiceAction(videoId, val, currentSpeed)
+                if (!res.ok) {
+                  setError(res.code)
+                } else {
+                  router.refresh()
+                }
+              })
+            }}
+          />
+
+          {voices.length === 0 && (
+            <span className="text-destructive">
+              {isVi
+                ? "Chưa có giọng cho ngôn ngữ video. Vào Cài đặt, tab Giọng, để đồng bộ."
+                : "No voice for this video's language. Sync voices in Settings, Voice tabs."}
+            </span>
+          )}
 
           <label htmlFor={`muse-voice-speed-${videoId}`} className="font-medium text-foreground">
-            {isVi ? "Tốc độ:" : "Speed:"}
+            {isVi ? "Tốc độ" : "Speed"}
+            {speedLimits.max < 2 ? ` (${speedLimits.min}–${speedLimits.max})` : ""}:
           </label>
           <input
             id={`muse-voice-speed-${videoId}`}
             key={currentSpeed}
             type="number"
-            min={0.5}
-            max={2}
+            min={speedLimits.min}
+            max={speedLimits.max}
             step={0.05}
             defaultValue={currentSpeed}
             disabled={isDisabled || !voiceReady}

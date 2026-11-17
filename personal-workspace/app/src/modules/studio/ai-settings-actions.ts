@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { getSelectedScriptwriterAi } from "@/modules/api-keys/api-keys-repo"
 import { getStudioUser } from "@/modules/studio/access"
 import { DEFAULT_AI_SETTINGS } from "@/modules/studio/ai-settings"
 import {
@@ -210,12 +211,9 @@ export async function checkAiConnection(
     }
   }
 
-  const settings = await prisma.studioAiSettings.findUnique({
-    where: { userId: user.id },
-    select: { apiKeyEnc: true },
-  })
+  const selection = await getSelectedScriptwriterAi(user.id)
 
-  if (!settings || !settings.apiKeyEnc) {
+  if (!selection?.provider.hasKey) {
     return { ok: false, code: "NO_AI_KEY" }
   }
 

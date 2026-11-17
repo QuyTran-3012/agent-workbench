@@ -2,7 +2,7 @@
 name: delegate-plan
 description: >-
   Turn a rough request into a written assignment plan: split the work into tasks, score each task's
-  complexity, propose which agent (Claude, Codex, Antigravity/Gemini) and model should do it, and create a
+  complexity, propose one execution target — Antigravity CLI, Antigravity Desktop, or Codex CLI — and model per task, then create a
   shared task folder the agents work from. The planner can be Claude or Codex. After the user approves,
   dispatch each task through codex-delegate or agy-delegate (CLI), or hand it to an IDE agent with
   delegate-handoff, and collect the reports. Use this whenever the user wants to plan who does what across
@@ -40,6 +40,16 @@ do not write it themselves because read-only runs discard their writes and a rep
 the diff under review. For `ide` tasks there is no relay, so the receiving agent writes `Tn.report.md`
 itself.
 
+## Execution targets and worktree pool
+
+| Target | Dispatch |
+|---|---|
+| `agy-cli` | `agy-delegate` |
+| `antigravity-desktop` | `delegate-handoff` prompt for Antigravity Desktop |
+| `codex-cli` | `codex-delegate` |
+
+These targets are distinct. Only CLI targets use the `.delegate/config.json` lane implementers (`agy` or `codex`); Antigravity Desktop is a manual IDE handoff. `delegate-setup` provisions three shared worktrees, `worktree-task-1`, `worktree-task-2` and `worktree-task-3`, under `<repo-parent>/<repo-name>-local/worktrees/` (for `D:\Claude-storage`: `D:\claude-storage-local\worktrees`). Slots are not tied to an agent or target: any task can use any slot. To pick one, run `git worktree list --porcelain`, check each slot with `git -C <path> status --short`, and scan every unfinished plan in `.delegate/tasks/*/plan.md` for a task in `running` or `review` that records that path. A slot is busy if such a task holds it, and dirty if it has changes; use the lowest-numbered slot that is free and clean. Never assign a busy or dirty slot, and never reset it to make it free. Parallel tasks need different free slots and disjoint files. Before dispatch, verify the slot is clean and at the current default-branch commit; if a free clean slot is behind, move it with `git -C <path> checkout --detach <commit>`. Record each task's exact absolute worktree path in `plan.md`. After review and commit, recreate the used slot at the new commit and verify it is clean before marking it free. If all three are busy, tell the user and wait; don't create extra worktrees unless the user asks.
+
 ## Phase 1: Write the plan
 
 1. **Read the inputs.**
@@ -64,76 +74,38 @@ itself.
    | L4 | `complex` | Many modules, large refactors, hard bugs, security or data at stake |
 
    Anything touching secrets, auth, payments or data deletion is at least L4.
-4. **Propose an agent and model.** Take them from the task's lane, or from the convention file. These
-   are proposals, because the user chooses the model at approval. Use only labels found in the config,
-   the convention file or `agy models`. If the CLI is missing or a label is unverified, say so in the
-   table instead of presenting it as fact.
-
-   Roles: the planner is Claude or Codex. The receiving agent is Codex or Antigravity (`cli` or `ide`) or
-   Claude (`ide` only); Antigravity does not plan. Propose `cli` for Codex/Antigravity; the user can
-   change it at approval.
+4. **Choose target and model.** For each task compare `agy-cli`, `antigravity-desktop`, and `codex-cli`. Prefer a CLI relay for bounded work with clear gates and an available authenticated CLI; prefer Desktop for interactive IDE work or a user-steered session. This is a recommendation, not a fixed ranking. Use only verified model labels; for Desktop, ask the user to choose from models available in its UI if unknown. State missing CLIs and unverified models.
 5. **Create the folder.** Fill [assets/plan-template.md](assets/plan-template.md) and
    [assets/brief-template.md](assets/brief-template.md). Add `.delegate/tasks/*/runs/` to `.gitignore` if
    it is not covered.
 6. **Check the plan before showing it.** Tasks meant to run in parallel must have disjoint files.
    Dependencies must have no cycles. Each brief must make sense read alone, since the implementer has no
-   chat history: goal, current state, allowed files, what to leave alone, real gate commands.
+   chat history: goal, current state, allowed files, what to leave alone, real gate commands. Gates are
+   scoped to the task: tests for the touched files, typecheck, lint on the touched files. Never put the
+   full test suite, the production build or Graphify in a brief; name the files to read so the
+   implementer doesn't have to explore.
 
 ## Phase 2: Stop for approval
 
-Show the assignment table and ask the user to approve it or change it, including the model and the
-`Giao qua` value (`cli` or `ide`) for each task. Do not dispatch until they answer. A wrong dispatch
-spends their quota and can edit the wrong files, while waiting costs one message. Record the approved
-agent, model and `Giao qua` in `plan.md`, and set `Trạng thái plan` to `đã duyệt <date>`.
+First list every registered worktree from `git worktree list --porcelain` (main, `worktree-task-1..3` and any other worktree) in a table: absolute path, branch or detached HEAD commit, clean/dirty, and the plan task that holds it (`running`/`review`) or `free`. Propose a free clean slot for each task by the rule above. Then show the assignment table and ask the user to approve or change the model, target, and exact worktree path for each task. Targets: `agy-cli`, `antigravity-desktop`, or `codex-cli`. Do not dispatch before approval. Reserve a slot while its task is `running` or `review`; parallel tasks need distinct slots. Record approved choices and set plan status to `đã duyệt <date>`.
 
 ## Phase 3: Dispatch and collect
 
-Run this only after approval.
+### CLI targets
 
-### `cli` tasks
+For `agy-cli`, follow `agy-delegate`; for `codex-cli`, follow `codex-delegate`. Check quota for several L3/L4 tasks. Commit the job folder in the main worktree, then pass the exact assigned path with `--cd <worktree-path>`, plus the brief, output directory, and approved model/effort. Never dispatch from the main worktree. Parallelize only when requested, files are disjoint, and slots are distinct and free.
 
-Steps 0-6 below. Follow `codex-delegate` or `agy-delegate` for each task, reading that skill
-for flags and review steps rather than relying on this summary.
+After a run, write the report from the relay result; for Desktop, read its report from the assigned worktree. Re-run the brief's scoped gates and review the diff against the brief in that worktree. Copy only reviewed, allowlisted files and the task report into the main worktree; do not merge the whole task worktree because plan status is orchestrator-managed. If the main worktree changed the same files, stop and resolve the overlap without overwriting user edits. Commit accepted work in the main worktree. Recreate the slot at the new commit and verify it is clean before marking it free and recording commit/status. Only after the task is `done`, run the Graphify update in the main worktree (for `personal-workspace`: `./tools/graphify.ps1 update .`). For an independent review, Codex may inspect the same assigned path read-only; do not allocate a second writable slot for review. If it needs changes, send a delta brief.
 
-0. Check quota with `delegate-quota` when the plan has several L3/L4 tasks. If a window is mostly used,
-   tell the user and let them choose between waiting, moving work to the other CLI, or going ahead.
-1. Commit the task folder first, so each task starts from a clean tree and `touchedFiles` shows only
-   that task's work.
-2. Run tasks **one at a time in dependency order**, passing `--brief T1.brief.md`,
-   `--out-dir .delegate/tasks/<job>/runs/T1`, and the approved `--model` and `--effort`. Use your
-   orchestrator's background mode so you are notified on completion rather than polling. Run in parallel
-   only if the user asks and the files are disjoint; a shared tree cannot tell you who changed what.
-3. When a run ends, write `T1.report.md` from `result.json`, then verify: re-run the gates and read the
-   diff against the brief. The implementer's self-report is a claim, not evidence.
-4. Commit the verified work yourself, one commit per task, then update the status and commit hash in
-   `plan.md`. If it needs changes, send a delta brief with `--resume-last`.
-5. Carry forward what later tasks need. A fresh run has no memory of earlier ones, so add newly named
-   helpers or interfaces to the next brief before dispatching it.
-6. After the last task, run the full gates once more on the final tree and report to the user: what
-   landed, what was verified, and what needs their decision. Then set `Trạng thái plan` to `xong`.
+### Antigravity Desktop
 
-### `ide` tasks
+a. Commit the job folder in the main worktree. Verify the assigned slot is registered, clean, current, and not reserved.
+b. Call `delegate-handoff antigravity-desktop <Tn>`; the prompt names the exact path.
+c. When the user reports completion, read the report in the assigned worktree, set status to `review`, re-run the brief's scoped gates, and inspect the diff against the brief. Copy the report to the matching job folder in main after review.
+d. Report out-of-scope files and preserve unrelated user changes. Do not clear unreviewed work.
+e. Copy only reviewed, allowlisted files from the task worktree into the main worktree; do not merge the entire worktree. Stop if main has overlapping edits. Commit accepted work in the main worktree. Inspect untracked/ignored contents, remove and recreate the task slot at the new commit, verify clean state, then free the slot and set `done` with the commit hash. Then run the Graphify update in the main worktree. Codex may review this same task path read-only. Re-handoff for fixes; stop on a scope/plan issue or a second failed run.
 
-a. Commit the job folder first, as in step 1.
-b. Call `delegate-handoff <agent> <Tn>`; the skill prints the prompt and sets the task to `running`.
-c. When the user says it is done, or `Tn.report.md` appears, read the report (its first line may start
-   with a UTF-8 BOM; ignore it), set the task to `review`, and re-check as in step 3: re-run the gates,
-   read the diff, compare the changed files with the brief's allowed list. `plan.md` and `Tn.report.md`
-   are expected and not part of that comparison.
-d. Other files outside the allowed list: tell the user the file names, then revert them (`git checkout --
-   <file>` for tracked files, delete new untracked ones). If the remaining work is unusable without
-   them, fix the brief and hand the task out again.
-e. Commit as in step 4 and set `done` with the hash. If it needs changes, fix the brief and call
-   `delegate-handoff` again (there is no `--resume-last` here). A `blocked` report: mark `blocked` and tell
-   the user why; a brief problem → fix the brief and hand it out again; a plan problem → "Stop and ask".
-f. Steps 5 and 6 apply to `ide` tasks too.
-
-**Stop and ask** when a task cannot be finished within its brief, when a review calls the plan itself
-into question, or when a run fails twice. Mark the task `blocked` in `plan.md` and say what you need.
-
-Report anything the implementer decided on its own, rather than silently keeping it. Pushing is not part
-of this skill, so leave it to the user's normal flow.
-
+For every target, carry forward interfaces later tasks need. After the last task, run the full gates once in the main worktree (full lint, full test suite, build), report what landed and any decision needed, then mark the plan `xong`.
 ## Status values
 
 `pending` → `running` → `review` → `done`, plus `blocked`. A task is `done` only once its work is
@@ -141,13 +113,9 @@ committed and verified.
 
 ## Example
 
-Input: "Thêm trang đăng nhập, có test, lên plan giao việc cho Codex với Gemini."
-
-Output, after reading the code:
-
-| ID | Việc | Mức | Lane | Agent | Model / effort | Giao qua | File được sửa | Phụ thuộc |
+| ID | Việc | Mức | Lane | Agent / target | Model / effort | Worktree slot | Worktree path | Phụ thuộc |
 |---|---|---|---|---|---|---|---|---|
-| T1 | Form đăng nhập theo thiết kế đã chốt | L4 (auth) | `complex` | Codex | gpt-6.1-sol / high | cli | `src/pages/login.tsx`, `src/api/auth.ts` | – |
-| T2 | Test cho form đăng nhập | L2 | `tests` | Codex | gpt-6-luna | cli | `tests/login.test.tsx` | T1 |
+| T1 | Implement API theo spec đã duyệt | L3 | feature | Antigravity CLI (`agy-cli`) | model đã xác minh | `worktree-task-1` | `<absolute path>` | – |
+| T2 | Viết test độc lập | L2 | tests | Codex CLI (`codex-cli`) | model đã xác minh | `worktree-task-1` (sau khi T1 xong) | `<absolute path>` | T1 |
 
-Then: "Bạn duyệt hay đổi model cho task nào?" and no dispatch until the answer.
+Task cần tương tác IDE có thể dùng `antigravity-desktop` với bất kỳ slot sạch nào. Người dùng duyệt target/model trước khi dispatch.

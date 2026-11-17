@@ -43,3 +43,11 @@ describe("buildPhiloScriptMessages", () => {
     expect(sys.content).toContain("never invent track names or URLs")
   })
 })
+
+describe("system prompt tùy chỉnh", () => {
+  it("buildPhiloScriptMessages và buildPhiloPromptText dùng system được truyền vào", () => {
+    const input = { idea: "x", sourceKind: "idea" as const, targetSeconds: null }
+    expect(buildPhiloScriptMessages(input, "MY SYSTEM")[0].content).toBe("MY SYSTEM")
+    expect(buildPhiloPromptText(input, "MY SYSTEM")).toContain("MY SYSTEM")
+  })
+})

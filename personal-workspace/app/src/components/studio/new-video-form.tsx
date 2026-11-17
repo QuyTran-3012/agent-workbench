@@ -50,6 +50,7 @@ import {
   buildScriptPrompt,
   SCRIPT_PROMPT_MAX_CHARS,
 } from "@/modules/studio/script-prompt"
+import type { ScriptPrompts } from "@/modules/studio/script-prompt-store"
 import { createVideoAction } from "@/modules/studio/video-actions"
 import { buildPhiloPromptText } from "@/modules/studio/philosophy/prompt"
 import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
@@ -64,6 +65,8 @@ export interface NewVideoFormProps {
   accounts?: MuseAccountView[]
   voices?: VoiceView[]
   voicePreference?: VoicePreference
+  /** Prompt admin đã lưu; thiếu thì dùng bản mặc định trong code. */
+  prompts: ScriptPrompts
 }
 
 export function NewVideoForm({
@@ -75,6 +78,7 @@ export function NewVideoForm({
   accounts = [],
   voices = [],
   voicePreference = { defaultVoiceId: null, defaultSpeed: 1, favorites: [] },
+  prompts,
 }: NewVideoFormProps) {
   const [pipeline, setPipeline] = useState<PipelineId>("ai_muse")
   const [voiceId, setVoiceId] = useState(voicePreference.defaultVoiceId ?? "")
@@ -145,29 +149,35 @@ export function NewVideoForm({
 
   const generatedPrompt = useMemo(
     () =>
-      buildScriptPrompt({
-        content: idea,
-        sourceKind,
-        style,
-        targetSeconds: parsedDuration.seconds,
-        aspect,
-        language,
-        characters: selectedCharacters,
-        settings: currentSetting ? [currentSetting] : [],
-      }),
-    [idea, sourceKind, style, parsedDuration.seconds, aspect, language, selectedCharacters, currentSetting]
+      buildScriptPrompt(
+        {
+          content: idea,
+          sourceKind,
+          style,
+          targetSeconds: parsedDuration.seconds,
+          aspect,
+          language,
+          characters: selectedCharacters,
+          settings: currentSetting ? [currentSetting] : [],
+        },
+        prompts.muse
+      ),
+    [idea, sourceKind, style, parsedDuration.seconds, aspect, language, selectedCharacters, currentSetting, prompts.muse]
   )
   // Philosophy dùng prompt riêng (system + yêu cầu), Muse dùng mẫu chung.
   const philoPrompt = useMemo(
     () =>
-      buildPhiloPromptText({
-        idea,
-        sourceKind,
-        targetSeconds: null,
-        language,
-        aspect,
-      }),
-    [idea, sourceKind, language, aspect]
+      buildPhiloPromptText(
+        {
+          idea,
+          sourceKind,
+          targetSeconds: null,
+          language,
+          aspect,
+        },
+        prompts.philoSystem
+      ),
+    [idea, sourceKind, language, aspect, prompts.philoSystem]
   )
   const activePrompt = isPhilo ? philoPrompt : generatedPrompt
   const promptStale = customPrompt !== null && customBasis !== activePrompt
