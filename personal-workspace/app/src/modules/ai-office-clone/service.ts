@@ -430,13 +430,13 @@ export async function addDependenciesService(
 
 async function collectSkillIssues(profiles: unknown[]): Promise<SkillIssue[]> {
   const items = (profiles as { cli?: string; enabled?: boolean; skills?: string[] }[]).filter(
-    (p) => p && p.enabled !== false && ["claude", "agy", "codex"].includes(p.cli ?? "") && p.skills?.length
+    (p) => p && p.enabled !== false && p.skills?.length
   )
   if (items.length === 0) return []
   const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
   const issues: SkillIssue[] = []
   for (const p of items) {
-    const r = await validateStageSkills({ skills: p.skills!, cli: p.cli as ValidCli, registry, repoRoot, pluginRoot })
+    const r = await validateStageSkills({ skills: p.skills!, cli: (["claude", "agy", "codex"].includes(p.cli ?? "") ? p.cli : "claude") as ValidCli, registry, repoRoot, pluginRoot })
     if (!r.ok) for (const i of r.issues) if (!issues.some((x) => x.skill === i.skill && x.code === i.code)) issues.push(i)
   }
   return issues

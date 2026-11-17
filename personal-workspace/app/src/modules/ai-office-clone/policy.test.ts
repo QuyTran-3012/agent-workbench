@@ -37,12 +37,15 @@ describe("resolvePolicy", () => {
     await expect(resolvePolicy({ rulesDir: dir, projectKey: "acme", role: "developer" })).rejects.toThrow()
   })
 
-  it("a running task keeps its policy snapshot after a rule file changes", async () => {
+  it("a changed rule file yields a different policy hash", async () => {
     const before = await resolvePolicy({ rulesDir: dir, projectKey: "acme", role: "auditor" })
-    const stored = JSON.parse(JSON.stringify(before))
     await fs.writeFile(path.join(dir, "security.md"), "# changed")
     const after = await resolvePolicy({ rulesDir: dir, projectKey: "acme", role: "auditor" })
-    expect(after.sha256).not.toBe(stored.sha256)
-    expect(stored).toEqual(before)
+    expect(after.sha256).not.toBe(before.sha256)
+  })
+
+  it("rejects project keys that start with - or _ (stricter than validation.ts)", async () => {
+    for (const k of ["-x", "_x", "a/b", "a.b"])
+      await expect(resolvePolicy({ rulesDir: dir, projectKey: k, role: "developer" })).rejects.toThrow()
   })
 })

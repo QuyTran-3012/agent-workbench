@@ -31,8 +31,8 @@ export const PLANNING_STAGES = ["requirements", "planning", "architecture"] as c
 export type PlanningStage = (typeof PLANNING_STAGES)[number]
 
 export class PlanningSkillMissingError extends Error {
-  constructor(public readonly role: string, public readonly skillId: string) {
-    super(`Role '${role}' requires unverified or uninstalled skill '${skillId}'. Execution blocked.`)
+  constructor(public readonly role: string, public readonly skillId: string, public readonly code: string = "missing") {
+    super(`Role '${role}' requires unverified or uninstalled skill '${skillId}' (${code}). Execution blocked.`)
     this.name = "PlanningSkillMissingError"
   }
 }
@@ -62,7 +62,7 @@ async function assertSkillsValid(role: string, cli: string, skills: string[]) {
   if (skills.length === 0) return
   const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
   const r = await validateStageSkills({ skills, cli: cli as ValidCli, registry, repoRoot, pluginRoot })
-  if (!r.ok) throw new PlanningSkillMissingError(role, r.issues[0].skill)
+  if (!r.ok) throw new PlanningSkillMissingError(role, r.issues[0].skill, r.issues[0].code)
 }
 
 /**

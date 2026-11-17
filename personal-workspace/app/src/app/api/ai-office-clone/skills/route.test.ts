@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const auth = vi.hoisted(() => vi.fn())
 vi.mock("@/modules/ai-office-clone/access", () => ({ requireAiOfficeCloneApiUser: auth }))
+const findMany = vi.hoisted(() => vi.fn())
 vi.mock("@/server/db", () => ({
-  prisma: { aiOfficeCloneSkillRegistry: { findMany: vi.fn().mockResolvedValue([{ skillId: "a" }]) } },
+  prisma: { aiOfficeCloneSkillRegistry: { findMany } },
 }))
 const rescan = vi.hoisted(() => vi.fn().mockResolvedValue({ upserted: 2, issues: [] }))
 vi.mock("@/modules/ai-office-clone/skills", () => ({ rescanSkillRegistry: rescan, resolveConfigPath: () => "/x/rules/global.md" }))
@@ -15,12 +16,21 @@ import { GET } from "./route"
 
 const admin = { user: { id: "u1", role: "admin" } }
 const member = { user: { id: "u2", role: "user" } }
-beforeEach(() => auth.mockResolvedValue(admin))
+beforeEach(() => {
+  auth.mockResolvedValue(admin)
+  findMany.mockResolvedValue([{ skillId: "a" }])
+})
 
 describe("skills routes", () => {
   it("lists skills for admin", async () => {
     const res = await GET()
     expect(await res.json()).toMatchObject({ ok: true, data: [{ skillId: "a" }] })
+  })
+  it("returns a coded 500 when the registry table is unavailable", async () => {
+    findMany.mockRejectedValue(new Error("relation does not exist"))
+    const res = await GET()
+    expect(res.status).toBe(500)
+    expect(await res.json()).toMatchObject({ ok: false, code: "LIST_SKILLS_ERROR" })
   })
   it("rescan runs with the admin as actor", async () => {
     const res = await POST()

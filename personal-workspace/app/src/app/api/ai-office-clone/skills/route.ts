@@ -9,8 +9,12 @@ export async function GET() {
   if (auth.user.role !== "admin") {
     return Response.json({ ok: false, error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   }
-  const data = await prisma.aiOfficeCloneSkillRegistry.findMany({
-    orderBy: [{ skillId: "asc" }, { cli: "asc" }],
-  })
-  return Response.json({ ok: true, data })
+  try {
+    const data = await prisma.aiOfficeCloneSkillRegistry.findMany({
+      orderBy: [{ skillId: "asc" }, { cli: "asc" }],
+    })
+    return Response.json({ ok: true, data })
+  } catch {
+    return Response.json({ ok: false, error: "Skill registry unavailable", code: "LIST_SKILLS_ERROR" }, { status: 500 })
+  }
 }

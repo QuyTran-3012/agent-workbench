@@ -1,4 +1,9 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import { describe, expect, it, vi } from "vitest"
+import { resolvePolicy, type PolicySnapshot } from "./policy"
+import { resolveConfigPath } from "./skills"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { type PrismaTransactionClient } from "./events"
 import { FixCyclesExhaustedError } from "./verification"
@@ -340,6 +345,51 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
     const blocked = mockTx.aiOfficeCloneEvent.create.mock.calls.find((c) => c[0].data.type === "task.blocked")
     expect(blocked?.[0].data.payload.issues).toHaveLength(1)
     expect(mockTx.aiOfficeCloneTaskRun.create).not.toHaveBeenCalled()
+  })
+
+  it("Start stores policySnapshot.policy in the run and keeps existing snapshot keys", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-4", projectId: "prj-1", state: "APPROVED", version: 1, planId: "plan-1",
+      plan: { planVersion: 1, digest: activeDigest },
+    })
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-4"] },
+    ])
+    mockTx.aiOfficeCloneTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeCloneTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "task-4", state: "QUEUED", version: 2 })
+    mockTx.aiOfficeCloneTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeCloneTaskRun.findFirst.mockResolvedValueOnce(null)
+    mockTx.aiOfficeCloneTaskRun.create.mockClear()
+    let row: Record<string, unknown> | null = null
+    mockTx.aiOfficeCloneTaskRun.create.mockImplementationOnce(({ data }: { data: Record<string, unknown> }) => {
+      row = data
+      return Promise.resolve({ id: "run-4", attempt: 1, ...data })
+    })
+
+    await startTaskService({
+      taskId: "task-4", actorId: "user-1", expectedVersion: 1, idempotencyKey: "key-4",
+      profileSnapshot: { profiles: [] },
+      policySnapshot: { workflow: { id: "wf-1" } },
+    })
+
+    const saved = row as unknown as { policySnapshot: { workflow: unknown; policy: PolicySnapshot } }
+    expect(saved.policySnapshot.workflow).toEqual({ id: "wf-1" })
+    expect(saved.policySnapshot.policy.layers[0].layer).toBe("global")
+
+    // A later rule change (temp copy of the rules) must not touch the stored row.
+    const storedJson = JSON.stringify(saved.policySnapshot)
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rules-copy-"))
+    try {
+      const real = path.dirname(resolveConfigPath("rules/global.md"))
+      for (const f of fs.readdirSync(real)) if (f.endsWith(".md")) fs.copyFileSync(path.join(real, f), path.join(tmp, f))
+      fs.writeFileSync(path.join(tmp, "global.md"), "# changed")
+      const changed = await resolvePolicy({ rulesDir: tmp, role: "developer" })
+      expect(changed.sha256).not.toBe(saved.policySnapshot.policy.sha256)
+      expect(JSON.stringify(saved.policySnapshot)).toBe(storedJson)
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
   })
 
   it("start đồng thời hai lần chỉ có một run: concurrent start fails on version mismatch or idempotency conflict", async () => {

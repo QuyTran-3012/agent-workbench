@@ -7,6 +7,16 @@ import {
   PlanningSkillMissingError,
 } from "./planning"
 import { readArtifact } from "./artifacts"
+
+const forced = vi.hoisted(() => ({ issue: null as null | { skill: string; code: string } }))
+vi.mock("./skills", async (orig) => {
+  const actual = await orig<typeof import("./skills")>()
+  return {
+    ...actual,
+    validateStageSkills: (i: Parameters<typeof actual.validateStageSkills>[0]) =>
+      forced.issue ? Promise.resolve({ ok: false as const, issues: [forced.issue] }) : actual.validateStageSkills(i),
+  }
+})
 import { type PrismaClient } from "@/generated/prisma/client"
 
 describe("ai-office-clone planning pipeline (T6)", () => {
@@ -170,7 +180,29 @@ describe("ai-office-clone planning pipeline (T6)", () => {
         db: mockDb as unknown as PrismaClient,
         artifactsRoot: tempBaseDir,
       })
-    ).rejects.toThrowError(PlanningSkillMissingError)
+    ).rejects.toMatchObject({ name: "PlanningSkillMissingError", skillId: "unverified-malicious-skill", code: "missing" })
+  })
+
+  it("keeps the registry issue code (hash_mismatch) on the planning error", async () => {
+    forced.issue = { skill: "shadcn", code: "hash_mismatch" }
+    try {
+      const mockDb = {
+        aiOfficeClonePlan: { findFirst: vi.fn().mockResolvedValue(null) },
+        aiOfficeCloneRequest: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "req-1", projectId: "proj-1", title: "T", body: "B", project: { id: "proj-1", key: "proj" } }),
+        },
+        aiOfficeCloneAgentProfile: {
+          findMany: vi.fn().mockResolvedValue([
+            { projectId: "proj-1", stage: "requirements", role: "requirement-analyst", cli: "claude", skills: ["shadcn"], enabled: true },
+          ]),
+        },
+      }
+      const err = await runPlanningPipeline("req-1", { db: mockDb as unknown as PrismaClient, artifactsRoot: tempBaseDir }).catch((e) => e)
+      expect(err).toBeInstanceOf(PlanningSkillMissingError)
+      expect(err).toMatchObject({ skillId: "shadcn", code: "hash_mismatch" })
+    } finally {
+      forced.issue = null
+    }
   })
 
   it("falls back to safe simulated flow with gate notes when sandbox is unproven", async () => {
