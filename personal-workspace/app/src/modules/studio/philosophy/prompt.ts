@@ -66,14 +66,19 @@ export function buildPhiloPromptText(input: PhiloPromptInput, system: string = P
     .join("\n\n---\n\n")
 }
 
-/** Ngược của buildPhiloPromptText: đúng 2 phần không rỗng thì tách system/user, còn lại gửi một user message. */
+/** Ngược của buildPhiloPromptText: cả hai phía dấu phân cách đầu tiên không rỗng thì tách system/user, còn lại gửi một user message. */
 export function philoMessagesFromPromptText(text: string): ChatMessage[] {
-  const parts = text.split(PHILO_PROMPT_SEPARATOR)
-  if (parts.length === 2 && parts.every((p) => p.trim())) {
-    return [
-      { role: "system", content: parts[0] },
-      { role: "user", content: parts[1] },
-    ]
+  // Chỉ cắt ở dấu phân cách đầu tiên: user text có thể chứa "---" (markdown) mà vẫn giữ system.
+  const i = text.indexOf(PHILO_PROMPT_SEPARATOR)
+  if (i >= 0) {
+    const system = text.slice(0, i)
+    const user = text.slice(i + PHILO_PROMPT_SEPARATOR.length)
+    if (system.trim() && user.trim()) {
+      return [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ]
+    }
   }
   return [{ role: "user", content: text }]
 }

@@ -61,4 +61,13 @@ describe("philoMessagesFromPromptText", () => {
   it("bản sửa tay mất dấu phân cách thành một user message", () => {
     expect(philoMessagesFromPromptText("chỉ một khối")).toEqual([{ role: "user", content: "chỉ một khối" }])
   })
+  it("nhiều dấu phân cách: system là khối đầu, user giữ nguyên phần còn lại", () => {
+    expect(philoMessagesFromPromptText("SYS\n\n---\n\nA\n\n---\n\nB")).toEqual([
+      { role: "system", content: "SYS" },
+      { role: "user", content: "A\n\n---\n\nB" },
+    ])
+  })
+  it.each(["\n\n---\n\nUSER", "SYS\n\n---\n\n"])("một phía rỗng thì gửi một user message: %j", (text) => {
+    expect(philoMessagesFromPromptText(text)).toEqual([{ role: "user", content: text }])
+  })
 })
