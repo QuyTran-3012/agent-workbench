@@ -10,6 +10,7 @@ const labels: MissionLabels = {
   edge: { idle: "Idle", transferring: "Transferring", completed: "Done", failed: "Rejected" },
   metrics: { stages: "Stages", running: "Running", failed: "Failed", events: "Events" },
   board: "Tasks",
+  taskStates: { BLOCKED: "Blocked task" },
   terminal: "Log",
   timeline: "Timeline",
   empty: "No events",
@@ -23,6 +24,7 @@ const state = projectEvents(initialMissionState(), [
   ev("1", "run.started", { stage: "requirements" }),
   ev("2", "run.failed", { stage: "planning" }),
   ev("3", "task.blocked", { stage: "git" }),
+  ev("4", "handoff.created", { fromStage: "requirements", toStage: "planning" }),
 ])
 
 describe("MissionControl", () => {
@@ -32,6 +34,8 @@ describe("MissionControl", () => {
     const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
     for (const w of ["Running", "Failed", "Blocked", "Idle"]) expect(html).toContain(w)
     expect(html).toContain("<svg")
+    expect(html).toContain("Blocked task")
+    expect(html).not.toMatch(/ to /)
   })
 
   it("adds no animation classes under reduced motion", () => {

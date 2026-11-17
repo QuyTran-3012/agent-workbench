@@ -23,6 +23,7 @@ export interface MissionLabels {
   edge: Record<EdgeStatus, string>
   metrics: { stages: string; running: string; failed: string; events: string }
   board: string
+  taskStates: Record<string, string>
   terminal: string
   timeline: string
   empty: string
@@ -98,7 +99,7 @@ export function MissionControl({ initialState, projectId, labels, live = true }:
           })}
         </ul>
       )}
-      <TaskBoard tasks={tasks} title={labels.board} />
+      <TaskBoard tasks={tasks} title={labels.board} stateLabels={labels.taskStates} />
       <ExecutionTimeline nodes={nodes} title={labels.timeline} stageLabel={stageLabel} />
       <TerminalViewer log={log} title={labels.terminal} empty={labels.empty} />
     </div>

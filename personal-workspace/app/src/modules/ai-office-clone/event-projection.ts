@@ -22,6 +22,11 @@ export function initialMissionState(): MissionState {
   return { lastEventId: null, nodes: {}, edges: {}, tasks: {}, log: [] }
 }
 
+function safeIso(v: unknown): string | undefined {
+  const d = new Date(v as string)
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
+}
+
 const str = (v: unknown) => (typeof v === "string" ? v : undefined)
 
 export function projectEvents(state: MissionState, events: EventRecord[]): MissionState {
@@ -41,7 +46,7 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
     switch (e.type) {
       case "run.started":
         if (stage)
-          nodes[stage] = { status: "running", cli: str(p.cli), role: str(p.role), startedAt: new Date(e.createdAt).toISOString() }
+          nodes[stage] = { status: "running", cli: str(p.cli), role: str(p.role), startedAt: safeIso(e.createdAt) }
         break
       case "run.completed":
         if (stage) nodes[stage] = { ...nodes[stage], status: "completed" }

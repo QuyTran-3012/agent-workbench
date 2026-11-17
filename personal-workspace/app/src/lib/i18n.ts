@@ -198,9 +198,8 @@ const vi = {
     emptyTitle: "Chưa có dự án hoặc phiên làm việc nào",
     emptyDescription: "Hệ thống SDLC đa agent đang ở trạng thái rỗng. Các module worker và pipeline chưa được kích hoạt.",
     mission: {
-      title: "Mission Control",
       empty: "Chưa có sự kiện",
-      noProject: "Chưa có dự án để theo dõi.",
+      taskStates: { DRAFT: "Nháp", PLANNED: "Đã lập kế hoạch", WAITING_APPROVAL: "Chờ duyệt", APPROVED: "Đã duyệt", QUEUED: "Trong hàng đợi", RUNNING: "Đang chạy", VERIFYING: "Đang kiểm thử", REVIEWING: "Đang review", COMPLETED: "Hoàn tất", BLOCKED: "Bị chặn", FAILED: "Lỗi", CANCEL_REQUESTED: "Đang yêu cầu hủy", CANCELLED: "Đã hủy", PAUSE_REQUESTED: "Đang yêu cầu tạm dừng", PAUSED: "Đã tạm dừng" },
       stages: {
         requirements: "Yêu cầu", planning: "Lập kế hoạch", architecture: "Kiến trúc", "ux-research": "Nghiên cứu UX",
         wireframe: "Wireframe", "design-system": "Design system", "design-validation": "Kiểm tra thiết kế",
@@ -826,9 +825,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       emptyTitle: "No projects or sessions yet",
       emptyDescription: "The multi-agent SDLC system is currently empty. Worker modules and pipelines are not active.",
       mission: {
-        title: "Mission Control",
         empty: "No events yet",
-        noProject: "No project to monitor yet.",
+        taskStates: { DRAFT: "Draft", PLANNED: "Planned", WAITING_APPROVAL: "Waiting approval", APPROVED: "Approved", QUEUED: "Queued", RUNNING: "Running", VERIFYING: "Verifying", REVIEWING: "Reviewing", COMPLETED: "Completed", BLOCKED: "Blocked", FAILED: "Failed", CANCEL_REQUESTED: "Cancel requested", CANCELLED: "Cancelled", PAUSE_REQUESTED: "Pause requested", PAUSED: "Paused" },
         stages: {
           requirements: "Requirements", planning: "Planning", architecture: "Architecture", "ux-research": "UX research",
           wireframe: "Wireframe", "design-system": "Design system", "design-validation": "Design validation",

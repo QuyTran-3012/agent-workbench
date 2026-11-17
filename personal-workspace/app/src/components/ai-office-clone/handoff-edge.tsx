@@ -5,7 +5,7 @@ export function HandoffEdge({ from, to, status, label }: { from: string; to: str
   return (
     <li className="flex items-center gap-2 text-xs">
       <span className="truncate">
-        {from} to {to}
+        {from} → {to}
       </span>
       <StatusIndicator status={status} label={label} />
     </li>

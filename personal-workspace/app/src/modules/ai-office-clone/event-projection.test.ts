@@ -75,6 +75,13 @@ describe("projectEvents", () => {
     expect(s.nodes.requirements.cli).toBe("claude")
   })
 
+  it("does not throw on an invalid createdAt", () => {
+    const bad = { ...ev("run.started", { stage: "git" }), createdAt: "garbage" as unknown as Date }
+    const s = projectEvents(initialMissionState(), [bad])
+    expect(s.nodes.git.status).toBe("running")
+    expect(s.nodes.git.startedAt).toBeUndefined()
+  })
+
   it("keeps only the last 500 log events", () => {
     n = 0
     const many = Array.from({ length: 600 }, () => ev("agent.progress"))
