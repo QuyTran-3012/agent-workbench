@@ -229,6 +229,11 @@ export function SceneEditor({
     return video.scenes.filter((s) => s.clipState !== "ok").length
   }, [video.scenes])
 
+  const staleScenesCount = useMemo(
+    () => video.scenes.filter((s) => s.clipState === "stale").length,
+    [video.scenes]
+  )
+
   // Check if video already has generated clips
   const hasClips = useMemo(() => {
     return video.scenes.some((s) => s.clips && s.clips.length > 0)
@@ -941,6 +946,11 @@ export function SceneEditor({
                   </strong>{" "}
                   cảnh cần tạo clip cho Muse? Quá trình sinh clip sẽ được thực hiện
                   tự động trong nền trên máy chủ.
+                  {staleScenesCount > 0 && (
+                    <span className="block mt-1 text-xs text-amber-600 dark:text-amber-400">
+                      {staleScenesCount} clip đã lỗi thời do prompt đổi và sẽ được tạo lại trên tài khoản Muse (tốn lượt tạo của tài khoản).
+                    </span>
+                  )}
                   {scenesToGenerateCount === 0 && (
                     <span className="block mt-1 text-muted-foreground text-xs">
                       (Tất cả các cảnh hiện tại đều đã có clip. Thao tác này sẽ tạo thêm phiên bản clip mới cho các cảnh.)
@@ -955,6 +965,11 @@ export function SceneEditor({
                   </strong>{" "}
                   scenes needing clips to Muse? Video clip generation will run in
                   the background on the server.
+                  {staleScenesCount > 0 && (
+                    <span className="block mt-1 text-xs text-amber-600 dark:text-amber-400">
+                      {staleScenesCount} clips are outdated because the prompt changed and will be regenerated on your Muse account (uses account credits).
+                    </span>
+                  )}
                 </>
               )}
             </DialogDescription>

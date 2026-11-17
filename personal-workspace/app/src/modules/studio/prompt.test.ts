@@ -41,7 +41,7 @@ describe("prompt: buildScenePrompt", () => {
     });
 
     expect(prompt).toContain(
-      'Dialogue in English, spoken clearly: Cô gái says "Hi there!".',
+      'Dialogue in English, spoken clearly: Cô gái says "Hi there!" from 0s to 2s.',
     );
     expect(prompt).not.toContain("Chào nhé");
     expect(prompt).not.toContain("..");
@@ -69,7 +69,7 @@ describe("prompt: buildScenePrompt", () => {
     expect(prompt).toContain("Character: cô gái mặc áo xanh.");
     expect(prompt).toContain("Setting: quán cà phê ven đường.");
     expect(prompt).toContain(
-      'Dialogue in Vietnamese, spoken clearly: Chàng trai says "Hôm nay trời đẹp quá!"; Cô gái says "Đúng vậy anh.".',
+      'Dialogue in Vietnamese, spoken clearly: Chàng trai says "Hôm nay trời đẹp quá!" from 0s to 3s; Cô gái says "Đúng vậy anh." from 3s to 5.5s.',
     );
     expect(prompt).toContain("Style: điện ảnh ấm áp.");
     expect(prompt).toContain("Horizontal 16:9 frame.");
@@ -110,7 +110,7 @@ describe("prompt: buildScenePrompt", () => {
     });
 
     expect(prompt).toContain(
-      "Cô gái vẫy tay. No narration or spoken voice; keep ambient sound such as waves and background music."
+      "Cô gái vẫy tay. No narration or spoken voice; keep only natural ambient sound that fits the scene."
     );
     expect(prompt).not.toContain("Dialogue in");
     expect(prompt).not.toContain("Chào buổi sáng");
@@ -133,7 +133,7 @@ describe("prompt: buildScenePrompt", () => {
 
     expect(
       prompt.startsWith(
-        "No narration or spoken voice; keep ambient sound such as waves and background music. Character: "
+        "No narration or spoken voice; keep only natural ambient sound that fits the scene. Character: "
       )
     ).toBe(true);
     expect(prompt).not.toContain("Dialogue in");
@@ -165,5 +165,44 @@ describe("prompt: buildScenePrompt", () => {
     });
 
     expect(samePromptIgnoringContinuity(prompt1, prompt2)).toBe(true);
+  });
+});
+
+describe("prompt: dialogue timing and end state", () => {
+  const base = {
+    action: "Cô gái vẫy tay.",
+    characters: [{ description: "Cô gái trẻ" }],
+    setting: { description: "phòng ngủ" },
+    dialogue: [],
+    language: "vi" as const,
+    style: "dọc",
+    aspect: "9:16" as const,
+  };
+  it("ghi mốc start/end cho từng câu thoại", () => {
+    expect(
+      buildScenePrompt({ ...base, dialogue: [{ speaker: "Mai", text: "Xin chào", start: 0, end: 2.5 }] }),
+    ).toContain('Mai says "Xin chào" from 0s to 2.5s');
+  });
+  it("noVoice không còn ví dụ tiếng sóng", () => {
+    const p = buildScenePrompt({ ...base, noVoice: true });
+    expect(p).toContain("keep only natural ambient sound that fits the scene");
+    expect(p).not.toContain("waves");
+  });
+  it("continuity của cảnh là trạng thái cuối, đứng sau thoại", () => {
+    const p = buildScenePrompt({ ...base, continuity: "cốc đặt trên bàn" });
+    expect(p).toContain("End state of this scene: cốc đặt trên bàn.");
+  });
+  it("bỏ continuity cảnh trước kể cả khi có '. ' bên trong", () => {
+    const a = buildScenePrompt({ ...base, previousContinuity: "Tay phải cầm cốc. Áo đỏ", continuity: "x" });
+    const b = buildScenePrompt({ ...base, previousContinuity: "Khác hẳn", continuity: "x" });
+    expect(samePromptIgnoringContinuity(a, b)).toBe(true);
+  });
+  it("đổi trạng thái cuối là prompt khác", () => {
+    expect(
+      samePromptIgnoringContinuity(
+        buildScenePrompt({ ...base, continuity: "a" }),
+        buildScenePrompt({ ...base, continuity: "b" }),
+      ),
+    ).toBe(false);
   });
 });

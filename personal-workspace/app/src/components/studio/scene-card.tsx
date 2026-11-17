@@ -135,6 +135,7 @@ export function SceneCard({
       duration: currentDuration,
       previousContinuity,
       noVoice,
+      continuity: scene.continuity,
     })
   }, [
     noVoice,

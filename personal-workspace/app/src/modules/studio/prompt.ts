@@ -13,6 +13,8 @@ export interface BuildScenePromptInput {
   previousContinuity?: string | null;
   /** Bật tùy chọn không tiếng nói: bỏ toàn bộ dialogue, thêm câu ambient sound vào action. */
   noVoice?: boolean;
+  /** continuity của chính cảnh này = trạng thái cuối cảnh. */
+  continuity?: string | null;
 }
 
 function cleanText(s: string): string {
@@ -28,7 +30,7 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
 
   // 1. Action
   const noVoiceSentence =
-    "No narration or spoken voice; keep ambient sound such as waves and background music";
+    "No narration or spoken voice; keep only natural ambient sound that fits the scene";
   let action = cleanText(input.action);
   if (input.noVoice) {
     action =
@@ -66,9 +68,15 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
     const lines = input.dialogue.map((d) => {
       const cleanSpeaker = cleanWhitespace(d.speaker);
       const cleanLineText = cleanWhitespace(d.text);
-      return `${cleanSpeaker} says "${cleanLineText}"`;
+      return `${cleanSpeaker} says "${cleanLineText}" from ${d.start}s to ${d.end}s`;
     });
     parts.push(`Dialogue in ${langLabel}, spoken clearly: ${lines.join("; ")}`);
+  }
+
+  // 4b. End state of this scene
+  const endState = cleanText(input.continuity ?? "");
+  if (endState.length > 0) {
+    parts.push(`End state of this scene: ${endState}`);
   }
 
   // 5. Style
@@ -95,7 +103,7 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
 export function samePromptIgnoringContinuity(a: string, b: string): boolean {
   const strip = (p: string) =>
     p.replace(
-      /Continuity from previous scene: [\s\S]*?\. (?=Dialogue in |Style: |(?:Vertical|Horizontal) )/,
+      /Continuity from previous scene: [\s\S]*?\. (?=Dialogue in |End state of this scene: |Style: |(?:Vertical|Horizontal) )/,
       "",
     );
   return strip(a) === strip(b);
