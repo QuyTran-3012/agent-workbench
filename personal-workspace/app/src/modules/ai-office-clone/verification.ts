@@ -27,3 +27,10 @@ export async function fixCyclesUsed(
   const n = await db.aiOfficeCloneAgentRun.count({ where: { taskRunId, stage: "implementation" } })
   return Math.max(0, n - 1)
 }
+
+export class FixCyclesExhaustedError extends Error {
+  constructor(public readonly cycles: number) {
+    super(`Fix cycles exhausted (${cycles}/${MAX_FIX_CYCLES}); retrying would exceed the budget.`)
+    this.name = "FixCyclesExhaustedError"
+  }
+}

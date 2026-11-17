@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db"
+import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
@@ -690,6 +691,13 @@ export async function retryTaskService(
     })
 
     assertValidTaskTransition(task.state as TaskState, "QUEUED")
+
+    // A fresh task run resets the per-run counter, so check the latest run before allowing another attempt.
+    const latest = await tx.aiOfficeCloneTaskRun.findFirst({ where: { taskId }, orderBy: { attempt: "desc" } })
+    if (latest) {
+      const used = await fixCyclesUsed(tx, latest.id)
+      if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
+    }
 
     const updated = await updateTaskStateWithVersion(tx, {
       taskId,

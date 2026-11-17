@@ -46,6 +46,7 @@ describe("AI Office Clone Task State Machine", () => {
   it("should allow failure and retry transitions", () => {
     expect(canTransitionTask("RUNNING", "FAILED")).toBe(true)
     expect(canTransitionTask("VERIFYING", "FAILED")).toBe(true)
+    expect(canTransitionTask("REVIEWING", "FAILED")).toBe(true)
     expect(canTransitionTask("FAILED", "QUEUED")).toBe(true)
   })
 

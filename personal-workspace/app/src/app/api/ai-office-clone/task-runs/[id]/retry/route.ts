@@ -10,6 +10,7 @@ import {
   ConcurrencyVersionError,
   IdempotencyConflictError,
 } from "@/modules/ai-office-clone/repository"
+import { FixCyclesExhaustedError } from "@/modules/ai-office-clone/verification"
 import {
   buildAiOfficeCloneJobPayload,
   enqueueAiOfficeCloneJob,
@@ -93,6 +94,12 @@ export async function POST(
       { status: 200 }
     )
   } catch (err) {
+    if (err instanceof FixCyclesExhaustedError) {
+      return Response.json(
+        { ok: false, error: err.message, code: "FIX_CYCLES_EXHAUSTED" },
+        { status: 409 }
+      )
+    }
     if (
       err instanceof ConcurrencyVersionError ||
       err instanceof IdempotencyConflictError

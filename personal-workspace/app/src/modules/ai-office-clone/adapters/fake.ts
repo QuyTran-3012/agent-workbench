@@ -3,7 +3,7 @@ import "server-only"
 import type { PrismaClient } from "@/generated/prisma/client"
 import fsp from "node:fs/promises"
 import path from "node:path"
-import { assertSafeArtifactPath } from "../artifacts"
+import { assertSafeArtifactPath, computeSha256 } from "../artifacts"
 import type { StageRunner } from "./types"
 import { recordEvent } from "../events"
 import { recordAuditLog } from "../audit"
@@ -298,4 +298,32 @@ export function createFakeStageRunner(script: Record<string, FakeStageStep[]>): 
     }
     return { exitCode: step.exitCode, timedOut: false, stdoutTail: "" }
   }
+}
+
+/** Step whose handoff.json declares (with real hashes) every file it writes. */
+export function fakeHandoffStep(
+  files: Record<string, string>,
+  roles: { from: string; to: string } = { from: "fake", to: "fake" }
+): FakeStageStep {
+  return {
+    exitCode: 0,
+    writeFiles: files,
+    handoff: {
+      fromRole: roles.from,
+      toRole: roles.to,
+      claimedChecks: {},
+      artifacts: Object.entries(files).map(([p, c]) => ({ path: p, type: "file", sha256: computeSha256(c) })),
+    },
+  }
+}
+
+/** Happy path for the five execution stages; no process is spawned. */
+export const DEFAULT_FAKE_SCRIPT: Record<string, FakeStageStep[]> = {
+  implementation: [
+    fakeHandoffStep({ "implementation.md": "fake implementation", "changed-files.json": "[]" }, { from: "developer", to: "qa-engineer" }),
+  ],
+  verification: [fakeHandoffStep({ "test-report.json": '{"passed":3,"failed":0}' }, { from: "qa-engineer", to: "auditor" })],
+  security: [fakeHandoffStep({ "security-report.md": "no findings" }, { from: "auditor", to: "git-manager" })],
+  git: [fakeHandoffStep({ "commit-message.md": "feat: fake change" }, { from: "git-manager", to: "release-reviewer" })],
+  "final-review": [fakeHandoffStep({ "final-review.md": "Verdict: approve" }, { from: "release-reviewer", to: "developer" })],
 }

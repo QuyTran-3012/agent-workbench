@@ -1,0 +1,467 @@
+import "server-only"
+
+import fsp from "node:fs/promises"
+import path from "node:path"
+import type { PrismaClient } from "@/generated/prisma/client"
+import { redactSecrets } from "./adapters/claude"
+import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
+import { assertSafeArtifactPath, readArtifact, writeArtifactAtomic } from "./artifacts"
+import { recordAuditLog } from "./audit"
+import { recordEvent, type PrismaTransactionClient } from "./events"
+import { commitTaskBranch, ProtectedBranchError } from "./git-policy"
+import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./handoffs"
+import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
+import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
+import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
+import { assertValidTaskTransition } from "./state-machine"
+import { type ErrorKind, type TaskState } from "./types"
+import { fixCyclesUsed, MAX_FIX_CYCLES, readTestReport, verificationPassed } from "./verification"
+import { ensureTaskWorktree } from "./worktrees"
+
+/** No sandbox yet, so a CLI session cannot be resumed: an interrupted stage restarts with a new agent run (D4). */
+export const RESUME_MODE = "restart-stage" as const
+
+const ACTOR = "system:worker:pipeline"
+const STAGE_STATE: Record<ExecutionStage, TaskState> = {
+  implementation: "RUNNING",
+  verification: "VERIFYING",
+  security: "VERIFYING",
+  git: "VERIFYING",
+  "final-review": "REVIEWING",
+}
+const DEFAULT_ROLE: Record<ExecutionStage, string> = {
+  implementation: "developer",
+  verification: "qa-engineer",
+  security: "auditor",
+  git: "git-manager",
+  "final-review": "release-reviewer",
+}
+const FORWARD: TaskState[] = ["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"]
+
+type Control = "PAUSE_REQUESTED" | "CANCEL_REQUESTED"
+const isControl = (s: string): s is Control => s === "PAUSE_REQUESTED" || s === "CANCEL_REQUESTED"
+
+class ControlInterrupt extends Error {
+  constructor(public readonly control: Control) {
+    super(`Task has ${control}`)
+  }
+}
+
+export interface PipelineOptions {
+  taskRunId: string
+  runner: StageRunner
+  artifactsRoot: string
+  worktreesRoot: string
+  signal: AbortSignal
+  resolveStages?: (snapshot: ProfileSnapshot) => ExecutionStage[]
+}
+
+export interface PipelineDeps {
+  run?: HostCommandRunner
+  ensureWorktree?: typeof ensureTaskWorktree
+  commit?: typeof commitTaskBranch
+  heartbeatMs?: number
+  stageTimeoutMs?: number
+}
+
+type Decision =
+  | { kind: "next" }
+  | { kind: "loop"; reason: string }
+  | { kind: "fail"; errorKind: ErrorKind; reason: string }
+
+type StageStep = { done: true; state: TaskState } | { done: false; next: ExecutionStage | undefined }
+
+export async function runTaskPipeline(
+  db: PrismaClient,
+  opts: PipelineOptions,
+  deps: PipelineDeps = {}
+): Promise<{ finalState: TaskState }> {
+  const run = deps.run ?? runHostCommand
+  const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
+  const commit = deps.commit ?? commitTaskBranch
+  const heartbeatMs = deps.heartbeatMs ?? 5_000
+  const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
+
+  const taskRun = await db.aiOfficeCloneTaskRun.findUniqueOrThrow({ where: { id: opts.taskRunId } })
+  const taskId = taskRun.taskId
+  const task0 = await db.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })
+  const project = await db.aiOfficeCloneProject.findUniqueOrThrow({ where: { id: task0.projectId } })
+  const projectId = project.id
+  const readTask = () => db.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })
+
+  let snapshot = taskRun.profileSnapshot as unknown as ProfileSnapshot | null
+  if (!snapshot || !Array.isArray(snapshot.profiles)) snapshot = await captureProfileSnapshot(db, projectId)
+  const profiles = snapshot.profiles
+  const stages = (opts.resolveStages ?? (() => [...EXECUTION_STAGES]))(snapshot)
+
+  const ev = (tx: PrismaTransactionClient, type: string, payload: Record<string, unknown>) =>
+    recordEvent(tx, { projectId, taskId, runId: opts.taskRunId, type, payload })
+
+  /** One guarded state hop: version-checked UPDATE + event + audit (+ pg_notify inside recordEvent). */
+  async function hop(tx: PrismaTransactionClient, next: TaskState, extra: Record<string, unknown> = {}) {
+    const cur = await tx.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })
+    if (isControl(cur.state) && next !== "PAUSED" && next !== "CANCELLED") throw new ControlInterrupt(cur.state)
+    assertValidTaskTransition(cur.state as TaskState, next)
+    await updateTaskStateWithVersion(tx, { taskId, expectedVersion: cur.version, nextState: next })
+    await ev(tx, "task.state_changed", { from: cur.state, to: next, ...extra })
+    await recordAuditLog(tx, {
+      actor: ACTOR,
+      action: "task.state_changed",
+      target: taskId,
+      before: { state: cur.state },
+      after: { state: next, runId: opts.taskRunId },
+    })
+  }
+
+  /** Moves to `target`, passing through intermediate forward states (e.g. RUNNING -> VERIFYING -> REVIEWING). */
+  async function moveTo(tx: PrismaTransactionClient, target: TaskState) {
+    const cur = (await tx.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })).state as TaskState
+    if (cur === target) return
+    const a = FORWARD.indexOf(cur)
+    const b = FORWARD.indexOf(target)
+    if (a >= 0 && b > a) for (const mid of FORWARD.slice(a + 1, b)) await hop(tx, mid)
+    await hop(tx, target)
+  }
+
+  async function failTask(
+    agentRunId: string | null,
+    errorKind: ErrorKind,
+    reason: string,
+    ctx: { stage?: string; role?: string; cli?: string } = {}
+  ): Promise<TaskState> {
+    await db.$transaction(async (tx) => {
+      const base = { ...ctx, agentRunId, errorKind, reason: redactSecrets(reason).slice(0, 500) }
+      if (agentRunId) {
+        await tx.aiOfficeCloneAgentRun.update({
+          where: { id: agentRunId },
+          data: { status: "failed", errorKind, endedAt: new Date() },
+        })
+        await ev(tx, "run.failed", base)
+      }
+      await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
+      await hop(tx, "FAILED")
+      await ev(tx, "task.failed", base)
+    })
+    return "FAILED"
+  }
+
+  async function handleControl(control: Control, agentRunId: string | null, killed?: string): Promise<TaskState> {
+    const kill = agentRunId ? (killed ?? (await killOwnedProcessTree(db, agentRunId))) : "not_running"
+    if (kill === "kill_failed") {
+      // The process may still be alive: leave the request pending and the run "running" so the reaper retries.
+      await db.$transaction((tx) => ev(tx, "agent.progress", { agentRunId, killFailed: true, control }))
+      return control
+    }
+    const pausing = control === "PAUSE_REQUESTED"
+    await db.$transaction(async (tx) => {
+      if (agentRunId)
+        await tx.aiOfficeCloneAgentRun.update({
+          where: { id: agentRunId },
+          data: { status: pausing ? "paused" : "cancelled", endedAt: new Date() },
+        })
+      if (!pausing)
+        await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "cancelled", endedAt: new Date() } })
+      await hop(tx, pausing ? "PAUSED" : "CANCELLED")
+      await ev(tx, pausing ? "task.paused" : "task.cancelled", { agentRunId, resumeMode: RESUME_MODE })
+    })
+    return pausing ? "PAUSED" : "CANCELLED"
+  }
+
+  async function bugReportFor(): Promise<string> {
+    const prev = await db.aiOfficeCloneAgentRun.findFirst({
+      where: { taskRunId: opts.taskRunId, status: "succeeded" },
+      orderBy: { createdAt: "desc" },
+    })
+    const file = prev?.stage === "verification" ? "test-report.json" : prev?.stage === "final-review" ? "final-review.md" : null
+    if (!prev || !file) return ""
+    try {
+      const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${prev.id}/out`)
+      return redactSecrets((await readArtifact(dir, file)).content).slice(0, 8000)
+    } catch {
+      return ""
+    }
+  }
+
+  /** Where to continue, from the last accepted stage and the task state (state moves are atomic with stage completion). */
+  async function startStage(state: string): Promise<ExecutionStage | undefined> {
+    const last = await db.aiOfficeCloneAgentRun.findFirst({
+      where: { taskRunId: opts.taskRunId, status: "succeeded" },
+      orderBy: { createdAt: "desc" },
+    })
+    // RUNNING after a completed stage only happens through a fix loop (or a resumed implementation).
+    if (!last || state === "RUNNING") return stages[0]
+    return stages[stages.indexOf(last.stage as ExecutionStage) + 1]
+  }
+
+  async function loopOrFail(reason: string): Promise<Decision> {
+    // MAX_FIX_CYCLES counts every implementation re-run, whether triggered by tests or by final review.
+    return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
+      ? { kind: "loop", reason }
+      : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+  }
+
+  let wt: { path: string; branch: string } = { path: "", branch: "" }
+
+  async function executeStage(stage: ExecutionStage): Promise<StageStep> {
+    const before = await readTask()
+    if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
+    if (before.state !== STAGE_STATE[stage]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE[stage]))
+
+    const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === stage && p.enabled !== false)
+    const role = profile?.role ?? DEFAULT_ROLE[stage]
+    const cli = (["claude", "agy", "codex"].includes(profile?.cli ?? "") ? profile!.cli : "claude") as "claude" | "agy" | "codex"
+    const ctx = { stage, role, cli }
+
+    const agentRun = await db.$transaction(async (tx) => {
+      const row = await tx.aiOfficeCloneAgentRun.create({
+        data: { taskRunId: opts.taskRunId, stage, cli, role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
+      })
+      await ev(tx, "run.started", { ...ctx, agentRunId: row.id })
+      return row
+    })
+    const agentRunId = agentRun.id
+    const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}`)
+    const outputDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
+    const promptFile = path.join(dir, "prompt.md")
+
+    const bug = stage === "implementation" ? await bugReportFor() : ""
+    const prompt = [
+      `Task ${task0.key}: ${task0.title}`,
+      `Stage: ${stage}; role: ${role}`,
+      `Write your outputs under ${outputDir}.`,
+      `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
+      stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`." : "",
+      bug ? `Bug report from the previous attempt (fix this):\n${bug}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
+    await fsp.mkdir(outputDir, { recursive: true })
+    await fsp.writeFile(promptFile, prompt)
+
+    // Watch for pause/cancel while the stage runs.
+    const ac = new AbortController()
+    const onExternalAbort = () => ac.abort()
+    opts.signal.addEventListener("abort", onExternalAbort, { once: true })
+    let control: Control | null = null
+    let killed: string | undefined
+    let wake!: () => void
+    const controlSeen = new Promise<"control">((res) => (wake = () => res("control")))
+    let polling = false
+    const timer = setInterval(async () => {
+      if (polling || control) return
+      polling = true
+      try {
+        await db.aiOfficeCloneAgentRun.update({ where: { id: agentRunId }, data: { heartbeatAt: new Date() } })
+        const t = await readTask()
+        if (isControl(t.state)) {
+          control = t.state
+          ac.abort()
+          killed = await killOwnedProcessTree(db, agentRunId)
+          wake()
+        }
+      } catch {
+        // transient DB error: next tick retries; the reaper covers a dead worker
+      } finally {
+        polling = false
+      }
+    }, heartbeatMs)
+
+    type Settled = { outcome: Awaited<ReturnType<StageRunner>> } | { error: unknown }
+    let settled: Settled | "control"
+    try {
+      settled = await Promise.race([
+        opts
+          .runner({
+            taskId,
+            taskRunId: opts.taskRunId,
+            agentRunId,
+            stage,
+            role,
+            cli,
+            model: profile?.model ?? undefined,
+            effort: profile?.effort ?? undefined,
+            cwd: wt.path,
+            promptFile,
+            outputDir,
+            timeoutMs: stageTimeoutMs,
+            signal: ac.signal,
+          })
+          .then(
+            (outcome): Settled => ({ outcome }),
+            (error): Settled => ({ error })
+          ),
+        controlSeen,
+      ])
+    } finally {
+      clearInterval(timer)
+      opts.signal.removeEventListener("abort", onExternalAbort)
+    }
+
+    if (settled === "control") return { done: true, state: await handleControl(control!, agentRunId, killed) }
+    if (opts.signal.aborted) return { done: true, state: (await readTask()).state as TaskState }
+    const afterRun = await readTask()
+    if (isControl(afterRun.state)) return { done: true, state: await handleControl(afterRun.state, agentRunId) }
+
+    if ("error" in settled) {
+      const e = settled.error
+      const kind: ErrorKind = e instanceof SandboxUnverifiedError ? "blocked" : "crash"
+      return { done: true, state: await failTask(agentRunId, kind, e instanceof Error ? e.message : "runner error", ctx) }
+    }
+    const { outcome } = settled
+    const verdict = await verifyHandoff({ stage, outcome, outputDir })
+
+    if (!verdict.ok) {
+      const kind: ErrorKind = outcome.errorKind ?? (verdict.reason === "timed_out" ? "timeout" : "crash")
+      await db.$transaction(async (tx) => {
+        await persistHandoffVerdict(tx, { taskId, fromRunId: opts.taskRunId, verdict, fromStage: stage, toStage: stage, fromRole: role })
+      })
+      return { done: true, state: await failTask(agentRunId, kind, `${verdict.reason}: ${verdict.detail}`, ctx) }
+    }
+
+    const next = stages[stages.indexOf(stage) + 1]
+    let decision: Decision = { kind: "next" }
+    let receipt: { path: string; sha256: string } | null = null
+
+    if (stage === "verification") {
+      let passed = false
+      let detail = "test-report.json missing or invalid"
+      try {
+        const report = await readTestReport(outputDir)
+        passed = verificationPassed(report, outcome)
+        detail = `passed=${report.passed} failed=${report.failed}`
+      } catch {
+        // a malformed report counts as a failed verification
+      }
+      if (!passed) decision = await loopOrFail(detail)
+    } else if (stage === "git") {
+      try {
+        const message = (await readArtifact(outputDir, "commit-message.md")).content
+        const { sha } = await commit({
+          worktreePath: wt.path,
+          branch: wt.branch,
+          message,
+          protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
+          run,
+        })
+        const w = await writeArtifactAtomic(outputDir, "git-receipt.json", JSON.stringify({ branch: wt.branch, sha }))
+        receipt = { path: "git-receipt.json", sha256: w.sha256 }
+      } catch (e) {
+        const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
+        decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
+      }
+    } else if (stage === "final-review") {
+      let v: string | null = null
+      try {
+        const text = (await readArtifact(outputDir, "final-review.md")).content
+        v = /^\s*Verdict:\s*(approve|changes)\s*$/im.exec(text)?.[1].toLowerCase() ?? null
+      } catch {
+        v = null
+      }
+      if (v === "changes") decision = await loopOrFail("final review requested changes")
+      else if (v !== "approve") decision = { kind: "fail", errorKind: "crash", reason: "final-review.md has no valid Verdict line" }
+    }
+
+    const state = await db.$transaction(async (tx): Promise<TaskState> => {
+      await persistHandoffVerdict(tx, {
+        taskId,
+        fromRunId: opts.taskRunId,
+        verdict,
+        fromStage: stage,
+        toStage: next ?? "done",
+        fromRole: role,
+      })
+      const rel = (p: string) => `${taskId}/${agentRunId}/out/${p}`
+      for (const a of verdict.artifacts)
+        await tx.aiOfficeCloneArtifact.create({
+          data: { taskId, planId: task0.planId, path: rel(a.path), type: a.type, sha256: a.sha256, producedByRunId: agentRunId, version: 1 },
+        })
+      if (receipt)
+        await tx.aiOfficeCloneArtifact.create({
+          data: { taskId, planId: task0.planId, path: rel(receipt.path), type: "json", sha256: receipt.sha256, producedByRunId: agentRunId, version: 1 },
+        })
+      await tx.aiOfficeCloneAgentRun.update({
+        where: { id: agentRunId },
+        data: {
+          status: "succeeded",
+          exitCode: outcome.exitCode,
+          pid: outcome.pid ?? null,
+          sessionId: outcome.sessionId ?? null,
+          endedAt: new Date(),
+          errorKind: decision.kind === "fail" ? decision.errorKind : null,
+        },
+      })
+      await ev(tx, "run.completed", { ...ctx, agentRunId })
+
+      if (decision.kind === "fail") {
+        await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
+        await hop(tx, "FAILED")
+        await ev(tx, "task.failed", { ...ctx, agentRunId, errorKind: decision.errorKind, reason: decision.reason })
+        return "FAILED"
+      }
+      if (decision.kind === "loop") {
+        if (stage === "verification") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: decision.reason })
+        await hop(tx, "RUNNING", { reason: decision.reason })
+        return "RUNNING"
+      }
+      if (next) {
+        await moveTo(tx, STAGE_STATE[next])
+        return STAGE_STATE[next]
+      }
+      await moveTo(tx, "COMPLETED")
+      await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "succeeded", endedAt: new Date() } })
+      await ev(tx, "task.completed", { attempt: taskRun.attempt, adapter: "pipeline" })
+      await recordAuditLog(tx, { actor: ACTOR, action: "task.completed", target: taskId, after: { runId: opts.taskRunId } })
+      return "COMPLETED"
+    })
+
+    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
+    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
+  }
+
+  try {
+    let cur = await readTask()
+    if (["COMPLETED", "CANCELLED", "FAILED"].includes(cur.state)) return { finalState: cur.state as TaskState }
+    if (isControl(cur.state)) return { finalState: await handleControl(cur.state, null) }
+
+    if (cur.state === "QUEUED") {
+      await db.$transaction(async (tx) => {
+        await hop(tx, "RUNNING")
+        await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "running", startedAt: new Date() } })
+        await ev(tx, "task.started", { attempt: taskRun.attempt, adapter: "pipeline" })
+      })
+      cur = await readTask()
+    }
+    if (!["RUNNING", "VERIFYING", "REVIEWING"].includes(cur.state)) return { finalState: cur.state as TaskState }
+
+    try {
+      wt = await ensureWorktree({
+        repoRoot: project.repoRoot,
+        worktreesRoot: opts.worktreesRoot,
+        projectKey: project.key,
+        taskKey: task0.key,
+        baseBranch: project.defaultBranch,
+        run,
+      })
+    } catch (err) {
+      return { finalState: await failTask(null, "blocked", `worktree: ${(err as Error).message}`) }
+    }
+    if (cur.branch !== wt.branch || cur.worktreePath !== wt.path)
+      await db.aiOfficeCloneTask.update({ where: { id: taskId }, data: { branch: wt.branch, worktreePath: wt.path } })
+
+    let stage = await startStage(cur.state)
+    while (stage) {
+      if (opts.signal.aborted) break
+      const step = await executeStage(stage)
+      if (step.done) return { finalState: step.state }
+      stage = step.next
+    }
+    return { finalState: (await readTask()).state as TaskState }
+  } catch (err) {
+    if (err instanceof ControlInterrupt) return { finalState: await handleControl(err.control, null) }
+    if (err instanceof ConcurrencyVersionError) {
+      const t = await readTask()
+      if (isControl(t.state)) return { finalState: await handleControl(t.state, null) }
+    }
+    throw err
+  }
+}

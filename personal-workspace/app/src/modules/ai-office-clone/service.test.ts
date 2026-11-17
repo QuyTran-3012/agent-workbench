@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { type PrismaTransactionClient } from "./events"
+import { FixCyclesExhaustedError } from "./verification"
 import {
   ConcurrencyVersionError,
   IdempotencyConflictError,
@@ -11,6 +12,7 @@ import {
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
+  retryTaskService,
   startTaskService,
   submitPlanService,
   TaskDependencyBlockedError,
@@ -26,6 +28,7 @@ interface MockTransaction {
   aiOfficeCloneTask: Record<string, MockFunction>
   aiOfficeCloneTaskDependency: Record<string, MockFunction>
   aiOfficeCloneTaskRun: Record<string, MockFunction>
+  aiOfficeCloneAgentRun: Record<string, MockFunction>
   aiOfficeCloneApproval: Record<string, MockFunction>
   aiOfficeCloneEvent: Record<string, MockFunction>
   aiOfficeCloneAuditLog: Record<string, MockFunction>
@@ -64,6 +67,7 @@ const mockTx: MockTransaction = {
     findMany: vi.fn(),
     upsert: vi.fn(),
   },
+  aiOfficeCloneAgentRun: { count: vi.fn().mockResolvedValue(0) },
   aiOfficeCloneTaskRun: {
     create: vi.fn(),
     findUnique: vi.fn().mockResolvedValue(null),
@@ -863,4 +867,12 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
         )
       })
     })
+  
+  it("retryTaskService rejects when the latest run used all fix cycles", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
+    mockTx.aiOfficeCloneTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
+    mockTx.aiOfficeCloneAgentRun.count.mockResolvedValueOnce(4) // 1 first run + 3 fix cycles
+    await expect(retryTaskService("t1", 4, "user-1", "k")).rejects.toThrow(FixCyclesExhaustedError)
+    expect(mockTx.aiOfficeCloneTask.updateMany).not.toHaveBeenCalled()
   })
+})

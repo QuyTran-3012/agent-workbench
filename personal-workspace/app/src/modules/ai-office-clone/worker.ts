@@ -8,7 +8,12 @@ import {
   type AiOfficeCloneJobPayload,
 } from "@/server/job-queue/types"
 import { getAiOfficeCloneWorkOptions } from "@/server/job-queue/registry"
-import { executeFakeTaskRun } from "./adapters/fake"
+import path from "node:path"
+import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT } from "./adapters/fake"
+import { createRealStageRunner } from "./adapters/real-runner"
+import { DEFAULT_ARTIFACTS_ROOT } from "./artifacts"
+import { isRealSandboxIsolationVerified } from "./planning"
+import { runTaskPipeline } from "./pipeline"
 import { runReaperPass } from "./reaper"
 import { runCliHealthCheck } from "./cli-health"
 import type { AiOfficeCloneCliCheckPayload } from "./queue"
@@ -60,14 +65,17 @@ export async function startAiOfficeCloneWorker(
     }
 
     try {
-      const result = await executeFakeTaskRun(db, {
-        projectId: data.projectId,
-        taskId: data.taskId,
+      // The real runner only when a verified sandbox exists (never today); fake chain otherwise.
+      const runner = isRealSandboxIsolationVerified() ? createRealStageRunner() : createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const result = await runTaskPipeline(db, {
         taskRunId: data.taskRunId,
-        attempt: data.attempt,
+        runner,
+        artifactsRoot: DEFAULT_ARTIFACTS_ROOT,
+        worktreesRoot: process.env.AI_OFFICE_CLONE_WORKTREES_DIR ?? path.join(DEFAULT_ARTIFACTS_ROOT, "worktrees"),
+        signal: options.signal ?? new AbortController().signal,
       })
 
-      options.onJobComplete?.(data.taskId, result.status)
+      options.onJobComplete?.(data.taskId, result.finalState)
     } catch (err) {
       options.onJobError?.(data.taskId, err)
       throw err
