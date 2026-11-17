@@ -2,12 +2,16 @@ import "server-only"
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client"
 
+import { notifyPipelineEvent } from "@/modules/realtime/postgres-notifier"
+import { getRealtimeHub } from "@/modules/realtime/event-hub"
 import {
   claimCrawlWorkItems,
+  heartbeatWorkItem as heartbeatWorkItemRepo,
   updateSourceRunWithFencing,
   type ClaimCrawlWorkItemsInput,
   type ClaimedWorkItemRow,
 } from "../data/crawl-repo"
+import { rollupBatchStatus, type RollupBatchSignal } from "./runner"
 
 export const DEFAULT_MAX_ATTEMPTS = 3
 export const MAX_RETRY_BACKOFF_MS = 60_000
@@ -94,6 +98,25 @@ export async function heartbeatRun(
 }
 
 /**
+ * Extends lease expiration for an active crawl work item.
+ */
+export async function heartbeatWorkItem(
+  db: PrismaClient,
+  workItemId: string,
+  leaseToken: string,
+  leaseDurationMs?: number,
+  now?: Date
+): Promise<boolean> {
+  const result = await heartbeatWorkItemRepo(db, {
+    workItemId,
+    leaseToken,
+    leaseDurationMs,
+    now,
+  })
+  return result.applied
+}
+
+/**
  * Scans and reclaims crashed, stalled, or expired source runs and work items:
  * 1) Items:
  *    - `status = 'running'` and `leaseExpiresAt < now` and `attempt >= maxAttempts`:
@@ -112,6 +135,7 @@ export async function reapExpiredLeases(
   now?: Date
 ): Promise<ReapExpiredLeasesResult> {
   const cutoff = now ?? new Date()
+  const pendingSignals: RollupBatchSignal[] = []
 
   const runWithTx = async <T>(
     fn: (tx: PrismaClient | Prisma.TransactionClient) => Promise<T>
@@ -122,7 +146,7 @@ export async function reapExpiredLeases(
     return await fn(db)
   }
 
-  return await runWithTx(async (tx) => {
+  const reapResult = await runWithTx(async (tx) => {
     // 1. Find all expired running work items
     const expiredItems = await tx.crawlWorkItem.findMany({
       where: {
@@ -190,25 +214,107 @@ export async function reapExpiredLeases(
       reapedItems += res.count
     }
 
-    // 2. Transition expired running runs to failed
-    const runRes = await tx.crawlSourceRun.updateMany({
-      where: {
-        status: "running",
-        leaseExpiresAt: { not: null, lt: cutoff },
-      },
-      data: {
-        status: "failed",
-        errorCode: "LEASE_EXPIRED",
-        errorSummary: "Lease expired",
-        leaseToken: null,
-        leaseExpiresAt: null,
-        finishedAt: cutoff,
-      },
-    })
+    // 2. Find and transition expired running runs to failed, then rollup affected batches
+    const expiredRuns =
+      typeof tx.crawlSourceRun?.findMany === "function"
+        ? await tx.crawlSourceRun.findMany({
+            where: {
+              status: "running",
+              leaseExpiresAt: { not: null, lt: cutoff },
+            },
+            select: {
+              id: true,
+              batchId: true,
+            },
+          })
+        : []
+
+    let reapedRuns = 0
+    let affectedBatchIds: string[] = []
+    if (expiredRuns.length > 0) {
+      const expiredRunIds = expiredRuns.map((r) => r.id)
+      const runRes = await tx.crawlSourceRun.updateMany({
+        where: {
+          id: { in: expiredRunIds },
+          status: "running",
+          leaseExpiresAt: { not: null, lt: cutoff },
+        },
+        data: {
+          status: "failed",
+          errorCode: "LEASE_EXPIRED",
+          errorSummary: "Lease expired",
+          leaseToken: null,
+          leaseExpiresAt: null,
+          finishedAt: cutoff,
+        },
+      })
+      reapedRuns = runRes.count
+
+      affectedBatchIds = Array.from(
+        new Set(expiredRuns.map((r) => r.batchId).filter(Boolean))
+      )
+
+      // Atomically roll up batch status in the SAME transaction with deferDispatch: true.
+      // If crawlBatch.update throws, the whole transaction rolls back,
+      // so runs stay 'running' and will be reaped on next retry.
+      // Signals are collected and only dispatched after tx commits!
+      for (const batchId of affectedBatchIds) {
+        const res = await rollupBatchStatus(tx as unknown as PrismaClient, batchId, {
+          deferDispatch: true,
+        })
+        if (res.updated && res.signal) {
+          pendingSignals.push(res.signal)
+        }
+      }
+    }
+
+    // 3. Stalled batch reconciliation (Bounded & Conditional):
+    // Reconcile batches currently marked "running" that have NO pending/active runs
+    // (i.e. all runs in the batch have reached terminal states, but batch status was never rolled up).
+    // Batches with active runs (queued, running, cancelling) are strictly excluded by the relation filter.
+    // Empty batches without source runs are strictly excluded via `some: {}` so they cannot starve valid batches.
+    // Ordered by createdAt/id to guarantee fair FIFO progression across reap iterations.
+    if (typeof tx.crawlBatch?.findMany === "function") {
+      const stalledBatches = await tx.crawlBatch.findMany({
+        where: {
+          status: "running",
+          sourceRuns: {
+            some: {},
+            none: {
+              status: { in: ["queued", "running", "cancelling"] },
+            },
+          },
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { id: true },
+        take: 20, // Bounded: at most 20 stalled batches per reap cycle
+      })
+      for (const b of stalledBatches) {
+        if (!affectedBatchIds.includes(b.id)) {
+          const res = await rollupBatchStatus(tx as unknown as PrismaClient, b.id, {
+            deferDispatch: true,
+          })
+          if (res.updated && res.signal) {
+            pendingSignals.push(res.signal)
+          }
+        }
+      }
+    }
 
     return {
-      reapedRuns: runRes.count,
+      reapedRuns,
       reapedItems,
     }
   })
+
+  // 4. Dispatch signals ONLY AFTER the transaction has successfully committed!
+  // If transaction rolled back due to error, runWithTx threw and this code is never reached.
+  for (const signal of pendingSignals) {
+    if (typeof db.$executeRawUnsafe === "function") {
+      await notifyPipelineEvent(db, signal).catch(() => {})
+    }
+    getRealtimeHub().dispatch(signal)
+  }
+
+  return reapResult
 }

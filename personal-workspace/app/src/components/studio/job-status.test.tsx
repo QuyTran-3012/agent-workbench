@@ -323,4 +323,92 @@ describe("JobStatus component", () => {
     expect(html).not.toContain("Tạo kịch bản không thành công")
     expect(html).not.toContain("Thử lại kịch bản")
   })
+
+  it("renders 'Xem log' button and does not render the removed inline log list", () => {
+    const html = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "generating_clips",
+        latestJob: {
+          id: "job-log-test",
+          type: "muse_clips",
+          status: "running",
+          log: [
+            { at: "2026-11-16T07:00:00Z", msg: "Tiến độ: 1/10, lỗi 0" },
+          ],
+        },
+        locale: "vi",
+      })
+    )
+    expect(html).toContain("Xem log")
+    expect(html).not.toContain("Xem nhật ký tiến trình")
+    expect(html).not.toContain("Ẩn nhật ký tiến trình")
+  })
+
+  it("renders progress text and bar for running muse_clips job in vi and en", () => {
+    const htmlVi = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "generating_clips",
+        latestJob: {
+          id: "job-progress-vi",
+          type: "muse_clips",
+          status: "running",
+          log: [
+            { at: "2026-11-16T07:00:00Z", msg: "Tiến độ: 4/10, lỗi 1" },
+          ],
+        },
+        locale: "vi",
+      })
+    )
+    expect(htmlVi).toContain("Xong 4/10")
+    expect(htmlVi).toContain("Lỗi")
+    expect(htmlVi).toContain("text-destructive")
+    expect(htmlVi).toContain('role="progressbar"')
+    expect(htmlVi).toContain('aria-valuenow="40"')
+
+    const htmlEn = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "generating_clips",
+        latestJob: {
+          id: "job-progress-en",
+          type: "muse_clips",
+          status: "running",
+          log: [
+            { at: "2026-11-16T07:00:00Z", msg: "Tiến độ: 4/10, lỗi 1" },
+          ],
+        },
+        locale: "en",
+      })
+    )
+    expect(htmlEn).toContain("Done 4/10")
+    expect(htmlEn).toContain("Failed")
+    expect(htmlEn).toContain("View log")
+  })
+
+  it("renders last progress values after run ends in failure", () => {
+    const html = renderToString(
+      React.createElement(JobStatus, {
+        videoId: "v1",
+        videoStatus: "awaiting_review",
+        latestJob: {
+          id: "job-failed-progress",
+          type: "muse_clips",
+          status: "failed",
+          error: "INTERNAL",
+          log: [
+            { at: "2026-11-16T07:00:00Z", msg: "Tiến độ: 7/10, lỗi 2" },
+            { at: "2026-11-16T07:01:00Z", msg: "Worker crashed" },
+          ],
+        },
+        locale: "vi",
+      })
+    )
+    expect(html).toContain("Xong 7/10")
+    expect(html).toContain("Lỗi")
+    expect(html).toContain("70%")
+    expect(html).toContain("Tạo clip Muse không thành công")
+    expect(html).toContain("Xem log")
+  })
 })

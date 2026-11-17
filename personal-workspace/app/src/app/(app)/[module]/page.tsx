@@ -7,6 +7,7 @@ import { getEnabledModules } from "@/modules/access/user-modules"
 import { requireUser } from "@/server/session"
 import { getLocale } from "@/lib/get-locale"
 import { AiOfficeFlow } from "@/components/ai-office-flow"
+import { loadAiOfficeCrawlMonitoring } from "@/components/ai-office/crawl-monitoring-loader"
 
 export default async function ModulePage({
   params,
@@ -22,7 +23,12 @@ export default async function ModulePage({
   if (!canAccess({ role: user.role, modules }, module)) notFound()
   if (module === "ai-office") {
     const vi = (await getLocale()) === "vi"
-    return <AiOfficeFlow vi={vi} />
+    const crawlMonitoring = await loadAiOfficeCrawlMonitoring({
+      role: user.role,
+      banned: user.banned,
+      modules,
+    })
+    return <AiOfficeFlow vi={vi} crawlMonitoring={crawlMonitoring} />
   }
   return <Placeholder navKey={item.key} />
 }

@@ -583,8 +583,16 @@ export class PythonMuseSession implements MuseSession {
     }
   }
 
-  async newChat(): Promise<void> {
-    await this.sendCommand<void>({ cmd: "new_chat" })
+  async newChat(opts?: {
+    deleteName?: string
+    reuseName?: string
+  }): Promise<{ reused: boolean }> {
+    const data = await this.sendCommand<{ reused?: boolean }>({
+      cmd: "new_chat",
+      ...(opts?.deleteName ? { deleteName: opts.deleteName } : {}),
+      ...(opts?.reuseName ? { reuseName: opts.reuseName } : {}),
+    })
+    return { reused: Boolean(data?.reused) }
   }
 
   async reload(): Promise<{ freshChat: boolean }> {

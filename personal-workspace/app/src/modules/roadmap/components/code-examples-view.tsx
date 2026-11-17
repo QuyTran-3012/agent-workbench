@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useState } from "react"
 import { Code2, ChevronDown, ChevronUp, Copy, Check, Terminal } from "lucide-react"
@@ -20,7 +21,7 @@ export function CodeExamplesView({ examples }: CodeExamplesViewProps) {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(currentExample.code)
+      await copyText(currentExample.code)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {

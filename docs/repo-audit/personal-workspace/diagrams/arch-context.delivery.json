@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "27fff8e6-e84f-44f1-a280-ecb8b8222491",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\arch-context.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\arch-context.html",
+  "specification": {
+    "sha256": "8815823647a68d14b9f4d771d573606204c02e8d7c5dd4a54187309350d104d4",
+    "bytes": 2649
+  },
+  "artifact": {
+    "sha256": "7f9052d9d6b108ced8fb204a5c9f6896abc4eb47d08e55b44a9f208ee83d9952",
+    "bytes": 838327
+  }
+}

@@ -1,0 +1,3024 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-11-14T06:06:30.234Z",
+  "specification": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+    "sha256": "5a46fcb405ae987dcbe4844becba134cc37fb67a99817c559581c405b8735a6d",
+    "bytes": 39636
+  },
+  "artifact": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+    "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+    "bytes": 1002973
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "D:\\Claude-storage",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "5a46fcb405ae987dcbe4844becba134cc37fb67a99817c559581c405b8735a6d",
+          "bytes": 39636
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 17,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                843,
+                1036
+              ],
+              "to": [
+                843,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 2,
+              "threshold": 2,
+              "from": [
+                855,
+                1080
+              ],
+              "to": [
+                855,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 4,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                795,
+                1060
+              ],
+              "to": [
+                795,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 116,
+              "threshold": 2,
+              "from": [
+                1096,
+                1060
+              ],
+              "to": [
+                795,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                843,
+                1060
+              ],
+              "to": [
+                843,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 70,
+              "threshold": 2,
+              "from": [
+                1012,
+                1060
+              ],
+              "to": [
+                843,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · batch_id",
+              "labelRelationship": {
+                "id": "crawl_source_runs__batchId",
+                "from": "crawl_source_runs",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 124.8,
+                "y": 1666,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 67.2,
+              "threshold": 2,
+              "from": [
+                48,
+                1680
+              ],
+              "to": [
+                192,
+                1680
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · work_item_id",
+              "labelRelationship": {
+                "id": "crawl_events__workItemId",
+                "from": "crawl_events",
+                "to": "crawl_work_items",
+                "label": "set null · work_item_id",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "crawl_events__sourceId",
+                "from": "crawl_events",
+                "to": "prompt_sources",
+                "label": "set null · source_id",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 140.8,
+                "y": 2838,
+                "width": 138.3,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 3,
+              "threshold": 2,
+              "from": [
+                180,
+                2880
+              ],
+              "to": [
+                180,
+                2849
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "crawl_source_runs__sourceId",
+                "from": "crawl_source_runs",
+                "to": "prompt_sources",
+                "label": "cascade · source_id",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "point": [
+                48,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                843,
+                1052
+              ],
+              "to": [
+                831,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "prompt_sources",
+              "owner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": 7.5,
+              "requestedTargetMet": false,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1846,
+              "scale": 0.5037919826652221,
+              "text": "PK",
+              "detail": "context",
+              "sourceFontPx": 9,
+              "projectedFontPx": 4.534127843986998,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 926,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "D:\\Claude-storage",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "fdaf71a1-d21a-48bd-83fe-c27b28edf958",
+        "ok": true,
+        "command": "deliver",
+        "type": "erd",
+        "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+        "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "specification": {
+          "sha256": "5a46fcb405ae987dcbe4844becba134cc37fb67a99817c559581c405b8735a6d",
+          "bytes": 39636
+        },
+        "artifact": {
+          "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+          "bytes": 1002973
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 17,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                843,
+                1036
+              ],
+              "to": [
+                843,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 2,
+              "threshold": 2,
+              "from": [
+                855,
+                1080
+              ],
+              "to": [
+                855,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 4,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                795,
+                1060
+              ],
+              "to": [
+                795,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 116,
+              "threshold": 2,
+              "from": [
+                1096,
+                1060
+              ],
+              "to": [
+                795,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                843,
+                1060
+              ],
+              "to": [
+                843,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 70,
+              "threshold": 2,
+              "from": [
+                1012,
+                1060
+              ],
+              "to": [
+                843,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · batch_id",
+              "labelRelationship": {
+                "id": "crawl_source_runs__batchId",
+                "from": "crawl_source_runs",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 124.8,
+                "y": 1666,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 67.2,
+              "threshold": 2,
+              "from": [
+                48,
+                1680
+              ],
+              "to": [
+                192,
+                1680
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · work_item_id",
+              "labelRelationship": {
+                "id": "crawl_events__workItemId",
+                "from": "crawl_events",
+                "to": "crawl_work_items",
+                "label": "set null · work_item_id",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "crawl_events__sourceId",
+                "from": "crawl_events",
+                "to": "prompt_sources",
+                "label": "set null · source_id",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 140.8,
+                "y": 2838,
+                "width": 138.3,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 3,
+              "threshold": 2,
+              "from": [
+                180,
+                2880
+              ],
+              "to": [
+                180,
+                2849
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "crawl_source_runs__sourceId",
+                "from": "crawl_source_runs",
+                "to": "prompt_sources",
+                "label": "cascade · source_id",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "point": [
+                48,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                843,
+                1052
+              ],
+              "to": [
+                831,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "prompt_sources",
+              "owner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": 7.5,
+              "requestedTargetMet": false,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1846,
+              "scale": 0.5037919826652221,
+              "text": "PK",
+              "detail": "context",
+              "sourceFontPx": 9,
+              "projectedFontPx": 4.534127843986998,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "git@github-2:QuyTran-3012/Claude-storage.git",
+          "revision": "0ce113c955946478aab417967b417da71e072742",
+          "references": 16,
+          "linkMode": "local-only"
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/locale-fallback",
+            "severity": "warning",
+            "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+            "subject": {
+              "diagramType": "erd",
+              "path": "/meta/locale"
+            },
+            "evidence": {
+              "locale": "vi",
+              "bundledLocales": [
+                "en",
+                "zh-CN",
+                "zh-TW",
+                "es",
+                "ko",
+                "ar"
+              ]
+            },
+            "supportedFixes": [
+              "Supply meta.translations for this locale.",
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 294,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "artifact": {
+          "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+          "bytes": 1002973
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": [
+              "[composition/label-route-clearance] standard label \"set null · current_revision_id\" on relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") is 0px from relationship id \"prompt_entries__archivedById\" (\"prompt_entries\" -> \"users\") segment 0 [819, 1036] -> [819, 1060] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · prompt_id\" on relationship id \"prompt_revisions__promptId\" (\"prompt_revisions\" -> \"prompt_entries\") is 0px from relationship id \"prompt_entries__archivedById\" (\"prompt_entries\" -> \"users\") segment 0 [819, 1036] -> [819, 1060] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · prompt_id\" on relationship id \"prompt_revisions__promptId\" (\"prompt_revisions\" -> \"prompt_entries\") is 0px from relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") segment 0 [843, 1036] -> [843, 1052] with 6px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · current_revision_id\" on relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") is 0px from relationship id \"prompt_revisions__promptId\" (\"prompt_revisions\" -> \"prompt_entries\") segment 0 [855, 1080] -> [855, 1052] with 2px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · current_revision_id\" on relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") is 0px from relationship id \"prompt_admin_overrides__promptId\" (\"prompt_admin_overrides\" -> \"prompt_entries\") segment 4 [795, 1060] -> [795, 1036] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · prompt_id\" on relationship id \"prompt_revisions__promptId\" (\"prompt_revisions\" -> \"prompt_entries\") is 0px from relationship id \"prompt_admin_overrides__promptId\" (\"prompt_admin_overrides\" -> \"prompt_entries\") segment 3 [1096, 1060] -> [795, 1060] with 116px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · current_revision_id\" on relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") is 0px from relationship id \"prompt_user_states__promptId\" (\"prompt_user_states\" -> \"prompt_entries\") segment 3 [843, 1060] -> [843, 1036] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · prompt_id\" on relationship id \"prompt_revisions__promptId\" (\"prompt_revisions\" -> \"prompt_entries\") is 0px from relationship id \"prompt_user_states__promptId\" (\"prompt_user_states\" -> \"prompt_entries\") segment 2 [1012, 1060] -> [843, 1060] with 70px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"cascade · batch_id\" on relationship id \"crawl_source_runs__batchId\" (\"crawl_source_runs\" -> \"crawl_batches\") is 0px from relationship id \"crawl_events__batchId\" (\"crawl_events\" -> \"crawl_batches\") segment 2 [48, 1680] -> [192, 1680] with 67.2px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+              "[composition/label-route-clearance] standard label \"set null · work_item_id\" on relationship id \"crawl_events__workItemId\" (\"crawl_events\" -> \"crawl_work_items\") is 0px from relationship id \"crawl_events__sourceId\" (\"crawl_events\" -> \"prompt_sources\") segment 0 [180, 2880] -> [180, 2849] with 3px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+            ]
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"prompt_revisions__sourceRunId\" (\"prompt_revisions\" -> \"crawl_source_runs\") crosses relationship id \"crawl_batches__triggeredById\" (\"crawl_batches\" -> \"users\") at [675, 2028]",
+              "[composition/proper-crossing] standard relationship id \"prompt_revisions__sourceRunId\" (\"prompt_revisions\" -> \"crawl_source_runs\") crosses relationship id \"crawl_batches__cancelRequestedById\" (\"crawl_batches\" -> \"users\") at [675, 2028]",
+              "[composition/proper-crossing] standard relationship id \"prompt_media__revisionId\" (\"prompt_media\" -> \"prompt_revisions\") crosses relationship id \"crawl_batches__triggeredById\" (\"crawl_batches\" -> \"users\") at [675, 1459]",
+              "[composition/proper-crossing] standard relationship id \"prompt_media__revisionId\" (\"prompt_media\" -> \"prompt_revisions\") crosses relationship id \"crawl_batches__cancelRequestedById\" (\"crawl_batches\" -> \"users\") at [675, 1459]",
+              "[composition/proper-crossing] standard relationship id \"crawl_source_runs__sourceId\" (\"crawl_source_runs\" -> \"prompt_sources\") crosses relationship id \"crawl_events__batchId\" (\"crawl_events\" -> \"crawl_batches\") at [48, 2028]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": [
+              "[composition/short-interior-segment] standard relationship id \"prompt_entries__currentRevisionId\" (\"prompt_entries\" -> \"prompt_revisions\") has a 12px interior segment 1 [843, 1052] -> [831, 1052]"
+            ]
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 17
+          },
+          "metrics": {
+            "properCrossings": 5,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 10,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 0,
+            "desktopReadabilityIssues": 1,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 4.534127843986998,
+            "maxBends": 6,
+            "routesOverSuggestedBends": 11,
+            "maxStretch": 3.889,
+            "routesOverSuggestedStretch": 2,
+            "minSegmentPx": 12,
+            "minInteriorSegmentPx": 12,
+            "shortSegmentCount": 1,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 1,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "prompt_entries__archivedById",
+                  "from": "prompt_entries",
+                  "to": "users",
+                  "label": "set null · archived_by_id",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "bends": 4,
+                "stretch": 1.202,
+                "directCorridorBlockers": [
+                  {
+                    "id": "prompt_revisions",
+                    "label": "prompt_revisions",
+                    "box": [
+                      703,
+                      1080,
+                      280,
+                      376
+                    ]
+                  },
+                  {
+                    "id": "prompt_admin_overrides",
+                    "label": "prompt_admin_overrides",
+                    "box": [
+                      703,
+                      1700,
+                      280,
+                      216
+                    ]
+                  },
+                  {
+                    "id": "prompt_user_states",
+                    "label": "prompt_user_states",
+                    "box": [
+                      698,
+                      2400,
+                      290,
+                      196
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "prompt_admin_overrides__promptId",
+                  "from": "prompt_admin_overrides",
+                  "to": "prompt_entries",
+                  "label": "cascade · prompt_id",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "bends": 4,
+                "stretch": 1.711,
+                "directCorridorBlockers": [
+                  {
+                    "id": "prompt_revisions",
+                    "label": "prompt_revisions",
+                    "box": [
+                      703,
+                      1080,
+                      280,
+                      376
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "prompt_admin_overrides__updatedById",
+                  "from": "prompt_admin_overrides",
+                  "to": "users",
+                  "label": "set null · updated_by_id",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "bends": 4,
+                "stretch": 1.27,
+                "directCorridorBlockers": [
+                  {
+                    "id": "prompt_user_states",
+                    "label": "prompt_user_states",
+                    "box": [
+                      698,
+                      2400,
+                      290,
+                      196
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "prompt_user_states__promptId",
+                  "from": "prompt_user_states",
+                  "to": "prompt_entries",
+                  "label": "cascade · prompt_id",
+                  "collectionIndex": 9,
+                  "artifactIndex": 10
+                },
+                "bends": 3,
+                "stretch": 1.03,
+                "directCorridorBlockers": [
+                  {
+                    "id": "prompt_revisions",
+                    "label": "prompt_revisions",
+                    "box": [
+                      703,
+                      1080,
+                      280,
+                      376
+                    ]
+                  },
+                  {
+                    "id": "prompt_admin_overrides",
+                    "label": "prompt_admin_overrides",
+                    "box": [
+                      703,
+                      1700,
+                      280,
+                      216
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "prompt_media__revisionId",
+                  "from": "prompt_media",
+                  "to": "prompt_revisions",
+                  "label": "cascade · revision_id",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "bends": 6,
+                "stretch": 3.889
+              },
+              {
+                "relationship": {
+                  "id": "crawl_batches__triggeredById",
+                  "from": "crawl_batches",
+                  "to": "users",
+                  "label": "set null · triggered_by_id",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "crawl_batches__cancelRequestedById",
+                  "from": "crawl_batches",
+                  "to": "users",
+                  "label": "set null · cancel_requested_by_id",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "crawl_source_runs__sourceId",
+                  "from": "crawl_source_runs",
+                  "to": "prompt_sources",
+                  "label": "cascade · source_id",
+                  "collectionIndex": 19,
+                  "artifactIndex": 20
+                },
+                "bends": 3,
+                "stretch": 1.029,
+                "directCorridorBlockers": [
+                  {
+                    "id": "crawl_batches",
+                    "label": "crawl_batches",
+                    "box": [
+                      47,
+                      1080,
+                      290,
+                      576
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "crawl_events__batchId",
+                  "from": "crawl_events",
+                  "to": "crawl_batches",
+                  "label": "cascade · batch_id",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "bends": 3,
+                "stretch": 1.033,
+                "directCorridorBlockers": [
+                  {
+                    "id": "crawl_source_runs",
+                    "label": "crawl_source_runs",
+                    "box": [
+                      57,
+                      1700,
+                      270,
+                      656
+                    ]
+                  },
+                  {
+                    "id": "crawl_work_items",
+                    "label": "crawl_work_items",
+                    "box": [
+                      57,
+                      2400,
+                      270,
+                      436
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "crawl_events__sourceRunId",
+                  "from": "crawl_events",
+                  "to": "crawl_source_runs",
+                  "label": "cascade · source_run_id",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "bends": 3,
+                "stretch": 1.063,
+                "directCorridorBlockers": [
+                  {
+                    "id": "crawl_work_items",
+                    "label": "crawl_work_items",
+                    "box": [
+                      57,
+                      2400,
+                      270,
+                      436
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "crawl_events__sourceId",
+                  "from": "crawl_events",
+                  "to": "prompt_sources",
+                  "label": "set null · source_id",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "bends": 4,
+                "stretch": 1.127,
+                "directCorridorBlockers": [
+                  {
+                    "id": "crawl_batches",
+                    "label": "crawl_batches",
+                    "box": [
+                      47,
+                      1080,
+                      290,
+                      576
+                    ]
+                  },
+                  {
+                    "id": "crawl_source_runs",
+                    "label": "crawl_source_runs",
+                    "box": [
+                      57,
+                      1700,
+                      270,
+                      656
+                    ]
+                  },
+                  {
+                    "id": "crawl_work_items",
+                    "label": "crawl_work_items",
+                    "box": [
+                      57,
+                      2400,
+                      270,
+                      436
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": false,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "prompt_sources"
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 4.534127843986998,
+            "semanticTextCount": 570
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__archivedById",
+                "from": "prompt_entries",
+                "to": "users",
+                "label": "set null · archived_by_id",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                819,
+                1036
+              ],
+              "to": [
+                819,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 6,
+              "threshold": 2,
+              "from": [
+                843,
+                1036
+              ],
+              "to": [
+                843,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 2,
+              "threshold": 2,
+              "from": [
+                855,
+                1080
+              ],
+              "to": [
+                855,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 4,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                795,
+                1060
+              ],
+              "to": [
+                795,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_admin_overrides__promptId",
+                "from": "prompt_admin_overrides",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 116,
+              "threshold": 2,
+              "from": [
+                1096,
+                1060
+              ],
+              "to": [
+                795,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · current_revision_id",
+              "labelRelationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 3,
+              "labelRect": {
+                "x": 748.3,
+                "y": 1040,
+                "width": 177.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                843,
+                1060
+              ],
+              "to": [
+                843,
+                1036
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · prompt_id",
+              "labelRelationship": {
+                "id": "prompt_revisions__promptId",
+                "from": "prompt_revisions",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "prompt_user_states__promptId",
+                "from": "prompt_user_states",
+                "to": "prompt_entries",
+                "label": "cascade · prompt_id",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 797,
+                "y": 1046,
+                "width": 116,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 70,
+              "threshold": 2,
+              "from": [
+                1012,
+                1060
+              ],
+              "to": [
+                843,
+                1060
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "cascade · batch_id",
+              "labelRelationship": {
+                "id": "crawl_source_runs__batchId",
+                "from": "crawl_source_runs",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "segmentIndex": 2,
+              "labelRect": {
+                "x": 124.8,
+                "y": 1666,
+                "width": 110.4,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 67.2,
+              "threshold": 2,
+              "from": [
+                48,
+                1680
+              ],
+              "to": [
+                192,
+                1680
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "set null · work_item_id",
+              "labelRelationship": {
+                "id": "crawl_events__workItemId",
+                "from": "crawl_events",
+                "to": "crawl_work_items",
+                "label": "set null · work_item_id",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "crawl_events__sourceId",
+                "from": "crawl_events",
+                "to": "prompt_sources",
+                "label": "set null · source_id",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 140.8,
+                "y": 2838,
+                "width": 138.3,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 3,
+              "threshold": 2,
+              "from": [
+                180,
+                2880
+              ],
+              "to": [
+                180,
+                2849
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_revisions__sourceRunId",
+                "from": "prompt_revisions",
+                "to": "crawl_source_runs",
+                "label": "set null · source_run_id",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__triggeredById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · triggered_by_id",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "prompt_media__revisionId",
+                "from": "prompt_media",
+                "to": "prompt_revisions",
+                "label": "cascade · revision_id",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "otherRelationship": {
+                "id": "crawl_batches__cancelRequestedById",
+                "from": "crawl_batches",
+                "to": "users",
+                "label": "set null · cancel_requested_by_id",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                675,
+                1459
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "crawl_source_runs__sourceId",
+                "from": "crawl_source_runs",
+                "to": "prompt_sources",
+                "label": "cascade · source_id",
+                "collectionIndex": 19,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "crawl_events__batchId",
+                "from": "crawl_events",
+                "to": "crawl_batches",
+                "label": "cascade · batch_id",
+                "collectionIndex": 21,
+                "artifactIndex": 22
+              },
+              "point": [
+                48,
+                2028
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/short-interior-segment",
+              "relationship": {
+                "id": "prompt_entries__currentRevisionId",
+                "from": "prompt_entries",
+                "to": "prompt_revisions",
+                "label": "set null · current_revision_id",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "segmentIndex": 1,
+              "position": "interior",
+              "length": 12,
+              "from": [
+                843,
+                1052
+              ],
+              "to": [
+                831,
+                1052
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "prompt_sources",
+              "owner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": 7.5,
+              "requestedTargetMet": false,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1846,
+              "scale": 0.5037919826652221,
+              "text": "PK",
+              "detail": "context",
+              "sourceFontPx": 9,
+              "projectedFontPx": 4.534127843986998,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "fdaf71a1-d21a-48bd-83fe-c27b28edf958"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 4512,
+      "command": [
+        "C:\\Users\\yukit\\AppData\\Roaming\\nvm\\v22.23.4\\node.exe",
+        "D:\\Claude-storage\\personal-workspace\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "fdaf71a1-d21a-48bd-83fe-c27b28edf958",
+        "artifact": {
+          "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+          "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+          "bytes": 1002973
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 2530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 2387,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 6.562296858071506,
+              "minimumProjectedNonEdgeTextPx": 6.562296858071506,
+              "minimumProjectedEdgeTextPx": 6.562296858071506,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 2880,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2671,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.342361863488624,
+              "minimumProjectedNonEdgeTextPx": 7.342361863488624,
+              "minimumProjectedEdgeTextPx": 7.342361863488624,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2938,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1569,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2956,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1589,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 2530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 2387,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 6.562296858071506,
+              "minimumProjectedNonEdgeTextPx": 6.562296858071506,
+              "minimumProjectedEdgeTextPx": 6.562296858071506,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 2880,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2671,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.342361863488624,
+              "minimumProjectedNonEdgeTextPx": 7.342361863488624,
+              "minimumProjectedEdgeTextPx": 7.342361863488624,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2938,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1569,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2956,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1589,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 2530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 2387,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 6.562296858071506,
+              "minimumProjectedNonEdgeTextPx": 6.562296858071506,
+              "minimumProjectedEdgeTextPx": 6.562296858071506,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 2880,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2671,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.342361863488624,
+              "minimumProjectedNonEdgeTextPx": 7.342361863488624,
+              "minimumProjectedEdgeTextPx": 7.342361863488624,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2938,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1569,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2956,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1589,
+              "diagramWidth": 1539,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 2730,
+                "cardsPx": 0,
+                "viewBoxHeight": 3274
+              },
+              "viewBoxWidth": 1846,
+              "minimumProjectedNodeTextPx": 7.503250270855904,
+              "minimumProjectedNonEdgeTextPx": 7.503250270855904,
+              "minimumProjectedEdgeTextPx": 7.503250270855904,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "prompt_sources"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "erd-prompts.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.finalize.json",
+    "summaryReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-11-14T06:06:36.458Z",
+  "durationMs": 6223,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-14T06:02:36.038Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

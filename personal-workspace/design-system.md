@@ -22,7 +22,7 @@ Website phục vụ làm việc hằng ngày: học AI Engineer, sản xuất vi
 
 ## 2. Nguồn chuẩn và cách dùng skill
 
-Đọc file này trước khi thiết kế hoặc sửa UI. UI UX Pro Max dùng để tra cứu; frontend-design giúp trau chuốt; shadcn cung cấp component; Web Design Guidelines dùng rà soát sau khi làm.
+Trước khi thiết kế hoặc sửa UI, chỉ đọc các mục liên quan của file này (token/màu, component, quy tắc màn hình đang sửa), không cần đọc cả file. shadcn cung cấp component; UI UX Pro Max và frontend-design chỉ dùng khi làm màn hình hoặc hướng thiết kế mới, không dùng cho sửa nhỏ; Web Design Guidelines chỉ chạy khi người dùng yêu cầu review UI.
 
 Đã thử bộ sinh design system với từ khóa productivity/workspace/dashboard. Nó trả phong cách phẳng và mật độ dashboard hữu ích, nhưng phần bố cục lại nghiêng về landing page. Vì vậy chỉ dùng các gợi ý phù hợp, không áp dụng hero, CTA quảng cáo hoặc scroll reveal vào ứng dụng làm việc.
 
@@ -30,7 +30,7 @@ Theo yêu cầu có hai tài liệu thiết kế chính, file này thay vai trò
 
 ### Nguồn tham khảo component (index)
 
-Khi làm UI cần một chi tiết trang trí (loader, toggle, nút hiệu ứng, card, tooltip), tra kho Uiverse trước khi tự viết. Component nền vẫn lấy từ shadcn.
+Khi làm UI cần một chi tiết trang trí (loader, toggle, nút hiệu ứng, card, tooltip), có thể tham khảo kho Uiverse (tùy chọn, không bắt buộc tra trước khi viết). Component nền vẫn lấy từ shadcn.
 
 | Nguồn | Vị trí | Giấy phép |
 |---|---|---|

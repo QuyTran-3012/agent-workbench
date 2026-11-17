@@ -1,3 +1,5 @@
+import { samePromptIgnoringContinuity } from "./prompt"
+
 export type ClipView = {
   id: string
   version: number
@@ -24,7 +26,7 @@ export function sceneClipState(
   if (!selectedClip) {
     return "none"
   }
-  if (selectedClip.prompt !== currentPrompt) {
+  if (!samePromptIgnoringContinuity(selectedClip.prompt, currentPrompt)) {
     return "stale"
   }
   return "ok"

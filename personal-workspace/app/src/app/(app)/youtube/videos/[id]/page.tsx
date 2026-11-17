@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Plus } from "lucide-react"
 
 import { StudioPageShell } from "@/components/studio/studio-page-shell"
@@ -11,6 +11,7 @@ import { requireStudioUser } from "@/modules/studio/access"
 import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
+import { listVoices } from "@/modules/studio/philosophy/voices"
 import { getVideoForUser, listVideos } from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
 
@@ -32,13 +33,33 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
     notFound()
   }
 
-  const [characters, settings, museAccounts, playerData] = await Promise.all([
+  if (video.pipeline === "philosophy") redirect(`/youtube?pipeline=philosophy&v=${id}`)
+
+  const [characters, settings, museAccounts, playerData, allVoices, videoAudio] = await Promise.all([
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
     listMuseAccounts(user.id),
     getVideoPlayerData(id),
+    listVoices(),
+    prisma.studioVideo.findUnique({
+      where: { id },
+      select: {
+        voiceId: true,
+        voiceSpeed: true,
+        scenes: {
+          select: {
+            id: true,
+            dialogue: true,
+            audioAssetId: true,
+            audioTextHash: true,
+          },
+          orderBy: { position: "asc" },
+        },
+      },
+    }),
   ])
 
+  const voices = allVoices.filter((v) => !v.language || v.language === video.language)
   const isVi = locale === "vi"
 
   return (
@@ -63,6 +84,10 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
         museAccounts={museAccounts}
         playerData={playerData}
         locale={locale}
+        voices={voices}
+        voiceId={videoAudio?.voiceId ?? null}
+        voiceSpeed={videoAudio?.voiceSpeed ?? 1}
+        audioScenes={videoAudio?.scenes ?? []}
       />
     </StudioPageShell>
   )

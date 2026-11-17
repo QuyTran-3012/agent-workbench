@@ -6,10 +6,14 @@ import {
   runScriptJob,
   type ScriptJobContext,
 } from "./script-job"
+import { MUSE_PROMPT_SECONDS_MIN, SCENE_SECONDS_MAX } from "./script-schema"
 
 const mocks = vi.hoisted(() => ({
   getAiCredentials: vi.fn(),
+  getScriptPrompts: vi.fn(),
 }))
+
+vi.mock("./script-prompt-store", () => ({ getScriptPrompts: mocks.getScriptPrompts }))
 
 vi.mock("./ai-settings", () => ({
   getAiCredentials: mocks.getAiCredentials,
@@ -61,6 +65,10 @@ describe("script-job", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     logs = []
+    mocks.getScriptPrompts.mockResolvedValue({
+      muse: "M {{content}} {{input_type}} {{style_and_mood}} {{target_duration}} {{aspect_ratio}} {{output_language}} {{selected_characters}} {{selected_setting}}",
+      philoSystem: "P",
+    })
 
     mockVideo = {
       id: "vid-1",
@@ -73,7 +81,8 @@ describe("script-job", () => {
       status: "writing_script",
       scriptIssues: null,
       targetSeconds: null,
-    }
+      executionToken: "test-token-1",
+    } as MockVideo & { executionToken: string }
 
     mockLibrary = [
       {
@@ -111,12 +120,39 @@ describe("script-job", () => {
           }
           return null
         }),
+        findUnique: vi.fn().mockImplementation(async ({ where }) => {
+          if (where.id === mockVideo.id) {
+            return { ...mockVideo }
+          }
+          return null
+        }),
         update: vi.fn().mockImplementation(async ({ where, data }) => {
           if (where.id === mockVideo.id) {
             Object.assign(mockVideo, data)
             return { ...mockVideo }
           }
           return null
+        }),
+        updateMany: vi.fn().mockImplementation(async ({ where, data }) => {
+          if (
+            where.id === mockVideo.id &&
+            (!where.executionToken ||
+              where.executionToken === (mockVideo as unknown as { executionToken?: string }).executionToken)
+          ) {
+            Object.assign(mockVideo, data)
+            return { count: 1 }
+          }
+          return { count: 0 }
+        }),
+      },
+      studioJob: {
+        findUnique: vi.fn().mockImplementation(async ({ where }) => {
+          return {
+            id: where.id,
+            status: "running",
+            cancelRequested: false,
+            executionToken: "test-token-1",
+          }
         }),
       },
       studioLibraryItem: {
@@ -146,6 +182,7 @@ describe("script-job", () => {
         userId: "user-1",
         videoId: "vid-1",
       },
+      executionToken: "test-token-1",
       log: vi.fn().mockImplementation(async (msg: string) => {
         logs.push(msg)
       }),
@@ -191,6 +228,71 @@ describe("script-job", () => {
       }
 
       expect(mockVideo.status).toBe("draft")
+    })
+
+    it("nhánh lỗi không đổi trạng thái video về draft nếu executionToken đã thay đổi", async () => {
+      mocks.getAiCredentials.mockResolvedValue(null)
+      ctx.executionToken = "token-attempt-old"
+      ;(mockVideo as unknown as { executionToken: string }).executionToken =
+        "token-attempt-new"
+      mockVideo.status = "writing_script"
+
+      await expect(runScriptJob(ctx)).rejects.toThrowError(AiError)
+      // Video status phải giữ nguyên writing_script, không bị attempt cũ đổi thành draft
+      expect(mockVideo.status).toBe("writing_script")
+    })
+
+    it("job không có payload.prompt dựng bằng prompt DB và lưu continuity", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({ title: "T", scenes: [
+            { id: "c01", action: "a", characters: [], setting: null, duration: 5, continuity: "tay cầm cốc" },
+          ] }) } }],
+        }),
+      })
+      await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+      expect(body.messages).toHaveLength(1)
+      expect(body.messages[0].role).toBe("user")
+      expect(body.messages[0].content.startsWith("M ")).toBe(true)
+      expect((mockScenes[0] as { continuity?: string }).continuity).toBe("tay cầm cốc")
+    })
+
+    it("gửi nguyên văn prompt đã lưu trong payload, không kèm thư viện, và lưu continuity", async () => {
+      ctx.job.payload = { prompt: "EXACT SAVED PROMPT" }
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "T",
+                  scenes: [
+                    {
+                      id: "c01",
+                      action: "Mèo nằm sưởi nắng",
+                      characters: ["fat-cat"],
+                      setting: "living-room",
+                      duration: 5,
+                      continuity: "Mèo vẫn ngậm cái đuôi",
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      const res = await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+      expect(body.messages).toEqual([{ role: "user", content: "EXACT SAVED PROMPT" }])
+      expect(res.attempts).toBe(1)
+      expect(mockScenes[0].dialogue).toEqual([])
+      expect((mockScenes[0] as { continuity?: string }).continuity).toBe("Mèo vẫn ngậm cái đuôi")
     })
 
     it("lần 1 trả JSON hỏng, lần 2 trả JSON đúng thì lưu cảnh và trả attempts: 2", async () => {
@@ -253,8 +355,8 @@ describe("script-job", () => {
       const secondCallBody = JSON.parse(mockFetch.mock.calls[1][1].body)
       const lastMessage =
         secondCallBody.messages[secondCallBody.messages.length - 1].content
-      expect(lastMessage).toContain('"duration"')
-      expect(lastMessage).toContain("5, 10 hoặc 15")
+      expect(lastMessage).toContain("OUTPUT structure")
+      expect(lastMessage).toContain(`from ${MUSE_PROMPT_SECONDS_MIN} to ${SCENE_SECONDS_MAX}`)
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {
@@ -483,9 +585,189 @@ describe("script-job", () => {
       await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
       expect(mockVideo.scriptIssues).toBe(Prisma.DbNull)
     })
+
+    it("chặn ghi dữ liệu và ném STALE_EXECUTION nếu job executionToken không khớp", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-2-newer",
+            status: "running",
+            cancelRequested: false,
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown STALE_EXECUTION")
+      } catch (e) {
+        expect((e as AiError).code).toBe("STALE_EXECUTION")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    it("chặn ghi dữ liệu và ném STALE_EXECUTION nếu video executionToken không khớp", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-1",
+            status: "running",
+            cancelRequested: false,
+          }),
+        },
+        studioVideo: {
+          ...mockDb.studioVideo,
+          findUnique: vi.fn().mockResolvedValue({
+            id: "vid-1",
+            executionToken: "token-video-newer",
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown STALE_EXECUTION")
+      } catch (e) {
+        expect((e as AiError).code).toBe("STALE_EXECUTION")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    it("chặn ghi dữ liệu và ném CANCELLED nếu job đã bị yêu cầu hủy", async () => {
+      ctx.executionToken = "token-attempt-1"
+      Object.assign(mockDb, {
+        studioJob: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "job-1",
+            executionToken: "token-attempt-1",
+            status: "running",
+            cancelRequested: true,
+          }),
+        },
+      })
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "C1", characters: [], setting: null, duration: 10, dialogue: [] }],
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+      try {
+        await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+        expect.unreachable("Should have thrown CANCELLED")
+      } catch (e) {
+        expect((e as AiError).code).toBe("CANCELLED")
+      }
+      expect(mockScenes).toHaveLength(1)
+      expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    const oneSceneReply = (extra: Record<string, unknown>) =>
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "Mèo nằm", characters: [], setting: null, duration: 5 }],
+                  ...extra,
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+    const videoUpdateData = () =>
+      (mockDb.studioVideo.updateMany as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .map((c) => c[0].data as Record<string, unknown>)
+        .find((d) => d.status === "awaiting_review")
+
+    it("video.style rỗng thì lưu style AI đã trim", async () => {
+      mockVideo.style = ""
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "  soft watercolor  " }) as unknown as typeof fetch
+      )
+      expect(videoUpdateData()).toMatchObject({ style: "soft watercolor" })
+      expect(mockVideo.style).toBe("soft watercolor")
+    })
+
+    it("video.style có sẵn thì giữ nguyên, không đổi name", async () => {
+      mockVideo.style = "anime"
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "noir" }) as unknown as typeof fetch
+      )
+      const data = videoUpdateData()
+      expect(data).toBeDefined()
+      expect(data).not.toHaveProperty("style")
+      expect(data).not.toHaveProperty("name")
+      expect(mockVideo.style).toBe("anime")
+      expect(mockVideo.name).toBe("video-muse-ai-1")
+    })
   })
 
   describe("runAiCheckJob", () => {
+    it("gửi Hello bằng model đã chọn và trả về phản hồi", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: "Hello there!" } }] }),
+      })
+      const res = await runAiCheckJob({ ...ctx, job: { ...ctx.job, payload: { helloTest: true } } }, mockFetch as unknown as typeof fetch)
+      expect(res).toEqual({ model: "gpt-5", reply: "Hello there!" })
+      const [url, request] = mockFetch.mock.calls[0]
+      expect(url).toContain("/chat/completions")
+      expect(JSON.parse(request.body)).toMatchObject({ model: "gpt-5", messages: [{ role: "user", content: "Hello" }] })
+      expect(JSON.stringify(res)).not.toContain(TEST_API_KEY)
+    })
+
     it("throw NO_AI_KEY nếu chưa có API key", async () => {
       mocks.getAiCredentials.mockResolvedValue(null)
 

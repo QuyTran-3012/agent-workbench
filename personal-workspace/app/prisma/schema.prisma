@@ -23,6 +23,7 @@ model User {
   accounts           Account[]
   modules            UserModule[]
   studioAiSettings   StudioAiSettings?
+  studioVoicePreference StudioVoicePreference?
   studioAssets       StudioAsset[]
   studioLibraryItems StudioLibraryItem[]
   studioVideos       StudioVideo[]
@@ -41,6 +42,7 @@ model User {
   apiProviders          ApiProvider[]
   videoSnapshots        StudioVideoSnapshot[]
   demoRenders           StudioDemoRender[]
+  aiOfficeCloneProjects AiOfficeCloneProject[]
 
   @@map("users")
 }
@@ -56,14 +58,30 @@ model StudioAiSettings {
   museBrowserHidden  Boolean           @default(true) @map("muse_browser_hidden")
   selectedProviderId String?           @map("selected_provider_id") @db.Text
   selectedModelId    String?           @map("selected_model_id") @db.Text
+  imageProviderId    String?           @map("image_provider_id") @db.Text
+  imageModelId       String?           @map("image_model_id") @db.Text
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   selectedProvider   ApiProvider?      @relation("StudioSelectedProvider", fields: [selectedProviderId], references: [id], onDelete: SetNull)
   selectedModel      ApiProviderModel? @relation("StudioSelectedModel", fields: [selectedModelId], references: [id], onDelete: SetNull)
+  imageProvider      ApiProvider?      @relation("StudioImageProvider", fields: [imageProviderId], references: [id], onDelete: SetNull)
+  imageModel         ApiProviderModel? @relation("StudioImageModel", fields: [imageModelId], references: [id], onDelete: SetNull)
 
   @@index([selectedProviderId])
   @@index([selectedModelId])
+  @@index([imageProviderId])
+  @@index([imageModelId])
   @@map("studio_ai_settings")
+}
+
+// Prompt kịch bản do admin sửa; thiếu dòng thì code dùng bản mặc định (xem script-prompt-store.ts).
+model StudioScriptPrompt {
+  key       String   @id @db.Text
+  content   String   @db.Text
+  updatedBy String?  @map("updated_by") @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("studio_script_prompts")
 }
 
 model ApiProvider {
@@ -85,6 +103,7 @@ model ApiProvider {
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   models           ApiProviderModel[]
   selectedInStudio StudioAiSettings[] @relation("StudioSelectedProvider")
+  imageInStudio    StudioAiSettings[] @relation("StudioImageProvider")
 
   @@index([userId])
   @@index([userId, providerType])
@@ -102,6 +121,7 @@ model ApiProviderModel {
   updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   provider         ApiProvider        @relation(fields: [providerId], references: [id], onDelete: Cascade)
   selectedInStudio StudioAiSettings[] @relation("StudioSelectedModel")
+  imageInStudio    StudioAiSettings[] @relation("StudioImageModel")
 
   @@unique([providerId, modelKey])
   @@index([providerId])
@@ -156,8 +176,22 @@ model StudioVideo {
   targetSeconds Int?               @map("target_seconds")
   sourceKind    String             @default("idea") @map("source_kind") @db.Text
   museAccountId String?            @map("muse_account_id") @db.Text
+  museNoVoice    Boolean            @default(false) @map("muse_no_voice")
+  museSubtitles  Boolean            @default(false) @map("muse_subtitles")
+  museVoiceMerge Boolean            @default(false) @map("muse_voice_merge")
   status        String             @default("draft") @db.Text
   scriptIssues  Json?              @map("script_issues")
+  executionToken String?           @map("execution_token") @db.Text
+  voiceId       String?            @map("voice_id") @db.Text
+  voiceSpeed    Float?             @map("voice_speed")
+  musicAssetId  String?            @map("music_asset_id") @db.Text
+  musicVolume   Float              @default(0.22) @map("music_volume")
+  layout        String             @default("fullbleed") @db.Text
+  outroAssetId  String?            @map("outro_asset_id") @db.Text
+  outroEnabled  Boolean            @default(true) @map("outro_enabled")
+  styleId       String?            @map("style_id") @db.Text
+  stylePreset   StudioStylePreset? @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
+  philoMeta     Json?              @map("philo_meta")
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -170,6 +204,7 @@ model StudioVideo {
 
   @@unique([userId, index])
   @@index([userId])
+  @@index([executionToken])
   @@map("studio_videos")
 }
 
@@ -182,36 +217,69 @@ model StudioScene {
   characterIds   String[]     @map("character_ids")
   settingId      String?      @map("setting_id") @db.Text
   dialogue       Json
+  continuity     String?      @db.Text
   needsFix       Boolean      @default(false) @map("needs_fix")
   selectedClipId String?      @unique @map("selected_clip_id") @db.Text
+  name            String?     @db.Text
+  narration       String?     @db.Text
+  visual          String?     @db.Text
+  imageAssetId    String?     @map("image_asset_id") @db.Text
+  /// Style (đã resolve, "" = không style) lúc AI tạo ảnh; null = ảnh tải lên. So với style hiện tại để biết ảnh cũ.
+  imageStyleKey   String?     @map("image_style_key") @db.Text
+  motion          Json?
+  tailFrames      Int?        @map("tail_frames")
+  quotes          Json?
+  audioAssetId    String?     @map("audio_asset_id") @db.Text
+  audioDurationMs Int?        @map("audio_duration_ms")
+  audioCues       Json?       @map("audio_cues")
+  audioTextHash   String?     @map("audio_text_hash") @db.Text
+  styleId         String?     @map("style_id") @db.Text
+  stylePreset     StudioStylePreset? @relation("SceneStyle", fields: [styleId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   video          StudioVideo  @relation(fields: [videoId], references: [id], onDelete: Cascade)
   selectedClip   StudioClip?  @relation("SelectedClip", fields: [selectedClipId], references: [id], onDelete: SetNull)
   clips          StudioClip[] @relation("SceneClips")
+  imageHistory   StudioSceneImage[]
 
   @@index([videoId, position])
   @@map("studio_scenes")
 }
 
+/// Ảnh cũ của một cảnh (ảnh hiện tại nằm ở StudioScene.imageAssetId). Giữ tối đa 5 bản mới nhất mỗi cảnh.
+model StudioSceneImage {
+  id        String      @id @default(uuid()) @db.Text
+  sceneId   String      @map("scene_id") @db.Text
+  assetId   String      @map("asset_id") @db.Text
+  /// Cùng nghĩa StudioScene.imageStyleKey lúc ảnh này còn là ảnh hiện tại.
+  styleKey  String?     @map("style_key") @db.Text
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  scene     StudioScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@index([sceneId, createdAt])
+  @@map("studio_scene_images")
+}
+
 model StudioMuseAccount {
-  id            String        @id @default(uuid()) @db.Text
-  userId        String        @map("user_id") @db.Text
-  name          String        @db.Text
-  position      Int
-  isDefault     Boolean       @default(false) @map("is_default")
-  sessionState  String        @default("unknown") @map("session_state") @db.Text
-  checkedAt     DateTime?     @map("checked_at") @db.Timestamptz(6)
-  lockedByJobId String?       @map("locked_by_job_id") @db.Text
-  lockedAt      DateTime?     @map("locked_at") @db.Timestamptz(6)
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  videos        StudioVideo[]
-  clips         StudioClip[]
+  id                   String        @id @default(uuid()) @db.Text
+  userId               String        @map("user_id") @db.Text
+  name                 String        @db.Text
+  position             Int
+  isDefault            Boolean       @default(false) @map("is_default")
+  sessionState         String        @default("unknown") @map("session_state") @db.Text
+  checkedAt            DateTime?     @map("checked_at") @db.Timestamptz(6)
+  lockedByJobId        String?       @map("locked_by_job_id") @db.Text
+  lockedByAttemptToken String?       @map("locked_by_attempt_token") @db.Text
+  lockedAt             DateTime?     @map("locked_at") @db.Timestamptz(6)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos               StudioVideo[]
+  clips                StudioClip[]
 
   @@unique([userId, name])
   @@index([userId, position])
+  @@index([lockedByAttemptToken])
   @@map("studio_muse_accounts")
 }
 
@@ -220,6 +288,7 @@ model StudioClip {
   userId             String             @map("user_id") @db.Text
   videoId            String             @map("video_id") @db.Text
   sceneId            String?            @map("scene_id") @db.Text
+  jobId              String?            @map("job_id") @db.Text
   version            Int
   museAccountId      String?            @map("muse_account_id") @db.Text
   prompt             String             @db.Text
@@ -233,11 +302,13 @@ model StudioClip {
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   video              StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
   scene              StudioScene?       @relation("SceneClips", fields: [sceneId], references: [id], onDelete: SetNull)
+  job                StudioJob?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
   museAccount        StudioMuseAccount? @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
   selectedByScenes   StudioScene[]      @relation("SelectedClip")
 
   @@unique([sceneId, version])
   @@index([videoId])
+  @@index([jobId])
   @@index([museAccountId])
   @@index([userId])
   @@map("studio_clips")
@@ -256,17 +327,23 @@ model StudioJob {
   error           String?      @db.Text
   attempts        Int          @default(0)
   cancelRequested Boolean      @default(false) @map("cancel_requested")
+  executionToken  String?      @map("execution_token") @db.Text
+  bossJobId       String?      @map("boss_job_id") @db.Text
+  bossRetryCount  Int          @default(-1) @map("boss_retry_count")
   heartbeatAt     DateTime?    @map("heartbeat_at") @db.Timestamptz(6)
   startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
   finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   video           StudioVideo?      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  clips           StudioClip[]
   demoRender      StudioDemoRender?
 
   @@index([lane, status, createdAt])
   @@index([userId])
   @@index([videoId])
+  @@index([executionToken])
+  @@index([bossJobId])
   @@map("studio_jobs")
 }
 
@@ -887,4 +964,379 @@ model CrawlEvent {
   @@index([workItemId, createdAt(sort: Desc)])
   @@index([level, createdAt(sort: Desc)])
   @@map("crawl_events")
+}
+
+model CrawlWorkerHeartbeat {
+  workerId        String   @id @map("worker_id") @db.Text
+  hostname        String?  @db.Text
+  pid             Int?
+  status          String   @default("idle") @db.Text
+  activeRunsCount Int      @default(0) @map("active_runs_count")
+  lastHeartbeatAt DateTime @map("last_heartbeat_at") @db.Timestamptz(6)
+  startedAt       DateTime @default(now()) @map("started_at") @db.Timestamptz(6)
+  metadataJson    Json?    @map("metadata_json")
+
+  @@index([lastHeartbeatAt(sort: Desc)])
+  @@map("crawl_worker_heartbeats")
+}
+
+model StudioVoice {
+  id          String   @id @db.Text
+  engine      String   @default("vieneu") @db.Text
+  language    String   @default("vi") @db.Text
+  name        String   @db.Text
+  gender      String   @db.Text
+  region      String?  @db.Text
+  description String?  @db.Text
+  isCloned    Boolean  @default(false) @map("is_cloned")
+  featured    Boolean  @default(false)
+  ownerId     String?  @map("owner_id") @db.Text
+  previewUrl  String?  @map("preview_url") @db.Text
+  syncedAt    DateTime @default(now()) @map("synced_at") @db.Timestamptz(6)
+
+  @@map("studio_voices")
+}
+
+model StudioVoicePreference {
+  userId         String @id @map("user_id") @db.Text
+  defaultVoiceId String? @map("default_voice_id") @db.Text
+  defaultSpeed   Float  @default(1) @map("default_speed")
+  favorites      Json   @default("[]")
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("studio_voice_preferences")
+}
+
+/// Thư viện phong cách ảnh dùng chung (seed từ Style Preset Library); video và từng cảnh chọn một style.
+model StudioStylePreset {
+  id             String   @id @db.Text
+  slug           String   @unique @db.Text
+  name           String   @db.Text
+  category       String   @db.Text
+  detailsStyle   String   @map("details_style") @db.Text
+  suitableFor    Json     @default("[]") @map("suitable_for")
+  moodTags       Json     @default("[]") @map("mood_tags")
+  colorPalette   Json     @default("[]") @map("color_palette")
+  lighting       String?  @db.Text
+  masterPrompt   String   @map("master_prompt") @db.Text
+  negativePrompt String?  @map("negative_prompt") @db.Text
+  composition    String?  @db.Text
+  output         Json     @default("{}")
+  previewImage   String   @map("preview_image") @db.Text
+  referenceImages Json    @default("[]") @map("reference_images")
+  metadata       Json     @default("{}")
+  version        Int      @default(1)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  videos         StudioVideo[] @relation("VideoStyle")
+  scenes         StudioScene[] @relation("SceneStyle")
+
+  @@index([category])
+  @@map("style_presets")
+}
+
+/// Nhạc nền có sẵn dùng chung cho video triết lý (nhập từ youtube-channel); file nằm trong DB, chọn thì sao chép thành asset của video.
+model StudioMusicTrack {
+  id        String   @id @default(uuid()) @db.Text
+  slug      String   @unique @db.Text
+  name      String   @db.Text
+  mime      String   @db.Text
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("studio_music_tracks")
+}
+
+// ==========================================
+// AI Office Clone Core (T2)
+// ==========================================
+
+model AiOfficeCloneProject {
+  id                String                 @id @default(uuid()) @db.Text
+  key               String                 @unique @db.Text
+  name              String                 @db.Text
+  repoRoot          String                 @map("repo_root") @db.Text
+  defaultBranch     String                 @default("main") @map("default_branch") @db.Text
+  protectedBranches Json                   @default("[\"main\"]") @map("protected_branches")
+  concurrencyLimit  Int                    @default(1) @map("concurrency_limit")
+  deployConfig      Json?                  @map("deploy_config")
+  version           Int                    @default(1)
+  ownerId           String                 @map("owner_id") @db.Text
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner             User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requests          AiOfficeCloneRequest[]
+  tasks             AiOfficeCloneTask[]
+  events            AiOfficeCloneEvent[]
+  agentProfiles     AiOfficeCloneAgentProfile[]
+
+  @@index([ownerId])
+  @@map("ai_office_clone_projects")
+}
+
+model AiOfficeCloneRequest {
+  id         String                  @id @default(uuid()) @db.Text
+  projectId  String                  @map("project_id") @db.Text
+  source     String                  @default("web") @db.Text
+  title      String                  @db.Text
+  body       String                  @db.Text
+  workflowId String?                 @map("workflow_id") @db.Text
+  requiresUi Boolean                 @default(false) @map("requires_ui")
+  state      String                  @default("DRAFT") @db.Text
+  createdBy  String                  @map("created_by") @db.Text
+  createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  project    AiOfficeCloneProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plans      AiOfficeClonePlan[]
+  agentRuns  AiOfficeCloneAgentRun[]
+  events     AiOfficeCloneEvent[]
+
+  @@index([projectId])
+  @@index([projectId, state])
+  @@map("ai_office_clone_requests")
+}
+
+model AiOfficeClonePlan {
+  id             String                  @id @default(uuid()) @db.Text
+  requestId      String                  @map("request_id") @db.Text
+  planVersion    Int                     @default(1) @map("plan_version")
+  digest         String                  @db.Text
+  status         String                  @default("draft") @db.Text
+  artifactDir    String?                 @map("artifact_dir") @db.Text
+  createdByRunId String?                 @map("created_by_run_id") @db.Text
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  request        AiOfficeCloneRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  tasks          AiOfficeCloneTask[]
+  artifacts      AiOfficeCloneArtifact[]
+
+  @@unique([requestId, planVersion])
+  @@index([requestId])
+  @@index([digest])
+  @@map("ai_office_clone_plans")
+}
+
+model AiOfficeCloneTask {
+  id             String                        @id @default(uuid()) @db.Text
+  projectId      String                        @map("project_id") @db.Text
+  planId         String                        @map("plan_id") @db.Text
+  key            String                        @db.Text
+  title          String                        @db.Text
+  phase          String                        @default("planning") @db.Text
+  assignedRole   String                        @default("developer") @map("assigned_role") @db.Text
+  priority       String                        @default("medium") @db.Text
+  state          String                        @default("DRAFT") @db.Text
+  version        Int                           @default(1)
+  branch         String?                       @db.Text
+  worktreePath   String?                       @map("worktree_path") @db.Text
+  linkedTaskId   String?                       @map("linked_task_id") @db.Text
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  project        AiOfficeCloneProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan           AiOfficeClonePlan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dependencies   AiOfficeCloneTaskDependency[] @relation("TaskDependencies")
+  dependedOnBy   AiOfficeCloneTaskDependency[] @relation("TaskDependedOnBy")
+  runs           AiOfficeCloneTaskRun[]
+  handoffs       AiOfficeCloneHandoff[]
+  artifacts      AiOfficeCloneArtifact[]
+  events         AiOfficeCloneEvent[]
+
+  @@unique([projectId, key])
+  @@index([projectId])
+  @@index([planId])
+  @@index([state])
+  @@map("ai_office_clone_tasks")
+}
+
+model AiOfficeCloneTaskDependency {
+  taskId          String            @map("task_id") @db.Text
+  dependsOnTaskId String            @map("depends_on_task_id") @db.Text
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  task            AiOfficeCloneTask @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOnTask   AiOfficeCloneTask @relation("TaskDependedOnBy", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnTaskId])
+  @@index([dependsOnTaskId])
+  @@map("ai_office_clone_task_dependencies")
+}
+
+model AiOfficeCloneTaskRun {
+  id              String                  @id @default(uuid()) @db.Text
+  taskId          String                  @map("task_id") @db.Text
+  attempt         Int                     @default(1)
+  idempotencyKey  String                  @unique @map("idempotency_key") @db.Text
+  status          String                  @default("pending") @db.Text
+  profileSnapshot Json?                   @map("profile_snapshot")
+  policySnapshot  Json?                   @map("policy_snapshot")
+  startedAt       DateTime?               @map("started_at") @db.Timestamptz(6)
+  endedAt         DateTime?               @map("ended_at") @db.Timestamptz(6)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task            AiOfficeCloneTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  agentRuns       AiOfficeCloneAgentRun[]
+
+  @@unique([taskId, attempt])
+  @@index([taskId])
+  @@index([status])
+  @@map("ai_office_clone_task_runs")
+}
+
+model AiOfficeCloneAgentRun {
+  id          String                @id @default(uuid()) @db.Text
+  taskRunId   String?               @map("task_run_id") @db.Text
+  requestId   String?               @map("request_id") @db.Text
+  stage       String                @db.Text
+  cli         String                @db.Text
+  role        String                @db.Text
+  pid         Int?
+  sessionId   String?               @map("session_id") @db.Text
+  exitCode    Int?                  @map("exit_code")
+  heartbeatAt DateTime?             @map("heartbeat_at") @db.Timestamptz(6)
+  status      String                @default("running") @db.Text
+  errorKind   String?               @map("error_kind") @db.Text
+  startedAt   DateTime              @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt     DateTime?             @map("ended_at") @db.Timestamptz(6)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  taskRun     AiOfficeCloneTaskRun? @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  request     AiOfficeCloneRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([taskRunId])
+  @@index([requestId])
+  @@index([heartbeatAt])
+  @@map("ai_office_clone_agent_runs")
+}
+
+model AiOfficeCloneEvent {
+  id        BigInt                @id @default(autoincrement())
+  projectId String                @map("project_id") @db.Text
+  requestId String?               @map("request_id") @db.Text
+  taskId    String?               @map("task_id") @db.Text
+  runId     String?               @map("run_id") @db.Text
+  type      String                @db.Text
+  payload   Json                  @default("{}")
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  project   AiOfficeCloneProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  request   AiOfficeCloneRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  task      AiOfficeCloneTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, id])
+  @@index([projectId, id])
+  @@index([requestId, id])
+  @@map("ai_office_clone_events")
+}
+
+model AiOfficeCloneHandoff {
+  id            String            @id @default(uuid()) @db.Text
+  taskId        String            @map("task_id") @db.Text
+  fromRunId     String            @map("from_run_id") @db.Text
+  fromRole      String            @map("from_role") @db.Text
+  toRole        String            @map("to_role") @db.Text
+  artifacts     Json              @default("[]")
+  claimedChecks Json              @default("{}") @map("claimed_checks")
+  status        String            @default("created") @db.Text
+  validatedAt   DateTime?         @map("validated_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task          AiOfficeCloneTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([fromRunId])
+  @@index([status])
+  @@map("ai_office_clone_handoffs")
+}
+
+model AiOfficeCloneApproval {
+  id          String   @id @default(uuid()) @db.Text
+  scope       String   @db.Text
+  targetId    String   @map("target_id") @db.Text
+  planVersion Int?     @map("plan_version")
+  digest      String   @db.Text
+  taskIds     Json     @default("[]") @map("task_ids")
+  actorId     String   @map("actor_id") @db.Text
+  channel     String   @default("web") @db.Text
+  action      String   @default("approve") @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([targetId, scope])
+  @@index([targetId, planVersion, digest])
+  @@index([actorId])
+  @@map("ai_office_clone_approvals")
+}
+
+model AiOfficeCloneArtifact {
+  id              String                @id @default(uuid()) @db.Text
+  taskId          String?               @map("task_id") @db.Text
+  planId          String?               @map("plan_id") @db.Text
+  path            String                @db.Text
+  type            String                @db.Text
+  sha256          String                @db.Text
+  producedByRunId String?               @map("produced_by_run_id") @db.Text
+  version         Int                   @default(1)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task            AiOfficeCloneTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  plan            AiOfficeClonePlan?    @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([planId])
+  @@index([sha256])
+  @@map("ai_office_clone_artifacts")
+}
+
+model AiOfficeCloneAuditLog {
+  id        String   @id @default(uuid()) @db.Text
+  actor     String   @db.Text
+  action    String   @db.Text
+  target    String   @db.Text
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([action])
+  @@index([target])
+  @@index([createdAt(sort: Desc)])
+  @@map("ai_office_clone_audit_logs")
+}
+
+model AiOfficeCloneCliCheck {
+  id              String   @id @default(uuid()) @db.Text
+  cli             String   @db.Text
+  kind            String   @db.Text
+  binaryPath      String?  @map("binary_path") @db.Text
+  version         String?  @db.Text
+  expectedVersion String?  @map("expected_version") @db.Text
+  authOk          Boolean? @map("auth_ok") @db.Boolean
+  status          String   @db.Text
+  durationMs      Int      @map("duration_ms") @db.Integer
+  error           String?  @db.Text
+  checkedAt       DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@index([cli, checkedAt(sort: Desc)])
+  @@index([checkedAt(sort: Desc)])
+  @@map("ai_office_clone_cli_checks")
+}
+
+model AiOfficeCloneAgentProfile {
+  id          String                @id @default(uuid()) @db.Text
+  projectId   String?               @map("project_id") @db.Text
+  stage       String                @db.Text
+  role        String                @db.Text
+  cli         String                @db.Text
+  model       String?               @db.Text
+  effort      String?               @db.Text
+  skills      Json                  @default("[]")
+  permissions Json                  @default("{}")
+  enabled     Boolean               @default(true)
+  version     Int                   @default(1)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  project     AiOfficeCloneProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, stage, role])
+  @@index([projectId])
+  @@index([stage, role])
+  @@map("ai_office_clone_agent_profiles")
 }

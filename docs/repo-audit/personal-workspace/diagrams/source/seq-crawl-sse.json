@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Chạy một đợt crawl và xem log realtime",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/seq-crawl-sse.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Trình duyệt admin",
+      "sublabel": "/resources/crawling-data"
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Next.js web",
+      "sublabel": "action, route SSE",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/components/prompts/crawl/crawl-actions.ts",
+          "line": 25,
+          "end_line": 61,
+          "label": "triggerCrawlAction"
+        },
+        {
+          "path": "personal-workspace/app/src/modules/realtime/event-hub.ts",
+          "line": 39,
+          "end_line": 74,
+          "label": "client LISTEN riêng"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "crawl_*, LISTEN/NOTIFY",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/prompts/data/crawl-repo.ts",
+          "line": 855,
+          "end_line": 880,
+          "label": "appendCrawlEvent"
+        },
+        {
+          "path": "personal-workspace/app/src/modules/realtime/postgres-notifier.ts",
+          "line": 17,
+          "end_line": 40,
+          "label": "pg_notify, giới hạn 8000 byte"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker prompt",
+      "sublabel": "worker/prompts-main.ts",
+      "sources": [
+        {
+          "path": "personal-workspace/app/worker/prompts-main.ts",
+          "line": 147,
+          "end_line": 165,
+          "label": "tìm run có thể nhận"
+        },
+        {
+          "path": "personal-workspace/app/src/modules/prompts/jobs/runner.ts",
+          "line": 598,
+          "end_line": 612,
+          "label": "tín hiệu progress, 1 s"
+        }
+      ]
+    },
+    {
+      "id": "py",
+      "type": "external",
+      "label": "Crawler Python",
+      "sublabel": "adapter subprocess",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/prompts/jobs/runner.ts",
+          "line": 1130,
+          "end_line": 1141,
+          "label": "spawn adapter, chuẩn hóa frame"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 282,
+      "label": "Tạo đợt crawl"
+    },
+    {
+      "from": 290,
+      "to": 450,
+      "label": "Mở SSE"
+    },
+    {
+      "from": 458,
+      "to": 702,
+      "label": "Worker chạy run"
+    },
+    {
+      "from": 710,
+      "to": 840,
+      "label": "Đẩy snapshot"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "web",
+      "y": 180,
+      "label": "triggerCrawlAction",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 222,
+      "label": "createCrawlBatchWithRuns: batch, run queued",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 264,
+      "label": "kết quả action",
+      "variant": "return"
+    },
+    {
+      "from": "browser",
+      "to": "web",
+      "y": 306,
+      "label": "EventSource GET .../jobs/[id]/events",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 348,
+      "label": "401 / 403 nếu không có quyền đọc",
+      "variant": "security"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 390,
+      "label": "đọc snapshot: batch, CrawlEvent, item lỗi"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 432,
+      "label": "SSE: snapshot đầu",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 474,
+      "label": "tìm run queued hoặc lease hết hạn",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "py",
+      "y": 516,
+      "label": "spawnAdapterSubprocess"
+    },
+    {
+      "from": "py",
+      "to": "worker",
+      "y": 558,
+      "label": "frame item",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 600,
+      "label": "ghi prompt, media, CrawlEvent (fencing leaseToken)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "y": 642,
+      "label": "pg_notify: progress / status_change",
+      "variant": "dashed"
+    },
+    {
+      "from": "db",
+      "to": "web",
+      "y": 684,
+      "label": "NOTIFY tới client LISTEN",
+      "variant": "dashed"
+    },
+    {
+      "from": "web",
+      "to": "db",
+      "y": 726,
+      "label": "đọc lại snapshot (throttle 1 s)"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 768,
+      "label": "SSE: snapshot mới",
+      "variant": "return"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 810,
+      "label": "heartbeat 15 s, poll dự phòng 5 s",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 174,
+      "to": 272,
+      "type": "backend"
+    },
+    {
+      "participant": "web",
+      "from": 300,
+      "to": 440,
+      "type": "backend"
+    },
+    {
+      "participant": "worker",
+      "from": 468,
+      "to": 692,
+      "type": "backend"
+    },
+    {
+      "participant": "py",
+      "from": 510,
+      "to": 564,
+      "type": "external"
+    },
+    {
+      "participant": "web",
+      "from": 720,
+      "to": 820,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Tín hiệu, không phải dữ liệu",
+      "items": [
+        "pg_notify chỉ mang scope crawl_batch, channelId, eventType, timestamp; route SSE đọc lại DB để dựng snapshot.",
+        "runner.ts gửi tín hiệu khi batch chuyển running, khi xong, và progress tối đa 1 lần mỗi giây; không phải mỗi CrawlEvent.",
+        "Mọi cập nhật run kiểm leaseToken; CrawlEvent ghi trong cùng transaction có fencing (crawl-repo.ts:593)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Khác với tài liệu",
+      "items": [
+        "domain-model.md Luồng 2 bước 4 ghi mỗi sự kiện ghi CrawlEvent rồi pg_notify; code gửi tín hiệu theo trạng thái và progress đã giãn 1 s."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "domain-model.md Luồng 2; đối chiếu code tại commit đã ghim.",
+        "Route events, sse-stream.ts và use-pipeline-realtime.ts đang sửa, chưa commit: 401/403, throttle 1 s, heartbeat 15 s, poll 5 s và EventSource theo bản trên đĩa, không gắn nguồn."
+      ]
+    }
+  ]
+}

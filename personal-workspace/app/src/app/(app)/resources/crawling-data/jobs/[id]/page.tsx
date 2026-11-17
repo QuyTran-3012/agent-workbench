@@ -121,6 +121,7 @@ export default async function CrawlJobDetailPage({
       }
     >
       <JobDetailRealtimeView
+        key={JSON.stringify([id, eventPage, eventLevel ?? ""])}
         initialBatch={batch}
         initialFailedItems={failedItems}
         eventsResult={{

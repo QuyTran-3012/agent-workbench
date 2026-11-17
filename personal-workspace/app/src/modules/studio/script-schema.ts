@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 export const CLIP_SECONDS = 10;
+export const SCENE_SECONDS_MIN = 5;
+export const SCENE_SECONDS_MAX = 15;
+// Lower bound the Muse prompt template asks for (DB template 8–15); unverified on Muse itself.
+export const MUSE_PROMPT_SECONDS_MIN = 8;
+export const CONTINUITY_MAX_CHARS = 1000;
+export const MAX_SCENES = 120;
 
 export type DialogueValidationResult =
   | { ok: true }
@@ -76,7 +82,8 @@ export const SceneInputSchema = z
     characterIds: z.array(z.string().min(1)).max(6),
     settingId: z.string().min(1).nullable(),
     dialogue: z.array(DialogueLineSchema).max(2),
-    duration: z.union([z.literal(5), z.literal(10), z.literal(15)]).optional(),
+    duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
+    continuity: z.string().trim().max(CONTINUITY_MAX_CHARS).nullable().optional(),
   })
   .superRefine((val, ctx) => {
     const res = validateDialogue(val.dialogue, val.duration ?? CLIP_SECONDS);
@@ -113,14 +120,24 @@ export const AiSceneSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? null),
-  dialogue: z.array(AiDialogueLineSchema).max(10),
-  duration: z.union([z.literal(5), z.literal(10), z.literal(15)]).optional(),
+  // Thiếu "dialogue" nghĩa là cảnh không có lời thoại.
+  dialogue: z.array(AiDialogueLineSchema).max(10).optional().transform((v) => v ?? []),
+  duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
+  id: z.string().trim().max(40).optional(),
+  continuity: z
+    .string()
+    .trim()
+    .max(CONTINUITY_MAX_CHARS)
+    .optional()
+    .transform((v) => (v ? v : null)),
 });
 
 export type AiScene = z.infer<typeof AiSceneSchema>;
 
 export const AiScriptSchema = z.object({
-  scenes: z.array(AiSceneSchema).min(1).max(30),
+  title: z.string().trim().max(200).optional(),
+  style: z.string().trim().max(1000).optional(),
+  scenes: z.array(AiSceneSchema).min(1).max(MAX_SCENES),
 });
 
 export const AiScript = AiScriptSchema;

@@ -3,12 +3,15 @@
 import React, { useState, useTransition } from "react"
 import {
   AlertCircle,
+  AlertTriangle,
   Clock,
   Database,
   FileCheck2,
   FileText,
+  Globe,
   ImageIcon,
   Loader2,
+  Play,
   PlusCircle,
   RefreshCw,
   StopCircle,
@@ -21,7 +24,11 @@ import {
   formatPromptDateTime,
 } from "@/components/prompts/shared/format-date"
 import type { CrawlBatchDetailResult } from "@/modules/prompts/jobs/queries"
-import { cancelCrawlBatchAction } from "./crawl-actions"
+import {
+  cancelCrawlBatchAction,
+  openCrawlerBrowserForBatchAction,
+  resumeCrawlBatchAction,
+} from "./crawl-actions"
 import { cn } from "@/lib/utils"
 
 function formatDate(isoStr: string | null | undefined, locale: string): string {
@@ -59,6 +66,56 @@ export function JobDetailHeader({
         setFeedback({
           type: "success",
           message: isVi ? "Đã gửi lệnh hủy đợt crawl!" : "Cancellation requested!",
+        })
+      } else {
+        setFeedback({
+          type: "error",
+          message: res.error,
+        })
+      }
+    })
+  }
+
+  const waitingRuns =
+    batch.sourceRuns?.filter((r) => r.status === "waiting_for_user") ?? []
+  const hasSupportedWaitingRun = waitingRuns.some(
+    (r) => r.sourceKey === "prompthero"
+  )
+
+  const handleOpenBatchBrowser = () => {
+    startTransition(async () => {
+      setFeedback(null)
+      const res = await openCrawlerBrowserForBatchAction(batch.id)
+      if (res.ok) {
+        setFeedback({
+          type: "success",
+          message:
+            res.data?.message ||
+            (isVi
+              ? "Đã mở trình duyệt Chrome trên máy chủ. Vui lòng tự giải quyết thử thách hoặc đăng nhập, sau đó đóng trình duyệt và bấm 'Tiếp tục chạy đợt crawl'."
+              : "Chrome launched on host. Please solve the challenge manually, close Chrome, and click 'Resume batch'."),
+        })
+      } else {
+        setFeedback({
+          type: "error",
+          message: res.error,
+        })
+      }
+    })
+  }
+
+  const handleResumeBatch = () => {
+    startTransition(async () => {
+      setFeedback(null)
+      const res = await resumeCrawlBatchAction(batch.id)
+      if (res.ok) {
+        setFeedback({
+          type: "success",
+          message:
+            res.data?.message ||
+            (isVi
+              ? "Đã đưa đợt crawl trở lại hàng đợi để worker tiếp tục xử lý."
+              : "Batch re-queued for worker execution."),
         })
       } else {
         setFeedback({
@@ -145,6 +202,65 @@ export function JobDetailHeader({
               </strong>
             </div>
           </div>
+
+          {/* Waiting for user resolution banner */}
+          {batch.status === "waiting_for_user" && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="size-5 text-amber-500 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                      {isVi
+                        ? "Đợt crawl đang tạm dừng: Chờ xử lý thử thách Cloudflare Turnstile / CAPTCHA"
+                        : "Crawl batch awaiting Cloudflare Turnstile / CAPTCHA challenge resolution"}
+                    </h3>
+                    <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-5">
+                      {hasSupportedWaitingRun
+                        ? isVi
+                          ? "Nguồn PromptHero đang chờ xử lý thử thách bot. Nhấn 'Mở trình duyệt xử lý' để mở cửa sổ Chrome trên máy chủ và tự giải quyết thử thách hoặc đăng nhập. Sau khi hoàn tất và đóng trình duyệt, nhấn 'Tiếp tục chạy'."
+                          : "PromptHero is awaiting bot challenge resolution. Click 'Open Browser' to launch Chrome on the host, solve the challenge manually, close Chrome, and click 'Resume Batch'."
+                        : isVi
+                        ? "Các nguồn đang chờ sử dụng HTTP client độc lập (in-memory session), không hỗ trợ chia sẻ phiên với browser profile của trình duyệt."
+                        : "Waiting sources use independent HTTP clients and do not share sessions with browser profiles."}
+                    </p>
+                  </div>
+                </div>
+
+                {isAdmin && hasSupportedWaitingRun && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={handleOpenBatchBrowser}
+                      className="border-amber-500/40 hover:bg-amber-500/10 text-xs"
+                    >
+                      {isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                      ) : (
+                        <Globe className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
+                      )}
+                      {isVi ? "Mở trình duyệt xử lý" : "Open Browser"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={isPending}
+                      onClick={handleResumeBatch}
+                      className="bg-amber-600 hover:bg-amber-700 text-white text-xs"
+                    >
+                      {isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 mr-1.5" />
+                      )}
+                      {isVi ? "Tiếp tục chạy đợt crawl" : "Resume Batch"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Progress bar */}
           <div className="space-y-1.5 pt-2">

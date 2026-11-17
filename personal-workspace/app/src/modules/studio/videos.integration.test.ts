@@ -4,7 +4,7 @@ import path from "node:path"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { prisma } from "@/server/db"
 import { videoDir } from "./storage"
-import { createVideo, deleteVideo } from "./videos"
+import { createVideo, deleteVideo, listVideos, requirePipeline } from "./videos"
 
 const enabled = Boolean(process.env.DATABASE_URL_TEST)
 const prefix = `studio-video-${randomUUID()}`
@@ -60,6 +60,47 @@ describe.skipIf(!enabled)(
 
       const names = [v1.name, v2.name].sort()
       expect(names).toEqual(["video-muse-ai-1", "video-muse-ai-2"])
+    })
+
+    it("creates a philosophy video keeps the chosen aspect and language and lists it by pipeline", async () => {
+      const user = await createUser("u-philo")
+      const muse = await createVideo(prisma, user.id, {
+        idea: "Muse idea",
+        style: "",
+        aspect: "16:9",
+        language: "en",
+      })
+      const philo = await createVideo(prisma, user.id, {
+        pipeline: "philosophy",
+        idea: "Stoicism",
+        style: "",
+        aspect: "16:9",
+        language: "en",
+        voiceId: "v1",
+      })
+      const row = await prisma.studioVideo.findUniqueOrThrow({
+        where: { id: philo.id },
+      })
+      expect(row.pipeline).toBe("philosophy")
+      expect(row.aspect).toBe("16:9")
+      expect(row.language).toBe("en")
+      expect(row.voiceId).toBe("v1")
+      expect(philo.name).toMatch(/^video-philo-/)
+
+      const onlyPhilo = await listVideos(user.id, prisma, {
+        pipeline: "philosophy",
+      })
+      expect(onlyPhilo.map((v) => v.id)).toEqual([philo.id])
+      expect((await listVideos(user.id, prisma)).map((v) => v.id).sort()).toEqual(
+        [muse.id, philo.id].sort()
+      )
+    })
+
+    it("requirePipeline throws WRONG_PIPELINE on mismatch", () => {
+      expect(() => requirePipeline({ pipeline: "philosophy" }, "ai_muse")).toThrow(
+        "WRONG_PIPELINE"
+      )
+      expect(() => requirePipeline({ pipeline: "ai_muse" }, "ai_muse")).not.toThrow()
     })
 
     it("starts from video-muse-ai-1 for another user", async () => {

@@ -1,0 +1,159 @@
+import "server-only"
+
+import type { PgBoss, SendOptions } from "pg-boss"
+import {
+  AI_OFFICE_CLONE_QUEUE,
+  type AiOfficeCloneJobPayload,
+} from "@/server/job-queue/types"
+import { getBossManager } from "@/server/job-queue/client"
+
+export async function getAiOfficeCloneBoss(): Promise<PgBoss | null> {
+  const databaseUrl = process.env.DATABASE_URL
+  if (!databaseUrl) return null
+  try {
+    const manager = getBossManager({
+      connectionString: databaseUrl,
+      schema: "pgboss",
+    })
+    return await manager.start()
+  } catch {
+    return null
+  }
+}
+
+export interface EnqueueResult {
+  enqueued: boolean
+  jobId?: string | null
+  error?: string
+}
+
+export function buildAiOfficeCloneJobPayload(params: {
+  projectId: string
+  taskId: string
+  taskRunId: string
+  attempt: number
+  idempotencyKey: string
+  stage?: string
+}): AiOfficeCloneJobPayload {
+  return {
+    payloadVersion: 1,
+    jobId: params.taskRunId,
+    createdAt: new Date().toISOString(),
+    projectId: params.projectId,
+    taskId: params.taskId,
+    taskRunId: params.taskRunId,
+    attempt: params.attempt,
+    idempotencyKey: params.idempotencyKey,
+    stage: params.stage,
+  }
+}
+
+/**
+ * Enqueue a task run to pg-boss on the dedicated ai-office-clone queue.
+ * Uses singletonKey based on idempotencyKey to prevent duplicate jobs.
+ * If boss is unavailable or throws, returns enqueued: false so durable DB recovery (reaper)
+ * can recover the job without losing state.
+ */
+export async function enqueueAiOfficeCloneJob(
+  boss: PgBoss | null | undefined,
+  payload: AiOfficeCloneJobPayload,
+  options?: SendOptions
+): Promise<EnqueueResult> {
+  if (!boss) {
+    return {
+      enqueued: false,
+      error: "PgBoss instance not provided or unavailable",
+    }
+  }
+
+  try {
+    const sendOptions: SendOptions = {
+      singletonKey: payload.idempotencyKey,
+      priority: 1,
+      expireInSeconds: 900,
+      retryLimit: 3,
+      retryDelay: 10,
+      retryBackoff: true,
+      ...options,
+    }
+
+    const jobId = await boss.send(
+      AI_OFFICE_CLONE_QUEUE,
+      payload,
+      sendOptions
+    )
+
+    return {
+      enqueued: true,
+      jobId,
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return {
+      enqueued: false,
+      error: message,
+    }
+  }
+}
+export interface AiOfficeCloneCliCheckPayload {
+  payloadVersion: 1
+  jobId: string
+  createdAt: string
+  cli: "claude" | "agy" | "codex"
+  kind: "quick" | "smoke"
+}
+
+export async function enqueueCliCheckJob(
+  boss: PgBoss | null | undefined,
+  payload: { cli: "claude" | "agy" | "codex"; kind: "quick" | "smoke" },
+  options?: SendOptions
+): Promise<EnqueueResult> {
+  if (!boss) {
+    return {
+      enqueued: false,
+      error: "PgBoss instance not provided or unavailable",
+    }
+  }
+
+  const jobPayload: AiOfficeCloneCliCheckPayload = {
+    payloadVersion: 1,
+    jobId: `cli-check-${payload.cli}-${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    cli: payload.cli,
+    kind: payload.kind,
+  }
+
+  try {
+    const sendOptions: SendOptions = {
+      singletonKey: `cli-check-${payload.cli}-${payload.kind}`,
+      priority: payload.kind === "smoke" ? 2 : 1,
+      expireInSeconds: payload.kind === "smoke" ? 120 : 30,
+      retryLimit: 1,
+      ...options,
+    }
+
+    const jobId = await boss.send(
+      AI_OFFICE_CLONE_QUEUE,
+      jobPayload,
+      sendOptions
+    )
+
+    if (!jobId) {
+      return {
+        enqueued: false,
+        error: `A ${payload.kind} check for CLI '${payload.cli}' is already in progress`,
+      }
+    }
+
+    return {
+      enqueued: true,
+      jobId,
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return {
+      enqueued: false,
+      error: message,
+    }
+  }
+}

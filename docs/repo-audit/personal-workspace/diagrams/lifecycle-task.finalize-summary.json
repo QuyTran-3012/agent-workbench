@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "standard",
+  "specification": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\lifecycle-task.json",
+    "sha256": "257ee99dce7b179ace32f3a666d5fe3a00861c4d8a42dee3a79046c4c69fa096",
+    "bytes": 3971
+  },
+  "artifact": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-task.html",
+    "sha256": "e8ae33b56a124d07b13f52d754d6fd62b4a0d3c4cc8138fe5fda36d0fd4e7689",
+    "bytes": 834098
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "lifecycle",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-task.finalize.json",
+    "summaryReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-task.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-task.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-14T06:02:36.038Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3018,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

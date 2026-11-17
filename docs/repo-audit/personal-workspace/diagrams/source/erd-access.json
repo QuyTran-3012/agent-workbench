@@ -1,0 +1,606 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD: tài khoản, quyền và cấu hình AI",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/erd-access.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "model User",
+      "tag": "tài khoản",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "email_verified",
+          "type": "boolean"
+        },
+        {
+          "name": "image",
+          "type": "text?"
+        },
+        {
+          "name": "role",
+          "type": "text"
+        },
+        {
+          "name": "banned",
+          "type": "boolean?"
+        },
+        {
+          "name": "ban_reason",
+          "type": "text?"
+        },
+        {
+          "name": "ban_expires",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 10,
+          "end_line": 46,
+          "label": "model User"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "label": "sessions",
+      "sublabel": "model Session",
+      "tag": "tài khoản",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "token",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "ip_address",
+          "type": "text?"
+        },
+        {
+          "name": "user_agent",
+          "type": "text?"
+        },
+        {
+          "name": "impersonated_by",
+          "type": "text?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 322,
+          "end_line": 336,
+          "label": "model Session"
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "label": "accounts",
+      "sublabel": "model Account",
+      "tag": "tài khoản",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "provider_id",
+          "type": "text"
+        },
+        {
+          "name": "account_id",
+          "type": "text"
+        },
+        {
+          "name": "password",
+          "type": "text?"
+        },
+        {
+          "name": "access_token",
+          "type": "text?"
+        },
+        {
+          "name": "refresh_token",
+          "type": "text?"
+        },
+        {
+          "name": "id_token",
+          "type": "text?"
+        },
+        {
+          "name": "access_token_expires_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "refresh_token_expires_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "scope",
+          "type": "text?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 338,
+          "end_line": 357,
+          "label": "model Account"
+        }
+      ],
+      "width": 330
+    },
+    {
+      "id": "verifications",
+      "label": "verifications",
+      "sublabel": "model Verification",
+      "tag": "tài khoản",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "identifier",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "text"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 359,
+          "end_line": 369,
+          "label": "model Verification"
+        }
+      ]
+    },
+    {
+      "id": "user_modules",
+      "label": "user_modules",
+      "sublabel": "model UserModule",
+      "tag": "quyền",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "users.id"
+        },
+        {
+          "name": "module",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 371,
+          "end_line": 379,
+          "label": "model UserModule"
+        }
+      ],
+      "width": 250
+    },
+    {
+      "id": "studio_ai_settings",
+      "label": "studio_ai_settings",
+      "sublabel": "model StudioAiSettings",
+      "tag": "cài đặt Studio",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "users.id"
+        },
+        {
+          "name": "base_url",
+          "type": "text"
+        },
+        {
+          "name": "model",
+          "type": "text"
+        },
+        {
+          "name": "api_key_enc",
+          "type": "text?"
+        },
+        {
+          "name": "api_key_last4",
+          "type": "text?"
+        },
+        {
+          "name": "default_language",
+          "type": "text"
+        },
+        {
+          "name": "clip_timeout_sec",
+          "type": "integer"
+        },
+        {
+          "name": "muse_browser_hidden",
+          "type": "boolean"
+        },
+        {
+          "name": "selected_provider_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "api_providers.id"
+        },
+        {
+          "name": "selected_model_id",
+          "type": "text?",
+          "key": "fk",
+          "references": "api_provider_models.id"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 48,
+          "end_line": 67,
+          "label": "model StudioAiSettings"
+        }
+      ],
+      "width": 270
+    },
+    {
+      "id": "api_providers",
+      "label": "api_providers",
+      "sublabel": "model ApiProvider",
+      "tag": "API key",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "provider_type",
+          "type": "text"
+        },
+        {
+          "name": "base_url",
+          "type": "text"
+        },
+        {
+          "name": "default_model",
+          "type": "text?"
+        },
+        {
+          "name": "api_key_enc",
+          "type": "text?"
+        },
+        {
+          "name": "api_key_last4",
+          "type": "text?"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "is_default_ai",
+          "type": "boolean"
+        },
+        {
+          "name": "error_message",
+          "type": "text?"
+        },
+        {
+          "name": "description",
+          "type": "text?"
+        },
+        {
+          "name": "last_tested_at",
+          "type": "timestamptz(6)?"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 69,
+          "end_line": 93,
+          "label": "model ApiProvider"
+        }
+      ],
+      "width": 260
+    },
+    {
+      "id": "api_provider_models",
+      "label": "api_provider_models",
+      "sublabel": "model ApiProviderModel",
+      "tag": "API key",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "provider_id",
+          "type": "text",
+          "key": "fk",
+          "references": "api_providers.id"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "model_key",
+          "type": "text"
+        },
+        {
+          "name": "is_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz(6)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz(6)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "personal-workspace/app/prisma/schema.prisma",
+          "line": 95,
+          "end_line": 109,
+          "label": "model ApiProviderModel"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "sessions__userId",
+      "from": "sessions",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "accounts__userId",
+      "from": "accounts",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "user_modules__userId",
+      "from": "user_modules",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "studio_ai_settings__userId",
+      "from": "studio_ai_settings",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "identifying": true
+    },
+    {
+      "id": "studio_ai_settings__selectedProviderId",
+      "from": "studio_ai_settings",
+      "to": "api_providers",
+      "label": "set null · selected_provider_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "studio_ai_settings__selectedModelId",
+      "from": "studio_ai_settings",
+      "to": "api_provider_models",
+      "label": "set null · selected_model_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true,
+      "toOptional": true
+    },
+    {
+      "id": "api_providers__userId",
+      "from": "api_providers",
+      "to": "users",
+      "label": "cascade · user_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "api_provider_models__providerId",
+      "from": "api_provider_models",
+      "to": "api_providers",
+      "label": "cascade · provider_id",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Bảo mật",
+      "items": [
+        "api_providers giữ key đã mã hóa, chỉ last4 ở dạng rõ (modules/api-keys/secret.ts).",
+        "studio_ai_settings.api_key_enc là cột cũ vẫn còn đọc ở ba chỗ (software-design.md).",
+        "users_single_admin và CHECK role/email nằm trong migration auth_init."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Unique nhiều cột (@@unique)",
+      "items": [
+        "accounts: unique (provider_id, account_id)",
+        "api_provider_models: unique (provider_id, model_key)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Cách đọc",
+      "items": [
+        "Đủ cột vật lý của từng bảng, lấy thẳng từ schema.prisma tại commit đã ghim; trường quan hệ của Prisma không phải cột nên không vẽ.",
+        "Kiểu cột theo @db.* hoặc ánh xạ mặc định của Prisma cho PostgreSQL; dấu ? là cột cho phép null.",
+        "Nhãn quan hệ: hành vi onDelete và cột khóa ngoại. Phía cha luôn vẽ 0..n vì DB không ép bảng cha phải có con.",
+        "Ràng buộc viết tay trong migration (CHECK, partial unique) không có trong schema.prisma, xem data-architecture.md."
+      ]
+    }
+  ]
+}

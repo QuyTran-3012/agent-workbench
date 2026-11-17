@@ -5,11 +5,13 @@ import type { MuseBrowser } from "./types"
 
 const mocks = vi.hoisted(() => ({
   acquireProfile: vi.fn(),
+  acquireProfileWithBackoff: vi.fn(async (db, accountId, jobId) => mocks.acquireProfile(db, accountId, jobId)),
   releaseProfile: vi.fn(),
 }))
 
 vi.mock("./lock", () => ({
   acquireProfile: mocks.acquireProfile,
+  acquireProfileWithBackoff: mocks.acquireProfileWithBackoff,
   releaseProfile: mocks.releaseProfile,
 }))
 
@@ -58,12 +60,17 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
       check: vi.fn(),
     }
 
-    const createCtx = (accountId: string, userId = "user-1"): JobContext => ({
+    const createCtx = (
+      accountId: string,
+      userId = "user-1",
+      executionToken = "token-login-1"
+    ): JobContext => ({
       db: mockDb as unknown as import("@/generated/prisma/client").PrismaClient,
       job: {
         id: "job-1",
         userId,
         payload: { accountId },
+        executionToken,
       },
       log: vi.fn().mockResolvedValue(undefined),
       cancelled: vi.fn().mockResolvedValue(false),
@@ -119,7 +126,12 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
           checkedAt: expect.any(Date),
         },
       })
-      expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-1")
+      expect(mocks.releaseProfile).toHaveBeenCalledWith(
+        mockDb,
+        "acc-1",
+        "job-1",
+        "token-login-1"
+      )
     })
 
     it("releases profile even when login throws error", async () => {
@@ -129,7 +141,12 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
       vi.mocked(mockBrowser.login).mockRejectedValue(new Error("Login failed"))
 
       await expect(runMuseLoginJob(ctx, mockBrowser)).rejects.toThrow("Login failed")
-      expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-1")
+      expect(mocks.releaseProfile).toHaveBeenCalledWith(
+        mockDb,
+        "acc-1",
+        "job-1",
+        "token-login-1"
+      )
     })
 
     it("passes shouldStop to browser.login, skips check/update, and releases profile when cancelled during login", async () => {
@@ -140,6 +157,7 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
           id: "job-cancel-1",
           userId: "user-1",
           payload: { accountId: "acc-1" },
+          executionToken: "token-cancel-1",
         },
         log: vi.fn().mockResolvedValue(undefined),
         cancelled: vi.fn(async () => isCancelled),
@@ -164,7 +182,12 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
       expect(res).toMatchObject({ cancelled: true })
       expect(mockBrowser.check).not.toHaveBeenCalled()
       expect(mockDb.studioMuseAccount.update).not.toHaveBeenCalled()
-      expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-cancel-1")
+      expect(mocks.releaseProfile).toHaveBeenCalledWith(
+        mockDb,
+        "acc-1",
+        "job-cancel-1",
+        "token-cancel-1"
+      )
     })
   })
 
@@ -185,12 +208,17 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
       check: vi.fn(),
     }
 
-    const createCtx = (accountId: string, userId = "user-1"): JobContext => ({
+    const createCtx = (
+      accountId: string,
+      userId = "user-1",
+      executionToken = "token-check-1"
+    ): JobContext => ({
       db: mockDb as unknown as import("@/generated/prisma/client").PrismaClient,
       job: {
         id: "job-check-1",
         userId,
         payload: { accountId },
+        executionToken,
       },
       log: vi.fn().mockResolvedValue(undefined),
       cancelled: vi.fn().mockResolvedValue(false),
@@ -245,7 +273,12 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
           checkedAt: expect.any(Date),
         },
       })
-      expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-check-1")
+      expect(mocks.releaseProfile).toHaveBeenCalledWith(
+        mockDb,
+        "acc-1",
+        "job-check-1",
+        "token-check-1"
+      )
     })
 
     it("passes hidden: false to browser.check when museBrowserHidden is false", async () => {
@@ -274,7 +307,12 @@ describe("Muse Login & Check Jobs & Rotation Order", () => {
       vi.mocked(mockBrowser.check).mockRejectedValue(new Error("Check error"))
 
       await expect(runMuseCheckJob(ctx, mockBrowser)).rejects.toThrow("Check error")
-      expect(mocks.releaseProfile).toHaveBeenCalledWith(mockDb, "acc-1", "job-check-1")
+      expect(mocks.releaseProfile).toHaveBeenCalledWith(
+        mockDb,
+        "acc-1",
+        "job-check-1",
+        "token-check-1"
+      )
     })
   })
 })

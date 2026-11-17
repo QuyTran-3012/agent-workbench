@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto"
 import fs from "node:fs/promises"
 import path from "node:path"
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { prisma } from "@/server/db"
 import {
+  buildSceneCaptions,
   computeSnapshotHash,
   getOrCreateSnapshot,
+  normalizeSnapshotManifest,
   validateSnapshotEligibility,
 } from "./snapshot"
 import { clipPath } from "./storage"
@@ -48,6 +50,222 @@ describe("computeSnapshotHash", () => {
     expect(hashA).not.toBe(hashB)
     expect(hashA).not.toBe(hashC)
     expect(hashA).not.toBe(hashPortrait)
+  })
+
+  it("changes hash when subtitles toggle", () => {
+    const scenes = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const hashWithoutSubtitles = computeSnapshotHash("16:9", scenes, false)
+    const hashWithSubtitles = computeSnapshotHash("16:9", scenes, true)
+    expect(hashWithoutSubtitles).not.toBe(hashWithSubtitles)
+  })
+
+  it("changes hash when captions change", () => {
+    const scenesWithoutCaps = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const scenesWithCaps = [
+      {
+        sceneId: "s1",
+        position: 1,
+        duration: 10,
+        clipId: "c1",
+        clipVersion: 1,
+        captions: [{ text: "Chào bạn", startMs: 1000, endMs: 2500 }],
+      },
+    ]
+    const hash1 = computeSnapshotHash("16:9", scenesWithoutCaps, true)
+    const hash2 = computeSnapshotHash("16:9", scenesWithCaps, true)
+    expect(hash1).not.toBe(hash2)
+  })
+
+  it("changes hash when audioAssetId or audioOffsetMs changes", () => {
+    const scenesWithoutAudio = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const scenesWithAudio = [
+      {
+        sceneId: "s1",
+        position: 1,
+        duration: 10,
+        clipId: "c1",
+        clipVersion: 1,
+        audioAssetId: "asset-1",
+        audioOffsetMs: 500,
+      },
+    ]
+    const scenesWithDifferentAudio = [
+      {
+        sceneId: "s1",
+        position: 1,
+        duration: 10,
+        clipId: "c1",
+        clipVersion: 1,
+        audioAssetId: "asset-2",
+        audioOffsetMs: 500,
+      },
+    ]
+    const scenesWithDifferentOffset = [
+      {
+        sceneId: "s1",
+        position: 1,
+        duration: 10,
+        clipId: "c1",
+        clipVersion: 1,
+        audioAssetId: "asset-1",
+        audioOffsetMs: 1200,
+      },
+    ]
+    const hashBase = computeSnapshotHash("16:9", scenesWithoutAudio)
+    const hashAudio = computeSnapshotHash("16:9", scenesWithAudio)
+    const hashAudio2 = computeSnapshotHash("16:9", scenesWithDifferentAudio)
+    const hashOffset = computeSnapshotHash("16:9", scenesWithDifferentOffset)
+
+    expect(hashBase).not.toBe(hashAudio)
+    expect(hashAudio).not.toBe(hashAudio2)
+    expect(hashAudio).not.toBe(hashOffset)
+  })
+})
+
+describe("buildSceneCaptions and manifest normalization", () => {
+  it("builds captions from dialogue lines with startMs and endMs in milliseconds", () => {
+    const dialogue = [
+      { speaker: "Nam", text: "Xin chào thế giới", start: 0.5, end: 2.3 },
+      { speaker: "Lan", text: "Chào Nam nhé", start: 3.0, end: 5.2 },
+    ]
+    const captions = buildSceneCaptions(dialogue)
+    expect(captions).toEqual([
+      { text: "Xin chào thế giới", startMs: 500, endMs: 2300 },
+      { text: "Chào Nam nhé", startMs: 3000, endMs: 5200 },
+    ])
+  })
+
+  it("handles empty or invalid dialogue safely", () => {
+    expect(buildSceneCaptions([])).toEqual([])
+    expect(buildSceneCaptions(null)).toEqual([])
+    expect(buildSceneCaptions(undefined)).toEqual([])
+  })
+
+  it("accepts old manifests without subtitles or captions, defaulting to false and []", () => {
+    const oldManifest = {
+      version: 1,
+      videoId: "v-old",
+      aspect: "16:9" as const,
+      width: 1280,
+      height: 720,
+      fps: 30,
+      totalFrames: 300,
+      totalDurationMs: 10000,
+      scenes: [
+        {
+          sceneId: "s1",
+          position: 1,
+          duration: 10,
+          durationInFrames: 300,
+          clipId: "c1",
+          clipVersion: 1,
+          clipWidth: 1280,
+          clipHeight: 720,
+          dialogue: [],
+        },
+      ],
+    }
+
+    const normalized = normalizeSnapshotManifest(oldManifest)
+    expect(normalized.subtitles).toBe(false)
+    expect(normalized.scenes[0].captions).toEqual([])
+    expect(normalized.scenes[0].audioAssetId).toBeNull()
+    expect(normalized.scenes[0].audioOffsetMs).toBe(0)
+    expect(normalized.version).toBe(1)
+    expect(normalized.videoId).toBe("v-old")
+  })
+
+  it("normalizes manifest with audioAssetId and audioOffsetMs preserved", () => {
+    const manifest = {
+      version: 2,
+      videoId: "v-audio",
+      subtitles: true,
+      aspect: "16:9" as const,
+      width: 1280,
+      height: 720,
+      fps: 30,
+      totalFrames: 300,
+      totalDurationMs: 10000,
+      scenes: [
+        {
+          sceneId: "s1",
+          position: 1,
+          duration: 10,
+          durationInFrames: 300,
+          clipId: "c1",
+          clipVersion: 1,
+          clipWidth: 1280,
+          clipHeight: 720,
+          dialogue: [],
+          captions: [{ text: "Cues", startMs: 500, endMs: 2000 }],
+          audioAssetId: "asset-123",
+          audioOffsetMs: 500,
+        },
+      ],
+    }
+
+    const normalized = normalizeSnapshotManifest(manifest)
+    expect(normalized.scenes[0].audioAssetId).toBe("asset-123")
+    expect(normalized.scenes[0].audioOffsetMs).toBe(500)
+    expect(normalized.scenes[0].captions).toEqual([{ text: "Cues", startMs: 500, endMs: 2000 }])
+  })
+
+  it("validateSnapshotEligibility rejects with NEEDS_AUDIO when museVoiceMerge is on and audio is missing or stale", async () => {
+    const mockDb = {
+      studioVideo: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: "v-1",
+          userId: "u-1",
+          aspect: "16:9",
+          language: "vi",
+          style: "anime",
+          museNoVoice: true,
+          museSubtitles: true,
+          museVoiceMerge: true,
+          voiceId: "voice-1",
+          voiceSpeed: 1,
+          scenes: [
+            {
+              id: "sc-1",
+              videoId: "v-1",
+              position: 0,
+              action: "Action",
+              characterIds: [],
+              settingId: null,
+              dialogue: [{ speaker: "A", text: "Xin chào", start: 0.5, end: 2 }],
+              selectedClipId: "clip-1",
+              selectedClip: {
+                id: "clip-1",
+                version: 1,
+                prompt: "Action, visual description: , dialogue: [A: Xin chào]",
+                width: 1280,
+                height: 720,
+              },
+              needsFix: false,
+              audioAssetId: null,
+              audioTextHash: null,
+            },
+          ],
+        }),
+      },
+      studioLibraryItem: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    } as unknown as Parameters<typeof validateSnapshotEligibility>[0]
+
+    const res = await validateSnapshotEligibility(mockDb, "u-1", "v-1")
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.error.code).toBe("NEEDS_AUDIO")
+      expect(res.error.sceneId).toBe("sc-1")
+      expect(res.error.position).toBe(0)
+    }
   })
 })
 
@@ -520,6 +738,68 @@ describe.skipIf(!enabled)(
         // Total: 216 + 144 = 360 frames = 12.0s
         expect(res.manifestData.totalFrames).toBe(360)
         expect(res.manifestData.totalDurationMs).toBe(12000)
+      }
+    })
+
+    it("rejects with NEEDS_AUDIO when museVoiceMerge is true and scene has dialogue without fresh audio", async () => {
+      const user = await createUser("u-voice-merge")
+      const video = await prisma.studioVideo.create({
+        data: {
+          userId: user.id,
+          index: 3,
+          name: "video-voice-merge-needs-audio",
+          pipeline: "ai_muse",
+          idea: "Test voice merge",
+          style: "Cartoon",
+          aspect: "16:9",
+          language: "vi",
+          museNoVoice: true,
+          museSubtitles: true,
+          museVoiceMerge: true,
+          voiceId: "voice-1",
+          voiceSpeed: 1,
+        },
+      })
+
+      const scene = await prisma.studioScene.create({
+        data: {
+          videoId: video.id,
+          position: 1,
+          duration: 10,
+          action: "Action with dialogue",
+          characterIds: [],
+          dialogue: [{ speaker: "A", text: "Xin chào bạn", start: 0, end: 2 }],
+          selectedClipId: null,
+        },
+      })
+
+      const clip = await prisma.studioClip.create({
+        data: {
+          userId: user.id,
+          videoId: video.id,
+          sceneId: scene.id,
+          version: 1,
+          prompt: "Action with dialogue, visual description: , dialogue: [A: Xin chào bạn]",
+          width: 1280,
+          height: 720,
+          sizeBytes: 5000,
+          genMs: 3000,
+          attempts: 1,
+          orientationWarning: false,
+        },
+      })
+
+      await prisma.studioScene.update({
+        where: { id: scene.id },
+        data: { selectedClipId: clip.id },
+      })
+
+      const res = await validateSnapshotEligibility(prisma, user.id, video.id)
+      expect(res.ok).toBe(false)
+      if (!res.ok) {
+        expect(res.error.code).toBe("NEEDS_AUDIO")
+        expect(res.error.sceneId).toBe(scene.id)
+        expect(res.error.position).toBe(1)
       }
     })
   }

@@ -1,7 +1,7 @@
-import fs, { createReadStream } from "node:fs"
-import { Readable } from "node:stream"
+import fs from "node:fs"
 
 import { getStudioUser } from "@/modules/studio/access"
+import { fileBody } from "@/modules/studio/file-stream"
 import { parseRange } from "@/modules/studio/range"
 import { clipPath } from "@/modules/studio/storage"
 import { prisma } from "@/server/db"
@@ -67,9 +67,7 @@ export async function GET(
   if (parsed !== null) {
     const { start, end } = parsed
     const chunkLength = end - start + 1
-    const bodyStream = Readable.toWeb(
-      createReadStream(filePath, { start, end }),
-    ) as ReadableStream
+    const bodyStream = fileBody(filePath, request.signal, { start, end })
 
     return new Response(bodyStream, {
       status: 206,
@@ -81,7 +79,7 @@ export async function GET(
     })
   }
 
-  const bodyStream = Readable.toWeb(createReadStream(filePath)) as ReadableStream
+  const bodyStream = fileBody(filePath, request.signal)
 
   return new Response(bodyStream, {
     status: 200,

@@ -1,11 +1,10 @@
 "use client"
 
 import React from "react"
+import { useSearchParams } from "next/navigation"
 import {
-  Activity,
   CheckCircle2,
   RefreshCw,
-  Wifi,
   WifiOff,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -21,11 +20,16 @@ import {
   type FailedWorkItemDTO,
 } from "./job-failed-items-table"
 import { JobEventsLog } from "./job-events-log"
-import { cn } from "@/lib/utils"
 
 export type JobDetailRealtimePayload = {
   batch: CrawlBatchDetailResult
   failedItems: FailedWorkItemDTO[]
+  eventsResult?: {
+    items: CrawlEventItem[]
+    total: number
+    page: number
+    pageSize: number
+  }
   timestamp?: string
 }
 
@@ -47,21 +51,46 @@ export function JobDetailRealtimeView({
   isAdmin: boolean
   isVi: boolean
 }) {
-  const isTerminal = (payload: JobDetailRealtimePayload) =>
-    payload.batch.progress.isTerminal
+  const searchParams = useSearchParams()
+  const eventPage = searchParams.get("eventPage") || "1"
+  const eventLevel = searchParams.get("eventLevel") || ""
 
-  const { data, status, reconnect } = usePipelineRealtime<JobDetailRealtimePayload>({
-    endpoint: `/api/resources/crawling-data/jobs/${initialBatch.id}/events`,
-    initialData: {
+  const endpoint = React.useMemo(() => {
+    const params = new URLSearchParams()
+    if (eventPage && eventPage !== "1") {
+      params.set("eventPage", eventPage)
+    }
+    if (eventLevel) {
+      params.set("eventLevel", eventLevel)
+    }
+    const qs = params.toString()
+    return `/api/resources/crawling-data/jobs/${initialBatch.id}/events${qs ? `?${qs}` : ""}`
+  }, [initialBatch.id, eventPage, eventLevel])
+
+  const isTerminal = React.useCallback(
+    (payload: JobDetailRealtimePayload) => payload.batch.progress.isTerminal,
+    []
+  )
+
+  const initialData = React.useMemo<JobDetailRealtimePayload>(
+    () => ({
       batch: initialBatch,
       failedItems: initialFailedItems,
-    },
+      eventsResult,
+    }),
+    [initialBatch, initialFailedItems, eventsResult]
+  )
+
+  const { data, status, reconnect } = usePipelineRealtime<JobDetailRealtimePayload>({
+    endpoint,
+    initialData,
     isTerminal,
     enabled: true,
   })
 
   const batch = data.batch
   const failedItems = data.failedItems
+  const currentEvents = data.eventsResult ?? eventsResult
 
   return (
     <div className="space-y-8">
@@ -111,7 +140,7 @@ export function JobDetailRealtimeView({
         </div>
 
         <div className="flex items-center gap-2">
-          {(status === "disconnected" || status === "error") && (
+          {(status === "disconnected" || status === "error" || status === "completed") && (
             <Button
               variant="ghost"
               size="sm"
@@ -136,6 +165,7 @@ export function JobDetailRealtimeView({
       <JobSourceRunsTable
         runs={batch.sourceRuns}
         isVi={isVi}
+        isAdmin={isAdmin}
       />
 
       {/* Failed Work Items & Selective Retry */}
@@ -148,10 +178,10 @@ export function JobDetailRealtimeView({
 
       {/* Events Log with Redacted Secrets & JSON Viewer (maintains filter & page) */}
       <JobEventsLog
-        events={eventsResult.items}
-        totalEvents={eventsResult.total}
-        currentPage={eventsResult.page}
-        pageSize={eventsResult.pageSize}
+        events={currentEvents.items}
+        totalEvents={currentEvents.total}
+        currentPage={currentEvents.page}
+        pageSize={currentEvents.pageSize}
         batchId={batch.id}
         isVi={isVi}
       />

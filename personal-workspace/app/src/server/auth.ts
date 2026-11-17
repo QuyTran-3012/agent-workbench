@@ -16,8 +16,24 @@ export type SessionUser = {
   image: string | null
 }
 
+const PRIVATE_IPV4 = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)\d+\.\d+(\.\d+)?$/
+
+// Lets the app be opened by LAN IP (http://192.168.x.x:3010) without "Invalid origin" on login.
+// shortcut: trusts any private-network origin, restrict to a fixed list if the app leaves the home LAN.
+function trustedLanOrigins(request?: Request) {
+  const origin = request?.headers.get("origin")
+  if (!origin) return []
+  try {
+    const { protocol, hostname } = new URL(origin)
+    return protocol === "http:" && PRIVATE_IPV4.test(hostname) ? [origin] : []
+  } catch {
+    return []
+  }
+}
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: trustedLanOrigins,
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, {
     provider: "postgresql",

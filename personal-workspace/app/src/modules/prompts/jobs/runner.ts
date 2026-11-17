@@ -2,7 +2,7 @@ import "server-only"
 
 import { randomUUID } from "node:crypto"
 import * as fs from "node:fs"
-import type { PrismaClient } from "@/generated/prisma/client"
+import type { Prisma, PrismaClient } from "@/generated/prisma/client"
 
 import {
   PROMPT_PROTOCOL_VERSION,
@@ -19,6 +19,7 @@ import {
   claimCrawlWorkItems,
   completeCrawlWorkItem,
   enqueueCrawlWorkItems,
+  heartbeatWorkItem,
   LeaseLostError,
   updateSourceRunWithFencing,
   type FencedCrawlEventInput,
@@ -121,75 +122,137 @@ export type RunSourcePipelineInput = {
 
 type ExecutionState = "ok" | "cancelled" | "lease_lost"
 
-async function rollupBatchStatus(
-  db: PrismaClient,
-  batchId: string
-): Promise<void> {
+export type RollupBatchSignal = {
+  scope: "crawl_batch"
+  channelId: string
+  eventType: "status_change" | "completed"
+  timestamp: string
+}
+
+export type RollupBatchOptions = {
+  deferDispatch?: boolean
+}
+
+export type RollupBatchResult = {
+  updated: boolean
+  previousStatus: string | null
+  newStatus: CrawlRunStatus
+  signal: RollupBatchSignal | null
+}
+
+export async function rollupBatchStatus(
+  db: PrismaClient | Prisma.TransactionClient,
+  batchId: string,
+  options?: RollupBatchOptions
+): Promise<RollupBatchResult> {
+  if (!db?.crawlSourceRun?.findMany || !db?.crawlBatch?.update) {
+    return {
+      updated: false,
+      previousStatus: null,
+      newStatus: "queued",
+      signal: null,
+    }
+  }
+
+  let currentStatus: string | null = null
+  if (typeof db.crawlBatch?.findUnique === "function") {
+    const current = await db.crawlBatch.findUnique({
+      where: { id: batchId },
+      select: { status: true },
+    })
+    currentStatus = current?.status ?? null
+  }
+
   const runs = await db.crawlSourceRun.findMany({
     where: { batchId },
     select: { status: true },
   })
-  if (runs.length === 0) return
+  if (runs.length === 0) {
+    return {
+      updated: false,
+      previousStatus: currentStatus,
+      newStatus: (currentStatus as CrawlRunStatus) ?? "queued",
+      signal: null,
+    }
+  }
 
   const hasPending = runs.some((r) =>
     ["queued", "running", "cancelling"].includes(r.status)
   )
+
+  let newStatus: CrawlRunStatus
+  let isTerminal = false
+
   if (hasPending) {
-    await db.crawlBatch
-      .update({
-        where: { id: batchId },
-        data: { status: "running" },
-      })
-      .catch(() => {})
+    newStatus = "running"
+  } else {
+    isTerminal = true
+    const allSucceeded = runs.every((r) => r.status === "succeeded")
+    const allFailed = runs.every((r) => r.status === "failed")
+    const allCancelled = runs.every((r) => r.status === "cancelled")
+    const anyWaiting = runs.some((r) => r.status === "waiting_for_user")
 
-    const runSignal = {
-      scope: "crawl_batch",
-      channelId: batchId,
-      eventType: "status_change" as const,
-      timestamp: new Date().toISOString(),
+    if (allSucceeded) {
+      newStatus = "succeeded"
+    } else if (allFailed) {
+      newStatus = "failed"
+    } else if (allCancelled) {
+      newStatus = "cancelled"
+    } else if (anyWaiting) {
+      newStatus = "waiting_for_user"
+    } else {
+      newStatus = "partial"
     }
-    notifyPipelineEvent(db, runSignal).catch(() => {})
-    getRealtimeHub().dispatch(runSignal)
-    return
   }
 
-  const allSucceeded = runs.every((r) => r.status === "succeeded")
-  const allFailed = runs.every((r) => r.status === "failed")
-  const allCancelled = runs.every((r) => r.status === "cancelled")
-  const anyWaiting = runs.some((r) => r.status === "waiting_for_user")
-
-  let batchStatus: CrawlRunStatus = "partial"
-  if (allSucceeded) {
-    batchStatus = "succeeded"
-  } else if (allFailed) {
-    batchStatus = "failed"
-  } else if (allCancelled) {
-    batchStatus = "cancelled"
-  } else if (anyWaiting) {
-    batchStatus = "waiting_for_user"
+  // Only update DB and dispatch event if status actually changed!
+  if (currentStatus !== null && currentStatus === newStatus) {
+    return {
+      updated: false,
+      previousStatus: currentStatus,
+      newStatus,
+      signal: null,
+    }
   }
 
-  await db.crawlBatch
-    .update({
-      where: { id: batchId },
-      data: {
-        status: batchStatus,
-        finishedAt: new Date(),
-      },
-    })
-    .catch(() => {})
+  const updateData: { status: string; finishedAt?: Date } = { status: newStatus }
+  if (isTerminal && newStatus !== "waiting_for_user") {
+    updateData.finishedAt = new Date()
+  }
 
-  const doneSignal = {
+  await db.crawlBatch.update({
+    where: { id: batchId },
+    data: updateData,
+  })
+
+  const eventType =
+    isTerminal && newStatus !== "waiting_for_user"
+      ? ("completed" as const)
+      : ("status_change" as const)
+
+  const signal: RollupBatchSignal = {
     scope: "crawl_batch",
     channelId: batchId,
-    eventType: batchStatus === "waiting_for_user" ? ("status_change" as const) : ("completed" as const),
+    eventType,
     timestamp: new Date().toISOString(),
   }
-  notifyPipelineEvent(db, doneSignal).catch(() => {})
-  getRealtimeHub().dispatch(doneSignal)
+
+  if (!options?.deferDispatch) {
+    if (typeof db.$executeRawUnsafe === "function") {
+      await notifyPipelineEvent(db, signal).catch(() => {})
+    }
+    getRealtimeHub().dispatch(signal)
+  }
+
+  return {
+    updated: true,
+    previousStatus: currentStatus,
+    newStatus,
+    signal,
+  }
 }
 
-async function processMediaWorkItems(options: {
+export async function processMediaWorkItems(options: {
   db: PrismaClient
   runId: string
   leaseToken: string
@@ -222,157 +285,192 @@ async function processMediaWorkItems(options: {
       }
     }
 
+    // Claim 1 item at a time so work begins immediately after lease acquisition,
+    // avoiding later items expiring before processing begins.
     const claimed = await claimCrawlWorkItems(options.db, {
       sourceRunId: options.runId,
       expectedSourceRunLeaseToken: options.leaseToken,
-      limit: 10,
+      limit: 1,
     })
 
     if (claimed.length === 0) {
       break
     }
 
-    for (const item of claimed) {
-      const loopState = await options.checkExecutionState()
-      if (loopState !== "ok") {
-        return {
-          cancelled: loopState === "cancelled",
-          leaseLost: loopState === "lease_lost",
-        }
+    const item = claimed[0]!
+    const loopState = await options.checkExecutionState()
+    if (loopState !== "ok") {
+      return {
+        cancelled: loopState === "cancelled",
+        leaseLost: loopState === "lease_lost",
       }
+    }
 
-      const payload = item.payloadJson
-      let tempFileToCleanup: string | null = null
+    const payload = item.payloadJson
+    let tempFileToCleanup: string | null = null
+    let itemHeartbeatTimer: NodeJS.Timeout | null = null
 
-      try {
-        let sourceFilePath = ""
-        let sourceRootForCopy = options.stagingDir
-
-        if (payload?.stagedRelativePath) {
-          sourceFilePath = resolveStagingMediaFilePath(
-            payload.stagedRelativePath as string,
-            options.stagingDir
-          )
-          sourceRootForCopy = options.stagingDir
-        } else if (payload?.legacyRelativePath) {
-          const legRoot = options.legacyRoot ?? getPromptLegacyRoot()
-          sourceFilePath = resolveLegacyMediaFilePath(
-            payload.legacyRelativePath as string,
-            legRoot
-          )
-          sourceRootForCopy = legRoot
-        } else if (payload?.remoteUrl) {
-          const remoteUrl = payload.remoteUrl as string
-          const sourceKey = payload.sourceKey as PromptSourceKey
-          const dlRelPath = `dl-${randomUUID()}.media`
-          const dlResult = await downloadRemoteMediaToStaging({
-            sourceKey,
-            remoteUrl,
-            stagingDir: options.stagingDir,
-            stagedRelativePath: dlRelPath,
-            expectedMime: (payload?.expectedMime as string) ?? null,
-            signal: options.signal,
-            resolveIps: options.resolveIps,
-            fetchFn: options.fetchFn,
-            decoderMode: options.decoderMode,
-          })
-          sourceFilePath = dlResult.stagedFilePath
-          tempFileToCleanup = dlResult.stagedFilePath
-          sourceRootForCopy = options.stagingDir
-        }
-
-        if (!sourceFilePath || !fs.existsSync(sourceFilePath)) {
-          throw new Error(`SOURCE_FILE_NOT_FOUND`)
-        }
-
-        const copyRes = await copyMediaToManagedStorage({
-          sourceFilePath,
-          sourceRoot: sourceRootForCopy,
-          storageKey: payload?.storageKey as string,
-          expectedMime: (payload?.expectedMime as string) ?? null,
-          expectedSha256: (payload?.expectedSha256 as string) ?? null,
-          customRoot: options.mediaRoot,
-          decoderMode: options.decoderMode,
-        })
-
-        // Re-check lease & commit ready status atomically inside the SAME transaction
-        await options.db.$transaction(async (tx) => {
-          await assertActiveSourceRunLeaseTx(tx, {
-            sourceRunId: options.runId,
-            leaseToken: options.leaseToken,
-          })
-          if (payload?.assetId) {
-            await updateMediaAssetStatusAndRollup(tx, {
-              assetId: payload.assetId as string,
-              status: "ready",
-              byteSize: copyRes.byteSize,
-              sha256: copyRes.sha256,
-              mimeType: copyRes.detectedMime,
-            })
-          }
-          await completeCrawlWorkItem(tx, {
+    try {
+      // Keep work item lease fresh during slow media processing
+      itemHeartbeatTimer = setInterval(async () => {
+        try {
+          await heartbeatWorkItem(options.db, {
             workItemId: item.id,
             leaseToken: item.leaseToken,
-            status: "succeeded",
-            resultJson: {
-              byteSize: Number(copyRes.byteSize),
-              sha256: copyRes.sha256,
-            },
+            leaseDurationMs: 60_000,
           })
-        })
+        } catch {
+          // ignore transient heartbeat error
+        }
+      }, 15_000)
 
+      let sourceFilePath = ""
+      let sourceRootForCopy = options.stagingDir
+
+      if (payload?.stagedRelativePath) {
+        sourceFilePath = resolveStagingMediaFilePath(
+          payload.stagedRelativePath as string,
+          options.stagingDir
+        )
+        sourceRootForCopy = options.stagingDir
+      } else if (payload?.legacyRelativePath) {
+        const legRoot = options.legacyRoot ?? getPromptLegacyRoot()
+        sourceFilePath = resolveLegacyMediaFilePath(
+          payload.legacyRelativePath as string,
+          legRoot
+        )
+        sourceRootForCopy = legRoot
+      } else if (payload?.remoteUrl) {
+        const remoteUrl = payload.remoteUrl as string
+        const sourceKey = payload.sourceKey as PromptSourceKey
+        const dlRelPath = `dl-${randomUUID()}.media`
+        const dlResult = await downloadRemoteMediaToStaging({
+          sourceKey,
+          remoteUrl,
+          stagingDir: options.stagingDir,
+          stagedRelativePath: dlRelPath,
+          expectedMime: (payload?.expectedMime as string) ?? null,
+          signal: options.signal,
+          resolveIps: options.resolveIps,
+          fetchFn: options.fetchFn,
+          decoderMode: options.decoderMode,
+        })
+        sourceFilePath = dlResult.stagedFilePath
+        tempFileToCleanup = dlResult.stagedFilePath
+        sourceRootForCopy = options.stagingDir
+      }
+
+      if (!sourceFilePath || !fs.existsSync(sourceFilePath)) {
+        throw new Error(`SOURCE_FILE_NOT_FOUND`)
+      }
+
+      const copyRes = await copyMediaToManagedStorage({
+        sourceFilePath,
+        sourceRoot: sourceRootForCopy,
+        storageKey: payload?.storageKey as string,
+        expectedMime: (payload?.expectedMime as string) ?? null,
+        expectedSha256: (payload?.expectedSha256 as string) ?? null,
+        customRoot: options.mediaRoot,
+        decoderMode: options.decoderMode,
+      })
+
+      // Re-check lease & commit ready status atomically inside the SAME transaction
+      let itemCompleted = false
+      await options.db.$transaction(async (tx) => {
+        await assertActiveSourceRunLeaseTx(tx, {
+          sourceRunId: options.runId,
+          leaseToken: options.leaseToken,
+        })
+        const completeRes = await completeCrawlWorkItem(tx, {
+          workItemId: item.id,
+          leaseToken: item.leaseToken,
+          status: "succeeded",
+          resultJson: {
+            byteSize: Number(copyRes.byteSize),
+            sha256: copyRes.sha256,
+          },
+        })
+        if (!completeRes.updated) {
+          // Fenced completion was rejected: item lease lost / taken over / reaped!
+          return
+        }
+        itemCompleted = true
+        if (payload?.assetId) {
+          await updateMediaAssetStatusAndRollup(tx, {
+            assetId: payload.assetId as string,
+            status: "ready",
+            byteSize: copyRes.byteSize,
+            sha256: copyRes.sha256,
+            mimeType: copyRes.detectedMime,
+          })
+        }
+      })
+
+      // Never increase success counters if fenced completion was rejected
+      if (itemCompleted) {
         options.counters.mediaReadyCount =
           (options.counters.mediaReadyCount ?? 0) + 1
         if ((options.counters.mediaPendingCount ?? 0) > 0) {
           options.counters.mediaPendingCount!--
         }
-      } catch (err) {
-        if (err instanceof LeaseLostError) {
+      }
+    } catch (err) {
+      if (err instanceof LeaseLostError) {
+        return { cancelled: false, leaseLost: true }
+      }
+
+      const errMsg = err instanceof Error ? err.message : String(err)
+      let failureRecorded = false
+
+      try {
+        await options.db.$transaction(async (tx) => {
+          await assertActiveSourceRunLeaseTx(tx, {
+            sourceRunId: options.runId,
+            leaseToken: options.leaseToken,
+          })
+          const completeRes = await completeCrawlWorkItem(tx, {
+            workItemId: item.id,
+            leaseToken: item.leaseToken,
+            status: "failed",
+            errorCode: "MEDIA_COPY_FAILED",
+            errorMessage: errMsg,
+          })
+          if (!completeRes.updated) {
+            return
+          }
+          failureRecorded = true
+          if (payload?.assetId) {
+            await updateMediaAssetStatusAndRollup(tx, {
+              assetId: payload.assetId as string,
+              status: "failed",
+              error: errMsg,
+            })
+          }
+        })
+      } catch (failErr) {
+        if (failErr instanceof LeaseLostError) {
           return { cancelled: false, leaseLost: true }
         }
+      }
 
-        const errMsg = err instanceof Error ? err.message : String(err)
+      if (failureRecorded) {
         options.counters.mediaFailedCount =
           (options.counters.mediaFailedCount ?? 0) + 1
         if ((options.counters.mediaPendingCount ?? 0) > 0) {
           options.counters.mediaPendingCount!--
         }
         options.counters.errorCount = (options.counters.errorCount ?? 0) + 1
-
-        try {
-          await options.db.$transaction(async (tx) => {
-            await assertActiveSourceRunLeaseTx(tx, {
-              sourceRunId: options.runId,
-              leaseToken: options.leaseToken,
-            })
-            if (payload?.assetId) {
-              await updateMediaAssetStatusAndRollup(tx, {
-                assetId: payload.assetId as string,
-                status: "failed",
-                error: errMsg,
-              })
-            }
-            await completeCrawlWorkItem(tx, {
-              workItemId: item.id,
-              leaseToken: item.leaseToken,
-              status: "failed",
-              errorCode: "MEDIA_COPY_FAILED",
-              errorMessage: errMsg,
-            })
-          })
-        } catch (failErr) {
-          if (failErr instanceof LeaseLostError) {
-            return { cancelled: false, leaseLost: true }
-          }
-        }
-      } finally {
-        if (tempFileToCleanup && fs.existsSync(tempFileToCleanup)) {
-          await fs.promises.unlink(tempFileToCleanup).catch(() => {})
-        }
       }
-
-      options.notifyProgress()
+    } finally {
+      if (itemHeartbeatTimer) {
+        clearInterval(itemHeartbeatTimer)
+      }
+      if (tempFileToCleanup && fs.existsSync(tempFileToCleanup)) {
+        await fs.promises.unlink(tempFileToCleanup).catch(() => {})
+      }
     }
+
+    options.notifyProgress()
   }
 
   return { cancelled: false, leaseLost: false }

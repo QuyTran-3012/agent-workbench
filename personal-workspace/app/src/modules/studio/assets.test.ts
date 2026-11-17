@@ -18,7 +18,9 @@ vi.mock("@/server/db", () => ({
 
 import {
   deleteAssetFileAndRecord,
+  AUDIO_MAX_BYTES,
   IMAGE_MAX_BYTES,
+  sniffAudio,
   saveImageAsset,
   sniffImage,
 } from "./assets"
@@ -163,5 +165,45 @@ describe("Task 4: Studio assets (sniffImage, saveImageAsset, deleteAssetFileAndR
       // File should no longer exist
       await expect(fs.access(filePath)).rejects.toThrow()
     })
+  })
+})
+
+describe("saveAudioAsset", () => {
+  it("rejects non-audio and oversize input without creating a record", async () => {
+    const { saveAudioAsset } = await import("./assets")
+    mocks.createAsset.mockClear()
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a])
+    expect(await saveAudioAsset("u", png)).toEqual({ ok: false, code: "INVALID_AUDIO" })
+    const big = new Uint8Array(AUDIO_MAX_BYTES + 1)
+    big.set([0x49, 0x44, 0x33])
+    expect(await saveAudioAsset("u", big)).toEqual({ ok: false, code: "TOO_LARGE" })
+    expect(mocks.createAsset).not.toHaveBeenCalled()
+  })
+})
+
+describe("sniffAudio", () => {
+  const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0))
+
+  it("recognizes mp3 by ID3 and by frame sync", () => {
+    expect(sniffAudio(new Uint8Array(ascii("ID3\x04\x00")))).toBe("audio/mpeg")
+    expect(sniffAudio(new Uint8Array([0xff, 0xfb, 0x90, 0x00]))).toBe("audio/mpeg")
+  })
+
+  it("recognizes wav and m4a", () => {
+    const wav = [...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WAVE")]
+    expect(sniffAudio(new Uint8Array(wav))).toBe("audio/wav")
+    const m4a = [0, 0, 0, 0x20, ...ascii("ftypM4A ")]
+    expect(sniffAudio(new Uint8Array(m4a))).toBe("audio/mp4")
+  })
+
+  it("rejects a PNG, webp and empty input", () => {
+    expect(sniffAudio(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))).toBeNull()
+    const webp = [...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WEBP")]
+    expect(sniffAudio(new Uint8Array(webp))).toBeNull()
+    expect(sniffAudio(new Uint8Array())).toBeNull()
+  })
+
+  it("caps audio at 20 MB", () => {
+    expect(AUDIO_MAX_BYTES).toBe(20 * 1024 * 1024)
   })
 })

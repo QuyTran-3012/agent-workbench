@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "cli": "agy",
+  "pinnedVersion": "1.5.9",
+  "provenanceSummary": {
+    "versionProbe": "real_capture_no_quota",
+    "authProbe": "real_capture_no_quota",
+    "modelsProbe": "real_capture_no_quota",
+    "streamSchema": "spec_derived_unverified",
+    "exitCodes": "spec_derived_unverified",
+    "secretsRedacted": true
+  },
+  "binary": {
+    "command": "agy",
+    "resolvedPath": "C:\\Users\\yukit\\.gemini\\bin\\agy.exe",
+    "autoUpdaterMeta": "C:\\Users\\yukit\\.gemini\\bin\\agy.version.json",
+    "windowsShellRequired": false
+  },
+  "probes": {
+    "version": {
+      "command": "C:\\Users\\yukit\\.gemini\\bin\\agy.exe --version",
+      "exitCode": 0,
+      "capturedAt": "2026-11-15T17:36:29+07:00",
+      "output": "1.5.9",
+      "provenance": "real_capture_no_quota"
+    },
+    "models": {
+      "command": "C:\\Users\\yukit\\.gemini\\bin\\agy.exe models",
+      "exitCode": 0,
+      "capturedAt": "2026-11-15T17:36:54+07:00",
+      "quotaCost": 0,
+      "provenance": "real_capture_no_quota",
+      "availableModels": [
+        { "id": "gemini-3.8-flash-high", "displayName": "Gemini 3.8 Flash (High)" },
+        { "id": "gemini-3.8-flash-medium", "displayName": "Gemini 3.8 Flash (Medium)" },
+        { "id": "gemini-3.8-flash-low", "displayName": "Gemini 3.8 Flash (Low)" },
+        { "id": "claude-sonnet-4-6", "displayName": "Claude Sonnet 4.6 (Thinking)" },
+        { "id": "claude-opus-4-6-thinking", "displayName": "Claude Opus 4.6 (Thinking)" },
+        { "id": "gpt-oss-120b-medium", "displayName": "GPT-OSS 120B (Medium)" }
+      ]
+    },
+    "authStatus": {
+      "method": "zero-quota models command probe (exit code 0 proves Google account auth active in OS keyring)",
+      "exitCode": 0,
+      "provenance": "real_capture_no_quota",
+      "accountDetails": "Redacted (managed by OS credential vault / Google login)"
+    }
+  },
+  "invocationContract": {
+    "headlessFlag": "--print=<prompt>",
+    "outputFlags": [
+      "--output-format stream-json",
+      "--log-file <path>"
+    ],
+    "inputPromptTransport": {
+      "status": "spec_derived_unverified",
+      "modes": [
+        "argv_value (--print=<text> required; bare --print <text> splits on flags)",
+        "stdin_ndjson (--input-format stream-json --output-format stream-json)"
+      ]
+    },
+    "workspacePinning": {
+      "flag": "--add-dir <absolute_dir>",
+      "requirement": "Must be absolute path; relative '.' is rejected"
+    },
+    "sandboxAndPermissions": {
+      "sandboxFlag": "--sandbox",
+      "permissionWarning": "--dangerously-skip-permissions is NOT recommended in production pipelines. Combining --sandbox with permission bypass is an experimental pattern from agy-delegate relay that requires explicit sandbox verification. Do not assume filesystem discard overlay is safe on Windows without dedicated runtime verification."
+    },
+    "recommendedArgv": [
+      "C:\\Users\\yukit\\.gemini\\bin\\agy.exe",
+      "--add-dir",
+      "<absolute_worktree_path>",
+      "--model",
+      "gemini-3.8-flash-high",
+      "--output-format",
+      "stream-json",
+      "--log-file",
+      "<log_file_path>",
+      "--print=<prompt>"
+    ],
+    "resumeSupport": {
+      "status": "spec_derived_unverified",
+      "byConversationId": "--conversation <id>",
+      "continueLast": "-c / --continue",
+      "conversationIdExtraction": "Extracted from agy.log regex /Print mode: conversation=([0-9a-f-]+)/i (unverified in live stream)"
+    },
+    "modelSelection": {
+      "status": "catalog_probed_execution_unverified",
+      "flag": "--model <model-id>",
+      "probedModels": [
+        "gemini-3.8-flash-high",
+        "gemini-3.8-flash-medium",
+        "gemini-3.8-flash-low",
+        "claude-sonnet-4-6",
+        "claude-opus-4-6-thinking",
+        "gpt-oss-120b-medium"
+      ],
+      "note": "gemini-3.8-flash-high is verified present in models list. Live generation via this model label has not been smoke tested."
+    },
+    "effortDial": {
+      "status": "spec_derived_unverified",
+      "flag": "--effort <level>",
+      "allowedValues": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "skillAndRuleLoading": {
+      "ruleDiscovery": "AGENTS.md in target directory",
+      "skillDiscovery": ".agents/skills/ and ~/.gemini/antigravity/builtin/skills",
+      "sessionSettings": "--settings <json-or-filepath>",
+      "slashCommandExpansion": "--disable-slash-commands"
+    }
+  },
+  "streamEventSchema": {
+    "status": "spec_derived_unverified",
+    "format": "NDJSON",
+    "generationLogMarker": "streamGenerateContent",
+    "eventTypes": [
+      "session_init",
+      "model_delta",
+      "tool_call_request",
+      "tool_call_result",
+      "turn_complete"
+    ],
+    "sampleStream": [
+      {
+        "type": "session_init",
+        "conversation_id": "simulated-agy-conv-202",
+        "model": "gemini-3.8-flash-high"
+      },
+      {
+        "type": "model_delta",
+        "delta": "UI component implementation starting."
+      },
+      {
+        "type": "turn_complete",
+        "status": "SUCCESS"
+      }
+    ]
+  },
+  "exitCodeContract": {
+    "status": "spec_derived_unverified",
+    "note": "Derived from CLI documentation; T4/T8 must treat unexpected exit codes as fail-closed.",
+    "codes": {
+      "0": "SUCCESS: Print turn completed",
+      "1": "FAILURE: Permission denial, auto-denial in headless, or execution error",
+      "2": "USAGE: Invalid command arguments",
+      "127": "UNAVAILABLE: agy executable not found"
+    }
+  }
+}

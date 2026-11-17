@@ -1,6 +1,7 @@
 import "dotenv/config"
 
 import { randomUUID } from "node:crypto"
+import * as os from "node:os"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { PrismaClient } from "@/generated/prisma/client"
@@ -14,6 +15,11 @@ import {
 import { closeMediaVerifierPool } from "@/modules/prompts/media/storage"
 import type { CrawlRunStatus } from "@/modules/prompts/contracts"
 import { PromptScheduler } from "@/modules/prompts/scheduler"
+import {
+  recordWorkerHeartbeat,
+  markWorkerOffline,
+  type WorkerLivenessRecord,
+} from "@/modules/prompts/jobs/worker-heartbeat"
 
 export type PromptWorkerOptions = {
   db?: PrismaClient
@@ -32,6 +38,17 @@ export type PromptWorkerOptions = {
   legacyRoot?: string
   mediaRoot?: string
   customStagingRoot?: string
+  baseBackoffMs?: number
+  maxBackoffMs?: number
+  maxConsecutiveErrors?: number
+  onPollError?: (err: unknown, consecutive: number) => void
+  heartbeatIntervalMs?: number
+  heartbeatTimeoutMs?: number
+  maxInFlightHeartbeats?: number
+  onHeartbeatSkipped?: (inFlightCount: number) => void
+  disconnectTimeoutMs?: number
+  simulateFatalError?: boolean
+  disableHeartbeat?: boolean
 }
 
 export type PromptWorkerState = {
@@ -56,6 +73,75 @@ function sleep(ms: number): Promise<void> {
       resolve()
     }, ms)
   })
+}
+
+export interface WithTimeoutResult<T> {
+  timedOut: boolean
+  value?: T
+}
+
+/**
+ * Executes a promise with a bounded timeout and immediate timer cleanup.
+ * - If the promise settles before ms: the timer is immediately cleared via clearTimeout.
+ *   No timeout warning or callback is executed.
+ * - If the timeout fires before settlement: onTimeout callback is executed, and
+ *   the result indicates timedOut: true.
+ * - Suppresses unhandled rejections if the promise rejects after timeout.
+ */
+export function withTimeout<T>(
+  promiseOrFn: Promise<T> | ((signal: AbortSignal) => Promise<T>),
+  ms: number,
+  onTimeout?: () => void
+): Promise<WithTimeoutResult<T>> {
+  const controller = new AbortController()
+  let timer: NodeJS.Timeout | null = null
+  let isSettled = false
+
+  const promise =
+    typeof promiseOrFn === "function" ? promiseOrFn(controller.signal) : promiseOrFn
+
+  // Suppress unhandled rejection if the underlying promise rejects after timeout has already resolved
+  promise.catch(() => {})
+
+  const timeoutPromise = new Promise<WithTimeoutResult<T>>((resolve) => {
+    timer = setTimeout(() => {
+      if (!isSettled) {
+        isSettled = true
+        timer = null
+        controller.abort()
+        onTimeout?.()
+        resolve({ timedOut: true })
+      }
+    }, ms)
+  })
+
+  return Promise.race([
+    promise.then((value) => {
+      if (!isSettled) {
+        isSettled = true
+        if (timer) {
+          clearTimeout(timer)
+          timer = null
+        }
+        return { timedOut: false, value }
+      }
+      return { timedOut: true }
+    }),
+    timeoutPromise,
+  ]).catch((err) => {
+    if (!isSettled) {
+      isSettled = true
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+    throw err
+  })
+}
+
+export function timeout(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
@@ -106,6 +192,10 @@ export async function startPromptWorker(
     if (shuttingDown) return
     shuttingDown = true
     console.info(`[prompt-worker] Received ${signal}, graceful shutdown requested...`)
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer)
+      heartbeatTimer = null
+    }
     if (scheduler) {
       scheduler.stop()
     }
@@ -120,10 +210,20 @@ export async function startPromptWorker(
   const onSigint = () => handleSignal("SIGINT")
   const onSigterm = () => handleSignal("SIGTERM")
   const onAbortSignal = () => handleSignal("ABORT_SIGNAL")
+  const onMessage = (msg: unknown) => {
+    if (
+      msg === "shutdown" ||
+      (typeof msg === "object" && msg !== null && (msg as { type?: string }).type === "shutdown")
+    ) {
+      handleSignal("IPC_SHUTDOWN")
+    }
+  }
 
+  // Register signal, IPC message, and abort handlers BEFORE initial heartbeat or polling begins
   if (typeof process !== "undefined" && !options.singlePass) {
     process.on("SIGINT", onSigint)
     process.on("SIGTERM", onSigterm)
+    process.on("message", onMessage)
   }
   if (options.signal) {
     if (options.signal.aborted) {
@@ -133,85 +233,233 @@ export async function startPromptWorker(
     }
   }
 
+  // Heartbeat initialization
+  const envHeartbeatInterval = process.env.PROMPT_WORKER_HEARTBEAT_INTERVAL_MS
+    ? parseInt(process.env.PROMPT_WORKER_HEARTBEAT_INTERVAL_MS, 10)
+    : undefined
+  const heartbeatIntervalMs =
+    options.heartbeatIntervalMs ?? envHeartbeatInterval ?? Math.min(pollIntervalMs, 5_000)
+  const heartbeatTimeoutMs = options.heartbeatTimeoutMs ?? 2_000
+  const maxInFlightHeartbeats = Math.max(1, options.maxInFlightHeartbeats ?? 1)
+  let heartbeatTimer: NodeJS.Timeout | null = null
+  let inFlightHeartbeatCount = 0
+  let inFlightQueryPromise: Promise<unknown> = Promise.resolve()
+  let pendingHeartbeat: {
+    statusOverride?: "idle" | "running" | "offline"
+    isStartup?: boolean
+  } | null = null
+
+  const emitHeartbeat = (
+    statusOverride?: "idle" | "running" | "offline",
+    isStartup = false
+  ): Promise<void> => {
+    if (options.disableHeartbeat || (shuttingDown && !isStartup)) {
+      return Promise.resolve()
+    }
+
+    // Limit actual in-flight DB queries. Promise.race only ceases waiting;
+    // it does NOT cancel the underlying DB query. If multiple consecutive cycles
+    // hang, starting additional queries accumulates in-flight DB operations.
+    if (inFlightHeartbeatCount >= maxInFlightHeartbeats) {
+      pendingHeartbeat = { statusOverride, isStartup }
+      options.onHeartbeatSkipped?.(inFlightHeartbeatCount)
+      console.warn(
+        `[prompt-worker] Heartbeat write skipped: in-flight query limit reached (${inFlightHeartbeatCount}/${maxInFlightHeartbeats})`
+      )
+      return Promise.resolve()
+    }
+
+    inFlightHeartbeatCount++
+    const currentStatus =
+      statusOverride ?? (activeControllers.size > 0 ? "running" : "idle")
+    const heartbeatAt = new Date()
+
+    let queryPromise: Promise<WorkerLivenessRecord | null>
+    try {
+      queryPromise = recordWorkerHeartbeat(db, {
+        workerId,
+        status: currentStatus,
+        activeRunsCount: activeControllers.size,
+        pid: typeof process !== "undefined" ? process.pid : null,
+        hostname:
+          typeof os !== "undefined" && typeof os.hostname === "function"
+            ? os.hostname()
+            : null,
+        heartbeatAt,
+        allowOfflineOverwrite: isStartup,
+      })
+    } catch (err) {
+      inFlightHeartbeatCount = Math.max(0, inFlightHeartbeatCount - 1)
+      console.warn(`[prompt-worker] Transient heartbeat error:`, err)
+      return Promise.resolve()
+    }
+
+    const settledQueryPromise = queryPromise
+      .catch((err) => {
+        // Transient heartbeat error suppressed to keep crawler resilient
+        console.warn(`[prompt-worker] Transient heartbeat error:`, err)
+        return null
+      })
+      .finally(() => {
+        inFlightHeartbeatCount = Math.max(0, inFlightHeartbeatCount - 1)
+        // If a heartbeat was requested while this query was in flight, resume now
+        if (pendingHeartbeat && !shuttingDown) {
+          const next = pendingHeartbeat
+          pendingHeartbeat = null
+          void emitHeartbeat(next.statusOverride, next.isStartup)
+        }
+      })
+
+    inFlightQueryPromise = settledQueryPromise
+
+    // Bounded wait for caller using withTimeout: cancels timer immediately if query finishes before deadline
+    return withTimeout(
+      settledQueryPromise,
+      heartbeatTimeoutMs,
+      () => {
+        console.warn(
+          `[prompt-worker] Heartbeat write timed out after ${heartbeatTimeoutMs}ms, skipping to keep worker reporting active`
+        )
+      }
+    ).then(() => {})
+  }
+
+  // Initial process heartbeat with bounded wait so a hung DB cannot block startup
+  if (!shuttingDown) {
+    await emitHeartbeat("idle", true).catch((err) => {
+      console.warn(`[prompt-worker] Initial heartbeat error:`, err)
+    })
+  }
+
+  if (!options.singlePass && !shuttingDown) {
+    heartbeatTimer = setInterval(() => {
+      void emitHeartbeat()
+    }, heartbeatIntervalMs)
+  }
+
+  let consecutiveDbErrors = 0
+  const baseBackoffMs = options.baseBackoffMs ?? Math.min(pollIntervalMs, 1_000)
+  const maxBackoffMs = options.maxBackoffMs ?? Math.max(pollIntervalMs, 30_000)
+
   try {
+    if (options.simulateFatalError) {
+      throw new Error("Simulated fatal error in prompt worker")
+    }
+
     while (!shuttingDown) {
-      // 1. Housekeeping: reap expired leases across crashes/network drops
       try {
+        // 1. Housekeeping: reap expired leases across crashes/network drops
         await reapExpiredLeases(db)
-      } catch (reapErr) {
-        console.error("[prompt-worker] Error reaping expired leases:", reapErr)
-      }
 
-      if (shuttingDown) break
+        if (shuttingDown) break
 
-      // 2. Query claimable queued or stale-leased source runs
-      // Mutex: partial unique index on DB ensures only 1 active run per source
-      if (activeControllers.size < maxConcurrency) {
-        const claimableRuns = await db.crawlSourceRun.findMany({
-          where: {
-            OR: [
-              { status: "queued" },
-              {
-                status: "running",
-                leaseExpiresAt: { lt: new Date() },
-              },
+        // 2. Query claimable queued or stale-leased source runs
+        // Mutex: partial unique index on DB ensures only 1 active run per source
+        if (activeControllers.size < maxConcurrency) {
+          const claimableRuns = await db.crawlSourceRun.findMany({
+            where: {
+              OR: [
+                { status: "queued" },
+                {
+                  status: "running",
+                  leaseExpiresAt: { lt: new Date() },
+                },
+              ],
+            },
+            orderBy: [
+              { scheduledSlot: "asc" },
+              { createdAt: "asc" },
+              { id: "asc" },
             ],
-          },
-          orderBy: [
-            { scheduledSlot: "asc" },
-            { createdAt: "asc" },
-            { id: "asc" },
-          ],
-          take: maxConcurrency - activeControllers.size,
-          select: { id: true, sourceId: true, mode: true },
-        })
-
-        for (const run of claimableRuns) {
-          if (shuttingDown) break
-          if (activeControllers.has(run.id)) continue
-
-          const controller = new AbortController()
-          activeControllers.set(run.id, controller)
-
-          // Track active pipeline promise so shutdown NEVER disconnects DB before drain
-          const pipelinePromise = runPipelineFn(db, {
-            sourceRunId: run.id,
-            workerId,
-            signal: controller.signal,
-            manifestsRoot: options.manifestsRoot,
-            legacyRoot: options.legacyRoot,
-            mediaRoot: options.mediaRoot,
-            customStagingRoot: options.customStagingRoot,
+            take: maxConcurrency - activeControllers.size,
+            select: { id: true, sourceId: true, mode: true },
           })
-            .catch((err) => {
-              console.error(`[prompt-worker] Run ${run.id} pipeline failed:`, err)
+
+          for (const run of claimableRuns) {
+            if (shuttingDown) break
+            if (activeControllers.has(run.id)) continue
+
+            const controller = new AbortController()
+            activeControllers.set(run.id, controller)
+
+            // Track active pipeline promise so shutdown NEVER disconnects DB before drain
+            const pipelinePromise = runPipelineFn(db, {
+              sourceRunId: run.id,
+              workerId,
+              signal: controller.signal,
+              manifestsRoot: options.manifestsRoot,
+              legacyRoot: options.legacyRoot,
+              mediaRoot: options.mediaRoot,
+              customStagingRoot: options.customStagingRoot,
             })
-            .finally(() => {
-              activeControllers.delete(run.id)
-              activePipelines.delete(pipelinePromise)
-            })
+              .catch((err) => {
+                console.error(`[prompt-worker] Run ${run.id} pipeline failed:`, err)
+              })
+              .finally(() => {
+                activeControllers.delete(run.id)
+                activePipelines.delete(pipelinePromise)
+                void emitHeartbeat()
+              })
 
-          activePipelines.add(pipelinePromise)
+            activePipelines.add(pipelinePromise)
+            void emitHeartbeat("running")
+          }
         }
-      }
 
-      if (options.singlePass) {
-        // In singlePass mode, wait for all active runs to complete
-        while (activePipelines.size > 0) {
-          await Promise.allSettled(Array.from(activePipelines))
+        // Successfully polled: reset transient DB error counter
+        consecutiveDbErrors = 0
+        void emitHeartbeat()
+
+        if (options.singlePass) {
+          // In singlePass mode, wait for all active runs to complete
+          while (activePipelines.size > 0) {
+            await Promise.allSettled(Array.from(activePipelines))
+          }
+          break
         }
-        break
+
+        if (shuttingDown) break
+
+        // Wait for next polling cycle or wake signal
+        await sleep(pollIntervalMs)
+      } catch (pollErr) {
+        if (shuttingDown) break
+
+        consecutiveDbErrors++
+        options.onPollError?.(pollErr, consecutiveDbErrors)
+
+        if (
+          options.singlePass &&
+          typeof options.maxConsecutiveErrors === "number" &&
+          consecutiveDbErrors >= options.maxConsecutiveErrors
+        ) {
+          throw pollErr
+        }
+
+        const backoffDelay = Math.min(
+          maxBackoffMs,
+          baseBackoffMs * Math.pow(2, Math.min(consecutiveDbErrors - 1, 5))
+        )
+        console.warn(
+          `[prompt-worker] Transient DB error in polling loop (consecutive: ${consecutiveDbErrors}): ${
+            pollErr instanceof Error ? pollErr.message : String(pollErr)
+          }. Retrying in ${backoffDelay}ms...`
+        )
+
+        // Wait with bounded backoff; sleep wakes immediately if shutdown is requested
+        await sleep(backoffDelay)
       }
-
-      if (shuttingDown) break
-
-      // Wait for next polling cycle or wake signal
-      await sleep(pollIntervalMs)
     }
   } finally {
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer)
+      heartbeatTimer = null
+    }
+
     if (typeof process !== "undefined" && !options.singlePass) {
       process.off("SIGINT", onSigint)
       process.off("SIGTERM", onSigterm)
+      process.off("message", onMessage)
     }
     if (options.signal) {
       options.signal.removeEventListener("abort", onAbortSignal)
@@ -229,8 +477,42 @@ export async function startPromptWorker(
     }
     await closeMediaVerifierPool().catch(() => {})
 
+    // Drain and wait for in-flight heartbeat query with bounded timeout
+    // so a hung DB socket cannot prevent shutdown from completing
+    const shutdownDrainTimeoutMs = Math.min(heartbeatTimeoutMs, 2_000)
+    await withTimeout(
+      inFlightQueryPromise.catch(() => {}),
+      shutdownDrainTimeoutMs
+    )
+
+    if (!options.disableHeartbeat) {
+      await withTimeout(
+        markWorkerOffline(db, workerId).catch((err) => {
+          console.warn(`[prompt-worker] Error marking worker offline on shutdown:`, err)
+        }),
+        shutdownDrainTimeoutMs,
+        () => {
+          console.warn(
+            `[prompt-worker] Offline mark timed out after ${shutdownDrainTimeoutMs}ms, proceeding with shutdown`
+          )
+        }
+      )
+    }
+
+    const disconnectTimeoutMs =
+      options.disconnectTimeoutMs ?? Math.min(heartbeatTimeoutMs, 2_000)
     if (!options.db || options.disconnectOnExit) {
-      await db.$disconnect().catch(() => {})
+      await withTimeout(
+        db.$disconnect().catch((err) => {
+          console.warn(`[prompt-worker] Error during DB disconnect:`, err)
+        }),
+        disconnectTimeoutMs,
+        () => {
+          console.warn(
+            `[prompt-worker] DB disconnect timed out after ${disconnectTimeoutMs}ms, proceeding with shutdown`
+          )
+        }
+      )
     }
     console.info(`[prompt-worker] Worker ${workerId} stopped cleanly.`)
   }
@@ -243,8 +525,13 @@ if (
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
   const singlePass = process.argv.includes("--single-pass")
-  startPromptWorker({ singlePass }).catch((err) => {
-    console.error("[prompt-worker] Fatal error:", err)
-    process.exit(1)
-  })
+  const simulateFatalError = process.argv.includes("--simulate-fatal-error")
+  startPromptWorker({ singlePass, simulateFatalError })
+    .then(() => {
+      process.exit(0)
+    })
+    .catch((err) => {
+      console.error("[prompt-worker] Fatal error:", err)
+      process.exit(1)
+    })
 }

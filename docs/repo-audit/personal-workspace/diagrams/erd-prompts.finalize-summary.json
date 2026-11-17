@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\erd-prompts.json",
+    "sha256": "5a46fcb405ae987dcbe4844becba134cc37fb67a99817c559581c405b8735a6d",
+    "bytes": 39636
+  },
+  "artifact": {
+    "path": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.html",
+    "sha256": "ce44130593481503725ec88ccd63ef0aefc78ec6eb0849ba90371629107daec6",
+    "bytes": 1002973
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.finalize.json",
+    "summaryReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\erd-prompts.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-14T06:02:36.038Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6223,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 11,
+      "routesOverSuggestedStretch": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "prompt_entries__archivedById",
+            "from": "prompt_entries",
+            "to": "users",
+            "label": "set null · archived_by_id",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 4,
+          "stretch": 1.202,
+          "directCorridorBlockers": [
+            {
+              "id": "prompt_revisions",
+              "label": "prompt_revisions",
+              "box": [
+                703,
+                1080,
+                280,
+                376
+              ]
+            },
+            {
+              "id": "prompt_admin_overrides",
+              "label": "prompt_admin_overrides",
+              "box": [
+                703,
+                1700,
+                280,
+                216
+              ]
+            },
+            {
+              "id": "prompt_user_states",
+              "label": "prompt_user_states",
+              "box": [
+                698,
+                2400,
+                290,
+                196
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "prompt_admin_overrides__promptId",
+            "from": "prompt_admin_overrides",
+            "to": "prompt_entries",
+            "label": "cascade · prompt_id",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 4,
+          "stretch": 1.711,
+          "directCorridorBlockers": [
+            {
+              "id": "prompt_revisions",
+              "label": "prompt_revisions",
+              "box": [
+                703,
+                1080,
+                280,
+                376
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "prompt_admin_overrides__updatedById",
+            "from": "prompt_admin_overrides",
+            "to": "users",
+            "label": "set null · updated_by_id",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 4,
+          "stretch": 1.27,
+          "directCorridorBlockers": [
+            {
+              "id": "prompt_user_states",
+              "label": "prompt_user_states",
+              "box": [
+                698,
+                2400,
+                290,
+                196
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "prompt_user_states__promptId",
+            "from": "prompt_user_states",
+            "to": "prompt_entries",
+            "label": "cascade · prompt_id",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 3,
+          "stretch": 1.03,
+          "directCorridorBlockers": [
+            {
+              "id": "prompt_revisions",
+              "label": "prompt_revisions",
+              "box": [
+                703,
+                1080,
+                280,
+                376
+              ]
+            },
+            {
+              "id": "prompt_admin_overrides",
+              "label": "prompt_admin_overrides",
+              "box": [
+                703,
+                1700,
+                280,
+                216
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "prompt_media__revisionId",
+            "from": "prompt_media",
+            "to": "prompt_revisions",
+            "label": "cascade · revision_id",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "bends": 6,
+          "stretch": 3.889
+        },
+        {
+          "relationship": {
+            "id": "crawl_batches__triggeredById",
+            "from": "crawl_batches",
+            "to": "users",
+            "label": "set null · triggered_by_id",
+            "collectionIndex": 16,
+            "artifactIndex": 17
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "crawl_batches__cancelRequestedById",
+            "from": "crawl_batches",
+            "to": "users",
+            "label": "set null · cancel_requested_by_id",
+            "collectionIndex": 17,
+            "artifactIndex": 18
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "crawl_source_runs__sourceId",
+            "from": "crawl_source_runs",
+            "to": "prompt_sources",
+            "label": "cascade · source_id",
+            "collectionIndex": 19,
+            "artifactIndex": 20
+          },
+          "bends": 3,
+          "stretch": 1.029,
+          "directCorridorBlockers": [
+            {
+              "id": "crawl_batches",
+              "label": "crawl_batches",
+              "box": [
+                47,
+                1080,
+                290,
+                576
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": true
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

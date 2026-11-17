@@ -1,17 +1,10 @@
 "use client"
 
-import { Box, Captions, Check, Newspaper, Sparkles, type LucideIcon } from "lucide-react"
+import { BookOpen, Box, Captions, Check, Newspaper, Sparkles, type LucideIcon } from "lucide-react"
 
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import type { PipelineId } from "@/modules/studio/videos"
-
-const CLIENT_PIPELINES: ReadonlyArray<{ id: PipelineId; enabled: boolean }> = [
-  { id: "ai_muse", enabled: true },
-  { id: "vietsub", enabled: false },
-  { id: "news", enabled: false },
-  { id: "blender", enabled: false },
-]
+import { PIPELINES, type PipelineId } from "@/modules/studio/pipelines"
 
 export interface PipelinePickerProps {
   locale?: Locale
@@ -34,6 +27,14 @@ const PIPELINE_INFO: Record<PipelineId, PipelineInfo> = {
       en: "Automated AI script writing, second-accurate dialogue and Remotion rendering.",
     },
     icon: Sparkles,
+  },
+  philosophy: {
+    title: { vi: "Video triết lý", en: "Philosophy video" },
+    description: {
+      vi: "AI viết lời kể ngắn kèm trích dẫn, đọc giọng và dựng video dọc 9:16.",
+      en: "AI writes a short narration with quotes, voices it and renders a 9:16 video.",
+    },
+    icon: BookOpen,
   },
   vietsub: {
     title: { vi: "Auto Vietsub", en: "Auto Vietsub" },
@@ -70,8 +71,8 @@ export function PipelinePicker({
   const comingSoonLabel = locale === "vi" ? "Sắp có" : "Coming soon"
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-      {CLIENT_PIPELINES.map((pipeline) => {
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-5">
+      {PIPELINES.map((pipeline) => {
         const info = PIPELINE_INFO[pipeline.id]
         const Icon = info.icon
         const isSelected = value === pipeline.id

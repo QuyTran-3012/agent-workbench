@@ -12,11 +12,7 @@ import {
   type JobLane,
   type JobType,
 } from "@/modules/studio/jobs"
-import { runAiCheckJob, runScriptJob } from "@/modules/studio/script-job"
-import { pythonMuse } from "@/modules/studio/muse/python-bridge"
-import { runMuseCheckJob, runMuseLoginJob } from "@/modules/studio/muse/login-job"
 import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
-import { runMuseClipsJob } from "@/modules/studio/muse/clips-job"
 import { runDemoRenderJob } from "@/modules/studio/render-job"
 
 export type JobContext = {
@@ -31,11 +27,6 @@ export type JobHandler = (
 ) => Promise<Record<string, unknown> | void>
 
 export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
-  ai_script: (ctx) => runScriptJob(ctx),
-  ai_check: (ctx) => runAiCheckJob(ctx),
-  muse_login: (ctx) => runMuseLoginJob(ctx, pythonMuse),
-  muse_check: (ctx) => runMuseCheckJob(ctx, pythonMuse),
-  muse_clips: (ctx) => runMuseClipsJob(ctx, pythonMuse),
   muse_demo_render: (ctx) => runDemoRenderJob(ctx),
 }
 
@@ -51,6 +42,8 @@ const activeJobs: Record<JobLane, Promise<void> | null> = {
   main: null,
   login: null,
   render: null,
+  ai: null,
+  tts: null,
 }
 const sleepWakeCallbacks = new Set<() => void>()
 
@@ -82,6 +75,54 @@ function handleSignal(signal: string) {
 process.on("SIGINT", () => handleSignal("SIGINT"))
 process.on("SIGTERM", () => handleSignal("SIGTERM"))
 
+async function syncDemoRenderStatus(
+  db: PrismaClient,
+  job: StudioJob,
+  status: "succeeded" | "failed" | "cancelled",
+  error?: string | null
+): Promise<void> {
+  if (job.type !== "muse_demo_render") return
+  const payload =
+    job.payload && typeof job.payload === "object"
+      ? (job.payload as { demoRenderId?: unknown })
+      : null
+  const demoRenderId =
+    payload && typeof payload.demoRenderId === "string"
+      ? payload.demoRenderId
+      : null
+  if (!demoRenderId) return
+
+  try {
+    const demo = await db.studioDemoRender.findUnique({
+      where: { id: demoRenderId },
+      select: { status: true },
+    })
+    if (!demo) return
+
+    if (status === "failed" && demo.status !== "failed") {
+      await db.studioDemoRender.update({
+        where: { id: demoRenderId },
+        data: {
+          status: "failed",
+          error: error ?? "Render failed",
+          finishedAt: new Date(),
+        },
+      })
+    } else if (status === "cancelled" && demo.status !== "cancelled") {
+      await db.studioDemoRender.update({
+        where: { id: demoRenderId },
+        data: {
+          status: "cancelled",
+          error: "Cancelled by user",
+          finishedAt: new Date(),
+        },
+      })
+    }
+  } catch {
+    // ignore sync errors
+  }
+}
+
 async function processJob(job: StudioJob): Promise<void> {
   const handler = HANDLERS[job.type as JobType]
   if (!handler) {
@@ -90,6 +131,9 @@ async function processJob(job: StudioJob): Promise<void> {
       status: "failed",
       error: "UNKNOWN_TYPE",
     })
+    if (job.type === "muse_demo_render") {
+      await syncDemoRenderStatus(db, job, "failed", "UNKNOWN_TYPE")
+    }
     return
   }
 
@@ -110,6 +154,47 @@ async function processJob(job: StudioJob): Promise<void> {
 
   try {
     const result = await handler(ctx)
+
+    // Check if the handler already transitioned the job to a terminal status
+    const current = await db.studioJob.findUnique({
+      where: { id: job.id },
+      select: { status: true, error: true },
+    })
+
+    if (
+      current &&
+      (current.status === "succeeded" ||
+        current.status === "failed" ||
+        current.status === "cancelled")
+    ) {
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(
+          db,
+          job,
+          current.status as "succeeded" | "failed" | "cancelled",
+          current.error
+        )
+      }
+      return
+    }
+
+    // Check if handler returned a failure outcome
+    if (
+      result &&
+      typeof result === "object" &&
+      (result as { failed?: unknown }).failed === true
+    ) {
+      const errCode =
+        typeof (result as { error?: unknown }).error === "string"
+          ? (result as { error: string }).error
+          : "FAILED"
+      await finishJob(db, job.id, { status: "failed", error: errCode })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "failed", errCode)
+      }
+      return
+    }
+
     // Check if job was cancelled or worker began shutting down while handler was executing
     const cancelled =
       shuttingDown ||
@@ -118,11 +203,17 @@ async function processJob(job: StudioJob): Promise<void> {
       (await isCancelRequested(db, job.id))
     if (cancelled) {
       await finishJob(db, job.id, { status: "cancelled" })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "cancelled")
+      }
     } else {
       await finishJob(db, job.id, {
         status: "succeeded",
         result: result ?? undefined,
       })
+      if (job.type === "muse_demo_render") {
+        await syncDemoRenderStatus(db, job, "succeeded")
+      }
     }
   } catch (err: unknown) {
     const errorCode =
@@ -131,11 +222,14 @@ async function processJob(job: StudioJob): Promise<void> {
       "code" in err &&
       typeof (err as { code: unknown }).code === "string"
         ? (err as { code: string }).code
-        : "INTERNAL"
+        : (err instanceof Error ? err.message : "INTERNAL")
     await finishJob(db, job.id, {
       status: "failed",
       error: errorCode,
     })
+    if (job.type === "muse_demo_render") {
+      await syncDemoRenderStatus(db, job, "failed", errorCode)
+    }
   } finally {
     clearInterval(heartbeatTimer)
   }
@@ -209,12 +303,13 @@ export async function main() {
   }, 60_000)
 
   try {
-    await Promise.all([runLane("main"), runLane("login"), runLane("render")])
+    // Render chạy ở worker riêng (worker/studio-render.ts, queue studio-render): không còn lane render ở đây.
+    await Promise.all([runLane("main"), runLane("login")])
   } finally {
     clearInterval(requeueTimer)
   }
 
-  const pending = [activeJobs.main, activeJobs.login, activeJobs.render].filter(
+  const pending = [activeJobs.main, activeJobs.login].filter(
     (p): p is Promise<void> => p !== null
   )
   if (pending.length > 0) {

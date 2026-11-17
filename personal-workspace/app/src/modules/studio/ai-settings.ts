@@ -24,11 +24,14 @@ export type AiSettingsView = {
   baseUrl: string
   model: string
   keyLast4: string | null
+  hasApiKey: boolean
   defaultLanguage: "vi" | "en"
   clipTimeoutSec: number
   museBrowserHidden: boolean
   selectedProviderId: string | null
   selectedModelId: string | null
+  imageProviderId: string | null
+  imageModelId: string | null
   activeProvider: ActiveAiProviderSummary | null
   activeModel: ActiveAiModelSummary | null
 }
@@ -37,11 +40,14 @@ export const DEFAULT_AI_SETTINGS: AiSettingsView = {
   baseUrl: "https://api.openai.com/v1",
   model: "gpt-5",
   keyLast4: null,
+  hasApiKey: false,
   defaultLanguage: "vi",
   clipTimeoutSec: 180,
   museBrowserHidden: true,
   selectedProviderId: null,
   selectedModelId: null,
+  imageProviderId: null,
+  imageModelId: null,
   activeProvider: null,
   activeModel: null,
 }
@@ -91,11 +97,14 @@ export async function getAiSettingsView(
     baseUrl: activeProvider?.baseUrl ?? row?.baseUrl ?? "https://api.openai.com/v1",
     model: activeModel?.modelKey ?? activeProvider?.defaultModel ?? row?.model ?? "gpt-5",
     keyLast4: null,
+    hasApiKey: activeProvider?.hasKey ?? false,
     defaultLanguage,
     clipTimeoutSec,
     museBrowserHidden,
     selectedProviderId: row?.selectedProviderId ?? activeProvider?.id ?? null,
     selectedModelId: row?.selectedModelId ?? activeModel?.id ?? null,
+    imageProviderId: row?.imageProviderId ?? null,
+    imageModelId: row?.imageModelId ?? null,
     activeProvider: activeProviderSummary,
     activeModel: activeModelSummary,
   }

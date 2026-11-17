@@ -13,11 +13,13 @@ describe("parseTargetDuration", () => {
     ["2 phút", 120],
     ["7p30s", 450],
     ["7:30", 450],
+    ["30p", 1800],
+    ["30:00", 1800],
   ])("%s → %d", (input, expected) => {
     expect(parseTargetDuration(input)).toBe(expected)
   })
 
-  it.each(["", "abc", "1p70", "3s", "31p", "1.5p", "8p", "7:31", "451"])("rejects %s", (input) => {
+  it.each(["", "abc", "1p70", "3s", "31p", "1.5p", "30:01", "1801", "31:00"])("rejects %s", (input) => {
     expect(parseTargetDuration(input)).toBeNull()
   })
 

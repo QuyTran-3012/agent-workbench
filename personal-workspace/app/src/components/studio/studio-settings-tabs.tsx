@@ -2,21 +2,28 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowUpRight, KeyRound, Sparkles, Video } from "lucide-react"
+import { ArrowUpRight, FileText, KeyRound, Mic, Sparkles, Video } from "lucide-react"
 
 import { AiSettingsForm } from "@/components/studio/ai-settings-form"
+import { ScriptPromptSettings } from "@/components/studio/script-prompt-settings"
+import { VoiceSettings } from "@/components/studio/voice-settings"
 import { MuseAccountsCard } from "@/components/studio/muse-accounts-card"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { ApiProviderView } from "@/modules/api-keys/types"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
 
 export type StudioSettingsTabsProps = {
   locale: Locale
   aiSettings: AiSettingsView
   accounts: MuseAccountView[]
   providers?: ApiProviderView[]
+  voices: VoiceView[]
+  voicePreference: VoicePreference
+  isAdmin: boolean
+  prompts?: React.ComponentProps<typeof ScriptPromptSettings>["items"]
 }
 
 export function StudioSettingsTabs({
@@ -24,8 +31,12 @@ export function StudioSettingsTabs({
   aiSettings,
   accounts,
   providers = [],
+  voices,
+  voicePreference,
+  isAdmin,
+  prompts,
 }: StudioSettingsTabsProps) {
-  const [activeTab, setActiveTab] = useState<"ai" | "muse">("ai")
+  const [activeTab, setActiveTab] = useState<"ai" | "muse" | "cit" | "eleven" | "prompts">("ai")
   const isVi = locale === "vi"
 
   return (
@@ -62,6 +73,47 @@ export function StudioSettingsTabs({
               {accounts.length}
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("cit")}
+            className={cn(
+              "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer sm:gap-2 sm:px-3.5 sm:text-sm",
+              activeTab === "cit"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Mic className="size-4 shrink-0" />
+            <span>Giọng CIT</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("eleven")}
+            className={cn(
+              "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer sm:gap-2 sm:px-3.5 sm:text-sm",
+              activeTab === "eleven"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Mic className="size-4 shrink-0" />
+            <span>Giọng ElevenLabs</span>
+          </button>
+          {prompts && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("prompts")}
+            className={cn(
+              "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer sm:gap-2 sm:px-3.5 sm:text-sm",
+              activeTab === "prompts"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <FileText className="size-4 shrink-0" />
+            <span>Prompt</span>
+          </button>
+          )}
         </div>
 
         <Link
@@ -86,6 +138,15 @@ export function StudioSettingsTabs({
             initialSettings={aiSettings}
             providers={providers}
           />
+        ) : activeTab === "cit" || activeTab === "eleven" ? (
+          <VoiceSettings
+            engine={activeTab === "cit" ? "vieneu" : "elevenlabs"}
+            voices={voices}
+            preference={voicePreference}
+            isAdmin={isAdmin}
+          />
+        ) : activeTab === "prompts" && prompts ? (
+          <ScriptPromptSettings items={prompts} />
         ) : (
           <MuseAccountsCard
             accounts={accounts}

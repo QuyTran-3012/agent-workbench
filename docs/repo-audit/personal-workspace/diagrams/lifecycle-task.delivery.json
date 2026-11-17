@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ce04113e-167c-4e09-9cd1-4c93939b29d0",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\source\\lifecycle-task.json",
+  "output": "D:\\Claude-storage\\docs\\repo-audit\\personal-workspace\\diagrams\\lifecycle-task.html",
+  "specification": {
+    "sha256": "257ee99dce7b179ace32f3a666d5fe3a00861c4d8a42dee3a79046c4c69fa096",
+    "bytes": 3971
+  },
+  "artifact": {
+    "sha256": "e8ae33b56a124d07b13f52d754d6fd62b4a0d3c4cc8138fe5fda36d0fd4e7689",
+    "bytes": 834098
+  }
+}

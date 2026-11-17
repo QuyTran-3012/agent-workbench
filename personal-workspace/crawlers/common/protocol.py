@@ -931,7 +931,12 @@ class AdapterItem:
             "tags": self.tags,
             "promptText": self.prompt_text,
             "language": self.language,
-            "author": self.author,
+            "author": (
+                {key: self.author.get(key) for key in (
+                    "id", "name", "username", "profileUrl", "avatarUrl", "verified"
+                )}
+                if self.author is not None else None
+            ),
             "collection": self.collection,
             "contentStatus": self.content_status,
             "contentWarnings": self.content_warnings,

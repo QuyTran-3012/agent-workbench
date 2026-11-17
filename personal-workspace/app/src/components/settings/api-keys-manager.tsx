@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import { useState, useTransition } from "react"
 import {
@@ -45,6 +46,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { ModelListPicker } from "@/components/settings/model-list-picker"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import {
@@ -227,7 +229,7 @@ export function ApiKeysManager({
   async function handleCopyKey() {
     if (!revealedKey) return
     try {
-      await navigator.clipboard.writeText(revealedKey)
+      await copyText(revealedKey)
       setHasCopied(true)
       setActionNotice({
         ok: true,
@@ -1120,6 +1122,21 @@ export function ApiKeysManager({
                       <span>{isVi ? "+ Thêm model" : "+ Add model"}</span>
                     </Button>
                   </div>
+
+                  {(formType === "deepseek" || formType === "openai_compatible") && (
+                    <ModelListPicker
+                      key={editingProvider.id}
+                      providerId={editingProvider.id}
+                      existingKeys={editingProvider.models.map((model) => model.modelKey)}
+                      disabled={isPending || !editingProvider.hasKey || formBaseUrl !== editingProvider.baseUrl || Boolean(formApiKey.trim())}
+                      isVi={isVi}
+                      onPick={(key) => {
+                        openAddModelDialog()
+                        setModelFormName(key.slice(0, 100))
+                        setModelFormKey(key)
+                      }}
+                    />
+                  )}
 
                   {editingProvider.models.length === 0 ? (
                     <div className="rounded border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground">

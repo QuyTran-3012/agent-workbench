@@ -1005,8 +1005,9 @@ def run_legacy_import(request: AdapterRequest, emitter: JsonlEmitter) -> int:
 def run_browser_crawl(request: AdapterRequest, emitter: JsonlEmitter) -> int:
     """Runs browser-driven crawl modes (check_new, incremental_sync, reconcile_scan, retry_media)."""
     profile_dir = request.browser_profile_dir
-    # When persistent profile_dir is provided, run headful per protocol requirement; otherwise headless
-    is_headless = False if profile_dir else True
+    # The interactive login action is the only flow that opens a visible Chrome window.
+    # Crawl runs reuse the persistent profile without showing a window.
+    is_headless = True
     session_timeout = float(request.timeout_sec or 300)
 
     network_policy = NetworkPolicy(

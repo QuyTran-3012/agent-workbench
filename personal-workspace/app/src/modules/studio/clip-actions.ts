@@ -9,6 +9,7 @@ import { enqueueJob } from "./jobs"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
 import { withVideoLock } from "./video-lock"
+import { requirePipeline } from "./videos"
 
 export type SendToMuseResult =
   | { ok: true; jobId: string }
@@ -64,16 +65,19 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
       where: { id: videoId, userId: user.id },
       select: {
         id: true,
+        pipeline: true,
         status: true,
         style: true,
         aspect: true,
         language: true,
         museAccountId: true,
+        museNoVoice: true,
       },
     })
     if (!video) {
       return { ok: false, code: "NOT_FOUND" } as const
     }
+    requirePipeline(video, "ai_muse")
 
     if (video.status !== "awaiting_review" && video.status !== "editing") {
       return { ok: false, code: "INVALID_STATUS" } as const
@@ -89,6 +93,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         characterIds: true,
         settingId: true,
         dialogue: true,
+        continuity: true,
         needsFix: true,
         selectedClipId: true,
       },
@@ -142,7 +147,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
 
     const language = video.language === "en" ? "en" : "vi"
     const aspect = video.aspect === "9:16" ? "9:16" : "16:9"
-    const needsRun = scenes.some((scene) => {
+    const needsRun = scenes.some((scene, index) => {
       const characters = scene.characterIds
         .map((charId) => itemMap.get(charId))
         .filter(
@@ -168,7 +173,10 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         language,
         style: video.style,
         aspect,
-        duration: (scene.duration as 5 | 10 | 15) ?? 10,
+        duration: scene.duration ?? 10,
+        previousContinuity: scenes[index - 1]?.continuity ?? null,
+        noVoice: video.museNoVoice,
+        continuity: scene.continuity,
       })
       const selectedClip = scene.selectedClipId
         ? (clipById.get(scene.selectedClipId) ?? null)
@@ -228,11 +236,12 @@ export async function regenerateScene(
   const result = await withVideoLock(prisma, videoId, async (tx) => {
     const video = await tx.studioVideo.findFirst({
       where: { id: videoId, userId: user.id },
-      select: { id: true, status: true, museAccountId: true },
+      select: { id: true, pipeline: true, status: true, museAccountId: true },
     })
     if (!video) {
       return { ok: false, code: "NOT_FOUND" } as const
     }
+    requirePipeline(video, "ai_muse")
 
     if (video.status !== "awaiting_review" && video.status !== "editing") {
       return { ok: false, code: "INVALID_STATUS" } as const
@@ -309,12 +318,15 @@ export async function selectClip(
 
   const clip = await prisma.studioClip.findFirst({
     where: { id: clipId, userId: user.id, sceneId },
-    include: { scene: { select: { videoId: true } } },
+    include: {
+      scene: { select: { videoId: true, video: { select: { pipeline: true } } } },
+    },
   })
   if (!clip || !clip.scene) {
     return { ok: false, code: "NOT_FOUND" }
   }
 
+  requirePipeline(clip.scene.video, "ai_muse")
   const videoId = clip.scene.videoId
 
   const busyJob = await prisma.studioJob.findFirst({
@@ -362,11 +374,12 @@ export async function setVideoMuseAccount(
 
   const video = await prisma.studioVideo.findFirst({
     where: { id: videoId, userId: user.id },
-    select: { id: true },
+    select: { id: true, pipeline: true },
   })
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   if (accountId !== null) {
     if (typeof accountId !== "string") {

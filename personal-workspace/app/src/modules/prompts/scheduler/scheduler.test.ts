@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import type { PrismaClient } from "@/generated/prisma/client"
-import { prisma } from "@/server/db"
+import { PrismaClient } from "@/generated/prisma/client"
+import { PrismaPg } from "@prisma/adapter-pg"
+import { Pool } from "pg"
 import { createCrawlBatchWithRuns } from "../data/crawl-repo"
-import { ensurePromptSources } from "../data/sources"
 import {
   getSourceScheduleRules,
   isRuleDueAt,
@@ -196,6 +196,48 @@ describe("Scheduler: slots & Vietnam timezone (Unit)", () => {
     // Weekly Sunday: "0 3 * * 0"
     const sundaySlot = computeNextScheduledSlot("meigen", "reconcile_scan", "0 3 * * 0", from)
     expect(sundaySlot.slotId).toBe("meigen-reconcile_scan-2026-11-15T03:00:00+07:00")
+  })
+
+  it("computes slots accurately for cron with multiple slots per day and preserves distinct slot identities", () => {
+    // 5-field cron: "0 6,18 * * *" (runs at 06:00 and 18:00 daily)
+    // 2026-11-10T17:00:00.000Z is 2026-11-11 00:00:00 VN
+    const fromMidnight = new Date("2026-11-10T17:00:00.000Z")
+
+    // Slot 1: 06:00 VN today
+    const slot1 = computeNextScheduledSlot("meigen", "incremental_sync", "0 6,18 * * *", fromMidnight)
+    expect(slot1.slotId).toBe("meigen-incremental_sync-2026-11-11T06:00:00+07:00")
+    expect(slot1.slotDate.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+
+    // Slot 2: 18:00 VN today (computed from 06:00)
+    const slot2 = computeNextScheduledSlot("meigen", "incremental_sync", "0 6,18 * * *", slot1.slotDate)
+    expect(slot2.slotId).toBe("meigen-incremental_sync-2026-11-11T18:00:00+07:00")
+    expect(slot2.slotDate.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+
+    // Slot 3: 06:00 VN tomorrow (computed from 18:00)
+    const slot3 = computeNextScheduledSlot("meigen", "incremental_sync", "0 6,18 * * *", slot2.slotDate)
+    expect(slot3.slotId).toBe("meigen-incremental_sync-2026-11-12T06:00:00+07:00")
+    expect(slot3.slotDate.toISOString()).toBe("2026-11-11T23:00:00.000Z")
+
+    // Verify all 3 slots have unique identities and distinct timestamps
+    const slotIds = new Set([slot1.slotId, slot2.slotId, slot3.slotId])
+    expect(slotIds.size).toBe(3)
+  })
+
+  it("detects multiple missed slots per day accurately when cron runs multiple times", () => {
+    // Cron runs at 06:00 and 18:00 VN
+    const cron = "0 6,18 * * *"
+
+    // Worker was offline from 2026-11-11 00:00 VN to 2026-11-11 20:00 VN
+    const lastRunMidnight = new Date("2026-11-10T17:00:00.000Z")
+    const now2000 = new Date("2026-11-11T13:00:00.000Z") // 20:00 VN
+
+    const missed = detectMissedSlots("meigen", "incremental_sync", cron, lastRunMidnight, now2000)
+
+    expect(missed.length).toBe(2)
+    expect(missed[0]!.slotId).toBe("meigen-incremental_sync-2026-11-11T06:00:00+07:00")
+    expect(missed[0]!.slotDate.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+    expect(missed[1]!.slotId).toBe("meigen-incremental_sync-2026-11-11T18:00:00+07:00")
+    expect(missed[1]!.slotDate.toISOString()).toBe("2026-11-11T11:00:00.000Z")
   })
 
   it("detects missed slots over offline duration", () => {
@@ -411,12 +453,16 @@ describe("Scheduler: mock database runner & catch-up logic (Unit)", () => {
         findFirst: async (args: {
           where: {
             sourceId: string
+            mode?: string
             status?: { in: string[] }
             scheduledSlot?: { not: null }
           }
           orderBy?: { scheduledSlot: "desc" | "asc" }
         }) => {
           let matches = runs.filter((r) => r.sourceId === args.where.sourceId)
+          if (args.where.mode) {
+            matches = matches.filter((r) => r.mode === args.where.mode)
+          }
           if (args.where.status?.in) {
             matches = matches.filter((r) => args.where.status!.in.includes(r.status))
           }
@@ -647,6 +693,134 @@ describe("Scheduler: mock database runner & catch-up logic (Unit)", () => {
     expect(resMon.createdBatches.length).toBe(0)
   })
 
+  it("persists actual computed due instant for cron with multiple slots per day without collision", async () => {
+    // Custom cron: runs at 06:00 and 18:00 daily
+    const { mockPrisma, batches, runs } = createMockDb([
+      {
+        id: "s1",
+        key: "meigen",
+        name: "MeiGen",
+        enabled: true,
+        scheduleEnabled: true,
+        scheduleCron: "0 6,18 * * *",
+      },
+    ])
+
+    // Wednesday 06:00:00 VN
+    const wednesday0600 = new Date("2026-11-10T23:00:00.000Z")
+    const res1 = await runSchedulerTick(mockPrisma, wednesday0600)
+    expect(res1.createdBatches.length).toBe(1)
+    expect(res1.createdBatches[0]?.slot.slotDate.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+    expect(res1.createdBatches[0]?.slot.slotId).toBe("meigen-incremental_sync-2026-11-11T06:00:00+07:00")
+    expect(batches.length).toBe(1)
+    expect(runs.length).toBe(1)
+    expect(runs[0]?.scheduledSlot?.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+
+    // Mark first run as finished so activeRun check doesn't block the next slot
+    runs[0]!.status = "succeeded"
+
+    // Wednesday 18:00:00 VN on the same day
+    const wednesday1800 = new Date("2026-11-11T11:00:00.000Z")
+    const res2 = await runSchedulerTick(mockPrisma, wednesday1800)
+    expect(res2.createdBatches.length).toBe(1)
+    expect(res2.createdBatches[0]?.slot.slotDate.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+    expect(res2.createdBatches[0]?.slot.slotId).toBe("meigen-incremental_sync-2026-11-11T18:00:00+07:00")
+    expect(batches.length).toBe(2)
+    expect(runs.length).toBe(2)
+    expect(runs[1]?.scheduledSlot?.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+
+    // Verify both runs persisted distinct timestamps on the same calendar day
+    expect(runs[0]?.scheduledSlot?.toISOString()).not.toBe(runs[1]?.scheduledSlot?.toISOString())
+
+    // Running tick again at 18:00 must detect existing run and skip safely
+    const res2Duplicate = await runSchedulerTick(mockPrisma, wednesday1800)
+    expect(res2Duplicate.createdBatches.length).toBe(0)
+    expect(res2Duplicate.skippedSlots[0]?.reason).toBe("already_exists")
+  })
+
+  it.each([0, 29, 30, 45, 59])("runs a due cron slot at second %i of the minute", async (second) => {
+    const { mockPrisma } = createMockDb([{
+      id: "cron-seconds", key: "meigen", name: "MeiGen", enabled: true,
+      scheduleEnabled: true, scheduleCron: "0 6 * * *",
+    }])
+    const now = new Date("2026-11-10T23:00:00.000Z")
+    now.setUTCSeconds(second)
+    const result = await runSchedulerTick(mockPrisma, now)
+    expect(result.createdBatches).toHaveLength(1)
+    expect(result.createdBatches[0]?.slot.slotDate.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+  })
+
+  it("triggers weekly reconcile scan on Sunday independently when source has custom cron for incremental_sync", async () => {
+    // MeiGen has custom cron for incremental_sync (runs at 06:00 daily),
+    // and default weekly reconcile_scan on Sunday at 03:00 VN
+    const { mockPrisma, batches, runs } = createMockDb([
+      {
+        id: "s1",
+        key: "meigen",
+        name: "MeiGen",
+        enabled: true,
+        scheduleEnabled: true,
+        scheduleCron: "0 6 * * *",
+      },
+    ])
+
+    // Sunday 03:00:00 VN -> Weekly reconcile scan MUST trigger despite custom cron for incremental_sync
+    const sunday0300 = new Date("2026-11-14T20:00:00.000Z")
+    const res1 = await runSchedulerTick(mockPrisma, sunday0300)
+    expect(res1.createdBatches.length).toBe(1)
+    expect(res1.createdBatches[0]?.slot.mode).toBe("reconcile_scan")
+    expect(res1.createdBatches[0]?.slot.slotDate.toISOString()).toBe("2026-11-14T20:00:00.000Z")
+    expect(res1.createdBatches[0]?.slot.slotId).toBe("meigen-reconcile_scan-2026-11-15T03:00:00+07:00")
+
+    // Mark run as succeeded
+    runs[0]!.status = "succeeded"
+
+    // Sunday 06:00:00 VN -> Daily incremental_sync triggers according to custom cron
+    const sunday0600 = new Date("2026-11-14T23:00:00.000Z")
+    const res2 = await runSchedulerTick(mockPrisma, sunday0600)
+    expect(res2.createdBatches.length).toBe(1)
+    expect(res2.createdBatches[0]?.slot.mode).toBe("incremental_sync")
+    expect(res2.createdBatches[0]?.slot.slotDate.toISOString()).toBe("2026-11-14T23:00:00.000Z")
+    expect(res2.createdBatches[0]?.slot.slotId).toBe("meigen-incremental_sync-2026-11-15T06:00:00+07:00")
+
+    expect(batches.length).toBe(2)
+  })
+
+  it("catchUp with multiple cron slots per day selects the most recent missed instant", async () => {
+    // Custom cron: runs at 06:00 and 18:00 daily
+    const { mockPrisma, runs } = createMockDb([
+      {
+        id: "s1",
+        key: "meigen",
+        name: "MeiGen",
+        enabled: true,
+        scheduleEnabled: true,
+        scheduleCron: "0 6,18 * * *",
+      },
+    ])
+
+    // Last recorded run was at 00:00 VN (prior to both slots)
+    runs.push({
+      id: "run-old",
+      batchId: "batch-old",
+      sourceId: "s1",
+      mode: "incremental_sync",
+      status: "succeeded",
+      scheduledSlot: new Date("2026-11-10T17:00:00.000Z"),
+    })
+
+    // Now is 20:00 VN (both 06:00 and 18:00 were missed today)
+    const now2000 = new Date("2026-11-11T13:00:00.000Z")
+    const catchUpResult = await runSchedulerCatchUp(mockPrisma, { now: now2000 })
+
+    // Must enqueue exactly 1 batch representing the most recent missed slot (18:00 VN)
+    expect(catchUpResult.enqueuedBatches.length).toBe(1)
+    const enqueued = catchUpResult.enqueuedBatches[0]!
+    expect(enqueued.triggerType).toBe("catch_up")
+    expect(enqueued.slot.slotId).toBe("meigen-incremental_sync-2026-11-11T18:00:00+07:00")
+    expect(enqueued.slot.slotDate.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+  })
+
   it("starts and stops PromptScheduler class cleanly", async () => {
     const { mockPrisma } = createMockDb([])
     const scheduler = new PromptScheduler(mockPrisma, { checkIntervalMs: 10_000 })
@@ -699,24 +873,28 @@ const dbIntegrationEnabled = Boolean(process.env.DATABASE_URL_TEST)
 
 describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (PostgreSQL)", () => {
   let meigenSourceId: string
+  const testSourceKey = "meigen" as const
   const createdBatchIds = new Set<string>()
+  const testSchema = `scheduler_test_${randomUUID().replaceAll("-", "")}`
+  let prisma: PrismaClient
+  let schedulerDb: PrismaClient
+  let pool: Pool
 
   beforeAll(async () => {
-    await ensurePromptSources(prisma)
-    const sources = await prisma.promptSource.findMany({
-      where: { key: { in: ["meigen", "prompthero"] } },
-    })
-    const meigen = sources.find((s) => s.key === "meigen")
-    if (!meigen) {
-      throw new Error("PROMPT_SOURCES_MISSING_IN_TEST_DB")
+    const url = new URL(process.env.DATABASE_URL_TEST!)
+    if (url.pathname.slice(1) !== "personal_workspace_test" || !/^scheduler_test_[a-f0-9]{32}$/.test(testSchema)) throw new Error("Invalid scheduler test database or schema")
+    pool = new Pool({ connectionString: process.env.DATABASE_URL_TEST, options: `-c search_path=${testSchema},public` })
+    await pool.query(`CREATE SCHEMA "${testSchema}"`)
+    for (const table of ["prompt_sources", "crawl_batches", "crawl_source_runs"]) {
+      await pool.query(`CREATE TABLE "${testSchema}"."${table}" (LIKE public."${table}" INCLUDING ALL)`)
     }
-    meigenSourceId = meigen.id
-
-    // Temporarily enable MeiGen for scheduler test
-    await prisma.promptSource.update({
-      where: { id: meigenSourceId },
-      data: { enabled: true, scheduleEnabled: true },
-    })
+    await pool.query(`ALTER TABLE "${testSchema}".crawl_source_runs ADD FOREIGN KEY (batch_id) REFERENCES "${testSchema}".crawl_batches(id) ON DELETE CASCADE, ADD FOREIGN KEY (source_id) REFERENCES "${testSchema}".prompt_sources(id) ON DELETE CASCADE`)
+    prisma = new PrismaClient({ adapter: new PrismaPg(pool, { schema: testSchema }) })
+    schedulerDb = prisma
+    const source = await prisma.promptSource.create({ data: {
+      key: testSourceKey, name: "Scheduler test", baseUrl: "https://example.test", enabled: true, scheduleEnabled: true, scheduleCron: "0 6 * * *",
+    } })
+    meigenSourceId = source.id
   })
 
   afterEach(async () => {
@@ -726,19 +904,24 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
       })
       createdBatchIds.clear()
     }
+    await prisma.promptSource.update({
+      where: { id: meigenSourceId },
+      data: { scheduleCron: "0 6 * * *" },
+    })
   })
 
   afterAll(async () => {
-    // Reset MeiGen to default disabled state
-    await prisma.promptSource.update({
-      where: { id: meigenSourceId },
-      data: { enabled: false, scheduleEnabled: false },
-    })
+    if (prisma) await prisma.$disconnect()
+    if (pool) {
+      if (!/^scheduler_test_[a-f0-9]{32}$/.test(testSchema)) throw new Error("Invalid scheduler test schema")
+      await pool.query(`DROP SCHEMA IF EXISTS "${testSchema}" CASCADE`)
+      await pool.end()
+    }
   })
 
   it("creates real crawl batch and run in Postgres with scheduledSlot and enforces unique constraint", async () => {
     const slotInstant = new Date("2026-11-10T23:00:00.000Z") // 2026-11-11 06:00:00 VN
-    const slotId = formatScheduledSlot("meigen", "incremental_sync", slotInstant)
+    const slotId = formatScheduledSlot(testSourceKey, "incremental_sync", slotInstant)
 
     // Call createCrawlBatchWithRuns
     const result1 = await createCrawlBatchWithRuns(prisma, {
@@ -784,7 +967,7 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
     // Wednesday 06:00:00 VN
     const wednesday600 = new Date("2026-11-10T23:00:00.000Z")
 
-    const tickResult = await runSchedulerTick(prisma, wednesday600)
+    const tickResult = await runSchedulerTick(schedulerDb, wednesday600)
     expect(tickResult.createdBatches.length).toBeGreaterThanOrEqual(1)
 
     for (const b of tickResult.createdBatches) {
@@ -792,9 +975,9 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
     }
 
     // Second tick at same time must skip gracefully
-    const secondTick = await runSchedulerTick(prisma, wednesday600)
+    const secondTick = await runSchedulerTick(schedulerDb, wednesday600)
     const skipped = secondTick.skippedSlots.find(
-      (s) => s.slot.sourceKey === "meigen" && s.reason === "already_exists"
+      (s) => s.slot.sourceKey === testSourceKey && s.reason === "already_exists"
     )
     expect(skipped).toBeDefined()
   })
@@ -803,7 +986,8 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
     // Offline simulated to 12:00 VN
     const noonTime = new Date("2026-11-11T05:00:00.000Z")
 
-    const catchUpResult = await runSchedulerCatchUp(prisma, { now: noonTime })
+    const catchUpResult = await runSchedulerCatchUp(schedulerDb, { now: noonTime })
+    expect(catchUpResult.enqueuedBatches.length).toBeGreaterThanOrEqual(1)
 
     for (const b of catchUpResult.enqueuedBatches) {
       createdBatchIds.add(b.batchId)
@@ -814,5 +998,70 @@ describe.skipIf(!dbIntegrationEnabled)("Scheduler: database integration (Postgre
       })
       expect(batch?.triggerType).toBe("catch_up")
     }
+  })
+
+  it("executes real scheduler tick with multiple cron slots per day and persists exact due instants in database", async () => {
+    // Configure MeiGen with custom cron running at 06:00 and 18:00 daily
+    await prisma.promptSource.update({
+      where: { id: meigenSourceId },
+      data: { scheduleCron: "0 6,18 * * *" },
+    })
+
+    // Tick 1: Wednesday 06:00:00 VN
+    const wednesday0600 = new Date("2026-11-10T23:00:00.000Z")
+    const res1 = await runSchedulerTick(schedulerDb, wednesday0600)
+    expect(res1.createdBatches.length).toBe(1)
+    const batch1 = res1.createdBatches[0]!
+    createdBatchIds.add(batch1.batchId)
+    expect(batch1.slot.slotDate.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+    expect(batch1.slot.slotId).toBe(`${testSourceKey}-incremental_sync-2026-11-11T06:00:00+07:00`)
+
+    // Verify persisted record in Postgres
+    const run1 = await prisma.crawlSourceRun.findUnique({
+      where: {
+        sourceId_scheduledSlot: {
+          sourceId: meigenSourceId,
+          scheduledSlot: wednesday0600,
+        },
+      },
+    })
+    expect(run1).not.toBeNull()
+    expect(run1?.scheduledSlot?.toISOString()).toBe("2026-11-10T23:00:00.000Z")
+
+    // Mark run1 as finished so activeRun check does not block the evening slot
+    await prisma.crawlSourceRun.update({
+      where: { id: run1!.id },
+      data: { status: "succeeded" },
+    })
+
+    // Tick 2: Wednesday 18:00:00 VN on the same day
+    const wednesday1800 = new Date("2026-11-11T11:00:00.000Z")
+    const res2 = await runSchedulerTick(schedulerDb, wednesday1800)
+    expect(res2.createdBatches.length).toBe(1)
+    const batch2 = res2.createdBatches[0]!
+    createdBatchIds.add(batch2.batchId)
+    expect(batch2.slot.slotDate.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+    expect(batch2.slot.slotId).toBe(`${testSourceKey}-incremental_sync-2026-11-11T18:00:00+07:00`)
+
+    // Verify both runs are persisted concurrently with distinct scheduledSlot timestamps
+    const run2 = await prisma.crawlSourceRun.findUnique({
+      where: {
+        sourceId_scheduledSlot: {
+          sourceId: meigenSourceId,
+          scheduledSlot: wednesday1800,
+        },
+      },
+    })
+    expect(run2).not.toBeNull()
+    expect(run2?.scheduledSlot?.toISOString()).toBe("2026-11-11T11:00:00.000Z")
+    expect(run1?.scheduledSlot?.toISOString()).not.toBe(run2?.scheduledSlot?.toISOString())
+
+    // Tick 3: Second tick at 18:00:00 VN must skip gracefully as already_exists
+    const res3 = await runSchedulerTick(schedulerDb, wednesday1800)
+    expect(res3.createdBatches.length).toBe(0)
+    const skipped = res3.skippedSlots.find(
+      (s) => s.slot.sourceKey === testSourceKey && s.reason === "already_exists"
+    )
+    expect(skipped).toBeDefined()
   })
 })

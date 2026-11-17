@@ -546,6 +546,7 @@ class TestJsonlEmitter(unittest.TestCase):
             content_status="valid",
             content_hash="a" * 64,
             title="Scenic Mountain",
+            author={"name": "Creator", "username": "creator"},
             media=[
                 AdapterMediaItem(
                     media_key="meigen_001_img",
@@ -563,6 +564,10 @@ class TestJsonlEmitter(unittest.TestCase):
         line = json.loads(output.strip())
 
         self.assertEqual(line["type"], "item")
+        self.assertEqual(line["item"]["author"], {
+            "id": None, "name": "Creator", "username": "creator",
+            "profileUrl": None, "avatarUrl": None, "verified": None,
+        })
         self.assertEqual(line["protocolVersion"], "1.0.0")
         self.assertEqual(line["source"], "meigen")
         self.assertEqual(line["runId"], "run-04")

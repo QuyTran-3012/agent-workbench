@@ -1,0 +1,151 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Vòng đời Task (tasks.status)",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/lifecycle-task.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "mainPath": [
+    "backlog",
+    "to_do",
+    "in_progress",
+    "in_review",
+    "done"
+  ],
+  "states": [
+    {
+      "id": "backlog",
+      "type": "start",
+      "label": "backlog",
+      "sublabel": "mới tạo, chưa sẵn sàng",
+      "step": "01"
+    },
+    {
+      "id": "to_do",
+      "type": "waiting",
+      "label": "to_do",
+      "sublabel": "chờ agent nhận",
+      "step": "02",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/tasks/repository.ts",
+          "line": 1104,
+          "end_line": 1115,
+          "label": "claim: to_do, đúng agent, có mô tả"
+        }
+      ]
+    },
+    {
+      "id": "in_progress",
+      "type": "active",
+      "label": "in_progress",
+      "sublabel": "agent đang làm",
+      "step": "03",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/tasks/service.ts",
+          "line": 604,
+          "end_line": 631,
+          "label": "claimTaskForUser"
+        }
+      ]
+    },
+    {
+      "id": "in_review",
+      "type": "decision",
+      "label": "in_review",
+      "sublabel": "reviewer duyệt",
+      "step": "04",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/tasks/repository.ts",
+          "line": 1939,
+          "end_line": 1975,
+          "label": "claimTaskReview"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "type": "success",
+      "label": "done",
+      "sublabel": "đã duyệt",
+      "step": "05",
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/tasks/repository.ts",
+          "line": 2069,
+          "end_line": 2085,
+          "label": "completeTaskReview: approved"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "b-t",
+      "from": "backlog",
+      "to": "to_do",
+      "label": "chủ task đổi"
+    },
+    {
+      "id": "t-p",
+      "from": "to_do",
+      "to": "in_progress",
+      "label": "claim"
+    },
+    {
+      "id": "p-r",
+      "from": "in_progress",
+      "to": "in_review",
+      "label": "nộp báo cáo"
+    },
+    {
+      "id": "r-d",
+      "from": "in_review",
+      "to": "done",
+      "label": "approve"
+    },
+    {
+      "id": "r-t",
+      "from": "in_review",
+      "to": "to_do",
+      "label": "reject, trả executor",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Ràng buộc",
+      "items": [
+        "CHECK tasks_status_check chỉ nhận 5 giá trị này.",
+        "Claim chỉ qua khi task ở to_do, gán đúng agent và có mô tả; sai thì CONFLICT NOT_READY.",
+        "Agent nộp: thêm comment báo cáo rồi PATCH status in_review (tools/delegate-tasks.mjs:128).",
+        "Reject tìm executor trong history; thiếu thì EXECUTOR_NOT_DETERMINED."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ngoài luồng chính",
+      "items": [
+        "changeTaskStatus (repository.ts:1289) cho chủ task đặt bất kỳ trạng thái nào, không kiểm bước chuyển.",
+        "Mọi lần đổi phải khớp version; task đã lưu trữ (archivedAt) bị từ chối với ARCHIVED."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "domain-model.md mục Task, memory.md gốc 2026-11-13; đối chiếu modules/tasks/ tại commit đã ghim."
+      ]
+    }
+  ]
+}

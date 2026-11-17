@@ -7,6 +7,24 @@ import { assetPath } from "./storage"
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024 // 5 MB
 
+export const AUDIO_MAX_BYTES = 20 * 1024 * 1024 // 20 MB
+
+export function sniffAudio(
+  bytes: Uint8Array
+): "audio/mpeg" | "audio/wav" | "audio/mp4" | null {
+  const at = (i: number, s: string) =>
+    bytes.byteLength >= i + s.length &&
+    [...s].every((c, k) => bytes[i + k] === c.charCodeAt(0))
+
+  if (at(0, "ID3")) return "audio/mpeg"
+  if (bytes.byteLength >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) {
+    return "audio/mpeg"
+  }
+  if (at(0, "RIFF") && at(8, "WAVE")) return "audio/wav"
+  if (at(4, "ftyp")) return "audio/mp4"
+  return null
+}
+
 export function sniffImage(
   bytes: Uint8Array
 ): "image/png" | "image/jpeg" | "image/webp" | null {
@@ -87,6 +105,32 @@ export async function saveImageAsset(
   }
 
   return { ok: true, assetId }
+}
+
+export async function saveAudioAsset(
+  userId: string,
+  bytes: Uint8Array
+): Promise<
+  { ok: true; assetId: string; mime: string } | { ok: false; code: "INVALID_AUDIO" | "TOO_LARGE" }
+> {
+  if (bytes.byteLength === 0) return { ok: false, code: "INVALID_AUDIO" }
+  if (bytes.byteLength > AUDIO_MAX_BYTES) return { ok: false, code: "TOO_LARGE" }
+  const mime = sniffAudio(bytes)
+  if (!mime) return { ok: false, code: "INVALID_AUDIO" }
+
+  const assetId = randomUUID()
+  const dest = assetPath(userId, assetId)
+  await fs.mkdir(path.dirname(dest), { recursive: true })
+  await fs.writeFile(dest, bytes)
+  try {
+    await prisma.studioAsset.create({
+      data: { id: assetId, userId, kind: "audio", mime, size: bytes.byteLength },
+    })
+  } catch (error) {
+    await fs.rm(dest, { force: true }).catch(() => {})
+    throw error
+  }
+  return { ok: true, assetId, mime }
 }
 
 export async function deleteAssetFileAndRecord(

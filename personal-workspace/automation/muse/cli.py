@@ -375,8 +375,13 @@ def handle_open(
 
             if cmd == "new_chat":
                 try:
-                    session.new_chat()
-                    _emit_result({})
+                    opts = {}
+                    if cmd_obj.get("deleteName"):
+                        opts["delete_name"] = cmd_obj["deleteName"]
+                    if cmd_obj.get("reuseName"):
+                        opts["reuse_name"] = cmd_obj["reuseName"]
+                    res = session.new_chat(**opts)
+                    _emit_result(res if isinstance(res, dict) else {})
                 except MuseError as me:
                     _emit_error(me.code, str(me))
                 except Exception as ex:

@@ -4,8 +4,10 @@ import Link from "next/link"
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   KeyRound,
   LoaderCircle,
+  Play,
   Plus,
   Sparkles,
 } from "lucide-react"
@@ -18,6 +20,7 @@ import {
   SettingPickerDialog,
 } from "@/components/studio/library-picker-dialog"
 import { PipelinePicker } from "@/components/studio/pipeline-picker"
+import { ScriptPromptEditor } from "@/components/studio/script-prompt-editor"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
@@ -33,6 +36,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { previewVoice } from "@/components/studio/voice-settings"
 import { Input } from "@/components/ui/input"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -42,8 +46,16 @@ import {
 } from "@/modules/studio/duration"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import {
+  buildScriptPrompt,
+  SCRIPT_PROMPT_MAX_CHARS,
+} from "@/modules/studio/script-prompt"
+import type { ScriptPrompts } from "@/modules/studio/script-prompt-store"
 import { createVideoAction } from "@/modules/studio/video-actions"
-import type { PipelineId } from "@/modules/studio/videos"
+import { buildPhiloPromptText } from "@/modules/studio/philosophy/prompt"
+import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
+import type { PipelineId } from "@/modules/studio/pipelines"
+import { isDraftStale, resolveSubmitPrompt, type PromptDrafts } from "./prompt-drafts"
 
 export interface NewVideoFormProps {
   locale: Locale
@@ -52,6 +64,10 @@ export interface NewVideoFormProps {
   characters?: LibraryItemView[]
   settings?: LibraryItemView[]
   accounts?: MuseAccountView[]
+  voices?: VoiceView[]
+  voicePreference?: VoicePreference
+  /** Prompt admin đã lưu; thiếu thì dùng bản mặc định trong code. */
+  prompts: ScriptPrompts
 }
 
 export function NewVideoForm({
@@ -61,8 +77,12 @@ export function NewVideoForm({
   characters = [],
   settings = [],
   accounts = [],
+  voices = [],
+  voicePreference = { defaultVoiceId: null, defaultSpeed: 1, favorites: [] },
+  prompts,
 }: NewVideoFormProps) {
   const [pipeline, setPipeline] = useState<PipelineId>("ai_muse")
+  const [voiceId, setVoiceId] = useState(voicePreference.defaultVoiceId ?? "")
   const [sourceKind, setSourceKind] = useState<"idea" | "script">("idea")
   const [idea, setIdea] = useState("")
   const [durationText, setDurationText] = useState("")
@@ -80,6 +100,8 @@ export function NewVideoForm({
   const [showCharPicker, setShowCharPicker] = useState(false)
   const [showSettingPicker, setShowSettingPicker] = useState(false)
   const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
+  // Bản prompt sửa tay (null: dùng bản tự dựng) và bản tự dựng tại thời điểm sửa, để biết form có đổi sau đó không.
+  const [drafts, setDrafts] = useState<PromptDrafts>({})
   const [isPending, setIsPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [errorCode, setErrorCode] = useState<
@@ -95,14 +117,27 @@ export function NewVideoForm({
     [settings]
   )
 
-  const selectedCharacters = selectedCharIds
-    .map((id) => charMap.get(id))
-    .filter(Boolean) as LibraryItemView[]
+  const selectedCharacters = useMemo(
+    () => selectedCharIds.map((id) => charMap.get(id)).filter(Boolean) as LibraryItemView[],
+    [selectedCharIds, charMap]
+  )
   const currentSetting = selectedSettingId
     ? settingMap.get(selectedSettingId)
     : null
 
+  const langVoices = voices.filter((v) => v.language === language)
+  const favoriteVoices = voicePreference.favorites
+    .map((f) => langVoices.find((v) => v.id === f.voiceId))
+    .filter(Boolean) as VoiceView[]
+  const otherVoices = langVoices.filter(
+    (v) => !voicePreference.favorites.some((f) => f.voiceId === v.id)
+  )
+  const voiceSpeed =
+    voicePreference.favorites.find((f) => f.voiceId === voiceId)?.speed ??
+    voicePreference.defaultSpeed
+
   const isVi = locale === "vi"
+  const isPhilo = pipeline === "philosophy"
 
   const parsedDuration = useMemo(() => {
     const trimmed = durationText.trim()
@@ -111,6 +146,61 @@ export function NewVideoForm({
     if (s === null) return { valid: false, seconds: null }
     return { valid: true, seconds: s }
   }, [durationText])
+
+  const generatedPrompt = useMemo(
+    () =>
+      buildScriptPrompt(
+        {
+          content: idea,
+          sourceKind,
+          style,
+          targetSeconds: parsedDuration.seconds,
+          aspect,
+          language,
+          characters: selectedCharacters,
+          settings: currentSetting ? [currentSetting] : [],
+        },
+        prompts.muse
+      ),
+    [idea, sourceKind, style, parsedDuration.seconds, aspect, language, selectedCharacters, currentSetting, prompts.muse]
+  )
+  // Philosophy dùng prompt riêng (system + yêu cầu), Muse dùng mẫu chung.
+  const philoPrompt = useMemo(
+    () =>
+      buildPhiloPromptText(
+        {
+          idea,
+          sourceKind,
+          targetSeconds: null,
+          language,
+          aspect,
+        },
+        prompts.philoSystem
+      ),
+    [idea, sourceKind, language, aspect, prompts.philoSystem]
+  )
+  const activePrompt = isPhilo ? philoPrompt : generatedPrompt
+  const promptStale = isDraftStale(drafts[pipeline], activePrompt)
+
+  function handleSavePrompt(value: string | null) {
+    setDrafts((prev) => {
+      const next = { ...prev }
+      if (value === null) delete next[pipeline]
+      else next[pipeline] = { text: value, basis: activePrompt }
+      return next
+    })
+  }
+
+  function changeLanguage(next: "vi" | "en") {
+    setLanguage(next)
+    // Giọng cũ khác ngôn ngữ thì bỏ chọn, tránh đọc sai tiếng.
+    if (voices.find((v) => v.id === voiceId)?.language !== next) setVoiceId("")
+  }
+
+  function changePipeline(next: PipelineId) {
+    setPipeline(next)
+    if (next === "philosophy") setAspect("9:16")
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -141,16 +231,16 @@ export function NewVideoForm({
       return
     }
 
-    if (durationText.trim() && !parsedDuration.valid) {
+    if (!isPhilo && durationText.trim() && !parsedDuration.valid) {
       setErrorMessage(
         isVi
-          ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 7p30s)."
-          : "Invalid video duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 7m30s)."
+          ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 30p)."
+          : "Invalid video duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 30m)."
       )
       return
     }
 
-    if (style.trim().length > 500) {
+    if (!isPhilo && style.trim().length > 500) {
       setErrorMessage(
         isVi
           ? "Phong cách không được vượt quá 500 ký tự."
@@ -159,18 +249,41 @@ export function NewVideoForm({
       return
     }
 
+    const resolved = resolveSubmitPrompt(drafts, pipeline, activePrompt)
+    if (!resolved.ok) {
+      setErrorMessage(
+        isVi
+          ? "Prompt đã sửa tay không còn khớp form. Hãy giữ bản đã sửa hoặc dựng lại trước khi tạo."
+          : "Your edited prompt no longer matches the form. Keep it or rebuild it before creating."
+      )
+      return
+    }
+    const scriptPrompt = resolved.prompt
+    if (scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS) {
+      setErrorMessage(
+        isVi
+          ? `Prompt gửi AI vượt quá ${SCRIPT_PROMPT_MAX_CHARS} ký tự. Hãy rút gọn nội dung hoặc sửa prompt.`
+          : `The AI prompt exceeds ${SCRIPT_PROMPT_MAX_CHARS} characters. Shorten the content or edit the prompt.`
+      )
+      return
+    }
+
     setIsPending(true)
     try {
       const res = await createVideoAction({
         idea: trimmedIdea,
-        style: style.trim(),
+        style: isPhilo ? "" : style.trim(),
+        pipeline,
+        voiceId: isPhilo ? voiceId || undefined : undefined,
+        voiceSpeed: isPhilo && voiceId ? voiceSpeed : undefined,
         aspect,
         language,
-        characterIds: selectedCharIds,
-        settingIds: selectedSettingId ? [selectedSettingId] : [],
-        targetSeconds: parsedDuration.seconds,
+        characterIds: isPhilo ? [] : selectedCharIds,
+        settingIds: !isPhilo && selectedSettingId ? [selectedSettingId] : [],
+        targetSeconds: isPhilo ? null : parsedDuration.seconds,
         sourceKind,
-        museAccountId: selectedMuseAccountId || null,
+        museAccountId: isPhilo ? null : selectedMuseAccountId || null,
+        scriptPrompt,
       })
 
       if (res && !res.ok) {
@@ -228,7 +341,7 @@ export function NewVideoForm({
         <PipelinePicker
           locale={locale}
           value={pipeline}
-          onChange={setPipeline}
+          onChange={changePipeline}
           disabled={isPending}
         />
       </section>
@@ -386,6 +499,7 @@ export function NewVideoForm({
             </Field>
 
             {/* Thời lượng video (tùy chọn) */}
+{!isPhilo && (
             <Field>
               <div className="flex items-center justify-between">
                 <FieldLabel htmlFor="video-duration">
@@ -410,8 +524,8 @@ export function NewVideoForm({
               {durationText.trim() !== "" && !parsedDuration.valid && (
                 <p className="text-xs text-destructive font-medium">
                   {isVi
-                    ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 7p30s)."
-                    : "Invalid duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 7m30s)."}
+                    ? "Định dạng thời lượng không hợp lệ (ví dụ: 30s, 1p45s, 1:45; tối thiểu 5s, tối đa 30p)."
+                    : "Invalid duration format (e.g. 30s, 1m45s, 1:45; min 5s, max 30m)."}
                 </p>
               )}
               <FieldDescription>
@@ -420,8 +534,10 @@ export function NewVideoForm({
                   : "AI will balance the scene count and dialogue length to match your target duration."}
               </FieldDescription>
             </Field>
+)}
 
             {/* Phong cách chung */}
+{!isPhilo && (
             <Field>
               <div className="flex items-center justify-between">
                 <FieldLabel htmlFor="video-style">
@@ -449,6 +565,7 @@ export function NewVideoForm({
                   : "Artistic direction, lighting, mood, or color palette applied across scenes."}
               </FieldDescription>
             </Field>
+)}
 
             {/* Tỷ lệ khung hình & Ngôn ngữ thoại trên lưới 2 cột */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -525,7 +642,7 @@ export function NewVideoForm({
                   <button
                     type="button"
                     disabled={isPending}
-                    onClick={() => setLanguage("vi")}
+                    onClick={() => changeLanguage("vi")}
                     aria-pressed={language === "vi"}
                     className={cn(
                       "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
@@ -547,7 +664,7 @@ export function NewVideoForm({
                   <button
                     type="button"
                     disabled={isPending}
-                    onClick={() => setLanguage("en")}
+                    onClick={() => changeLanguage("en")}
                     aria-pressed={language === "en"}
                     className={cn(
                       "flex items-center justify-between rounded-lg border p-3 text-left transition-all",
@@ -568,6 +685,64 @@ export function NewVideoForm({
                 </div>
               </Field>
             </div>
+
+            {isPhilo ? (
+              <Field>
+                <FieldLabel htmlFor="video-voice">
+                  {isVi ? "Giọng đọc (tùy chọn)" : "Voice (optional)"}
+                </FieldLabel>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <select
+                      id="video-voice"
+                      value={voiceId}
+                      onChange={(e) => setVoiceId(e.target.value)}
+                      disabled={isPending}
+                      className="flex h-10 w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+                    >
+                      <option value="">{isVi ? "-- Giọng mặc định --" : "-- Default voice --"}</option>
+                      {favoriteVoices.length > 0 && (
+                        <optgroup label={isVi ? "Yêu thích" : "Favorites"}>
+                          {favoriteVoices.map((v) => (
+                            <option key={v.id} value={v.id}>{v.name}</option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {[
+                        { label: isVi ? "Nam" : "Male", items: otherVoices.filter((v) => v.gender === "male") },
+                        { label: isVi ? "Nữ" : "Female", items: otherVoices.filter((v) => v.gender === "female") },
+                        { label: isVi ? "Khác" : "Other", items: otherVoices.filter((v) => v.gender !== "male" && v.gender !== "female") },
+                      ]
+                        .filter((g) => g.items.length)
+                        .map((g) => (
+                          <optgroup key={g.label} label={g.label}>
+                            {g.items.map((v) => (
+                              <option key={v.id} value={v.id}>{v.name}</option>
+                            ))}
+                          </optgroup>
+                        ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    disabled={!voiceId}
+                    onClick={() => previewVoice(voiceId)}
+                    aria-label={isVi ? "Nghe thử giọng" : "Preview voice"}
+                  >
+                    <Play className="size-4" />
+                  </Button>
+                </div>
+                <FieldDescription>
+                  {isVi
+                    ? "Để trống để dùng giọng mặc định. Chọn giọng đúng ngôn ngữ thoại."
+                    : "Leave empty for the default voice. Pick a voice matching the dialogue language."}
+                </FieldDescription>
+              </Field>
+            ) : (
+              <>
 
             {/* Dàn nhân vật & Bối cảnh chính (Tùy chọn) */}
             <div className="rounded-xl border border-border bg-muted/10 p-4 space-y-3">
@@ -735,6 +910,20 @@ export function NewVideoForm({
                 </div>
               )}
             </Field>
+              </>
+            )}
+
+            {(
+              <ScriptPromptEditor
+                locale={locale}
+                pipeline={pipeline}
+                generated={activePrompt}
+                custom={drafts[pipeline]?.text ?? null}
+                stale={promptStale}
+                disabled={isPending}
+                onSave={handleSavePrompt}
+              />
+            )}
           </FieldGroup>
         </CardContent>
 

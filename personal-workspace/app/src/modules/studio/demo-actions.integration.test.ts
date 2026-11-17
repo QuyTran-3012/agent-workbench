@@ -373,9 +373,11 @@ describe.skipIf(!enabled)(
       const render1 = await requestDemoRender(video.id)
       if (!render1.ok) throw new Error("Expected ok")
 
-      // Simulate worker claim:
+      // Simulate worker claim on "render" lane:
       const { claimJob } = await import("./jobs")
-      const claimedJob = await claimJob(prisma, "main")
+      // Mô phỏng hàng legacy: render mới chạy qua pg-boss nên claimJob bỏ qua hàng có boss_job_id.
+      await prisma.studioJob.update({ where: { id: render1.jobId }, data: { bossJobId: null } })
+      const claimedJob = await claimJob(prisma, "render")
       expect(claimedJob).not.toBeNull()
       expect(claimedJob!.id).toBe(render1.jobId)
       expect(claimedJob!.status).toBe("running")
@@ -491,6 +493,123 @@ describe.skipIf(!enabled)(
 
       // Worker correctly aborts publish because cancel was recorded
       expect(canPublish).toBe(false)
+    })
+
+    it("preserves older completed demo when a new demo render fails or is cancelled, and prevents terminal status overwrite", async () => {
+      const { user, video } = await setupTestVideo()
+      mocks.getStudioUser.mockResolvedValue(user)
+      const { finishJob } = await import("./jobs")
+
+      // 1. Create a completed demo (v1)
+      const render1 = await requestDemoRender(video.id)
+      if (!render1.ok) throw new Error("Expected ok")
+
+      await prisma.studioDemoRender.update({
+        where: { id: render1.demoRenderId },
+        data: {
+          status: "completed",
+          filePath: "/path/to/demo-v1.mp4",
+          sizeBytes: 1024000,
+          durationSeconds: 15.0,
+          progress: 100,
+        },
+      })
+      await finishJob(prisma, render1.jobId, { status: "succeeded" })
+
+      // 2. Start a new render (v2) which fails
+      const render2 = await requestDemoRender(video.id)
+      if (!render2.ok) throw new Error("Expected ok")
+
+      // Simulate failure on render 2
+      await prisma.studioDemoRender.update({
+        where: { id: render2.demoRenderId },
+        data: {
+          status: "failed",
+          error: "COMPOSITOR_CRASH",
+          finishedAt: new Date(),
+        },
+      })
+      await finishJob(prisma, render2.jobId, { status: "failed", error: "COMPOSITOR_CRASH" })
+
+      // 3. Verify terminal status protection: a subsequent finishJob with succeeded CANNOT overwrite failed
+      await finishJob(prisma, render2.jobId, { status: "succeeded" })
+      const job2 = await prisma.studioJob.findUnique({
+        where: { id: render2.jobId },
+      })
+      expect(job2!.status).toBe("failed")
+      expect(job2!.error).toBe("COMPOSITOR_CRASH")
+
+      // 4. Verify getVideoPlayerData: older completed demo is preserved in history and latestDemo reflects failure
+      const playerData = await getVideoPlayerData(video.id)
+      expect(playerData).not.toBeNull()
+      expect(playerData!.latestDemo!.status).toBe("failed")
+      expect(playerData!.demoHistory.length).toBe(2)
+
+      const completedInHistory = playerData!.demoHistory.find((d) => d.status === "completed")
+      expect(completedInHistory).toBeDefined()
+      expect(completedInHistory!.id).toBe(render1.demoRenderId)
+      expect(completedInHistory!.sizeBytes).toBe(1024000)
+    })
+
+    it("philosophy video goes through the philosophy snapshot; an incomplete one is rejected", async () => {
+      const os = await import("node:os")
+      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "philo-demo-"))
+      const oldStorage = process.env.STUDIO_STORAGE_DIR
+      process.env.STUDIO_STORAGE_DIR = tmp
+      createdDirs.push(tmp)
+      try {
+        const { computeAudioTextHash } = await import("./philosophy/audio-hash")
+        const { assetPath } = await import("./storage")
+        const user = await prisma.user.create({
+          data: { id: randomUUID(), email: email("philo"), name: "Philo" },
+        })
+        mocks.getStudioUser.mockResolvedValue(user)
+        const video = await prisma.studioVideo.create({
+          data: {
+            userId: user.id, index: 1, name: "philo", pipeline: "philosophy", idea: "i", style: "",
+            aspect: "9:16", language: "vi", voiceId: "v1", voiceSpeed: 1, status: "awaiting_review",
+          },
+        })
+        const narration = "Cau mot."
+        const scene = await prisma.studioScene.create({
+          data: { videoId: video.id, position: 0, action: "", characterIds: [], dialogue: [], narration },
+        })
+
+        // Missing image/audio: rejected, nothing enqueued.
+        const bad = await requestDemoRender(video.id)
+        expect(bad.ok).toBe(false)
+        expect(await prisma.studioJob.count({ where: { videoId: video.id } })).toBe(0)
+
+        const mkAsset = async (kind: string, mime: string) => {
+          const a = await prisma.studioAsset.create({ data: { userId: user.id, kind, mime, size: 4 } })
+          await fs.mkdir(path.dirname(assetPath(user.id, a.id)), { recursive: true })
+          await fs.writeFile(assetPath(user.id, a.id), Buffer.from([1, 2, 3, 4]))
+          return a.id
+        }
+        const imageAssetId = await mkAsset("image", "image/png")
+        const audioAssetId = await mkAsset("audio", "audio/mpeg")
+        await prisma.studioScene.update({
+          where: { id: scene.id },
+          data: {
+            imageAssetId, audioAssetId, audioDurationMs: 1500,
+            audioCues: [{ start: 0, end: 1.5, text: narration }],
+            audioTextHash: computeAudioTextHash({ engine: "vieneu", voiceId: "v1", speed: 1, narration }),
+          },
+        })
+
+        const ok = await requestDemoRender(video.id)
+        expect(ok.ok).toBe(true)
+        if (!ok.ok) return
+        const job = await prisma.studioJob.findUnique({ where: { id: ok.jobId } })
+        expect(job!.type).toBe("muse_demo_render")
+        const demo = await prisma.studioDemoRender.findUnique({ where: { id: ok.demoRenderId } })
+        expect((job!.payload as { snapshotId: string }).snapshotId).toBe(demo!.snapshotId)
+        const snap = await prisma.studioVideoSnapshot.findUnique({ where: { id: demo!.snapshotId } })
+        expect((snap!.manifest as { pipeline: string }).pipeline).toBe("philosophy")
+      } finally {
+        if (oldStorage === undefined) delete process.env.STUDIO_STORAGE_DIR
+        else process.env.STUDIO_STORAGE_DIR = oldStorage
+      }
     })
   }
 )

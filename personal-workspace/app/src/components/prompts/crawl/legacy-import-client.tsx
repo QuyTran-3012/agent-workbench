@@ -1,4 +1,5 @@
 "use client"
+import { copyText } from "@/lib/copy-text"
 
 import React, { useState, useTransition } from "react"
 import Link from "next/link"
@@ -141,7 +142,7 @@ export function LegacyImportClient({
   }
 
   const handleCopyHash = (hash: string) => {
-    navigator.clipboard.writeText(hash)
+    void copyText(hash).catch(() => {})
     setCopiedHash(true)
     setTimeout(() => setCopiedHash(false), 2000)
   }

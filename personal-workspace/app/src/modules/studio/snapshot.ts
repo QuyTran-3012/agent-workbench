@@ -3,6 +3,9 @@ import fs from "node:fs"
 import type { Prisma, PrismaClient, StudioVideoSnapshot } from "@/generated/prisma/client"
 import { sceneClipState } from "./clips"
 import { readMediaMetadata, type MediaMetadata } from "./media-metadata"
+import { museVoiceText } from "./muse/voice-text"
+import { isSceneAudioFresh } from "./philosophy/audio-hash"
+import type { CitCue } from "./philosophy/cit-client"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
 import { clipPath } from "./storage"
@@ -20,6 +23,12 @@ export const PRESET_CONFIG = {
   },
 } as const
 
+export type SnapshotCaptionItem = {
+  text: string
+  startMs: number
+  endMs: number
+}
+
 export type SnapshotSceneItem = {
   sceneId: string
   position: number
@@ -30,11 +39,17 @@ export type SnapshotSceneItem = {
   clipWidth: number
   clipHeight: number
   dialogue: DialogueLine[]
+  captions: SnapshotCaptionItem[]
+  audioAssetId?: string | null
+  audioOffsetMs?: number
 }
 
 export type SnapshotManifest = {
   version: number
+  /** Absent means Muse. */
+  pipeline?: "ai_muse"
   videoId: string
+  subtitles: boolean
   aspect: "16:9" | "9:16"
   width: number
   height: number
@@ -52,6 +67,7 @@ export type SnapshotValidationErrorCode =
   | "STALE_CLIP"
   | "CLIP_FILE_NOT_FOUND"
   | "CLIP_METADATA_UNREADABLE"
+  | "NEEDS_AUDIO"
 
 export type SnapshotValidationError = {
   code: SnapshotValidationErrorCode
@@ -73,7 +89,58 @@ export type ValidateSnapshotResult =
     }
 
 /**
- * Tính mã băm SHA-256 từ danh sách cảnh và clip được chọn để kiểm tra tính bất biến / thay đổi.
+ * Chuyển đổi dialogue kịch bản (giây) sang danh sách captions (mili giây) cho manifest.
+ */
+export function buildSceneCaptions(
+  dialogue: Array<{ text: string; start: number; end: number }> | DialogueLine[] | undefined | null
+): SnapshotCaptionItem[] {
+  if (!Array.isArray(dialogue)) return []
+  return dialogue
+    .filter(
+      (d) =>
+        Boolean(d) &&
+        typeof d.text === "string" &&
+        typeof d.start === "number" &&
+        typeof d.end === "number"
+    )
+    .map((d) => ({
+      text: d.text,
+      startMs: Math.round(d.start * 1000),
+      endMs: Math.round(d.end * 1000),
+    }))
+}
+
+/**
+ * Chuẩn hóa một manifest cũ hoặc mới, đảm bảo các trường subtitles và captions luôn tồn tại
+ * (fallback về false và [] nếu là manifest cũ tạo trước khi hỗ trợ phụ đề).
+ */
+export function normalizeSnapshotManifest(raw: unknown): SnapshotManifest {
+  const m = (raw && typeof raw === "object" ? raw : {}) as Partial<SnapshotManifest>
+  return {
+    ...m,
+    version: typeof m.version === "number" ? m.version : 1,
+    videoId: typeof m.videoId === "string" ? m.videoId : "",
+    subtitles: Boolean(m.subtitles),
+    aspect: m.aspect === "9:16" ? "9:16" : "16:9",
+    width: typeof m.width === "number" ? m.width : 1280,
+    height: typeof m.height === "number" ? m.height : 720,
+    fps: typeof m.fps === "number" ? m.fps : 30,
+    totalFrames: typeof m.totalFrames === "number" ? m.totalFrames : 0,
+    totalDurationMs: typeof m.totalDurationMs === "number" ? m.totalDurationMs : 0,
+    scenes: Array.isArray(m.scenes)
+      ? m.scenes.map((s) => ({
+          ...s,
+          captions: Array.isArray(s.captions) ? s.captions : [],
+          dialogue: Array.isArray(s.dialogue) ? s.dialogue : [],
+          audioAssetId: typeof s.audioAssetId === "string" ? s.audioAssetId : (s.audioAssetId ?? null),
+          audioOffsetMs: typeof s.audioOffsetMs === "number" ? s.audioOffsetMs : 0,
+        }))
+      : [],
+  }
+}
+
+/**
+ * Tính mã băm SHA-256 từ danh sách cảnh, clip, audio và trạng thái phụ đề được chọn để kiểm tra tính bất biến / thay đổi.
  */
 export function computeSnapshotHash(
   aspect: string,
@@ -83,16 +150,28 @@ export function computeSnapshotHash(
     duration: number
     clipId: string
     clipVersion: number
-  }>
+    captions?: SnapshotCaptionItem[]
+    audioAssetId?: string | null
+    audioOffsetMs?: number
+  }>,
+  subtitles: boolean = false
 ): string {
   const payload = {
     aspect,
+    subtitles: Boolean(subtitles),
     scenes: scenes.map((s) => ({
       sceneId: s.sceneId,
       position: s.position,
       duration: s.duration,
       clipId: s.clipId,
       clipVersion: s.clipVersion,
+      audioAssetId: s.audioAssetId ?? null,
+      audioOffsetMs: s.audioOffsetMs ?? 0,
+      captions: (s.captions ?? []).map((c) => ({
+        text: c.text,
+        startMs: c.startMs,
+        endMs: c.endMs,
+      })),
     })),
   }
   return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex")
@@ -143,6 +222,7 @@ export async function validateSnapshotEligibility(
 
   const language = video.language === "en" ? "en" : "vi"
   const aspect = video.aspect === "9:16" ? "9:16" : "16:9"
+  const subtitles = Boolean(video.museSubtitles)
   const fps = PRESET_CONFIG.fps
   const dimensions =
     aspect === "9:16" ? PRESET_CONFIG.portrait : PRESET_CONFIG.landscape
@@ -150,7 +230,7 @@ export async function validateSnapshotEligibility(
   const validatedScenes: SnapshotSceneItem[] = []
   let totalFrames = 0
 
-  for (const scene of video.scenes) {
+  for (const [index, scene] of video.scenes.entries()) {
     if (!scene.selectedClipId || !scene.selectedClip) {
       return {
         ok: false,
@@ -183,6 +263,48 @@ export async function validateSnapshotEligibility(
       ? (scene.dialogue as unknown as DialogueLine[])
       : []
 
+    let captions = buildSceneCaptions(dialogue)
+    let audioAssetId: string | null = null
+    let audioOffsetMs = 0
+
+    if (video.museVoiceMerge) {
+      const voiceText = museVoiceText(dialogue)
+      if (voiceText.length > 0) {
+        const fresh = isSceneAudioFresh(
+          { narration: voiceText, audioAssetId: scene.audioAssetId, audioTextHash: scene.audioTextHash },
+          video
+        )
+        if (!fresh) {
+          return {
+            ok: false,
+            error: {
+              code: "NEEDS_AUDIO",
+              sceneId: scene.id,
+              position: scene.position,
+              reason: `Scene ${scene.position} has voice text but missing or stale audio`,
+            },
+          }
+        }
+
+        audioAssetId = scene.audioAssetId ?? null
+        audioOffsetMs =
+          dialogue.length > 0 && typeof dialogue[0].start === "number"
+            ? Math.round(dialogue[0].start * 1000)
+            : 0
+
+        if (Array.isArray(scene.audioCues)) {
+          const cues = scene.audioCues as unknown as CitCue[]
+          captions = cues.map((cue) => ({
+            text: cue.text,
+            startMs: Math.round(cue.start * 1000) + audioOffsetMs,
+            endMs: Math.round(cue.end * 1000) + audioOffsetMs,
+          }))
+        } else {
+          captions = []
+        }
+      }
+    }
+
     const currentPrompt = buildScenePrompt({
       action: scene.action,
       characters,
@@ -191,7 +313,10 @@ export async function validateSnapshotEligibility(
       language,
       style: video.style,
       aspect,
-      duration: (scene.duration as 5 | 10 | 15) ?? 10,
+      duration: scene.duration ?? 10,
+      previousContinuity: video.scenes[index - 1]?.continuity ?? null,
+      noVoice: video.museNoVoice,
+      continuity: scene.continuity,
     })
 
     const clipState = sceneClipState(
@@ -283,6 +408,9 @@ export async function validateSnapshotEligibility(
       clipWidth: scene.selectedClip.width,
       clipHeight: scene.selectedClip.height,
       dialogue,
+      captions,
+      audioAssetId,
+      audioOffsetMs,
     })
   }
 
@@ -294,7 +422,11 @@ export async function validateSnapshotEligibility(
       duration: s.duration,
       clipId: s.clipId,
       clipVersion: s.clipVersion,
-    }))
+      captions: s.captions,
+      audioAssetId: s.audioAssetId,
+      audioOffsetMs: s.audioOffsetMs,
+    })),
+    subtitles
   )
 
   const totalDurationMs = Math.round((totalFrames / fps) * 1000)
@@ -304,6 +436,7 @@ export async function validateSnapshotEligibility(
     snapshotHash,
     manifestData: {
       videoId,
+      subtitles,
       aspect,
       width: dimensions.width,
       height: dimensions.height,

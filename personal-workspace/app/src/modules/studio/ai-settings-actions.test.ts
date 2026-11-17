@@ -190,6 +190,7 @@ describe("Task 3: Studio access & AI settings", () => {
       expect(view.museBrowserHidden).toBe(true)
       expect(view.activeProvider).toBeNull()
       expect(view.keyLast4).toBeNull()
+      expect(view.hasApiKey).toBe(false)
     })
 
     it("getAiSettingsView trả thông tin an toàn từ ApiProvider, tuyệt đối không lộ apiKeyEnc hay apiKey", async () => {
@@ -225,6 +226,7 @@ describe("Task 3: Studio access & AI settings", () => {
         status: "configured",
       })
       expect(view.defaultLanguage).toBe("en")
+      expect(view.hasApiKey).toBe(true)
       expect(view.clipTimeoutSec).toBe(240)
       expect("apiKeyEnc" in (view as unknown as Record<string, unknown>)).toBe(false)
       expect("apiKey" in (view as unknown as Record<string, unknown>)).toBe(false)

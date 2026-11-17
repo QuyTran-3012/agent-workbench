@@ -3,14 +3,18 @@
 import { revalidatePath } from "next/cache"
 import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
+import { getSelectedScriptwriterAi } from "@/modules/api-keys/api-keys-repo"
 import { getStudioUser } from "./access"
 import { enqueueJob, requestCancel } from "./jobs"
+import { buildMuseScriptPromptForVideo } from "./muse-script-request"
+import { SCRIPT_PROMPT_MAX_CHARS } from "./script-prompt"
 import {
+  MAX_SCENES,
   SceneInputSchema,
   validateDialogue,
   type SceneInput,
 } from "./script-schema"
-import { getVideoForUser } from "./videos"
+import { getVideoForUser, requirePipeline } from "./videos"
 
 export type SaveScenesResult =
   | { ok: true }
@@ -21,7 +25,7 @@ export type RewriteScriptResult =
   | { ok: true; jobId: string }
   | {
       ok: false
-      code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" | "HAS_CLIPS"
+      code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" | "HAS_CLIPS" | "INVALID"
     }
 
 export type CancelJobResult =
@@ -51,6 +55,7 @@ export async function updateVideoCast(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   await prisma.studioVideo.update({
     where: { id: video.id },
@@ -70,7 +75,7 @@ export async function updateVideoCast(
  */
 export async function saveScenes(
   videoId: string,
-  scenes: Array<SceneInput & { id?: string; duration?: 5 | 10 | 15 }>
+  scenes: Array<SceneInput & { id?: string; duration?: number }>
 ): Promise<SaveScenesResult> {
   const user = await getStudioUser()
   if (!user) {
@@ -89,6 +94,7 @@ export async function saveScenes(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   if (
     video.status !== "awaiting_review" &&
@@ -111,7 +117,7 @@ export async function saveScenes(
     return { ok: false, code: "BUSY" }
   }
 
-  if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > 30) {
+  if (!Array.isArray(scenes) || scenes.length === 0 || scenes.length > MAX_SCENES) {
     return { ok: false, code: "INVALID", scene: 0, field: "scenes" }
   }
 
@@ -232,6 +238,7 @@ export async function saveScenes(
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
+            continuity: sc.continuity?.trim() || null,
             ...(shouldResetNeedsFix ? { needsFix: false } : {}),
           },
         })
@@ -245,6 +252,7 @@ export async function saveScenes(
             characterIds: sc.characterIds,
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
+            continuity: sc.continuity?.trim() || null,
           },
         })
       }
@@ -290,6 +298,7 @@ export async function rewriteScript(
   if (!video) {
     return { ok: false, code: "NOT_FOUND" }
   }
+  requirePipeline(video, "ai_muse")
 
   const clipCount = prisma.studioClip
     ? await prisma.studioClip.count({ where: { videoId } })
@@ -310,33 +319,54 @@ export async function rewriteScript(
     return { ok: false, code: "BUSY" }
   }
 
-  const settings = await prisma.studioAiSettings.findUnique({
-    where: { userId: user.id },
-    select: { apiKeyEnc: true },
-  })
-  if (!settings?.apiKeyEnc) {
+  // Key nằm ở provider đã chọn (api-keys), không còn ở cột legacy studioAiSettings.apiKeyEnc.
+  const selection = await getSelectedScriptwriterAi(user.id)
+  if (!selection?.provider.hasKey) {
     return { ok: false, code: "NO_AI_KEY" }
   }
 
-  await prisma.studioVideo.update({
-    where: { id: video.id },
-    data: {
-      status: "writing_script",
-      ...(castOptions?.characterIds
-        ? { characterIds: castOptions.characterIds }
-        : {}),
-      ...(castOptions?.settingIds ? { settingIds: castOptions.settingIds } : {}),
-    },
+  // Prompt dựng từ DB theo đúng nhân vật/bối cảnh sẽ lưu; worker gửi nguyên văn.
+  const prompt = await buildMuseScriptPromptForVideo(prisma, {
+    ...video,
+    characterIds: castOptions?.characterIds ?? video.characterIds,
+    settingIds: castOptions?.settingIds ?? video.settingIds,
   })
+  if (prompt.length > SCRIPT_PROMPT_MAX_CHARS) {
+    return { ok: false, code: "INVALID" }
+  }
 
-  const { id: jobId } = await enqueueJob(prisma, {
-    userId: user.id,
-    type: "ai_script",
-    videoId: video.id,
-  })
+  try {
+    const { id: jobId } = await enqueueJob(prisma, {
+      userId: user.id,
+      type: "ai_script",
+      videoId: video.id,
+      payload: { prompt },
+      videoUpdate: {
+        allowedStatuses: ["draft", "awaiting_review", "editing"],
+        targetStatus: "writing_script",
+        extraData: {
+          ...(castOptions?.characterIds
+            ? { characterIds: castOptions.characterIds }
+            : {}),
+          ...(castOptions?.settingIds
+            ? { settingIds: castOptions.settingIds }
+            : {}),
+        },
+      },
+    })
 
-  revalidatePath(`/youtube/videos/${video.id}`)
-  return { ok: true, jobId }
+    revalidatePath(`/youtube/videos/${video.id}`)
+    return { ok: true, jobId }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message === "VIDEO_BUSY_OR_INVALID" ||
+        err.message === "JOB_ALREADY_EXISTS")
+    ) {
+      return { ok: false, code: "BUSY" }
+    }
+    throw err
+  }
 }
 
 /**

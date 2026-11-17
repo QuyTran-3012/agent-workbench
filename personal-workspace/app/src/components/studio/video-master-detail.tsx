@@ -1,8 +1,10 @@
+import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
   Calendar,
   Film,
+  LoaderCircle,
   Globe,
   Monitor,
   Palette,
@@ -13,7 +15,9 @@ import {
 } from "lucide-react"
 
 import { DeleteVideoButton } from "@/components/studio/delete-video-button"
+import { ListAutoRefresh } from "@/components/studio/list-auto-refresh"
 import { JobStatus } from "@/components/studio/job-status"
+import { MuseAudioToggles } from "@/components/studio/muse-audio-toggles"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { VideoPlayerCard } from "@/components/studio/video-player-card"
 import { getStudioStatusConfig } from "@/components/studio/studio-status"
@@ -23,6 +27,7 @@ import { cn } from "@/lib/utils"
 import type { VideoPlayerData } from "@/modules/studio/demo-actions"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { VoiceView } from "@/modules/studio/philosophy/voices"
 import type { VideoForUser, VideoListItem } from "@/modules/studio/videos"
 
 interface VideoMasterDetailProps {
@@ -33,7 +38,18 @@ interface VideoMasterDetailProps {
   settings: LibraryItemView[]
   museAccounts: MuseAccountView[]
   playerData?: VideoPlayerData | null
+  /** Chi tiết dựng sẵn (video triết lý) thay cho trình sửa cảnh Muse ở cột phải. */
+  detail?: ReactNode
   locale: Locale
+  voices?: VoiceView[]
+  voiceId?: string | null
+  voiceSpeed?: number | null
+  audioScenes?: Array<{
+    id: string
+    dialogue: unknown
+    audioAssetId: string | null
+    audioTextHash: string | null
+  }>
 }
 
 export function VideoMasterDetail({
@@ -44,7 +60,12 @@ export function VideoMasterDetail({
   settings,
   museAccounts,
   playerData,
+  detail,
   locale,
+  voices,
+  voiceId,
+  voiceSpeed,
+  audioScenes,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
 
@@ -78,8 +99,21 @@ export function VideoMasterDetail({
   const assignedAccount = selectedVideo
     ? museAccounts.find((a) => a.id === selectedVideo.museAccountId)
     : undefined
+  const isRendering = Boolean(
+    selectedVideo && videos.find((v) => v.id === selectedVideo.id)?.rendering
+  )
+  const isBusy = Boolean(
+    selectedVideo &&
+      (selectedVideo.activeJob !== null ||
+        selectedVideo.status === "generating_clips" ||
+        isRendering)
+  )
   const detailStatusConfig = selectedVideo
-    ? getStudioStatusConfig(selectedVideo.status)
+    ? getStudioStatusConfig(
+        isRendering
+          ? "rendering"
+          : selectedVideo.status
+      )
     : null
   const detailStatusLabel = detailStatusConfig
     ? detailStatusConfig.label[locale]
@@ -88,6 +122,7 @@ export function VideoMasterDetail({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
       {/* Left Column (3/12): Compact Video List */}
+      <ListAutoRefresh active={videos.some((v) => v.job)} />
       <aside
         aria-label={isVi ? "Danh sách video" : "Video list"}
         className={cn(
@@ -111,13 +146,15 @@ export function VideoMasterDetail({
           <div className="space-y-1 overflow-y-auto p-1.5">
             {videos.map((video) => {
               const isSelected = selectedVideo?.id === video.id
-              const status = getStudioStatusConfig(video.status)
+              const status = getStudioStatusConfig(
+                video.rendering ? "rendering" : video.status
+              )
               const isPortrait = video.aspect === "9:16"
 
               return (
                 <Link
                   key={video.id}
-                  href={`/youtube?v=${video.id}`}
+                  href={video.pipeline === "philosophy" ? `/youtube?pipeline=philosophy&v=${video.id}` : `/youtube?v=${video.id}`}
                   aria-current={isSelected ? "page" : undefined}
                   title={video.name}
                   className={cn(
@@ -174,10 +211,22 @@ export function VideoMasterDetail({
                       </span>
                     </span>
 
-                    <span className="shrink-0 rounded border border-border/70 bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
-                      {video.aspect}
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="rounded border border-border/70 bg-background/70 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        {video.pipeline === "philosophy" ? "Video triết lý" : "Muse"}
+                      </span>
+                      <span className="rounded border border-border/70 bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                        {video.aspect}
+                      </span>
                     </span>
                   </div>
+                  {video.job && (
+                    <p className="flex items-center gap-1.5 pl-5.5 text-[11px] text-primary">
+                      <LoaderCircle className="size-3 animate-spin" />
+                      {{ philo_tts: "Đang tạo giọng", philo_image: "Đang tạo ảnh", philo_script: "Đang viết kịch bản" }[video.job.type] ?? "Đang xử lý"}
+                      {video.job.progress ? ` · ${video.job.progress}` : ""}
+                    </p>
+                  )}
                 </Link>
               )
             })}
@@ -192,7 +241,20 @@ export function VideoMasterDetail({
           !hasExplicitSelection ? "hidden lg:block" : "block"
         )}
       >
-        {selectedVideo && detailStatusConfig ? (
+        {detail ? (
+          <>
+            <div className="lg:hidden">
+              <Link
+                href="/youtube?pipeline=philosophy"
+                className="inline-flex min-h-[44px] items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                {isVi ? "Quay lại danh sách video" : "Back to videos"}
+              </Link>
+            </div>
+            {detail}
+          </>
+        ) : selectedVideo && detailStatusConfig ? (
           <>
             {/* Mobile back link to compact list */}
             <div className="lg:hidden">
@@ -321,6 +383,22 @@ export function VideoMasterDetail({
               latestJob={selectedVideo.latestJob}
               locale={locale}
             />
+
+            {selectedVideo.pipeline === "ai_muse" && (
+              <MuseAudioToggles
+                key={`audio-toggles-${selectedVideo.id}-${selectedVideo.updatedAt.getTime()}`}
+                videoId={selectedVideo.id}
+                noVoice={selectedVideo.museNoVoice}
+                subtitles={selectedVideo.museSubtitles}
+                voiceMerge={selectedVideo.museVoiceMerge}
+                disabled={isBusy}
+                locale={locale}
+                voices={voices}
+                voiceId={voiceId}
+                voiceSpeed={voiceSpeed}
+                scenes={audioScenes}
+              />
+            )}
 
             {playerData && (
               <VideoPlayerCard

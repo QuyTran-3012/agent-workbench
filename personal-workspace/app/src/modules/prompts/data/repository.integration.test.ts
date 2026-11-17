@@ -11,6 +11,7 @@ import {
   completeCrawlWorkItem,
   createCrawlBatchWithRuns,
   enqueueCrawlWorkItems,
+  heartbeatWorkItem,
   LeaseLostError,
   listCrawlEvents,
   updateSourceRunWithFencing,
@@ -582,6 +583,21 @@ describe.skipIf(!enabled)(
       expect(claim1).toHaveLength(1)
       expect(claim2).toHaveLength(1)
       expect(claim1[0]!.id).not.toBe(claim2[0]!.id)
+
+      // Heartbeat work item extends lease expiration with valid leaseToken, rejects mismatch
+      const hbOk = await heartbeatWorkItem(prisma, {
+        workItemId: claim2[0]!.id,
+        leaseToken: claim2[0]!.leaseToken,
+        leaseDurationMs: 45_000,
+      })
+      expect(hbOk).toEqual({ applied: true })
+
+      const hbBad = await heartbeatWorkItem(prisma, {
+        workItemId: claim2[0]!.id,
+        leaseToken: "invalid-token",
+        leaseDurationMs: 45_000,
+      })
+      expect(hbBad).toEqual({ applied: false })
 
       // PARSE_ERROR transitions directly to failed without retry loop.
       const parseFail = await completeCrawlWorkItem(prisma, {

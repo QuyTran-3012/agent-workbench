@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Container và luồng dữ liệu trên máy Windows",
+    "locale": "vi",
+    "output": "docs/repo-audit/personal-workspace/diagrams/arch-container.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-2:QuyTran-3012/Claude-storage.git",
+      "link_mode": "local-only",
+      "revision": "0ce113c955946478aab417967b417da71e072742"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 130,
+    "gapY": 110,
+    "cellW": 180,
+    "cellH": 64
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Trình duyệt",
+      "sublabel": "người dùng",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "proxy",
+      "type": "security",
+      "label": "proxy.ts",
+      "sublabel": "chỉ kiểm cookie",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/proxy.ts",
+          "line": 4,
+          "end_line": 14,
+          "label": "proxy: chỉ kiểm cookie phiên"
+        }
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Next.js web",
+      "sublabel": "Node 22, cổng 3010 dev / 3000",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "personal-workspace/app/src/modules/realtime/event-hub.ts",
+          "line": 39,
+          "end_line": 74,
+          "label": "event-hub: client LISTEN"
+        }
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "studio-files",
+      "type": "database",
+      "label": "STUDIO_STORAGE_DIR",
+      "sublabel": "ảnh, clip, demo (ngoài git)",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "prompt-media",
+      "type": "database",
+      "label": "PROMPT_MEDIA_ROOT",
+      "sublabel": "media prompt (ngoài git)",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL 17",
+      "sublabel": "dữ liệu, hàng đợi, NOTIFY",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "ws",
+      "type": "backend",
+      "label": "Worker Studio",
+      "sublabel": "worker/main.ts: làn main, login, render",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "wp",
+      "type": "backend",
+      "label": "Worker prompt",
+      "sublabel": "worker/prompts-main.ts, concurrency 1–4",
+      "row": 3,
+      "col": 3,
+      "sources": [
+        {
+          "path": "personal-workspace/app/worker/prompts-main.ts",
+          "line": 75,
+          "end_line": 85,
+          "label": "concurrency 1–4"
+        }
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "py",
+      "type": "backend",
+      "label": "Python 3.12",
+      "sublabel": "Muse bridge, crawler",
+      "row": 4,
+      "col": 2,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "chrome",
+      "type": "backend",
+      "label": "Chromium",
+      "sublabel": "Playwright",
+      "row": 5,
+      "col": 2,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Nhà cung cấp AI",
+      "sublabel": "OpenAI-compatible",
+      "row": 3,
+      "col": 0,
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "Muse web, nguồn prompt",
+      "sublabel": "trên Internet",
+      "row": 5,
+      "col": 0,
+      "size": [
+        180,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Máy Windows của người dùng",
+      "wraps": [
+        "proxy",
+        "web",
+        "studio-files",
+        "prompt-media",
+        "db",
+        "ws",
+        "wp",
+        "py",
+        "chrome"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "b-proxy",
+      "from": "browser",
+      "to": "proxy",
+      "label": "HTTP, cookie phiên"
+    },
+    {
+      "id": "proxy-web",
+      "from": "proxy",
+      "to": "web"
+    },
+    {
+      "id": "web-b",
+      "from": "web",
+      "to": "browser",
+      "label": "SSE",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-db",
+      "from": "web",
+      "to": "db",
+      "label": "Prisma",
+      "labelDy": 24
+    },
+    {
+      "id": "db-web",
+      "from": "db",
+      "to": "web",
+      "label": "LISTEN/NOTIFY",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-sf",
+      "from": "web",
+      "to": "studio-files",
+      "label": "đọc file, Range"
+    },
+    {
+      "id": "web-pm",
+      "from": "web",
+      "to": "prompt-media"
+    },
+    {
+      "id": "ws-db",
+      "from": "ws",
+      "to": "db",
+      "label": "claim job SKIP LOCKED"
+    },
+    {
+      "id": "wp-db",
+      "from": "wp",
+      "to": "db",
+      "label": "claim run, lease; pg_notify"
+    },
+    {
+      "id": "ws-py",
+      "from": "ws",
+      "to": "py",
+      "label": "spawn"
+    },
+    {
+      "id": "wp-py",
+      "from": "wp",
+      "to": "py",
+      "label": "spawn"
+    },
+    {
+      "id": "py-chrome",
+      "from": "py",
+      "to": "chrome"
+    },
+    {
+      "id": "chrome-ext",
+      "from": "chrome",
+      "to": "ext"
+    },
+    {
+      "id": "ws-ai",
+      "from": "ws",
+      "to": "ai",
+      "label": "HTTPS"
+    },
+    {
+      "id": "ws-sf",
+      "from": "ws",
+      "to": "studio-files"
+    },
+    {
+      "id": "wp-pm",
+      "from": "wp",
+      "to": "prompt-media"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Bảo mật",
+      "items": [
+        "proxy.ts chỉ xem có cookie phiên hay không; phiên thật và quyền kiểm ở layout, page, action (src/server/session.ts).",
+        "Route /api/* nằm ngoài matcher của proxy, tự kiểm phiên."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Realtime",
+      "items": [
+        "Worker prompt ghi CrawlEvent rồi pg_notify; web giữ một client LISTEN và đẩy SSE tới trình duyệt.",
+        "Trang video Studio không dùng SSE mà polling router.refresh mỗi 2 s."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Nguồn",
+      "items": [
+        "Gộp sơ đồ thành phần (architecture.md) và sơ đồ container (system-design.md); mỗi cạnh có ở ít nhất một trong hai.",
+        "system-design.md gộp AI provider, Muse và nguồn prompt thành một khối ngoài; ở đây tách AI provider vì worker Studio gọi HTTPS trực tiếp (architecture.md).",
+        "worker/main.ts đang sửa, chưa commit, nên không gắn nguồn code ở HEAD."
+      ]
+    }
+  ]
+}

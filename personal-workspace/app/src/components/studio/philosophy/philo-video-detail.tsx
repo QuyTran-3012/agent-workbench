@@ -1,0 +1,553 @@
+"use client"
+
+import { useEffect, useRef, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, Sparkles, StopCircle, Trash2, Mic, X } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
+import { cancelDemoRender, deleteDemoRender, requestDemoRender } from "@/modules/studio/demo-actions"
+import {
+  addPhiloSceneAction,
+  removeMusicAction,
+  selectMusicTrackAction,
+  reorderPhiloScenesAction,
+  setPhiloVoiceAction,
+  uploadMusicAction,
+} from "@/modules/studio/philosophy/media-actions"
+import { speedRange, VoicePicker } from "@/components/studio/voice-picker"
+import type { VoiceView } from "@/modules/studio/philosophy/voices"
+import type { PhiloDetailData, PhiloStage } from "@/modules/studio/philosophy/player-data"
+import { requestImagesAction } from "@/modules/studio/philosophy/image-actions"
+import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
+import { DEFAULT_MUSIC_OPTIONS, pixabayMusicUrl } from "@/modules/studio/philosophy/script-schema"
+import { PhiloCaptionPanel } from "./philo-caption-panel"
+import { MusicPreview } from "./music-preview"
+import { PhiloPlayer } from "./philo-player"
+import { PhiloSceneCard, actionErrorText } from "./philo-scene-card"
+import { LayoutPicker } from "./layout-picker"
+import { StylePicker } from "./style-picker"
+import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
+import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
+import type { StyleView } from "@/modules/studio/philosophy/styles"
+
+const STAGES: Array<{ id: PhiloStage; label: string }> = [
+  { id: "writing", label: "Viết kịch bản" },
+  { id: "review", label: "Duyệt kịch bản" },
+  { id: "preparing", label: "Chuẩn bị ảnh và giọng" },
+  { id: "ready", label: "Sẵn sàng render" },
+  { id: "rendering", label: "Đang render" },
+  { id: "rendered", label: "Đã render" },
+]
+
+const JOB_LABEL: Record<string, string> = {
+  philo_script: "Đang viết kịch bản",
+  philo_tts: "Đang đọc giọng",
+  philo_image: "Đang tạo ảnh AI",
+  muse_demo_render: "Đang render video",
+}
+
+function renderErrorText(error: { code: string; position?: number }): string {
+  const at = error.position != null ? ` (cảnh ${error.position + 1})` : ""
+  const map: Record<string, string> = {
+    SCENE_MISSING_IMAGE: "Còn cảnh chưa có ảnh",
+    SCENE_MISSING_AUDIO: "Còn cảnh chưa đọc giọng",
+    STALE_AUDIO: "Có cảnh cần đọc lại giọng",
+    CUES_TEXT_MISMATCH: "Mốc thời gian không khớp lời đọc, hãy đọc lại cảnh",
+    QUOTE_NOT_IN_NARRATION: "Có câu trích dẫn không nằm trong lời đọc",
+    ASSET_FILE_NOT_FOUND: "Thiếu file ảnh hoặc audio trên đĩa",
+    NO_SCENES: "Video chưa có cảnh nào",
+  }
+  return map[error.code] ? `${map[error.code]}${at}.` : actionErrorText(error.code)
+}
+
+export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[]; musicTracks?: MusicTrackView[] }) {
+  const router = useRouter()
+  const { video, scenes, stage, activeJob, lastJobError, demos, playerProps } = data
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const musicRef = useRef<HTMLInputElement>(null)
+  const [musicOpen, setMusicOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [vol, setVol] = useState(Math.round(video.musicVolume * 100))
+  const [rawOpen, setRawOpen] = useState(false)
+  const [viewDemoId, setViewDemoId] = useState<string | null>(null)
+  // Giống Muse: thu gọn = một cảnh đang chọn + danh sách thả xuống; mở rộng = mọi cảnh.
+  const [expanded, setExpanded] = useState(false)
+  const [activeId, setActiveId] = useState<string | null>(null)
+
+  // Tiến độ job: làm mới dữ liệu máy chủ mỗi 2 giây khi còn job chạy (cùng cách JobStatus).
+  const busy = Boolean(activeJob)
+  useEffect(() => {
+    if (!busy) return
+    const t = setInterval(() => router.refresh(), 2000)
+    return () => clearInterval(t)
+  }, [busy, router])
+
+  const locked = busy || pending
+  const outroFileRef = useRef<HTMLInputElement>(null)
+  const voiceReady = Boolean(video.voiceId)
+  const langVoices = voices.filter((v) => v.language === video.language)
+  const speedLimits = speedRange(voices.find((v) => v.id === video.voiceId)?.engine)
+  const speedHint = speedLimits.max < 2 ? ` (${speedLimits.min}–${speedLimits.max})` : ""
+  const allQuotes = scenes.flatMap((s) => s.quotes)
+  const missingImages = scenes.filter((s) => s.visual.trim() && (!s.imageAssetId || s.imageStale)).length
+  const staleImages = scenes.filter((s) => s.imageStale).length
+  const needAudio = scenes.filter((s) => !s.audioFresh).length
+  const latestDemo = demos[0] ?? null
+  const doneDemo = demos.find((d) => d.status === "completed") ?? null
+  const canRender = stage === "ready" || stage === "rendered"
+
+  const after = (res: { ok: boolean; code?: string }) => {
+    setError(res.ok ? null : actionErrorText(res.code ?? "UNKNOWN"))
+    router.refresh()
+  }
+  const act = (fn: () => Promise<{ ok: boolean; code?: string }>) => start(async () => after(await fn()))
+
+  const reorder = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= scenes.length || to >= scenes.length) return
+    const ids = scenes.map((s) => s.id)
+    ids.splice(to, 0, ids.splice(from, 1)[0])
+    act(() => reorderPhiloScenesAction(video.id, ids))
+  }
+  const activeScene = scenes.find((s) => s.id === activeId) ?? scenes[0]
+
+  const render = () =>
+    start(async () => {
+      const res = await requestDemoRender(video.id)
+      if (!res.ok) setError(renderErrorText(res.error))
+      else setError(null)
+      router.refresh()
+    })
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3 rounded-xl border border-border bg-card p-3">
+        <h1 className="text-lg font-semibold [overflow-wrap:anywhere]">{video.name}</h1>
+        <ol className="flex flex-wrap gap-1.5 text-xs" aria-label="Tiến trình">
+          {STAGES.map((s) => (
+            <li
+              key={s.id}
+              aria-current={s.id === stage ? "step" : undefined}
+              className={cn(
+                "rounded-full border px-2.5 py-1",
+                s.id === stage ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground"
+              )}
+            >
+              {s.label}
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <label htmlFor="philo-voice">Giọng đọc:</label>
+          <VoicePicker
+            id="philo-voice"
+            voices={langVoices}
+            value={video.voiceId}
+            fallbackLabel={video.voiceName}
+            disabled={locked}
+            placeholder="-- Chưa chọn --"
+            onChange={(id) => act(() => setPhiloVoiceAction(video.id, id))}
+          />
+          <label htmlFor="philo-voice-speed">Tốc độ{speedHint}:</label>
+          <input
+            id="philo-voice-speed"
+            key={video.voiceSpeed ?? 1}
+            type="number"
+            min={speedLimits.min}
+            max={speedLimits.max}
+            step={0.05}
+            defaultValue={video.voiceSpeed ?? 1}
+            disabled={locked || !voiceReady}
+            onBlur={(e) => {
+              const n = Number(e.target.value)
+              if (n !== (video.voiceSpeed ?? 1) && video.voiceId) act(() => setPhiloVoiceAction(video.id, video.voiceId!, n))
+            }}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+          />
+          {styles.length > 0 && (
+            <>
+              <span>Style ảnh:</span>
+              <StylePicker
+                styles={styles}
+                value={video.styleId}
+                disabled={locked}
+                title="Style ảnh cho video"
+                emptyLabel="Chọn style"
+                inheritLabel="Không dùng style"
+                allowApplyAll
+                onChange={(id, all) => act(() => setVideoStyleAction(video.id, id, all))}
+              />
+            </>
+          )}
+          <span>Bố cục:</span>
+          <LayoutPicker value={video.layout} disabled={locked} onChange={(id) => act(() => setVideoLayoutAction(video.id, id))} />
+          {langVoices.length === 0 && <span>Chưa có giọng {video.language === "en" ? "tiếng Anh" : "tiếng Việt"}. Vào Cài đặt, tab Giọng, để đồng bộ.</span>}
+        </div>
+        {activeJob && (() => {
+          const pr = activeJob.progress
+          const pct = pr && pr.total > 0 ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : null
+          return (
+            <div role="status" className="space-y-1.5 text-sm">
+              <p className="flex flex-wrap items-center gap-x-2">
+                <LoaderCircle className="size-4 animate-spin" />
+                {JOB_LABEL[activeJob.type] ?? "Đang xử lý"}
+                {pr ? ` · ${pr.done}/${pr.total} hoàn thành` : ""}
+                {pr && pr.failed > 0 ? <span className="text-destructive"> · {pr.failed} lỗi</span> : null}
+              </p>
+              {pct !== null && (
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                </div>
+              )}
+            </div>
+          )
+        })()}
+        {(error || (!activeJob && lastJobError)) && (
+          <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-destructive [overflow-wrap:anywhere]">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            {error ?? (lastJobError === "CIT_UNAVAILABLE" ? "Lần đọc giọng trước thất bại vì không kết nối được CIT. Sau khi bật dịch vụ, bấm đọc giọng lại. Lỗi này không ảnh hưởng việc chọn style ảnh." : /^(IMAGE_|NO_IMAGE_MODEL|NO_VISUAL|FILE_TOO_LARGE|INVALID_IMAGE)/.test(lastJobError ?? "") ? actionErrorText(lastJobError ?? "") : `Tác vụ gần nhất lỗi: ${lastJobError}`)}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={locked || !voiceReady || needAudio === 0} onClick={() => act(() => requestTtsAction(video.id))}>
+              <Mic className="size-4" /> Đọc giọng các cảnh còn thiếu{needAudio ? ` (${needAudio})` : ""}
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={locked || missingImages === 0} onClick={() => act(() => requestImagesAction(video.id))}>
+              <Sparkles className="size-4" /> {staleImages ? "Tạo lại ảnh theo style mới" : "Tạo ảnh AI các cảnh thiếu"}{missingImages ? ` (${missingImages})` : ""}
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => addPhiloSceneAction(video.id, scenes.length - 1))}>
+              <Plus className="size-4" /> Thêm cảnh
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+              {expanded ? <ChevronsDownUp className="size-4" /> : <ChevronsUpDown className="size-4" />}
+              {expanded ? "Thu gọn" : "Mở rộng tất cả cảnh"}
+            </Button>
+            {!expanded && scenes.length > 0 && (
+              <select
+                aria-label="Chọn cảnh"
+                value={activeScene?.id ?? ""}
+                onChange={(e) => setActiveId(e.target.value)}
+                className="h-8 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm dark:[color-scheme:dark] [color-scheme:light]"
+              >
+                {scenes.map((s, i) => (
+                  <option key={s.id} value={s.id}>{`Cảnh ${i + 1}: ${s.name || s.narration}`.slice(0, 60)}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <ul className="space-y-3">
+            {scenes.map((s) => (expanded || s.id === activeScene?.id) && (
+              <PhiloSceneCard
+                key={`${s.id}:${s.position}`}
+                videoId={video.id}
+                scene={s}
+                locked={locked}
+                voiceReady={voiceReady}
+                styles={styles}
+                aspect={video.aspect}
+                layout={video.layout}
+                videoStyleId={video.styleId}
+                onReorder={expanded ? reorder : undefined}
+                onDone={(err) => {
+                  setError(err ?? null)
+                  router.refresh()
+                }}
+              />
+            ))}
+          </ul>
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+            {video.outroEnabled && video.outroAssetId ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/studio/assets/${video.outroAssetId}`} alt="Cảnh kết" className="h-24 w-16 rounded object-cover" />
+            ) : (
+              <div className="flex h-24 w-16 items-center justify-center rounded border border-dashed border-border text-center text-xs text-muted-foreground">{video.outroEnabled ? "Chưa có" : "Đã xóa"}</div>
+            )}
+            <div className="min-w-0 flex-1 space-y-2 text-sm">
+              <p className="font-medium">Cảnh kết thương hiệu (cuối video, 3 giây, không giọng)</p>
+              {video.outroEnabled ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => requestImagesAction(video.id, []))}>
+                    <Sparkles className="size-4" /> {video.outroAssetId ? "Tạo lại ảnh" : "Tạo ảnh"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => outroFileRef.current?.click()}>
+                    <ImageUp className="size-4" /> {video.outroAssetId ? "Đổi ảnh" : "Tải ảnh lên"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => setOutroEnabledAction(video.id, false))}>
+                    <Trash2 className="size-4" /> Xóa cảnh kết
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">Video không có cảnh kết thương hiệu.</p>
+                  <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => setOutroEnabledAction(video.id, true))}>
+                    <Plus className="size-4" /> Thêm lại cảnh kết
+                  </Button>
+                </>
+              )}
+              <input
+                ref={outroFileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (!file) return
+                  const fd = new FormData()
+                  fd.set("file", file)
+                  act(() => uploadOutroImageAction(video.id, fd))
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        <aside className="space-y-4">
+          <div className="space-y-3 rounded-xl border border-border bg-card p-3">
+            {playerProps ? (
+              <PhiloPlayer props={playerProps} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Player hiện khi mọi cảnh đã có ảnh và giọng đọc còn mới.</p>
+            )}
+            <Button type="button" className="w-full" disabled={locked || !canRender} onClick={render}>
+              <Play className="size-4" /> Render
+            </Button>
+            {latestDemo && (latestDemo.status === "queued" || latestDemo.status === "rendering") && (
+              <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => act(async () => {
+                const r = await cancelDemoRender(video.id, latestDemo.id)
+                return r.ok ? r : { ok: false, code: r.code }
+              })}>
+                <StopCircle className="size-4" /> Hủy render ({latestDemo.progress}%)
+              </Button>
+            )}
+            {latestDemo?.status === "failed" && latestDemo.error && (
+              <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">Render lỗi: {latestDemo.error}</p>
+            )}
+            {doneDemo && (
+              <a
+                href={`/api/studio/demos/${doneDemo.id}?download=1`}
+                download
+                className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-sm hover:bg-muted"
+              >
+                <Download className="size-4" /> Tải MP4
+              </a>
+            )}
+          </div>
+
+          {demos.some((d) => d.status === "completed") && (
+            <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+              <h2 className="text-sm font-medium">Các bản đã render</h2>
+              <ul className="space-y-1.5">
+                {demos.filter((d) => d.status === "completed").map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border p-2 text-xs">
+                    <span className="min-w-0 flex-1 text-muted-foreground">
+                      {new Date(d.createdAt).toLocaleString("vi-VN")} · bản kịch bản v{d.version}
+                      {d.durationSeconds != null && ` · ${Math.round(d.durationSeconds)}s`}
+                      {d.sizeBytes != null && ` · ${(d.sizeBytes / 1048576).toFixed(1)} MB`}
+                    </span>
+                    <Button type="button" size="xs" variant="outline" onClick={() => setViewDemoId(d.id)}>
+                      <Play className="size-3.5" /> Xem
+                    </Button>
+                    <a
+                      href={`/api/studio/demos/${d.id}?download=1`}
+                      download
+                      aria-label="Tải bản này"
+                      className="inline-flex h-6 items-center rounded-md border border-border px-2 hover:bg-muted"
+                    >
+                      <Download className="size-3.5" />
+                    </a>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      aria-label="Xóa bản này"
+                      disabled={pending}
+                      onClick={() => {
+                        if (!window.confirm("Xóa bản render này? File MP4 sẽ bị xóa khỏi ổ đĩa.")) return
+                        if (viewDemoId === d.id) setViewDemoId(null)
+                        act(() => deleteDemoRender(video.id, d.id))
+                      }}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Dialog open={viewDemoId !== null} onOpenChange={(o) => !o && setViewDemoId(null)}>
+            <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-xl">
+              <DialogHeader>
+                <DialogTitle>Xem bản render</DialogTitle>
+                <DialogDescription className="sr-only">Video MP4 đã render</DialogDescription>
+              </DialogHeader>
+              {viewDemoId && <video key={viewDemoId} controls autoPlay src={`/api/studio/demos/${viewDemoId}`} className="mx-auto max-h-[75vh] max-w-full rounded-lg bg-black" />}
+            </DialogContent>
+          </Dialog>
+
+          <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+            <h2 className="text-sm font-medium">Nhạc nền</h2>
+            <input
+              ref={musicRef}
+              type="file"
+              accept="audio/*"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ""
+                if (!file) return
+                const fd = new FormData()
+                fd.set("file", file)
+                act(() => uploadMusicAction(video.id, fd))
+              }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => musicRef.current?.click()}>
+                <Music className="size-4" /> {video.musicAssetId ? "Đổi nhạc" : "Chọn file nhạc"}
+              </Button>
+              {musicTracks.length > 0 && (
+                <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => setLibraryOpen(true)}>
+                  <Music className="size-4" /> Nhạc có sẵn
+                </Button>
+              )}
+              {video.meta ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setMusicOpen(true)}>
+                  <Music className="size-4" /> Gợi ý nhạc
+                </Button>
+              ) : null}
+              {video.meta?.rawOutput ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setRawOpen(true)}>
+                  <FileText className="size-4" /> Xem output AI
+                </Button>
+              ) : null}
+            </div>
+            {video.musicAssetId && (
+              <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 text-xs font-medium text-primary">
+                <Music className="size-3.5" />
+                <span className="flex-1">Đang dùng nhạc nền</span>
+                <button
+                  type="button"
+                  disabled={locked}
+                  aria-label="Bỏ nhạc nền"
+                  title="Bỏ nhạc nền"
+                  onClick={() => act(() => removeMusicAction(video.id))}
+                  className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-50"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            )}
+            {video.musicAssetId && (
+              <label className="flex items-center gap-3 text-xs">
+                <span className="shrink-0">Âm lượng</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={vol}
+                  disabled={locked}
+                  aria-label="Âm lượng nhạc nền"
+                  onChange={(e) => setVol(Number(e.target.value))}
+                  onPointerUp={() => act(() => setMusicVolumeAction(video.id, vol / 100))}
+                  onKeyUp={() => act(() => setMusicVolumeAction(video.id, vol / 100))}
+                  className="h-1.5 flex-1 accent-primary"
+                />
+                <span className="w-9 text-right tabular-nums text-muted-foreground">{vol}%</span>
+              </label>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Chỉ dùng nhạc bạn có bản quyền hoặc giấy phép sử dụng. Tối đa 20 MB.
+            </p>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+            <h2 className="text-sm font-medium">Caption TikTok</h2>
+            <PhiloCaptionPanel videoId={video.id} meta={video.meta} quotes={allQuotes} locked={locked} language={video.language} />
+          </div>
+        </aside>
+      </div>
+
+      <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
+          <DialogHeader>
+            <DialogTitle>Nhạc nền có sẵn</DialogTitle>
+            <DialogDescription className="text-xs">Nghe thử rồi bấm &quot;Dùng bài này&quot;. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3">
+            {musicTracks.map((t) => (
+              <li key={t.id} className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                <p className="font-medium [overflow-wrap:anywhere]">{t.name}</p>
+                <MusicPreview src={`/api/studio/music/${t.id}`} />
+                <Button type="button" size="sm" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
+                  Dùng bài này
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={musicOpen} onOpenChange={setMusicOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
+          <DialogHeader>
+            <DialogTitle>Gợi ý nhạc nền</DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              Link bài do AI nhớ nên có thể sai hoặc đã bị gỡ; luôn có thêm liên kết tìm kiếm theo từ khóa. Chọn bài, tải về rồi bấm &quot;Chọn file nhạc&quot;.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3">
+            {(video.meta?.music?.length ? video.meta.music : DEFAULT_MUSIC_OPTIONS).map((m) => (
+              <li key={m.query} className="rounded-lg border border-border p-3 text-sm">
+                <p className="font-medium [overflow-wrap:anywhere]">{m.title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">{m.mood}</p>
+                {m.url && (
+                  <a
+                    href={m.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 flex items-center gap-1 text-xs text-primary underline underline-offset-2 [overflow-wrap:anywhere]"
+                  >
+                    <ExternalLink className="size-3.5 shrink-0" /> Mở bài trên Pixabay
+                  </a>
+                )}
+                <a
+                  href={pixabayMusicUrl(m.query)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline underline-offset-2"
+                >
+                  <ExternalLink className="size-3.5" /> Tìm &quot;{m.query}&quot; trên Pixabay
+                </a>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={rawOpen} onOpenChange={setRawOpen}>
+        <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto p-5 sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Output AI trả về (lần tạo kịch bản gần nhất)</DialogTitle>
+          </DialogHeader>
+          <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{video.meta?.rawOutput}</pre>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
