@@ -8,6 +8,8 @@ import { recordAuditLog } from "./audit"
 import { updateTaskStateWithVersion } from "./repository"
 import { killOwnedProcessTree } from "./process"
 
+const KILL_TIMEOUT_MS = 10_000
+
 export interface ReaperOptions {
   unenqueuedGracePeriodMs?: number
   heartbeatTimeoutMs?: number
@@ -112,6 +114,22 @@ export async function reapOrphanedAgentRuns(
     if (!agentRun.taskRun) continue
     const task = agentRun.taskRun.task
 
+    // Kill outside the transaction (a hung kill must not hold it open); the row is still
+    // "running" here, so it carries the pid. Leave the run for the next pass if the process survives.
+    let killed: string
+    try {
+      killed = await Promise.race([
+        killOwnedProcessTree(db, agentRun.id),
+        new Promise<string>((resolve) => setTimeout(() => resolve("kill_failed"), KILL_TIMEOUT_MS).unref()),
+      ])
+    } catch {
+      killed = "kill_failed"
+    }
+    if (killed === "kill_failed") {
+      console.warn(`[ai-office-clone reaper] could not kill process of agent run ${agentRun.id}; retrying next pass`)
+      continue
+    }
+
     await db.$transaction(async (tx) => {
       // Re-read agent run inside transaction to verify it is still actively running
       const currentAgentRun = await tx.aiOfficeCloneAgentRun.findUnique({
@@ -120,9 +138,6 @@ export async function reapOrphanedAgentRuns(
       if (!currentAgentRun || currentAgentRun.status !== "running") {
         return
       }
-
-      // Kill the owned process tree while the row is still "running" (it carries the pid)
-      await killOwnedProcessTree(tx, agentRun.id)
 
       // 1. Mark agent run timed_out
       await tx.aiOfficeCloneAgentRun.update({

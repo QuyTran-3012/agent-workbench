@@ -2,11 +2,12 @@ import "server-only"
 
 import fs from "node:fs"
 import path from "node:path"
-import { ArtifactPathTraversalError, assertSafeArtifactPath } from "./artifacts"
+import { ArtifactPathTraversalError, assertNoSymlinks, assertSafeArtifactPath } from "./artifacts"
 import type { HostCommandRunner } from "./process"
 
 export const RUNTIME_BRANCH_PREFIX = "ai-office-clone/"
 
+const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._\/-]*$/
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 export function taskWorktreePath(worktreesRoot: string, projectKey: string, taskKey: string): string {
@@ -35,14 +36,21 @@ export async function ensureTaskWorktree(opts: {
   const wtPath = taskWorktreePath(opts.worktreesRoot, opts.projectKey, opts.taskKey)
   const branch = `${RUNTIME_BRANCH_PREFIX}${opts.taskKey}`
 
+  await assertNoSymlinks(wtPath, opts.worktreesRoot)
   if (fs.existsSync(path.join(wtPath, ".git"))) return { path: wtPath, branch, created: false }
 
+  // No leading "-", no whitespace/control chars; then it must resolve to a commit.
+  if (!REF_RE.test(opts.baseBranch)) throw new Error(`Invalid base branch '${opts.baseBranch}'`)
+  await git(run, repoRoot, ["rev-parse", "--verify", "--end-of-options", `${opts.baseBranch}^{commit}`])
+
+  // Drop registrations whose directory was deleted by hand so the add can succeed.
+  await git(run, repoRoot, ["worktree", "prune"])
   fs.mkdirSync(path.dirname(wtPath), { recursive: true })
   const exists = await run("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repoRoot })
   if (exists.exitCode === 0) {
-    await git(run, repoRoot, ["worktree", "add", wtPath, branch])
+    await git(run, repoRoot, ["worktree", "add", "--", wtPath, branch])
   } else {
-    await git(run, repoRoot, ["worktree", "add", "-b", branch, wtPath, opts.baseBranch])
+    await git(run, repoRoot, ["worktree", "add", "-b", branch, "--", wtPath, opts.baseBranch])
   }
   return { path: wtPath, branch, created: true }
 }
@@ -57,5 +65,6 @@ export async function removeTaskWorktree(opts: {
   const target = path.resolve(opts.path)
   const rel = path.relative(root, target)
   if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) throw new ArtifactPathTraversalError(opts.path)
-  await git(opts.run, opts.repoRoot, ["worktree", "remove", "--force", target])
+  await assertNoSymlinks(target, root)
+  await git(opts.run, opts.repoRoot, ["worktree", "remove", "--force", "--", target])
 }

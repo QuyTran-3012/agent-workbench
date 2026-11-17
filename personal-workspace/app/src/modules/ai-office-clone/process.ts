@@ -282,27 +282,44 @@ export interface AgentRunPidStore {
   }
 }
 
-/** Kills the process tree of an agent run, only if the row is still running and owns a pid. */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+/**
+ * Kills the process tree of an agent run, only if the row is still running and owns a pid.
+ * "kill_failed" means the process is still alive after the attempt.
+ */
 export async function killOwnedProcessTree(
   db: AgentRunPidStore,
   agentRunId: string
-): Promise<"killed" | "not_running" | "not_owned"> {
+): Promise<"killed" | "not_running" | "not_owned" | "kill_failed"> {
   const row = await db.aiOfficeCloneAgentRun.findUnique({ where: { id: agentRunId } })
   if (!row) return "not_owned"
   if (row.status !== "running" || row.pid == null) return "not_running"
+  const pid = row.pid
 
-  if (process.platform === "win32") {
-    await new Promise<void>((resolve) => {
-      const k = spawn("taskkill", ["/PID", String(row.pid), "/T", "/F"], { windowsHide: true, shell: false })
-      k.on("close", () => resolve())
-      k.on("error", () => resolve())
-    })
-  } else {
-    try {
-      process.kill(-row.pid, "SIGKILL")
-    } catch {
-      // already gone
+  try {
+    if (process.platform === "win32") {
+      await new Promise<void>((resolve, reject) => {
+        const k = spawn("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, shell: false })
+        k.on("close", () => resolve())
+        k.on("error", reject)
+      })
+    } else {
+      try {
+        process.kill(-pid, "SIGKILL")
+      } catch {
+        process.kill(pid, "SIGKILL") // not a group leader
+      }
     }
+  } catch {
+    // fall through to the liveness check
   }
-  return "killed"
+  return isAlive(pid) ? "kill_failed" : "killed"
 }

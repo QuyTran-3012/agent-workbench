@@ -201,6 +201,16 @@ describe("killOwnedProcessTree", () => {
     killSpy.mockRestore()
   })
 
+  it("returns not_running when the run has no pid", async () => {
+    const db = { aiOfficeCloneAgentRun: { findUnique: vi.fn().mockResolvedValue({ status: "running", pid: null }) } }
+    expect(await killOwnedProcessTree(db, "r")).toBe("not_running")
+  })
+
+  it("returns killed when the pid is already gone", async () => {
+    const db = { aiOfficeCloneAgentRun: { findUnique: vi.fn().mockResolvedValue({ status: "running", pid: 2147483000 }) } }
+    expect(await killOwnedProcessTree(db, "r")).toBe("killed")
+  })
+
   it("returns not_owned for an unknown run", async () => {
     const db = { aiOfficeCloneAgentRun: { findUnique: vi.fn().mockResolvedValue(null) } }
     expect(await killOwnedProcessTree(db, "nope")).toBe("not_owned")
