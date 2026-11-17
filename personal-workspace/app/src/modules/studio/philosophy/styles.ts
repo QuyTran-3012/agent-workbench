@@ -115,12 +115,7 @@ export async function listVisualMoods(db: Pick<PrismaClient, "studioVisualMood">
     const rawMeta = (r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata))
       ? (r.metadata as Record<string, unknown>)
       : {}
-    let previewImage = ""
-    if (typeof rawMeta.previewImage === "string" && rawMeta.previewImage.trim()) {
-      previewImage = rawMeta.previewImage.trim()
-    } else if (rawMeta.previewStatus === "copied") {
-      previewImage = `/style-presets/${r.id}.jpg`
-    }
+    const previewImage = typeof rawMeta.previewImage === "string" ? rawMeta.previewImage.trim() : ""
     return {
       id: r.id,
       slug: r.slug,
@@ -146,12 +141,7 @@ export async function listVisualPresets(db: Pick<PrismaClient, "studioVisualComb
     const rawMeta = (r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata))
       ? (r.metadata as Record<string, unknown>)
       : {}
-    let previewImage = ""
-    if (typeof rawMeta.previewImage === "string" && rawMeta.previewImage.trim()) {
-      previewImage = rawMeta.previewImage.trim()
-    } else if (rawMeta.previewStatus === "copied") {
-      previewImage = `/style-presets/${r.id}.jpg`
-    }
+    const previewImage = typeof rawMeta.previewImage === "string" ? rawMeta.previewImage.trim() : ""
     return {
       id: r.id,
       slug: r.slug,

@@ -178,60 +178,31 @@ export function StylePickerPanel(props: {
         aria-label="Thư viện hình ảnh"
         className="flex border-b border-border gap-1"
       >
-        <button
-          role="tab"
-          type="button"
-          id="tab-style"
-          aria-selected={mainTab === "style"}
-          aria-controls="panel-style"
-          tabIndex={mainTab === "style" ? 0 : -1}
-          onClick={() => setMainTab("style")}
-          onKeyDown={(e) => handlePrimaryKeyDown(e, "style")}
-          className={cn(
-            "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors",
-            mainTab === "style"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {`Style (${styles.length})`}
-        </button>
-        <button
-          role="tab"
-          type="button"
-          id="tab-mood"
-          aria-selected={mainTab === "mood"}
-          aria-controls="panel-mood"
-          tabIndex={mainTab === "mood" ? 0 : -1}
-          onClick={() => setMainTab("mood")}
-          onKeyDown={(e) => handlePrimaryKeyDown(e, "mood")}
-          className={cn(
-            "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors",
-            mainTab === "mood"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {`Mood (${moods.length})`}
-        </button>
-        <button
-          role="tab"
-          type="button"
-          id="tab-preset"
-          aria-selected={mainTab === "preset"}
-          aria-controls="panel-preset"
-          tabIndex={mainTab === "preset" ? 0 : -1}
-          onClick={() => setMainTab("preset")}
-          onKeyDown={(e) => handlePrimaryKeyDown(e, "preset")}
-          className={cn(
-            "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors",
-            mainTab === "preset"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {`Preset (${presets.length})`}
-        </button>
+        {([
+          ["style", "Style", styles.length],
+          ["mood", "Mood", moods.length],
+          ["preset", "Preset", presets.length],
+        ] as const).map(([id, label, count]) => (
+          <button
+            key={id}
+            role="tab"
+            type="button"
+            id={`tab-${id}`}
+            aria-selected={mainTab === id}
+            aria-controls={`panel-${id}`}
+            tabIndex={mainTab === id ? 0 : -1}
+            onClick={() => setMainTab(id)}
+            onKeyDown={(e) => handlePrimaryKeyDown(e, id)}
+            className={cn(
+              "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors",
+              mainTab === id
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {`${label} (${count})`}
+          </button>
+        ))}
       </div>
 
       {mainTab === "style" && (

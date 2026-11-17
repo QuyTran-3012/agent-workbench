@@ -329,85 +329,23 @@ export async function planImageSync(
     ? path.resolve(destDirOverride)
     : path.resolve(process.cwd(), 'public/style-presets');
 
-  const items: ImageSyncItem[] = [];
-
-  // 1. Styles
-  for (const style of library.styles) {
-    const sourceRelPath = style.metadata.sourceImagePath;
-    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
-    const destFileName = `${style.id}.jpg`;
-    const destAbsPath = path.resolve(destDir, destFileName);
-    const previewUrl = `/style-presets/${destFileName}`;
-    const [sourceOk, destOk] = await Promise.all([
-      checkFileExists(sourceAbsPath),
-      checkFileExists(destAbsPath),
-    ]);
-
-    items.push({
-      id: style.id,
-      sourceId: style.metadata.sourceId,
-      entityType: 'style',
-      sourceRelPath,
-      sourceAbsPath,
-      destFileName,
-      destAbsPath,
-      previewUrl,
-      sourceExists: sourceOk,
-      destExists: destOk,
-    });
-  }
-
-  // 2. Moods
-  for (const mood of library.moods) {
-    const sourceRelPath = mood.sourceImagePath;
-    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
-    const destFileName = `${mood.id}.jpg`;
-    const destAbsPath = path.resolve(destDir, destFileName);
-    const previewUrl = `/style-presets/${destFileName}`;
-    const [sourceOk, destOk] = await Promise.all([
-      checkFileExists(sourceAbsPath),
-      checkFileExists(destAbsPath),
-    ]);
-
-    items.push({
-      id: mood.id,
-      sourceId: mood.sourceId,
-      entityType: 'mood',
-      sourceRelPath,
-      sourceAbsPath,
-      destFileName,
-      destAbsPath,
-      previewUrl,
-      sourceExists: sourceOk,
-      destExists: destOk,
-    });
-  }
-
-  // 3. Presets
-  for (const preset of library.presets) {
-    const sourceRelPath = preset.sourceImagePath;
-    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
-    const destFileName = `${preset.id}.jpg`;
-    const destAbsPath = path.resolve(destDir, destFileName);
-    const previewUrl = `/style-presets/${destFileName}`;
-    const [sourceOk, destOk] = await Promise.all([
-      checkFileExists(sourceAbsPath),
-      checkFileExists(destAbsPath),
-    ]);
-
-    items.push({
-      id: preset.id,
-      sourceId: preset.sourceId,
-      entityType: 'preset',
-      sourceRelPath,
-      sourceAbsPath,
-      destFileName,
-      destAbsPath,
-      previewUrl,
-      sourceExists: sourceOk,
-      destExists: destOk,
-    });
-  }
+  const entities: { entityType: ImageSyncItem['entityType']; id: string; sourceId: string; sourceRelPath: string }[] = [
+    ...library.styles.map((e) => ({ entityType: 'style' as const, id: e.id, sourceId: e.metadata.sourceId, sourceRelPath: e.metadata.sourceImagePath })),
+    ...library.moods.map((e) => ({ entityType: 'mood' as const, id: e.id, sourceId: e.sourceId, sourceRelPath: e.sourceImagePath })),
+    ...library.presets.map((e) => ({ entityType: 'preset' as const, id: e.id, sourceId: e.sourceId, sourceRelPath: e.sourceImagePath })),
+  ];
+  const items: ImageSyncItem[] = await Promise.all(
+    entities.map(async (e) => {
+      const sourceAbsPath = path.resolve(sourceDir, e.sourceRelPath);
+      const destFileName = `${e.id}.jpg`;
+      const destAbsPath = path.resolve(destDir, destFileName);
+      const [sourceExists, destExists] = await Promise.all([
+        checkFileExists(sourceAbsPath),
+        checkFileExists(destAbsPath),
+      ]);
+      return { ...e, sourceAbsPath, destFileName, destAbsPath, previewUrl: `/style-presets/${destFileName}`, sourceExists, destExists };
+    })
+  );
 
   const stylesAvailable = items.filter(i => i.entityType === 'style' && i.sourceExists).length;
   const moodsAvailable = items.filter(i => i.entityType === 'mood' && i.sourceExists).length;
@@ -458,84 +396,33 @@ export async function applyImageSync(
       }
     }
 
-    // Update Styles
+    // Only styles have a previewImage column; moods and presets keep it in metadata.
+    const tables = {
+      style: { table: tx.studioStylePreset, column: true },
+      mood: { table: tx.studioVisualMood, column: false },
+      preset: { table: tx.studioVisualCombinationPreset, column: false },
+    } as const;
+    const counts = { style: 0, mood: 0, preset: 0 };
     for (const item of plan.items) {
-      if (item.entityType === 'style' && item.sourceExists) {
-        const existing = await tx.studioStylePreset.findUnique({
-          where: { id: item.id },
-          select: { id: true, metadata: true },
-        });
-        if (existing) {
-          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
-            ? (existing.metadata as Record<string, unknown>)
-            : {};
-          await tx.studioStylePreset.update({
-            where: { id: item.id },
-            data: {
-              previewImage: item.previewUrl,
-              metadata: {
-                ...meta,
-                previewImage: item.previewUrl,
-                previewStatus: 'copied',
-              },
-            },
-          });
-          stylesUpdated++;
-        }
-      }
+      if (!item.sourceExists) continue;
+      const { table, column } = tables[item.entityType];
+      const existing = await table.findUnique({ where: { id: item.id }, select: { id: true, metadata: true } });
+      if (!existing) continue;
+      const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
+      await table.update({
+        where: { id: item.id },
+        data: {
+          ...(column ? { previewImage: item.previewUrl } : {}),
+          metadata: { ...meta, previewImage: item.previewUrl, previewStatus: 'copied' },
+        },
+      });
+      counts[item.entityType]++;
     }
-
-    // Update Moods
-    for (const item of plan.items) {
-      if (item.entityType === 'mood' && item.sourceExists) {
-        const existing = await tx.studioVisualMood.findUnique({
-          where: { id: item.id },
-          select: { id: true, metadata: true },
-        });
-        if (existing) {
-          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
-            ? (existing.metadata as Record<string, unknown>)
-            : {};
-          await tx.studioVisualMood.update({
-            where: { id: item.id },
-            data: {
-              metadata: {
-                ...meta,
-                previewImage: item.previewUrl,
-                previewStatus: 'copied',
-              },
-            },
-          });
-          moodsUpdated++;
-        }
-      }
-    }
-
-    // Update Presets
-    for (const item of plan.items) {
-      if (item.entityType === 'preset' && item.sourceExists) {
-        const existing = await tx.studioVisualCombinationPreset.findUnique({
-          where: { id: item.id },
-          select: { id: true, metadata: true },
-        });
-        if (existing) {
-          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
-            ? (existing.metadata as Record<string, unknown>)
-            : {};
-          await tx.studioVisualCombinationPreset.update({
-            where: { id: item.id },
-            data: {
-              metadata: {
-                ...meta,
-                previewImage: item.previewUrl,
-                previewStatus: 'copied',
-              },
-            },
-          });
-          presetsUpdated++;
-        }
-      }
-    }
+    stylesUpdated = counts.style;
+    moodsUpdated = counts.mood;
+    presetsUpdated = counts.preset;
 
     // Re-verify legacy styles
     const legacyAfter = await tx.studioStylePreset.findMany({
