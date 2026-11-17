@@ -1,6 +1,10 @@
 import "server-only"
 
 import type { PrismaClient } from "@/generated/prisma/client"
+import fsp from "node:fs/promises"
+import path from "node:path"
+import { assertSafeArtifactPath } from "../artifacts"
+import type { StageRunner } from "./types"
 import { recordEvent } from "../events"
 import { recordAuditLog } from "../audit"
 import { updateTaskStateWithVersion } from "../repository"
@@ -266,4 +270,32 @@ export async function executeFakeTaskRun(
   })
 
   return { ok: true, status: "COMPLETED", agentRunId: agentRun.id }
+}
+
+export interface FakeStageStep {
+  exitCode: number
+  writeFiles: Record<string, string>
+  handoff?: object
+  delayMs?: number
+}
+
+/** Scripted StageRunner keyed by stage; steps are consumed in order (last repeats). No process is spawned. */
+export function createFakeStageRunner(script: Record<string, FakeStageStep[]>): StageRunner {
+  const used: Record<string, number> = {}
+  return async (req) => {
+    const steps = script[req.stage]
+    if (!steps?.length) throw new Error(`No fake step scripted for stage '${req.stage}'`)
+    const step = steps[Math.min(used[req.stage] ?? 0, steps.length - 1)]
+    used[req.stage] = (used[req.stage] ?? 0) + 1
+    if (step.delayMs) await new Promise((r) => setTimeout(r, step.delayMs))
+    await fsp.mkdir(req.outputDir, { recursive: true })
+    const files = { ...step.writeFiles }
+    if (step.handoff) files["handoff.json"] = JSON.stringify(step.handoff)
+    for (const [rel, content] of Object.entries(files)) {
+      const target = assertSafeArtifactPath(req.outputDir, rel)
+      await fsp.mkdir(path.dirname(target), { recursive: true })
+      await fsp.writeFile(target, content)
+    }
+    return { exitCode: step.exitCode, timedOut: false, stdoutTail: "" }
+  }
 }

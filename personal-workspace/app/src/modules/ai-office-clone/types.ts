@@ -120,6 +120,11 @@ export const EVENT_TYPES = [
   "run.completed",
   "run.failed",
   "audit.logged",
+  "agent.progress",
+  "test.failed",
+  "stage.skipped",
+  "skill.loaded",
+  "cli.checked",
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 

@@ -2,6 +2,7 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
+import type { StageRunRequest } from "./types"
 import {
   type CliKind,
   type CliStatus,
@@ -188,4 +189,23 @@ export async function checkCodexHealth(
     error: errorMessages.length > 0 ? errorMessages.join("; ") : null,
     checkedAt: new Date().toISOString(),
   }
+}
+
+/** Pinned T0 flags (codex-capabilities.json). The trailing "-" reads the prompt from stdin. */
+export function buildCodexArgv(req: StageRunRequest): string[] {
+  const argv = [
+    "codex",
+    "exec",
+    "--json",
+    "-o",
+    path.join(req.outputDir, "final-message.txt"),
+    "-s",
+    "workspace-write",
+    "-C",
+    req.cwd,
+  ]
+  if (req.model) argv.push("-m", req.model)
+  if (req.effort) argv.push("-c", `model_reasoning_effort=${req.effort}`)
+  argv.push("-")
+  return argv
 }
