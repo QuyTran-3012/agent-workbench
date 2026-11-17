@@ -274,9 +274,9 @@ describe.skipIf(!isTestDbConfigured)('importer integration (isolated test databa
     const plan = await planVisualLibraryImport(prisma, library);
 
     // S011 has name "Bright Cinematic 2D", matches legacyStyleId
-    const collision = plan.nameCollisions.find(c => c.name === 'Bright Cinematic 2D');
-    expect(collision).toBeDefined();
-    expect(collision?.existingId).toBe(legacyStyleId);
+    // The migrated DB already seeds a baseline "Bright Cinematic 2D", so there may be several collisions.
+    const collisions = plan.nameCollisions.filter(c => c.name === 'Bright Cinematic 2D');
+    expect(collisions.map(c => c.existingId)).toContain(legacyStyleId);
 
     // S011 is planned as create
     const s011 = plan.styles.items.find(s => s.sourceId === 'S011');
