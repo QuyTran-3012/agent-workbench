@@ -2,7 +2,7 @@ import { philoDimensions } from "../remotion/philosophy-timing"
 
 const IMAGE_SUFFIX = "No text, letters, captions or watermarks in the image."
 
-export type PromptStyle = { masterPrompt: string; lighting?: string | null; negativePrompt?: string | null }
+export type PromptStyle = { masterPrompt: string; lighting?: string | null; negativePrompt?: string | null; composition?: string | null }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 
@@ -26,11 +26,18 @@ export function buildImagePrompt(visual: string, style?: PromptStyle | null, asp
     .replace(/khung(?:\s+h[ìi]nh)?\s+(?:dọc|ngang)(?:\s*\d+:\d+)?/gi, `Khung hình ${vi} ${ratio}`)
     .replace(/(?:vertical|horizontal)\s+\d+:\d+/gi, `${en} ${ratio}`)
   const parts = [frame]
+  parts.push(
+    ratio === aspect
+      ? `Frame: ${en} ${aspect}, fill the whole frame.`
+      : `Frame: ${en} ${aspect} image; keep the main subject inside the central ${ratio} area, which is the part shown in the video.`
+  )
   if (style) {
+    parts.push("Priority: follow the scene description, including its lighting, first; use the style below only for look, palette and texture.")
     // Master prompt của thư viện viết cho khung dọc; đổi theo khung thật.
     const master = style.masterPrompt.replace(/(?:vertical|horizontal)\s+\d+:\d+/gi, `${en} ${ratio}`)
     parts.push(`Style: ${master}`)
     if (style.lighting) parts.push(`Lighting: ${style.lighting}`)
+    if (style.composition) parts.push(`Composition: ${style.composition}`)
     if (style.negativePrompt) parts.push(`Avoid: ${style.negativePrompt}`)
   }
   parts.push(IMAGE_SUFFIX)

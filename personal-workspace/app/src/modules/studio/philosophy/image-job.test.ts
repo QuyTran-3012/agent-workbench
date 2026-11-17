@@ -11,11 +11,11 @@ const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64")
 const okFetch = (async () => new Response(JSON.stringify({ data: [{ b64_json: png }] }))) as unknown as typeof fetch
 const badFetch = (async () => new Response("{}", { status: 401 })) as unknown as typeof fetch
 
-function makeCtx(scenes: Array<{ id: string; position: number; visual: string; imageAssetId?: string | null }>, outroAssetId: string | null = null, outroEnabled = true) {
+function makeCtx(scenes: Array<{ id: string; position: number; visual: string; imageAssetId?: string | null }>, outroAssetId: string | null = null, outroEnabled = true, layout = "fullbleed") {
   const update = vi.fn(async () => ({ count: 1 }))
   const videoUpdate = vi.fn(async () => ({ count: 1 }))
   const db = {
-    studioVideo: { findFirst: vi.fn(async () => ({ id: "v1", aspect: "9:16", styleId: null, layout: "fullbleed", outroAssetId, outroEnabled })), updateMany: videoUpdate },
+    studioVideo: { findFirst: vi.fn(async () => ({ id: "v1", aspect: "9:16", styleId: null, layout, outroAssetId, outroEnabled })), updateMany: videoUpdate },
     studioStylePreset: { findMany: vi.fn(async () => []) },
     studioScene: {
       findMany: vi.fn(async () => scenes),
@@ -58,6 +58,18 @@ describe("runPhiloImageJob", () => {
     const second = makeCtx([{ id: "s1", position: 0, visual: "x" }], "old")
     await runPhiloImageJob(second.ctx, okFetch)
     expect(second.videoUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ data: { outroAssetId: expect.anything() } }))
+  })
+
+  it("outro image uses the layout frame ratio", async () => {
+    const bodies: string[] = []
+    const spy = (async (_u: unknown, init?: RequestInit) => {
+      bodies.push(String(init?.body))
+      return new Response(JSON.stringify({ data: [{ b64_json: png }] }))
+    }) as unknown as typeof fetch
+    const m = makeCtx([{ id: "s1", position: 0, visual: "x" }], null, true, "framed")
+    await runPhiloImageJob(m.ctx, spy)
+    const outro = bodies.find((b) => b.includes("brand closing"))
+    expect(outro).toContain("central 45:64 area")
   })
 
   it("skips the outro when disabled", async () => {
