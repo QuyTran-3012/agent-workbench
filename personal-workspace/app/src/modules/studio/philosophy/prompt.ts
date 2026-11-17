@@ -27,6 +27,8 @@ RULES:
 8. Write ALL narration, titles, captions and hashtags in the output language given in the request. Keep instructions and JSON keys as specified.
 9. "music": exactly 3 background-music suggestions that fit the mood of the story, each with "title" (a short descriptive name), "mood" (one sentence on why it fits) and "query" (2–4 English search keywords to find it on pixabay.com/music, e.g. "calm inspirational piano"). and, only if you are sure the track really exists on Pixabay, "url" (its full page link like https://pixabay.com/music/modern-classical-memories-of-a-life-once-lived-emotional-sad-cinematic-piano-358401/). If unsure, omit "url"; never invent track names or URLs.`
 
+const PHILO_PROMPT_SEPARATOR = "\n\n---\n\n"
+
 export function buildPhiloScriptMessages(input: PhiloPromptInput, system: string = PHILO_SYSTEM_PROMPT): ChatMessage[] {
   const lang = input.language === "en" ? "English" : "Vietnamese"
   const aspect = input.aspect === "16:9" ? "16:9 (landscape)" : "9:16 (vertical)"
@@ -62,4 +64,16 @@ export function buildPhiloPromptText(input: PhiloPromptInput, system: string = P
   return buildPhiloScriptMessages(input, system)
     .map((m) => m.content)
     .join("\n\n---\n\n")
+}
+
+/** Ngược của buildPhiloPromptText: đúng 2 phần không rỗng thì tách system/user, còn lại gửi một user message. */
+export function philoMessagesFromPromptText(text: string): ChatMessage[] {
+  const parts = text.split(PHILO_PROMPT_SEPARATOR)
+  if (parts.length === 2 && parts.every((p) => p.trim())) {
+    return [
+      { role: "system", content: parts[0] },
+      { role: "user", content: parts[1] },
+    ]
+  }
+  return [{ role: "user", content: text }]
 }

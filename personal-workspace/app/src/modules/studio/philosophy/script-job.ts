@@ -6,7 +6,7 @@ import { deleteAssetFileAndRecord } from "../assets"
 import type { ScriptJobContext } from "../script-job"
 import { getScriptPrompts } from "../script-prompt-store"
 import { withVideoLock } from "../video-lock"
-import { buildPhiloScriptMessages } from "./prompt"
+import { buildPhiloScriptMessages, philoMessagesFromPromptText } from "./prompt"
 import {
   AiPhiloScriptSchema,
   normalizeForMatch,
@@ -47,11 +47,11 @@ export async function runPhiloScriptJob(
   }
 
   const sourceKind = video.sourceKind === "script" ? "script" : "idea"
-  // Prompt người dùng đã xem/sửa (payload.prompt) được gửi nguyên văn; thiếu thì dựng theo ngôn ngữ video.
+  // Prompt người dùng đã xem/sửa (payload.prompt) được tách lại system/user theo dấu phân cách; thiếu thì dựng theo ngôn ngữ video.
   const savedPrompt = (ctx.job.payload as { prompt?: unknown } | null | undefined)?.prompt
   const baseMessages: ChatMessage[] =
     typeof savedPrompt === "string" && savedPrompt.trim()
-      ? [{ role: "user", content: savedPrompt }]
+      ? philoMessagesFromPromptText(savedPrompt)
       : buildPhiloScriptMessages(
           {
             idea: video.idea,

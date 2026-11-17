@@ -71,7 +71,7 @@ describe.skipIf(!enabled)("runPhiloScriptJob (isolated test database)", () => {
     await prisma.$disconnect()
   })
 
-  async function setup(opts: { idea?: string; sourceKind?: string } = {}) {
+  async function setup(opts: { idea?: string; sourceKind?: string; prompt?: string } = {}) {
     const user = await prisma.user.create({
       data: { id: randomUUID(), email: `${prefix}-${randomUUID()}@example.test`, name: "U" },
     })
@@ -103,7 +103,7 @@ describe.skipIf(!enabled)("runPhiloScriptJob (isolated test database)", () => {
     })
     const ctx: ScriptJobContext = {
       db: prisma,
-      job: { id: job.id, userId: user.id, videoId: video.id },
+      job: { id: job.id, userId: user.id, videoId: video.id, payload: opts.prompt ? { prompt: opts.prompt } : undefined },
       executionToken: token,
       log: async () => {},
       cancelled: async () => false,
@@ -225,5 +225,14 @@ describe.skipIf(!enabled)("runPhiloScriptJob (isolated test database)", () => {
     const last = second.messages.at(-1).content as string
     expect(last).toContain("Lỗi")
     expect(last).toContain("verified")
+  })
+
+  it("payload.prompt được tách lại thành system + user", async () => {
+    const { ctx } = await setup({ prompt: "SYS\n\n---\n\nUSER" })
+    const f = fakeFetch(aiScript(["A.", "B.", "C.", "D."]))
+    await runPhiloScriptJob(ctx, f)
+    const body = JSON.parse((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
+    expect(body.messages[0]).toEqual({ role: "system", content: "SYS" })
+    expect(body.messages[1]).toEqual({ role: "user", content: "USER" })
   })
 })
