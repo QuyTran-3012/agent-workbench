@@ -1048,3 +1048,21 @@ export async function getTaskService(taskId: string, client?: DbClient) {
   const db = (client ?? prisma) as unknown as PrismaTransactionClient
   return getTaskWithDetails(db, taskId)
 }
+
+export async function getTaskByKeyOrIdService(keyOrId: string, client?: DbClient) {
+  const db = (client ?? prisma) as PrismaClient
+  return db.aiOfficeCloneTask.findFirst({
+    where: {
+      OR: [{ key: keyOrId.trim() }, { id: keyOrId.trim() }],
+    },
+    include: {
+      plan: true,
+      project: true,
+      dependencies: {
+        include: {
+          dependsOnTask: true,
+        },
+      },
+    },
+  })
+}
