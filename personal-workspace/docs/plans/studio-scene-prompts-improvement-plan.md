@@ -79,7 +79,7 @@ Vị trí bằng chứng: `new-video-form.tsx`, `script-prompt-editor.tsx`, `vid
 
 - [ ] `muse_script`: cố định nhận diện, cho phép diễn xuất; mỗi clip một hành động chính/thiết lập máy quay; mô tả đầu/cuối cảnh; thoại có thời gian đọc; hook và kết quả theo câu chuyện khi đầu vào là idea.
 - [ ] Giữ nguyên nội dung, thứ tự, ngôn ngữ và tên người nói của kịch bản hoàn chỉnh; chia cảnh thay vì cắt lời khi vượt giới hạn.
-- [ ] Chuẩn hóa thời lượng giữa template DB, đường dự phòng và retry. Xác minh khả năng thực tế của adapter Muse trước khi chọn tập thời lượng; không dựa riêng vào ghi chú cũ hoặc sửa âm thầm duration scene đã có. Hiện template DB 8–15, schema 5–15, fallback 5/10/15 (xem dòng bổ sung ở bảng phát hiện).
+- [ ] Chuẩn hóa thời lượng giữa template DB, đường dự phòng và retry. Xác minh khả năng thực tế của adapter Muse trước khi chọn tập thời lượng; không dựa riêng vào ghi chú cũ hoặc sửa âm thầm duration scene đã có. Hiện template DB 8–15, schema 5–15, fallback 5/10/15 (xem dòng bổ sung ở bảng phát hiện) (chưa xác minh trên Muse).
 - [ ] `philosophy_system`: một thông điệp/câu chuyện; hook gần gũi; visual tự đủ thông tin, mô tả nhận diện lặp lại; hình ảnh bổ sung lời kể; tuân theo tỷ lệ được truyền; nhạc/trích dẫn không bịa nguồn.
 - [ ] Tự kiểm tra kết quả trong phạm vi schema; không xuất thêm trường chưa được hỗ trợ.
 - [ ] Soạn bản trước/sau cho hai dòng DB. Khi triển khai dùng script cập nhật có kiểm tra bản cũ trong transaction, lưu bản khôi phục ngoài git; không sửa migration đã chạy hoặc ghi đè bản admin sửa mới hơn.

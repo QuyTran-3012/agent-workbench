@@ -10,6 +10,9 @@ import { getAiCredentials } from "./ai-settings"
 import { buildMuseScriptPromptForVideo } from "./muse-script-request"
 import {
   AiScriptSchema,
+  MUSE_PROMPT_SECONDS_MIN,
+  SCENE_SECONDS_MAX,
+  SCENE_SECONDS_MIN,
   validateDialogue,
   type AiScript,
   type DialogueLine,
@@ -170,7 +173,7 @@ export async function runScriptJob(
       {
         role: "user",
         content:
-          "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Duration must be an integer from 8 to 15 (stored range 5–15); at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks.",
+          `Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Duration must be an integer from ${MUSE_PROMPT_SECONDS_MIN} to ${SCENE_SECONDS_MAX} (stored range ${SCENE_SECONDS_MIN}–${SCENE_SECONDS_MAX}); at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks.`,
       },
     ]
 

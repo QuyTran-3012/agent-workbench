@@ -6,6 +6,7 @@ import {
   runScriptJob,
   type ScriptJobContext,
 } from "./script-job"
+import { MUSE_PROMPT_SECONDS_MIN, SCENE_SECONDS_MAX } from "./script-schema"
 
 const mocks = vi.hoisted(() => ({
   getAiCredentials: vi.fn(),
@@ -355,7 +356,7 @@ describe("script-job", () => {
       const lastMessage =
         secondCallBody.messages[secondCallBody.messages.length - 1].content
       expect(lastMessage).toContain("OUTPUT structure")
-      expect(lastMessage).toContain("from 8 to 15")
+      expect(lastMessage).toContain(`from ${MUSE_PROMPT_SECONDS_MIN} to ${SCENE_SECONDS_MAX}`)
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {

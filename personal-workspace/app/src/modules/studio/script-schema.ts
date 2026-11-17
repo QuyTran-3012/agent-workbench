@@ -3,6 +3,8 @@ import { z } from "zod";
 export const CLIP_SECONDS = 10;
 export const SCENE_SECONDS_MIN = 5;
 export const SCENE_SECONDS_MAX = 15;
+// Lower bound the Muse prompt template asks for (DB template 8–15); unverified on Muse itself.
+export const MUSE_PROMPT_SECONDS_MIN = 8;
 export const CONTINUITY_MAX_CHARS = 1000;
 export const MAX_SCENES = 120;
 
