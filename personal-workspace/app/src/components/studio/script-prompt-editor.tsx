@@ -94,10 +94,15 @@ export function ScriptPromptEditor({
               ? "Form đã thay đổi sau lần bạn sửa tay, prompt có thể đã lỗi thời. Bản sửa tay vẫn được giữ."
               : "The form changed after your manual edit, so the prompt may be stale. Your edit is kept."}
           </span>
-          <Button type="button" variant="outline" size="xs" onClick={() => onSave(null)}>
-            <RotateCcw className="mr-1 h-3 w-3" />
-            {isVi ? "Tạo lại từ form" : "Regenerate from form"}
-          </Button>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="xs" onClick={() => onSave(custom)}>
+              {isVi ? "Giữ bản đã sửa" : "Keep my edit"}
+            </Button>
+            <Button type="button" variant="outline" size="xs" onClick={() => onSave(null)}>
+              <RotateCcw className="mr-1 h-3 w-3" />
+              {isVi ? "Tạo lại từ form" : "Regenerate from form"}
+            </Button>
+          </div>
         </div>
       )}
 

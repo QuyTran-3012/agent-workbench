@@ -55,6 +55,7 @@ import { createVideoAction } from "@/modules/studio/video-actions"
 import { buildPhiloPromptText } from "@/modules/studio/philosophy/prompt"
 import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
 import type { PipelineId } from "@/modules/studio/pipelines"
+import { isDraftStale, resolveSubmitPrompt, type PromptDrafts } from "./prompt-drafts"
 
 export interface NewVideoFormProps {
   locale: Locale
@@ -100,8 +101,7 @@ export function NewVideoForm({
   const [showSettingPicker, setShowSettingPicker] = useState(false)
   const [detailItem, setDetailItem] = useState<LibraryItemView | null>(null)
   // Bản prompt sửa tay (null: dùng bản tự dựng) và bản tự dựng tại thời điểm sửa, để biết form có đổi sau đó không.
-  const [customPrompt, setCustomPrompt] = useState<string | null>(null)
-  const [customBasis, setCustomBasis] = useState<string | null>(null)
+  const [drafts, setDrafts] = useState<PromptDrafts>({})
   const [isPending, setIsPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [errorCode, setErrorCode] = useState<
@@ -180,11 +180,15 @@ export function NewVideoForm({
     [idea, sourceKind, language, aspect, prompts.philoSystem]
   )
   const activePrompt = isPhilo ? philoPrompt : generatedPrompt
-  const promptStale = customPrompt !== null && customBasis !== activePrompt
+  const promptStale = isDraftStale(drafts[pipeline], activePrompt)
 
   function handleSavePrompt(value: string | null) {
-    setCustomPrompt(value)
-    setCustomBasis(value === null ? null : activePrompt)
+    setDrafts((prev) => {
+      const next = { ...prev }
+      if (value === null) delete next[pipeline]
+      else next[pipeline] = { text: value, basis: activePrompt }
+      return next
+    })
   }
 
   function changeLanguage(next: "vi" | "en") {
@@ -245,8 +249,17 @@ export function NewVideoForm({
       return
     }
 
-    const scriptPrompt = isPhilo ? (customPrompt ?? undefined) : (customPrompt ?? generatedPrompt)
-    if (scriptPrompt !== undefined && scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS) {
+    const resolved = resolveSubmitPrompt(drafts, pipeline, activePrompt)
+    if (!resolved.ok) {
+      setErrorMessage(
+        isVi
+          ? "Prompt đã sửa tay không còn khớp form. Hãy giữ bản đã sửa hoặc dựng lại trước khi tạo."
+          : "Your edited prompt no longer matches the form. Keep it or rebuild it before creating."
+      )
+      return
+    }
+    const scriptPrompt = resolved.prompt
+    if (scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS) {
       setErrorMessage(
         isVi
           ? `Prompt gửi AI vượt quá ${SCRIPT_PROMPT_MAX_CHARS} ký tự. Hãy rút gọn nội dung hoặc sửa prompt.`
@@ -904,7 +917,7 @@ export function NewVideoForm({
               <ScriptPromptEditor
                 locale={locale}
                 generated={activePrompt}
-                custom={customPrompt}
+                custom={drafts[pipeline]?.text ?? null}
                 stale={promptStale}
                 disabled={isPending}
                 onSave={handleSavePrompt}
