@@ -2,110 +2,57 @@ import { describe, expect, it } from "vitest"
 import { applyAudioOptions, type AudioOptionsState } from "./audio-options"
 
 describe("audio-options: applyAudioOptions", () => {
-  const defaultState: AudioOptionsState = {
+  const allFalseState: AudioOptionsState = {
     noVoice: false,
     subtitles: false,
     voiceMerge: false,
   }
 
-  it("updates noVoice and subtitles independently", () => {
-    const res1 = applyAudioOptions(defaultState, { noVoice: true })
-    expect(res1).toEqual({
-      ok: true,
-      next: { noVoice: true, subtitles: false, voiceMerge: false },
-    })
+  const allTrueState: AudioOptionsState = {
+    noVoice: true,
+    subtitles: true,
+    voiceMerge: true,
+  }
 
-    const res2 = applyAudioOptions(defaultState, { subtitles: true })
-    expect(res2).toEqual({
-      ok: true,
-      next: { noVoice: false, subtitles: true, voiceMerge: false },
-    })
+  const expectedAlwaysOn = {
+    ok: true,
+    next: { noVoice: true, subtitles: true, voiceMerge: true },
+  }
+
+  it("always returns all options as true for empty patch", () => {
+    expect(applyAudioOptions(allFalseState, {})).toEqual(expectedAlwaysOn)
+    expect(applyAudioOptions(allTrueState, {})).toEqual(expectedAlwaysOn)
   })
 
-  it("allows voiceMerge: true when noVoice is already true", () => {
-    const state: AudioOptionsState = {
-      noVoice: true,
-      subtitles: false,
-      voiceMerge: false,
-    }
-    const res = applyAudioOptions(state, { voiceMerge: true })
-    expect(res).toEqual({
-      ok: true,
-      next: { noVoice: true, subtitles: false, voiceMerge: true },
-    })
+  it("returns all options as true even when patch attempts to turn off noVoice", () => {
+    expect(applyAudioOptions(allTrueState, { noVoice: false })).toEqual(expectedAlwaysOn)
   })
 
-  it("allows voiceMerge: true when enabling noVoice in the same patch", () => {
-    const res = applyAudioOptions(defaultState, {
-      noVoice: true,
-      voiceMerge: true,
-    })
-    expect(res).toEqual({
-      ok: true,
-      next: { noVoice: true, subtitles: false, voiceMerge: true },
-    })
+  it("returns all options as true even when patch attempts to turn off subtitles", () => {
+    expect(applyAudioOptions(allTrueState, { subtitles: false })).toEqual(expectedAlwaysOn)
   })
 
-  it("rejects voiceMerge: true when noVoice is false", () => {
-    const res = applyAudioOptions(defaultState, { voiceMerge: true })
-    expect(res).toEqual({
-      ok: false,
-      code: "VOICE_MERGE_NEEDS_NO_VOICE",
-    })
+  it("returns all options as true even when patch attempts to turn off voiceMerge", () => {
+    expect(applyAudioOptions(allTrueState, { voiceMerge: false })).toEqual(expectedAlwaysOn)
   })
 
-  it("rejects voiceMerge: true when patch turns noVoice to false", () => {
-    const state: AudioOptionsState = {
-      noVoice: true,
-      subtitles: false,
-      voiceMerge: false,
-    }
-    const res = applyAudioOptions(state, {
-      noVoice: false,
-      voiceMerge: true,
-    })
-    expect(res).toEqual({
-      ok: false,
-      code: "VOICE_MERGE_NEEDS_NO_VOICE",
-    })
+  it("returns all options as true when patch attempts to turn off all options", () => {
+    expect(
+      applyAudioOptions(allTrueState, {
+        noVoice: false,
+        subtitles: false,
+        voiceMerge: false,
+      })
+    ).toEqual(expectedAlwaysOn)
   })
 
-  it("automatically turns off voiceMerge when setting noVoice: false", () => {
-    const state: AudioOptionsState = {
-      noVoice: true,
-      subtitles: true,
-      voiceMerge: true,
-    }
-    const res = applyAudioOptions(state, { noVoice: false })
-    expect(res).toEqual({
-      ok: true,
-      next: { noVoice: false, subtitles: true, voiceMerge: false },
-    })
-  })
-
-  it("allows explicit voiceMerge: false", () => {
-    const state: AudioOptionsState = {
-      noVoice: true,
-      subtitles: false,
-      voiceMerge: true,
-    }
-    const res = applyAudioOptions(state, { voiceMerge: false })
-    expect(res).toEqual({
-      ok: true,
-      next: { noVoice: true, subtitles: false, voiceMerge: false },
-    })
-  })
-
-  it("preserves unchanged fields with an empty patch", () => {
-    const state: AudioOptionsState = {
-      noVoice: true,
-      subtitles: true,
-      voiceMerge: true,
-    }
-    const res = applyAudioOptions(state, {})
-    expect(res).toEqual({
-      ok: true,
-      next: state,
-    })
+  it("returns all options as true when enabling options from all-false state", () => {
+    expect(
+      applyAudioOptions(allFalseState, {
+        noVoice: true,
+        subtitles: true,
+        voiceMerge: true,
+      })
+    ).toEqual(expectedAlwaysOn)
   })
 })

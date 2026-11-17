@@ -176,9 +176,9 @@ model StudioVideo {
   targetSeconds Int?               @map("target_seconds")
   sourceKind    String             @default("idea") @map("source_kind") @db.Text
   museAccountId String?            @map("muse_account_id") @db.Text
-  museNoVoice    Boolean            @default(false) @map("muse_no_voice")
-  museSubtitles  Boolean            @default(false) @map("muse_subtitles")
-  museVoiceMerge Boolean            @default(false) @map("muse_voice_merge")
+  museNoVoice    Boolean            @default(true) @map("muse_no_voice")
+  museSubtitles  Boolean            @default(true) @map("muse_subtitles")
+  museVoiceMerge Boolean            @default(true) @map("muse_voice_merge")
   status        String             @default("draft") @db.Text
   scriptIssues  Json?              @map("script_issues")
   executionToken String?           @map("execution_token") @db.Text
