@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from "vitest"
-import type { spawn } from "node:child_process"
+import { spawn as realSpawn, type spawn } from "node:child_process"
 import {
   buildSanitizedEnvironment,
   runSecureProcess,
   SandboxUnverifiedError,
+  runHostCommand,
+  killOwnedProcessTree,
 } from "./process"
 
 describe("ai-office-clone process wrapper", () => {
@@ -127,5 +129,80 @@ describe("ai-office-clone process wrapper", () => {
 
     expect(fakeExecute).not.toHaveBeenCalled()
     expect(spawnSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe("runHostCommand", () => {
+  it("refuses binaries outside the allowlist", async () => {
+    await expect(runHostCommand("node" as never, [], { cwd: process.cwd() })).rejects.toThrow()
+  })
+
+  it("runs git with an absolute path and no shell", async () => {
+    const r = await runHostCommand("git", ["--version"], { cwd: process.cwd() })
+    expect(r.exitCode).toBe(0)
+    expect(r.stdout).toContain("git version")
+  })
+})
+
+describe("killOwnedProcessTree", () => {
+  const alive = (pid: number) => {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  it("kills parent and grandchild", async () => {
+    const script =
+      "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});" +
+      "console.log(c.pid);setInterval(()=>{},1000)"
+    const parent = realSpawn(process.execPath, ["-e", script], {
+      stdio: ["ignore", "pipe", "ignore"],
+      detached: process.platform !== "win32",
+    })
+    const grandchildPid = await new Promise<number>((resolve) =>
+      parent.stdout!.once("data", (d) => resolve(Number(String(d).trim())))
+    )
+    const db = {
+      aiOfficeCloneAgentRun: {
+        findUnique: vi.fn().mockResolvedValue({ status: "running", pid: parent.pid }),
+      },
+    }
+    try {
+      expect(await killOwnedProcessTree(db, "run-1")).toBe("killed")
+      const deadline = Date.now() + 5000
+      while ((alive(parent.pid!) || alive(grandchildPid)) && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      expect(alive(parent.pid!)).toBe(false)
+      expect(alive(grandchildPid)).toBe(false)
+    } finally {
+      for (const p of [parent.pid!, grandchildPid]) {
+        try {
+          process.kill(p, "SIGKILL")
+        } catch {
+          // already dead
+        }
+      }
+    }
+  })
+
+  it("refuses to kill a pid whose agent run is not running", async () => {
+    const killSpy = vi.spyOn(process, "kill")
+    const db = {
+      aiOfficeCloneAgentRun: {
+        findUnique: vi.fn().mockResolvedValue({ status: "succeeded", pid: 4242 }),
+      },
+    }
+    expect(await killOwnedProcessTree(db, "run-2")).toBe("not_running")
+    expect(killSpy).not.toHaveBeenCalled()
+    killSpy.mockRestore()
+  })
+
+  it("returns not_owned for an unknown run", async () => {
+    const db = { aiOfficeCloneAgentRun: { findUnique: vi.fn().mockResolvedValue(null) } }
+    expect(await killOwnedProcessTree(db, "nope")).toBe("not_owned")
   })
 })

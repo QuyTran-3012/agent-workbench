@@ -1,6 +1,7 @@
 import "server-only"
 
-import { spawn, type ChildProcess } from "node:child_process"
+import { execFile, spawn, type ChildProcess } from "node:child_process"
+import path from "node:path"
 
 export const DEFAULT_PROCESS_TIMEOUT_MS = 60_000
 
@@ -204,4 +205,104 @@ export async function runSecureProcess(
     "Host process execution is blocked: verified container/executor sandbox isolation has not been integrated. " +
     "Worktree isolation, clean environment variables, and caller-provided executor flags alone do NOT establish a secure sandbox."
   )
+}
+
+/** Trusted backend-only binaries (git for worktrees). T12 adds the deploy binary. */
+export const HOST_COMMAND_ALLOWLIST = ["git"] as const
+export type HostBinary = (typeof HOST_COMMAND_ALLOWLIST)[number]
+
+function resolveBinaryPath(binary: string): Promise<string> {
+  const finder = process.platform === "win32" ? "where" : "which"
+  return new Promise((resolve, reject) => {
+    execFile(finder, [binary], { windowsHide: true }, (err, stdout) => {
+      const first = stdout?.split(/\r?\n/).find((l) => l.trim())?.trim()
+      if (err || !first || !path.isAbsolute(first)) {
+        return reject(new Error(`Cannot resolve absolute path for '${binary}'`))
+      }
+      resolve(first)
+    })
+  })
+}
+
+/**
+ * Trusted path for backend git only (separate from the fail-closed runSecureProcess):
+ * allowlisted binary, absolute path, shell:false, sanitized env. Never pass user text through a shell.
+ */
+export async function runHostCommand(
+  binary: HostBinary,
+  args: string[],
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+): Promise<ProcessExecutionResult> {
+  if (!(HOST_COMMAND_ALLOWLIST as readonly string[]).includes(binary)) {
+    throw new Error(`Host binary '${String(binary)}' is not in the allowlist`)
+  }
+  const exe = await resolveBinaryPath(binary)
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
+  const started = Date.now()
+
+  return new Promise((resolve) => {
+    const child = spawn(exe, args, {
+      cwd: opts.cwd,
+      env: buildSanitizedEnvironment(),
+      shell: false,
+      windowsHide: true,
+    })
+    let stdout = ""
+    let stderr = ""
+    let timedOut = false
+    let settled = false
+    child.stdout?.on("data", (d) => (stdout += d))
+    child.stderr?.on("data", (d) => (stderr += d))
+
+    const timer = setTimeout(() => {
+      timedOut = true
+      void terminateProcessTree(child)
+    }, timeoutMs)
+    const onAbort = () => void terminateProcessTree(child)
+    opts.signal?.addEventListener("abort", onAbort, { once: true })
+    if (opts.signal?.aborted) onAbort()
+
+    const finish = (exitCode: number, error?: string) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      opts.signal?.removeEventListener("abort", onAbort)
+      resolve({ exitCode, stdout, stderr, durationMs: Date.now() - started, timedOut, error })
+    }
+    child.on("error", (e) => finish(-1, e.message))
+    child.on("close", (code) => finish(code ?? -1))
+  })
+}
+
+export type HostCommandRunner = typeof runHostCommand
+
+export interface AgentRunPidStore {
+  aiOfficeCloneAgentRun: {
+    findUnique: (args: { where: { id: string } }) => Promise<{ status: string; pid: number | null } | null>
+  }
+}
+
+/** Kills the process tree of an agent run, only if the row is still running and owns a pid. */
+export async function killOwnedProcessTree(
+  db: AgentRunPidStore,
+  agentRunId: string
+): Promise<"killed" | "not_running" | "not_owned"> {
+  const row = await db.aiOfficeCloneAgentRun.findUnique({ where: { id: agentRunId } })
+  if (!row) return "not_owned"
+  if (row.status !== "running" || row.pid == null) return "not_running"
+
+  if (process.platform === "win32") {
+    await new Promise<void>((resolve) => {
+      const k = spawn("taskkill", ["/PID", String(row.pid), "/T", "/F"], { windowsHide: true, shell: false })
+      k.on("close", () => resolve())
+      k.on("error", () => resolve())
+    })
+  } else {
+    try {
+      process.kill(-row.pid, "SIGKILL")
+    } catch {
+      // already gone
+    }
+  }
+  return "killed"
 }

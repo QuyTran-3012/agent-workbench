@@ -6,6 +6,7 @@ import { buildAiOfficeCloneJobPayload, enqueueAiOfficeCloneJob } from "./queue"
 import { recordEvent } from "./events"
 import { recordAuditLog } from "./audit"
 import { updateTaskStateWithVersion } from "./repository"
+import { killOwnedProcessTree } from "./process"
 
 export interface ReaperOptions {
   unenqueuedGracePeriodMs?: number
@@ -119,6 +120,9 @@ export async function reapOrphanedAgentRuns(
       if (!currentAgentRun || currentAgentRun.status !== "running") {
         return
       }
+
+      // Kill the owned process tree while the row is still "running" (it carries the pid)
+      await killOwnedProcessTree(tx, agentRun.id)
 
       // 1. Mark agent run timed_out
       await tx.aiOfficeCloneAgentRun.update({
