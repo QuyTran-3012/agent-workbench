@@ -1,6 +1,6 @@
 import path from "node:path"
 import type { ExecutionStage, StageRunOutcome } from "./adapters/types"
-import { ArtifactHashMismatchError, ArtifactPathTraversalError, ArtifactSymlinkError, readArtifact } from "./artifacts"
+import { ArtifactHashMismatchError, ArtifactPathTraversalError, ArtifactSizeLimitError, ArtifactSymlinkError, readArtifact } from "./artifacts"
 import { recordEvent, type PrismaTransactionClient } from "./events"
 import type { ArtifactReference } from "./types"
 import { HandoffFileSchema, type HandoffFile } from "./validation"
@@ -69,9 +69,11 @@ function mapReadError(err: unknown, file: string): HandoffVerdict {
   if (err instanceof ArtifactPathTraversalError || err instanceof ArtifactSymlinkError)
     return reject("path_traversal", file)
   if (err instanceof ArtifactHashMismatchError) return reject("hash_mismatch", file)
+  if (err instanceof ArtifactSizeLimitError) return reject("check_failed", `${file} is too large`)
   if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return reject("artifact_missing", file)
   if (err instanceof SyntaxError) return reject("schema_invalid", `${file} is not valid JSON`)
-  throw err
+  // Any other fs error (EISDIR, EACCES, ...) is agent-output trouble: never throw.
+  return reject("check_failed", `${file} unreadable`)
 }
 
 export async function persistHandoffVerdict(

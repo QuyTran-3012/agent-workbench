@@ -10,6 +10,7 @@ export type TestReport = z.infer<typeof TestReportSchema>
 
 /** Throws if test-report.json is missing or malformed: callers treat that as a failed verification. */
 export async function readTestReport(outputDir: string): Promise<TestReport> {
+  // Oversize/unreadable files throw here too; callers treat any throw as failed verification.
   const { content } = await readArtifact(outputDir, "test-report.json")
   return TestReportSchema.parse(JSON.parse(content))
 }

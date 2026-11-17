@@ -77,6 +77,19 @@ describe("verifyHandoff", () => {
     )
     expect(await verify()).toMatchObject({ reason: "artifact_missing" })
   })
+  it("rejects an oversize artifact without reading it all", async () => {
+    good()
+    const big = path.join(dir, "implementation.md")
+    fs.closeSync(fs.openSync(big, "w"))
+    fs.truncateSync(big, 10 * 1024 * 1024 + 1)
+    expect(await verify()).toMatchObject({ ok: false, reason: "check_failed" })
+  })
+  it("never throws when an artifact is a directory", async () => {
+    good()
+    fs.rmSync(path.join(dir, "implementation.md"))
+    fs.mkdirSync(path.join(dir, "implementation.md"))
+    expect(await verify()).toMatchObject({ ok: false, reason: "check_failed" })
+  })
   it("lists required artifacts per stage", () => {
     expect(REQUIRED_ARTIFACTS.verification).toEqual(["test-report.json"])
   })

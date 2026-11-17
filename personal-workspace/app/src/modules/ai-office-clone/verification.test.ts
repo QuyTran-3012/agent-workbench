@@ -19,6 +19,14 @@ describe("verification", () => {
     await expect(readTestReport(d)).rejects.toThrow()
     fs.rmSync(d, { recursive: true, force: true })
   })
+  it("readTestReport rejects an oversize report", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "vr-"))
+    const f = path.join(d, "test-report.json")
+    fs.closeSync(fs.openSync(f, "w"))
+    fs.truncateSync(f, 10 * 1024 * 1024 + 1)
+    await expect(readTestReport(d)).rejects.toThrow(/exceeds/)
+    fs.rmSync(d, { recursive: true, force: true })
+  })
   it("fixCyclesUsed is implementation runs minus one", async () => {
     const count = vi.fn().mockResolvedValue(3)
     expect(await fixCyclesUsed({ aiOfficeCloneAgentRun: { count } } as never, "tr")).toBe(2)

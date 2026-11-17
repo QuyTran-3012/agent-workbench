@@ -177,6 +177,10 @@ export async function readArtifact(
   const normalizedRoot = path.resolve(baseDir)
   await assertNoSymlinks(targetPath, normalizedRoot)
 
+  const stat = await fs.promises.stat(targetPath)
+  if (stat.size > MAX_ARTIFACT_SIZE_BYTES) {
+    throw new ArtifactSizeLimitError(stat.size, MAX_ARTIFACT_SIZE_BYTES)
+  }
   const contentBuffer = await fs.promises.readFile(targetPath)
   const sha256 = computeSha256(contentBuffer)
 

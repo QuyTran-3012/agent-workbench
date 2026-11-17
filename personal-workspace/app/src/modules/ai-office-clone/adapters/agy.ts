@@ -198,6 +198,7 @@ export function buildAgyArgv(req: StageRunRequest): string[] {
   const argv = ["agy", "--add-dir", req.cwd]
   if (req.model) argv.push("--model", req.model)
   if (req.effort) argv.push("--effort", req.effort)
+  // unverified (T0): stdin transport for the prompt is spec-derived, not live-tested
   argv.push(
     "--input-format", "stream-json",
     "--output-format", "stream-json",
