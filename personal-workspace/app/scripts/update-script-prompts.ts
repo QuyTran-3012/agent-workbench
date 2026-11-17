@@ -32,6 +32,13 @@ export function updateScriptPrompt(
   })
 }
 
+export function assertAllValid(items: { key: ScriptPromptKey; next: string }[]) {
+  for (const { key, next } of items) {
+    const check = validateScriptPrompt(key, next)
+    if (!check.ok) throw new Error(`${key}: bản mới không hợp lệ (${check.code})`)
+  }
+}
+
 const FILES: Record<ScriptPromptKey, string> = {
   muse_script: "muse-script.md",
   philosophy_system: "philosophy-system.md",
@@ -55,11 +62,15 @@ async function run() {
   if (!backupDir) throw new Error("Thiếu --backup-dir <thư mục sao lưu bản cũ>")
   const { prisma } = await import("../src/server/db")
 
-  for (const key of SCRIPT_PROMPT_KEYS) {
-    const old = readFileSync(path.join(backupDir, FILES[key]), "utf8")
-    const next = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "studio-prompts", FILES[key]), "utf8").replace(/\n$/, "")
-    const check = validateScriptPrompt(key, next)
-    if (!check.ok) throw new Error(`${key}: bản mới không hợp lệ (${check.code})`)
+  const items = SCRIPT_PROMPT_KEYS.map((key) => ({
+    key,
+    old: readFileSync(path.join(backupDir, FILES[key]), "utf8"),
+    next: readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "studio-prompts", FILES[key]), "utf8").replace(/\n$/, ""),
+  }))
+  // Kiểm tra hết trước khi ghi DB để không cập nhật dở.
+  assertAllValid(items)
+
+  for (const { key, old, next } of items) {
 
     let result: UpdateResult
     if (apply) {

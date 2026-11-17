@@ -28,7 +28,7 @@ const COPY: Partial<Record<PipelineId, { descVi: string; descEn: string; langVi:
   philosophy: {
     descVi: "Tự dựng từ ý tưởng, ngôn ngữ và tỷ lệ khung. Phong cách ảnh chọn sau ở trang chi tiết.",
     descEn: "Built from the idea, language and aspect ratio. The image style is chosen later on the detail page.",
-    // Khớp PHILO_SYSTEM_PROMPT: rule 8 chỉ nêu narration, title, caption, hashtag; "visual" là minh họa để tìm/tạo ảnh.
+    // Khớp PHILO_SYSTEM_PROMPT: rule 11 chỉ nêu narration, title, caption, hashtag; "visual" là minh họa để tìm/tạo ảnh.
     langVi:
       "Khóa JSON luôn là tiếng Anh; lời kể, tiêu đề, caption và hashtag theo ngôn ngữ đã chọn; mô tả hình ảnh (visual) viết để tìm hoặc tạo ảnh minh họa.",
     langEn:

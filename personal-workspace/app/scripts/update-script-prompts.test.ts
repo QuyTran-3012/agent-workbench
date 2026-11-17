@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import { validateScriptPrompt } from "../src/modules/studio/script-prompt"
 import { philoMessagesFromPromptText } from "../src/modules/studio/philosophy/prompt"
-import { updateScriptPrompt } from "./update-script-prompts"
+import { assertAllValid, updateScriptPrompt } from "./update-script-prompts"
 
 const dir = path.join(__dirname, "studio-prompts")
 const MUSE_NEW = path.join(dir, "muse-script.md")
@@ -43,6 +43,19 @@ describe("updateScriptPrompt", () => {
   it("conflict khi thiếu dòng", async () => {
     const { db } = fakeDb(null)
     expect(await updateScriptPrompt(db as never, "muse_script", "OLD", "NEW")).toBe("conflict")
+  })
+})
+
+describe("assertAllValid", () => {
+  it("ném lỗi nếu bất kỳ file nào không hợp lệ", () => {
+    const good = readFileSync(MUSE_NEW, "utf8")
+    expect(() => assertAllValid([{ key: "muse_script", next: good }])).not.toThrow()
+    expect(() =>
+      assertAllValid([
+        { key: "muse_script", next: good },
+        { key: "philosophy_system", next: "" },
+      ])
+    ).toThrow(/philosophy_system/)
   })
 })
 
