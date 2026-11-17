@@ -916,6 +916,7 @@ export function NewVideoForm({
             {(
               <ScriptPromptEditor
                 locale={locale}
+                pipeline={pipeline}
                 generated={activePrompt}
                 custom={drafts[pipeline]?.text ?? null}
                 stale={promptStale}

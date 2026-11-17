@@ -13,10 +13,32 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { Locale } from "@/lib/i18n"
+import type { PipelineId } from "@/modules/studio/pipelines"
 import { SCRIPT_PROMPT_MAX_CHARS } from "@/modules/studio/script-prompt"
+
+const COPY: Partial<Record<PipelineId, { descVi: string; descEn: string; langVi: string; langEn: string }>> & { ai_muse: { descVi: string; descEn: string; langVi: string; langEn: string } } = {
+  ai_muse: {
+    descVi: "Tự dựng từ form, nhân vật và bối cảnh đã chọn. Bạn có thể xem và sửa trước khi tạo.",
+    descEn: "Built from the form and the selected characters and setting. You can review and edit it before creating.",
+    langVi:
+      "Prompt viết bằng tiếng Anh. Khóa JSON luôn là tiếng Anh; giá trị (tiêu đề, hành động, lời thoại...) theo ngôn ngữ đã chọn ở trên.",
+    langEn:
+      "The prompt is written in English. JSON keys are always English; values (title, action, dialogue...) follow the language selected above.",
+  },
+  philosophy: {
+    descVi: "Tự dựng từ ý tưởng, ngôn ngữ và tỷ lệ khung. Phong cách ảnh chọn sau ở trang chi tiết.",
+    descEn: "Built from the idea, language and aspect ratio. The image style is chosen later on the detail page.",
+    // Khớp PHILO_SYSTEM_PROMPT: rule 8 chỉ nêu narration, title, caption, hashtag; "visual" là minh họa để tìm/tạo ảnh.
+    langVi:
+      "Khóa JSON luôn là tiếng Anh; lời kể, tiêu đề, caption và hashtag theo ngôn ngữ đã chọn; mô tả hình ảnh (visual) viết để tìm hoặc tạo ảnh minh họa.",
+    langEn:
+      "JSON keys are always English; narration, titles, captions and hashtags follow the selected language; each visual describes an illustration to find or generate.",
+  },
+}
 
 export interface ScriptPromptEditorProps {
   locale: Locale
+  pipeline: PipelineId
   /** Prompt dựng tự động từ form hiện tại. */
   generated: string
   /** Bản người dùng đã sửa tay (null: dùng bản tự động). */
@@ -30,6 +52,7 @@ export interface ScriptPromptEditorProps {
 
 export function ScriptPromptEditor({
   locale,
+  pipeline,
   generated,
   custom,
   stale,
@@ -37,6 +60,7 @@ export function ScriptPromptEditor({
   onSave,
 }: ScriptPromptEditorProps) {
   const isVi = locale === "vi"
+  const copy = COPY[pipeline] ?? COPY.ai_muse
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState("")
 
@@ -66,9 +90,7 @@ export function ScriptPromptEditor({
             )}
           </p>
           <p className="text-xs text-muted-foreground">
-            {isVi
-              ? "Tự dựng từ form và các mục thư viện đã chọn. Bạn có thể xem và sửa trước khi tạo."
-              : "Built from the form and the selected library items. You can review and edit it before creating."}
+            {isVi ? copy.descVi : copy.descEn}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={openDialog}>
@@ -78,9 +100,7 @@ export function ScriptPromptEditor({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {isVi
-          ? "Prompt viết bằng tiếng Anh. Khóa JSON luôn là tiếng Anh; giá trị (tiêu đề, hành động, lời thoại...) theo ngôn ngữ đã chọn ở trên."
-          : "The prompt is written in English. JSON keys are always English; values (title, action, dialogue...) follow the language selected above."}
+        {isVi ? copy.langVi : copy.langEn}
       </p>
 
       {stale && custom !== null && (
@@ -91,8 +111,8 @@ export function ScriptPromptEditor({
           <span className="flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {isVi
-              ? "Form đã thay đổi sau lần bạn sửa tay, prompt có thể đã lỗi thời. Bản sửa tay vẫn được giữ."
-              : "The form changed after your manual edit, so the prompt may be stale. Your edit is kept."}
+              ? "Form đã thay đổi sau lần bạn sửa tay, prompt có thể đã lỗi thời. Bấm \"Giữ bản đã sửa\" hoặc \"Tạo lại từ form\" trước khi tạo."
+              : "The form changed after your manual edit, so the prompt may be stale. Choose \"Keep my edit\" or \"Regenerate from form\" before creating."}
           </span>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="xs" onClick={() => onSave(custom)}>
