@@ -25,6 +25,8 @@ export interface StageRunRequest {
   outputDir: string
   timeoutMs: number
   signal: AbortSignal
+  /** Called once with the child pid right after spawn, so the caller can record it for kill/pause/cancel. */
+  onSpawn?: (pid: number) => void
 }
 
 export interface StageRunOutcome {

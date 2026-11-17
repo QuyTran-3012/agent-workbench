@@ -19,12 +19,12 @@ export function verificationPassed(report: TestReport, outcome: Pick<StageRunOut
   return outcome.exitCode === 0 && report.failed === 0 && report.passed > 0
 }
 
-/** Implementation runs of this task run, minus the first (which is not a fix). */
+/** Implementation runs of this task run, minus the first (which is not a fix). Paused/cancelled runs were interrupted, not fix attempts. */
 export async function fixCyclesUsed(
   db: Pick<PrismaClient, "aiOfficeCloneAgentRun">,
   taskRunId: string
 ): Promise<number> {
-  const n = await db.aiOfficeCloneAgentRun.count({ where: { taskRunId, stage: "implementation" } })
+  const n = await db.aiOfficeCloneAgentRun.count({ where: { taskRunId, stage: "implementation", status: { notIn: ["paused", "cancelled"] } } })
   return Math.max(0, n - 1)
 }
 

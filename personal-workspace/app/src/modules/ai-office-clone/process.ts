@@ -33,6 +33,8 @@ export interface ProcessExecutionOptions {
   shell?: boolean
   sandboxExecutor?: unknown
   spawnFn?: typeof spawn
+  /** Called with the child pid after spawn (unused while runSecureProcess is fail-closed). */
+  onSpawn?: (pid: number) => void
 }
 
 export interface ProcessExecutionResult {

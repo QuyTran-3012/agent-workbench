@@ -38,6 +38,7 @@ export function createRealStageRunner(): StageRunner {
       stdin,
       signal: req.signal,
       sanitizeEnv: true,
+      onSpawn: req.onSpawn,
     })
     return {
       exitCode: res.exitCode,

@@ -867,12 +867,24 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
         )
       })
     })
-  
+
   it("retryTaskService rejects when the latest run used all fix cycles", async () => {
     mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
     mockTx.aiOfficeCloneTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
     mockTx.aiOfficeCloneAgentRun.count.mockResolvedValueOnce(4) // 1 first run + 3 fix cycles
     await expect(retryTaskService("t1", 4, "user-1", "k")).rejects.toThrow(FixCyclesExhaustedError)
     expect(mockTx.aiOfficeCloneTask.updateMany).not.toHaveBeenCalled()
+    // interrupted (paused/cancelled) runs are not fix cycles
+    expect(mockTx.aiOfficeCloneAgentRun.count).toHaveBeenCalledWith({
+      where: { taskRunId: "run-1", stage: "implementation", status: { notIn: ["paused", "cancelled"] } },
+    })
+  })
+
+  it("retryTaskService allows a retry while real fix cycles remain", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
+    mockTx.aiOfficeCloneTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
+    mockTx.aiOfficeCloneAgentRun.count.mockResolvedValueOnce(3) // 1 first run + 2 fix cycles
+    const err = await retryTaskService("t1", 4, "user-1", "k").catch((e: unknown) => e)
+    expect(err).not.toBeInstanceOf(FixCyclesExhaustedError)
   })
 })

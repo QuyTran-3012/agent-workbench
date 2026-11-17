@@ -31,7 +31,8 @@ function makeDb() {
     artifacts: [] as Row[],
   }
   let seq = 0
-  const match = (row: Row, where: Row) => Object.entries(where).every(([k, v]) => row[k] === v)
+  const match = (row: Row, where: Row) =>
+    Object.entries(where).every(([k, v]) => (v && typeof v === "object" && "notIn" in v ? !v.notIn.includes(row[k]) : row[k] === v))
   const one = (rows: Row[], where: Row) => rows.find((r) => match(r, where)) ?? null
   const must = (rows: Row[], where: Row) => {
     const r = one(rows, where)
@@ -287,5 +288,83 @@ describe("runTaskPipeline", () => {
     expect(res.finalState).toBe("FAILED")
     expect(events.find((e) => e.type === "task.failed")?.payload.errorKind).toBe("blocked")
     expect(stagesRun(h)).not.toContain("final-review")
+  })
+
+  it("pause then resume does not burn a fix cycle", async () => {
+    const h = makeDb()
+    const slow = { ...DEFAULT_FAKE_SCRIPT.implementation[0], delayMs: 300 }
+    const runner = createFakeStageRunner(script({ implementation: [slow, DEFAULT_FAKE_SCRIPT.implementation[0]], verification: [failingTests] }))
+    const p = go(h, runner)
+    await wait(60)
+    h.setTaskState("PAUSE_REQUESTED")
+    expect((await p).finalState).toBe("PAUSED")
+    h.setTaskState("QUEUED")
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("FAILED")
+    const impl = h.get().agentRuns.filter((r) => r.stage === "implementation")
+    expect(impl.filter((r) => r.status !== "paused")).toHaveLength(4) // 1 first run + 3 real fix cycles
+  })
+
+  it("a runner that ignores abort never yields CANCELLED", async () => {
+    const h = makeDb()
+    const stubborn: StageRunner = () => wait(300).then(() => ({ exitCode: 0, timedOut: false, stdoutTail: "" }))
+    const p = go(h, stubborn, { abortGraceMs: 30 })
+    await wait(60)
+    h.setTaskState("CANCEL_REQUESTED")
+    const res = await p
+    expect(res.finalState).toBe("CANCEL_REQUESTED")
+    expect(h.get().tasks[0].state).toBe("CANCEL_REQUESTED")
+    expect(h.get().agentRuns[0].status).toBe("running")
+  })
+
+  it("a runner that settles after abort ends CANCELLED, and the pid is recorded at spawn", async () => {
+    const h = makeDb()
+    let pidSeen: unknown
+    const obedient: StageRunner = async (req) => {
+      req.onSpawn?.(4242)
+      await wait(20)
+      pidSeen = h.get().agentRuns[0].pid
+      await new Promise<void>((r) => req.signal.addEventListener("abort", () => r(), { once: true }))
+      return { exitCode: 1, timedOut: false, stdoutTail: "" }
+    }
+    const p = go(h, obedient)
+    await wait(80)
+    h.setTaskState("CANCEL_REQUESTED")
+    expect((await p).finalState).toBe("CANCELLED")
+    expect(pidSeen).toBe(4242)
+    expect(killOwnedProcessTree).toHaveBeenCalled()
+  })
+
+  it("redacts secrets from a git failure reason", async () => {
+    const h = makeDb()
+    commit.mockRejectedValue(new Error("fatal: push failed token=abc123supersecret"))
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("FAILED")
+    const reason = events.find((e) => e.type === "task.failed")?.payload.reason as string
+    expect(reason).toContain("REDACTED")
+    expect(reason).not.toContain("abc123supersecret")
+  })
+
+  it.each([
+    ["conflicting verdicts", "Verdict: approve\nVerdict: changes"],
+    ["no verdict", "looks fine"],
+  ])("final-review with %s fails the handoff (check_failed)", async (_n, body) => {
+    const h = makeDb()
+    const res = await go(h, createFakeStageRunner(script({ "final-review": [fakeHandoffStep({ "final-review.md": body })] })))
+    expect(res.finalState).toBe("FAILED")
+    expect(h.get().handoffs.at(-1)).toMatchObject({ status: "rejected" })
+    expect(h.get().handoffs.at(-1)?.rejectReason ?? "").toBeDefined()
+  })
+
+  it("a control request hitting the final transaction does not leave the agent run running", async () => {
+    const h = makeDb()
+    commit.mockImplementation(async () => {
+      h.setTaskState("PAUSE_REQUESTED")
+      return { sha: "abc123" }
+    })
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("PAUSED")
+    const gitRun = h.get().agentRuns.find((r) => r.stage === "git")
+    expect(gitRun?.status).toBe("paused")
   })
 })

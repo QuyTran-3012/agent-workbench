@@ -27,7 +27,7 @@ describe("verification", () => {
     await expect(readTestReport(d)).rejects.toThrow(/exceeds/)
     fs.rmSync(d, { recursive: true, force: true })
   })
-  it("fixCyclesUsed is implementation runs minus one", async () => {
+  it("fixCyclesUsed is real implementation runs (excluding paused/cancelled) minus one", async () => {
     const count = vi.fn().mockResolvedValue(3)
     expect(await fixCyclesUsed({ aiOfficeCloneAgentRun: { count } } as never, "tr")).toBe(2)
     count.mockResolvedValue(0)

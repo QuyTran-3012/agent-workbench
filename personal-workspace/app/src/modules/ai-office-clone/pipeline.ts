@@ -42,6 +42,8 @@ type Control = "PAUSE_REQUESTED" | "CANCEL_REQUESTED"
 const isControl = (s: string): s is Control => s === "PAUSE_REQUESTED" || s === "CANCEL_REQUESTED"
 
 class ControlInterrupt extends Error {
+  /** Set by executeStage so the interrupted agent run is not left "running". */
+  agentRunId: string | null = null
   constructor(public readonly control: Control) {
     super(`Task has ${control}`)
   }
@@ -62,6 +64,8 @@ export interface PipelineDeps {
   commit?: typeof commitTaskBranch
   heartbeatMs?: number
   stageTimeoutMs?: number
+  /** How long to wait for the runner to exit after abort before treating the kill as failed. */
+  abortGraceMs?: number
 }
 
 type Decision =
@@ -81,6 +85,7 @@ export async function runTaskPipeline(
   const commit = deps.commit ?? commitTaskBranch
   const heartbeatMs = deps.heartbeatMs ?? 5_000
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
+  const abortGraceMs = deps.abortGraceMs ?? 10_000
 
   const taskRun = await db.aiOfficeCloneTaskRun.findUniqueOrThrow({ where: { id: opts.taskRunId } })
   const taskId = taskRun.taskId
@@ -256,7 +261,6 @@ export async function runTaskPipeline(
         if (isControl(t.state)) {
           control = t.state
           ac.abort()
-          killed = await killOwnedProcessTree(db, agentRunId)
           wake()
         }
       } catch {
@@ -267,10 +271,8 @@ export async function runTaskPipeline(
     }, heartbeatMs)
 
     type Settled = { outcome: Awaited<ReturnType<StageRunner>> } | { error: unknown }
-    let settled: Settled | "control"
-    try {
-      settled = await Promise.race([
-        opts
+    let pidWrite: Promise<unknown> = Promise.resolve()
+    const runnerDone: Promise<Settled> = opts
           .runner({
             taskId,
             taskRunId: opts.taskRunId,
@@ -285,13 +287,29 @@ export async function runTaskPipeline(
             outputDir,
             timeoutMs: stageTimeoutMs,
             signal: ac.signal,
+            // Record the pid at spawn so killOwnedProcessTree can find the process.
+            onSpawn: (pid) => {
+              pidWrite = db.aiOfficeCloneAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)
+            },
           })
           .then(
             (outcome): Settled => ({ outcome }),
             (error): Settled => ({ error })
-          ),
-        controlSeen,
-      ])
+          )
+    let settled: Settled | "control"
+    try {
+      settled = await Promise.race([runnerDone, controlSeen])
+      if (settled === "control") {
+        // The runner must actually exit after abort; otherwise the process may still be alive.
+        let grace: ReturnType<typeof setTimeout> | undefined
+        const exited = await Promise.race([
+          runnerDone.then(() => true),
+          new Promise<boolean>((r) => (grace = setTimeout(() => r(false), abortGraceMs))),
+        ])
+        clearTimeout(grace)
+        await pidWrite
+        killed = exited ? undefined : ((await killOwnedProcessTree(db, agentRunId).catch(() => undefined)), "kill_failed")
+      }
     } finally {
       clearInterval(timer)
       opts.signal.removeEventListener("abort", onExternalAbort)
@@ -308,7 +326,19 @@ export async function runTaskPipeline(
       return { done: true, state: await failTask(agentRunId, kind, e instanceof Error ? e.message : "runner error", ctx) }
     }
     const { outcome } = settled
-    const verdict = await verifyHandoff({ stage, outcome, outputDir })
+    let verdict = await verifyHandoff({ stage, outcome, outputDir })
+    let reviewVerdict: string | null = null
+    if (verdict.ok && stage === "final-review") {
+      try {
+        const text = (await readArtifact(outputDir, "final-review.md")).content
+        const found = new Set([...text.matchAll(/^\s*Verdict:\s*(\S+)\s*$/gim)].map((m) => m[1].toLowerCase()))
+        const only = found.size === 1 ? [...found][0] : null
+        if (only === "approve" || only === "changes") reviewVerdict = only
+        else verdict = { ok: false, reason: "check_failed", detail: found.size ? "final-review.md has conflicting or invalid Verdict lines" : "final-review.md has no Verdict line" }
+      } catch {
+        verdict = { ok: false, reason: "check_failed", detail: "final-review.md unreadable" }
+      }
+    }
 
     if (!verdict.ok) {
       const kind: ErrorKind = outcome.errorKind ?? (verdict.reason === "timed_out" ? "timeout" : "crash")
@@ -318,6 +348,7 @@ export async function runTaskPipeline(
       return { done: true, state: await failTask(agentRunId, kind, `${verdict.reason}: ${verdict.detail}`, ctx) }
     }
 
+    const accepted = verdict
     const next = stages[stages.indexOf(stage) + 1]
     let decision: Decision = { kind: "next" }
     let receipt: { path: string; sha256: string } | null = null
@@ -349,29 +380,34 @@ export async function runTaskPipeline(
         const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
         decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
       }
-    } else if (stage === "final-review") {
-      let v: string | null = null
-      try {
-        const text = (await readArtifact(outputDir, "final-review.md")).content
-        v = /^\s*Verdict:\s*(approve|changes)\s*$/im.exec(text)?.[1].toLowerCase() ?? null
-      } catch {
-        v = null
-      }
-      if (v === "changes") decision = await loopOrFail("final review requested changes")
-      else if (v !== "approve") decision = { kind: "fail", errorKind: "crash", reason: "final-review.md has no valid Verdict line" }
+    } else if (stage === "final-review" && reviewVerdict === "changes") {
+      decision = await loopOrFail("final review requested changes")
     }
 
-    const state = await db.$transaction(async (tx): Promise<TaskState> => {
+    const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
+    let state: TaskState
+    try {
+      state = await completeStage()
+    } catch (e) {
+      if (e instanceof ControlInterrupt) e.agentRunId = agentRunId
+      throw e
+    }
+
+    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
+    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
+
+    function completeStage() {
+     return db.$transaction(async (tx): Promise<TaskState> => {
       await persistHandoffVerdict(tx, {
         taskId,
         fromRunId: opts.taskRunId,
-        verdict,
+        verdict: accepted,
         fromStage: stage,
         toStage: next ?? "done",
         fromRole: role,
       })
       const rel = (p: string) => `${taskId}/${agentRunId}/out/${p}`
-      for (const a of verdict.artifacts)
+      for (const a of accepted.artifacts)
         await tx.aiOfficeCloneArtifact.create({
           data: { taskId, planId: task0.planId, path: rel(a.path), type: a.type, sha256: a.sha256, producedByRunId: agentRunId, version: 1 },
         })
@@ -395,12 +431,12 @@ export async function runTaskPipeline(
       if (decision.kind === "fail") {
         await tx.aiOfficeCloneTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
         await hop(tx, "FAILED")
-        await ev(tx, "task.failed", { ...ctx, agentRunId, errorKind: decision.errorKind, reason: decision.reason })
+        await ev(tx, "task.failed", { ...ctx, agentRunId, errorKind: decision.errorKind, reason })
         return "FAILED"
       }
       if (decision.kind === "loop") {
-        if (stage === "verification") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: decision.reason })
-        await hop(tx, "RUNNING", { reason: decision.reason })
+        if (stage === "verification") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: reason })
+        await hop(tx, "RUNNING", { reason })
         return "RUNNING"
       }
       if (next) {
@@ -412,10 +448,8 @@ export async function runTaskPipeline(
       await ev(tx, "task.completed", { attempt: taskRun.attempt, adapter: "pipeline" })
       await recordAuditLog(tx, { actor: ACTOR, action: "task.completed", target: taskId, after: { runId: opts.taskRunId } })
       return "COMPLETED"
-    })
-
-    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
-    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
+     })
+    }
   }
 
   try {
@@ -457,7 +491,7 @@ export async function runTaskPipeline(
     }
     return { finalState: (await readTask()).state as TaskState }
   } catch (err) {
-    if (err instanceof ControlInterrupt) return { finalState: await handleControl(err.control, null) }
+    if (err instanceof ControlInterrupt) return { finalState: await handleControl(err.control, err.agentRunId) }
     if (err instanceof ConcurrencyVersionError) {
       const t = await readTask()
       if (isControl(t.state)) return { finalState: await handleControl(t.state, null) }
