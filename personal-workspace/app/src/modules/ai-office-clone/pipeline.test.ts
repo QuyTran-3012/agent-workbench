@@ -271,6 +271,16 @@ describe("runTaskPipeline", () => {
     expect(h.get().agentRuns[0].status).toBe("paused")
   })
 
+  it("re-validates skills before a stage and fails the task as blocked", async () => {
+    const h = makeDb()
+    const validateSkills = vi.fn().mockResolvedValue({ ok: false, issues: [{ skill: "ghost", code: "hash_mismatch" }] })
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { validateSkills })
+    expect(res.finalState).toBe("FAILED")
+    expect(validateSkills).toHaveBeenCalledWith(expect.objectContaining({ stage: "implementation", cli: "claude" }))
+    expect(h.get().agentRuns).toHaveLength(0)
+    expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked" })
+  })
+
   it("real runner marks FAILED with errorKind blocked, no spawn", async () => {
     const h = makeDb()
     const res = await go(h, createRealStageRunner())

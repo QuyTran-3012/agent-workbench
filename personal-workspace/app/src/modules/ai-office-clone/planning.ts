@@ -25,6 +25,7 @@ import { submitPlanService } from "./service"
 import { recordEvent } from "./events"
 import { resolveEffectiveProfiles, type ProfileSnapshotItem } from "./roles"
 import { isCliReadyForExecution } from "./cli-health"
+import { loadDefaultSkillRegistry, validateStageSkills, type ValidCli } from "./skills"
 
 export const PLANNING_STAGES = ["requirements", "planning", "architecture"] as const
 export type PlanningStage = (typeof PLANNING_STAGES)[number]
@@ -56,17 +57,13 @@ export class SandboxIsolationUnverifiedError extends Error {
  * List of verified skills present in this repository.
  * Skills outside this list must not be treated as loaded.
  */
-export const VERIFIED_REPO_SKILLS = new Set([
-  "grilling",
-  "api-design-principles",
-  "supabase-postgres-best-practices",
-  "archify",
-  "ui-ux-pro-max",
-  "frontend-design",
-  "shadcn",
-  "vercel-react-best-practices",
-  "humanizer",
-])
+/** Skills must exist in the registry and match their SKILL.md hash for the stage CLI; otherwise execution is blocked. */
+async function assertSkillsValid(role: string, cli: string, skills: string[]) {
+  if (skills.length === 0) return
+  const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+  const r = await validateStageSkills({ skills, cli: cli as ValidCli, registry, repoRoot, pluginRoot })
+  if (!r.ok) throw new PlanningSkillMissingError(role, r.issues[0].skill)
+}
 
 /**
  * Verify whether sandbox isolation is established for running real CLI.
@@ -154,11 +151,7 @@ export async function runPlanningPipeline(
     const skills = profile?.skills ?? []
 
     // Verify skills: unverified skills cannot be marked loaded
-    for (const skill of skills) {
-      if (!VERIFIED_REPO_SKILLS.has(skill)) {
-        throw new PlanningSkillMissingError("requirement-analyst", skill)
-      }
-    }
+    await assertSkillsValid("requirement-analyst", cli, skills)
 
     const gateNotes: string[] = []
     const isSimulated = true
@@ -225,11 +218,7 @@ export async function runPlanningPipeline(
     const cli = profile?.cli ?? "claude"
     const skills = profile?.skills ?? []
 
-    for (const skill of skills) {
-      if (!VERIFIED_REPO_SKILLS.has(skill)) {
-        throw new PlanningSkillMissingError("task-planner", skill)
-      }
-    }
+    await assertSkillsValid("task-planner", cli, skills)
 
     const gateNotes: string[] = []
     const isSimulated = true
@@ -309,11 +298,7 @@ export async function runPlanningPipeline(
     const cli = profile?.cli ?? "claude"
     const skills = profile?.skills ?? []
 
-    for (const skill of skills) {
-      if (!VERIFIED_REPO_SKILLS.has(skill)) {
-        throw new PlanningSkillMissingError("system-architect", skill)
-      }
-    }
+    await assertSkillsValid("system-architect", cli, skills)
 
     const gateNotes: string[] = []
     const isSimulated = true

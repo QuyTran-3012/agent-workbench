@@ -1328,3 +1328,22 @@ model AiOfficeCloneAgentProfile {
   @@index([stage, role])
   @@map("ai_office_clone_agent_profiles")
 }
+
+model AiOfficeCloneSkillRegistry {
+  id           String   @id @default(uuid()) @db.Text
+  skillId      String   @map("skill_id") @db.Text
+  version      String   @db.Text
+  cli          String   @db.Text
+  path         String   @db.Text
+  sha256       String   @db.Text
+  inputs       String[] @default([])
+  outputs      String[] @default([])
+  dependencies String[] @default([])
+  permissions  Json     @default("{}")
+  status       String   @default("ok") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([skillId, cli, version])
+  @@map("ai_office_clone_skill_registry")
+}

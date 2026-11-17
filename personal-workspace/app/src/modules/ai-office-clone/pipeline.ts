@@ -13,6 +13,7 @@ import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./hand
 import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
+import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill } from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
 import { fixCyclesUsed, MAX_FIX_CYCLES, readTestReport, verificationPassed } from "./verification"
@@ -66,6 +67,12 @@ export interface PipelineDeps {
   stageTimeoutMs?: number
   /** How long to wait for the runner to exit after abort before treating the kill as failed. */
   abortGraceMs?: number
+  /** Skill re-validation before each stage; defaults to the registry + hash check. Tests inject it. */
+  validateSkills?: (input: {
+    stage: ExecutionStage
+    cli: "claude" | "agy" | "codex"
+    skills: string[]
+  }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
 }
 
 type Decision =
@@ -86,6 +93,13 @@ export async function runTaskPipeline(
   const heartbeatMs = deps.heartbeatMs ?? 5_000
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
   const abortGraceMs = deps.abortGraceMs ?? 10_000
+  const validateSkills =
+    deps.validateSkills ??
+    (async ({ cli, skills }) => {
+      if (skills.length === 0) return { ok: true as const, resolved: [] }
+      const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+      return validateStageSkills({ skills, cli, registry, repoRoot, pluginRoot })
+    })
 
   const taskRun = await db.aiOfficeCloneTaskRun.findUniqueOrThrow({ where: { id: opts.taskRunId } })
   const taskId = taskRun.taskId
@@ -217,11 +231,21 @@ export async function runTaskPipeline(
     const cli = (["claude", "agy", "codex"].includes(profile?.cli ?? "") ? profile!.cli : "claude") as "claude" | "agy" | "codex"
     const ctx = { stage, role, cli }
 
+    const skillCheck = await validateSkills({ stage, cli, skills: profile?.skills ?? [] })
+    if (!skillCheck.ok) {
+      const reason = "skills: " + skillCheck.issues.map((i) => i.skill + ":" + i.code).join(", ")
+      return { done: true, state: await failTask(null, "blocked", reason, ctx) }
+    }
+
     const agentRun = await db.$transaction(async (tx) => {
       const row = await tx.aiOfficeCloneAgentRun.create({
         data: { taskRunId: opts.taskRunId, stage, cli, role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
       })
       await ev(tx, "run.started", { ...ctx, agentRunId: row.id })
+      // skill.loaded only when the CLI verifiably reports skill loading (T0 fixture); otherwise unverified.
+      if (cliReportsSkillLoad(cli))
+        for (const sk of skillCheck.resolved)
+          await ev(tx, "skill.loaded", { ...ctx, agentRunId: row.id, skill: sk.id, version: sk.version, sha256: sk.sha256 })
       return row
     })
     const agentRunId = agentRun.id

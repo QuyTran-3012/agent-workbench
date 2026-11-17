@@ -17,6 +17,7 @@ import {
   submitPlanService,
   TaskDependencyBlockedError,
   TaskMissingApprovalError,
+  TaskSkillBlockedError,
 } from "./service"
 
 type MockFunction = ReturnType<typeof vi.fn>
@@ -300,6 +301,45 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
         idempotencyKey: "key-2",
       })
     ).rejects.toThrow(TaskDependencyBlockedError)
+  })
+
+  it("Start moves task to BLOCKED with issues when a stage skill is missing", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-3",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      plan: { planVersion: 1, digest: activeDigest },
+    })
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-3"] },
+    ])
+    mockTx.aiOfficeCloneTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeCloneTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "task-3", state: "BLOCKED", version: 2 })
+    mockTx.aiOfficeCloneEvent.create.mockClear()
+    mockTx.aiOfficeCloneTaskRun.create.mockClear()
+    mockTx.aiOfficeCloneTask.updateMany.mockClear()
+
+    const err = await startTaskService({
+      taskId: "task-3",
+      actorId: "user-1",
+      expectedVersion: 1,
+      idempotencyKey: "key-3",
+      profileSnapshot: {
+        profiles: [{ stage: "implementation", role: "developer", cli: "claude", enabled: true, skills: ["ghost-skill"] }],
+      },
+    }).catch((e) => e)
+
+    expect(err).toBeInstanceOf(TaskSkillBlockedError)
+    expect(err.issues).toEqual([expect.objectContaining({ skill: "ghost-skill", code: "missing" })])
+    expect(mockTx.aiOfficeCloneTask.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ state: "BLOCKED" }) })
+    )
+    const blocked = mockTx.aiOfficeCloneEvent.create.mock.calls.find((c) => c[0].data.type === "task.blocked")
+    expect(blocked?.[0].data.payload.issues).toHaveLength(1)
+    expect(mockTx.aiOfficeCloneTaskRun.create).not.toHaveBeenCalled()
   })
 
   it("start đồng thời hai lần chỉ có một run: concurrent start fails on version mismatch or idempotency conflict", async () => {

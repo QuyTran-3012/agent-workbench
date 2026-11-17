@@ -1,3 +1,4 @@
+import path from "node:path"
 import { prisma } from "@/server/db"
 import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
 import type { PrismaClient } from "@/generated/prisma/client"
@@ -45,6 +46,14 @@ import {
   type AgentProfileUpdateInput,
   type BaseProfileRecord,
 } from "./roles"
+import { resolvePolicy } from "./policy"
+import {
+  loadDefaultSkillRegistry,
+  resolveConfigPath,
+  validateStageSkills,
+  type SkillIssue,
+  type ValidCli,
+} from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type TaskState } from "./types"
 import {
@@ -89,6 +98,15 @@ export class TaskDependencyBlockedError extends Error {
       `Cannot start task '${taskId}': unfulfilled dependencies [${blockingTaskIds.join(", ")}].`
     )
     this.name = "TaskDependencyBlockedError"
+  }
+}
+
+export class TaskSkillBlockedError extends Error {
+  constructor(public readonly taskId: string, public readonly issues: SkillIssue[]) {
+    super(
+      `Cannot start task '${taskId}': skill validation failed [${issues.map((i) => `${i.skill}:${i.code}`).join(", ")}].`
+    )
+    this.name = "TaskSkillBlockedError"
   }
 }
 
@@ -410,6 +428,20 @@ export async function addDependenciesService(
 // Start Task Service (Atomic, Idempotent, Concurrency-Safe)
 // -------------------------------------------------------------
 
+async function collectSkillIssues(profiles: unknown[]): Promise<SkillIssue[]> {
+  const items = (profiles as { cli?: string; enabled?: boolean; skills?: string[] }[]).filter(
+    (p) => p && p.enabled !== false && ["claude", "agy", "codex"].includes(p.cli ?? "") && p.skills?.length
+  )
+  if (items.length === 0) return []
+  const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+  const issues: SkillIssue[] = []
+  for (const p of items) {
+    const r = await validateStageSkills({ skills: p.skills!, cli: p.cli as ValidCli, registry, repoRoot, pluginRoot })
+    if (!r.ok) for (const i of r.issues) if (!issues.some((x) => x.skill === i.skill && x.code === i.code)) issues.push(i)
+  }
+  return issues
+}
+
 export async function startTaskService(input: StartTaskInput, client?: DbClient) {
   const db = (client ?? prisma) as PrismaClient
   const outcome = await db.$transaction(async (tx) => {
@@ -475,7 +507,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
 
     const project = await tx.aiOfficeCloneProject.findUnique({
       where: { id: task.projectId },
-      select: { concurrencyLimit: true },
+      select: { concurrencyLimit: true, key: true },
     })
 
     const limit = project?.concurrencyLimit ?? 1
@@ -506,6 +538,21 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
       input.profileSnapshot ??
       (await captureProfileSnapshot(tx, task.projectId))
 
+    // Validate the skills of every enabled stage profile; a missing or tampered skill blocks the task
+    const stageProfiles = (profileSnapshot as { profiles?: unknown }).profiles
+    const skillIssues = await collectSkillIssues(Array.isArray(stageProfiles) ? stageProfiles : [])
+    if (skillIssues.length > 0) {
+      await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: input.expectedVersion,
+        nextState: "BLOCKED",
+      })
+      const detail = { reason: "skill_validation", issues: skillIssues }
+      await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "task.blocked", payload: detail })
+      await recordAuditLog(tx, { actor: input.actorId, action: "task.blocked", target: task.id, after: detail })
+      return { kind: "skills_blocked" as const, taskId: task.id, issues: skillIssues }
+    }
+
     // Check developer CLI readiness in snapshot if developer profile exists
     const profiles = profileSnapshot as Record<string, unknown>
     const devProfile =
@@ -530,9 +577,16 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     })
 
     // Create Task Run with idempotency key
+    // Policy is frozen into the run; later edits to rule files never change a running task.
+    const policy = await resolvePolicy({
+      rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+      projectKey: project?.key,
+      role: task.assignedRole ?? "developer",
+    })
     const taskRun = await createTaskRun(tx, {
       ...input,
       profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
+      policySnapshot: { ...(input.policySnapshot ?? {}), policy },
     })
 
     await recordAuditLog(tx, {
@@ -560,6 +614,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     return { kind: "started" as const, task: updatedTask, run: taskRun }
   })
 
+  if (outcome.kind === "skills_blocked") throw new TaskSkillBlockedError(outcome.taskId, outcome.issues)
   if (outcome.kind === "blocked") {
     throw new TaskDependencyBlockedError(outcome.taskId, outcome.blockingTaskIds)
   }
