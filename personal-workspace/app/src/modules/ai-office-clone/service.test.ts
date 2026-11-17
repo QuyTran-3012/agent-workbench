@@ -14,6 +14,7 @@ import {
 import {
   approvePlanService,
   ConcurrencyLimitExceededError,
+  getTaskByKeyOrIdService,
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
@@ -65,6 +66,7 @@ const mockTx: MockTransaction = {
     create: vi.fn(),
     findUnique: vi.fn(),
     findUniqueOrThrow: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
     updateMany: vi.fn(),
     count: vi.fn().mockResolvedValue(0),
@@ -955,6 +957,40 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
             }),
           })
         )
+      })
+    })
+
+    describe("getTaskByKeyOrIdService", () => {
+      it("finds task by key or id with relations", async () => {
+        const expectedTask = {
+          id: "task-uuid-1",
+          key: "TASK-1",
+          title: "Test Task",
+          plan: { id: "plan-1", planVersion: 1 },
+          project: { id: "prj-1", key: "proj" },
+          dependencies: [],
+        }
+        mockTx.aiOfficeCloneTask.findFirst.mockResolvedValueOnce(expectedTask)
+
+        const result = await getTaskByKeyOrIdService("TASK-1", {
+          aiOfficeCloneTask: mockTx.aiOfficeCloneTask,
+        } as unknown as PrismaClient)
+
+        expect(result).toEqual(expectedTask)
+        expect(mockTx.aiOfficeCloneTask.findFirst).toHaveBeenCalledWith({
+          where: {
+            OR: [{ key: "TASK-1" }, { id: "TASK-1" }],
+          },
+          include: {
+            plan: true,
+            project: true,
+            dependencies: {
+              include: {
+                dependsOnTask: true,
+              },
+            },
+          },
+        })
       })
     })
 

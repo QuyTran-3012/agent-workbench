@@ -19,6 +19,14 @@ import { reapStaleDeployments, runApprovedReleases } from "./deploy"
 import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
 import type { AiOfficeCloneCliCheckPayload } from "./queue"
+import {
+  TelegramPoller,
+  getTelegramConfigFromEnv,
+  HttpTelegramTransport,
+  type TelegramTransport,
+  registerTelegramPollerStatusGetter,
+  unregisterTelegramPollerStatusGetter,
+} from "./telegram"
 
 export interface AiOfficeCloneWorkerOptions {
   db?: PrismaClient
@@ -30,6 +38,8 @@ export interface AiOfficeCloneWorkerOptions {
   signal?: AbortSignal
   onJobComplete?: (taskId: string, status: string) => void
   onJobError?: (taskId: string, error: unknown) => void
+  telegramTransport?: TelegramTransport
+  enableTelegram?: boolean
 }
 
 export interface WorkerInstance {
@@ -128,9 +138,38 @@ export async function startAiOfficeCloneWorker(
     reaperTimer = setInterval(runReaper, reaperIntervalMs)
   }
 
+  // Initialize Telegram Poller if enabled (disabled by default)
+  let telegramPoller: TelegramPoller | null = null
+  const telegramConfig = getTelegramConfigFromEnv()
+  if (options.enableTelegram !== undefined) {
+    telegramConfig.disabled = !options.enableTelegram
+  }
+
+  if (!telegramConfig.disabled) {
+    const transport =
+      options.telegramTransport ??
+      (telegramConfig.botToken ? new HttpTelegramTransport(telegramConfig.botToken) : null)
+
+    if (transport) {
+      telegramPoller = new TelegramPoller({
+        db,
+        transport,
+        config: telegramConfig,
+      })
+      registerTelegramPollerStatusGetter(() => telegramPoller!.getStatus())
+      await telegramPoller.start()
+    }
+  }
+
   const stop = async () => {
     if (isStopping) return
     isStopping = true
+
+    if (telegramPoller) {
+      unregisterTelegramPollerStatusGetter()
+      await telegramPoller.stop()
+      telegramPoller = null
+    }
 
     if (reaperTimer) {
       clearInterval(reaperTimer)

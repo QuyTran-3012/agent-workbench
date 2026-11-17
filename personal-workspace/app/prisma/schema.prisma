@@ -1385,3 +1385,22 @@ model AiOfficeCloneSkillRegistry {
   @@unique([skillId, cli, version])
   @@map("ai_office_clone_skill_registry")
 }
+
+model AiOfficeCloneTelegramCallback {
+  id         String    @id @default(uuid()) @db.Text
+  nonce      String    @unique @db.Text
+  chatUserId String    @map("chat_user_id") @db.Text
+  chatId     String?   @map("chat_id") @db.Text
+  action     String    @db.Text
+  targetId   String    @map("target_id") @db.Text
+  payload    Json?     @default("{}")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([nonce])
+  @@index([chatUserId])
+  @@index([expiresAt])
+  @@index([usedAt])
+  @@map("ai_office_clone_telegram_callbacks")
+}
