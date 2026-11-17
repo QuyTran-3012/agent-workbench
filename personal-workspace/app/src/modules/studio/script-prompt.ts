@@ -111,7 +111,7 @@ function formatItem(item: ScriptPromptLibraryItem): string {
 }
 
 /** Điền biến vào template trong một lượt thay thế, nên nội dung người dùng không bị mở rộng thêm lần nữa. */
-export function buildScriptPrompt(input: ScriptPromptInput, template: string = SCRIPT_PROMPT_TEMPLATE): string {
+export function buildScriptPrompt(input: ScriptPromptInput, template: string): string {
   const values: Record<string, string> = {
     content: input.content.trim(),
     input_type: input.sourceKind,

@@ -29,7 +29,7 @@ RULES:
 
 const PHILO_PROMPT_SEPARATOR = "\n\n---\n\n"
 
-export function buildPhiloScriptMessages(input: PhiloPromptInput, system: string = PHILO_SYSTEM_PROMPT): ChatMessage[] {
+export function buildPhiloScriptMessages(input: PhiloPromptInput, system: string): ChatMessage[] {
   const lang = input.language === "en" ? "English" : "Vietnamese"
   const aspect = input.aspect === "16:9" ? "16:9 (landscape)" : "9:16 (vertical)"
   const lines = [
@@ -60,7 +60,7 @@ Idea: ${input.idea}`
 }
 
 /** Prompt dạng một khối văn bản để người dùng xem và sửa trước khi tạo (như Muse). */
-export function buildPhiloPromptText(input: PhiloPromptInput, system: string = PHILO_SYSTEM_PROMPT): string {
+export function buildPhiloPromptText(input: PhiloPromptInput, system: string): string {
   return buildPhiloScriptMessages(input, system)
     .map((m) => m.content)
     .join("\n\n---\n\n")

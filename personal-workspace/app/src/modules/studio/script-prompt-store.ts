@@ -16,11 +16,3 @@ export async function getScriptPrompts(db: Db): Promise<ScriptPrompts> {
   }
   return { muse: need("muse_script"), philoSystem: need("philosophy_system") }
 }
-
-export async function saveScriptPrompt(db: Db, key: ScriptPromptKey, content: string, userId: string): Promise<void> {
-  await db.studioScriptPrompt.upsert({
-    where: { key },
-    create: { key, content, updatedBy: userId },
-    update: { content, updatedBy: userId },
-  })
-}

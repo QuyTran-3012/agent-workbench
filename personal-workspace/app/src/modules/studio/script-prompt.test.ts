@@ -29,7 +29,7 @@ describe("script prompt template", () => {
   })
 
   it("fills every variable and drops the ' or null' annotations", () => {
-    const out = buildScriptPrompt(base)
+    const out = buildScriptPrompt(base, SCRIPT_PROMPT_TEMPLATE)
     expect(out).not.toMatch(/\{\{/)
     expect(out).toContain("A fox learns to fly")
     expect(out).toContain("Input type: idea")
@@ -49,7 +49,7 @@ describe("script prompt template", () => {
       targetSeconds: null,
       settings: [],
       characters: [],
-    })
+    }, SCRIPT_PROMPT_TEMPLATE)
     expect(out).toContain("tricky {{aspect_ratio}} text")
     expect(out).toContain("Target duration in seconds: null\n")
     expect(out).toContain("Selected setting (slug, name, description): null\n")

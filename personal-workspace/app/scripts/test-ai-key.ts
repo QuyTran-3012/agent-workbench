@@ -10,7 +10,7 @@ import {
   type ChatMessage,
 } from "../src/modules/studio/ai-client"
 import { DEFAULT_AI_SETTINGS } from "../src/modules/studio/ai-settings"
-import { buildScriptPrompt } from "../src/modules/studio/script-prompt"
+import { buildScriptPrompt, SCRIPT_PROMPT_TEMPLATE } from "../src/modules/studio/script-prompt"
 import { AiScript } from "../src/modules/studio/script-schema"
 import { last4 } from "../src/modules/studio/secret"
 
@@ -239,7 +239,7 @@ export async function runTestAiKey(argv: string[] = process.argv.slice(2)): Prom
             { slug: "fat-brown-rabbit", name: "Thỏ nâu con", description: "Thỏ nâu con hoạt hình 3D tai dài" },
           ],
           settings: [{ slug: "forest-meadow", name: "Đồng cỏ xanh", description: "Đồng cỏ xanh trong rừng nắng sớm" }],
-        }),
+        }, SCRIPT_PROMPT_TEMPLATE),
       },
     ]
     const scriptRes = await chatCompletion(cred, messages)
