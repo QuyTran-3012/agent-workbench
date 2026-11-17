@@ -82,7 +82,7 @@ Vị trí bằng chứng: `new-video-form.tsx`, `script-prompt-editor.tsx`, `vid
 - [ ] Chuẩn hóa thời lượng giữa template DB, đường dự phòng và retry. Xác minh khả năng thực tế của adapter Muse trước khi chọn tập thời lượng; không dựa riêng vào ghi chú cũ hoặc sửa âm thầm duration scene đã có. Hiện template DB 8–15, schema 5–15, fallback 5/10/15 (xem dòng bổ sung ở bảng phát hiện) (chưa xác minh trên Muse).
 - [ ] `philosophy_system`: một thông điệp/câu chuyện; hook gần gũi; visual tự đủ thông tin, mô tả nhận diện lặp lại; hình ảnh bổ sung lời kể; tuân theo tỷ lệ được truyền; nhạc/trích dẫn không bịa nguồn.
 - [ ] Tự kiểm tra kết quả trong phạm vi schema; không xuất thêm trường chưa được hỗ trợ.
-- [ ] Soạn bản trước/sau cho hai dòng DB. Khi triển khai dùng script cập nhật có kiểm tra bản cũ trong transaction, lưu bản khôi phục ngoài git; không sửa migration đã chạy hoặc ghi đè bản admin sửa mới hơn.
+- [x] Soạn bản trước/sau cho hai dòng DB. Khi triển khai dùng script cập nhật có kiểm tra bản cũ trong transaction, lưu bản khôi phục ngoài git; không sửa migration đã chạy hoặc ghi đè bản admin sửa mới hơn. (Đã soạn bản mới và script cập nhật có kiểm tra bản cũ, commit `62b04c8`; mới chạy dry-run, **chưa áp dụng vào DB**, `--apply` chờ người dùng duyệt.)
 
 Vị trí: `app/src/modules/studio/script-prompt.ts`, `script-prompt-store.ts`, `script-job.ts`, `ai-client.ts`, `philosophy/prompt.ts`; tài liệu template tương ứng và script cập nhật mới trong `app/scripts/`.
 
@@ -95,14 +95,14 @@ Vị trí: `app/src/modules/studio/script-prompt.ts`, `script-prompt-store.ts`, 
 | `app/src/components/studio/script-prompt-settings.tsx` | Hiện trạng kiểm tra ngày 2026-11-17: Settings chỉ xem, không phải editor. Giữ chế độ này; cập nhật mô tả nơi sử dụng cho đúng New/Rewrite/pipeline nếu cần, không tự mở lại chức năng sửa trên web |
 
 - [ ] Kiểm tra sự đồng bộ giữa store, action và Settings khi thay đổi hai prompt chính; không xem danh sách file là yêu cầu bắt buộc sửa mọi file.
-- [ ] Bản backup trước cải tiến đã lưu nguyên văn từ DB tại `app/public/prompt/muse-script.md` và `app/public/prompt/philosophy-system.md` (khớp migration seed). Vị trí này đang được web phục vụ công khai: chuyển ra ngoài `public/` và ngoài git trước, rồi giữ làm mốc đối chiếu/khôi phục, không ghi đè bằng nội dung mới.
-- [ ] Chốt DB là nguồn chuẩn duy nhất cho hai prompt: quyết định giữ hằng số `SCRIPT_PROMPT_TEMPLATE`/`PHILO_SYSTEM_PROMPT` chỉ cho test hay bỏ tham số mặc định của `buildScriptPrompt`/`buildPhiloScriptMessages`; bỏ prompt viết tay trong `ai-client.ts` khi Rewrite đã dùng prompt DB.
-- [ ] Quyết định số phận `saveScriptPromptAction`: xóa vì không có UI, hoặc thêm kiểm tra bản cũ.
+- [x] Bản backup trước cải tiến đã lưu nguyên văn từ DB tại `app/public/prompt/muse-script.md` và `app/public/prompt/philosophy-system.md` (khớp migration seed). Vị trí này đang được web phục vụ công khai: chuyển ra ngoài `public/` và ngoài git trước, rồi giữ làm mốc đối chiếu/khôi phục, không ghi đè bằng nội dung mới. (Đã chuyển ra khỏi `public/` ở `6492dd7`.)
+- [x] Chốt DB là nguồn chuẩn duy nhất cho hai prompt: quyết định giữ hằng số `SCRIPT_PROMPT_TEMPLATE`/`PHILO_SYSTEM_PROMPT` chỉ cho test hay bỏ tham số mặc định của `buildScriptPrompt`/`buildPhiloScriptMessages`; bỏ prompt viết tay trong `ai-client.ts` khi Rewrite đã dùng prompt DB. (`bfea73e`.)
+- [x] Quyết định số phận `saveScriptPromptAction`: xóa vì không có UI, hoặc thêm kiểm tra bản cũ. (Đã xóa action, `bfea73e`.)
 
 ## 2. Sửa prompt Muse từng scene và cách nối cảnh
 
-- [ ] `buildScenePrompt`: giữ speaker và nội dung; thêm mốc start/end vào từng câu thoại; noVoice tiếp tục bỏ lời nói và dùng âm thanh phù hợp cảnh thay cho ví dụ tiếng sóng mặc định.
-- [ ] Truyền continuity hiện tại vào prompt như trạng thái kết thúc cần đạt; continuity cảnh trước vẫn là trạng thái đầu vào. Không tạo một trường endState trùng nghĩa.
+- [x] `buildScenePrompt`: giữ speaker và nội dung; thêm mốc start/end vào từng câu thoại; noVoice tiếp tục bỏ lời nói và dùng âm thanh phù hợp cảnh thay cho ví dụ tiếng sóng mặc định. (`cb7612c`; chỉ kiểm bằng unit test, chưa gửi Muse thật.)
+- [x] Truyền continuity hiện tại vào prompt như trạng thái kết thúc cần đạt; continuity cảnh trước vẫn là trạng thái đầu vào. Không tạo một trường endState trùng nghĩa. (`cb7612c`.)
 - [ ] Thêm `transitionMode` cho scene Muse: `continue` hoặc `cut`, chỉ việc bắt đầu scene này so với scene trước. Scene cũ mặc định continue để giữ hành vi; prompt mới yêu cầu chọn rõ. Scene đầu không dùng ảnh nối.
 - [ ] `continue`: gửi khung cuối nếu có và yêu cầu tiếp diễn. `cut`: giữ ảnh tham chiếu nhân vật/bối cảnh, bỏ khung cuối và câu ép giữ nguyên bố cục/ánh sáng. Không đoán kiểu chuyển cảnh bằng regex trên action.
 - [ ] Đồng bộ mọi chỗ gọi builder: UI, worker, chọn clip, dữ liệu trang chi tiết và snapshot.
@@ -112,9 +112,9 @@ Vị trí: `app/src/modules/studio/prompt.ts`, `script-schema.ts`, `script-job.t
 
 ## 3. Sửa prompt ảnh Philosophy
 
-- [ ] Truyền composition từ preset qua `StyleView` tới builder và UI; thêm bố cục, khoảng an toàn phụ đề khi được cấu hình.
-- [ ] Luôn ghi tỷ lệ/vùng ảnh; phân biệt tỷ lệ generator hỗ trợ với vùng sẽ crop khi layout framed. Không yêu cầu API tạo tỷ lệ ngoài khả năng.
-- [ ] Ghi thứ tự ưu tiên: nội dung/ánh sáng cụ thể của scene, sau đó preset thẩm mỹ; giữ negative prompt và quy tắc không chữ/watermark.
+- [x] Truyền composition từ preset qua `StyleView` tới builder và UI; thêm bố cục, khoảng an toàn phụ đề khi được cấu hình. (`740d89c`; chưa kiểm chất lượng ảnh thật.)
+- [x] Luôn ghi tỷ lệ/vùng ảnh; phân biệt tỷ lệ generator hỗ trợ với vùng sẽ crop khi layout framed. Không yêu cầu API tạo tỷ lệ ngoài khả năng. (`740d89c`.)
+- [x] Ghi thứ tự ưu tiên: nội dung/ánh sáng cụ thể của scene, sau đó preset thẩm mỹ; giữ negative prompt và quy tắc không chữ/watermark. (`740d89c`.)
 - [ ] Dùng chung builder cho preview và worker, kiểm tra cả fullbleed/framed và 9:16/16:9.
 - [ ] Khi thêm chỉ dẫn tỷ lệ độc lập, quyết định giữ hay bỏ các regex thay "Khung dọc/ngang" và "vertical/horizontal N:N" trong `buildImagePrompt`, tránh hai chỉ dẫn tỷ lệ mâu thuẫn. Nói rõ ảnh outro (`image-job.ts:33`) có theo cùng quy tắc tỷ lệ và lịch sử hay không.
 - [ ] Tăng độ cụ thể và tính nhất quán nhận diện trong visual từ prompt gốc. Cơ chế gửi ảnh tham chiếu cho Philosophy là mở rộng riêng: cần kiểm tra image-client/provider trước, không hứa giữ khuôn mặt chỉ bằng câu chữ.
@@ -143,7 +143,7 @@ Vị trí: `app/src/components/studio/scene-prompt-modal.tsx`, `scene-card.tsx`,
 ## 6. Kiểm chứng và bàn giao
 
 - [ ] Unit: dialogue timestamp/noVoice; continuity đầu/cuối; continue/cut; duration thống nhất; dữ liệu thiếu và kịch bản gốc.
-- [ ] Hồi quy P0 New: sửa prompt Muse → đổi sang Philosophy → submit thì payload `philo_script` không chứa prompt Muse; kiểm tra cả chiều ngược lại.
+- [x] Hồi quy P0 New: sửa prompt Muse → đổi sang Philosophy → submit thì payload `philo_script` không chứa prompt Muse; kiểm tra cả chiều ngược lại. (Unit test `prompt-drafts.test.ts`, `philosophy/prompt.test.ts`; chưa kiểm tay trên UI.)
 - [ ] Hồi quy Rewrite: request dùng prompt DB với cấu hình video hiện tại, scene tạo lại có continuity; `samePromptIgnoringContinuity` vẫn bỏ đúng continuity sau khi đổi cấu trúc prompt.
 - [ ] Kiểm tra `/prompt/*.md` không còn tải được sau khi chuyển backup.
 - [ ] Kiểm tra riêng hai chế độ `idea`/`script` ở cả hai pipeline: tự sinh scene đủ dữ liệu từ ý tưởng; phân cảnh kịch bản hoàn chỉnh giữ nội dung và thứ tự; dữ liệu scene được truyền đúng sang builder, không chỉ kiểm tra chuỗi template.
@@ -172,12 +172,13 @@ Kế hoạch này không bao gồm tự tạo lại toàn bộ media cũ, đăng
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
-| Kế hoạch | Đã soạn | Chưa triển khai |
+| Kế hoạch | Đã soạn | Giai đoạn A đã code trên nhánh `feat/studio-prompts-phase-a`, chưa merge |
 | Rà soát New/Detail | Đã thực hiện | 2026-11-17, UI + code; không chạy sinh media |
 | Đối chiếu code lần 2 | Đã thực hiện | 2026-11-17, chỉ đọc code; chưa đọc `remotion/philosophy-timing.ts` |
-| Chuyển backup khỏi `public/` | Chưa làm | P0 bổ sung |
-| Contract/schema | Chưa làm | |
-| Muse | Chưa làm | |
-| Philosophy | Chưa làm | |
-| Lịch sử và UI | Chưa làm | |
-| Kiểm chứng | Chưa làm | |
+| Chuyển backup khỏi `public/` | Đã làm | `6492dd7` |
+| Giai đoạn A: draft/đóng băng request/prompt DB | Đã code | Unit test; chưa kiểm tay trên UI |
+| Giai đoạn A: builder cảnh Muse, prompt ảnh Philosophy | Đã code | Unit test; chưa kiểm chất lượng ảnh thật, chưa render Muse thật |
+| Giai đoạn A: prompt gốc mới trong DB | Chưa áp dụng | Script mới dry-run; `--apply` chờ người dùng duyệt |
+| Giai đoạn A: thời lượng Muse | Chưa xác minh | Chưa kiểm khoảng 8-15 giây trên Muse thật |
+| Giai đoạn B, C (migration, lịch sử, transitionMode) | Chưa làm | |
+| Kiểm chứng | Chưa xong | Gate cuối 2026-11-17 chưa xanh (1 test `scene-actions.test.ts` cũ theo builder Muse, build lỗi ai-office-clone); chưa kiểm tay UI; chưa sinh media thật |
