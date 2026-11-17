@@ -245,7 +245,7 @@ export async function runHostCommand(
 function spawnCapture(
   exe: string,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
 ): Promise<ProcessExecutionResult> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
   const started = Date.now()
@@ -253,7 +253,7 @@ function spawnCapture(
   return new Promise((resolve) => {
     const child = spawn(exe, args, {
       cwd: opts.cwd,
-      env: buildSanitizedEnvironment(),
+      env: { ...buildSanitizedEnvironment(), ...opts.env },
       shell: false,
       windowsHide: true,
     })
@@ -302,7 +302,7 @@ export function assertDeployBinaryAllowed(binary: string, allowlist: readonly st
 
 export type DeployCommandRunner = (
   argv: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
 ) => Promise<ProcessExecutionResult>
 
 /** Real deploy runner: argv[0] must be an allowlisted absolute path; shell:false, sanitized env. */

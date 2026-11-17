@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS "ai_office_clone_deployments" (
     "id" TEXT NOT NULL,
     "release_id" TEXT NOT NULL,
     "attempt" INTEGER NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'deploy',
     "result" TEXT NOT NULL DEFAULT 'running',
     "report_path" TEXT,
     "rollback_ref" TEXT,

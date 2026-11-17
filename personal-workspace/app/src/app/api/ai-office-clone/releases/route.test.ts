@@ -14,7 +14,7 @@ vi.mock("@/modules/ai-office-clone/deploy", async (orig) => ({ ...(await orig<ob
 const pushSvc = vi.hoisted(() => ({ approvePushService: vi.fn() }))
 vi.mock("@/modules/ai-office-clone/git-policy", async (orig) => ({ ...(await orig<object>()), ...pushSvc }))
 
-import { ReleaseDigestMismatchError } from "@/modules/ai-office-clone/deploy"
+import { NotPushedError, ReleaseDigestMismatchError } from "@/modules/ai-office-clone/deploy"
 import { GET, POST } from "./route"
 import { POST as approve } from "./[id]/approve/route"
 import { POST as approveProd } from "./[id]/approve-production/route"
@@ -49,6 +49,13 @@ describe("release routes", () => {
     expect(ok.status).toBe(201)
     expect(svc.createReleaseService).toHaveBeenCalledWith({ taskId: "t", target: "staging", idempotencyKey: "k", actorId: "u1" })
     expect((await POST(req({ taskId: "t", target: "prod", idempotencyKey: "k" }))).status).toBe(400)
+  })
+
+  it("create returns 409 NOT_PUSHED when the task was never pushed", async () => {
+    svc.createReleaseService.mockRejectedValue(new NotPushedError())
+    const res = await POST(req({ taskId: "t", target: "staging", idempotencyKey: "k" }))
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ code: "NOT_PUSHED" })
   })
 
   it("approve routes return 409 on digest mismatch and 400 without digest", async () => {

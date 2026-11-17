@@ -77,6 +77,8 @@ export class PushNotApprovedError extends Error {
 }
 
 const SHA_REGEX = /^[a-f0-9]{40}$/i
+// A configured remote name only: no URLs, paths or option-like values.
+const REMOTE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 /** Records a push approval whose digest is the exact commit sha to push. */
 export async function approvePushService(
@@ -87,6 +89,7 @@ export async function approvePushService(
   const db = client ?? prisma
   return db.$transaction(async (tx) => {
     const task = await tx.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: input.taskId } })
+    if (task.state !== "COMPLETED") throw new Error(`Task must be COMPLETED to approve a push (current: '${task.state}')`)
     const approval = await tx.aiOfficeCloneApproval.create({
       data: {
         scope: "push",
@@ -119,12 +122,17 @@ export async function pushTaskBranch(opts: {
   remote: string
   run: HostCommandRunner
 }): Promise<{ sha: string }> {
-  if (!opts.remote || opts.remote.startsWith("-")) throw new Error("Invalid push remote")
+  if (!REMOTE_NAME.test(opts.remote)) throw new Error("Invalid push remote")
   const task = await opts.db.aiOfficeCloneTask.findUnique({
     where: { id: opts.taskId },
     include: { project: { select: { protectedBranches: true } } },
   })
   if (!task?.branch || !task.worktreePath) throw new Error("Task has no branch/worktree to push")
+  if (task.state !== "COMPLETED") throw new Error(`Task must be COMPLETED to push (current: '${task.state}')`)
+  const active = await opts.db.aiOfficeCloneAgentRun.count({
+    where: { taskRun: { taskId: task.id }, status: { in: ["running", "queued"] } },
+  })
+  if (active > 0) throw new Error("Task still has an active agent run; refusing to push")
   const protectedBranches = (task.project.protectedBranches as string[]) ?? []
   assertRuntimeBranch(task.branch, protectedBranches)
 
@@ -147,5 +155,18 @@ export async function pushTaskBranch(opts: {
 
   const refspec = `refs/heads/${task.branch}:refs/heads/${task.branch}`
   await git(["push", opts.remote, refspec])
+
+  // The branch may have moved between the sha check and the push (refspec is plan-mandated): verify what the remote now holds.
+  const remoteSha = (await git(["ls-remote", opts.remote, `refs/heads/${task.branch}`])).split(/\s+/)[0]?.toLowerCase()
+  if (remoteSha !== sha) {
+    await opts.db.$transaction((tx) =>
+      recordAuditLog(tx, { actor: "system", action: "push.mismatch", target: task.id, after: { branch: task.branch, approved: sha, remote: remoteSha ?? null } })
+    )
+    throw new Error("Remote branch does not match the approved sha after push")
+  }
+  await opts.db.$transaction(async (tx) => {
+    await recordAuditLog(tx, { actor: "system", action: "task.push", target: task.id, after: { branch: task.branch, sha } })
+    await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "task.pushed", payload: { branch: task.branch, sha } })
+  })
   return { sha }
 }

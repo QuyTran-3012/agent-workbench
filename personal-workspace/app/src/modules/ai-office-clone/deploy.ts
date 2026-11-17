@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
+import path from "node:path"
 import { z } from "zod"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
@@ -13,6 +14,7 @@ import {
   DEPLOY_BINARY_ALLOWLIST,
   DeployBinaryNotAllowedError,
   assertDeployBinaryAllowed,
+  runHostCommand,
   type DeployCommandRunner,
 } from "./process"
 import { InvalidReleaseTransitionError, assertValidReleaseTransition } from "./release-state-machine"
@@ -20,7 +22,7 @@ import type { Channel } from "./types"
 
 export { DEPLOY_BINARY_ALLOWLIST }
 
-const Cmd = z.object({ argv: z.array(z.string()).min(1), cwd: z.string() })
+const Cmd = z.object({ argv: z.array(z.string()).min(1), cwd: z.string().refine((c) => path.isAbsolute(c), "cwd must be an absolute path") })
 export const DeployConfigSchema = z.object({
   staging: Cmd.optional(),
   production: Cmd.optional(),
@@ -51,10 +53,28 @@ export class DeployNotConfiguredError extends Error {
   }
 }
 
+export class NotPushedError extends Error {
+  constructor() {
+    super("Task has no pushed sha to release (push the approved commit first)")
+    this.name = "NOT_PUSHED"
+  }
+}
+
 export interface DeployOptions {
   allowlist?: readonly string[]
   artifactsRoot?: string
   timeoutMs?: number
+  /** HEAD sha of a checkout, or null when cwd is not a git checkout. Injectable for tests. */
+  headOf?: (cwd: string) => Promise<string | null>
+}
+
+async function gitHead(cwd: string): Promise<string | null> {
+  try {
+    const r = await runHostCommand("git", ["rev-parse", "HEAD"], { cwd })
+    return r.exitCode === 0 ? r.stdout.trim().toLowerCase() : null
+  } catch {
+    return null
+  }
 }
 
 export function parseDeployConfig(raw: unknown): DeployConfig {
@@ -89,6 +109,13 @@ export function currentReleaseDigest(release: { sha: string; target: string; con
   return { live, digest: releaseDigest(release.sha, release.target, live), fresh: live === release.configDigest }
 }
 
+/** Sha of the newest successful push of this task (written by pushTaskBranch). */
+async function latestPushedSha(db: PrismaClient, taskId: string): Promise<string | null> {
+  const ev = await db.aiOfficeCloneEvent.findFirst({ where: { taskId, type: "task.pushed" }, orderBy: { id: "desc" } })
+  const sha = (ev?.payload as { sha?: unknown } | null)?.sha
+  return typeof sha === "string" ? sha.toLowerCase() : null
+}
+
 const latestApproval = (db: PrismaClient, targetId: string, scope: string) =>
   db.aiOfficeCloneApproval.findFirst({ where: { targetId, scope }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] })
 
@@ -97,23 +124,31 @@ export async function createReleaseService(
   client?: PrismaClient
 ) {
   const db = client ?? prisma
+  const sameKey = (r: { taskId: string; target: string }) => {
+    if (r.taskId !== input.taskId || r.target !== input.target) {
+      throw new ReleaseStateError("Idempotency key was already used for a different release")
+    }
+  }
   const existing = await db.aiOfficeCloneRelease.findUnique({ where: { idempotencyKey: input.idempotencyKey } })
-  if (existing) return existing
+  if (existing) {
+    sameKey(existing)
+    return existing
+  }
 
   const task = await db.aiOfficeCloneTask.findUnique({ where: { id: input.taskId }, include: { project: true } })
   if (!task) throw new ReleaseStateError("Task not found")
   if (task.state !== "COMPLETED") throw new ReleaseStateError(`Task must be COMPLETED (current: '${task.state}')`)
   if (!parseDeployConfig(task.project.deployConfig)[input.target]) throw new DeployNotConfiguredError(input.target)
 
-  const push = await latestApproval(db, task.id, "push")
-  if (!push || push.action !== "approve") throw new PushNotApprovedError("Task has no approved pushed sha to release")
+  const pushedSha = await latestPushedSha(db, task.id)
+  if (!pushedSha) throw new NotPushedError()
 
   try {
     return await db.$transaction(async (tx) => {
       const rel = await tx.aiOfficeCloneRelease.create({
         data: {
           taskId: task.id,
-          sha: push.digest.toLowerCase(),
+          sha: pushedSha,
           target: input.target,
           state: "WAITING_DEPLOY_APPROVAL",
           idempotencyKey: input.idempotencyKey,
@@ -129,7 +164,10 @@ export async function createReleaseService(
     // Lost a race on the unique idempotency key: return the winner.
     if ((err as { code?: string }).code === "P2002") {
       const again = await db.aiOfficeCloneRelease.findUnique({ where: { idempotencyKey: input.idempotencyKey } })
-      if (again) return again
+      if (again) {
+        sameKey(again)
+        return again
+      }
     }
     throw err
   }
@@ -151,6 +189,8 @@ async function approveScoped(
   }
   const cur = currentReleaseDigest(release, release.task.project.deployConfig)
   if (!cur.fresh || input.digest.toLowerCase() !== cur.digest) throw new ReleaseDigestMismatchError()
+  // A newer push supersedes the release: its sha is no longer the task's head.
+  if ((await latestPushedSha(db, release.taskId)) !== release.sha) throw new ReleaseDigestMismatchError()
 
   return db.$transaction(async (tx) => {
     const approval = await tx.aiOfficeCloneApproval.create({
@@ -189,7 +229,8 @@ interface CommandOutcome {
 async function execute(
   cmd: { argv: string[]; cwd: string } | undefined,
   runner: DeployCommandRunner,
-  opts: DeployOptions
+  opts: DeployOptions,
+  ctx: { sha: string; target: string; checkHead: boolean }
 ): Promise<CommandOutcome> {
   try {
     if (!cmd) throw new DeployNotConfiguredError("command")
@@ -198,7 +239,17 @@ async function execute(
     return { result: "failed", detail: redactSecrets((e as Error).message) }
   }
   try {
-    const r = await runner(cmd.argv, { cwd: cmd.cwd, timeoutMs: opts.timeoutMs ?? DEPLOY_TIMEOUT_MS })
+    if (ctx.checkHead) {
+      const head = await (opts.headOf ?? gitHead)(cmd.cwd)
+      if (head && head !== ctx.sha) {
+        return { result: "failed", detail: `Checkout HEAD ${head} does not match release sha ${ctx.sha}; deploy not run` }
+      }
+    }
+    const r = await runner(cmd.argv, {
+      cwd: cmd.cwd,
+      timeoutMs: opts.timeoutMs ?? DEPLOY_TIMEOUT_MS,
+      env: { AOC_RELEASE_SHA: ctx.sha, AOC_RELEASE_TARGET: ctx.target },
+    })
     const detail = redactSecrets(`exit=${r.exitCode} timedOut=${r.timedOut}\n${r.stdout}\n${r.stderr}${r.error ? `\n${r.error}` : ""}`)
     if (r.timedOut) return { result: "unknown", detail }
     return { result: r.exitCode === 0 ? "succeeded" : "failed", detail }
@@ -231,6 +282,7 @@ export async function runDeployment(
   const rawConfig = release.task.project.deployConfig
   const cur = currentReleaseDigest(release, rawConfig)
   if (!cur.fresh) return "not_approved"
+  if ((await latestPushedSha(db, release.taskId)) !== release.sha) return "not_approved"
   for (const scope of release.target === "production" ? ["release", "production"] : ["release"]) {
     const a = await latestApproval(db, release.id, scope)
     if (!a || a.action !== "approve" || a.digest !== cur.digest) return "not_approved"
@@ -257,7 +309,11 @@ export async function runDeployment(
   })
   if (!claimed) return "already_deployed"
 
-  const out = await execute(parseDeployConfig(rawConfig)[release.target as DeployTarget], runner, opts)
+  const out = await execute(parseDeployConfig(rawConfig)[release.target as DeployTarget], runner, opts, {
+    sha: release.sha,
+    target: release.target,
+    checkHead: true,
+  })
   const reportPath = await writeReport(
     opts.artifactsRoot,
     `releases/${release.id}/attempt-${claimed.attempt}/deployment-report.md`,
@@ -265,11 +321,13 @@ export async function runDeployment(
   )
 
   const next = out.result === "succeeded" ? "DEPLOYED" : "FAILED"
-  await db.$transaction(async (tx) => {
-    await tx.aiOfficeCloneDeployment.update({
-      where: { id: claimed.id },
+  const finished = await db.$transaction(async (tx) => {
+    // Only a still-running row may be finished: a late runner must not overwrite the reaper's `unknown`.
+    const c = await tx.aiOfficeCloneDeployment.updateMany({
+      where: { id: claimed.id, result: "running" },
       data: { result: out.result, reportPath, endedAt: new Date() },
     })
+    if (c.count === 0) return false
     await tx.aiOfficeCloneRelease.updateMany({
       where: { id: release.id, state: "DEPLOYING" },
       data: { state: next, version: { increment: 1 } },
@@ -286,7 +344,9 @@ export async function runDeployment(
       type: "release.state_changed",
       payload: { releaseId: release.id, from: "DEPLOYING", to: next },
     })
+    return true
   })
+  if (!finished) return "failed"
   return out.result === "succeeded" ? "deployed" : "failed"
 }
 
@@ -304,20 +364,33 @@ export async function rollbackReleaseService(
   if (!rollbackCmd) throw new DeployNotConfiguredError("rollback")
   assertDeployBinaryAllowed(rollbackCmd.argv[0], opts.allowlist)
 
-  const claimed = await db.aiOfficeCloneRelease.updateMany({
-    where: { id: release.id, state: release.state, version: release.version },
-    data: { state: "ROLLING_BACK", version: { increment: 1 } },
+  // Claim and the `running` rollback row in one transaction, so a crash is visible to the reaper.
+  const claimed = await db.$transaction(async (tx) => {
+    const c = await tx.aiOfficeCloneRelease.updateMany({
+      where: { id: release.id, state: release.state, version: release.version },
+      data: { state: "ROLLING_BACK", version: { increment: 1 } },
+    })
+    if (c.count === 0) return null
+    const last = await tx.aiOfficeCloneDeployment.findFirst({ where: { releaseId: release.id }, orderBy: { attempt: "desc" } })
+    return tx.aiOfficeCloneDeployment.create({
+      data: { releaseId: release.id, attempt: (last?.attempt ?? 0) + 1, kind: "rollback", rollbackRef: release.sha, result: "running" },
+    })
   })
-  if (claimed.count === 0) throw new ReleaseStateError("Release changed concurrently; rollback not started")
+  if (!claimed) throw new ReleaseStateError("Release changed concurrently; rollback not started")
 
-  const out = await execute(parseDeployConfig(release.task.project.deployConfig).rollback, input.runner, opts)
+  const out = await execute(rollbackCmd, input.runner, opts, { sha: release.sha, target: release.target, checkHead: false })
   const reportPath = await writeReport(
     opts.artifactsRoot,
-    `releases/${release.id}/rollback-v${release.version}/rollback-report.md`,
+    `releases/${release.id}/attempt-${claimed.attempt}/rollback-report.md`,
     `# Rollback report\n\n- release: ${release.id}\n- sha: ${release.sha}\n- target: ${release.target}\n- result: ${out.result}\n\n\`\`\`\n${out.detail}\n\`\`\`\n`
   )
   const state = out.result === "succeeded" ? "ROLLED_BACK" : "FAILED"
-  await db.$transaction(async (tx) => {
+  const finished = await db.$transaction(async (tx) => {
+    const c = await tx.aiOfficeCloneDeployment.updateMany({
+      where: { id: claimed.id, result: "running" },
+      data: { result: out.result, reportPath, endedAt: new Date() },
+    })
+    if (c.count === 0) return false // the reaper already marked it unknown / FAILED
     await tx.aiOfficeCloneRelease.updateMany({
       where: { id: release.id, state: "ROLLING_BACK" },
       data: { state, version: { increment: 1 } },
@@ -335,8 +408,9 @@ export async function rollbackReleaseService(
       type: "release.state_changed",
       payload: { releaseId: release.id, from: "ROLLING_BACK", to: state },
     })
+    return true
   })
-  return { state, reportPath }
+  return { state: finished ? state : "FAILED", reportPath }
 }
 
 /** Executes every release that is waiting for deployment; unapproved ones return cheaply as not_approved. */
@@ -353,7 +427,8 @@ export function releaseErrorResponse(err: unknown): Response {
     err instanceof DeployNotConfiguredError ||
     err instanceof DeployBinaryNotAllowedError ||
     err instanceof InvalidReleaseTransitionError ||
-    err instanceof PushNotApprovedError
+    err instanceof PushNotApprovedError ||
+    err instanceof NotPushedError
   if (!expected) return Response.json({ ok: false, error: "Release operation failed", code: "RELEASE_ERROR" }, { status: 500 })
   const e = err as Error
   return Response.json({ ok: false, error: e.message, code: e.name }, { status: 409 })
@@ -378,7 +453,7 @@ export async function reapStaleDeployments(
       })
       if (c.count === 0) return false
       await tx.aiOfficeCloneRelease.updateMany({
-        where: { id: dep.releaseId, state: "DEPLOYING" },
+        where: { id: dep.releaseId, state: { in: ["DEPLOYING", "ROLLING_BACK"] } },
         data: { state: "FAILED", version: { increment: 1 } },
       })
       await recordAuditLog(tx, { actor: "system", action: "release.deploy.unknown", target: dep.releaseId, after: { deploymentId: dep.id } })
@@ -386,7 +461,7 @@ export async function reapStaleDeployments(
         projectId: dep.release.task.projectId,
         taskId: dep.release.taskId,
         type: "release.state_changed",
-        payload: { releaseId: dep.releaseId, from: "DEPLOYING", to: "FAILED", result: "unknown" },
+        payload: { releaseId: dep.releaseId, to: "FAILED", result: "unknown", kind: dep.kind },
       })
       return true
     })

@@ -37,14 +37,18 @@ function makeDb(deployConfig: unknown = cfg(), taskState = "COMPLETED") {
   const task: Row = { id: "t1", projectId: "p1", state: taskState, project: { id: "p1", deployConfig } }
   const releases: Row[] = []
   const deployments: Row[] = []
-  const approvals: Row[] = [{ id: "ap0", scope: "push", targetId: "t1", action: "approve", digest: SHA }]
+  const approvals: Row[] = []
+  const events: Row[] = [{ taskId: "t1", type: "task.pushed", payload: { sha: SHA } }]
   const match = (r: Row, where: Row) =>
-    Object.entries(where).every(([k, v]) => (v && typeof v === "object" && "lt" in v ? r[k] < v.lt : r[k] === v))
+    Object.entries(where).every(([k, v]) =>
+      v && typeof v === "object" && "lt" in v ? r[k] < v.lt : v && typeof v === "object" && "in" in v ? v.in.includes(r[k]) : r[k] === v
+    )
   const apply = (r: Row, data: Row) => {
     for (const [k, v] of Object.entries(data)) r[k] = v && typeof v === "object" && "increment" in v ? r[k] + v.increment : v
   }
   const db: Row = {
     aiOfficeCloneTask: { findUnique: async () => task },
+    aiOfficeCloneEvent: { findFirst: async ({ where }: Row) => [...events].reverse().find((e) => match(e, where)) ?? null },
     aiOfficeCloneApproval: {
       findFirst: async ({ where }: Row) => [...approvals].reverse().find((a) => match(a, where)) ?? null,
       create: async ({ data }: Row) => {
@@ -93,7 +97,7 @@ function makeDb(deployConfig: unknown = cfg(), taskState = "COMPLETED") {
     },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   }
-  return { db: db as never, task, releases, deployments, approvals }
+  return { db: db as never, task, releases, deployments, approvals, events }
 }
 
 type M = ReturnType<typeof makeDb>
@@ -107,7 +111,7 @@ afterEach(() => fs.rmSync(root, { recursive: true, force: true }))
 
 const ok = { exitCode: 0, stdout: "done", stderr: "", durationMs: 1, timedOut: false }
 const mkRunner = (res: Partial<typeof ok> = {}) => vi.fn<DeployCommandRunner>(async () => ({ ...ok, ...res }))
-const opts = () => ({ allowlist: ALLOW, artifactsRoot: root })
+const opts = () => ({ allowlist: ALLOW, artifactsRoot: root, headOf: async () => null })
 
 const release = (m: M, target: "staging" | "production" = "staging", key = "k1") =>
   createReleaseService({ taskId: "t1", target, actorId: "u1", idempotencyKey: key }, m.db)
@@ -128,6 +132,22 @@ describe("createReleaseService", () => {
   })
   it("refuses when the target command is not configured", async () => {
     await expect(release(makeDb({}))).rejects.toThrow(/not configured/)
+  })
+  it("takes the sha from the latest task.pushed event and refuses with NOT_PUSHED without one", async () => {
+    const m = makeDb()
+    m.events.push({ taskId: "t1", type: "task.pushed", payload: { sha: "B".repeat(40) } })
+    expect((await release(m)).sha).toBe("b".repeat(40))
+    const none = makeDb()
+    none.events.length = 0
+    await expect(release(none)).rejects.toMatchObject({ name: "NOT_PUSHED" })
+  })
+  it("rejects an idempotency key reused for another target", async () => {
+    const m = makeDb()
+    await release(m, "staging", "same")
+    await expect(release(m, "production", "same")).rejects.toThrow(/Idempotency key/)
+  })
+  it("requires absolute cwd in the deploy config", () => {
+    expect(configDigestOf({ staging: { argv: ["/bin/deploy"], cwd: "rel/dir" } })).toBe(configDigestOf({}))
   })
 })
 
@@ -152,7 +172,7 @@ describe("runDeployment", () => {
     ).rejects.toThrow(/production/)
   })
 
-  it("changing sha or deploy config invalidates the release approval", async () => {
+  it("a changed deploy config invalidates an existing approval", async () => {
     const m = makeDb()
     const r = await release(m)
     const stale = digestOf(m, r as never)
@@ -163,8 +183,49 @@ describe("runDeployment", () => {
     await expect(
       approveReleaseService({ releaseId: r.id, digest: stale, actorId: "u1", channel: "web" }, m.db)
     ).rejects.toThrow(ReleaseDigestMismatchError)
-    expect(releaseDigest("b".repeat(40), "staging", "x")).not.toBe(releaseDigest(SHA, "staging", "x"))
     expect(runner).not.toHaveBeenCalled()
+  })
+
+  it("a newer push with another sha invalidates the release (approve 409, run not_approved)", async () => {
+    const m = makeDb()
+    const r = await release(m)
+    await approve(m, r)
+    m.events.push({ taskId: "t1", type: "task.pushed", payload: { sha: "c".repeat(40) } })
+    const runner = mkRunner()
+    expect(await runDeployment(m.db, r.id, runner, opts())).toBe("not_approved")
+    await expect(approve(m, r)).rejects.toThrow(ReleaseDigestMismatchError)
+    expect(runner).not.toHaveBeenCalled()
+  })
+
+  it("passes AOC_RELEASE_SHA/TARGET to the command and refuses a checkout on another HEAD", async () => {
+    const m = makeDb()
+    const r = await release(m)
+    await approve(m, r)
+    const runner = mkRunner()
+    expect(await runDeployment(m.db, r.id, runner, { ...opts(), headOf: async () => SHA })).toBe("deployed")
+    expect(runner.mock.calls[0][1].env).toEqual({ AOC_RELEASE_SHA: SHA, AOC_RELEASE_TARGET: "staging" })
+
+    const m2 = makeDb()
+    const r2 = await release(m2)
+    await approve(m2, r2)
+    const runner2 = mkRunner()
+    expect(await runDeployment(m2.db, r2.id, runner2, { ...opts(), headOf: async () => "d".repeat(40) })).toBe("failed")
+    expect(runner2).not.toHaveBeenCalled()
+    expect(m2.deployments[0].result).toBe("failed")
+  })
+
+  it("a late runner result does not overwrite the reaper's unknown", async () => {
+    const m = makeDb()
+    const r = await release(m)
+    await approve(m, r)
+    const runner = vi.fn<DeployCommandRunner>(async () => {
+      m.deployments[0].result = "unknown" // reaper got there first
+      m.releases[0].state = "FAILED"
+      return { ...ok }
+    })
+    expect(await runDeployment(m.db, r.id, runner, opts())).toBe("failed")
+    expect(m.deployments[0].result).toBe("unknown")
+    expect(m.releases[0].state).toBe("FAILED")
   })
 
   it("rejects an approval digest computed for another sha", async () => {
@@ -249,6 +310,21 @@ describe("rollbackReleaseService", () => {
     expect(fs.readFileSync(out.reportPath!, "utf8")).toContain("Rollback report")
     expect(audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: "release.rollback", actor: "admin" }))
     expect(runner.mock.calls[0][0]).toEqual(["/bin/deploy", "rb"])
+    expect(runner.mock.calls[0][1].env).toMatchObject({ AOC_RELEASE_SHA: SHA })
+    expect(m.deployments[1]).toMatchObject({ kind: "rollback", result: "succeeded", rollbackRef: SHA })
+  })
+
+  it("reaper marks a crashed rollback unknown and the release FAILED, without retry", async () => {
+    const m = makeDb()
+    const r = await release(m)
+    await approve(m, r)
+    await runDeployment(m.db, r.id, mkRunner(), opts())
+    m.releases[0].state = "ROLLING_BACK"
+    m.deployments.push({ id: "d9", releaseId: r.id, attempt: 2, kind: "rollback", result: "running", startedAt: new Date(Date.now() - 3_600_000) })
+    expect(await reapStaleDeployments(m.db, { timeoutMs: 60_000 })).toEqual(["d9"])
+    expect(m.deployments[1].result).toBe("unknown")
+    expect(m.releases[0].state).toBe("FAILED")
+    expect(await reapStaleDeployments(m.db, { timeoutMs: 60_000 })).toEqual([])
   })
 
   it("rejects rollback from a state that cannot roll back", async () => {

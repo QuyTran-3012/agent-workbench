@@ -1261,6 +1261,7 @@ model AiOfficeCloneDeployment {
   id          String               @id @default(uuid()) @db.Text
   releaseId   String               @map("release_id") @db.Text
   attempt     Int
+  kind        String               @default("deploy") @db.Text
   result      String               @default("running") @db.Text
   reportPath  String?              @map("report_path") @db.Text
   rollbackRef String?              @map("rollback_ref") @db.Text

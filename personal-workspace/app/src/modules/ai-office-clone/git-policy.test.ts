@@ -16,7 +16,8 @@ import {
 
 vi.mock("@/server/db", () => ({ prisma: {} }))
 vi.mock("./audit", () => ({ recordAuditLog: vi.fn() }))
-vi.mock("./events", () => ({ recordEvent: vi.fn() }))
+const recordEvent = vi.hoisted(() => vi.fn())
+vi.mock("./events", () => ({ recordEvent }))
 
 let repo: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "pipe" }).toString().trim()
@@ -74,9 +75,12 @@ describe("push gate", () => {
   let remote: string
   const BR = "ai-office-clone/TASK-1"
   const approvals: Array<{ action: string; digest: string }> = []
+  let state = "COMPLETED"
+  let activeRuns = 0
   const db = (branch = BR, protectedBranches = ["main"]) => {
-    const row = { id: "t1", projectId: "p1", branch, worktreePath: repo, project: { protectedBranches } }
+    const row = { id: "t1", projectId: "p1", branch, state, worktreePath: repo, project: { protectedBranches } }
     return ({
+      aiOfficeCloneAgentRun: { count: async () => activeRuns },
       aiOfficeCloneTask: {
         findUniqueOrThrow: async () => row,
         findUnique: async () => row,
@@ -94,12 +98,16 @@ describe("push gate", () => {
 
   beforeEach(() => {
     approvals.length = 0
+    state = "COMPLETED"
+    activeRuns = 0
+    recordEvent.mockClear()
     remote = fs.mkdtempSync(path.join(os.tmpdir(), "aoc-remote-"))
     execFileSync("git", ["init", "--bare", "-b", "main", remote], { stdio: "pipe" })
     git("checkout", "-b", BR)
     fs.writeFileSync(path.join(repo, "b.txt"), "b")
     git("add", ".")
     git("commit", "-m", "work")
+    git("remote", "add", "origin", remote)
   })
   afterEach(() => fs.rmSync(remote, { recursive: true, force: true }))
 
@@ -108,14 +116,14 @@ describe("push gate", () => {
   it("pushes the approved sha to the same-named runtime branch only", async () => {
     const sha = git("rev-parse", "HEAD")
     await approvePushService({ taskId: "t1", sha, actorId: "u1", channel: "web" }, db())
-    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).resolves.toEqual({ sha })
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).resolves.toEqual({ sha })
     expect(remoteRefs()).toBe("refs/heads/" + BR)
   })
 
   it("refuses without approval and after a revoke", async () => {
-    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
     approvals.push({ action: "revoke", digest: git("rev-parse", "HEAD") })
-    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
     expect(remoteRefs()).toBe("")
   })
 
@@ -124,7 +132,7 @@ describe("push gate", () => {
     fs.writeFileSync(path.join(repo, "c.txt"), "c")
     git("add", ".")
     git("commit", "-m", "more")
-    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
     expect(remoteRefs()).toBe("")
   })
 
@@ -132,9 +140,9 @@ describe("push gate", () => {
     git("checkout", "main")
     const sha = git("rev-parse", "HEAD")
     approvals.push({ action: "approve", digest: sha })
-    await expect(pushTaskBranch({ db: db("main"), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(ProtectedBranchError)
+    await expect(pushTaskBranch({ db: db("main"), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(ProtectedBranchError)
     await expect(
-      pushTaskBranch({ db: db(BR, ["main", BR]), taskId: "t1", remote, run: runHostCommand })
+      pushTaskBranch({ db: db(BR, ["main", BR]), taskId: "t1", remote: "origin", run: runHostCommand })
     ).rejects.toThrow(ProtectedBranchError)
     expect(remoteRefs()).toBe("")
   })
@@ -146,9 +154,43 @@ describe("push gate", () => {
       return runHostCommand(bin as "git", args, o)
     }) as never
     await approvePushService({ taskId: "t1", sha: git("rev-parse", "HEAD"), actorId: "u1", channel: "web" }, db())
-    await pushTaskBranch({ db: db(), taskId: "t1", remote, run })
+    await pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run })
     const push = calls.find((a) => a[0] === "push")!
-    expect(push).toEqual(["push", remote, `refs/heads/${BR}:refs/heads/${BR}`])
+    expect(push).toEqual(["push", "origin", `refs/heads/${BR}:refs/heads/${BR}`])
     await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "--force", run })).rejects.toThrow(/remote/)
+    for (const bad of [remote, "https://x.test/r.git", "../r"]) {
+      await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: bad, run })).rejects.toThrow(/remote/)
+    }
+  })
+
+  it("records task.pushed with branch and sha after a verified push", async () => {
+    const sha = git("rev-parse", "HEAD")
+    await approvePushService({ taskId: "t1", sha, actorId: "u1", channel: "web" }, db())
+    recordEvent.mockClear()
+    await pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })
+    expect(recordEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ type: "task.pushed", payload: { branch: BR, sha } }))
+  })
+
+  it("refuses to approve or push a task that is not COMPLETED or still has an active agent run", async () => {
+    const sha = git("rev-parse", "HEAD")
+    state = "RUNNING"
+    await expect(approvePushService({ taskId: "t1", sha, actorId: "u1", channel: "web" }, db())).rejects.toThrow(/COMPLETED/)
+    approvals.push({ action: "approve", digest: sha })
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(/COMPLETED/)
+    state = "COMPLETED"
+    activeRuns = 1
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run: runHostCommand })).rejects.toThrow(/active agent run/)
+    expect(remoteRefs()).toBe("")
+  })
+
+  it("throws and writes no task.pushed when the remote ref differs from the approved sha", async () => {
+    const sha = git("rev-parse", "HEAD")
+    approvals.push({ action: "approve", digest: sha })
+    const run = (async (bin: string, args: string[], o: { cwd: string }) =>
+      args[0] === "ls-remote"
+        ? { exitCode: 0, stdout: "f".repeat(40) + "	refs/heads/" + BR, stderr: "", durationMs: 1, timedOut: false }
+        : runHostCommand(bin as "git", args, o)) as never
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run })).rejects.toThrow(/does not match/)
+    expect(recordEvent).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ type: "task.pushed" }))
   })
 })

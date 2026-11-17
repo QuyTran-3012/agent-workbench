@@ -125,6 +125,7 @@ export const EVENT_TYPES = [
   "stage.skipped",
   "skill.loaded",
   "cli.checked",
+  "task.pushed",
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 

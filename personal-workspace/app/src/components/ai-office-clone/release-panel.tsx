@@ -52,7 +52,7 @@ export function ReleasePanel({ releases, locale }: { releases: ReleaseRow[]; loc
             {!r.configured && <span className="text-muted-foreground">({t.notConfigured})</span>}
             {!r.fresh && <span className="text-destructive">{t.stale}</span>}
             <span className="ml-auto flex gap-2">
-              {r.state === "WAITING_DEPLOY_APPROVAL" && r.fresh && (
+              {r.state === "WAITING_DEPLOY_APPROVAL" && r.fresh && r.configured && (
                 <>
                   <button className="rounded border px-2 py-1" disabled={busy !== null} onClick={() => call(r, "approve")}>{t.approve}</button>
                   {r.target === "production" && (
