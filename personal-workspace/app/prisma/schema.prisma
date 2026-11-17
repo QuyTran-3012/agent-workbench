@@ -1031,9 +1031,76 @@ model StudioStylePreset {
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   videos         StudioVideo[] @relation("VideoStyle")
   scenes         StudioScene[] @relation("SceneStyle")
+  combinationPresets StudioVisualCombinationPreset[]
 
   @@index([category])
   @@map("style_presets")
+}
+
+/// Thư viện tâm trạng hình ảnh (seed từ AI Video Styles Moods Presets DB).
+model StudioVisualMood {
+  id              String   @id @db.Text
+  slug            String   @unique @db.Text
+  sourceKey       String   @map("source_key") @db.Text
+  sourceId        String   @map("source_id") @db.Text
+  name            String   @db.Text
+  groupName       String   @map("group_name") @db.Text
+  descriptionVi   String   @map("description_vi") @db.Text
+  keywordsEn      Json     @default("[]") @map("keywords_en")
+  pacing          String   @db.Text
+  musicDirection  String   @map("music_direction") @db.Text
+  suitableFor     Json     @default("[]") @map("suitable_for")
+  moodPromptEn    String   @map("mood_prompt_en") @db.Text
+  sourceImagePath String   @map("source_image_path") @db.Text
+  metadata        Json     @default("{}")
+  version         Int      @default(1)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  combinationPresets StudioVisualCombinationPreset[]
+
+  @@unique([sourceKey, sourceId])
+  @@index([groupName])
+  @@map("studio_visual_moods")
+}
+
+/// Thư viện preset phối hợp Style + Mood (seed từ AI Video Styles Moods Presets DB).
+model StudioVisualCombinationPreset {
+  id                      String   @id @db.Text
+  slug                    String   @unique @db.Text
+  sourceKey               String   @map("source_key") @db.Text
+  sourceId                String   @map("source_id") @db.Text
+  name                    String   @db.Text
+  styleId                 String   @map("style_id") @db.Text
+  moodId                  String   @map("mood_id") @db.Text
+  descriptionVi           String   @map("description_vi") @db.Text
+  suitableFor             Json     @default("[]") @map("suitable_for")
+  paletteDescription      String   @map("palette_description") @db.Text
+  lighting                String   @db.Text
+  cameraMotion            String   @map("camera_motion") @db.Text
+  texture                 String   @db.Text
+  pacing                  String   @db.Text
+  musicDirection          String   @map("music_direction") @db.Text
+  promptEn                String   @map("prompt_en") @db.Text
+  negativePromptEn        String?  @map("negative_prompt_en") @db.Text
+  recommendedShotSeconds  String   @map("recommended_shot_seconds") @db.Text
+  recommendedVideoSeconds String   @map("recommended_video_seconds") @db.Text
+  aspectRatios            Json     @default("[]") @map("aspect_ratios")
+  sourceImagePath         String   @map("source_image_path") @db.Text
+  metadata                Json     @default("{}")
+  version                 Int      @default(1)
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  style StudioStylePreset @relation(fields: [styleId], references: [id], onDelete: Restrict)
+  mood  StudioVisualMood  @relation(fields: [moodId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceKey, sourceId])
+  @@index([styleId])
+  @@index([moodId])
+  @@map("studio_visual_combination_presets")
 }
 
 /// Nhạc nền có sẵn dùng chung cho video triết lý (nhập từ youtube-channel); file nằm trong DB, chọn thì sao chép thành asset của video.
