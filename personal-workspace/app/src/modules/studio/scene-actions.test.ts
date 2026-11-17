@@ -14,6 +14,11 @@ const mocks = vi.hoisted(() => ({
   deleteManyScene: vi.fn(),
   updateScene: vi.fn(),
   createScene: vi.fn(),
+  getScriptPrompts: vi.fn(),
+}))
+
+vi.mock("./script-prompt-store", () => ({
+  getScriptPrompts: mocks.getScriptPrompts,
 }))
 
 vi.mock("@/modules/studio/access", () => ({
@@ -93,6 +98,10 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     vi.resetAllMocks()
     mocks.getStudioUser.mockResolvedValue(mockUser)
     mocks.findManyLibraryItem.mockResolvedValue(validLibraryItems)
+    mocks.getScriptPrompts.mockResolvedValue({
+      muse: "M {{content}} {{input_type}} {{style_and_mood}} {{target_duration}} {{aspect_ratio}} {{output_language}} {{selected_characters}} {{selected_setting}}",
+      philoSystem: "P",
+    })
   })
 
   describe("saveScenes", () => {
@@ -383,7 +392,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("enqueues ai_script job with videoUpdate to writing_script and returns jobId", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s", targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [] })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockResolvedValue({ id: "new-job-123" })
@@ -405,8 +414,37 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
     })
 
+    it("rewriteScript đưa prompt DB theo castOptions vào payload", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s",
+        targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [],
+      })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
+      mocks.enqueueJob.mockResolvedValue({ id: "j" })
+      mocks.findManyLibraryItem.mockResolvedValue([
+        { id: "c2", kind: "character", slug: "c2-slug", name: "C2", description: "d" },
+      ])
+      await rewriteScript("vid-1", { characterIds: ["c2"] })
+      expect(mocks.enqueueJob).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        payload: { prompt: expect.stringContaining("c2-slug") },
+      }))
+    })
+
+    it("returns INVALID when the built prompt exceeds the max length", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x".repeat(40_001), sourceKind: "idea", style: "s",
+        targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [],
+      })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "INVALID" })
+      expect(mocks.enqueueJob).not.toHaveBeenCalled()
+    })
+
     it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s", targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [] })
       mocks.findFirstJob.mockResolvedValue(null)
       mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockRejectedValue(new Error("VIDEO_BUSY_OR_INVALID"))

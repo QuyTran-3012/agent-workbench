@@ -6,6 +6,8 @@ import { prisma } from "@/server/db"
 import { getSelectedScriptwriterAi } from "@/modules/api-keys/api-keys-repo"
 import { getStudioUser } from "./access"
 import { enqueueJob, requestCancel } from "./jobs"
+import { buildMuseScriptPromptForVideo } from "./muse-script-request"
+import { SCRIPT_PROMPT_MAX_CHARS } from "./script-prompt"
 import {
   MAX_SCENES,
   SceneInputSchema,
@@ -23,7 +25,7 @@ export type RewriteScriptResult =
   | { ok: true; jobId: string }
   | {
       ok: false
-      code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" | "HAS_CLIPS"
+      code: "FORBIDDEN" | "NOT_FOUND" | "BUSY" | "NO_AI_KEY" | "HAS_CLIPS" | "INVALID"
     }
 
 export type CancelJobResult =
@@ -323,11 +325,22 @@ export async function rewriteScript(
     return { ok: false, code: "NO_AI_KEY" }
   }
 
+  // Prompt dựng từ DB theo đúng nhân vật/bối cảnh sẽ lưu; worker gửi nguyên văn.
+  const prompt = await buildMuseScriptPromptForVideo(prisma, {
+    ...video,
+    characterIds: castOptions?.characterIds ?? video.characterIds,
+    settingIds: castOptions?.settingIds ?? video.settingIds,
+  })
+  if (prompt.length > SCRIPT_PROMPT_MAX_CHARS) {
+    return { ok: false, code: "INVALID" }
+  }
+
   try {
     const { id: jobId } = await enqueueJob(prisma, {
       userId: user.id,
       type: "ai_script",
       videoId: video.id,
+      payload: { prompt },
       videoUpdate: {
         allowedStatuses: ["draft", "awaiting_review", "editing"],
         targetStatus: "writing_script",

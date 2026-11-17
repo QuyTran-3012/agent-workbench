@@ -9,7 +9,10 @@ import {
 
 const mocks = vi.hoisted(() => ({
   getAiCredentials: vi.fn(),
+  getScriptPrompts: vi.fn(),
 }))
+
+vi.mock("./script-prompt-store", () => ({ getScriptPrompts: mocks.getScriptPrompts }))
 
 vi.mock("./ai-settings", () => ({
   getAiCredentials: mocks.getAiCredentials,
@@ -61,6 +64,10 @@ describe("script-job", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     logs = []
+    mocks.getScriptPrompts.mockResolvedValue({
+      muse: "M {{content}} {{input_type}} {{style_and_mood}} {{target_duration}} {{aspect_ratio}} {{output_language}} {{selected_characters}} {{selected_setting}}",
+      philoSystem: "P",
+    })
 
     mockVideo = {
       id: "vid-1",
@@ -234,6 +241,23 @@ describe("script-job", () => {
       expect(mockVideo.status).toBe("writing_script")
     })
 
+    it("job không có payload.prompt dựng bằng prompt DB và lưu continuity", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({ title: "T", scenes: [
+            { id: "c01", action: "a", characters: [], setting: null, duration: 5, continuity: "tay cầm cốc" },
+          ] }) } }],
+        }),
+      })
+      await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+      expect(body.messages).toHaveLength(1)
+      expect(body.messages[0].role).toBe("user")
+      expect(body.messages[0].content.startsWith("M ")).toBe(true)
+      expect((mockScenes[0] as { continuity?: string }).continuity).toBe("tay cầm cốc")
+    })
+
     it("gửi nguyên văn prompt đã lưu trong payload, không kèm thư viện, và lưu continuity", async () => {
       ctx.job.payload = { prompt: "EXACT SAVED PROMPT" }
       const mockFetch = vi.fn().mockResolvedValue({
@@ -330,8 +354,8 @@ describe("script-job", () => {
       const secondCallBody = JSON.parse(mockFetch.mock.calls[1][1].body)
       const lastMessage =
         secondCallBody.messages[secondCallBody.messages.length - 1].content
-      expect(lastMessage).toContain('"duration"')
-      expect(lastMessage).toContain("8 đến 15")
+      expect(lastMessage).toContain("OUTPUT structure")
+      expect(lastMessage).toContain("from 8 to 15")
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {

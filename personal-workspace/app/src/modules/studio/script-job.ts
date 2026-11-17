@@ -1,13 +1,13 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client"
 import {
   AiError,
-  buildScriptMessages,
   chatCompletion,
   extractJson,
   listModels,
   type ChatMessage,
 } from "./ai-client"
 import { getAiCredentials } from "./ai-settings"
+import { buildMuseScriptPromptForVideo } from "./muse-script-request"
 import {
   AiScriptSchema,
   validateDialogue,
@@ -106,8 +106,12 @@ export async function runScriptJob(
     )
   }
 
+  // Chỉ nạp mục đã chọn của video để ánh xạ slug -> id.
   const library = await ctx.db.studioLibraryItem.findMany({
-    where: { userId: ctx.job.userId },
+    where: {
+      userId: ctx.job.userId,
+      id: { in: [...(video.characterIds ?? []), ...(video.settingIds ?? [])] },
+    },
   })
 
   await ctx.log(`Bắt đầu tạo kịch bản cho video ${video.id} (model: ${cred.model})`)
@@ -115,21 +119,9 @@ export async function runScriptJob(
   // Prompt đã lưu trong payload job (người dùng duyệt/sửa ở form): gửi đúng nguyên văn, không thêm thư viện hay khóa.
   const savedPrompt = readSavedPrompt(ctx.job.payload)
 
-  const baseMessages: ChatMessage[] = savedPrompt
-    ? [{ role: "user", content: savedPrompt }]
-    : buildScriptMessages(
-    {
-      idea: video.idea,
-      style: video.style,
-      aspect: video.aspect,
-      language: video.language,
-      characterIds: video.characterIds ?? [],
-      settingIds: video.settingIds ?? [],
-      targetSeconds: video.targetSeconds,
-      sourceKind: video.sourceKind,
-    },
-    library
-      )
+  const baseMessages: ChatMessage[] = [
+    { role: "user", content: savedPrompt ?? (await buildMuseScriptPromptForVideo(ctx.db, video)) },
+  ]
 
   let attempts = 1
   let totalUsage: { prompt_tokens: number; completion_tokens: number } | undefined
@@ -178,9 +170,7 @@ export async function runScriptJob(
       {
         role: "user",
         content:
-          savedPrompt
-            ? "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Duration must be an integer from 8 to 15 (stored range 5–15); at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks."
-            : "Dữ liệu trả về chưa đúng định dạng JSON hoặc không khớp schema AiScript ({ scenes: [...] }). Vui lòng CHỈ trả về duy nhất một JSON object hợp lệ khớp cấu trúc { \"scenes\": [ { \"action\": string, \"characters\": string[], \"setting\": string | null, \"duration\": number, \"dialogue\": [ { \"speaker\": string, \"text\": string, \"start\": number, \"end\": number } ] } ] }. Chú ý: duration là số nguyên từ 8 đến 15 (khoảng lưu trữ 5–15); tối đa 2 câu thoại mỗi cảnh, mỗi câu ≤ 200 ký tự.",
+          "Your previous reply was not valid JSON or did not match the required structure. Reply with ONLY one valid JSON object that follows the OUTPUT structure in the original instructions. Duration must be an integer from 8 to 15 (stored range 5–15); at most two dialogue lines per scene, each at most 200 characters; omit dialogue when nobody speaks.",
       },
     ]
 
