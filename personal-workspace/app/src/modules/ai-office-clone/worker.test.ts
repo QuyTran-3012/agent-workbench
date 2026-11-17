@@ -5,9 +5,12 @@ import type { PgBoss } from "pg-boss"
 
 describe("AI Office Clone Worker", () => {
   it("initializes worker, runs initial reaper pass, and registers queue on pg-boss", async () => {
+    const findDeployments = vi.fn().mockResolvedValue([])
     const mockDb = {
       aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
       aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
+      aiOfficeCloneDeployment: { findMany: findDeployments },
+      aiOfficeCloneRelease: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaClient
 
     const mockWork = vi.fn().mockResolvedValue("handler-id")
@@ -23,6 +26,7 @@ describe("AI Office Clone Worker", () => {
       singlePass: true,
     })
 
+    expect(findDeployments).toHaveBeenCalledOnce() // stale deployments are reaped on startup
     expect(mockWork).toHaveBeenCalledWith(
       "ai-office-clone",
       expect.objectContaining({ groupConcurrency: 5 }),

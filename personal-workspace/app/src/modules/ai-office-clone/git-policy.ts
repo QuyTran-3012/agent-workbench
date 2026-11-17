@@ -3,7 +3,12 @@ import "server-only"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import type { PrismaClient } from "@/generated/prisma/client"
+import { prisma } from "@/server/db"
+import { recordAuditLog } from "./audit"
+import { recordEvent } from "./events"
 import type { HostCommandRunner } from "./process"
+import type { Channel } from "./types"
 import { RUNTIME_BRANCH_PREFIX } from "./worktrees"
 
 export class ProtectedBranchError extends Error {
@@ -62,4 +67,85 @@ export async function commitTaskBranch(opts: {
     }
   }
   return { sha: await git(["rev-parse", "HEAD"]) }
+}
+
+export class PushNotApprovedError extends Error {
+  constructor(message = "Push is not approved for the current HEAD sha") {
+    super(message)
+    this.name = "PushNotApprovedError"
+  }
+}
+
+const SHA_REGEX = /^[a-f0-9]{40}$/i
+
+/** Records a push approval whose digest is the exact commit sha to push. */
+export async function approvePushService(
+  input: { taskId: string; sha: string; actorId: string; channel: Channel },
+  client?: PrismaClient
+) {
+  if (!SHA_REGEX.test(input.sha)) throw new Error("sha must be a 40-character git sha")
+  const db = client ?? prisma
+  return db.$transaction(async (tx) => {
+    const task = await tx.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: input.taskId } })
+    const approval = await tx.aiOfficeCloneApproval.create({
+      data: {
+        scope: "push",
+        targetId: task.id,
+        digest: input.sha.toLowerCase(),
+        taskIds: [task.id],
+        actorId: input.actorId,
+        channel: input.channel,
+        action: "approve",
+      },
+    })
+    await recordAuditLog(tx, { actor: input.actorId, action: "push.approve", target: task.id, after: { sha: input.sha } })
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId: task.id,
+      type: "approval.recorded",
+      payload: { approvalId: approval.id, scope: "push", digest: input.sha },
+    })
+    return approval
+  })
+}
+
+/**
+ * Pushes a task branch to its same-named remote branch. Never forces, never touches protected
+ * branches, and only pushes the sha that was approved.
+ */
+export async function pushTaskBranch(opts: {
+  db: PrismaClient
+  taskId: string
+  remote: string
+  run: HostCommandRunner
+}): Promise<{ sha: string }> {
+  if (!opts.remote || opts.remote.startsWith("-")) throw new Error("Invalid push remote")
+  const task = await opts.db.aiOfficeCloneTask.findUnique({
+    where: { id: opts.taskId },
+    include: { project: { select: { protectedBranches: true } } },
+  })
+  if (!task?.branch || !task.worktreePath) throw new Error("Task has no branch/worktree to push")
+  const protectedBranches = (task.project.protectedBranches as string[]) ?? []
+  assertRuntimeBranch(task.branch, protectedBranches)
+
+  const cwd = task.worktreePath
+  const git = async (args: string[]) => {
+    const r = await opts.run("git", args, { cwd })
+    if (r.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr.trim() || r.error || r.exitCode}`)
+    return r.stdout.trim()
+  }
+  const current = await git(["rev-parse", "--abbrev-ref", "HEAD"])
+  if (current !== task.branch) throw new Error(`Worktree is on '${current}', expected '${task.branch}'`)
+  assertRuntimeBranch(current, protectedBranches)
+
+  const sha = (await git(["rev-parse", "HEAD"])).toLowerCase()
+  const latest = await opts.db.aiOfficeCloneApproval.findFirst({
+    where: { targetId: task.id, scope: "push" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  })
+  if (!latest || latest.action !== "approve" || latest.digest.toLowerCase() !== sha) throw new PushNotApprovedError()
+
+  const refspec = `refs/heads/${task.branch}:refs/heads/${task.branch}`
+  await git(["push", opts.remote, refspec])
+  return { sha }
 }

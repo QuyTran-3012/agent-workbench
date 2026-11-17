@@ -15,6 +15,8 @@ import { DEFAULT_ARTIFACTS_ROOT } from "./artifacts"
 import { isRealSandboxIsolationVerified } from "./planning"
 import { runTaskPipeline } from "./pipeline"
 import { runReaperPass } from "./reaper"
+import { reapStaleDeployments, runApprovedReleases } from "./deploy"
+import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
 import type { AiOfficeCloneCliCheckPayload } from "./queue"
 
@@ -49,6 +51,7 @@ export async function startAiOfficeCloneWorker(
 
   let isStopping = false
   let reaperTimer: NodeJS.Timeout | null = null
+  let deploying = false
 
   // Process a single job (either a task run or a CLI health check)
   const processJob = async (job: Job<AiOfficeCloneJobPayload | AiOfficeCloneCliCheckPayload>) => {
@@ -106,6 +109,13 @@ export async function startAiOfficeCloneWorker(
       await runReaperPass(db, boss, {
         heartbeatTimeoutMs,
       })
+      await reapStaleDeployments(db)
+      if (!deploying) {
+        deploying = true
+        runApprovedReleases(db, runDeployCommand)
+          .catch((err) => console.error("[ai-office-clone:deploy] Deploy pass failed:", err))
+          .finally(() => (deploying = false))
+      }
     } catch (err) {
       console.error("[ai-office-clone:reaper] Reaper pass failed:", err)
     }

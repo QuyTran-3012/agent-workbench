@@ -1,10 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { runHostCommand } from "./process"
-import { NonRuntimeBranchError, ProtectedBranchError, assertRuntimeBranch, commitTaskBranch } from "./git-policy"
+import {
+  NonRuntimeBranchError,
+  ProtectedBranchError,
+  PushNotApprovedError,
+  approvePushService,
+  assertRuntimeBranch,
+  commitTaskBranch,
+  pushTaskBranch,
+} from "./git-policy"
+
+vi.mock("@/server/db", () => ({ prisma: {} }))
+vi.mock("./audit", () => ({ recordAuditLog: vi.fn() }))
+vi.mock("./events", () => ({ recordEvent: vi.fn() }))
 
 let repo: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "pipe" }).toString().trim()
@@ -55,5 +67,88 @@ describe("git policy", () => {
     expect(git("log", "-1", "--format=%B")).toContain("$(not run)")
     // second call with nothing to commit returns the same HEAD
     expect((await commitTaskBranch({ ...base(), branch: "ai-office-clone/TASK-1", message: "y" })).sha).toBe(sha)
+  })
+})
+
+describe("push gate", () => {
+  let remote: string
+  const BR = "ai-office-clone/TASK-1"
+  const approvals: Array<{ action: string; digest: string }> = []
+  const db = (branch = BR, protectedBranches = ["main"]) => {
+    const row = { id: "t1", projectId: "p1", branch, worktreePath: repo, project: { protectedBranches } }
+    return ({
+      aiOfficeCloneTask: {
+        findUniqueOrThrow: async () => row,
+        findUnique: async () => row,
+      },
+      aiOfficeCloneApproval: {
+        findFirst: async () => approvals[approvals.length - 1] ?? null,
+        create: async ({ data }: { data: { action: string; digest: string } }) => {
+          approvals.push(data)
+          return data
+        },
+      },
+      $transaction: async (fn: (tx: unknown) => unknown) => fn(db(branch, protectedBranches)),
+    }) as never
+  }
+
+  beforeEach(() => {
+    approvals.length = 0
+    remote = fs.mkdtempSync(path.join(os.tmpdir(), "aoc-remote-"))
+    execFileSync("git", ["init", "--bare", "-b", "main", remote], { stdio: "pipe" })
+    git("checkout", "-b", BR)
+    fs.writeFileSync(path.join(repo, "b.txt"), "b")
+    git("add", ".")
+    git("commit", "-m", "work")
+  })
+  afterEach(() => fs.rmSync(remote, { recursive: true, force: true }))
+
+  const remoteRefs = () => execFileSync("git", ["for-each-ref", "--format=%(refname)"], { cwd: remote }).toString().trim()
+
+  it("pushes the approved sha to the same-named runtime branch only", async () => {
+    const sha = git("rev-parse", "HEAD")
+    await approvePushService({ taskId: "t1", sha, actorId: "u1", channel: "web" }, db())
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).resolves.toEqual({ sha })
+    expect(remoteRefs()).toBe("refs/heads/" + BR)
+  })
+
+  it("refuses without approval and after a revoke", async () => {
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    approvals.push({ action: "revoke", digest: git("rev-parse", "HEAD") })
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    expect(remoteRefs()).toBe("")
+  })
+
+  it("push of a sha different from the approved one is refused", async () => {
+    await approvePushService({ taskId: "t1", sha: git("rev-parse", "HEAD"), actorId: "u1", channel: "web" }, db())
+    fs.writeFileSync(path.join(repo, "c.txt"), "c")
+    git("add", ".")
+    git("commit", "-m", "more")
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(PushNotApprovedError)
+    expect(remoteRefs()).toBe("")
+  })
+
+  it("push to main or any protected branch is always refused, even with approval", async () => {
+    git("checkout", "main")
+    const sha = git("rev-parse", "HEAD")
+    approvals.push({ action: "approve", digest: sha })
+    await expect(pushTaskBranch({ db: db("main"), taskId: "t1", remote, run: runHostCommand })).rejects.toThrow(ProtectedBranchError)
+    await expect(
+      pushTaskBranch({ db: db(BR, ["main", BR]), taskId: "t1", remote, run: runHostCommand })
+    ).rejects.toThrow(ProtectedBranchError)
+    expect(remoteRefs()).toBe("")
+  })
+
+  it("never passes --force and rejects option-like remotes", async () => {
+    const calls: string[][] = []
+    const run = (async (bin: string, args: string[], o: { cwd: string }) => {
+      calls.push(args)
+      return runHostCommand(bin as "git", args, o)
+    }) as never
+    await approvePushService({ taskId: "t1", sha: git("rev-parse", "HEAD"), actorId: "u1", channel: "web" }, db())
+    await pushTaskBranch({ db: db(), taskId: "t1", remote, run })
+    const push = calls.find((a) => a[0] === "push")!
+    expect(push).toEqual(["push", remote, `refs/heads/${BR}:refs/heads/${BR}`])
+    await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "--force", run })).rejects.toThrow(/remote/)
   })
 })

@@ -239,6 +239,14 @@ export async function runHostCommand(
     throw new Error(`Host binary '${String(binary)}' is not in the allowlist`)
   }
   const exe = await resolveBinaryPath(binary)
+  return spawnCapture(exe, args, opts)
+}
+
+function spawnCapture(
+  exe: string,
+  args: string[],
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+): Promise<ProcessExecutionResult> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
   const started = Date.now()
 
@@ -277,6 +285,31 @@ export async function runHostCommand(
 }
 
 export type HostCommandRunner = typeof runHostCommand
+
+/** Absolute deploy binaries allowed to run. Empty until decision D11 names them: deploys fail closed. */
+export const DEPLOY_BINARY_ALLOWLIST: readonly string[] = []
+
+export class DeployBinaryNotAllowedError extends Error {
+  constructor(binary: string) {
+    super(`Deploy binary '${binary}' is not an allowlisted absolute path (deploy not configured)`)
+    this.name = "DeployBinaryNotAllowedError"
+  }
+}
+
+export function assertDeployBinaryAllowed(binary: string, allowlist: readonly string[] = DEPLOY_BINARY_ALLOWLIST): void {
+  if (!path.isAbsolute(binary) || !allowlist.includes(binary)) throw new DeployBinaryNotAllowedError(binary)
+}
+
+export type DeployCommandRunner = (
+  argv: string[],
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+) => Promise<ProcessExecutionResult>
+
+/** Real deploy runner: argv[0] must be an allowlisted absolute path; shell:false, sanitized env. */
+export const runDeployCommand: DeployCommandRunner = async (argv, opts) => {
+  assertDeployBinaryAllowed(argv[0] ?? "")
+  return spawnCapture(argv[0], argv.slice(1), opts)
+}
 
 export interface AgentRunPidStore {
   aiOfficeCloneAgentRun: {
