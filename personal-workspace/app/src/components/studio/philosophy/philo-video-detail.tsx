@@ -36,7 +36,7 @@ import { LayoutPicker } from "./layout-picker"
 import { StylePicker } from "./style-picker"
 import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
 import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
-import type { StyleView } from "@/modules/studio/philosophy/styles"
+import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
 
 const STAGES: Array<{ id: PhiloStage; label: string }> = [
   { id: "writing", label: "Viết kịch bản" },
@@ -68,7 +68,7 @@ function renderErrorText(error: { code: string; position?: number }): string {
   return map[error.code] ? `${map[error.code]}${at}.` : actionErrorText(error.code)
 }
 
-export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[]; musicTracks?: MusicTrackView[] }) {
+export function PhiloVideoDetail({ data, voices = [], styles = [], moods = [], presets = [], musicTracks = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[]; moods?: MoodView[]; presets?: CombinationPresetView[]; musicTracks?: MusicTrackView[] }) {
   const router = useRouter()
   const { video, scenes, stage, activeJob, lastJobError, demos, playerProps } = data
   const [error, setError] = useState<string | null>(null)
@@ -178,6 +178,8 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
               <span>Style ảnh:</span>
               <StylePicker
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 value={video.styleId}
                 disabled={locked}
                 title="Style ảnh cho video"
@@ -259,6 +261,8 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
                 locked={locked}
                 voiceReady={voiceReady}
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 aspect={video.aspect}
                 layout={video.layout}
                 videoStyleId={video.styleId}

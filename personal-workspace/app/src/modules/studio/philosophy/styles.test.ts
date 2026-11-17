@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
-import { listStylePresets, parseStyleMetadata, type StyleView } from "./styles"
+import {
+  listStylePresets,
+  listVisualMoods,
+  listVisualPresets,
+  parseStyleMetadata,
+  type StyleView,
+} from "./styles"
 
 describe("parseStyleMetadata", () => {
   it("returns fallback for null, undefined, primitive, or array metadata", () => {
@@ -268,5 +274,130 @@ describe("listStylePresets", () => {
     expect(views[0].previewImage).toBe("")
     expect(views[0].sourceLabel).toBe("Thư viện hiện có")
     expect(views[0].paletteDescription).toBeUndefined()
+  })
+})
+
+describe("listVisualMoods", () => {
+  it("projects visual moods correctly and resolves previewImage when copied", async () => {
+    const mockRows = [
+      {
+        id: "avlib-mood-m001",
+        slug: "avlib-m001-peaceful",
+        sourceKey: "ai-video-styles-moods-presets-db",
+        sourceId: "M001",
+        name: "Peaceful",
+        groupName: "Positive",
+        descriptionVi: "Bình yên, nhẹ nhàng",
+        keywordsEn: ["calm", "tranquil"],
+        pacing: "slow, steady",
+        musicDirection: "ambient, acoustic",
+        suitableFor: ["động lực", "lifestyle"],
+        moodPromptEn: "peaceful emotional tone",
+        sourceImagePath: "images/moods/M001_peaceful.jpg",
+        metadata: {
+          sourceId: "M001",
+          previewStatus: "copied",
+          previewImage: "/style-presets/avlib-mood-m001.jpg",
+        },
+        version: 1,
+        isActive: true,
+      },
+      {
+        id: "avlib-mood-m002",
+        slug: "avlib-m002-joyful",
+        sourceKey: "ai-video-styles-moods-presets-db",
+        sourceId: "M002",
+        name: "Joyful",
+        groupName: "Positive",
+        descriptionVi: "Vui vẻ, hạnh phúc",
+        keywordsEn: "not-an-array", // filtered
+        pacing: "fast",
+        musicDirection: "upbeat",
+        suitableFor: ["hài hước"],
+        moodPromptEn: "joyful tone",
+        sourceImagePath: "images/moods/M002_joyful.jpg",
+        metadata: {
+          sourceId: "M002",
+          previewStatus: "not-copied",
+        },
+        version: 1,
+        isActive: true,
+      },
+    ]
+
+    const db = {
+      studioVisualMood: {
+        findMany: vi.fn(async () => mockRows),
+      },
+    }
+
+    const views = await listVisualMoods(db as never)
+    expect(views).toHaveLength(2)
+
+    // m001 has copied previewImage
+    expect(views[0].id).toBe("avlib-mood-m001")
+    expect(views[0].name).toBe("Peaceful")
+    expect(views[0].keywordsEn).toEqual(["calm", "tranquil"])
+    expect(views[0].previewImage).toBe("/style-presets/avlib-mood-m001.jpg")
+    expect(views[0].sourceLabel).toBe("Thư viện nhập (M001)")
+
+    // m002 has not-copied -> previewImage is ""
+    expect(views[1].id).toBe("avlib-mood-m002")
+    expect(views[1].keywordsEn).toEqual([])
+    expect(views[1].previewImage).toBe("")
+    expect(views[1].sourceLabel).toBe("Thư viện nhập (M002)")
+  })
+})
+
+describe("listVisualPresets", () => {
+  it("projects combination presets correctly and resolves previewImage when copied", async () => {
+    const mockRows = [
+      {
+        id: "avlib-preset-p001",
+        slug: "avlib-p001-dreamy-pastel-romance",
+        sourceKey: "ai-video-styles-moods-presets-db",
+        sourceId: "P001",
+        name: "Dreamy Pastel Romance",
+        styleId: "avlib-style-s003",
+        moodId: "avlib-mood-m009",
+        descriptionVi: "Kết hợp Dreamy Pastel với Romantic",
+        suitableFor: ["Tình yêu", "chữa lành"],
+        paletteDescription: "blush pink, powder blue, cream",
+        lighting: "diffused morning light",
+        cameraMotion: "gentle pan",
+        texture: "soft bloom",
+        pacing: "soft flowing",
+        musicDirection: "romantic piano",
+        promptEn: "Dreamy Pastel prompt",
+        negativePromptEn: "watermark",
+        recommendedShotSeconds: "5-10",
+        recommendedVideoSeconds: "30-600",
+        aspectRatios: ["9:16", "16:9"],
+        sourceImagePath: "images/presets/P001_dreamy-pastel-romance.jpg",
+        metadata: {
+          sourceId: "P001",
+          previewStatus: "copied",
+          previewImage: "/style-presets/avlib-preset-p001.jpg",
+        },
+        version: 1,
+        isActive: true,
+      },
+    ]
+
+    const db = {
+      studioVisualCombinationPreset: {
+        findMany: vi.fn(async () => mockRows),
+      },
+    }
+
+    const views = await listVisualPresets(db as never)
+    expect(views).toHaveLength(1)
+    expect(views[0].id).toBe("avlib-preset-p001")
+    expect(views[0].name).toBe("Dreamy Pastel Romance")
+    expect(views[0].styleId).toBe("avlib-style-s003")
+    expect(views[0].moodId).toBe("avlib-mood-m009")
+    expect(views[0].aspectRatios).toEqual(["9:16", "16:9"])
+    expect(views[0].previewImage).toBe("/style-presets/avlib-preset-p001.jpg")
+    expect(views[0].sourceLabel).toBe("Thư viện nhập (P001)")
   })
 })

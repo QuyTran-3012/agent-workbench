@@ -18,7 +18,7 @@ import { PAN_VALUES, missingQuotes, type StoredQuote } from "@/modules/studio/ph
 import { requestImagesAction } from "@/modules/studio/philosophy/image-actions"
 import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
 import { setSceneStyleAction } from "@/modules/studio/philosophy/media-actions"
-import type { StyleView } from "@/modules/studio/philosophy/styles"
+import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
 import { SceneAudioPlayer } from "./scene-audio-player"
 import { StylePicker } from "./style-picker"
 
@@ -65,6 +65,8 @@ export function PhiloSceneCard(props: {
   locked: boolean
   voiceReady: boolean
   styles?: StyleView[]
+  moods?: MoodView[]
+  presets?: CombinationPresetView[]
   aspect?: "16:9" | "9:16"
   layout?: string
   videoStyleId?: string | null
@@ -72,7 +74,7 @@ export function PhiloSceneCard(props: {
   onReorder?: (from: number, to: number) => void
   onDone: (error?: string) => void
 }) {
-  const { videoId, scene, locked, voiceReady, styles = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
+  const { videoId, scene, locked, voiceReady, styles = [], moods = [], presets = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
   const resolvedStyle = styles.find((s) => s.id === (scene.styleId ?? videoStyleId)) ?? null
   const [name, setName] = useState(scene.name)
   const [narration, setNarration] = useState(scene.narration)
@@ -224,6 +226,8 @@ export function PhiloSceneCard(props: {
             {styles.length > 0 && (
               <StylePicker
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 value={scene.styleId ?? null}
                 disabled={disabled}
                 title={`Style ảnh cảnh ${scene.position + 1}`}

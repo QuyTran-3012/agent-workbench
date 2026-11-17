@@ -108,4 +108,70 @@ describe("PhiloVideoDetail", () => {
     expect(buttons.length).toBeGreaterThan(5)
     for (const label of buttons) expect(label).not.toMatch(/Đăng|Upload|Publish/i)
   })
+
+  it("renders StylePicker when styles, moods, and presets are provided", () => {
+    const s = {
+      id: "S01",
+      name: "Bright Cinematic 2D",
+      category: "illustration",
+      detailsStyle: "Minh họa",
+      suitableFor: ["Triết học"],
+      palette: ["#164A5A"],
+      previewImage: "/style-presets/S01.jpg",
+      masterPrompt: "prompt",
+      negativePrompt: null,
+      lighting: null,
+      composition: null,
+      sourceLabel: "Thư viện hiện có",
+    }
+    const m = {
+      id: "avlib-mood-m001",
+      slug: "avlib-m001-peaceful",
+      name: "Peaceful",
+      groupName: "Positive",
+      descriptionVi: "Bình yên",
+      keywordsEn: ["calm"],
+      pacing: "slow",
+      musicDirection: "acoustic",
+      suitableFor: ["lifestyle"],
+      moodPromptEn: "peaceful tone",
+      sourceImagePath: "images/moods/M001.jpg",
+      previewImage: "/style-presets/avlib-mood-m001.jpg",
+      sourceLabel: "Thư viện nhập (M001)",
+    }
+    const p = {
+      id: "avlib-preset-p001",
+      slug: "avlib-p001-preset",
+      name: "Pastel Romance",
+      styleId: "S01",
+      moodId: "avlib-mood-m001",
+      descriptionVi: "Mô tả preset",
+      suitableFor: ["Tình yêu"],
+      paletteDescription: "pastel",
+      lighting: "soft",
+      cameraMotion: "pan",
+      texture: "bloom",
+      pacing: "soft",
+      musicDirection: "piano",
+      promptEn: "prompt",
+      negativePromptEn: null,
+      recommendedShotSeconds: "5-10",
+      recommendedVideoSeconds: "30-600",
+      aspectRatios: ["9:16"],
+      sourceImagePath: "images/presets/P001.jpg",
+      previewImage: "/style-presets/avlib-preset-p001.jpg",
+      sourceLabel: "Thư viện nhập (P001)",
+    }
+
+    const out = renderToString(
+      <PhiloVideoDetail
+        data={data({ video: { ...data().video, styleId: "S01" } })}
+        styles={[s]}
+        moods={[m]}
+        presets={[p]}
+      />
+    )
+    expect(out).toContain("Style ảnh:")
+    expect(out).toContain("Bright Cinematic 2D")
+  })
 })

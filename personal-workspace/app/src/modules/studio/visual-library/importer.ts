@@ -132,6 +132,22 @@ export function deepEqualValues(actual: unknown, expected: unknown): boolean {
   return false;
 }
 
+/**
+ * Image sync (import-visual-library --copy-images) legitimately rewrites these fields after import,
+ * so they must not count as a content mismatch on the next run.
+ */
+function withoutPreviewMeta(meta: unknown): unknown {
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return meta;
+  const rest = { ...(meta as Record<string, unknown>) };
+  delete rest.previewImage;
+  delete rest.previewStatus;
+  return rest;
+}
+
+function previewMetaEqual(existing: unknown, expected: unknown): boolean {
+  return deepEqualValues(withoutPreviewMeta(existing), withoutPreviewMeta(expected));
+}
+
 export function compareStyleRecord(existing: StudioStylePreset, expected: NormalizedStyle): string[] {
   const diffs: string[] = [];
   if (existing.name !== expected.name) diffs.push('name');
@@ -145,11 +161,16 @@ export function compareStyleRecord(existing: StudioStylePreset, expected: Normal
   if (existing.negativePrompt !== expected.negativePrompt) diffs.push('negativePrompt');
   if (existing.composition !== expected.composition) diffs.push('composition');
   if (!deepEqualValues(existing.output, expected.output)) diffs.push('output');
-  if (existing.previewImage !== expected.previewImage) diffs.push('previewImage');
+  if (
+    existing.previewImage !== expected.previewImage &&
+    existing.previewImage !== `/style-presets/${existing.id}.jpg`
+  ) {
+    diffs.push('previewImage');
+  }
   if (!deepEqualValues(existing.referenceImages, expected.referenceImages)) diffs.push('referenceImages');
   if (existing.version !== expected.version) diffs.push('version');
   if (existing.isActive !== expected.isActive) diffs.push('isActive');
-  if (!deepEqualValues(existing.metadata, expected.metadata)) diffs.push('metadata');
+  if (!previewMetaEqual(existing.metadata, expected.metadata)) diffs.push('metadata');
   return diffs;
 }
 
@@ -166,7 +187,7 @@ export function compareMoodRecord(existing: StudioVisualMood, expected: Normaliz
   if (existing.sourceImagePath !== expected.sourceImagePath) diffs.push('sourceImagePath');
   if (existing.version !== expected.version) diffs.push('version');
   if (existing.isActive !== expected.isActive) diffs.push('isActive');
-  if (!deepEqualValues(existing.metadata, expected.metadata)) diffs.push('metadata');
+  if (!previewMetaEqual(existing.metadata, expected.metadata)) diffs.push('metadata');
   return diffs;
 }
 
@@ -191,7 +212,7 @@ export function comparePresetRecord(existing: StudioVisualCombinationPreset, exp
   if (existing.sourceImagePath !== expected.sourceImagePath) diffs.push('sourceImagePath');
   if (existing.version !== expected.version) diffs.push('version');
   if (existing.isActive !== expected.isActive) diffs.push('isActive');
-  if (!deepEqualValues(existing.metadata, expected.metadata)) diffs.push('metadata');
+  if (!previewMetaEqual(existing.metadata, expected.metadata)) diffs.push('metadata');
   return diffs;
 }
 

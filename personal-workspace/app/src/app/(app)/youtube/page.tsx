@@ -10,7 +10,7 @@ import { requireStudioUser } from "@/modules/studio/access"
 import { refreshVoicesIfStale, listVoices } from "@/modules/studio/philosophy/voices"
 import { PhiloVideoDetail } from "@/components/studio/philosophy/philo-video-detail"
 import { listMusicTracks } from "@/modules/studio/philosophy/music-tracks"
-import { listStylePresets } from "@/modules/studio/philosophy/styles"
+import { listStylePresets, listVisualMoods, listVisualPresets } from "@/modules/studio/philosophy/styles"
 import { getPhiloDetailData } from "@/modules/studio/philosophy/player-data"
 import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
@@ -55,7 +55,9 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
   const museVoices = museAudio
     ? (await refreshVoicesIfStale(), await listVoices()).filter((v) => !v.language || v.language === museAudio.language)
     : []
-  const styles = isPhilo ? await listStylePresets(prisma) : []
+  const [styles, moods, presets] = isPhilo
+    ? await Promise.all([listStylePresets(prisma), listVisualMoods(prisma), listVisualPresets(prisma)])
+    : [[], [], []]
   const musicTracks = isPhilo ? await listMusicTracks(prisma) : []
   const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
 
@@ -112,7 +114,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         settings={settings}
         museAccounts={museAccounts}
         playerData={playerData}
-        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} musicTracks={musicTracks} /> : undefined}
+        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} moods={moods} presets={presets} musicTracks={musicTracks} /> : undefined}
         locale={locale}
         voices={museVoices}
         voiceId={museAudio?.voiceId ?? null}

@@ -86,10 +86,10 @@ function createSyntheticMoods(): RawSourceMood[] {
 
 function createSyntheticPresets(styles: RawSourceStyle[], moods: RawSourceMood[]): RawSourcePreset[] {
   const presets: RawSourcePreset[] = [];
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 1; i <= Math.min(15, styles.length); i++) {
     const id = `P${String(i).padStart(3, '0')}`;
-    const targetStyle = styles[i - 1]!;
-    const targetMood = moods[i - 1]!;
+    const targetStyle = styles[(i - 1) % styles.length]!;
+    const targetMood = moods[(i - 1) % moods.length]!;
     const name = `${targetStyle.name} ${targetMood.name}`;
     presets.push({
       id,
@@ -122,8 +122,45 @@ class MockDb implements VisualLibraryDb {
   public moods: StudioVisualMood[] = [];
   public presets: StudioVisualCombinationPreset[] = [];
 
+  public addLegacyStyles(): void {
+    for (let i = 1; i <= 18; i++) {
+      const id = `S${String(i).padStart(2, '0')}`;
+      this.styles.push({
+        id,
+        slug: `legacy-style-${id}`,
+        name: `Legacy Style ${id}`,
+        category: 'illustration',
+        detailsStyle: `Details ${id}`,
+        suitableFor: [],
+        moodTags: [],
+        colorPalette: [],
+        lighting: 'warm',
+        masterPrompt: `Prompt ${id}`,
+        negativePrompt: null,
+        composition: null,
+        output: {},
+        previewImage: `/style-presets/${id}.jpg`,
+        referenceImages: [],
+        metadata: {},
+        version: 1,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as StudioStylePreset);
+    }
+  }
+
   public studioStylePreset = {
-    findMany: vi.fn(async () => [...this.styles]),
+    findMany: vi.fn(async (args?: { where?: { id?: { in?: string[] } } }) => {
+      if (args?.where?.id?.in) {
+        const inSet = new Set(args.where.id.in);
+        return this.styles.filter(s => inSet.has(s.id));
+      }
+      return [...this.styles];
+    }),
+    findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+      return this.styles.find(s => s.id === where.id) ?? null;
+    }),
     create: vi.fn(async ({ data }: { data: Prisma.StudioStylePresetCreateInput }) => {
       const record = {
         ...data,
@@ -138,10 +175,24 @@ class MockDb implements VisualLibraryDb {
       this.styles.push(record);
       return record;
     }),
+    update: vi.fn(async ({ where, data }: { where: { id: string }; data: Prisma.StudioStylePresetUpdateInput }) => {
+      const idx = this.styles.findIndex(s => s.id === where.id);
+      if (idx === -1) throw new Error(`Not found: ${where.id}`);
+      const updated = {
+        ...this.styles[idx],
+        ...data,
+        updatedAt: new Date(),
+      } as StudioStylePreset;
+      this.styles[idx] = updated;
+      return updated;
+    }),
   };
 
   public studioVisualMood = {
     findMany: vi.fn(async () => [...this.moods]),
+    findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+      return this.moods.find(m => m.id === where.id) ?? null;
+    }),
     create: vi.fn(async ({ data }: { data: Prisma.StudioVisualMoodCreateInput }) => {
       const record = {
         ...data,
@@ -153,10 +204,24 @@ class MockDb implements VisualLibraryDb {
       this.moods.push(record);
       return record;
     }),
+    update: vi.fn(async ({ where, data }: { where: { id: string }; data: Prisma.StudioVisualMoodUpdateInput }) => {
+      const idx = this.moods.findIndex(m => m.id === where.id);
+      if (idx === -1) throw new Error(`Not found: ${where.id}`);
+      const updated = {
+        ...this.moods[idx],
+        ...data,
+        updatedAt: new Date(),
+      } as StudioVisualMood;
+      this.moods[idx] = updated;
+      return updated;
+    }),
   };
 
   public studioVisualCombinationPreset = {
     findMany: vi.fn(async () => [...this.presets]),
+    findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+      return this.presets.find(p => p.id === where.id) ?? null;
+    }),
     create: vi.fn(async ({ data }: { data: Prisma.StudioVisualCombinationPresetCreateInput }) => {
       const styleId = (data.style?.connect as { id: string })?.id ?? '';
       const moodId = (data.mood?.connect as { id: string })?.id ?? '';
@@ -172,6 +237,17 @@ class MockDb implements VisualLibraryDb {
       } as StudioVisualCombinationPreset;
       this.presets.push(record);
       return record;
+    }),
+    update: vi.fn(async ({ where, data }: { where: { id: string }; data: Prisma.StudioVisualCombinationPresetUpdateInput }) => {
+      const idx = this.presets.findIndex(p => p.id === where.id);
+      if (idx === -1) throw new Error(`Not found: ${where.id}`);
+      const updated = {
+        ...this.presets[idx],
+        ...data,
+        updatedAt: new Date(),
+      } as StudioVisualCombinationPreset;
+      this.presets[idx] = updated;
+      return updated;
     }),
   };
 
@@ -346,6 +422,209 @@ describe('import-visual-library CLI tests', () => {
       expect(mockDb.styles).toHaveLength(50);
       expect(mockDb.moods).toHaveLength(40);
       expect(mockDb.presets).toHaveLength(15);
+    });
+  });
+
+  describe('Image Synchronization with --copy-images', () => {
+    let imgSourceDir: string;
+    let imgDestDir: string;
+
+    beforeAll(async () => {
+      imgSourceDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vislib-img-src-'));
+      imgDestDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vislib-img-dest-'));
+
+      const styles = createSyntheticStyles();
+      const moods = createSyntheticMoods();
+      const presets = createSyntheticPresets(styles, moods);
+
+      await fs.writeFile(path.join(imgSourceDir, 'styles.json'), JSON.stringify(styles), 'utf8');
+      await fs.writeFile(path.join(imgSourceDir, 'moods.json'), JSON.stringify(moods), 'utf8');
+      await fs.writeFile(path.join(imgSourceDir, 'presets.json'), JSON.stringify(presets), 'utf8');
+
+      // Create dummy image files for styles, moods, presets
+      for (const s of styles) {
+        const full = path.join(imgSourceDir, s.image_path);
+        await fs.mkdir(path.dirname(full), { recursive: true });
+        await fs.writeFile(full, `fake style image ${s.id}`);
+      }
+      for (const m of moods) {
+        const full = path.join(imgSourceDir, m.image_path);
+        await fs.mkdir(path.dirname(full), { recursive: true });
+        await fs.writeFile(full, `fake mood image ${m.id}`);
+      }
+      for (const p of presets) {
+        const full = path.join(imgSourceDir, p.image_path);
+        await fs.mkdir(path.dirname(full), { recursive: true });
+        await fs.writeFile(full, `fake preset image ${p.id}`);
+      }
+    });
+
+    afterAll(async () => {
+      await fs.rm(imgSourceDir, { recursive: true, force: true }).catch(() => {});
+      await fs.rm(imgDestDir, { recursive: true, force: true }).catch(() => {});
+    });
+
+    it('parses --copy-images and --images-dest CLI options', () => {
+      const opts = parseCliArgs([
+        '--source',
+        imgSourceDir,
+        '--copy-images',
+        '--images-dest',
+        imgDestDir,
+      ]);
+      expect(opts.copyImages).toBe(true);
+      expect(opts.imagesDestDir).toBe(imgDestDir);
+    });
+
+    it('plans image sync detecting all 105 images without copying in dry-run', async () => {
+      const mockDb = new MockDb();
+      mockDb.addLegacyStyles();
+
+      const { manifest, imageSync } = await runVisualLibraryCli(
+        [
+          '--source',
+          imgSourceDir,
+          '--copy-images',
+          '--images-dest',
+          imgDestDir,
+          '--dry-run',
+        ],
+        mockDb
+      );
+
+      expect(manifest.mode).toBe('dry-run');
+      expect(manifest.imageSync).toBeDefined();
+      expect(manifest.imageSync?.totalAvailable).toBe(105);
+      expect(manifest.imageSync?.totalMissing).toBe(0);
+      expect(manifest.imageSync?.copiedFiles).toBe(0);
+      expect(imageSync).toBeUndefined();
+
+      // Ensure dest dir has no copied files in dry-run
+      const destFiles = await fs.readdir(imgDestDir);
+      expect(destFiles).toHaveLength(0);
+    });
+
+    it('copies images and updates DB records in apply mode while preserving legacy styles', async () => {
+      const mockDb = new MockDb();
+      mockDb.addLegacyStyles();
+
+      // First apply records
+      await runVisualLibraryCli(['--source', imgSourceDir, '--apply'], mockDb);
+      expect(mockDb.styles).toHaveLength(68); // 18 legacy + 50 new
+
+      // Check initial previewStatus on imported styles
+      const s1 = mockDb.styles.find(s => s.id === 'avlib-style-s001')!;
+      expect(s1.previewImage).toBe('');
+      expect((s1.metadata as { previewStatus?: string }).previewStatus).toBe('not-copied');
+
+      // Now apply with --copy-images
+      const { imageSync } = await runVisualLibraryCli(
+        [
+          '--source',
+          imgSourceDir,
+          '--copy-images',
+          '--images-dest',
+          imgDestDir,
+          '--apply',
+        ],
+        mockDb
+      );
+
+      expect(imageSync).toBeDefined();
+      expect(imageSync?.copiedFiles).toBe(105);
+      expect(imageSync?.stylesUpdated).toBe(50);
+      expect(imageSync?.moodsUpdated).toBe(40);
+      expect(imageSync?.presetsUpdated).toBe(15);
+
+      // Verify files created in dest dir
+      const destFiles = await fs.readdir(imgDestDir);
+      expect(destFiles).toHaveLength(105);
+      expect(destFiles).toContain('avlib-style-s001.jpg');
+      expect(destFiles).toContain('avlib-mood-m001.jpg');
+      expect(destFiles).toContain('avlib-preset-p001.jpg');
+
+      // Verify DB updates
+      const updatedS1 = mockDb.styles.find(s => s.id === 'avlib-style-s001')!;
+      expect(updatedS1.previewImage).toBe('/style-presets/avlib-style-s001.jpg');
+      expect((updatedS1.metadata as { previewStatus?: string }).previewStatus).toBe('copied');
+
+      const updatedM1 = mockDb.moods.find(m => m.id === 'avlib-mood-m001')!;
+      expect((updatedM1.metadata as { previewImage?: string }).previewImage).toBe('/style-presets/avlib-mood-m001.jpg');
+      expect((updatedM1.metadata as { previewStatus?: string }).previewStatus).toBe('copied');
+
+      const updatedP1 = mockDb.presets.find(p => p.id === 'avlib-preset-p001')!;
+      expect((updatedP1.metadata as { previewImage?: string }).previewImage).toBe('/style-presets/avlib-preset-p001.jpg');
+      expect((updatedP1.metadata as { previewStatus?: string }).previewStatus).toBe('copied');
+
+      // Verify all 18 legacy styles remained untouched
+      for (let i = 1; i <= 18; i++) {
+        const id = `S${String(i).padStart(2, '0')}`;
+        const legacy = mockDb.styles.find(s => s.id === id)!;
+        expect(legacy.previewImage).toBe(`/style-presets/${id}.jpg`);
+      }
+    });
+
+    it('re-running the import after image sync reports 0 conflicts (105 unchanged)', async () => {
+      const mockDb = new MockDb();
+      mockDb.addLegacyStyles();
+      await runVisualLibraryCli(['--source', imgSourceDir, '--apply'], mockDb);
+      await runVisualLibraryCli(
+        ['--source', imgSourceDir, '--copy-images', '--images-dest', imgDestDir, '--apply'],
+        mockDb
+      );
+
+      const { manifest } = await runVisualLibraryCli(['--source', imgSourceDir], mockDb);
+      expect(manifest.summary.overall.conflicts).toBe(0);
+      expect(manifest.summary.overall.unchanged).toBe(105);
+    });
+
+    it('keeps previewStatus as not-copied when image file is missing', async () => {
+      const partialSrcDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vislib-partial-src-'));
+      const partialDestDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vislib-partial-dest-'));
+
+      const styles = createSyntheticStyles();
+      const moods = createSyntheticMoods();
+      const presets = createSyntheticPresets(styles, moods);
+
+      await fs.writeFile(path.join(partialSrcDir, 'styles.json'), JSON.stringify(styles), 'utf8');
+      await fs.writeFile(path.join(partialSrcDir, 'moods.json'), JSON.stringify(moods), 'utf8');
+      await fs.writeFile(path.join(partialSrcDir, 'presets.json'), JSON.stringify(presets), 'utf8');
+
+      // Create image for s001, but NOT s002!
+      const s001Img = path.join(partialSrcDir, styles[0]!.image_path);
+      await fs.mkdir(path.dirname(s001Img), { recursive: true });
+      await fs.writeFile(s001Img, 'fake image 1');
+
+      const mockDb = new MockDb();
+      await runVisualLibraryCli(['--source', partialSrcDir, '--apply'], mockDb);
+
+      const { imageSync } = await runVisualLibraryCli(
+        [
+          '--source',
+          partialSrcDir,
+          '--copy-images',
+          '--images-dest',
+          partialDestDir,
+          '--apply',
+        ],
+        mockDb
+      );
+
+      expect(imageSync?.copiedFiles).toBe(1);
+      expect(imageSync?.stylesUpdated).toBe(1);
+
+      // s001 was copied -> previewStatus is copied
+      const s1 = mockDb.styles.find(s => s.id === 'avlib-style-s001')!;
+      expect(s1.previewImage).toBe('/style-presets/avlib-style-s001.jpg');
+      expect((s1.metadata as { previewStatus?: string }).previewStatus).toBe('copied');
+
+      // s002 was missing -> previewStatus remains not-copied
+      const s2 = mockDb.styles.find(s => s.id === 'avlib-style-s002')!;
+      expect(s2.previewImage).toBe('');
+      expect((s2.metadata as { previewStatus?: string }).previewStatus).toBe('not-copied');
+
+      await fs.rm(partialSrcDir, { recursive: true, force: true }).catch(() => {});
+      await fs.rm(partialDestDir, { recursive: true, force: true }).catch(() => {});
     });
   });
 });

@@ -11,6 +11,11 @@ import {
   type VisualLibraryImportPlan,
   type VisualLibraryImportResult,
 } from '@/modules/studio/visual-library/importer';
+import type {
+  StudioStylePreset,
+  StudioVisualCombinationPreset,
+  StudioVisualMood,
+} from '@/generated/prisma/client';
 import { normalizeVisualLibrary } from '@/modules/studio/visual-library/normalize';
 import {
   VISUAL_LIBRARY_NAMESPACE,
@@ -23,6 +28,8 @@ export interface CliOptions {
   sourceDir: string;
   mode: 'dry-run' | 'apply';
   reportPath?: string;
+  copyImages?: boolean;
+  imagesDestDir?: string;
 }
 
 export interface VisualLibraryReportManifest {
@@ -57,12 +64,23 @@ export interface VisualLibraryReportManifest {
     totalCreated: number;
     totalUnchanged: number;
   };
+  imageSync?: {
+    destDir: string;
+    totalAvailable: number;
+    totalMissing: number;
+    copiedFiles: number;
+    stylesUpdated: number;
+    moodsUpdated: number;
+    presetsUpdated: number;
+  };
 }
 
 export function parseCliArgs(args: string[]): CliOptions {
   let sourceDir = '';
   let mode: 'dry-run' | 'apply' | undefined;
   let reportPath: string | undefined;
+  let copyImages = false;
+  let imagesDestDir: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
@@ -92,6 +110,16 @@ export function parseCliArgs(args: string[]): CliOptions {
       reportPath = val;
     } else if (arg.startsWith('--report=')) {
       reportPath = arg.slice('--report='.length);
+    } else if (arg === '--copy-images') {
+      copyImages = true;
+    } else if (arg === '--images-dest') {
+      const val = args[++i];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Option --images-dest requires a folder path');
+      }
+      imagesDestDir = val;
+    } else if (arg.startsWith('--images-dest=')) {
+      imagesDestDir = arg.slice('--images-dest='.length);
     }
   }
 
@@ -107,6 +135,8 @@ export function parseCliArgs(args: string[]): CliOptions {
     sourceDir,
     mode: mode ?? 'dry-run',
     reportPath,
+    copyImages,
+    imagesDestDir,
   };
 }
 
@@ -140,7 +170,8 @@ export function createReportManifest(
   library: NormalizedVisualLibrary,
   plan: VisualLibraryImportPlan,
   mode: 'dry-run' | 'apply',
-  applied?: VisualLibraryImportResult
+  applied?: VisualLibraryImportResult,
+  imageSync?: VisualLibraryReportManifest['imageSync']
 ): VisualLibraryReportManifest {
   return {
     manifestVersion: 1,
@@ -195,6 +226,7 @@ export function createReportManifest(
           totalUnchanged: applied.totalUnchanged,
         }
       : undefined,
+    imageSync,
   };
 }
 
@@ -227,10 +259,314 @@ export async function checkReportWritable(reportPath: string): Promise<void> {
   }
 }
 
+export interface ImageSyncItem {
+  id: string;
+  sourceId: string;
+  entityType: 'style' | 'mood' | 'preset';
+  sourceRelPath: string;
+  sourceAbsPath: string;
+  destFileName: string;
+  destAbsPath: string;
+  previewUrl: string;
+  sourceExists: boolean;
+  destExists: boolean;
+}
+
+export interface ImageSyncPlan {
+  destDir: string;
+  items: ImageSyncItem[];
+  totalAvailable: number;
+  totalMissing: number;
+  stylesAvailable: number;
+  moodsAvailable: number;
+  presetsAvailable: number;
+}
+
+export interface ImageSyncResult {
+  destDir: string;
+  totalAvailable: number;
+  totalMissing: number;
+  copiedFiles: number;
+  stylesUpdated: number;
+  moodsUpdated: number;
+  presetsUpdated: number;
+}
+
+export type ImageSyncDb = {
+  studioStylePreset: {
+    findMany: (args?: unknown) => Promise<StudioStylePreset[]>;
+    findUnique: (args: { where: { id: string }; select?: unknown }) => Promise<StudioStylePreset | null>;
+    update: (args: { where: { id: string }; data: unknown }) => Promise<unknown>;
+  };
+  studioVisualMood: {
+    findMany: (args?: unknown) => Promise<StudioVisualMood[]>;
+    findUnique: (args: { where: { id: string }; select?: unknown }) => Promise<StudioVisualMood | null>;
+    update: (args: { where: { id: string }; data: unknown }) => Promise<unknown>;
+  };
+  studioVisualCombinationPreset: {
+    findMany: (args?: unknown) => Promise<StudioVisualCombinationPreset[]>;
+    findUnique: (args: { where: { id: string }; select?: unknown }) => Promise<StudioVisualCombinationPreset | null>;
+    update: (args: { where: { id: string }; data: unknown }) => Promise<unknown>;
+  };
+  $transaction: (fn: (tx: ImageSyncDb) => Promise<unknown>) => Promise<unknown>;
+};
+
+export async function checkFileExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function planImageSync(
+  library: NormalizedVisualLibrary,
+  sourceDir: string,
+  destDirOverride?: string
+): Promise<ImageSyncPlan> {
+  const destDir = destDirOverride
+    ? path.resolve(destDirOverride)
+    : path.resolve(process.cwd(), 'public/style-presets');
+
+  const items: ImageSyncItem[] = [];
+
+  // 1. Styles
+  for (const style of library.styles) {
+    const sourceRelPath = style.metadata.sourceImagePath;
+    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
+    const destFileName = `${style.id}.jpg`;
+    const destAbsPath = path.resolve(destDir, destFileName);
+    const previewUrl = `/style-presets/${destFileName}`;
+    const [sourceOk, destOk] = await Promise.all([
+      checkFileExists(sourceAbsPath),
+      checkFileExists(destAbsPath),
+    ]);
+
+    items.push({
+      id: style.id,
+      sourceId: style.metadata.sourceId,
+      entityType: 'style',
+      sourceRelPath,
+      sourceAbsPath,
+      destFileName,
+      destAbsPath,
+      previewUrl,
+      sourceExists: sourceOk,
+      destExists: destOk,
+    });
+  }
+
+  // 2. Moods
+  for (const mood of library.moods) {
+    const sourceRelPath = mood.sourceImagePath;
+    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
+    const destFileName = `${mood.id}.jpg`;
+    const destAbsPath = path.resolve(destDir, destFileName);
+    const previewUrl = `/style-presets/${destFileName}`;
+    const [sourceOk, destOk] = await Promise.all([
+      checkFileExists(sourceAbsPath),
+      checkFileExists(destAbsPath),
+    ]);
+
+    items.push({
+      id: mood.id,
+      sourceId: mood.sourceId,
+      entityType: 'mood',
+      sourceRelPath,
+      sourceAbsPath,
+      destFileName,
+      destAbsPath,
+      previewUrl,
+      sourceExists: sourceOk,
+      destExists: destOk,
+    });
+  }
+
+  // 3. Presets
+  for (const preset of library.presets) {
+    const sourceRelPath = preset.sourceImagePath;
+    const sourceAbsPath = path.resolve(sourceDir, sourceRelPath);
+    const destFileName = `${preset.id}.jpg`;
+    const destAbsPath = path.resolve(destDir, destFileName);
+    const previewUrl = `/style-presets/${destFileName}`;
+    const [sourceOk, destOk] = await Promise.all([
+      checkFileExists(sourceAbsPath),
+      checkFileExists(destAbsPath),
+    ]);
+
+    items.push({
+      id: preset.id,
+      sourceId: preset.sourceId,
+      entityType: 'preset',
+      sourceRelPath,
+      sourceAbsPath,
+      destFileName,
+      destAbsPath,
+      previewUrl,
+      sourceExists: sourceOk,
+      destExists: destOk,
+    });
+  }
+
+  const stylesAvailable = items.filter(i => i.entityType === 'style' && i.sourceExists).length;
+  const moodsAvailable = items.filter(i => i.entityType === 'mood' && i.sourceExists).length;
+  const presetsAvailable = items.filter(i => i.entityType === 'preset' && i.sourceExists).length;
+  const totalAvailable = stylesAvailable + moodsAvailable + presetsAvailable;
+  const totalMissing = items.length - totalAvailable;
+
+  return {
+    destDir,
+    items,
+    totalAvailable,
+    totalMissing,
+    stylesAvailable,
+    moodsAvailable,
+    presetsAvailable,
+  };
+}
+
+export async function applyImageSync(
+  db: unknown,
+  plan: ImageSyncPlan
+): Promise<ImageSyncResult> {
+  const syncDb = db as ImageSyncDb;
+  await fs.mkdir(plan.destDir, { recursive: true });
+
+  let copiedFiles = 0;
+  for (const item of plan.items) {
+    if (item.sourceExists) {
+      await fs.copyFile(item.sourceAbsPath, item.destAbsPath);
+      copiedFiles++;
+    }
+  }
+
+  let stylesUpdated = 0;
+  let moodsUpdated = 0;
+  let presetsUpdated = 0;
+
+  await syncDb.$transaction(async (tx) => {
+    // Assert legacy styles (if present) remain completely untouched
+    const legacyIds = Array.from({ length: 18 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`);
+    const legacyBefore = await tx.studioStylePreset.findMany({
+      where: { id: { in: legacyIds } },
+      select: { id: true, previewImage: true },
+    });
+    for (const lb of legacyBefore) {
+      if (lb.previewImage !== `/style-presets/${lb.id}.jpg`) {
+        throw new Error(`Integrity check failed: legacy style ${lb.id} preview was altered prior to image sync`);
+      }
+    }
+
+    // Update Styles
+    for (const item of plan.items) {
+      if (item.entityType === 'style' && item.sourceExists) {
+        const existing = await tx.studioStylePreset.findUnique({
+          where: { id: item.id },
+          select: { id: true, metadata: true },
+        });
+        if (existing) {
+          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
+            ? (existing.metadata as Record<string, unknown>)
+            : {};
+          await tx.studioStylePreset.update({
+            where: { id: item.id },
+            data: {
+              previewImage: item.previewUrl,
+              metadata: {
+                ...meta,
+                previewImage: item.previewUrl,
+                previewStatus: 'copied',
+              },
+            },
+          });
+          stylesUpdated++;
+        }
+      }
+    }
+
+    // Update Moods
+    for (const item of plan.items) {
+      if (item.entityType === 'mood' && item.sourceExists) {
+        const existing = await tx.studioVisualMood.findUnique({
+          where: { id: item.id },
+          select: { id: true, metadata: true },
+        });
+        if (existing) {
+          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
+            ? (existing.metadata as Record<string, unknown>)
+            : {};
+          await tx.studioVisualMood.update({
+            where: { id: item.id },
+            data: {
+              metadata: {
+                ...meta,
+                previewImage: item.previewUrl,
+                previewStatus: 'copied',
+              },
+            },
+          });
+          moodsUpdated++;
+        }
+      }
+    }
+
+    // Update Presets
+    for (const item of plan.items) {
+      if (item.entityType === 'preset' && item.sourceExists) {
+        const existing = await tx.studioVisualCombinationPreset.findUnique({
+          where: { id: item.id },
+          select: { id: true, metadata: true },
+        });
+        if (existing) {
+          const meta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
+            ? (existing.metadata as Record<string, unknown>)
+            : {};
+          await tx.studioVisualCombinationPreset.update({
+            where: { id: item.id },
+            data: {
+              metadata: {
+                ...meta,
+                previewImage: item.previewUrl,
+                previewStatus: 'copied',
+              },
+            },
+          });
+          presetsUpdated++;
+        }
+      }
+    }
+
+    // Re-verify legacy styles
+    const legacyAfter = await tx.studioStylePreset.findMany({
+      where: { id: { in: legacyIds } },
+      select: { id: true, previewImage: true },
+    });
+    if (legacyAfter.length !== legacyBefore.length) {
+      throw new Error(`Integrity check failed: legacy styles count changed from ${legacyBefore.length} to ${legacyAfter.length}`);
+    }
+    for (const la of legacyAfter) {
+      if (la.previewImage !== `/style-presets/${la.id}.jpg`) {
+        throw new Error(`Integrity check failed: legacy style ${la.id} preview was altered during image sync`);
+      }
+    }
+  });
+
+  return {
+    destDir: plan.destDir,
+    totalAvailable: plan.totalAvailable,
+    totalMissing: plan.totalMissing,
+    copiedFiles,
+    stylesUpdated,
+    moodsUpdated,
+    presetsUpdated,
+  };
+}
+
 export async function runVisualLibraryCli(
   args: string[],
   dbClient?: VisualLibraryDb
-): Promise<{ manifest: VisualLibraryReportManifest; applied?: VisualLibraryImportResult }> {
+): Promise<{ manifest: VisualLibraryReportManifest; applied?: VisualLibraryImportResult; imageSync?: ImageSyncResult }> {
   const options = parseCliArgs(args);
 
   if (options.reportPath) {
@@ -281,7 +617,52 @@ export async function runVisualLibraryCli(
     console.log(`Apply completed successfully: ${applied.totalCreated} created, ${applied.totalUnchanged} unchanged.`);
   }
 
-  const manifest = createReportManifest(library, applied?.plan ?? plan, options.mode, applied);
+  let imageSyncPlan: ImageSyncPlan | undefined;
+  let imageSyncResult: ImageSyncResult | undefined;
+
+  if (options.copyImages) {
+    console.log('=== Image Synchronization ===');
+    imageSyncPlan = await planImageSync(library, options.sourceDir, options.imagesDestDir);
+    console.log(`Target Directory: ${imageSyncPlan.destDir}`);
+    console.log(
+      `Images Found: ${imageSyncPlan.totalAvailable} / ${imageSyncPlan.items.length} (Styles: ${imageSyncPlan.stylesAvailable}/50, Moods: ${imageSyncPlan.moodsAvailable}/40, Presets: ${imageSyncPlan.presetsAvailable}/15)`
+    );
+    if (imageSyncPlan.totalMissing > 0) {
+      console.warn(`WARNING: ${imageSyncPlan.totalMissing} image(s) missing from source directory.`);
+    }
+
+    if (options.mode === 'apply') {
+      console.log('Copying images and updating database records...');
+      imageSyncResult = await applyImageSync(db, imageSyncPlan);
+      console.log(
+        `Image sync apply complete: ${imageSyncResult.copiedFiles} files copied, ` +
+        `${imageSyncResult.stylesUpdated} styles updated, ` +
+        `${imageSyncResult.moodsUpdated} moods updated, ` +
+        `${imageSyncResult.presetsUpdated} presets updated.`
+      );
+    } else {
+      console.log(
+        `[DRY-RUN] Would copy ${imageSyncPlan.totalAvailable} files, ` +
+        `update ${imageSyncPlan.stylesAvailable} styles, ` +
+        `${imageSyncPlan.moodsAvailable} moods, ` +
+        `${imageSyncPlan.presetsAvailable} presets. No changes written.`
+      );
+    }
+  }
+
+  const imageSyncManifest = imageSyncPlan
+    ? {
+        destDir: imageSyncPlan.destDir,
+        totalAvailable: imageSyncPlan.totalAvailable,
+        totalMissing: imageSyncPlan.totalMissing,
+        copiedFiles: imageSyncResult ? imageSyncResult.copiedFiles : 0,
+        stylesUpdated: imageSyncResult ? imageSyncResult.stylesUpdated : 0,
+        moodsUpdated: imageSyncResult ? imageSyncResult.moodsUpdated : 0,
+        presetsUpdated: imageSyncResult ? imageSyncResult.presetsUpdated : 0,
+      }
+    : undefined;
+
+  const manifest = createReportManifest(library, applied?.plan ?? plan, options.mode, applied, imageSyncManifest);
 
   if (options.reportPath) {
     try {
@@ -299,7 +680,7 @@ export async function runVisualLibraryCli(
     }
   }
 
-  return { manifest, applied };
+  return { manifest, applied, imageSync: imageSyncResult };
 }
 
 export function isDirectExecution(): boolean {

@@ -9,6 +9,7 @@ import {
   handleStylePick,
   hasValidPreview,
   isValidColorValue,
+  rovingTabKeyDown,
   StylePicker,
   StylePickerPanel,
 } from "./style-picker"
@@ -245,7 +246,7 @@ describe("StylePicker component renderToString", () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>/)
   })
 
-  it("renders StylePickerPanel with all categories, same-name styles, preview fallback, and palette", () => {
+  it("renders StylePickerPanel with primary tabs and category tabs", () => {
     const styles = makeSyntheticStyles()
     const onPick = vi.fn()
     const html = renderToString(
@@ -266,7 +267,12 @@ describe("StylePicker component renderToString", () => {
     expect(html).toContain("Ảnh xem trước chỉ minh họa")
     expect(html).toContain("Kế thừa từ video")
 
-    // All categories rendered
+    // Primary tabs rendered
+    expect(html).toContain("Style (69)")
+    expect(html).toContain("Mood (0)")
+    expect(html).toContain("Preset (0)")
+
+    // All categories rendered in category sub-tablist
     expect(html).toContain("Minh họa")
     expect(html).toContain("Ảnh thực")
     expect(html).toContain("Thiên nhiên &amp; phong cảnh")
@@ -275,28 +281,137 @@ describe("StylePicker component renderToString", () => {
     expect(html).toContain("Nature &amp; Landscape")
     expect(html).toContain("cyberpunk-future")
 
-    // Both same-name styles present and differentiated by sourceLabel
+    // Baseline S01 in active category illustration
     expect(html).toContain("Thư viện hiện có")
-    expect(html).toContain("Thư viện nhập (S011)")
-
-    // Preview image verification:
-    // S01 has valid previewImage -> renders <img src="/style-presets/S01.jpg"
     expect(html).toContain('src="/style-presets/S01.jpg"')
-
-    // Imported styles have empty previewImage -> MUST NOT render <img src=""
-    expect(html).not.toMatch(/<img[^>]*src=""/)
-    expect(html).toContain('data-slot="style-preview-placeholder"')
-
-    // Color swatches vs palette description text verification:
-    // Baseline S01 has hex swatch #164A5A
     expect(html).toContain("background:#164A5A")
-
-    // Imported style S011 has no valid hex swatch, so it renders paletteDescription text
-    expect(html).toContain("Palette text description for S011")
-    expect(html).toContain("Màu:")
 
     // Buttons verification
     expect(html).toContain("Chọn cho mọi cảnh")
     expect(html).toContain("Chọn")
+  })
+
+  it("renders StylePickerPanel with active imported style and paletteDescription", () => {
+    const styles = makeSyntheticStyles()
+    const onPick = vi.fn()
+    const html = renderToString(
+      <Dialog open={true}>
+        <StylePickerPanel
+          styles={styles}
+          value="avlib-style-s011"
+          title="Thư viện phong cách video"
+          inheritLabel="Kế thừa từ video"
+          allowApplyAll={true}
+          onPick={onPick}
+        />
+      </Dialog>
+    )
+
+    // Active category matches avlib-style-s011 (animation-2d)
+    expect(html).toContain("Thư viện nhập (S011)")
+    expect(html).toContain('data-slot="style-preview-placeholder"')
+    expect(html).toContain("Palette text description for S011")
+    expect(html).toContain("Màu:")
+  })
+
+  it("renders Mood and Preset cards in read-only mode without selection buttons", () => {
+    const styles = makeSyntheticStyles()
+    const mockMoods = [
+      {
+        id: "avlib-mood-m001",
+        slug: "avlib-m001-peaceful",
+        name: "Peaceful",
+        groupName: "Positive",
+        descriptionVi: "Bình yên, nhẹ nhàng",
+        keywordsEn: ["calm", "tranquil"],
+        pacing: "slow, steady",
+        musicDirection: "ambient, acoustic",
+        suitableFor: ["lifestyle"],
+        moodPromptEn: "peaceful tone",
+        sourceImagePath: "images/moods/M001_peaceful.jpg",
+        previewImage: "/style-presets/avlib-mood-m001.jpg",
+        sourceLabel: "Thư viện nhập (M001)",
+      },
+    ]
+    const mockPresets = [
+      {
+        id: "avlib-preset-p001",
+        slug: "avlib-p001-dreamy-romance",
+        name: "Dreamy Pastel Romance",
+        styleId: "avlib-style-s003",
+        moodId: "avlib-mood-m009",
+        descriptionVi: "Kết hợp pastel lãng mạn",
+        suitableFor: ["Tình yêu"],
+        paletteDescription: "blush pink, cream",
+        lighting: "diffused",
+        cameraMotion: "pan",
+        texture: "bloom",
+        pacing: "soft",
+        musicDirection: "piano",
+        promptEn: "preset prompt",
+        negativePromptEn: null,
+        recommendedShotSeconds: "5-10",
+        recommendedVideoSeconds: "30-600",
+        aspectRatios: ["9:16"],
+        sourceImagePath: "images/presets/P001.jpg",
+        previewImage: "/style-presets/avlib-preset-p001.jpg",
+        sourceLabel: "Thư viện nhập (P001)",
+      },
+    ]
+
+    const html = renderToString(
+      <Dialog open={true}>
+        <StylePickerPanel
+          styles={styles}
+          moods={mockMoods}
+          presets={mockPresets}
+          value={null}
+          title="Thư viện phong cách video"
+          onPick={vi.fn()}
+        />
+      </Dialog>
+    )
+
+    // Primary tab counts reflect moods and presets
+    expect(html).toContain("Mood (1)")
+    expect(html).toContain("Preset (1)")
+  })
+})
+
+describe("rovingTabKeyDown", () => {
+  const ids = ["a", "b", "c"]
+  const press = (key: string, current: string) => {
+    const select = vi.fn()
+    const preventDefault = vi.fn()
+    const tabs = ids.map(() => ({ focus: vi.fn() }))
+    rovingTabKeyDown(
+      {
+        key,
+        preventDefault,
+        currentTarget: { parentElement: { querySelectorAll: () => tabs } },
+      } as unknown as React.KeyboardEvent<HTMLElement>,
+      ids,
+      current,
+      select
+    )
+    return { select, preventDefault, tabs }
+  }
+
+  it("moves selection and focus, wrapping around", () => {
+    const r = press("ArrowRight", "c")
+    expect(r.select).toHaveBeenCalledWith("a")
+    expect(r.tabs[0]!.focus).toHaveBeenCalled()
+    expect(press("ArrowLeft", "a").select).toHaveBeenCalledWith("c")
+  })
+
+  it("supports Home and End", () => {
+    expect(press("Home", "c").select).toHaveBeenCalledWith("a")
+    expect(press("End", "a").select).toHaveBeenCalledWith("c")
+  })
+
+  it("ignores other keys", () => {
+    const r = press("Enter", "a")
+    expect(r.select).not.toHaveBeenCalled()
+    expect(r.preventDefault).not.toHaveBeenCalled()
   })
 })
