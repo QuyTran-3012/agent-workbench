@@ -190,6 +190,8 @@ model StudioVideo {
   outroAssetId  String?            @map("outro_asset_id") @db.Text
   outroEnabled  Boolean            @default(true) @map("outro_enabled")
   styleId       String?            @map("style_id") @db.Text
+  visualMoodId  String?            @map("visual_mood_id") @db.Text
+  visualPresetId String?           @map("visual_preset_id") @db.Text
   stylePreset   StudioStylePreset? @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
   philoMeta     Json?              @map("philo_meta")
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -205,6 +207,8 @@ model StudioVideo {
   @@unique([userId, index])
   @@index([userId])
   @@index([executionToken])
+  @@index([visualMoodId])
+  @@index([visualPresetId])
   @@map("studio_videos")
 }
 
@@ -226,6 +230,7 @@ model StudioScene {
   imageAssetId    String?     @map("image_asset_id") @db.Text
   /// Style (đã resolve, "" = không style) lúc AI tạo ảnh; null = ảnh tải lên. So với style hiện tại để biết ảnh cũ.
   imageStyleKey   String?     @map("image_style_key") @db.Text
+  imagePrompt     String?     @map("image_prompt") @db.Text
   motion          Json?
   tailFrames      Int?        @map("tail_frames")
   quotes          Json?
@@ -234,6 +239,8 @@ model StudioScene {
   audioCues       Json?       @map("audio_cues")
   audioTextHash   String?     @map("audio_text_hash") @db.Text
   styleId         String?     @map("style_id") @db.Text
+  visualMoodId    String?     @map("visual_mood_id") @db.Text
+  visualPresetId  String?     @map("visual_preset_id") @db.Text
   stylePreset     StudioStylePreset? @relation("SceneStyle", fields: [styleId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -243,6 +250,8 @@ model StudioScene {
   imageHistory   StudioSceneImage[]
 
   @@index([videoId, position])
+  @@index([visualMoodId])
+  @@index([visualPresetId])
   @@map("studio_scenes")
 }
 
@@ -253,6 +262,7 @@ model StudioSceneImage {
   assetId   String      @map("asset_id") @db.Text
   /// Cùng nghĩa StudioScene.imageStyleKey lúc ảnh này còn là ảnh hiện tại.
   styleKey  String?     @map("style_key") @db.Text
+  prompt    String?     @db.Text
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   scene     StudioScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
 

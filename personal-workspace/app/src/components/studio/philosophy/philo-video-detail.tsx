@@ -20,6 +20,7 @@ import {
   selectMusicTrackAction,
   reorderPhiloScenesAction,
   setPhiloVoiceAction,
+  setVisualDirectionAction,
   uploadMusicAction,
 } from "@/modules/studio/philosophy/media-actions"
 import { speedRange, VoicePicker } from "@/components/studio/voice-picker"
@@ -181,12 +182,16 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], moods = [], p
                 moods={moods}
                 presets={presets}
                 value={video.styleId}
+                moodValue={video.meta?.visualMoodId ?? null}
+                presetValue={video.meta?.visualPresetId ?? null}
                 disabled={locked}
                 title="Style ảnh cho video"
                 emptyLabel="Chọn style"
                 inheritLabel="Không dùng style"
                 allowApplyAll
                 onChange={(id, all) => act(() => setVideoStyleAction(video.id, id, all))}
+                onMoodChange={(id) => act(() => setVisualDirectionAction(video.id, { moodId: id, presetId: null }))}
+                onPresetChange={(id) => act(() => setVisualDirectionAction(video.id, { presetId: id }))}
               />
             </>
           )}

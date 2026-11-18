@@ -1,5 +1,36 @@
 import type { PrismaClient } from "@/generated/prisma/client"
 
+export type StyleUsage = "image" | "video" | "both"
+
+/** Phân nhóm biên tập cho thư viện; không đổi ID hay prompt gốc trong DB. */
+export function styleUsageFor(category: string, id: string): StyleUsage {
+  if (/^S\d+$/.test(id) || category === "illustration" || category === "landscape" || category === "nature-landscape" || category === "surreal-artistic") return "image"
+  if (["digital-futuristic", "retro-nostalgic"].includes(category)) return "video"
+  const sourceNumber = /^avlib-style-s(\d+)$/.exec(id)?.[1]
+  if (sourceNumber) {
+    const n = Number(sourceNumber)
+    if (n >= 21 && n <= 36) return "image"
+    if (n >= 41 && n <= 46) return "video"
+  }
+  return "both"
+}
+
+export function moodUsageFor(groupName: string, id = ""): StyleUsage {
+  if (["Contemplative", "Dreamlike & Mystery"].includes(groupName)) return "image"
+  if (["Dramatic & Adventure", "Modern & Energy"].includes(groupName)) return "video"
+  const sourceNumber = /^avlib-mood-m(\d+)$/.exec(id)?.[1]
+  if (sourceNumber) {
+    const n = Number(sourceNumber)
+    if ((n >= 16 && n <= 29)) return "image"
+    if (n >= 30 && n <= 40) return "video"
+  }
+  return "both"
+}
+
+export function presetUsageFor(styleUsage: StyleUsage, moodUsage: StyleUsage): StyleUsage {
+  return styleUsage === moodUsage ? styleUsage : "both"
+}
+
 export type StyleView = {
   id: string
   name: string
@@ -12,6 +43,7 @@ export type StyleView = {
   negativePrompt: string | null
   lighting: string | null
   composition: string | null
+  usage?: StyleUsage
   paletteDescription?: string
   sourceLabel?: string
 }
@@ -29,6 +61,7 @@ export type MoodView = {
   moodPromptEn: string
   sourceImagePath: string
   previewImage: string
+  usage?: StyleUsage
   sourceLabel?: string
 }
 
@@ -53,6 +86,7 @@ export type CombinationPresetView = {
   aspectRatios: string[]
   sourceImagePath: string
   previewImage: string
+  usage?: StyleUsage
   sourceLabel?: string
 }
 
@@ -102,6 +136,7 @@ export async function listStylePresets(db: Pick<PrismaClient, "studioStylePreset
       negativePrompt: r.negativePrompt,
       lighting: r.lighting,
       composition: r.composition,
+      usage: styleUsageFor(r.category, r.id),
       ...(meta.paletteDescription ? { paletteDescription: meta.paletteDescription } : {}),
       sourceLabel: meta.sourceLabel,
     }
@@ -130,6 +165,7 @@ export async function listVisualMoods(db: Pick<PrismaClient, "studioVisualMood">
       sourceImagePath: r.sourceImagePath,
       previewImage,
       sourceLabel: meta.sourceLabel,
+      usage: moodUsageFor(r.groupName, r.id),
     }
   })
 }
@@ -164,6 +200,7 @@ export async function listVisualPresets(db: Pick<PrismaClient, "studioVisualComb
       sourceImagePath: r.sourceImagePath,
       previewImage,
       sourceLabel: meta.sourceLabel,
+      usage: presetUsageFor(styleUsageFor("", r.styleId), moodUsageFor("", r.moodId)),
     }
   })
 }

@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client"
 import { DEFAULT_TAIL, parseLayout, sceneFrames, type PhiloLayout } from "../remotion/philosophy-timing"
 import type { PhilosophyCompositionProps } from "../remotion/types"
 import { isSceneAudioFresh } from "./audio-hash"
-import { isImageStale } from "./image-stale"
+import { imagePromptsForScenes, isImageStale } from "./image-stale"
 import type { CitCue } from "./cit-client"
 import {
   PhiloMotionSchema,
@@ -30,13 +30,14 @@ type StageScene = {
   imageAssetId: string | null
   audioAssetId: string | null
   audioTextHash: string | null
+  imageStale?: boolean
 }
 
 /** Tính từ dữ liệu, không lưu. */
 export function philoStage(video: StageVideo, scenes: StageScene[]): PhiloStage {
   if (video.status === "writing_script") return "writing"
   if (video.rendering) return "rendering"
-  const complete = (s: StageScene) => Boolean(s.imageAssetId) && isSceneAudioFresh(s, video)
+  const complete = (s: StageScene) => Boolean(s.imageAssetId) && !s.imageStale && isSceneAudioFresh(s, video)
   if (scenes.length > 0 && scenes.every(complete)) return video.hasCompletedRender ? "rendered" : "ready"
   return scenes.some((s) => s.imageAssetId || s.audioAssetId) ? "preparing" : "review"
 }
@@ -54,14 +55,17 @@ export type PhiloSceneView = {
   /** Ngày giờ tạo file ảnh hiện tại. */
   imageCreatedAt: Date | null
   imageStale: boolean
+  imagePrompt?: string | null
   /** Ảnh cũ của cảnh, mới nhất trước. */
-  imageHistory: { id: string; assetId: string; createdAt: Date; assetCreatedAt: Date | null }[]
+  imageHistory: { id: string; assetId: string; createdAt: Date; assetCreatedAt: Date | null; prompt?: string | null }[]
   hasAudio: boolean
   audioUrl: string | null
   audioCues: { start: number; end: number; text: string }[]
   audioFresh: boolean
   audioDurationMs: number | null
   styleId: string | null
+  visualMoodId?: string | null
+  visualPresetId?: string | null
 }
 
 export type PhiloDemoView = {
@@ -121,14 +125,14 @@ async function loadVideo(db: Db, userId: string, videoId: string) {
 }
 type LoadedVideo = NonNullable<Awaited<ReturnType<typeof loadVideo>>>
 
-function buildPlayerProps(video: LoadedVideo): PhilosophyCompositionProps | null {
+function buildPlayerProps(video: LoadedVideo, expectedPrompts: Map<string, string>): PhilosophyCompositionProps | null {
   if (video.scenes.length === 0) return null
   const scenes: PhilosophyCompositionProps["scenes"] = []
   for (const s of video.scenes) {
     if (!s.imageAssetId || !s.audioAssetId || s.audioDurationMs == null || !Array.isArray(s.audioCues)) {
       return null
     }
-    if (!isSceneAudioFresh(s, video)) return null
+    if (!isSceneAudioFresh(s, video) || isImageStale(s, video.styleId, expectedPrompts.get(s.id))) return null
     const motion = PhiloMotionSchema.safeParse(s.motion)
     const quotes = StoredQuoteSchema.array().safeParse(s.quotes ?? [])
     scenes.push({
@@ -161,7 +165,7 @@ export async function getPhiloPlayerData(
   videoId: string
 ): Promise<PhilosophyCompositionProps | null> {
   const video = await loadVideo(db, userId, videoId)
-  return video ? buildPlayerProps(video) : null
+  return video ? buildPlayerProps(video, await imagePromptsForScenes(db, video, video.scenes)) : null
 }
 
 /** Mọi dữ liệu trang chi tiết video triết lý; null khi không phải video của user hoặc sai pipeline. */
@@ -173,6 +177,7 @@ export async function getPhiloDetailData(
   const video = await loadVideo(db, userId, videoId)
   if (!video || video.pipeline !== "philosophy") return null
 
+  const expectedPrompts = await imagePromptsForScenes(db, video, video.scenes)
   const assetIds = video.scenes.flatMap((s) => [s.imageAssetId, ...s.imageHistory.map((h) => h.assetId)]).filter((x): x is string => Boolean(x))
   const assetDates = new Map(
     (await db.studioAsset.findMany({ where: { id: { in: assetIds } }, select: { id: true, createdAt: true } })).map((a) => [a.id, a.createdAt])
@@ -229,7 +234,14 @@ export async function getPhiloDetailData(
       layout: parseLayout(video.layout),
       outroAssetId: video.outroAssetId,
       outroEnabled: video.outroEnabled,
-      meta: tiktok.success && raw ? { title: raw.title, tiktok: tiktok.data, music, rawOutput: typeof raw.rawOutput === "string" ? raw.rawOutput : undefined } : null,
+      meta: tiktok.success && raw ? {
+        title: raw.title,
+        tiktok: tiktok.data,
+        music,
+        rawOutput: typeof raw.rawOutput === "string" ? raw.rawOutput : undefined,
+        visualMoodId: video.visualMoodId ?? (typeof raw.visualMoodId === "string" ? raw.visualMoodId : undefined),
+        visualPresetId: video.visualPresetId ?? (typeof raw.visualPresetId === "string" ? raw.visualPresetId : undefined),
+      } : null,
     },
     scenes: video.scenes.map((s) => {
       const motion = PhiloMotionSchema.safeParse(s.motion)
@@ -245,14 +257,17 @@ export async function getPhiloDetailData(
         tailFrames: s.tailFrames,
         imageAssetId: s.imageAssetId,
         imageCreatedAt: s.imageAssetId ? (assetDates.get(s.imageAssetId) ?? null) : null,
-        imageStale: isImageStale(s, video.styleId),
-        imageHistory: s.imageHistory.map((h) => ({ id: h.id, assetId: h.assetId, createdAt: h.createdAt, assetCreatedAt: assetDates.get(h.assetId) ?? null })),
+        imageStale: isImageStale(s, video.styleId, expectedPrompts.get(s.id)),
+        imagePrompt: s.imagePrompt ?? null,
+        imageHistory: s.imageHistory.map((h) => ({ id: h.id, prompt: h.prompt ?? null, assetId: h.assetId, createdAt: h.createdAt, assetCreatedAt: assetDates.get(h.assetId) ?? null })),
         hasAudio: Boolean(s.audioAssetId),
         audioUrl: s.audioAssetId ? assetUrl(s.audioAssetId) : null,
         audioCues: Array.isArray(s.audioCues) ? (s.audioCues as unknown as { start: number; end: number; text: string }[]) : [],
         audioFresh: isSceneAudioFresh(s, video),
         audioDurationMs: s.audioDurationMs,
         styleId: s.styleId,
+        visualMoodId: s.visualMoodId,
+        visualPresetId: s.visualPresetId,
       }
     }),
     stage: philoStage(
@@ -263,7 +278,7 @@ export async function getPhiloDetailData(
         rendering: active?.type === "muse_demo_render",
         hasCompletedRender: demos[0]?.status === "completed",
       },
-      video.scenes
+      video.scenes.map((s) => ({ ...s, imageStale: isImageStale(s, video.styleId, expectedPrompts.get(s.id)) }))
     ),
     activeJob: active
       ? {
@@ -285,6 +300,6 @@ export async function getPhiloDetailData(
       sizeBytes: d.sizeBytes,
       durationSeconds: d.durationSeconds,
     })),
-    playerProps: buildPlayerProps(video),
+    playerProps: buildPlayerProps(video, expectedPrompts),
   }
 }

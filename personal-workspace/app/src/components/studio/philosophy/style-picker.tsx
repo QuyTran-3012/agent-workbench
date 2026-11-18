@@ -6,7 +6,7 @@ import { Check, Palette } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
+import type { CombinationPresetView, MoodView, StyleUsage, StyleView } from "@/modules/studio/philosophy/styles"
 
 export const CATEGORY_LABELS: Record<string, string> = {
   // 3 nhóm cũ
@@ -112,6 +112,10 @@ export interface StylePickerProps {
   presets?: CombinationPresetView[]
   value: string | null
   onChange: (id: string | null, applyToAll?: boolean) => void
+  moodValue?: string | null
+  presetValue?: string | null
+  onMoodChange?: (id: string | null) => void
+  onPresetChange?: (id: string | null) => void
   disabled?: boolean
   title: string
   emptyLabel: string
@@ -133,6 +137,10 @@ export function StylePickerPanel(props: {
   inheritLabel?: string
   allowApplyAll?: boolean
   onPick: (id: string | null, all?: boolean) => void
+  moodValue?: string | null
+  presetValue?: string | null
+  onMoodChange?: (id: string | null) => void
+  onPresetChange?: (id: string | null) => void
 }) {
   const {
     styles,
@@ -143,12 +151,20 @@ export function StylePickerPanel(props: {
     inheritLabel,
     allowApplyAll,
     onPick,
+    moodValue = null,
+    presetValue = null,
+    onMoodChange,
+    onPresetChange,
   } = props
 
-  const groups = groupStyles(styles)
+  const selectedStyle = styles.find((s) => s.id === value)
+  const [usageTab, setUsageTab] = useState<StyleUsage>(selectedStyle?.usage ?? "both")
+  const filteredStyles = styles.filter((s) => (s.usage ?? "both") === usageTab)
+  const filteredMoods = moods.filter((m) => (m.usage ?? "both") === usageTab)
+  const filteredPresets = presets.filter((p) => (p.usage ?? "both") === usageTab)
+  const groups = groupStyles(filteredStyles)
 
   // Find initial category from current selected value if possible
-  const selectedStyle = styles.find((s) => s.id === value)
   const initialCat = selectedStyle?.category || (groups[0]?.category ?? "")
 
   const [mainTab, setMainTab] = useState<"style" | "mood" | "preset">("style")
@@ -180,8 +196,8 @@ export function StylePickerPanel(props: {
       >
         {([
           ["style", "Style", styles.length],
-          ["mood", "Mood", moods.length],
-          ["preset", "Preset", presets.length],
+          ["mood", "Mood", filteredMoods.length],
+          ["preset", "Preset", filteredPresets.length],
         ] as const).map(([id, label, count]) => (
           <button
             key={id}
@@ -203,6 +219,35 @@ export function StylePickerPanel(props: {
             {`${label} (${count})`}
           </button>
         ))}
+      </div>
+
+      <div role="tablist" aria-label="Loại nội dung phù hợp" className="flex flex-wrap gap-1.5 border-b border-border/50 pb-2">
+        {([
+          ["image", "Image"],
+          ["video", "Video"],
+          ["both", "Both"],
+        ] as const).map(([id, label]) => {
+          const count = mainTab === "style"
+            ? styles.filter((s) => (s.usage ?? "both") === id).length
+            : mainTab === "mood"
+              ? moods.filter((m) => (m.usage ?? "both") === id).length
+              : presets.filter((p) => (p.usage ?? "both") === id).length
+          return (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={usageTab === id}
+              onClick={() => setUsageTab(id)}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium",
+                usageTab === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+              )}
+            >
+              {label} ({count})
+            </button>
+          )
+        })}
       </div>
 
       {mainTab === "style" && (
@@ -355,13 +400,13 @@ export function StylePickerPanel(props: {
           className="space-y-3 pt-2"
         >
           <div className="rounded-md border border-border/60 bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            Thư viện {moods.length} Mood cảm xúc & hình ảnh (Chế độ xem tham khảo, không lưu vào video).
+            Chọn một Mood để lưu định hướng cảm xúc cho video.
           </div>
-          {moods.length === 0 ? (
+          {filteredMoods.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">Chưa có dữ liệu mood.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {moods.map((m) => (
+              {filteredMoods.map((m) => (
                 <li
                   key={m.id}
                   className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
@@ -407,6 +452,11 @@ export function StylePickerPanel(props: {
                       <p>Nhịp: {m.pacing}</p>
                       <p>Nhạc: {m.musicDirection}</p>
                     </div>
+                    {onMoodChange && (
+                      <Button type="button" size="xs" variant={m.id === moodValue ? "default" : "outline"} onClick={() => onMoodChange(m.id)}>
+                        {m.id === moodValue ? "Đang chọn" : "Chọn Mood"}
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -423,13 +473,13 @@ export function StylePickerPanel(props: {
           className="space-y-3 pt-2"
         >
           <div className="rounded-md border border-border/60 bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            Thư viện {presets.length} Tổ hợp Style & Mood (Chế độ xem tham khảo, không lưu vào video).
+            Chọn Preset để lưu cả Style + Mood đi kèm cho video.
           </div>
-          {presets.length === 0 ? (
+          {filteredPresets.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">Chưa có dữ liệu preset.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {presets.map((p) => (
+              {filteredPresets.map((p) => (
                 <li
                   key={p.id}
                   className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
@@ -480,6 +530,11 @@ export function StylePickerPanel(props: {
                       <p>Ánh sáng: {p.lighting}</p>
                       <p>Thời lượng: {p.recommendedShotSeconds}s (video {p.recommendedVideoSeconds}s)</p>
                     </div>
+                    {onPresetChange && (
+                      <Button type="button" size="xs" variant={p.id === presetValue ? "default" : "outline"} onClick={() => onPresetChange(p.id)}>
+                        {p.id === presetValue ? "Đang chọn" : "Chọn Preset"}
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -504,6 +559,10 @@ export function StylePicker(props: StylePickerProps) {
     emptyLabel,
     inheritLabel,
     allowApplyAll,
+    moodValue,
+    presetValue,
+    onMoodChange,
+    onPresetChange,
     size = "sm",
     open: controlledOpen,
     onOpenChange,
@@ -543,6 +602,10 @@ export function StylePicker(props: StylePickerProps) {
             title={title}
             inheritLabel={inheritLabel}
             allowApplyAll={allowApplyAll}
+            moodValue={moodValue}
+            presetValue={presetValue}
+            onMoodChange={onMoodChange}
+            onPresetChange={onPresetChange}
             onPick={pick}
           />
         </DialogContent>

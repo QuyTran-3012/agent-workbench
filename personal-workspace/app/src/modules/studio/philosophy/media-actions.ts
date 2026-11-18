@@ -31,7 +31,12 @@ const PatchSchema = z
   .partial()
   .strict()
 
-const MetaSchema = z.object({ title: z.string().max(70), tiktok: TiktokCaptionSchema })
+const MetaSchema = z.object({
+  title: z.string().max(70),
+  tiktok: TiktokCaptionSchema,
+  visualMoodId: z.string().max(100).optional(),
+  visualPresetId: z.string().max(100).optional(),
+})
 
 export type PhiloScenePatch = z.infer<typeof PatchSchema>
 
@@ -110,8 +115,8 @@ async function setSceneImage(videoId: string, sceneId: string, bytes: Uint8Array
       userId,
       () => saveImageAsset(userId, bytes),
       async (assetId) => {
-        await tx.studioScene.update({ where: { id: scene.id }, data: { imageAssetId: assetId, imageStyleKey: null } })
-        const drop = scene.imageAssetId ? await pushImageHistory(tx, scene.id, scene.imageAssetId, scene.imageStyleKey) : []
+        await tx.studioScene.update({ where: { id: scene.id }, data: { imageAssetId: assetId, imageStyleKey: null, imagePrompt: null } })
+        const drop = scene.imageAssetId ? await pushImageHistory(tx, scene.id, scene.imageAssetId, scene.imageStyleKey, scene.imagePrompt) : []
         return { ok: true as const, drop }
       }
     )
@@ -180,9 +185,9 @@ export async function restoreSceneImageAction(
     await tx.studioSceneImage.delete({ where: { id: entry.id } })
     await tx.studioScene.update({
       where: { id: scene.id },
-      data: { imageAssetId: entry.assetId, imageStyleKey: entry.styleKey },
+      data: { imageAssetId: entry.assetId, imageStyleKey: entry.styleKey, imagePrompt: entry.prompt },
     })
-    const drop = scene.imageAssetId ? await pushImageHistory(tx, scene.id, scene.imageAssetId, scene.imageStyleKey) : []
+    const drop = scene.imageAssetId ? await pushImageHistory(tx, scene.id, scene.imageAssetId, scene.imageStyleKey, scene.imagePrompt) : []
     return { ok: true as const, drop }
   })
 }
@@ -342,6 +347,68 @@ export async function updatePhiloMetaAction(videoId: string, meta: PhiloMeta): P
   })
 }
 
+/** Lưu mood/preset định hướng ở cấp video; preset đồng thời chọn style mà nó tham chiếu. */
+export async function setVisualDirectionAction(
+  videoId: string,
+  input: { moodId?: string | null; presetId?: string | null },
+): Promise<MediaResult> {
+  if (input.moodId !== undefined && input.moodId !== null && (typeof input.moodId !== "string" || input.moodId.length > 100)) return { ok: false, code: "INVALID" }
+  if (input.presetId !== undefined && input.presetId !== null && (typeof input.presetId !== "string" || input.presetId.length > 100)) return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    const [mood, preset, current] = await Promise.all([
+      input.moodId ? tx.studioVisualMood.findFirst({ where: { id: input.moodId, isActive: true }, select: { id: true } }) : null,
+      input.presetId
+        ? tx.studioVisualCombinationPreset.findFirst({ where: { id: input.presetId, isActive: true }, select: { id: true, moodId: true, styleId: true } })
+        : null,
+      tx.studioVideo.findUnique({ where: { id: video.id }, select: { styleId: true, visualMoodId: true, visualPresetId: true } }),
+    ])
+    if (input.moodId && !mood) return { ok: false, code: "NOT_FOUND" }
+    if (input.presetId && !preset) return { ok: false, code: "NOT_FOUND" }
+    const visualMoodId = input.presetId ? preset!.moodId : input.moodId === undefined ? current?.visualMoodId : input.moodId
+    const visualPresetId = input.presetId === undefined ? current?.visualPresetId : input.presetId
+    await tx.studioVideo.update({
+      where: { id: video.id },
+      data: {
+        styleId: preset?.styleId ?? current?.styleId ?? null,
+        visualMoodId: visualMoodId ?? null,
+        visualPresetId: visualPresetId ?? null,
+      },
+    })
+    return { ok: true as const }
+  })
+}
+
+/** Scene-level visual direction; null preset/mood means inherit the video's direction. */
+export async function setSceneVisualDirectionAction(
+  videoId: string,
+  sceneId: string,
+  input: { moodId?: string | null; presetId?: string | null },
+): Promise<MediaResult> {
+  if (input.moodId !== undefined && input.moodId !== null && (typeof input.moodId !== "string" || input.moodId.length > 100)) return { ok: false, code: "INVALID" }
+  if (input.presetId !== undefined && input.presetId !== null && (typeof input.presetId !== "string" || input.presetId.length > 100)) return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    const [scene, mood, preset] = await Promise.all([
+      tx.studioScene.findFirst({ where: { id: sceneId, videoId: video.id }, select: { id: true, visualMoodId: true, visualPresetId: true, styleId: true } }),
+      input.moodId ? tx.studioVisualMood.findFirst({ where: { id: input.moodId, isActive: true }, select: { id: true } }) : null,
+      input.presetId ? tx.studioVisualCombinationPreset.findFirst({ where: { id: input.presetId, isActive: true }, select: { id: true, moodId: true, styleId: true } }) : null,
+    ])
+    if (!scene) return { ok: false, code: "NOT_FOUND" }
+    if (input.moodId && !mood) return { ok: false, code: "NOT_FOUND" }
+    if (input.presetId && !preset) return { ok: false, code: "NOT_FOUND" }
+    const visualMoodId = input.presetId ? preset!.moodId : input.moodId === undefined ? scene.visualMoodId : input.moodId
+    const visualPresetId = input.presetId === undefined ? scene.visualPresetId : input.presetId
+    await tx.studioScene.update({
+      where: { id: scene.id },
+      data: {
+        styleId: preset?.styleId ?? scene.styleId,
+        visualMoodId: visualMoodId ?? null,
+        visualPresetId: visualPresetId ?? null,
+      },
+    })
+    return { ok: true as const }
+  })
+}
+
 /** Đổi giọng đọc của video. Audio cũ tự thành "cần đọc lại" vì hash có cả giọng. */
 export async function setPhiloVoiceAction(videoId: string, voiceId: string, speed?: number): Promise<MediaResult> {
   if (typeof voiceId !== "string" || !voiceId || voiceId.length > 200) return { ok: false, code: "INVALID" }
@@ -390,7 +457,7 @@ export async function setSceneStyleAction(videoId: string, sceneId: string, styl
     if (styleId && !(await tx.studioStylePreset.findFirst({ where: { id: styleId, isActive: true }, select: { id: true } }))) {
       return { ok: false, code: "NOT_FOUND" }
     }
-    const res = await tx.studioScene.updateMany({ where: { id: sceneId, videoId: video.id }, data: { styleId } })
+    const res = await tx.studioScene.updateMany({ where: { id: sceneId, videoId: video.id }, data: { styleId, ...(styleId === null ? { visualMoodId: null, visualPresetId: null } : {}) } })
     return res.count === 0 ? { ok: false, code: "NOT_FOUND" } : { ok: true as const }
   })
 }
