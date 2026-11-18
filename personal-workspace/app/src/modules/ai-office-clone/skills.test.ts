@@ -57,6 +57,12 @@ describe("validateStageSkills", () => {
     expect(r).toMatchObject({ ok: false, issues: [{ code: "hash_mismatch" }] })
   })
 
+  it("matches the LF hash when the checkout has CRLF line endings", async () => {
+    await fs.writeFile(path.join(root, "s/a/SKILL.md"), "a\r\nb\r\n")
+    const r = await validate(["a"], [entry({ implementations: entry().implementations.map((i) => ({ ...i, sha256: sha("a\nb\n") })) })])
+    expect(r.ok).toBe(true)
+  })
+
   it("blocks a path that resolves outside repoRoot", async () => {
     const e = entry({
       implementations: [{ cli: "claude", kind: "repo-skill", path: "../../x/SKILL.md", sha256: sha("alpha") }],

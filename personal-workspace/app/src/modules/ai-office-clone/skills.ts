@@ -115,7 +115,9 @@ async function checkImplementation(
   } catch {
     return issue(id, "missing", `file not found: ${impl.path}`)
   }
-  const actual = createHash("sha256").update(await fsp.readFile(real)).digest("hex")
+  // Hash with LF line endings so a CRLF checkout (git autocrlf on Windows) matches the registry.
+  const content = (await fsp.readFile(real)).toString("latin1").replace(/\r\n/g, "\n")
+  const actual = createHash("sha256").update(content, "latin1").digest("hex")
   return actual === impl.sha256 ? null : issue(id, "hash_mismatch", impl.path)
 }
 
