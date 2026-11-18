@@ -89,21 +89,8 @@ export function parseCliArgs(args: string[]): ImportCliOptions {
   }
 }
 
-export function verifyTargetDatabase(databaseUrl: string, expectedDbName: string): void {
-  let parsedName = ""
-  try {
-    const u = new URL(databaseUrl)
-    parsedName = u.pathname.replace(/^\//, "")
-  } catch (err) {
-    throw new Error(`INVALID_DATABASE_URL: Cannot parse connection URL: ${err}`)
-  }
-
-  if (parsedName !== expectedDbName) {
-    throw new Error(
-      `TARGET_DB_MISMATCH: Connection URL points to database '${parsedName}', but expected '${expectedDbName}'. Refusing to proceed.`
-    )
-  }
-}
+import { verifyTargetDatabase } from "@/server/verify-target-database"
+export { verifyTargetDatabase }
 
 export function isActorAdmin(user: { role: string; banned?: boolean | null } | null): boolean {
   if (!user || Boolean(user.banned)) return false

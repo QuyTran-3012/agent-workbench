@@ -6,14 +6,21 @@ import * as pipelineModule from "./pipeline"
 import type { PrismaClient } from "@/generated/prisma/client"
 import type { PgBoss } from "pg-boss"
 
+function createBaseMockDb() {
+  return {
+    aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
+    aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
+    aiOfficeCloneDeployment: { findMany: vi.fn().mockResolvedValue([]) },
+    aiOfficeCloneRelease: { findMany: vi.fn().mockResolvedValue([]) },
+  }
+}
+
 describe("AI Office Clone Worker", () => {
   it("initializes worker, runs initial reaper pass, and registers queue on pg-boss", async () => {
     const findDeployments = vi.fn().mockResolvedValue([])
     const mockDb = {
-      aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
+      ...createBaseMockDb(),
       aiOfficeCloneDeployment: { findMany: findDeployments },
-      aiOfficeCloneRelease: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaClient
 
     const mockWork = vi.fn().mockResolvedValue("handler-id")
@@ -41,10 +48,7 @@ describe("AI Office Clone Worker", () => {
   })
 
   it("does not start Telegram poller by default (AI_OFFICE_CLONE_TELEGRAM_DISABLED=1)", async () => {
-    const mockDb = {
-      aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
-    } as unknown as PrismaClient
+    const mockDb = createBaseMockDb() as unknown as PrismaClient
 
     const fakeTransport = new FakeTelegramTransport()
     const getUpdatesSpy = vi.spyOn(fakeTransport, "getUpdates")
@@ -64,10 +68,7 @@ describe("AI Office Clone Worker", () => {
   })
 
   it("starts and stops Telegram poller when enableTelegram is true", async () => {
-    const mockDb = {
-      aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
-    } as unknown as PrismaClient
+    const mockDb = createBaseMockDb() as unknown as PrismaClient
 
     const fakeTransport = new FakeTelegramTransport()
 
@@ -88,10 +89,7 @@ describe("AI Office Clone Worker", () => {
 
   it("processes task run job by calling runTaskPipeline without passing resolveStages (F1)", async () => {
     const mockDb = {
-      aiOfficeCloneTask: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneDeployment: { findMany: vi.fn().mockResolvedValue([]) },
-      aiOfficeCloneRelease: { findMany: vi.fn().mockResolvedValue([]) },
+      ...createBaseMockDb(),
       aiOfficeCloneTaskRun: {
         findUnique: vi.fn().mockResolvedValue({
           id: "tr-1",
@@ -140,5 +138,87 @@ describe("AI Office Clone Worker", () => {
     expect(passedOptions.resolveStages).toBeUndefined()
 
     await worker.stop()
+  })
+
+  it("when maintenance is enabled, worker calls createQueue, schedule, and work on maintenance queue; and cleans up on stop", async () => {
+    const mockDb = {
+      ...createBaseMockDb(),
+      aiOfficeCloneAuditLog: { create: vi.fn().mockResolvedValue({ id: "audit-1" }) },
+    } as unknown as PrismaClient
+
+    const mockCreateQueue = vi.fn().mockResolvedValue(undefined)
+    const mockSchedule = vi.fn().mockResolvedValue(undefined)
+    const mockWork = vi.fn().mockResolvedValue("handler-id")
+    const mockOffWork = vi.fn().mockResolvedValue(undefined)
+    const mockUnschedule = vi.fn().mockResolvedValue(undefined)
+
+    const mockBoss = {
+      createQueue: mockCreateQueue,
+      schedule: mockSchedule,
+      work: mockWork,
+      offWork: mockOffWork,
+      unschedule: mockUnschedule,
+    } as unknown as PgBoss
+
+    const worker = await startAiOfficeCloneWorker({
+      db: mockDb,
+      boss: mockBoss,
+      singlePass: true,
+      enableMaintenance: true,
+      maintenanceCron: "0 4 * * *",
+    })
+
+    expect(mockCreateQueue).toHaveBeenCalledWith(
+      "ai-office-clone-maintenance",
+      expect.objectContaining({ expireInSeconds: 1800 })
+    )
+    expect(mockSchedule).toHaveBeenCalledWith(
+      "ai-office-clone-maintenance",
+      "0 4 * * *",
+      expect.objectContaining({ action: "retention_dry_run" })
+    )
+    expect(mockWork).toHaveBeenCalledWith(
+      "ai-office-clone-maintenance",
+      expect.objectContaining({ localConcurrency: 1 }),
+      expect.any(Function)
+    )
+
+    await worker.stop()
+    expect(mockUnschedule).toHaveBeenCalledWith("ai-office-clone-maintenance")
+    expect(mockOffWork).toHaveBeenCalledWith("ai-office-clone-maintenance")
+  })
+
+  it("when maintenance is disabled, worker does NOT call createQueue, schedule, or work on maintenance queue", async () => {
+    const mockDb = createBaseMockDb() as unknown as PrismaClient
+
+    const mockCreateQueue = vi.fn().mockResolvedValue(undefined)
+    const mockSchedule = vi.fn().mockResolvedValue(undefined)
+    const mockWork = vi.fn().mockResolvedValue("handler-id")
+    const mockOffWork = vi.fn().mockResolvedValue(undefined)
+    const mockUnschedule = vi.fn().mockResolvedValue(undefined)
+
+    const mockBoss = {
+      createQueue: mockCreateQueue,
+      schedule: mockSchedule,
+      work: mockWork,
+      offWork: mockOffWork,
+      unschedule: mockUnschedule,
+    } as unknown as PgBoss
+
+    const worker = await startAiOfficeCloneWorker({
+      db: mockDb,
+      boss: mockBoss,
+      singlePass: true,
+      enableMaintenance: false,
+    })
+
+    expect(mockCreateQueue).not.toHaveBeenCalled()
+    expect(mockSchedule).not.toHaveBeenCalled()
+    expect(mockWork).toHaveBeenCalledTimes(1)
+    expect(mockWork).toHaveBeenCalledWith("ai-office-clone", expect.anything(), expect.anything())
+
+    await worker.stop()
+    expect(mockUnschedule).not.toHaveBeenCalled()
+    expect(mockOffWork).not.toHaveBeenCalledWith("ai-office-clone-maintenance")
   })
 })

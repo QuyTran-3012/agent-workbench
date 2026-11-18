@@ -138,7 +138,7 @@ describe("Queue Registry", () => {
       expect(getAiOfficeCloneCanonicalGroupId()).toBe("ai-office-clone");
     });
 
-    it("registers ai-office-clone queue on pg-boss instance", async () => {
+    it("registers ai-office-clone and maintenance queues on pg-boss instance", async () => {
       const createdQueues: Array<{ name: string; options: unknown }> = [];
       const mockBoss = {
         createQueue: vi.fn().mockImplementation(async (name: string, options: unknown) => {
@@ -148,9 +148,11 @@ describe("Queue Registry", () => {
 
       await registerAiOfficeCloneQueues(mockBoss);
 
-      expect(mockBoss.createQueue).toHaveBeenCalledTimes(1);
+      expect(mockBoss.createQueue).toHaveBeenCalledTimes(2);
       expect(createdQueues[0].name).toBe("ai-office-clone");
       expect((createdQueues[0].options as { expireInSeconds: number }).expireInSeconds).toBe(900);
+      expect(createdQueues[1].name).toBe("ai-office-clone-maintenance");
+      expect((createdQueues[1].options as { expireInSeconds: number }).expireInSeconds).toBe(1800);
     });
   });
 });

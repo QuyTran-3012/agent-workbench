@@ -1,0 +1,574 @@
+import { describe, expect, it, beforeAll, afterAll } from "vitest"
+import * as fs from "node:fs"
+import * as path from "node:path"
+import * as os from "node:os"
+import { execSync } from "node:child_process"
+import { randomUUID } from "node:crypto"
+import { prisma } from "@/server/db"
+import { canTransitionTask } from "@/modules/ai-office-clone/state-machine"
+import { formatAuditLogRecord } from "@/modules/ai-office-clone/audit"
+import {
+  createProjectService,
+  createRequestService,
+  submitPlanService,
+  approvePlanService,
+  startTaskService,
+  cancelTaskService,
+  retryTaskService,
+} from "@/modules/ai-office-clone/service"
+import {
+  createFakeStageRunner,
+  fakeHandoffStep,
+  type FakeStageStep,
+} from "@/modules/ai-office-clone/adapters/fake"
+import { runTaskPipeline } from "@/modules/ai-office-clone/pipeline"
+import { approvePushService, pushTaskBranch } from "@/modules/ai-office-clone/git-policy"
+import {
+  createReleaseService,
+  approveReleaseService,
+  runDeployment,
+  releaseDigest,
+} from "@/modules/ai-office-clone/deploy"
+import { getEventsAfter } from "@/modules/ai-office-clone/events"
+import { createAiOfficeCloneSSEStream } from "@/modules/ai-office-clone/sse-stream"
+import { runHostCommand, type DeployCommandRunner } from "@/modules/ai-office-clone/process"
+
+const hasTestDb = Boolean(process.env.DATABASE_URL_TEST)
+
+describe("ai-office-clone e2e invariants (unit)", () => {
+  it("enforces stage progression and valid task state transitions", () => {
+    // Under the state machine, VERIFYING can transition to REVIEWING only when verification succeeds
+    expect(canTransitionTask("VERIFYING", "REVIEWING")).toBe(true)
+    expect(canTransitionTask("FAILED", "REVIEWING")).toBe(false)
+    expect(canTransitionTask("PAUSED", "REVIEWING")).toBe(false)
+    expect(canTransitionTask("DRAFT", "REVIEWING")).toBe(false)
+    expect(canTransitionTask("COMPLETED", "RUNNING")).toBe(false)
+  })
+
+  it("verifies audit record formatting for every required action", () => {
+    const requiredActions = [
+      "plan.approve",
+      "task.start",
+      "push.approve",
+      "task.push",
+      "release.approve.staging",
+      "release.deploy.staging",
+    ]
+
+    for (const action of requiredActions) {
+      const entry = formatAuditLogRecord({
+        id: `log-${action}`,
+        actor: "admin-1",
+        action,
+        target: "task-1",
+        before: null,
+        after: { ok: true },
+        createdAt: new Date(),
+      })
+      expect(entry.action).toBe(action)
+      expect(entry.id).toBeDefined()
+    }
+  })
+})
+
+describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_workspace_test)", () => {
+  const runSuffix = randomUUID().slice(0, 8)
+  const testUserId = `qa-e2e-user-${runSuffix}`
+  const initialDigest = "4444444444444444444444444444444444444444444444444444444444444444"
+
+  let tmpBaseDir: string
+  let tmpRepoDir: string
+  let tmpRemoteDir: string
+  let tmpArtifactsDir: string
+  let tmpWorktreesDir: string
+
+  let projectId: string
+  let requestId: string
+  let planId: string
+  let taskId: string
+  let completedSha = ""
+
+  beforeAll(async () => {
+    // 1. Create temporary directory structure for git repo, bare remote, artifacts, and worktrees
+    tmpBaseDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "aoc-e2e-"))
+    tmpRepoDir = path.join(tmpBaseDir, "repo")
+    tmpRemoteDir = path.join(tmpBaseDir, "remote.git")
+    tmpArtifactsDir = path.join(tmpBaseDir, "artifacts")
+    tmpWorktreesDir = path.join(tmpBaseDir, "worktrees")
+
+    await fs.promises.mkdir(tmpRepoDir, { recursive: true })
+    await fs.promises.mkdir(tmpArtifactsDir, { recursive: true })
+    await fs.promises.mkdir(tmpWorktreesDir, { recursive: true })
+
+    // Initialize git repository with main branch and an initial commit
+    execSync("git init -b main", { cwd: tmpRepoDir, stdio: "ignore" })
+    execSync("git config user.name 'E2E Tester'", { cwd: tmpRepoDir, stdio: "ignore" })
+    execSync("git config user.email 'e2e@example.test'", { cwd: tmpRepoDir, stdio: "ignore" })
+    await fs.promises.writeFile(path.join(tmpRepoDir, "README.md"), "# E2E Test Repo\n", "utf8")
+    execSync("git add README.md", { cwd: tmpRepoDir, stdio: "ignore" })
+    execSync("git commit -m 'initial commit'", { cwd: tmpRepoDir, stdio: "ignore" })
+
+    // Create bare clone to act as git remote origin
+    execSync(`git clone --bare "${tmpRepoDir}" "${tmpRemoteDir}"`, { stdio: "ignore" })
+    execSync(`git remote add origin "${tmpRemoteDir}"`, { cwd: tmpRepoDir, stdio: "ignore" })
+
+    // 2. Seed test user
+    await prisma.user.create({
+      data: {
+        id: testUserId,
+        name: "QA E2E Admin",
+        email: `qa-e2e-${runSuffix}@example.test`,
+        role: "admin",
+      },
+    })
+
+    // 3. Create project via service
+    const project = await createProjectService(
+      {
+        key: `e2e-${runSuffix}`,
+        name: "E2E Lifecycle Project",
+        repoRoot: tmpRepoDir,
+        ownerId: testUserId,
+      },
+      testUserId
+    )
+    projectId = project.id
+
+    // Configure deploy command for project
+    await prisma.aiOfficeCloneProject.update({
+      where: { id: projectId },
+      data: {
+        deployConfig: {
+          staging: { argv: ["echo", "deployed"], cwd: tmpRepoDir },
+        },
+      },
+    })
+  })
+
+  afterAll(async () => {
+    // Teardown database records in reverse dependency order
+    try {
+      await prisma.aiOfficeCloneDeployment.deleteMany({ where: { release: { task: { projectId } } } })
+      await prisma.aiOfficeCloneRelease.deleteMany({ where: { task: { projectId } } })
+      await prisma.aiOfficeCloneArtifact.deleteMany({ where: { task: { projectId } } })
+      await prisma.aiOfficeCloneEvent.deleteMany({ where: { projectId } })
+      await prisma.aiOfficeCloneApproval.deleteMany({ where: { actorId: testUserId } })
+      await prisma.aiOfficeCloneAgentRun.deleteMany({ where: { taskRun: { task: { projectId } } } })
+      await prisma.aiOfficeCloneTaskRun.deleteMany({ where: { task: { projectId } } })
+      await prisma.aiOfficeCloneTask.deleteMany({ where: { projectId } })
+      await prisma.aiOfficeClonePlan.deleteMany({ where: { request: { projectId } } })
+      await prisma.aiOfficeCloneRequest.deleteMany({ where: { projectId } })
+      await prisma.aiOfficeCloneAuditLog.deleteMany({ where: { actor: testUserId } })
+      await prisma.aiOfficeCloneProject.deleteMany({ where: { id: projectId } })
+      await prisma.user.deleteMany({ where: { id: testUserId } })
+    } catch {
+      // ignore errors during teardown
+    }
+
+    if (tmpBaseDir) {
+      await fs.promises.rm(tmpBaseDir, { recursive: true, force: true }).catch(() => {})
+    }
+  })
+
+  it("executes full intake -> planning -> approve -> start -> fail/fix -> security -> git -> review -> COMPLETED -> release staging -> approve -> deploy", async () => {
+    // 1. Intake: create request
+    const request = await createRequestService(
+      {
+        projectId,
+        title: "E2E Feature Request",
+        body: "Full pipeline execution with verification failure recovery",
+        workflowId: "backend-feature",
+        createdBy: testUserId,
+      },
+      testUserId
+    )
+    requestId = request.id
+
+    // 2. Planning: submit plan
+    const plan = await submitPlanService(
+      {
+        requestId,
+        planVersion: 1,
+        digest: initialDigest,
+      },
+      testUserId
+    )
+    planId = plan.id
+
+    // Create task under plan
+    const task = await prisma.aiOfficeCloneTask.create({
+      data: {
+        projectId,
+        planId,
+        key: `TASK-${runSuffix}-1`,
+        title: "Implement feature with verification",
+        phase: "planning",
+        state: "WAITING_APPROVAL",
+      },
+    })
+    taskId = task.id
+
+    // 3. Approve plan and task
+    const { approvedTasks } = await approvePlanService(
+      {
+        scope: "plan",
+        targetId: planId,
+        planVersion: 1,
+        digest: initialDigest,
+        taskIds: [taskId],
+        actorId: testUserId,
+        channel: "web",
+        action: "approve",
+      },
+      prisma
+    )
+    expect(approvedTasks).toHaveLength(1)
+    expect(approvedTasks[0].state).toBe("APPROVED")
+
+    // 4. Start task
+    const started = await startTaskService(
+      {
+        taskId,
+        expectedVersion: approvedTasks[0].version,
+        actorId: testUserId,
+        idempotencyKey: `idem-${taskId}-1`,
+      },
+      prisma
+    )
+    expect(started.task.state).toBe("QUEUED")
+    expect(started.run.id).toBeDefined()
+
+    // 5. Script fake stage runner:
+    // verification fails on attempt 1, loops back to implementation, then passes on attempt 2
+    const fakeScript: Record<string, FakeStageStep[]> = {
+      implementation: [
+        fakeHandoffStep(
+          { "implementation.md": "feat: initial implementation code", "changed-files.json": "[]" },
+          { from: "developer", to: "qa-engineer" }
+        ),
+        fakeHandoffStep(
+          { "implementation.md": "feat: fixed implementation code", "changed-files.json": "[]" },
+          { from: "developer", to: "qa-engineer" }
+        ),
+      ],
+      verification: [
+        // Attempt 1: verification fails with 1 test failure
+        {
+          exitCode: 1,
+          writeFiles: { "test-report.json": JSON.stringify({ passed: 0, failed: 1 }) },
+        },
+        // Attempt 2: verification passes
+        fakeHandoffStep(
+          { "test-report.json": JSON.stringify({ passed: 1, failed: 0 }) },
+          { from: "qa-engineer", to: "auditor" }
+        ),
+      ],
+      security: [
+        fakeHandoffStep(
+          { "security-report.md": "Auditor report: no CVEs found" },
+          { from: "auditor", to: "git-manager" }
+        ),
+      ],
+      git: [
+        fakeHandoffStep(
+          { "commit-message.md": "feat: completed e2e backend feature" },
+          { from: "git-manager", to: "release-reviewer" }
+        ),
+      ],
+      "final-review": [
+        fakeHandoffStep(
+          { "final-review.md": "Verdict: approve" },
+          { from: "release-reviewer", to: "developer" }
+        ),
+      ],
+    }
+
+    const runner = createFakeStageRunner(fakeScript)
+
+    // 6. Run pipeline
+    const pipelineOutcome = await runTaskPipeline(
+      prisma,
+      {
+        taskRunId: started.run.id,
+        runner,
+        artifactsRoot: tmpArtifactsDir,
+        worktreesRoot: tmpWorktreesDir,
+        signal: new AbortController().signal,
+      },
+      {
+        run: runHostCommand,
+      }
+    )
+
+    expect(pipelineOutcome.finalState).toBe("COMPLETED")
+
+    const taskReloaded = await prisma.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })
+    expect(taskReloaded.state).toBe("COMPLETED")
+    expect(taskReloaded.worktreePath).toBeDefined()
+
+    // Retrieve the commit sha produced by git stage
+    const revParseResult = await runHostCommand("git", ["rev-parse", "HEAD"], {
+      cwd: taskReloaded.worktreePath!,
+    })
+    completedSha = revParseResult.stdout.trim()
+    expect(completedSha).toMatch(/^[a-f0-9]{40}$/i)
+
+    // 7. Approve push
+    const pushApproval = await approvePushService(
+      {
+        taskId,
+        sha: completedSha,
+        actorId: testUserId,
+        channel: "web",
+      },
+      prisma
+    )
+    expect(pushApproval.digest).toBe(completedSha.toLowerCase())
+
+    // 8. Push task branch to remote
+    const pushResult = await pushTaskBranch({
+      db: prisma,
+      taskId,
+      remote: "origin",
+      run: runHostCommand,
+    })
+    expect(pushResult.sha).toBe(completedSha.toLowerCase())
+
+    // 9. Release staging: create and approve
+    const release = await createReleaseService(
+      {
+        taskId,
+        target: "staging",
+        actorId: testUserId,
+        idempotencyKey: `rel-idem-${taskId}-staging`,
+      },
+      prisma
+    )
+    expect(release.state).toBe("DRAFT")
+
+    const relDigest = releaseDigest(release.sha, release.target, release.configDigest)
+    const approvalRecord = await approveReleaseService(
+      {
+        releaseId: release.id,
+        digest: relDigest,
+        actorId: testUserId,
+        channel: "web",
+      },
+      prisma
+    )
+    expect(approvalRecord.digest).toBe(relDigest)
+
+    // 10. Deploy (fake)
+    const deployRunner: DeployCommandRunner = async () => ({
+      exitCode: 0,
+      stdout: "Deploy to staging completed successfully",
+      stderr: "",
+      durationMs: 10,
+      timedOut: false,
+    })
+
+    const deployOutcome = await runDeployment(prisma, release.id, deployRunner, {
+      allowlist: ["echo"],
+      headOf: async () => completedSha,
+      artifactsRoot: tmpArtifactsDir,
+    })
+
+    expect(deployOutcome).toBe("deployed")
+
+    const deployedRelease = await prisma.aiOfficeCloneRelease.findUniqueOrThrow({
+      where: { id: release.id },
+    })
+    expect(deployedRelease.state).toBe("DEPLOYED")
+  })
+
+  it("e2e: a failing test can never reach REVIEWING", async () => {
+    // Create an independent task under the same plan
+    const failingTask = await prisma.aiOfficeCloneTask.create({
+      data: {
+        projectId,
+        planId,
+        key: `TASK-${runSuffix}-FAILING`,
+        title: "Task with permanent verification failure",
+        phase: "planning",
+        state: "WAITING_APPROVAL",
+      },
+    })
+
+    const { approvedTasks } = await approvePlanService(
+      {
+        scope: "plan",
+        targetId: planId,
+        planVersion: 1,
+        digest: initialDigest,
+        taskIds: [failingTask.id],
+        actorId: testUserId,
+        channel: "web",
+        action: "approve",
+      },
+      prisma
+    )
+
+    const startedFailing = await startTaskService(
+      {
+        taskId: failingTask.id,
+        expectedVersion: approvedTasks[0].version,
+        actorId: testUserId,
+        idempotencyKey: `idem-${failingTask.id}-1`,
+      },
+      prisma
+    )
+
+    // Script where verification ALWAYS fails
+    const alwaysFailScript: Record<string, FakeStageStep[]> = {
+      implementation: [
+        fakeHandoffStep(
+          { "implementation.md": "buggy code", "changed-files.json": "[]" },
+          { from: "developer", to: "qa-engineer" }
+        ),
+      ],
+      verification: [
+        {
+          exitCode: 1,
+          writeFiles: { "test-report.json": JSON.stringify({ passed: 0, failed: 5 }) },
+        },
+      ],
+      security: [fakeHandoffStep({ "security.md": "clean" })],
+      git: [fakeHandoffStep({ "commit-message.md": "feat: should not reach here" })],
+      "final-review": [fakeHandoffStep({ "final-review.md": "Verdict: approve" })],
+    }
+
+    const failingOutcome = await runTaskPipeline(
+      prisma,
+      {
+        taskRunId: startedFailing.run.id,
+        runner: createFakeStageRunner(alwaysFailScript),
+        artifactsRoot: tmpArtifactsDir,
+        worktreesRoot: tmpWorktreesDir,
+        signal: new AbortController().signal,
+      },
+      {
+        run: runHostCommand,
+      }
+    )
+
+    // Task must fail after fix cycles without ever reaching REVIEWING
+    expect(failingOutcome.finalState).toBe("FAILED")
+
+    const finalTaskState = await prisma.aiOfficeCloneTask.findUniqueOrThrow({
+      where: { id: failingTask.id },
+    })
+    expect(finalTaskState.state).toBe("FAILED")
+
+    // Assert that across all recorded lifecycle events for this task, REVIEWING was NEVER visited
+    const recordedEvents = await prisma.aiOfficeCloneEvent.findMany({
+      where: { taskId: failingTask.id },
+    })
+
+    for (const ev of recordedEvents) {
+      const payload = ev.payload as Record<string, unknown>
+      expect(payload.to).not.toBe("REVIEWING")
+      expect(payload.nextState).not.toBe("REVIEWING")
+    }
+  })
+
+  it("e2e: audit has entries for every approve, start, push and deploy", async () => {
+    // Query all audit logs produced for this test user/project
+    const auditEntries = await prisma.aiOfficeCloneAuditLog.findMany({
+      where: {
+        actor: { in: [testUserId, "system"] },
+      },
+      select: { action: true },
+    })
+
+    const actions = auditEntries.map((e) => e.action)
+
+    // Assert that every mandated action is present
+    expect(actions).toContain("plan.approve")
+    expect(actions).toContain("task.start")
+    expect(actions).toContain("push.approve")
+    expect(actions).toContain("task.push")
+    expect(actions).toContain("release.approve.staging")
+    expect(actions).toContain("release.deploy.staging")
+  })
+
+  it("handles cancel, retry after FAILED, and SSE replay with Last-Event-ID", async () => {
+    // 1. Branch: Cancel task
+    const cancelTask = await prisma.aiOfficeCloneTask.create({
+      data: {
+        projectId,
+        planId,
+        key: `TASK-${runSuffix}-CANCEL`,
+        title: "Task to be cancelled",
+        phase: "planning",
+        state: "WAITING_APPROVAL",
+      },
+    })
+
+    const cancelled = await cancelTaskService(
+      cancelTask.id,
+      cancelTask.version,
+      testUserId,
+      "User cancelled task"
+    )
+    expect(cancelled.state).toBe("CANCELLED")
+
+    // 2. Branch: Retry task after FAILED
+    const failedTask = await prisma.aiOfficeCloneTask.create({
+      data: {
+        projectId,
+        planId,
+        key: `TASK-${runSuffix}-RETRY`,
+        title: "Task to be retried",
+        phase: "implementation",
+        state: "FAILED",
+        version: 1,
+      },
+    })
+    // Create an initial taskRun for it
+    await prisma.aiOfficeCloneTaskRun.create({
+      data: {
+        taskId: failedTask.id,
+        attempt: 1,
+        idempotencyKey: `idem-${failedTask.id}-1`,
+        status: "failed",
+      },
+    })
+
+    const retried = await retryTaskService(
+      failedTask.id,
+      failedTask.version,
+      testUserId,
+      `retry-${failedTask.id}-2`
+    )
+    expect(retried.task.state).toBe("QUEUED")
+    expect(retried.run.attempt).toBe(2)
+
+    // 3. SSE Replay with Last-Event-ID
+    const allEvents = await prisma.aiOfficeCloneEvent.findMany({
+      where: { projectId },
+      orderBy: { id: "asc" },
+    })
+
+    expect(allEvents.length).toBeGreaterThanOrEqual(3)
+    const pivotEvent = allEvents[0]
+
+    // Replay via getEventsAfter
+    const replayed = await getEventsAfter(projectId, pivotEvent.id)
+
+    expect(replayed.length).toBe(allEvents.length - 1)
+    for (const r of replayed) {
+      expect(BigInt(r.id)).toBeGreaterThan(pivotEvent.id)
+    }
+
+    // Verify SSE Stream creation with Last-Event-ID
+    const dummyReq = new Request("http://localhost:3000/api/ai-office-clone/events")
+    const sseResponse = createAiOfficeCloneSSEStream({
+      req: dummyReq,
+      projectId,
+      lastEventId: String(pivotEvent.id),
+    })
+
+    expect(sseResponse.status).toBe(200)
+    expect(sseResponse.headers.get("Content-Type")).toBe("text/event-stream")
+  })
+})
