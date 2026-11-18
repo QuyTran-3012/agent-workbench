@@ -115,6 +115,18 @@ export const ApprovalInputSchema = z.object({
   }
 })
 
+export const DesignApprovalInputSchema = z.object({
+  planId: z.string().min(1, "Plan ID is required"),
+  digest: z
+    .string()
+    .regex(SHA256_REGEX, "Design approval digest must match 64-character SHA-256"),
+  actorId: z.string().min(1, "Actor ID is required"),
+  channel: z.enum(CHANNELS).default("web"),
+  action: z.enum(APPROVAL_ACTIONS).default("approve"),
+})
+
+export type DesignApprovalInput = z.input<typeof DesignApprovalInputSchema>
+
 export const StartTaskInputSchema = z.object({
   taskId: z.string().min(1),
   actorId: z.string().min(1),

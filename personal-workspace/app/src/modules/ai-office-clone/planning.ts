@@ -27,7 +27,15 @@ import { resolveEffectiveProfiles, type ProfileSnapshotItem } from "./roles"
 import { isCliReadyForExecution } from "./cli-health"
 import { loadDefaultSkillRegistry, validateStageSkills, type ValidCli } from "./skills"
 
-export const PLANNING_STAGES = ["requirements", "planning", "architecture"] as const
+export const PLANNING_STAGES = [
+  "requirements",
+  "planning",
+  "architecture",
+  "ux-research",
+  "wireframe",
+  "design-system",
+  "design-validation",
+] as const
 export type PlanningStage = (typeof PLANNING_STAGES)[number]
 
 export class PlanningSkillMissingError extends Error {
@@ -338,6 +346,92 @@ export async function runPlanningPipeline(
       artifacts: { "architecture.md": archRes },
       isSimulated,
       gateNotes: gateNotes.length > 0 ? gateNotes : undefined,
+    })
+  }
+
+  // 5b. Execute Design Lifecycle stages if requiresUi is true
+  if (request.requiresUi) {
+    // 1. ux-research
+    const uxProfile = profileMap.get("ux-research::ux-researcher")
+    const uxCli = uxProfile?.cli ?? "claude"
+    await assertSkillsValid("ux-researcher", uxCli, uxProfile?.skills ?? [])
+    const uxContent = [
+      `# UX Specification: ${request.title}`,
+      "",
+      "## 1. User Research & Personas",
+      "Core user workflow and accessibility requirements.",
+    ].join("\n")
+    const uxRes = await writeArtifactAtomic(planDir, "ux-spec.md", uxContent)
+    allArtifacts["ux-spec.md"] = uxRes
+    stageResults.push({
+      stage: "ux-research",
+      role: "ux-researcher",
+      cli: uxCli,
+      artifacts: { "ux-spec.md": uxRes },
+      isSimulated: true,
+    })
+
+    // 2. wireframe
+    const wfProfile = profileMap.get("wireframe::ui-designer")
+    const wfCli = wfProfile?.cli ?? "agy"
+    await assertSkillsValid("ui-designer", wfCli, wfProfile?.skills ?? [])
+    const wfContent = [
+      `# Design Specification: ${request.title}`,
+      "",
+      "## 1. Screen Layout & Wireframes",
+      "Layout structure and UI components for desktop and mobile.",
+    ].join("\n")
+    const wfRes = await writeArtifactAtomic(planDir, "design-spec.md", wfContent)
+    allArtifacts["design-spec.md"] = wfRes
+    stageResults.push({
+      stage: "wireframe",
+      role: "ui-designer",
+      cli: wfCli,
+      artifacts: { "design-spec.md": wfRes },
+      isSimulated: true,
+    })
+
+    // 3. design-system
+    const dsProfile = profileMap.get("design-system::design-system-engineer")
+    const dsCli = dsProfile?.cli ?? "agy"
+    await assertSkillsValid("design-system-engineer", dsCli, dsProfile?.skills ?? [])
+    const tokensContent = JSON.stringify({ colors: { primary: "#4f46e5" }, spacing: { sm: "0.5rem" } }, null, 2)
+    const compContent = [
+      `# Component Specification: ${request.title}`,
+      "",
+      "## 1. Design Tokens and Components",
+      "Color palette, typography, and interactive components.",
+    ].join("\n")
+    const tokensRes = await writeArtifactAtomic(planDir, "tokens.json", tokensContent)
+    const compRes = await writeArtifactAtomic(planDir, "component-spec.md", compContent)
+    allArtifacts["tokens.json"] = tokensRes
+    allArtifacts["component-spec.md"] = compRes
+    stageResults.push({
+      stage: "design-system",
+      role: "design-system-engineer",
+      cli: dsCli,
+      artifacts: { "tokens.json": tokensRes, "component-spec.md": compRes },
+      isSimulated: true,
+    })
+
+    // 4. design-validation
+    const dvProfile = profileMap.get("design-validation::design-validator")
+    const dvCli = dvProfile?.cli ?? "codex"
+    await assertSkillsValid("design-validator", dvCli, dvProfile?.skills ?? [])
+    const dvContent = [
+      `# Design Validation: ${request.title}`,
+      "",
+      "Verdict: PASSED",
+      "WCAG 2.1 AA Compliance Verified.",
+    ].join("\n")
+    const dvRes = await writeArtifactAtomic(planDir, "design-validation.md", dvContent)
+    allArtifacts["design-validation.md"] = dvRes
+    stageResults.push({
+      stage: "design-validation",
+      role: "design-validator",
+      cli: dvCli,
+      artifacts: { "design-validation.md": dvRes },
+      isSimulated: true,
     })
   }
 

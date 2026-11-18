@@ -29,6 +29,15 @@ export function ArtifactViewer({ artifact, onClose }: ArtifactViewerProps) {
   }
 
   const fileName = artifact.path.split(/[/\\]/).pop() || artifact.path
+  const isDesign = [
+    "ux-spec.md",
+    "design-spec.md",
+    "tokens.json",
+    "design-tokens.json",
+    "component-spec.md",
+    "design-validation.md",
+    "design-report.json",
+  ].includes(fileName.toLowerCase())
 
   return (
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-md overflow-hidden">
@@ -38,6 +47,11 @@ export function ArtifactViewer({ artifact, onClose }: ArtifactViewerProps) {
           <span className="font-mono text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
             {fileName}
           </span>
+          {isDesign && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300">
+              Design
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
             <ShieldCheck className="w-3 h-3" />
             {artifact.sha256.slice(0, 12)}…

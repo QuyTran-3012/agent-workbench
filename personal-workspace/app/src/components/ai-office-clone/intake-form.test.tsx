@@ -19,5 +19,18 @@ describe("IntakeForm Component", () => {
     expect(html).toContain("Full SDLC")
     expect(html).toContain("Yêu cầu thiết kế giao diện (Requires UI)")
     expect(html).toContain("Tạo yêu cầu (Submit Request)")
+    expect(html).not.toContain("release_requested")
+  })
+
+  it("renders with custom workflow options", () => {
+    const customWorkflows = [
+      { id: "backend-feature" },
+      { id: "custom-pipeline" },
+    ]
+    const html = renderToString(
+      <IntakeForm projects={sampleProjects} workflows={customWorkflows} />
+    )
+    expect(html).toContain("Backend Feature")
+    expect(html).toContain("custom-pipeline")
   })
 })

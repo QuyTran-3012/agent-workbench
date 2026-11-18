@@ -26,11 +26,14 @@ function makeDb() {
   let state = {
     tasks: [{ id: "t1", projectId: "p1", planId: "plan1", key: "TASK-1", title: "T", state: "QUEUED", version: 1, branch: null, worktreePath: null }] as Row[],
     taskRuns: [{ id: "r1", taskId: "t1", attempt: 1, status: "pending", profileSnapshot: { profiles: [] } }] as Row[],
+    plans: [{ id: "plan1", requestId: "req1", request: { id: "req1", requiresUi: false } }] as Row[],
     agentRuns: [] as Row[],
     handoffs: [] as Row[],
     artifacts: [] as Row[],
+    events: [] as Row[],
   }
   let seq = 0
+  let eventSeq = 0
   const match = (row: Row, where: Row) =>
     Object.entries(where).every(([k, v]) => (v && typeof v === "object" && "notIn" in v ? !v.notIn.includes(row[k]) : row[k] === v))
   const one = (rows: Row[], where: Row) => rows.find((r) => match(r, where)) ?? null
@@ -62,6 +65,10 @@ function makeDb() {
       findUniqueOrThrow: async ({ where }: Row) => ({ ...must(state.taskRuns, where) }),
       update: async ({ where, data }: Row) => apply(must(state.taskRuns, where), data),
     },
+    aiOfficeClonePlan: {
+      findUnique: async ({ where }: Row) => one(state.plans, where),
+      findUniqueOrThrow: async ({ where }: Row) => ({ ...must(state.plans, where) }),
+    },
     aiOfficeCloneProject: {
       findUniqueOrThrow: async () => ({ id: "p1", key: "proj", repoRoot: "/repo", defaultBranch: "main", protectedBranches: ["main"] }),
     },
@@ -81,6 +88,16 @@ function makeDb() {
       create: async ({ data }: Row) => {
         state.handoffs.push({ id: `h-${++seq}`, ...data })
         return { id: `h-${seq}` }
+      },
+    },
+    aiOfficeCloneEvent: {
+      create: async ({ data }: Row) => {
+        const row = { id: `ev-${++eventSeq}`, ...data }
+        state.events.push(row)
+        return { ...row }
+      },
+      findMany: async ({ where }: Row) => {
+        return state.events.filter((e) => match(e, where))
       },
     },
     aiOfficeCloneArtifact: { create: async ({ data }: Row) => void state.artifacts.push(data) },
@@ -114,6 +131,9 @@ beforeEach(() => {
   events = []
   vi.mocked(recordEvent).mockImplementation(async (_tx, p) => {
     events.push(p)
+    if ((_tx as Row)?.aiOfficeCloneEvent?.create) {
+      await (_tx as Row).aiOfficeCloneEvent.create({ data: p })
+    }
     return {} as never
   })
   commit.mockReset().mockResolvedValue({ sha: "abc123" })
@@ -376,5 +396,266 @@ describe("runTaskPipeline", () => {
     expect(res.finalState).toBe("PAUSED")
     const gitRun = h.get().agentRuns.find((r) => r.stage === "git")
     expect(gitRun?.status).toBe("paused")
+  })
+
+  // F1 & F3 & F4 Workflow execution tests
+  it("F1: UI task skips stages with when: requires_ui:false and emits stage.skipped, non-UI task executes it", async () => {
+    // 1. UI task (requiresUi: true)
+    const hUi = makeDb()
+    hUi.get().plans[0].request.requiresUi = true
+    hUi.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-ui",
+        version: 1,
+        sha256: "hash-ui",
+        stages: [
+          { id: "implementation", role: "developer" },
+          { id: "security", role: "auditor", when: { requires_ui: false } },
+        ],
+      },
+    }
+
+    const resUi = await go(hUi, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(resUi.finalState).toBe("COMPLETED")
+    expect(stagesRun(hUi)).toEqual(["implementation"])
+    expect(stagesRun(hUi)).not.toContain("security")
+    expect(events.some((e) => e.type === "stage.skipped" && e.payload?.stage === "security")).toBe(true)
+
+    // 2. Non-UI task (requiresUi: false)
+    events = []
+    const hNonUi = makeDb()
+    hNonUi.get().plans[0].request.requiresUi = false
+    hNonUi.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-non-ui",
+        version: 1,
+        sha256: "hash-non-ui",
+        stages: [
+          { id: "implementation", role: "developer" },
+          { id: "security", role: "auditor", when: { requires_ui: false } },
+        ],
+      },
+    }
+
+    const resNonUi = await go(hNonUi, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(resNonUi.finalState).toBe("COMPLETED")
+    expect(stagesRun(hNonUi)).toEqual(["implementation", "security"])
+  })
+
+  it("F3: human gate is bypassed in execution without runner ever called", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-human-gate",
+        version: 1,
+        sha256: "hash-gate",
+        stages: [
+          { id: "approval", gate: "human" },
+          { id: "implementation", role: "developer" },
+          { id: "deploy-approval", gate: "human" },
+        ],
+      },
+    }
+
+    const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(["implementation"])
+    // Runner is never called with gate stages
+    for (const call of runner.mock.calls) {
+      expect(call[0].stage).not.toBe("approval")
+      expect(call[0].stage).not.toBe("deploy-approval")
+    }
+  })
+
+  it("F3: role priority: profile -> stageDef.role -> DEFAULT_ROLE", async () => {
+    // 1. stageDef.role overrides DEFAULT_ROLE
+    const h1 = makeDb()
+    h1.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-role-def",
+        version: 1,
+        sha256: "hash-r1",
+        stages: [
+          { id: "implementation", role: "custom-dev" },
+        ],
+      },
+    }
+    await go(h1, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(h1.get().agentRuns[0]?.role).toBe("custom-dev")
+
+    // 2. profile overrides stageDef.role
+    const h2 = makeDb()
+    h2.get().taskRuns[0].profileSnapshot = {
+      profiles: [{ stage: "implementation", role: "super-dev", cli: "claude", enabled: true }],
+    }
+    h2.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-role-prof",
+        version: 1,
+        sha256: "hash-r2",
+        stages: [
+          { id: "implementation", role: "custom-dev" },
+        ],
+      },
+    }
+    await go(h2, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(h2.get().agentRuns[0]?.role).toBe("super-dev")
+  })
+
+  it("F3: stage missing role fails with FAILED(blocked) and runner is never called for that stage", async () => {
+    const { DEFAULT_ROLE } = (await import("./pipeline")) as unknown as {
+      DEFAULT_ROLE?: Record<string, string | undefined>
+    }
+    // Simulate missing role across profile, stageDef.role, and DEFAULT_ROLE
+    const origRole = DEFAULT_ROLE?.implementation
+    if (DEFAULT_ROLE) {
+      delete DEFAULT_ROLE.implementation
+    }
+    try {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = {
+        workflow: {
+          id: "wf-missing-role",
+          version: 1,
+          sha256: "hash-mr",
+          stages: [
+            { id: "implementation" }, // no role in stageDef, no profile, DEFAULT_ROLE deleted
+          ],
+        },
+      }
+      const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      const res = await go(h, runner)
+      expect(res.finalState).toBe("FAILED")
+      expect(runner).not.toHaveBeenCalled()
+      expect(events.some((e) => e.type === "task.failed" && e.payload?.errorKind === "blocked")).toBe(true)
+    } finally {
+      if (DEFAULT_ROLE && origRole !== undefined) {
+        DEFAULT_ROLE.implementation = origRole
+      }
+    }
+  })
+
+  it("F3: active stage with unknown id fails with FAILED(blocked) and does not silently ignore", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-unknown-stage",
+        version: 1,
+        sha256: "hash-unknown",
+        stages: [
+          { id: "some-unsupported-stage", role: "tester" },
+        ],
+      },
+    }
+    const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("FAILED")
+    expect(runner).not.toHaveBeenCalled()
+    expect(events.some((e) => e.type === "task.failed" && e.payload?.errorKind === "blocked")).toBe(true)
+  })
+
+  it("F4: workflow with no executable stages transitions to FAILED(blocked) with reason and runner is not called", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-empty-exec",
+        version: 1,
+        sha256: "hash-empty",
+        stages: [
+          { id: "requirements", role: "analyst" },
+          { id: "approval", gate: "human" },
+        ],
+      },
+    }
+    const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("FAILED")
+    expect(runner).not.toHaveBeenCalled()
+    const failEvent = events.find((e) => e.type === "task.failed")
+    expect(failEvent?.payload?.errorKind).toBe("blocked")
+    expect(failEvent?.payload?.reason).toContain("workflow has no executable stages")
+  })
+
+  it("G1: hotfix workflow with deployment stage does not fail as blocked and completes execution", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "hotfix",
+        version: 1,
+        sha256: "hash-hotfix",
+        stages: [
+          { id: "planning", role: "task-planner" },
+          { id: "approval", gate: "human" },
+          { id: "implementation", role: "developer" },
+          { id: "verification", role: "qa-engineer", on_failure: { goto: "implementation", max_fix_cycles: 3 } },
+          { id: "git", role: "git-manager" },
+          { id: "final-review", role: "release-reviewer" },
+          { id: "deploy-approval", gate: "human" },
+          { id: "deployment", role: "release-manager" },
+        ],
+      },
+    }
+
+    const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(["implementation", "verification", "git", "final-review"])
+    expect(events.some((e) => e.type === "task.failed")).toBe(false)
+  })
+
+  it("G2: missing plan or request fails task as FAILED(blocked) with clear reason and runner is not called", async () => {
+    const h = makeDb()
+    h.get().plans = []
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-test",
+        version: 1,
+        sha256: "hash-test",
+        stages: [{ id: "implementation", role: "developer" }],
+      },
+    }
+    const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("FAILED")
+    expect(runner).not.toHaveBeenCalled()
+    const failEvent = events.find((e) => e.type === "task.failed")
+    expect(failEvent?.payload?.errorKind).toBe("blocked")
+    expect(failEvent?.payload?.reason).toContain("plan or request not found")
+  })
+
+  it("G3: does not re-emit stage.skipped on pipeline re-run/resume for the same taskRunId", async () => {
+    const h = makeDb()
+    h.get().plans[0].request.requiresUi = true
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-skip-twice",
+        version: 1,
+        sha256: "hash-st",
+        stages: [
+          { id: "implementation", role: "developer" },
+          { id: "security", role: "auditor", when: { requires_ui: false } },
+        ],
+      },
+    }
+
+    const runner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    // Run 1
+    const res1 = await go(h, runner)
+    expect(res1.finalState).toBe("COMPLETED")
+
+    // Count stage.skipped events for security
+    const skippedEvents1 = events.filter((e) => e.type === "stage.skipped" && e.payload?.stage === "security")
+    expect(skippedEvents1).toHaveLength(1)
+
+    // Reset task state to RUNNING to simulate re-running pipeline for same taskRunId
+    h.setTaskState("RUNNING")
+    // Run 2 (same taskRunId "r1")
+    const res2 = await go(h, runner)
+    expect(res2.finalState).toBe("COMPLETED")
+
+    // Assert stage.skipped was NOT re-emitted: total count is still 1
+    const skippedEvents2 = events.filter((e) => e.type === "stage.skipped" && e.payload?.stage === "security")
+    expect(skippedEvents2).toHaveLength(1)
   })
 })

@@ -20,7 +20,6 @@ export function getTelegramConfigFromEnv(env: Record<string, string | undefined>
 
   const botToken =
     env.AI_OFFICE_CLONE_TELEGRAM_BOT_TOKEN?.trim() ||
-    env.TELEGRAM_BOT_TOKEN?.trim() ||
     undefined
 
   const rawAllowlist =

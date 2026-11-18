@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { resolvePolicy, type PolicySnapshot } from "./policy"
 import { resolveConfigPath } from "./skills"
 import type { PrismaClient } from "@/generated/prisma/client"
@@ -12,9 +12,12 @@ import {
   IdempotencyConflictError,
 } from "./repository"
 import {
+  approveDesignService,
   approvePlanService,
   ConcurrencyLimitExceededError,
   getTaskByKeyOrIdService,
+  DesignApprovalMissingError,
+  DesignDigestMismatchError,
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
@@ -40,6 +43,7 @@ interface MockTransaction {
   aiOfficeCloneEvent: Record<string, MockFunction>
   aiOfficeCloneAuditLog: Record<string, MockFunction>
   aiOfficeCloneAgentProfile: Record<string, MockFunction>
+  aiOfficeCloneArtifact: Record<string, MockFunction>
   $executeRaw: MockFunction
   $queryRaw: MockFunction
 }
@@ -60,6 +64,8 @@ const mockTx: MockTransaction = {
   aiOfficeClonePlan: {
     create: vi.fn(),
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
     updateMany: vi.fn(),
   },
   aiOfficeCloneTask: {
@@ -117,6 +123,10 @@ const mockTx: MockTransaction = {
     updateMany: vi.fn(),
     delete: vi.fn(),
   },
+  aiOfficeCloneArtifact: {
+    findMany: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+  },
   $executeRaw: vi.fn().mockResolvedValue(1),
   $queryRaw: vi.fn().mockResolvedValue([]),
 }
@@ -135,6 +145,10 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
     "1111111111111111111111111111111111111111111111111111111111111111"
   const oldDigest =
     "0000000000000000000000000000000000000000000000000000000000000000"
+
+  beforeEach(() => {
+    mockTx.aiOfficeCloneArtifact.findMany.mockReset().mockResolvedValue([])
+  })
 
   it("duyệt digest cũ bị từ chối: should throw PlanDigestMismatchError when approval digest does not match active plan", async () => {
     mockTx.aiOfficeClonePlan.findFirst.mockResolvedValueOnce({
@@ -392,6 +406,310 @@ describe("AI Office Clone Service Unit Tests (Core Acceptance Criteria)", () => 
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
+  })
+
+  it("UI task without design approval: Start 409 and developer runner never called", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-ui-1",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-ui-1",
+      plan: {
+        id: "plan-ui-1",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-ui-1",
+          workflowId: "full-sdlc",
+          requiresUi: true,
+        },
+      },
+    })
+
+    // Plan approval exists
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      {
+        id: "appr-plan-1",
+        digest: activeDigest,
+        action: "approve",
+        taskIds: ["task-ui-1"],
+      },
+    ])
+
+    // Design approval query returns empty (no design approval)
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([])
+
+    await expect(
+      startTaskService({
+        taskId: "task-ui-1",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "key-ui-1",
+      })
+    ).rejects.toThrow(DesignApprovalMissingError)
+
+    // Verify task state was NOT moved to QUEUED and task run was NOT created
+    expect(mockTx.aiOfficeCloneTaskRun.create).not.toHaveBeenCalled()
+  })
+
+  it("design approval is invalidated by a new design digest", async () => {
+    const oldDesignDigest = "2222222222222222222222222222222222222222222222222222222222222222"
+    const newDesignDigest = "3333333333333333333333333333333333333333333333333333333333333333"
+
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-ui-2",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-ui-2",
+      plan: {
+        id: "plan-ui-2",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-ui-2",
+          workflowId: "full-sdlc",
+          requiresUi: true,
+        },
+      },
+    })
+
+    // Plan approval exists
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      {
+        id: "appr-plan-2",
+        digest: activeDigest,
+        action: "approve",
+        taskIds: ["task-ui-2"],
+      },
+    ])
+
+    // Design approval exists with OLD digest
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      {
+        id: "appr-design-1",
+        digest: oldDesignDigest,
+        action: "approve",
+        taskIds: [],
+      },
+    ])
+
+    // Artifacts in DB return updated design artifact with new sha256
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([
+      {
+        path: "projects/PRJ/plans/PLAN-001/ux-spec.md",
+        sha256: newDesignDigest,
+      },
+    ])
+
+    await expect(
+      startTaskService({
+        taskId: "task-ui-2",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "key-ui-2",
+      })
+    ).rejects.toThrow(DesignApprovalMissingError)
+  })
+
+  it("approveDesignService records design approval and audit log", async () => {
+    // Artifactux-spec.md:sha256 matching composite digest
+    const artifactSha = "4444444444444444444444444444444444444444444444444444444444444444"
+    const { createHash } = await import("node:crypto")
+    const expectedDesignDigest = createHash("sha256").update(`ux-spec.md:${artifactSha}`).digest("hex")
+
+    mockTx.aiOfficeClonePlan.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "plan-design-1",
+      requestId: "req-1",
+      planVersion: 1,
+      digest: activeDigest,
+      request: { id: "req-1", projectId: "prj-1" },
+    })
+
+    // Return design artifact so computePlanDesignDigest does not return null
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([
+      { path: "projects/P/plans/PLAN-1/ux-spec.md", sha256: artifactSha },
+    ])
+
+    mockTx.aiOfficeCloneApproval.create.mockResolvedValueOnce({
+      id: "appr-design-created",
+      scope: "design",
+      targetId: "plan-design-1",
+      planVersion: 1,
+      digest: expectedDesignDigest,
+      actorId: "user-1",
+      channel: "web",
+      action: "approve",
+    })
+
+    const result = await approveDesignService({
+      planId: "plan-design-1",
+      digest: expectedDesignDigest,
+      actorId: "user-1",
+      channel: "web",
+    })
+
+    expect(result.id).toBe("appr-design-created")
+    expect(mockTx.aiOfficeCloneApproval.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scope: "design",
+          targetId: "plan-design-1",
+          digest: expectedDesignDigest,
+        }),
+      })
+    )
+    expect(mockTx.aiOfficeCloneAuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "design.approve",
+          target: "plan-design-1",
+        }),
+      })
+    )
+
+    // Verify digest mismatch throws DesignDigestMismatchError
+    mockTx.aiOfficeClonePlan.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "plan-design-1",
+      requestId: "req-1",
+      planVersion: 1,
+      digest: activeDigest,
+      request: { id: "req-1", projectId: "prj-1" },
+    })
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([
+      { path: "projects/P/plans/PLAN-1/ux-spec.md", sha256: "5555555555555555555555555555555555555555555555555555555555555555" },
+    ])
+    await expect(
+      approveDesignService({
+        planId: "plan-design-1",
+        digest: "6666666666666666666666666666666666666666666666666666666666666666",
+        actorId: "user-1",
+      })
+    ).rejects.toThrow(DesignDigestMismatchError)
+  })
+
+  it("approveDesignService rejects when design artifacts are missing (DesignArtifactsMissingError)", async () => {
+    mockTx.aiOfficeClonePlan.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "plan-no-artifacts",
+      requestId: "req-1",
+      planVersion: 1,
+      digest: activeDigest,
+      request: { id: "req-1", projectId: "prj-1" },
+    })
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([])
+
+    const { DesignArtifactsMissingError } = (await import("./service")) as unknown as {
+      DesignArtifactsMissingError: new (id: string) => Error
+    }
+
+    await expect(
+      approveDesignService({
+        planId: "plan-no-artifacts",
+        digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        actorId: "user-1",
+      })
+    ).rejects.toThrow(DesignArtifactsMissingError)
+  })
+
+  it("approveDesignService throws when plan request has no projectId (no empty string fallback)", async () => {
+    const artifactSha = "7777777777777777777777777777777777777777777777777777777777777777"
+    const { createHash } = await import("node:crypto")
+    const expectedDesignDigest = createHash("sha256").update(`ux-spec.md:${artifactSha}`).digest("hex")
+
+    mockTx.aiOfficeClonePlan.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "plan-no-prj",
+      requestId: "req-no-prj",
+      planVersion: 1,
+      digest: activeDigest,
+      request: null, // missing request / projectId
+    })
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([
+      { path: "projects/P/plans/PLAN-1/ux-spec.md", sha256: artifactSha },
+    ])
+
+    await expect(
+      approveDesignService({
+        planId: "plan-no-prj",
+        digest: expectedDesignDigest,
+        actorId: "user-1",
+      })
+    ).rejects.toThrow(/projectId/i)
+  })
+
+  it("startTaskService rejects when loadWorkflows throws or workflow is unknown", async () => {
+    // 1. Unknown workflow
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-unknown-wf",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      plan: {
+        id: "plan-1",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-1",
+          workflowId: "non-existent-workflow-xyz",
+          requiresUi: false,
+        },
+      },
+    })
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-unknown-wf"] },
+    ])
+
+    await expect(
+      startTaskService({
+        taskId: "task-unknown-wf",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "k1",
+      })
+    ).rejects.toThrow(/workflow/i)
+  })
+
+  it("startTaskService throws DesignApprovalMissingError when UI task has design approval but no design artifacts", async () => {
+    mockTx.aiOfficeCloneTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-ui-no-art",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-ui-no-art",
+      plan: {
+        id: "plan-ui-no-art",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-ui-no-art",
+          workflowId: "full-sdlc",
+          requiresUi: true,
+        },
+      },
+    })
+
+    // Plan approval exists
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-plan", digest: activeDigest, action: "approve", taskIds: ["task-ui-no-art"] },
+    ])
+
+    // Design approval exists
+    mockTx.aiOfficeCloneApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-design", digest: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", action: "approve", taskIds: [] },
+    ])
+
+    // Artifacts in DB return empty (no design artifacts)
+    mockTx.aiOfficeCloneArtifact.findMany.mockResolvedValueOnce([])
+
+    await expect(
+      startTaskService({
+        taskId: "task-ui-no-art",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "k-ui-no-art",
+      })
+    ).rejects.toThrow(DesignApprovalMissingError)
   })
 
   it("start đồng thời hai lần chỉ có một run: concurrent start fails on version mismatch or idempotency conflict", async () => {

@@ -18,7 +18,7 @@ vi.mock("@/lib/get-locale", () => ({
   getLocale: mocks.getLocale,
 }))
 
-vi.mock("@/modules/ai-office-clone/telegram", () => ({
+vi.mock("@/modules/ai-office-clone/telegram/status", () => ({
   getTelegramServiceStatus: mocks.getTelegramServiceStatus,
 }))
 

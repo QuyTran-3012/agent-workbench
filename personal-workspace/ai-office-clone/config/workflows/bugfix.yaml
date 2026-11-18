@@ -1,0 +1,20 @@
+id: bugfix
+version: 1
+stages:
+  - id: requirements
+    role: requirement-analyst
+  - id: planning
+    role: task-planner
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: git
+    role: git-manager
+  - id: final-review
+    role: release-reviewer

@@ -8,7 +8,7 @@ import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
 import { requireUser } from "@/server/session"
-import { getTelegramServiceStatus } from "@/modules/ai-office-clone/telegram"
+import { getTelegramServiceStatus } from "@/modules/ai-office-clone/telegram/status"
 
 export default async function AiOfficeCloneTelegramPage() {
   const user = await requireUser()

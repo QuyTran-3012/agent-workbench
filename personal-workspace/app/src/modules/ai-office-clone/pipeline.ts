@@ -18,6 +18,7 @@ import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
 import { fixCyclesUsed, MAX_FIX_CYCLES, readTestReport, verificationPassed } from "./verification"
 import { ensureTaskWorktree } from "./worktrees"
+import { resolveWorkflowStages, type WorkflowSnapshot } from "./workflows"
 
 /** No sandbox yet, so a CLI session cannot be resumed: an interrupted stage restarts with a new agent run (D4). */
 export const RESUME_MODE = "restart-stage" as const
@@ -30,13 +31,25 @@ const STAGE_STATE: Record<ExecutionStage, TaskState> = {
   git: "VERIFYING",
   "final-review": "REVIEWING",
 }
-const DEFAULT_ROLE: Record<ExecutionStage, string> = {
+export const DEFAULT_ROLE: Record<string, string | undefined> = {
   implementation: "developer",
   verification: "qa-engineer",
   security: "auditor",
   git: "git-manager",
   "final-review": "release-reviewer",
 }
+const KNOWN_PLANNING_DESIGN_STAGES = new Set([
+  "requirements",
+  "planning",
+  "architecture",
+  "ux-research",
+  "wireframe",
+  "design-system",
+  "design-validation",
+])
+const RELEASE_STAGES = new Set([
+  "deployment",
+])
 const FORWARD: TaskState[] = ["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"]
 
 type Control = "PAUSE_REQUESTED" | "CANCEL_REQUESTED"
@@ -111,10 +124,85 @@ export async function runTaskPipeline(
   let snapshot = taskRun.profileSnapshot as unknown as ProfileSnapshot | null
   if (!snapshot || !Array.isArray(snapshot.profiles)) snapshot = await captureProfileSnapshot(db, projectId)
   const profiles = snapshot.profiles
-  const stages = (opts.resolveStages ?? (() => [...EXECUTION_STAGES]))(snapshot)
+
+  const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
+  const workflowSnapshot = policySnapshot?.workflow as WorkflowSnapshot | undefined
 
   const ev = (tx: PrismaTransactionClient, type: string, payload: Record<string, unknown>) =>
     recordEvent(tx, { projectId, taskId, runId: opts.taskRunId, type, payload })
+
+  let stages: ExecutionStage[]
+  if (opts.resolveStages) {
+    stages = opts.resolveStages(snapshot)
+  } else if (workflowSnapshot?.stages) {
+    const taskPlan = await db.aiOfficeClonePlan.findUnique({
+      where: { id: task0.planId },
+      include: { request: true },
+    })
+    if (!taskPlan || !taskPlan.request) {
+      return { finalState: await failTask(null, "blocked", `plan or request not found for task '${taskId}'`) }
+    }
+    const requiresUi = Boolean(taskPlan.request.requiresUi)
+    const resolved = resolveWorkflowStages(workflowSnapshot, {
+      requiresUi,
+      releaseRequested: false,
+    })
+
+    // Query already recorded stage.skipped events for this taskRunId so resuming does not re-emit them
+    const existingSkippedEvents = await db.aiOfficeCloneEvent.findMany({
+      where: { runId: opts.taskRunId, type: "stage.skipped" },
+    })
+    const alreadySkipped = new Set(
+      existingSkippedEvents
+        .map((e) => (e.payload && typeof e.payload === "object" ? (e.payload as Record<string, unknown>).stage : undefined))
+        .filter((s): s is string => typeof s === "string")
+    )
+
+    // Emit stage.skipped for any stage skipped by when condition
+    for (const r of resolved) {
+      if (r.skipped && !alreadySkipped.has(r.id)) {
+        await db.$transaction(async (tx) => {
+          await ev(tx, "stage.skipped", { stage: r.id, reason: "when_condition_unmet" })
+        })
+      }
+    }
+
+    const activeExecution: ExecutionStage[] = []
+    for (const r of resolved) {
+      if (r.skipped) continue
+      if (r.gate === "human") {
+        // Human gates are satisfied via approval recorded prior to task start; bypassed in execution pipeline.
+        continue
+      }
+      if (KNOWN_PLANNING_DESIGN_STAGES.has(r.id)) {
+        // Planning and design stages run before approval/Start; skipped in execution pipeline.
+        continue
+      }
+      if (RELEASE_STAGES.has(r.id)) {
+        // Release and deployment stages are handled by the release/deploy service; bypassed in task execution pipeline.
+        continue
+      }
+      if ((EXECUTION_STAGES as readonly string[]).includes(r.id)) {
+        const stageDef = workflowSnapshot.stages.find((s) => s.id === r.id)
+        const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === r.id && p.enabled !== false)
+        const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[r.id]
+        if (!role) {
+          return { finalState: await failTask(null, "blocked", `missing role for required stage '${r.id}'`, { stage: r.id }) }
+        }
+        activeExecution.push(r.id as ExecutionStage)
+      } else {
+        return { finalState: await failTask(null, "blocked", `unknown or unsupported stage '${r.id}' in workflow`, { stage: r.id }) }
+      }
+    }
+
+    if (activeExecution.length === 0) {
+      return { finalState: await failTask(null, "blocked", "workflow has no executable stages") }
+    }
+
+    stages = activeExecution
+  } else {
+    stages = [...EXECUTION_STAGES]
+  }
 
   /** One guarded state hop: version-checked UPDATE + event + audit (+ pg_notify inside recordEvent). */
   async function hop(tx: PrismaTransactionClient, next: TaskState, extra: Record<string, unknown> = {}) {
@@ -149,6 +237,10 @@ export async function runTaskPipeline(
     ctx: { stage?: string; role?: string; cli?: string } = {}
   ): Promise<TaskState> {
     await db.$transaction(async (tx) => {
+      const cur = await tx.aiOfficeCloneTask.findUniqueOrThrow({ where: { id: taskId } })
+      if (cur.state === "QUEUED") {
+        await hop(tx, "RUNNING")
+      }
       const base = { ...ctx, agentRunId, errorKind, reason: redactSecrets(reason).slice(0, 500) }
       if (agentRunId) {
         await tx.aiOfficeCloneAgentRun.update({
@@ -226,10 +318,18 @@ export async function runTaskPipeline(
     if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
     if (before.state !== STAGE_STATE[stage]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE[stage]))
 
+    const stageDef = workflowSnapshot?.stages?.find((s) => s.id === stage)
     const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === stage && p.enabled !== false)
-    const role = profile?.role ?? DEFAULT_ROLE[stage]
+    const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[stage]
     const cli = (["claude", "agy", "codex"].includes(profile?.cli ?? "") ? profile!.cli : "claude") as "claude" | "agy" | "codex"
-    const ctx = { stage, role, cli }
+    const ctx = { stage, role: role ?? "", cli }
+
+    if (stageDef?.gate === "human") {
+      return { done: true, state: await failTask(null, "blocked", `stage '${stage}' is a human gate and cannot be auto-passed`, ctx) }
+    }
+    if (!role) {
+      return { done: true, state: await failTask(null, "blocked", `missing role for required stage '${stage}'`, ctx) }
+    }
 
     const skillCheck = await validateSkills({ stage, cli, skills: profile?.skills ?? [] })
     if (!skillCheck.ok) {

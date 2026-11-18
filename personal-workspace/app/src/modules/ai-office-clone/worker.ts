@@ -19,14 +19,14 @@ import { reapStaleDeployments, runApprovedReleases } from "./deploy"
 import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
 import type { AiOfficeCloneCliCheckPayload } from "./queue"
+import { TelegramPoller } from "./telegram/poller"
+import { HttpTelegramTransport } from "./telegram/transport"
+import type { TelegramTransport } from "./telegram/types"
 import {
-  TelegramPoller,
   getTelegramConfigFromEnv,
-  HttpTelegramTransport,
-  type TelegramTransport,
   registerTelegramPollerStatusGetter,
   unregisterTelegramPollerStatusGetter,
-} from "./telegram"
+} from "./telegram/status"
 
 export interface AiOfficeCloneWorkerOptions {
   db?: PrismaClient
@@ -80,6 +80,7 @@ export async function startAiOfficeCloneWorker(
     try {
       // The real runner only when a verified sandbox exists (never today); fake chain otherwise.
       const runner = isRealSandboxIsolationVerified() ? createRealStageRunner() : createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+
       const result = await runTaskPipeline(db, {
         taskRunId: data.taskRunId,
         runner,

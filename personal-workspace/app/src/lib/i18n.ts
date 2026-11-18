@@ -235,6 +235,15 @@ const vi = {
       colRoles: "Vai trò",
       global: "Mọi vai trò",
     },
+    workflows: {
+      title: "Quy trình (workflows)",
+      description: "Danh sách quy trình SDLC định nghĩa qua YAML; taskRun lưu snapshot bất biến của quy trình khi khởi chạy.",
+      colId: "Quy trình",
+      colVersion: "Phiên bản",
+      colStages: "Các giai đoạn",
+      colSha256: "Mã băm SHA-256",
+      empty: "Chưa có quy trình nào được nạp.",
+    },
     
     clis: {
       title: "Cấu hình CLI",
@@ -879,6 +888,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         colFile: "File",
         colRoles: "Roles",
         global: "All roles",
+      },
+      workflows: {
+        title: "Workflows",
+        description: "List of SDLC workflows defined via YAML; taskRun stores an immutable snapshot when started.",
+        colId: "Workflow",
+        colVersion: "Version",
+        colStages: "Stages",
+        colSha256: "SHA-256 Digest",
+        empty: "No workflows loaded.",
       },
       
       clis: {

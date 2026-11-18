@@ -2,7 +2,7 @@ import "server-only"
 
 import { NextResponse } from "next/server"
 import { requireAiOfficeCloneApiUser } from "@/modules/ai-office-clone/access"
-import { getTelegramServiceStatus } from "@/modules/ai-office-clone/telegram"
+import { getTelegramServiceStatus } from "@/modules/ai-office-clone/telegram/status"
 
 export async function GET() {
   const auth = await requireAiOfficeCloneApiUser()
