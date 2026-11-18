@@ -80,6 +80,7 @@ export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = []
   const musicRef = useRef<HTMLInputElement>(null)
   const [musicOpen, setMusicOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const [musicSituation, setMusicSituation] = useState("all")
   const [vol, setVol] = useState(Math.round(video.musicVolume * 100))
   const [rawOpen, setRawOpen] = useState(false)
   const [viewDemoId, setViewDemoId] = useState<string | null>(null)
@@ -511,23 +512,66 @@ export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = []
       </div>
 
       <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
+        <DialogContent className="max-h-[min(88vh,760px)] max-w-[calc(100%-1rem)] overflow-hidden p-4 sm:max-w-3xl sm:p-6">
           <DialogHeader>
-            <DialogTitle>Nhạc nền có sẵn</DialogTitle>
-            <DialogDescription className="text-xs">Nghe thử rồi bấm &quot;Dùng bài này&quot;. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <DialogTitle>Nhạc nền có sẵn</DialogTitle>
+                <DialogDescription className="mt-1 text-xs">Nghe thử rồi chọn bài phù hợp. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+              </div>
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                {musicTracks.length} bài
+              </span>
+            </div>
           </DialogHeader>
-          <ul className="space-y-3">
-            {musicTracks.map((t) => (
-              <li key={t.id} className="space-y-2 rounded-lg border border-border p-3 text-sm">
-                <p className="font-medium [overflow-wrap:anywhere]">{t.name}</p>
-                {t.situation && <p className="text-xs text-muted-foreground">Tình huống: {t.situation}</p>}
-                <MusicPreview src={`/api/studio/music/${t.id}`} />
-                <Button type="button" size="sm" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
-                  Dùng bài này
-                </Button>
-              </li>
-            ))}
-          </ul>
+          {(() => {
+            const situations = Array.from(new Set(musicTracks.map((track) => track.situation).filter((value): value is string => Boolean(value))))
+            const visibleTracks = musicSituation === "all"
+              ? musicTracks
+              : musicTracks.filter((track) => track.situation === musicSituation)
+            return (
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="shrink-0 font-medium">Tình huống</span>
+                  <select
+                    value={musicSituation}
+                    onChange={(event) => setMusicSituation(event.target.value)}
+                    className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm dark:[color-scheme:dark] [color-scheme:light]"
+                  >
+                    <option value="all">Tất cả tình huống ({musicTracks.length})</option>
+                    {situations.map((situation) => (
+                      <option key={situation} value={situation}>
+                        {situation} ({musicTracks.filter((track) => track.situation === situation).length})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {visibleTracks.map((t) => (
+                      <li key={t.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 text-sm shadow-sm">
+                        <div className="min-w-0 space-y-1">
+                          <p className="line-clamp-2 min-h-10 font-medium leading-5 [overflow-wrap:anywhere]" title={t.name}>{t.name}</p>
+                          {t.situation ? (
+                            <span className="inline-flex max-w-full rounded-full bg-muted px-2 py-0.5 text-[11px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+                              {t.situation}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground">Chưa phân loại</span>
+                          )}
+                        </div>
+                        <MusicPreview src={`/api/studio/music/${t.id}`} />
+                        <Button type="button" size="sm" className="w-full" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
+                          Dùng bài này
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  {visibleTracks.length === 0 && <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Chưa có nhạc cho tình huống này.</p>}
+                </div>
+              </div>
+            )
+          })()}
         </DialogContent>
       </Dialog>
 
