@@ -131,11 +131,14 @@ export async function createVideoAction(
   // Giọng phải đúng ngôn ngữ thoại (CIT chỉ chạy một model một lúc).
   const wantedVoice = input.voiceId?.trim()
   if (isPhilo && wantedVoice) {
+    const preference = await prisma.studioVoicePreference.findUnique({ where: { userId: user.id }, select: { enabledVoiceIds: true, enabledVoiceEngines: true } })
+    if (!preference?.enabledVoiceIds.includes(wantedVoice)) return { ok: false, code: "INVALID" }
     const voice = await prisma.studioVoice.findUnique({
       where: { id: wantedVoice },
-      select: { language: true },
+      select: { language: true, engine: true },
     })
     if (voice && voice.language !== input.language) return { ok: false, code: "INVALID" }
+    if (!voice || !preference.enabledVoiceEngines.includes(voice.engine)) return { ok: false, code: "INVALID" }
   }
 
   const selection = await getSelectedScriptwriterAi(user.id)

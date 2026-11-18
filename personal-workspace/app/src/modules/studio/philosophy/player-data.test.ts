@@ -28,6 +28,10 @@ describe("philoStage", () => {
     expect(philoStage({ ...video, rendering: true }, [scene("a")])).toBe("rendering")
     expect(philoStage({ ...video, hasCompletedRender: true }, [scene("a")])).toBe("rendered")
   })
+  it("does not call a video ready or rendered when an image is stale", () => {
+    expect(philoStage(video, [{ ...scene("a"), imageStale: true }])).toBe("preparing")
+    expect(philoStage({ ...video, hasCompletedRender: true }, [{ ...scene("a"), imageStale: true }])).toBe("preparing")
+  })
 })
 
 describe("getPhiloPlayerData", () => {
@@ -57,5 +61,9 @@ describe("getPhiloPlayerData", () => {
   it("returns null when a scene lacks an image or has stale audio", async () => {
     expect(await getPhiloPlayerData(db([row({ imageAssetId: null })]), "u", "v")).toBeNull()
     expect(await getPhiloPlayerData(db([row({ audioTextHash: hash("old") })]), "u", "v")).toBeNull()
+  })
+  it("returns null when the saved image prompt differs from current visual", async () => {
+    const tracked = row({ styleId: null, imageStyleKey: "", imagePrompt: "old", visual: "new" })
+    expect(await getPhiloPlayerData(db([tracked]), "u", "v")).toBeNull()
   })
 })

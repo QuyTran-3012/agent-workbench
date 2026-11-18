@@ -27,8 +27,11 @@ export function updateScriptPrompt(
     if (!row) return "conflict"
     if (row.content === next) return "unchanged"
     if (row.content !== expectedOld) return "conflict"
-    await tx.studioScriptPrompt.update({ where: { key }, data: { content: next } })
-    return "updated"
+    const updated = await tx.studioScriptPrompt.updateMany({
+      where: { key, content: expectedOld },
+      data: { content: next },
+    })
+    return updated.count === 1 ? "updated" : "conflict"
   })
 }
 

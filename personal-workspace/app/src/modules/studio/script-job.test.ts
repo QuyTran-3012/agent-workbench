@@ -33,6 +33,7 @@ describe("script-job", () => {
     status: string
     scriptIssues: unknown
     targetSeconds?: number | null
+    sourceKind?: string
   }
 
   type MockLibraryItem = {
@@ -729,6 +730,23 @@ describe("script-job", () => {
         .map((c) => c[0].data as Record<string, unknown>)
         .find((d) => d.status === "awaiting_review")
 
+    it.each(["idea", "script"])("%s đi qua request và lưu đủ dữ liệu cho builder cảnh", async (sourceKind) => {
+      mockVideo.sourceKind = sourceKind
+      mockVideo.idea = "Bà: Chào con"
+      const scene = {
+        action: "An elderly woman waves once, static medium shot",
+        characters: [], setting: null, duration: 5, transitionMode: "cut",
+        continuity: "Her right hand rests on the table",
+        dialogue: [{ speaker: "Bà", text: "Chào con", start: 0.5, end: 2.5 }],
+      }
+      const fetcher = oneSceneReply({ scenes: [scene] })
+      await runScriptJob(ctx, fetcher as unknown as typeof fetch)
+      const request = JSON.parse(fetcher.mock.calls[0][1].body)
+      expect(request.messages[0].content).toContain(sourceKind)
+      expect(request.messages[0].content).toContain(mockVideo.idea)
+      expect(mockScenes[0]).toMatchObject({ action: scene.action, dialogue: scene.dialogue, continuity: scene.continuity, transitionMode: "cut" })
+    })
+
     it("video.style rỗng thì lưu style AI đã trim", async () => {
       mockVideo.style = ""
       await runScriptJob(
@@ -736,11 +754,13 @@ describe("script-job", () => {
         oneSceneReply({ title: "X", style: "  soft watercolor  " }) as unknown as typeof fetch
       )
       expect(videoUpdateData()).toMatchObject({ style: "soft watercolor" })
+      expect(videoUpdateData()).toMatchObject({ name: "X" })
       expect(mockVideo.style).toBe("soft watercolor")
     })
 
     it("video.style có sẵn thì giữ nguyên, không đổi name", async () => {
       mockVideo.style = "anime"
+      mockVideo.name = "Tên do người dùng đặt"
       await runScriptJob(
         ctx,
         oneSceneReply({ title: "X", style: "noir" }) as unknown as typeof fetch
@@ -750,7 +770,7 @@ describe("script-job", () => {
       expect(data).not.toHaveProperty("style")
       expect(data).not.toHaveProperty("name")
       expect(mockVideo.style).toBe("anime")
-      expect(mockVideo.name).toBe("video-muse-ai-1")
+      expect(mockVideo.name).toBe("Tên do người dùng đặt")
     })
   })
 

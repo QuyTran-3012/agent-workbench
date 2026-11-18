@@ -41,7 +41,7 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
     listLibrary(user.id, "setting"),
     listMuseAccounts(user.id),
     getVideoPlayerData(id),
-    listVoices(),
+    listVoices(user.id),
     prisma.studioVideo.findUnique({
       where: { id },
       select: {
@@ -55,6 +55,8 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
             dialogue: true,
             audioAssetId: true,
             audioTextHash: true,
+            audioCues: true,
+            audioDurationMs: true,
           },
           orderBy: { position: "asc" },
         },
@@ -63,7 +65,7 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
     listMusicTracks(prisma),
   ])
 
-  const voices = allVoices.filter((v) => !v.language || v.language === video.language)
+  const voices = allVoices
   const isVi = locale === "vi"
 
   return (

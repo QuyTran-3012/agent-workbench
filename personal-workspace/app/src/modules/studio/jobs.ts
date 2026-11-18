@@ -26,6 +26,9 @@ export type JobType =
   | "philo_image"
   | "muse_login"
   | "muse_check"
+  | "tiktok_login"
+  | "tiktok_check"
+  | "tiktok_publish"
   | "muse_clips"
   | "muse_demo_render"
 export type JobLane = "main" | "login" | "render" | "ai" | "tts"
@@ -39,6 +42,9 @@ export const LANE_OF: Record<JobType, JobLane> = {
   muse_clips: "main",
   muse_login: "login",
   muse_check: "login",
+  tiktok_login: "login",
+  tiktok_check: "login",
+  tiktok_publish: "login",
   muse_demo_render: "render",
 }
 
@@ -652,7 +658,7 @@ export async function requeueStale(
           error = 'STALE',
           finished_at = now()
       WHERE status = 'running'
-        AND type = 'muse_login'
+        AND type IN ('muse_login', 'tiktok_publish')
         AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
@@ -665,7 +671,7 @@ export async function requeueStale(
       SET status = 'queued',
           heartbeat_at = NULL
       WHERE status = 'running'
-        AND type NOT IN ('muse_login', 'ai_script', 'ai_check', 'philo_script', 'philo_tts', 'philo_image')
+        AND type NOT IN ('muse_login', 'tiktok_publish', 'ai_script', 'ai_check', 'philo_script', 'philo_tts', 'philo_image')
         AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})
@@ -680,7 +686,7 @@ export async function requeueStale(
           error = 'STALE',
           finished_at = now()
       WHERE status = 'running'
-        AND type NOT IN ('muse_login', 'ai_script', 'ai_check', 'philo_script', 'philo_tts', 'philo_image')
+        AND type NOT IN ('muse_login', 'tiktok_publish', 'ai_script', 'ai_check', 'philo_script', 'philo_tts', 'philo_image')
         AND boss_job_id IS NULL
         AND (
           (heartbeat_at IS NOT NULL AND heartbeat_at < ${threshold})

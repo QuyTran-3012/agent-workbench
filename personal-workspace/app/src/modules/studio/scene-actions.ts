@@ -143,7 +143,7 @@ export async function saveScenes(
     if (!Array.isArray(sc.dialogue)) {
       return { ok: false, code: "INVALID", scene: i, field: "dialogue" }
     }
-    const dRes = validateDialogue(sc.dialogue)
+    const dRes = validateDialogue(sc.dialogue, sc.duration ?? 10)
     if (!dRes.ok) {
       return {
         ok: false,
@@ -239,6 +239,7 @@ export async function saveScenes(
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
             continuity: sc.continuity?.trim() || null,
+            transitionMode: sc.transitionMode ?? "continue",
             ...(shouldResetNeedsFix ? { needsFix: false } : {}),
           },
         })
@@ -253,6 +254,7 @@ export async function saveScenes(
             settingId: sc.settingId ?? null,
             dialogue: sc.dialogue as Prisma.InputJsonValue,
             continuity: sc.continuity?.trim() || null,
+            transitionMode: sc.transitionMode ?? "continue",
           },
         })
       }

@@ -78,11 +78,13 @@ describe("PhiloVideoDetail", () => {
     expect(html(data())).not.toContain("Cần đọc lại")
   })
 
-  it("lists only voices of the video's language in the voice picker", () => {
+  it("shows enabled voices from other languages with a disabled explanation", () => {
     const v = (id: string, language: string) => ({ id, name: `Giọng ${id}`, gender: "male", language, engine: "vieneu", region: null, description: null })
     const out = renderToString(<PhiloVideoDetail data={data()} voices={[v("a", "vi"), v("b", "en")]} />)
     expect(out).toContain("Giọng a")
-    expect(out).not.toContain("Giọng b")
+    expect(out).toContain("Giọng b")
+    expect(out).toContain("khác ngôn ngữ video")
+    expect(out).toMatch(/<option value="b" disabled=""/)
     expect(out).toContain('value="0.95"')
   })
 
@@ -103,10 +105,21 @@ describe("PhiloVideoDetail", () => {
     expect(out).toContain("Chép caption")
   })
 
-  it("has no button labelled Đăng, Upload or Publish", () => {
-    const buttons = [...html(data()).matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""))
-    expect(buttons.length).toBeGreaterThan(5)
-    for (const label of buttons) expect(label).not.toMatch(/Đăng|Upload|Publish/i)
+  it("shows a TikTok prepare button without starting a posting script", () => {
+    const out = html(data())
+    expect(out).toContain("Thêm tài khoản TikTok để đăng")
+    expect(out).toContain("chưa mở script thao tác đăng")
+  })
+  it("shows a preview before image generation, and separates actual from current inputs", () => {
+    const empty = html(data({ scenes: [scene({ imageAssetId: null })] }))
+    expect(empty).toContain("Prompt dự kiến — từ mô tả đã lưu")
+    expect(empty).toContain("Sao chép prompt")
+    expect(empty).not.toContain("Prompt thực tế — ảnh hiện tại")
+    const recorded = html(data({ scenes: [scene({ visual: "new visual", imagePrompt: "original image request" })] }))
+    expect(recorded).toContain("original image request")
+    expect(recorded).toContain("new visual")
+    expect(recorded).toContain("Prompt thực tế — ảnh hiện tại")
+    expect(html(data())).toContain("Chưa ghi nhận prompt gốc")
   })
 
   it("renders StylePicker when styles, moods, and presets are provided", () => {

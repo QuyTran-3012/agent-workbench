@@ -415,13 +415,17 @@ export async function setPhiloVoiceAction(videoId: string, voiceId: string, spee
   if (speed !== undefined && !(Number.isFinite(speed) && speed >= 0.5 && speed <= 2)) return { ok: false, code: "INVALID" }
   return run(
     videoId,
-    async (tx, { video }) => {
+    async (tx, { video, userId }) => {
       const [voice, cur] = await Promise.all([
-        tx.studioVoice.findUnique({ where: { id: voiceId }, select: { language: true } }),
-        tx.studioVideo.findUnique({ where: { id: video.id }, select: { language: true, voiceSpeed: true } }),
+        tx.studioVoice.findUnique({ where: { id: voiceId }, select: { language: true, engine: true } }),
+        tx.studioVideo.findUnique({ where: { id: video.id }, select: { language: true, voiceSpeed: true, voiceId: true } }),
       ])
       if (!voice || !cur) return { ok: false, code: "NOT_FOUND" }
       if (voice.language !== cur.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
+      if (cur.voiceId !== voiceId) {
+        const pref = await tx.studioVoicePreference.findUnique({ where: { userId }, select: { enabledVoiceIds: true, enabledVoiceEngines: true } })
+        if (!pref?.enabledVoiceIds.includes(voiceId) || !pref.enabledVoiceEngines.includes(voice.engine)) return { ok: false, code: "INVALID" }
+      }
       await tx.studioVideo.update({ where: { id: video.id }, data: { voiceId, voiceSpeed: speed ?? cur.voiceSpeed ?? 1 } })
       return { ok: true as const }
     },

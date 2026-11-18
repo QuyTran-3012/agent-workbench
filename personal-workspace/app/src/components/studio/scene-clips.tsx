@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { PromptRecord } from "./prompt-record"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -229,6 +230,7 @@ export function SceneClips({
         </div>
       </div>
 
+      {selectedClip && <PromptRecord locale={locale} label={isVi ? `Prompt thực tế — clip v${selectedClip.version}` : `Actual prompt — clip v${selectedClip.version}`} prompt={selectedClip.sentPrompt} />}
       {isDirty && (
         <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
           {isVi

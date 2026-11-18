@@ -21,7 +21,7 @@ export default async function NewStudioVideoPage() {
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
     listMuseAccounts(user.id),
-    listVoices(),
+    listVoices(user.id),
     getVoicePreference(prisma, user.id),
     getScriptPrompts(prisma),
   ])

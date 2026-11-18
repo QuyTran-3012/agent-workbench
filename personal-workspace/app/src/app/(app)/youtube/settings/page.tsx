@@ -5,6 +5,7 @@ import { listApiProviders } from "@/modules/api-keys/api-keys-repo"
 import { requireStudioUser } from "@/modules/studio/access"
 import { getAiSettingsView } from "@/modules/studio/ai-settings"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
+import { listTikTokAccounts } from "@/modules/studio/tiktok-accounts"
 import { getVoicePreference, listVoices, refreshVoicesIfStale } from "@/modules/studio/philosophy/voices"
 import { isAdmin } from "@/modules/access/is-admin"
 import { getScriptPrompts } from "@/modules/studio/script-prompt-store"
@@ -14,9 +15,10 @@ export default async function StudioSettingsPage() {
   const user = await requireStudioUser()
   const locale = await getLocale()
   await refreshVoicesIfStale()
-  const [settings, museAccounts, providers, voices, voicePref, scriptPrompts] = await Promise.all([
+  const [settings, museAccounts, tiktokAccounts, providers, voices, voicePref, scriptPrompts] = await Promise.all([
     getAiSettingsView(user.id),
     listMuseAccounts(user.id),
+    listTikTokAccounts(user.id),
     listApiProviders(user.id),
     listVoices(),
     getVoicePreference(prisma, user.id),
@@ -31,6 +33,7 @@ export default async function StudioSettingsPage() {
           locale={locale}
           aiSettings={settings}
           accounts={museAccounts}
+          tiktokAccounts={tiktokAccounts}
           providers={providers}
           voices={voices}
           voicePreference={voicePref}

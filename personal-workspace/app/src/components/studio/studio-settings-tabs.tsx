@@ -2,23 +2,26 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowUpRight, FileText, KeyRound, Mic, Sparkles, Video } from "lucide-react"
+import { ArrowUpRight, FileText, KeyRound, Mic, Sparkles, Video, Music2 } from "lucide-react"
 
 import { AiSettingsForm } from "@/components/studio/ai-settings-form"
 import { ScriptPromptSettings } from "@/components/studio/script-prompt-settings"
 import { VoiceSettings } from "@/components/studio/voice-settings"
 import { MuseAccountsCard } from "@/components/studio/muse-accounts-card"
+import { TikTokAccountsCard } from "@/components/studio/tiktok-accounts-card"
 import type { Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { ApiProviderView } from "@/modules/api-keys/types"
 import type { AiSettingsView } from "@/modules/studio/ai-settings"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
 import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
 
 export type StudioSettingsTabsProps = {
   locale: Locale
   aiSettings: AiSettingsView
   accounts: MuseAccountView[]
+  tiktokAccounts: TikTokAccountView[]
   providers?: ApiProviderView[]
   voices: VoiceView[]
   voicePreference: VoicePreference
@@ -30,13 +33,14 @@ export function StudioSettingsTabs({
   locale,
   aiSettings,
   accounts,
+  tiktokAccounts,
   providers = [],
   voices,
   voicePreference,
   isAdmin,
   prompts,
 }: StudioSettingsTabsProps) {
-  const [activeTab, setActiveTab] = useState<"ai" | "muse" | "cit" | "eleven" | "prompts">("ai")
+  const [activeTab, setActiveTab] = useState<"ai" | "muse" | "tiktok" | "cit" | "eleven" | "prompts">("ai")
   const isVi = locale === "vi"
 
   return (
@@ -56,6 +60,11 @@ export function StudioSettingsTabs({
           >
             <Sparkles className="size-4 shrink-0" />
             <span>{isVi ? "AI viết kịch bản" : "AI Scriptwriting"}</span>
+          </button>
+          <button type="button" onClick={() => setActiveTab("tiktok")} className={cn("inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer sm:gap-2 sm:px-3.5 sm:text-sm", activeTab === "tiktok" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+            <Music2 className="size-4 shrink-0" />
+            <span>{isVi ? "Tài khoản TikTok" : "TikTok accounts"}</span>
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">{tiktokAccounts.length}</span>
           </button>
           <button
             type="button"
@@ -138,6 +147,8 @@ export function StudioSettingsTabs({
             initialSettings={aiSettings}
             providers={providers}
           />
+        ) : activeTab === "tiktok" ? (
+          <TikTokAccountsCard accounts={tiktokAccounts} locale={locale} />
         ) : activeTab === "cit" || activeTab === "eleven" ? (
           <VoiceSettings
             engine={activeTab === "cit" ? "vieneu" : "elevenlabs"}

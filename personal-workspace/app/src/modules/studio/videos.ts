@@ -316,6 +316,7 @@ export type VideoForUser = {
     settingId: string | null
     dialogue: DialogueLine[]
     continuity: string | null
+    transitionMode: string
     needsFix: boolean
     prompt: string
     createdAt: Date
@@ -326,7 +327,29 @@ export type VideoForUser = {
   }>
   latestJob: StudioJob | null
   activeJob: { id: string; type: string; status: string } | null
+  /** Lần đọc giọng gần nhất: đang chạy thì có tiến độ, lỗi thì có mã lỗi. */
+  ttsJob: TtsJobView | null
   scriptIssues: ScriptIssue[]
+}
+
+export type TtsJobView = {
+  active: boolean
+  progress: { done: number; total: number; failed: number } | null
+  error: string | null
+}
+
+export function toTtsJobView(row: { status: string; error: string | null; log: unknown } | null): TtsJobView | null {
+  if (!row) return null
+  const log = Array.isArray(row.log) ? row.log : []
+  let progress: TtsJobView["progress"] = null
+  for (let k = log.length - 1; k >= 0 && !progress; k--) {
+    const e = log[k] as unknown
+    const msg = typeof e === "string" ? e : typeof (e as { msg?: unknown })?.msg === "string" ? (e as { msg: string }).msg : ""
+    const m = /^Tiến độ: (\d+)\/(\d+), lỗi (\d+)/.exec(msg)
+    if (m) progress = { done: Number(m[1]), total: Number(m[2]), failed: Number(m[3]) }
+  }
+  const active = row.status === "queued" || row.status === "running"
+  return { active, progress, error: !active && row.status === "failed" ? (row.error ?? "UNKNOWN") : null }
 }
 
 /**
@@ -378,6 +401,16 @@ export async function getVideoForUser(
       })
     : null
 
+  const ttsJob = db.studioJob
+    ? toTtsJobView(
+        await db.studioJob.findFirst({
+          where: { videoId: video.id, userId, type: "philo_tts" },
+          orderBy: { createdAt: "desc" },
+          select: { status: true, error: true, log: true },
+        })
+      )
+    : null
+
   const libraryItems = await db.studioLibraryItem.findMany({
     where: { userId },
   })
@@ -420,6 +453,7 @@ export async function getVideoForUser(
       previousContinuity: video.scenes[index - 1]?.continuity ?? null,
       noVoice: video.museNoVoice,
       continuity: scene.continuity,
+      transitionMode: scene.transitionMode,
     })
 
     const rawClips = Array.isArray((scene as { clips?: unknown[] }).clips)
@@ -428,6 +462,7 @@ export async function getVideoForUser(
             clips: Array<{
               id: string
               version: number
+              sentPrompt?: string | null
               width: number
               height: number
               sizeBytes: number
@@ -452,6 +487,7 @@ export async function getVideoForUser(
       orientationWarning: c.orientationWarning,
       createdAt: c.createdAt,
       accountName: c.museAccount?.name ?? null,
+      sentPrompt: c.sentPrompt ?? null,
     }))
 
     const selectedClip =
@@ -469,6 +505,7 @@ export async function getVideoForUser(
       settingId: scene.settingId ?? null,
       dialogue,
       continuity: scene.continuity ?? null,
+      transitionMode: scene.transitionMode ?? "continue",
       needsFix,
       prompt,
       createdAt: scene.createdAt,
@@ -486,6 +523,7 @@ export async function getVideoForUser(
     scenes: mappedScenes,
     latestJob: jobs[0] ?? null,
     activeJob: activeJob ?? null,
+    ttsJob,
     scriptIssues: Array.isArray(video.scriptIssues)
       ? (video.scriptIssues as unknown as ScriptIssue[])
       : [],

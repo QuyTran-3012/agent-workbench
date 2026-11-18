@@ -84,6 +84,7 @@ export const SceneInputSchema = z
     dialogue: z.array(DialogueLineSchema).max(2),
     duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
     continuity: z.string().trim().max(CONTINUITY_MAX_CHARS).nullable().optional(),
+    transitionMode: z.enum(["continue", "cut"]).optional().default("continue"),
   })
   .superRefine((val, ctx) => {
     const res = validateDialogue(val.dialogue, val.duration ?? CLIP_SECONDS);
@@ -98,7 +99,7 @@ export const SceneInputSchema = z
   });
 
 export const SceneInput = SceneInputSchema;
-export type SceneInput = z.infer<typeof SceneInputSchema>;
+export type SceneInput = z.input<typeof SceneInputSchema>;
 
 export const AiDialogueLineSchema = z.object({
   speaker: z.string().trim().min(1).max(60),
@@ -110,6 +111,7 @@ export const AiDialogueLineSchema = z.object({
 export type AiDialogueLine = z.infer<typeof AiDialogueLineSchema>;
 
 export const AiSceneSchema = z.object({
+  transitionMode: z.enum(["continue", "cut"]).optional().default("continue"),
   action: z.string().trim().min(1).max(1000),
   characters: z.array(z.string().trim().min(1)).max(6),
   setting: z

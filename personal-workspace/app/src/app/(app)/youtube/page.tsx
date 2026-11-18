@@ -16,6 +16,7 @@ import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
 import { PIPELINES } from "@/modules/studio/pipelines"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
+import { listTikTokAccounts } from "@/modules/studio/tiktok-accounts"
 import { getVideoForUser, listVideos } from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
 
@@ -36,7 +37,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
   const matchedRequested =
     typeof v === "string" && videos.some((item) => item.id === v) ? v : null
   const selectedId = matchedRequested ?? videos[0]?.id ?? null
-  const voices = isPhilo ? (await refreshVoicesIfStale(), await listVoices()) : []
+  const voices = isPhilo ? (await refreshVoicesIfStale(), await listVoices(user.id)) : []
   const museAudio =
     selectedId && !isPhilo
       ? await prisma.studioVideo.findFirst({
@@ -48,20 +49,21 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
             musicAssetId: true,
             musicVolume: true,
             scenes: {
-              select: { id: true, dialogue: true, audioAssetId: true, audioTextHash: true },
+              select: { id: true, dialogue: true, audioAssetId: true, audioTextHash: true, audioCues: true, audioDurationMs: true },
               orderBy: { position: "asc" },
             },
           },
         })
       : null
   const museVoices = museAudio
-    ? (await refreshVoicesIfStale(), await listVoices()).filter((v) => !v.language || v.language === museAudio.language)
+    ? (await refreshVoicesIfStale(), await listVoices(user.id))
     : []
   const [styles, moods, presets] = isPhilo
     ? await Promise.all([listStylePresets(prisma), listVisualMoods(prisma), listVisualPresets(prisma)])
     : [[], [], []]
   const musicTracks = await listMusicTracks(prisma)
   const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
+  const tiktokAccounts = isPhilo ? await listTikTokAccounts(user.id) : []
 
   const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId && !isPhilo
     ? await Promise.all([
@@ -116,7 +118,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         settings={settings}
         museAccounts={museAccounts}
         playerData={playerData}
-        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} voices={voices} styles={styles} moods={moods} presets={presets} musicTracks={musicTracks} /> : undefined}
+        detail={philoData ? <PhiloVideoDetail key={philoData.video.id} data={philoData} locale={locale} voices={voices} styles={styles} moods={moods} presets={presets} musicTracks={musicTracks} tiktokAccounts={tiktokAccounts} /> : undefined}
         locale={locale}
         voices={museVoices}
         voiceId={museAudio?.voiceId ?? null}

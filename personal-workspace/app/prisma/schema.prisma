@@ -29,6 +29,8 @@ model User {
   studioVideos       StudioVideo[]
   studioJobs         StudioJob[]
   museAccounts       StudioMuseAccount[]
+  tiktokAccounts     StudioTikTokAccount[]
+  tiktokPublishes    StudioTikTokPublish[]
   studioClips        StudioClip[]
   tasks              Task[]
   taskLabels         TaskLabel[]
@@ -203,6 +205,7 @@ model StudioVideo {
   jobs          StudioJob[]
   snapshots     StudioVideoSnapshot[]
   demoRenders   StudioDemoRender[]
+  tiktokPublishes StudioTikTokPublish[]
 
   @@unique([userId, index])
   @@index([userId])
@@ -222,6 +225,7 @@ model StudioScene {
   settingId      String?      @map("setting_id") @db.Text
   dialogue       Json
   continuity     String?      @db.Text
+  transitionMode String       @default("continue") @map("transition_mode") @db.Text
   needsFix       Boolean      @default(false) @map("needs_fix")
   selectedClipId String?      @unique @map("selected_clip_id") @db.Text
   name            String?     @db.Text
@@ -293,6 +297,58 @@ model StudioMuseAccount {
   @@map("studio_muse_accounts")
 }
 
+model StudioTikTokAccount {
+  id                   String    @id @default(uuid()) @db.Text
+  userId               String    @map("user_id") @db.Text
+  name                 String    @db.Text
+  position             Int
+  isDefault            Boolean   @default(false) @map("is_default")
+  sessionState         String    @default("unknown") @map("session_state") @db.Text
+  checkedAt            DateTime? @map("checked_at") @db.Timestamptz(6)
+  lastErrorCode        String?   @map("last_error_code") @db.Text
+  lockedByJobId        String?   @map("locked_by_job_id") @db.Text
+  lockedByAttemptToken String?   @map("locked_by_attempt_token") @db.Text
+  lockedAt             DateTime? @map("locked_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publishes            StudioTikTokPublish[]
+
+  @@unique([userId, name])
+  @@index([userId, position])
+  @@index([lockedByAttemptToken])
+  @@map("studio_tiktok_accounts")
+}
+
+model StudioTikTokPublish {
+  id              String              @id @default(uuid()) @db.Text
+  userId          String              @map("user_id") @db.Text
+  videoId         String              @map("video_id") @db.Text
+  demoRenderId    String              @map("demo_render_id") @db.Text
+  snapshotId      String              @map("snapshot_id") @db.Text
+  accountId       String              @map("account_id") @db.Text
+  captionSnapshot String              @map("caption_snapshot") @db.Text
+  mode            String              @default("playwright") @db.Text
+  status          String              @default("draft") @db.Text
+  idempotencyKey  String              @unique @map("idempotency_key") @db.Text
+  jobId           String?             @unique @map("job_id") @db.Text
+  errorCode       String?             @map("error_code") @db.Text
+  errorMessage    String?             @map("error_message") @db.Text
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  demoRender      StudioDemoRender    @relation(fields: [demoRenderId], references: [id], onDelete: Cascade)
+  snapshot        StudioVideoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  account         StudioTikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  job             StudioJob?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId, videoId, createdAt])
+  @@index([accountId, status])
+  @@index([snapshotId])
+  @@map("studio_tiktok_publishes")
+}
+
 model StudioClip {
   id                 String             @id @default(uuid()) @db.Text
   userId             String             @map("user_id") @db.Text
@@ -302,6 +358,7 @@ model StudioClip {
   version            Int
   museAccountId      String?            @map("muse_account_id") @db.Text
   prompt             String             @db.Text
+  sentPrompt         String?            @map("sent_prompt") @db.Text
   width              Int
   height             Int
   sizeBytes          Int                @map("size_bytes")
@@ -348,6 +405,7 @@ model StudioJob {
   video           StudioVideo?      @relation(fields: [videoId], references: [id], onDelete: Cascade)
   clips           StudioClip[]
   demoRender      StudioDemoRender?
+  tiktokPublish   StudioTikTokPublish?
 
   @@index([lane, status, createdAt])
   @@index([userId])
@@ -374,6 +432,7 @@ model StudioVideoSnapshot {
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   video           StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
   demoRenders     StudioDemoRender[]
+  tiktokPublishes StudioTikTokPublish[]
 
   @@unique([videoId, version])
   @@index([userId])
@@ -399,6 +458,7 @@ model StudioDemoRender {
   video           StudioVideo         @relation(fields: [videoId], references: [id], onDelete: Cascade)
   snapshot        StudioVideoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
   job             StudioJob?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  tiktokPublishes StudioTikTokPublish[]
 
   @@index([userId])
   @@index([videoId, createdAt])
@@ -1012,6 +1072,8 @@ model StudioVoicePreference {
   defaultVoiceId String? @map("default_voice_id") @db.Text
   defaultSpeed   Float  @default(1) @map("default_speed")
   favorites      Json   @default("[]")
+  enabledVoiceIds String[] @default([]) @map("enabled_voice_ids")
+  enabledVoiceEngines String[] @default(["vieneu", "elevenlabs"]) @map("enabled_voice_engines")
   user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("studio_voice_preferences")
@@ -1118,11 +1180,13 @@ model StudioMusicTrack {
   id        String   @id @default(uuid()) @db.Text
   slug      String   @unique @db.Text
   name      String   @db.Text
+  situation String?  @db.Text
   mime      String   @db.Text
   size      Int
   data      Bytes
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  @@index([situation])
   @@map("studio_music_tracks")
 }
 

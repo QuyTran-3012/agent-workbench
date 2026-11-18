@@ -7,7 +7,7 @@ import { getSelectedImageAiCredentials } from "../../api-keys/api-keys-repo"
 import { getStudioUser } from "../access"
 import { enqueueJob } from "../jobs"
 import { requirePipeline } from "../videos"
-import { isImageStale } from "./image-stale"
+import { imagePromptsForScenes, isImageStale } from "./image-stale"
 import { withVideoLock } from "../video-lock"
 
 export type ImageActionResult =
@@ -33,6 +33,7 @@ export async function requestImagesAction(videoId: string, sceneIds?: string[]):
       return { ok: false, code: "WRONG_PIPELINE" }
     }
     const scenes = await tx.studioScene.findMany({ where: { videoId: video.id } })
+    const expectedPrompts = await imagePromptsForScenes(tx, video, scenes)
     let picked: string[]
     if (sceneIds) {
       const own = new Set(scenes.map((s) => s.id))
@@ -41,7 +42,7 @@ export async function requestImagesAction(videoId: string, sceneIds?: string[]):
       picked = [...new Set(sceneIds)]
     } else {
       picked = scenes
-        .filter((s) => s.visual?.trim() && (!s.imageAssetId || isImageStale(s, video.styleId)))
+        .filter((s) => s.visual?.trim() && (!s.imageAssetId || isImageStale(s, video.styleId, expectedPrompts.get(s.id))))
         .map((s) => s.id)
     }
     // Video cũ chưa có ảnh cảnh kết: vẫn cho chạy job (không cảnh nào) để tạo riêng ảnh kết.

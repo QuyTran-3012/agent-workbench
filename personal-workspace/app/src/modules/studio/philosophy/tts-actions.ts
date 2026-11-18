@@ -35,7 +35,8 @@ export async function requestTtsAction(
     }
     if (!video.voiceId) return { ok: false, code: "NO_VOICE" }
     const voice = await tx.studioVoice.findUnique({ where: { id: video.voiceId }, select: { language: true } })
-    if (voice && voice.language !== video.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
+    if (!voice) return { ok: false, code: "NO_VOICE" }
+    if (voice.language !== video.language) return { ok: false, code: "VOICE_LANGUAGE_MISMATCH" }
 
     const scenes = await tx.studioScene.findMany({ where: { videoId: video.id } })
     const isFresh = (s: typeof scenes[number]) => {

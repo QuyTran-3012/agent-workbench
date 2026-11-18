@@ -11,11 +11,11 @@ const MUSE_NEW = path.join(dir, "muse-script.md")
 const PHILO_NEW = path.join(dir, "philosophy-system.md")
 
 function fakeDb(content: string | null) {
-  const update = vi.fn(async () => ({}))
+  const update = vi.fn(async () => ({ count: 1 }))
   const tx = {
     studioScriptPrompt: {
       findUnique: vi.fn(async () => (content === null ? null : { content })),
-      update,
+      updateMany: update,
     },
   }
   return { db: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) }, update }
@@ -43,6 +43,12 @@ describe("updateScriptPrompt", () => {
   it("conflict khi thiếu dòng", async () => {
     const { db } = fakeDb(null)
     expect(await updateScriptPrompt(db as never, "muse_script", "OLD", "NEW")).toBe("conflict")
+  })
+  it("không ghi đè bản admin sửa giữa lúc đọc và ghi", async () => {
+    const { db, update } = fakeDb("OLD")
+    update.mockResolvedValue({ count: 0 })
+    expect(await updateScriptPrompt(db as never, "muse_script", "OLD", "NEW")).toBe("conflict")
+    expect(update).toHaveBeenCalledWith({ where: { key: "muse_script", content: "OLD" }, data: { content: "NEW" } })
   })
 })
 

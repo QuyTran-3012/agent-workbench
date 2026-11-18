@@ -94,6 +94,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         settingId: true,
         dialogue: true,
         continuity: true,
+        transitionMode: true,
         needsFix: true,
         selectedClipId: true,
       },
@@ -177,6 +178,7 @@ export async function sendToMuse(videoId: string): Promise<SendToMuseResult> {
         previousContinuity: scenes[index - 1]?.continuity ?? null,
         noVoice: video.museNoVoice,
         continuity: scene.continuity,
+        transitionMode: scene.transitionMode,
       })
       const selectedClip = scene.selectedClipId
         ? (clipById.get(scene.selectedClipId) ?? null)

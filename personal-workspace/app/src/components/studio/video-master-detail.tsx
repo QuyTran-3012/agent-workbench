@@ -51,6 +51,8 @@ interface VideoMasterDetailProps {
     dialogue: unknown
     audioAssetId: string | null
     audioTextHash: string | null
+    audioCues?: unknown
+    audioDurationMs?: number | null
   }>
   musicTracks?: MusicTrackView[]
   musicAssetId?: string | null
@@ -113,6 +115,7 @@ export function VideoMasterDetail({
   const isBusy = Boolean(
     selectedVideo &&
       (selectedVideo.activeJob !== null ||
+        selectedVideo.ttsJob?.active === true ||
         selectedVideo.status === "generating_clips" ||
         isRendering)
   )
@@ -130,7 +133,7 @@ export function VideoMasterDetail({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
       {/* Left Column (3/12): Compact Video List */}
-      <ListAutoRefresh active={videos.some((v) => v.job)} />
+      <ListAutoRefresh active={videos.some((v) => v.job) || selectedVideo?.ttsJob?.active === true} />
       <aside
         aria-label={isVi ? "Danh sách video" : "Video list"}
         className={cn(
@@ -402,9 +405,11 @@ export function VideoMasterDetail({
                 disabled={isBusy}
                 locale={locale}
                 voices={voices}
+                language={selectedVideo.language}
                 voiceId={voiceId}
                 voiceSpeed={voiceSpeed}
                 scenes={audioScenes}
+                ttsJob={selectedVideo.ttsJob}
               />
             )}
 
@@ -436,6 +441,7 @@ export function VideoMasterDetail({
               settings={settings}
               accounts={museAccounts}
               locale={locale}
+              audioScenes={audioScenes}
             />
           </>
         ) : (

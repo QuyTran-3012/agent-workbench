@@ -69,8 +69,8 @@ export function ScenePromptModal({
           </div>
           <DialogDescription className="text-xs">
             {isVi
-              ? "Toàn bộ chuỗi prompt được tính toán theo thời gian thực và sẽ được gửi trực tiếp tới Muse AI để sinh video clip."
-              : "Full real-time computed prompt string that will be sent to Muse AI to generate this video clip."}
+              ? "Prompt dự kiến từ dữ liệu hiện tại. Khi gửi, worker bổ sung chỉ dẫn ảnh tham chiếu, ảnh nối và phiên chat tùy lần chạy. Prompt thực tế nằm ở từng phiên bản clip. Mốc thoại dành cho giọng Muse; không thay đổi cách ghép giọng CIT."
+              : "Preview from current inputs. The worker adds reference-image, continuity-frame and chat instructions per attempt. Each clip version records its actual prompt. Dialogue timing applies to Muse speech; it does not change CIT voice merging."}
           </DialogDescription>
         </DialogHeader>
 

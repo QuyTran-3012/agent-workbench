@@ -11,6 +11,7 @@ export type ClipView = {
   orientationWarning: boolean
   createdAt: Date
   accountName: string | null
+  sentPrompt?: string | null
 }
 
 export type SceneClipStatus = "none" | "ok" | "stale" | "needs_fix"

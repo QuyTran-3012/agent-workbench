@@ -229,6 +229,7 @@ export async function runScriptJob(
     settingId: string | null
     dialogue: DialogueLine[]
     continuity: string | null
+    transitionMode: string
   }> = []
 
   for (let i = 0; i < parsedScript.scenes.length; i++) {
@@ -307,6 +308,7 @@ export async function runScriptJob(
       settingId,
       dialogue: validDialogues,
       continuity: rawScene.continuity,
+      transitionMode: rawScene.transitionMode,
     })
   }
 
@@ -444,18 +446,21 @@ export async function runScriptJob(
           settingId: sc.settingId,
           dialogue: sc.dialogue,
           continuity: sc.continuity,
+          transitionMode: sc.transitionMode,
         },
       })
     }
 
     // 4. Cập nhật trạng thái video có điều kiện executionToken
-    // Style AI chỉ lưu khi video chưa có style; không bao giờ ghi đè style người dùng và không đổi name.
-    const styleFromAi = !video.style.trim() && parsedScript.style ? parsedScript.style : null
+    // Giữ cấu hình người dùng; chỉ thay tên tạm hệ thống bằng tiêu đề AI hợp lệ.
+    const styleFromAi = !video.style.trim() && parsedScript.style ? parsedScript.style.slice(0, 500) : null
+    const titleFromAi = /^video-muse-ai-\d+$/.test(video.name) && parsedScript.title ? parsedScript.title : null
     const videoUpdated = await tx.studioVideo.updateMany({
       where: { id: video.id, executionToken: ctx.executionToken },
       data: {
         status: "awaiting_review",
         ...(styleFromAi ? { style: styleFromAi } : {}),
+        ...(titleFromAi ? { name: titleFromAi } : {}),
         scriptIssues:
           issues.length > 0
             ? (issues as unknown as Prisma.InputJsonValue)
