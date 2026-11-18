@@ -8,7 +8,7 @@ import { isSceneAudioFresh } from "./philosophy/audio-hash"
 import type { CitCue } from "./philosophy/cit-client"
 import { buildScenePrompt } from "./prompt"
 import type { DialogueLine } from "./script-schema"
-import { clipPath } from "./storage"
+import { assetPath, clipPath } from "./storage"
 import { withVideoLock } from "./video-lock"
 
 export const PRESET_CONFIG = {
@@ -56,6 +56,8 @@ export type SnapshotManifest = {
   fps: number
   totalFrames: number
   totalDurationMs: number
+  musicAssetId?: string | null
+  musicVolume?: number
   scenes: SnapshotSceneItem[]
 }
 
@@ -68,6 +70,7 @@ export type SnapshotValidationErrorCode =
   | "CLIP_FILE_NOT_FOUND"
   | "CLIP_METADATA_UNREADABLE"
   | "NEEDS_AUDIO"
+  | "ASSET_FILE_NOT_FOUND"
 
 export type SnapshotValidationError = {
   code: SnapshotValidationErrorCode
@@ -127,6 +130,11 @@ export function normalizeSnapshotManifest(raw: unknown): SnapshotManifest {
     fps: typeof m.fps === "number" ? m.fps : 30,
     totalFrames: typeof m.totalFrames === "number" ? m.totalFrames : 0,
     totalDurationMs: typeof m.totalDurationMs === "number" ? m.totalDurationMs : 0,
+    musicAssetId: typeof m.musicAssetId === "string" ? m.musicAssetId : null,
+    musicVolume:
+      typeof m.musicVolume === "number" && Number.isFinite(m.musicVolume)
+        ? m.musicVolume
+        : 0.22,
     scenes: Array.isArray(m.scenes)
       ? m.scenes.map((s) => ({
           ...s,
@@ -154,11 +162,18 @@ export function computeSnapshotHash(
     audioAssetId?: string | null
     audioOffsetMs?: number
   }>,
-  subtitles: boolean = false
+  subtitles: boolean = false,
+  musicAssetId: string | null = null,
+  musicVolume: number = 0.22
 ): string {
   const payload = {
     aspect,
     subtitles: Boolean(subtitles),
+    musicAssetId: musicAssetId ?? null,
+    musicVolume:
+      typeof musicVolume === "number" && Number.isFinite(musicVolume)
+        ? musicVolume
+        : 0.22,
     scenes: scenes.map((s) => ({
       sceneId: s.sceneId,
       position: s.position,
@@ -213,6 +228,10 @@ export async function validateSnapshotEligibility(
       ok: false,
       error: { code: "NO_SCENES", reason: "Video has no scenes" },
     }
+  }
+
+  if (video.musicAssetId && !fs.existsSync(assetPath(userId, video.musicAssetId))) {
+    return { ok: false, error: { code: "ASSET_FILE_NOT_FOUND" } }
   }
 
   const libraryItems = await db.studioLibraryItem.findMany({
@@ -426,7 +445,9 @@ export async function validateSnapshotEligibility(
       audioAssetId: s.audioAssetId,
       audioOffsetMs: s.audioOffsetMs,
     })),
-    subtitles
+    subtitles,
+    video.musicAssetId,
+    video.musicVolume
   )
 
   const totalDurationMs = Math.round((totalFrames / fps) * 1000)
@@ -443,6 +464,8 @@ export async function validateSnapshotEligibility(
       fps,
       totalFrames,
       totalDurationMs,
+      musicAssetId: video.musicAssetId,
+      musicVolume: video.musicVolume,
       scenes: validatedScenes,
     },
   }

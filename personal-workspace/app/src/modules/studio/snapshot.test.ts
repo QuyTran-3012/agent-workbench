@@ -126,6 +126,20 @@ describe("computeSnapshotHash", () => {
     expect(hashAudio).not.toBe(hashAudio2)
     expect(hashAudio).not.toBe(hashOffset)
   })
+
+  it("changes hash when musicAssetId or musicVolume changes", () => {
+    const scenes = [
+      { sceneId: "s1", position: 1, duration: 10, clipId: "c1", clipVersion: 1 },
+    ]
+    const hashNoMusic = computeSnapshotHash("16:9", scenes, false, null, 0.22)
+    const hashWithMusic = computeSnapshotHash("16:9", scenes, false, "music-asset-1", 0.22)
+    const hashDiffMusic = computeSnapshotHash("16:9", scenes, false, "music-asset-2", 0.22)
+    const hashDiffVolume = computeSnapshotHash("16:9", scenes, false, "music-asset-1", 0.5)
+
+    expect(hashNoMusic).not.toBe(hashWithMusic)
+    expect(hashWithMusic).not.toBe(hashDiffMusic)
+    expect(hashWithMusic).not.toBe(hashDiffVolume)
+  })
 })
 
 describe("buildSceneCaptions and manifest normalization", () => {
@@ -177,8 +191,29 @@ describe("buildSceneCaptions and manifest normalization", () => {
     expect(normalized.scenes[0].captions).toEqual([])
     expect(normalized.scenes[0].audioAssetId).toBeNull()
     expect(normalized.scenes[0].audioOffsetMs).toBe(0)
+    expect(normalized.musicAssetId).toBeNull()
+    expect(normalized.musicVolume).toBe(0.22)
     expect(normalized.version).toBe(1)
     expect(normalized.videoId).toBe("v-old")
+  })
+
+  it("normalizes manifest with musicAssetId and musicVolume preserved", () => {
+    const manifest = {
+      version: 1,
+      videoId: "v-music",
+      aspect: "16:9" as const,
+      width: 1280,
+      height: 720,
+      fps: 30,
+      totalFrames: 300,
+      totalDurationMs: 10000,
+      musicAssetId: "track-123",
+      musicVolume: 0.45,
+      scenes: [],
+    }
+    const normalized = normalizeSnapshotManifest(manifest)
+    expect(normalized.musicAssetId).toBe("track-123")
+    expect(normalized.musicVolume).toBe(0.45)
   })
 
   it("normalizes manifest with audioAssetId and audioOffsetMs preserved", () => {

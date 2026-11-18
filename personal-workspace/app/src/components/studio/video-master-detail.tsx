@@ -18,6 +18,7 @@ import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { ListAutoRefresh } from "@/components/studio/list-auto-refresh"
 import { JobStatus } from "@/components/studio/job-status"
 import { MuseAudioToggles } from "@/components/studio/muse-audio-toggles"
+import { MuseMusicPanel } from "@/components/studio/muse-music-panel"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { VideoPlayerCard } from "@/components/studio/video-player-card"
 import { getStudioStatusConfig } from "@/components/studio/studio-status"
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils"
 import type { VideoPlayerData } from "@/modules/studio/demo-actions"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
 import type { VoiceView } from "@/modules/studio/philosophy/voices"
 import type { VideoForUser, VideoListItem } from "@/modules/studio/videos"
 
@@ -50,6 +52,9 @@ interface VideoMasterDetailProps {
     audioAssetId: string | null
     audioTextHash: string | null
   }>
+  musicTracks?: MusicTrackView[]
+  musicAssetId?: string | null
+  musicVolume?: number | null
 }
 
 export function VideoMasterDetail({
@@ -66,6 +71,9 @@ export function VideoMasterDetail({
   voiceId,
   voiceSpeed,
   audioScenes,
+  musicTracks,
+  musicAssetId,
+  musicVolume,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
 
@@ -397,6 +405,17 @@ export function VideoMasterDetail({
                 voiceId={voiceId}
                 voiceSpeed={voiceSpeed}
                 scenes={audioScenes}
+              />
+            )}
+
+            {selectedVideo.pipeline === "ai_muse" && (
+              <MuseMusicPanel
+                key={`music-panel-${selectedVideo.id}-${selectedVideo.updatedAt.getTime()}`}
+                videoId={selectedVideo.id}
+                musicAssetId={musicAssetId}
+                musicVolume={musicVolume}
+                musicTracks={musicTracks}
+                disabled={isBusy}
               />
             )}
 

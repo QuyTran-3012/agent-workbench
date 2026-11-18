@@ -75,7 +75,11 @@ const MuseSceneSubtitle: React.FC<{
 export const MuseStitchedComposition: React.FC<MuseStitchedCompositionProps> = ({
   scenes,
   subtitles = false,
+  musicUrl,
+  musicVolume = 0.22,
 }) => {
+  const { durationInFrames } = useVideoConfig()
+
   if (!scenes || scenes.length === 0) {
     return (
       <AbsoluteFill
@@ -101,6 +105,20 @@ export const MuseStitchedComposition: React.FC<MuseStitchedCompositionProps> = (
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
+      {musicUrl && (
+        <Audio
+          src={musicUrl}
+          volume={(f) =>
+            musicVolume *
+            interpolate(
+              f,
+              [0, 45, durationInFrames - 90, durationInFrames],
+              [0, 1, 1, 0],
+              CLAMP
+            )
+          }
+        />
+      )}
       {scenes.map((scene, index) => (
         <Sequence
           key={`${scene.sceneId}-${scene.position}`}

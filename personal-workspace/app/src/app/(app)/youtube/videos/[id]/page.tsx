@@ -11,6 +11,7 @@ import { requireStudioUser } from "@/modules/studio/access"
 import { getVideoPlayerData } from "@/modules/studio/demo-actions"
 import { listLibrary } from "@/modules/studio/library"
 import { listMuseAccounts } from "@/modules/studio/muse-accounts"
+import { listMusicTracks } from "@/modules/studio/philosophy/music-tracks"
 import { listVoices } from "@/modules/studio/philosophy/voices"
 import { getVideoForUser, listVideos } from "@/modules/studio/videos"
 import { prisma } from "@/server/db"
@@ -35,7 +36,7 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
 
   if (video.pipeline === "philosophy") redirect(`/youtube?pipeline=philosophy&v=${id}`)
 
-  const [characters, settings, museAccounts, playerData, allVoices, videoAudio] = await Promise.all([
+  const [characters, settings, museAccounts, playerData, allVoices, videoAudio, musicTracks] = await Promise.all([
     listLibrary(user.id, "character"),
     listLibrary(user.id, "setting"),
     listMuseAccounts(user.id),
@@ -46,6 +47,8 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
       select: {
         voiceId: true,
         voiceSpeed: true,
+        musicAssetId: true,
+        musicVolume: true,
         scenes: {
           select: {
             id: true,
@@ -57,6 +60,7 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
         },
       },
     }),
+    listMusicTracks(prisma),
   ])
 
   const voices = allVoices.filter((v) => !v.language || v.language === video.language)
@@ -88,6 +92,9 @@ export default async function StudioVideoDetailPage({ params }: PageProps) {
         voiceId={videoAudio?.voiceId ?? null}
         voiceSpeed={videoAudio?.voiceSpeed ?? 1}
         audioScenes={videoAudio?.scenes ?? []}
+        musicTracks={musicTracks}
+        musicAssetId={videoAudio?.musicAssetId ?? null}
+        musicVolume={videoAudio?.musicVolume ?? 0.22}
       />
     </StudioPageShell>
   )

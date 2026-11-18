@@ -24,6 +24,8 @@ export type MuseStitchedCompositionProps = {
   height: number
   fps: number
   totalFrames?: number
+  musicUrl?: string | null
+  musicVolume?: number
 }
 
 import type { CitCue, PhiloLayout, PhiloMotion } from "./philosophy-timing"

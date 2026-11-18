@@ -45,6 +45,8 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
             language: true,
             voiceId: true,
             voiceSpeed: true,
+            musicAssetId: true,
+            musicVolume: true,
             scenes: {
               select: { id: true, dialogue: true, audioAssetId: true, audioTextHash: true },
               orderBy: { position: "asc" },
@@ -58,7 +60,7 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
   const [styles, moods, presets] = isPhilo
     ? await Promise.all([listStylePresets(prisma), listVisualMoods(prisma), listVisualPresets(prisma)])
     : [[], [], []]
-  const musicTracks = isPhilo ? await listMusicTracks(prisma) : []
+  const musicTracks = await listMusicTracks(prisma)
   const philoData = isPhilo && selectedId ? await getPhiloDetailData(prisma, user.id, selectedId) : null
 
   const [selectedVideo, characters, settings, museAccounts, playerData] = selectedId && !isPhilo
@@ -120,6 +122,9 @@ export default async function StudioVideosPage({ searchParams }: PageProps) {
         voiceId={museAudio?.voiceId ?? null}
         voiceSpeed={museAudio?.voiceSpeed ?? 1}
         audioScenes={museAudio?.scenes ?? []}
+        musicTracks={musicTracks}
+        musicAssetId={museAudio?.musicAssetId ?? null}
+        musicVolume={museAudio?.musicVolume ?? 0.22}
       />
     </StudioPageShell>
   )
