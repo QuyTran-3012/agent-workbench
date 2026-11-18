@@ -2,6 +2,10 @@
 
 Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ liệu cá nhân hoặc secret; giữ dưới 100 dòng. Quyết định kiến trúc và phạm vi xem trong roadmap; cách cài đặt xem `docs/local-setup.md`.
 
+## 2026-11-17: Review và worktree thư viện hình ảnh
+- Runtime Graphify hiện thiếu tree_sitter_sql: update AST thành công nhưng bỏ qua file SQL; review migration phải đọc SQL trực tiếp, không suy từ graph rằng migration đã được kiểm.
+- Khi stage riêng một patch schema trong working tree dirty, `git diff` unstaged đổi dòng hash `index` dù các hunk cũ còn nguyên. So nội dung hunk thay vì toàn bộ chuỗi diff để tránh báo nhầm mất thay đổi.
+
 ## 2026-11-08: Setup, Auth, PostgreSQL & Tooling
 - Better Auth 1.7.18 dùng Prisma adapter fallback 7.10.1, khóa đúng phiên bản. Proxy (`src/proxy.ts`) chỉ kiểm cookie phiên; phiên thật và quyền kiểm ở layout, page và action (`src/server/session.ts`), đừng dựa vào proxy.
 - Test setup chuyển `DATABASE_URL_TEST` trước khi import db/auth. Next 16 typegen thay validator cũ sau khi đổi route group.
@@ -57,3 +61,25 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Đổi cấu trúc `buildScenePrompt` (mốc thoại, trạng thái cuối) làm mọi clip Muse cũ báo lỗi thời một lần; dialog xác nhận gửi Muse ở `scene-editor.tsx` báo số clip sẽ tạo lại.
 - Regex lookahead của `samePromptIgnoringContinuity` phải sửa cùng builder mỗi khi thêm/đổi phần đứng sau Continuity.
 
+## 2026-11-17: Gate QA và metadata prompt
+- Build QA có `NEXT_BUILD_DIR` riêng: ESLint/Vitest cũng cần bỏ qua `.next-*`, nếu không lint quét output sinh tự động và có thể báo hàng nghìn lỗi giả. Dùng thư mục con `.next/` cho QA để không thay cache dev.
+- `@updatedAt` do Prisma Client cập nhật; khi cập nhật bằng SQL trực tiếp phải ghi `updated_at` rõ ràng. Backup template DB để ngoài `public/` và ngoài git.
+- DB test còn migration AI Office thất bại P3009 và thiếu `ai_office_clone_projects.version`; áp dụng SQL cộng thêm của Studio trong transaction chỉ kiểm được thay đổi đó, không chứng minh toàn bộ migration history đã khỏe.
+- Sau `prisma generate`, web Next đang chạy có thể vẫn dùng bundle client cũ dù typecheck/test qua: log báo `Unknown field` ở field đã có trong schema. Khởi động lại riêng web và chuyển cache `.next/dev` sang thư mục backup để buộc nạp client mới; kiểm runtime và HTTP sau restart, không chỉ kiểm DB bằng SQL.
+
+## 2026-11-17: ElevenLabs voice import
+- ElevenLabs `/shared-voices` hỗ trợ `search` nhưng không có query `voice_id` riêng; import theo ID nên thử `GET /voices/:id`, rồi tìm exact ID trong kết quả shared voices.
+- Voice ElevenLabs được người dùng đánh sao phải được giữ ở catalog khi sync; sync chỉ được xóa các voice không nằm trong favorites của bất kỳ user nào.
+- Khi collection là nguồn sự thật, sync phải xóa cả voice và preference reference nằm ngoài collection; collection `Youtube` có thể tồn tại nhưng đang rỗng.
+
+## 2026-11-17: Thư viện hình ảnh nhập 105 bản ghi
+- DB test `personal_workspace_test` được drop và tạo lại (người dùng đồng ý), `migrate deploy` áp đủ 46 migration; P3009 hết. Integration test importer (8) và AI Office service chạy thật, 56 pass. Migration đã seed S01 "Bright Cinematic 2D", nên test va chạm tên phải lọc theo `existingId`, không `find` theo tên.
+- Importer áp trên DB dev: 50 style (tổng 68), 40 mood, 15 preset, dry-run lần hai 105 unchanged, 18 style cũ giữ nguyên so với backup trước nhập (`D:\claude-storage-local\backups\`).
+- Chặn còn lại ngoài job: `npm run build` lỗi `node:fs` ở `ai-office-clone/settings/roles/page` (bundle client), và 7 test `tasks-full-integration` lệch `TASK-081` vs `TASK-81` khi chạy trên DB test thật.
+
+## 2026-11-17: Plan TikTok publishing
+- Đã chốt Playwright là phương án login/publish duy nhất cho TikTok; mỗi account dùng persistent profile riêng, challenge CAPTCHA/2FA phải handoff cho người dùng, không xây cơ chế né anti-bot.
+- Publish phải tham chiếu snapshot + render bất biến và có idempotency riêng; không đăng theo “latest file” hoặc lưu cookie/token rõ trong DB/log.
+
+## 2026-11-17: TikTok login worker startup
+- Job `tiktok_login` dùng legacy `worker/main.ts` lane `login`; lệnh `npm run worker` phải chạy với `--tsconfig tsconfig.worker.json`, nếu không `server-only` làm worker crash và account đứng ở `queued`.

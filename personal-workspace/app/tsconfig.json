@@ -36,7 +36,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-qa/types/**/*.ts",
-    ".next-qa/dev/types/**/*.ts"
+    ".next-qa/dev/types/**/*.ts",
+    ".next/qa-merge/types/**/*.ts",
+    ".next/qa-merge/dev/types/**/*.ts",
+    ".next/qa-review/types/**/*.ts",
+    ".next/qa-review/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

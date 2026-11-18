@@ -11,11 +11,17 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng, triển khai |
 | `docs/local-setup.md` | Cài và chạy local: Node, PostgreSQL Windows, `dev-local.bat`, Docker Compose, danh sách biến môi trường |
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
+| `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
 | `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
+| `docs/plans/studio-visual-library-import-plan.md` | Kế hoạch nhập đủ 50 style, 40 mood, 15 preset; giữ 18 style cũ, chỉ lưu tham chiếu ảnh; chưa triển khai |
+| `../.delegate/tasks/2026-11-17-studio-visual-library/plan.md` | Bộ giao việc 4 task tuần tự (T1–T4) cho Antigravity Desktop, Gemini 3.8 Flash Medium; cả 4 đã nghiệm thu, job xong 2026-11-17 |
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
-| `docs/plans/studio-scene-prompts-improvement-plan.md` | Đề xuất cải thiện prompt kịch bản, prompt từng cảnh Muse/Philosophy, nối cảnh và lịch sử prompt; chưa triển khai |
+| `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
+| `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
+| `docs/plans/studio-muse-follow-up-fixes-plan.md` | Kế hoạch bổ sung sau kiểm tra 107/108: lời dẫn, âm thanh, overlay, nối cảnh, TTS, mô tả tiếng Anh và upload ảnh BIN; chưa triển khai |
+| `docs/plans/tiktok-auto-posting-plan.md` | Kế hoạch kết nối nhiều tài khoản TikTok và đăng từ Philosophy; API-first, Playwright chỉ là fallback có điều kiện; chưa triển khai |
 | `docs/prompt-crawl/prompt-crawl-management-plan.md` | Kế hoạch kho prompt từ 4 nguồn và quản lý crawl |
 | `docs/prompt-crawl/prompt-crawl-runbook.md` | Vận hành crawler: cấu hình, giám sát, sao lưu, sự cố |
 | `docs/prompt-crawl/prompt-crawl-acceptance.md` | Biên bản nghiệm thu crawl theo mốc T1–T8 |
@@ -48,6 +54,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/prisma/` | Schema, migration, seed local |
 | `app/scripts/` | Script CLI: promote admin, nhập thư viện Muse, thử API key |
 | `automation/` | Gói Python tự động hóa trình duyệt và CLI Muse |
+| `automation/pixabay/download_music.py` | Downloader nhạc Pixabay có giới hạn, filter CLI và manifest |
 | `crawlers/` | Crawler Python 3.12: adapter, giao thức IPC (`protocol.md`), kiểm toán nguồn |
 | `dev-local.bat` | Chạy web và hai worker với PostgreSQL local (xem `docs/local-setup.md`) |
 
