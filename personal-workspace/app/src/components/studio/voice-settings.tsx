@@ -1,11 +1,15 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, type FormEvent } from "react"
 import { LoaderCircle, Play, RefreshCw, Star } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import {
   saveVoicePreferenceAction,
+  importElevenVoiceAction,
+  setVoiceEnabledAction,
+  setVoiceEngineEnabledAction,
   syncElevenVoicesAction,
   syncVoicesAction,
 } from "@/modules/studio/philosophy/voices-actions"
@@ -16,7 +20,7 @@ export function previewVoice(id: string) {
 }
 
 export function VoiceSettings({
-  voices: allVoices,
+  voices: initialVoices,
   preference,
   isAdmin,
   engine,
@@ -27,13 +31,37 @@ export function VoiceSettings({
   isAdmin: boolean
 }) {
   const [pref, setPref] = useState(preference)
+  const [allVoices, setAllVoices] = useState(initialVoices)
+  const [voiceId, setVoiceId] = useState("")
   const [msg, setMsg] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const [lang, setLang] = useState<"en" | "vi">("en")
   const eleven = engine === "elevenlabs"
+  const engineEnabled = (pref.enabledVoiceEngines ?? ["vieneu", "elevenlabs"]).includes(engine)
+  const toggleEngine = (checked: boolean) => start(async () => {
+    setMsg(null)
+    const result = await setVoiceEngineEnabledAction(engine, checked)
+    if (!result.ok) { setMsg("Không lưu được trạng thái tab giọng. Vui lòng thử lại."); return }
+    setPref((p) => ({ ...p, enabledVoiceEngines: checked
+      ? [...new Set([...(p.enabledVoiceEngines ?? ["vieneu", "elevenlabs"]), engine])]
+      : (p.enabledVoiceEngines ?? ["vieneu", "elevenlabs"]).filter((e) => e !== engine) }))
+    setMsg(checked ? "Đã bật nguồn giọng; chỉ giọng bật riêng mới xuất hiện trong danh sách chọn." : "Đã tắt nguồn giọng; các giọng của tab này được ẩn khỏi danh sách chọn.")
+  })
   const voices = allVoices.filter((v) => v.engine === engine && (!eleven || v.language === lang))
 
   const fav = (id: string) => pref.favorites.find((f) => f.voiceId === id)
+  const isEnabled = (id: string) => (pref.enabledVoiceIds ?? []).includes(id)
+  const toggleVoice = (id: string, checked: boolean) => start(async () => {
+    setMsg(null)
+    const result = await setVoiceEnabledAction(id, checked)
+    if (!result.ok) { setMsg("Không lưu được trạng thái giọng. Vui lòng thử lại."); return }
+    setPref((p) => ({
+      ...p,
+      enabledVoiceIds: checked ? [...new Set([...(p.enabledVoiceIds ?? []), id])] : (p.enabledVoiceIds ?? []).filter((v) => v !== id),
+      defaultVoiceId: !checked && p.defaultVoiceId === id ? null : p.defaultVoiceId,
+    }))
+    setMsg(checked ? (engineEnabled ? "Đã bật giọng trong danh sách chọn." : "Đã bật giọng riêng. Bật nguồn giọng của tab để hiện trong danh sách chọn.") : "Đã ẩn giọng khỏi danh sách chọn.")
+  })
   const toggleFav = (id: string) =>
     setPref((p) => ({
       ...p,
@@ -56,6 +84,11 @@ export function VoiceSettings({
     })
   const sync = () =>
     start(async () => {
+      const saved = await saveVoicePreferenceAction(pref)
+      if (!saved.ok) {
+        setMsg("Không lưu được các voice đã đánh dấu sao; chưa chạy đồng bộ.")
+        return
+      }
       const r = await (eleven ? syncElevenVoicesAction() : syncVoicesAction())
       setMsg(
         r.ok && "count" in r
@@ -63,6 +96,32 @@ export function VoiceSettings({
           : "Không đồng bộ được, kiểm tra dịch vụ giọng đọc."
       )
     })
+  const importVoice = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    start(async () => {
+      setMsg(null)
+      const result = await importElevenVoiceAction(voiceId)
+      if (!result.ok) {
+        setMsg(result.code === "FORBIDDEN" ? "Chỉ quản trị viên mới được nhập voice ElevenLabs." : "Không tìm thấy voice hoặc ElevenLabs đang lỗi.")
+        return
+      }
+      if (!("voice" in result)) {
+        setMsg("Không nhận được dữ liệu voice từ ElevenLabs.")
+        return
+      }
+      setAllVoices((current) => current.some((item) => item.id === result.voice.id) ? current.map((item) => item.id === result.voice.id ? result.voice : item) : [...current, result.voice])
+      setLang(result.voice.language === "vi" ? "vi" : "en")
+      setPref((current) => ({
+        ...current,
+        favorites: current.favorites.some((favorite) => favorite.voiceId === result.voice.id)
+          ? current.favorites
+          : [...current.favorites, { voiceId: result.voice.id, speed: current.defaultSpeed }],
+        enabledVoiceIds: [...new Set([...(current.enabledVoiceIds ?? []), result.voice.id])],
+      }))
+      setVoiceId("")
+      setMsg(`Đã thêm ${result.voice.name}, tự đánh dấu sao và bật giọng.`)
+    })
+  }
 
   return (
     <section className="flex max-w-5xl flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-6">
@@ -71,12 +130,16 @@ export function VoiceSettings({
           <h2 className="text-base font-semibold tracking-tight">{eleven ? "Giọng ElevenLabs" : "Giọng CIT"}</h2>
           <p className="text-xs text-muted-foreground">
             {eleven
-              ? "Top 50 giọng nam và 50 giọng nữ dùng nhiều nhất của thư viện ElevenLabs, mỗi ngôn ngữ."
+              ? "Top 20 giọng nam và 20 giọng nữ dùng nhiều nhất của thư viện ElevenLabs, mỗi ngôn ngữ."
               : "Giọng tiếng Việt chạy trên máy (CIT)."}{" "}
-            Đánh dấu sao để đưa giọng lên đầu danh sách chọn.
+            Bật từng giọng để hiện trong danh sách chọn ở trang chi tiết. Toggle lưu ngay; đánh dấu sao để ưu tiên giọng đã bật.
           </p>
         </div>
         <div className="flex gap-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+            <Switch checked={engineEnabled} disabled={pending} onCheckedChange={toggleEngine} aria-label={eleven ? "Bật tab giọng ElevenLabs" : "Bật tab giọng CIT"} />
+            {engineEnabled ? "Đang bật" : "Đang tắt"}
+          </label>
           {isAdmin && (
             <Button type="button" variant="outline" size="sm" onClick={sync} disabled={pending}>
               <RefreshCw className="mr-1.5 size-4" /> Đồng bộ giọng
@@ -88,8 +151,32 @@ export function VoiceSettings({
           </Button>
         </div>
       </div>
+      {!engineEnabled && <p className="text-xs text-muted-foreground">Nguồn giọng đang tắt. Bật lại để dùng các giọng đã chọn; trạng thái từng giọng vẫn được giữ.</p>}
       {eleven && (
-        <div className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-1">
+        <>
+          {isAdmin && (
+            <form className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3 sm:flex-row sm:items-end" onSubmit={importVoice}>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <label htmlFor="eleven-voice-id" className="text-xs font-medium">Thêm voice theo ID</label>
+                <input
+                  id="eleven-voice-id"
+                  value={voiceId}
+                  onChange={(event) => setVoiceId(event.target.value)}
+                  placeholder="Ví dụ: Hq7udsaTAvCBrAg8DSP2"
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  maxLength={200}
+                  disabled={pending}
+                  aria-describedby="eleven-voice-id-help"
+                />
+                <p id="eleven-voice-id-help" className="text-xs text-muted-foreground">Voice sẽ được thêm vào catalog, đánh sao và bật cho tài khoản này.</p>
+              </div>
+              <Button type="submit" variant="outline" size="sm" disabled={pending || !voiceId.trim()}>
+                {pending && <LoaderCircle className="mr-1.5 size-4 animate-spin" />}
+                Thêm voice
+              </Button>
+            </form>
+          )}
+          <div className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-1">
           {(["en", "vi"] as const).map((l) => (
             <button
               key={l}
@@ -100,7 +187,8 @@ export function VoiceSettings({
               {l === "en" ? "Tiếng Anh" : "Tiếng Việt"}
             </button>
           ))}
-        </div>
+          </div>
+        </>
       )}
       {msg && (
         <p className="text-xs text-muted-foreground" role="status">
@@ -133,6 +221,7 @@ export function VoiceSettings({
                       type="radio"
                       name="default-voice"
                       checked={pref.defaultVoiceId === v.id}
+                      disabled={pending || !engineEnabled || !isEnabled(v.id)}
                       onChange={() => setPref((p) => ({ ...p, defaultVoiceId: v.id }))}
                     />
                     <span className="truncate">
@@ -155,6 +244,12 @@ export function VoiceSettings({
                       }
                     />
                   </button>
+                  <Switch
+                    checked={isEnabled(v.id)}
+                    disabled={pending}
+                    onCheckedChange={(checked) => toggleVoice(v.id, checked)}
+                    aria-label={`Bật giọng ${v.name}`}
+                  />
                 </li>
               )
             })}

@@ -91,7 +91,14 @@ export type AiPhiloScene = z.infer<typeof AiPhiloSceneSchema>;
 export type TiktokCaption = z.infer<typeof TiktokCaptionSchema>;
 export type AiPhiloScript = z.infer<typeof AiPhiloScriptSchema>;
 export type MusicOption = { title: string; mood: string; query: string; url?: string };
-export type PhiloMeta = { title: string; tiktok: TiktokCaption; music?: MusicOption[]; rawOutput?: string };
+export type PhiloMeta = {
+  title: string
+  tiktok: TiktokCaption
+  music?: MusicOption[]
+  rawOutput?: string
+  visualMoodId?: string
+  visualPresetId?: string
+};
 
 /** Bỏ thẻ [...] và mọi khoảng trắng để so khớp trích dẫn với lời đọc. */
 export function normalizeForMatch(text: string): string {

@@ -14,3 +14,6 @@ services/cit-voice/.venv/
 services/cit-voice/gpu_venv/
 services/cit-voice/models/
 services/cit-voice/output/
+# Nhạc tải về và log/snapshot của Playwright CLI: file nặng, dữ liệu máy local.
+downloads/
+.playwright-cli/

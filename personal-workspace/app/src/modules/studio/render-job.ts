@@ -41,7 +41,8 @@ export type DemoRenderJobPayload = {
 export function startEphemeralClipServer(
   userId: string,
   videoId: string,
-  scenes: SnapshotSceneItem[]
+  scenes: SnapshotSceneItem[],
+  extraAssetIds: string[] = []
 ): Promise<{
   port: number
   baseUrl: string
@@ -59,7 +60,9 @@ export function startEphemeralClipServer(
 
     if (assetMatch) {
       const assetId = assetMatch[1]
-      const hasAsset = scenes.some((s) => s.audioAssetId === assetId)
+      const hasAsset =
+        scenes.some((s) => s.audioAssetId === assetId) ||
+        extraAssetIds.includes(assetId)
       if (!hasAsset) {
         res.writeHead(404, { "Content-Type": "text/plain" })
         res.end("Asset Not Found")
@@ -316,7 +319,8 @@ export async function runDemoRenderJob(ctx: {
       // shortcut: tick và logo chưa có nguồn cấp phép, để null (end card chỉ hiện chữ); thêm khi có file.
       inputProps = buildPhiloInputProps(pm, clipServer.baseUrl, { tick: null, logo: null })
     } else {
-      const server = await startEphemeralClipServer(job.userId, videoId, manifest.scenes)
+      const extraAssetIds = manifest.musicAssetId ? [manifest.musicAssetId] : []
+      const server = await startEphemeralClipServer(job.userId, videoId, manifest.scenes, extraAssetIds)
       clipServer = server
       const compositionScenes: CompositionSceneItem[] = manifest.scenes.map((s) => ({
         sceneId: s.sceneId,
@@ -337,6 +341,8 @@ export async function runDemoRenderJob(ctx: {
         height: manifest.height,
         fps: manifest.fps,
         totalFrames: manifest.totalFrames,
+        musicUrl: manifest.musicAssetId ? `${server.baseUrl}/assets/${manifest.musicAssetId}` : null,
+        musicVolume: manifest.musicVolume,
       }
     }
 

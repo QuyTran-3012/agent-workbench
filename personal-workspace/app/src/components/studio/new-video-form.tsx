@@ -82,7 +82,7 @@ export function NewVideoForm({
   prompts,
 }: NewVideoFormProps) {
   const [pipeline, setPipeline] = useState<PipelineId>("ai_muse")
-  const [voiceId, setVoiceId] = useState(voicePreference.defaultVoiceId ?? "")
+  const [voiceId, setVoiceId] = useState(() => voices.some((v) => v.id === voicePreference.defaultVoiceId) ? voicePreference.defaultVoiceId! : "")
   const [sourceKind, setSourceKind] = useState<"idea" | "script">("idea")
   const [idea, setIdea] = useState("")
   const [durationText, setDurationText] = useState("")

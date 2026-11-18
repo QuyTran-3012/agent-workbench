@@ -47,6 +47,7 @@ export interface SceneCardData {
   settingId: string | null
   dialogue: DialogueLine[]
   continuity?: string | null
+  transitionMode?: "continue" | "cut"
   needsFix?: boolean
   clips?: ClipView[]
   selectedClipId?: string | null
@@ -136,10 +137,13 @@ export function SceneCard({
       previousContinuity,
       noVoice,
       continuity: scene.continuity,
+      transitionMode: scene.transitionMode,
     })
   }, [
     noVoice,
     scene.action,
+    scene.continuity,
+    scene.transitionMode,
     scene.characterIds,
     scene.settingId,
     scene.dialogue,
@@ -313,6 +317,23 @@ export function SceneCard({
               }
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor={`transition-${index}`}>{isVi ? "Bắt đầu cảnh" : "Scene transition"}</Label>
+            <select
+              id={`transition-${index}`}
+              value={scene.transitionMode ?? "continue"}
+              disabled={disabled}
+              onChange={(e) => onChange({ ...scene, transitionMode: e.target.value as "continue" | "cut" })}
+              className="h-9 rounded-lg border border-input bg-background px-3 text-sm dark:[color-scheme:dark]"
+            >
+              <option value="continue">{isVi ? "Tiếp diễn cảnh trước" : "Continue previous scene"}</option>
+              <option value="cut">{isVi ? "Cắt sang góc cảnh mới" : "Cut to a new shot"}</option>
+            </select>
+            <p className="text-xs text-muted-foreground">{index === 0
+              ? (isVi ? "Cảnh đầu không dùng ảnh nối." : "The first scene has no continuity image.")
+              : (isVi ? "Tiếp diễn dùng khung cuối nếu có; cắt cảnh chỉ giữ ảnh tham chiếu nhân vật và bối cảnh." : "Continue uses the previous final frame when available; cut keeps character and setting references.")}</p>
           </div>
 
           {/* Characters & setting: compact thumbnails, click for details */}

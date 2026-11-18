@@ -94,11 +94,12 @@ export async function runPhiloImageJob(
     }
     await ctx.log(`Tạo ảnh cảnh ${scene.position + 1} (${i + 1}/${scenes.length})...`)
 
+    const prompt = buildImagePrompt(visual, styles.get(scene.styleId ?? video.styleId ?? ""), sceneAspect, frameRatio(video.layout, aspect))
     let bytes: Uint8Array
     try {
       bytes = await generateImageBytes(
         cred,
-        { prompt: buildImagePrompt(visual, styles.get(scene.styleId ?? video.styleId ?? ""), sceneAspect, frameRatio(video.layout, aspect)), aspect: sceneAspect },
+        { prompt, aspect: sceneAspect },
         fetchImpl
       )
     } catch (err) {
@@ -125,15 +126,15 @@ export async function runPhiloImageJob(
       pruned = await db.$transaction(async (tx) => {
         const old = await tx.studioScene.findUnique({
           where: { id: scene.id },
-          select: { imageAssetId: true, imageStyleKey: true },
+          select: { imageAssetId: true, imageStyleKey: true, imagePrompt: true },
         })
         const res = await tx.studioScene.updateMany({
           where: { id: scene.id, videoId: video.id },
-          data: { imageAssetId: saved.assetId, imageStyleKey: scene.styleId ?? video.styleId ?? "" },
+          data: { imageAssetId: saved.assetId, imageStyleKey: scene.styleId ?? video.styleId ?? "", imagePrompt: prompt },
         })
         if (res.count === 0) return null as never // cảnh đã bị xóa giữa chừng
         // Ảnh cũ vào lịch sử thay vì bị xóa.
-        return old?.imageAssetId ? pushImageHistory(tx, scene.id, old.imageAssetId, old.imageStyleKey) : []
+        return old?.imageAssetId ? pushImageHistory(tx, scene.id, old.imageAssetId, old.imageStyleKey, old.imagePrompt) : []
       })
     } catch (err) {
       await deleteAssetFileAndRecord(job.userId, saved.assetId)

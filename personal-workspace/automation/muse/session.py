@@ -11,6 +11,7 @@ fetch, and the launch-option fix for the hidden-mode regression described in
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 import random
 import re
 import time
@@ -20,6 +21,25 @@ from automation.browser import launch_browser_session
 from automation.browser.lifecycle import BrowserCancelledError
 
 from .errors import MuseError
+
+
+def _image_upload_payloads(images: List[str]) -> List[Dict[str, Any]]:
+    """Preserve image bytes while providing an explicit filename and MIME type."""
+    payloads = []
+    for image in images:
+        data = Path(image).read_bytes()
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            mime, ext = "image/png", "png"
+        elif data.startswith(b"\xff\xd8\xff"):
+            mime, ext = "image/jpeg", "jpg"
+        elif data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+            mime, ext = "image/webp", "webp"
+        else:
+            raise ValueError("Unsupported reference image format")
+        if len(data) > 5 * 1024 * 1024:
+            raise ValueError("Reference image exceeds 5 MiB")
+        payloads.append({"name": f"reference-{len(payloads) + 1}.{ext}", "mimeType": mime, "buffer": data})
+    return payloads
 from .pages import (
     CHAT_UI_JS,
     CONFIRM_TEXT,
@@ -297,7 +317,7 @@ def generate_video(
         raise BrowserCancelledError("Browser operation was cancelled")
 
     if images:
-        page.locator("input[type=file]").first.set_input_files(images)
+        page.locator("input[type=file]").first.set_input_files(_image_upload_payloads(images))
 
     min_delay, max_delay = delay_ms
     delay_sec = (min_delay + random.random() * (max_delay - min_delay)) / 1000.0

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   getSelectedScriptwriterAi: vi.fn(),
   createVideo: vi.fn(),
   enqueueJob: vi.fn(),
-  prisma: { studioLibraryItem: { count: vi.fn() }, studioVoice: { findUnique: vi.fn() } },
+  prisma: { studioLibraryItem: { count: vi.fn() }, studioVoice: { findUnique: vi.fn() }, studioVoicePreference: { findUnique: vi.fn() } },
 }))
 
 vi.mock("@/modules/studio/access", () => ({ getStudioUser: mocks.getStudioUser }))
@@ -35,6 +35,7 @@ describe("createVideoAction API key configuration", () => {
     mocks.getStudioUser.mockResolvedValue({ id: "user-1" })
     mocks.createVideo.mockResolvedValue({ id: "video-1" })
     mocks.enqueueJob.mockResolvedValue(undefined)
+    mocks.prisma.studioVoicePreference.findUnique.mockResolvedValue({ enabledVoiceIds: ["v1"], enabledVoiceEngines: ["vieneu", "elevenlabs"] })
   })
 
   it.each(["ai_muse", "philosophy"])("tạo video %s với key đã lưu ở provider khi không có key cũ", async (pipeline) => {
@@ -96,6 +97,12 @@ describe("createVideoAction API key configuration", () => {
       expect(
         await createVideoAction({ ...input, pipeline: "philosophy", language: "en", voiceId: "v1", scriptPrompt: "p" })
       ).toEqual({ ok: false, code: "INVALID" })
+      expect(mocks.createVideo).not.toHaveBeenCalled()
+    })
+
+    it("từ chối chọn giọng chưa bật ở trang tạo mới", async () => {
+      mocks.prisma.studioVoicePreference.findUnique.mockResolvedValue({ enabledVoiceIds: [], enabledVoiceEngines: ["vieneu"] })
+      expect(await createVideoAction({ ...input, pipeline: "philosophy", voiceId: "v1", scriptPrompt: "p" })).toEqual({ ok: false, code: "INVALID" })
       expect(mocks.createVideo).not.toHaveBeenCalled()
     })
 

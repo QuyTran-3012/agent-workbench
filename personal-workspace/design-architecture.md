@@ -122,6 +122,8 @@ pg-boss quản lý phân phối và retry; dữ liệu nghiệp vụ vẫn ở c
 
 Ý tưởng → job `philo_script` (queue `studio-ai`, structured output, kiểm trích dẫn) → người dùng sửa cảnh, tải ảnh và nhạc → job `philo_tts` (queue `studio-tts`, concurrency 1) gọi CIT VieNeu ở `127.0.0.1:8001` lấy audio và cue → snapshot `pipeline: "philosophy"` → render `muse_demo_render` (queue `studio-render`) bằng composition `PhilosophyVertical` 1080×1920, rồi `verifyRenderedMp4`. Audio cũ được phát hiện bằng `audioTextHash` (engine, giọng, tốc độ, lời đọc). Spec: `../docs/superpowers/specs/2026-11-15-studio-philosophy-pipeline-design.md`. Chưa có logo và tick.wav (chưa rõ giấy phép).
 
+Danh sách giọng Studio (đã triển khai 2026-11-17): catalog CIT/ElevenLabs dùng chung; khả năng xuất hiện khi chọn giọng thuộc từng user qua `StudioVoicePreference.enabledVoiceIds` và `enabledVoiceEngines`. Settings đọc toàn bộ catalog để cấu hình; New/Detail chỉ đọc giọng bật ở cả hai cấp. Server kiểm tra khi đổi giọng mới; cấu hình giọng/audio của video hiện có không bị thay khi ẩn nguồn hoặc giọng. Toggle lưu riêng, không bị thao tác lưu mặc định/yêu thích ghi đè.
+
 ### AI Studio — giai đoạn 9–10
 
 Chọn repo/file được phép → AI tạo đề xuất từ commit cụ thể → chạy trong môi trường riêng nếu cần → lưu diff và kết quả kiểm tra → người dùng xem preview/duyệt → tạo thay đổi Git → pipeline triển khai có kiểm soát.

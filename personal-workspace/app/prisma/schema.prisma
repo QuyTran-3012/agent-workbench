@@ -8,37 +8,39 @@ datasource db {
 }
 
 model User {
-  id                    String                 @id @db.Text
-  email                 String                 @unique @db.Text
-  name                  String                 @db.Text
-  emailVerified         Boolean                @default(false) @map("email_verified")
-  image                 String?                @db.Text
-  role                  String                 @default("user") @db.Text
-  banned                Boolean?               @default(false)
-  banReason             String?                @map("ban_reason") @db.Text
-  banExpires            DateTime?              @map("ban_expires") @db.Timestamptz(6)
-  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  sessions              Session[]
-  accounts              Account[]
-  modules               UserModule[]
-  studioAiSettings      StudioAiSettings?
+  id                 String              @id @db.Text
+  email              String              @unique @db.Text
+  name               String              @db.Text
+  emailVerified      Boolean             @default(false) @map("email_verified")
+  image              String?             @db.Text
+  role               String              @default("user") @db.Text
+  banned             Boolean?            @default(false)
+  banReason          String?             @map("ban_reason") @db.Text
+  banExpires         DateTime?           @map("ban_expires") @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions           Session[]
+  accounts           Account[]
+  modules            UserModule[]
+  studioAiSettings   StudioAiSettings?
   studioVoicePreference StudioVoicePreference?
-  studioAssets          StudioAsset[]
-  studioLibraryItems    StudioLibraryItem[]
-  studioVideos          StudioVideo[]
-  studioJobs            StudioJob[]
-  museAccounts          StudioMuseAccount[]
-  studioClips           StudioClip[]
-  tasks                 Task[]
-  taskLabels            TaskLabel[]
+  studioAssets       StudioAsset[]
+  studioLibraryItems StudioLibraryItem[]
+  studioVideos       StudioVideo[]
+  studioJobs         StudioJob[]
+  museAccounts       StudioMuseAccount[]
+  tiktokAccounts     StudioTikTokAccount[]
+  tiktokPublishes    StudioTikTokPublish[]
+  studioClips        StudioClip[]
+  tasks              Task[]
+  taskLabels         TaskLabel[]
   taskComments          TaskComment[]
   taskHistoryEvents     TaskHistory[]
   promptUserStates      PromptUserState[]
   promptAdminOverrides  PromptAdminOverride[]
-  archivedPromptEntries PromptEntry[]          @relation("PromptArchiveActor")
-  crawlBatchesTriggered CrawlBatch[]           @relation("CrawlBatchTriggerUser")
-  crawlBatchesCancelled CrawlBatch[]           @relation("CrawlBatchCancelUser")
+  archivedPromptEntries PromptEntry[]         @relation("PromptArchiveActor")
+  crawlBatchesTriggered CrawlBatch[]          @relation("CrawlBatchTriggerUser")
+  crawlBatchesCancelled CrawlBatch[]          @relation("CrawlBatchCancelUser")
   apiProviders          ApiProvider[]
   videoSnapshots        StudioVideoSnapshot[]
   demoRenders           StudioDemoRender[]
@@ -162,87 +164,98 @@ model StudioLibraryItem {
 }
 
 model StudioVideo {
-  id             String                @id @default(uuid()) @db.Text
-  userId         String                @map("user_id") @db.Text
-  index          Int
-  name           String                @db.Text
-  pipeline       String                @db.Text
-  idea           String                @db.Text
-  style          String                @db.Text
-  aspect         String                @db.Text
-  language       String                @db.Text
-  characterIds   String[]              @default([]) @map("character_ids")
-  settingIds     String[]              @default([]) @map("setting_ids")
-  targetSeconds  Int?                  @map("target_seconds")
-  sourceKind     String                @default("idea") @map("source_kind") @db.Text
-  museAccountId  String?               @map("muse_account_id") @db.Text
-  museNoVoice    Boolean               @default(false) @map("muse_no_voice")
-  museSubtitles  Boolean               @default(false) @map("muse_subtitles")
-  museVoiceMerge Boolean               @default(false) @map("muse_voice_merge")
-  status         String                @default("draft") @db.Text
-  scriptIssues   Json?                 @map("script_issues")
-  executionToken String?               @map("execution_token") @db.Text
-  voiceId        String?               @map("voice_id") @db.Text
-  voiceSpeed     Float?                @map("voice_speed")
-  musicAssetId   String?               @map("music_asset_id") @db.Text
-  musicVolume    Float                 @default(0.22) @map("music_volume")
-  layout         String                @default("fullbleed") @db.Text
-  outroAssetId   String?               @map("outro_asset_id") @db.Text
-  outroEnabled   Boolean               @default(true) @map("outro_enabled")
-  styleId        String?               @map("style_id") @db.Text
-  stylePreset    StudioStylePreset?    @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
-  philoMeta      Json?                 @map("philo_meta")
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  museAccount    StudioMuseAccount?    @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
-  scenes         StudioScene[]
-  clips          StudioClip[]
-  jobs           StudioJob[]
-  snapshots      StudioVideoSnapshot[]
-  demoRenders    StudioDemoRender[]
+  id            String             @id @default(uuid()) @db.Text
+  userId        String             @map("user_id") @db.Text
+  index         Int
+  name          String             @db.Text
+  pipeline      String             @db.Text
+  idea          String             @db.Text
+  style         String             @db.Text
+  aspect        String             @db.Text
+  language      String             @db.Text
+  characterIds  String[]           @default([]) @map("character_ids")
+  settingIds    String[]           @default([]) @map("setting_ids")
+  targetSeconds Int?               @map("target_seconds")
+  sourceKind    String             @default("idea") @map("source_kind") @db.Text
+  museAccountId String?            @map("muse_account_id") @db.Text
+  museNoVoice    Boolean            @default(true) @map("muse_no_voice")
+  museSubtitles  Boolean            @default(true) @map("muse_subtitles")
+  museVoiceMerge Boolean            @default(true) @map("muse_voice_merge")
+  status        String             @default("draft") @db.Text
+  scriptIssues  Json?              @map("script_issues")
+  executionToken String?           @map("execution_token") @db.Text
+  voiceId       String?            @map("voice_id") @db.Text
+  voiceSpeed    Float?             @map("voice_speed")
+  musicAssetId  String?            @map("music_asset_id") @db.Text
+  musicVolume   Float              @default(0.22) @map("music_volume")
+  layout        String             @default("fullbleed") @db.Text
+  outroAssetId  String?            @map("outro_asset_id") @db.Text
+  outroEnabled  Boolean            @default(true) @map("outro_enabled")
+  styleId       String?            @map("style_id") @db.Text
+  visualMoodId  String?            @map("visual_mood_id") @db.Text
+  visualPresetId String?           @map("visual_preset_id") @db.Text
+  stylePreset   StudioStylePreset? @relation("VideoStyle", fields: [styleId], references: [id], onDelete: SetNull)
+  philoMeta     Json?              @map("philo_meta")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  museAccount   StudioMuseAccount? @relation(fields: [museAccountId], references: [id], onDelete: SetNull)
+  scenes        StudioScene[]
+  clips         StudioClip[]
+  jobs          StudioJob[]
+  snapshots     StudioVideoSnapshot[]
+  demoRenders   StudioDemoRender[]
+  tiktokPublishes StudioTikTokPublish[]
 
   @@unique([userId, index])
   @@index([userId])
   @@index([executionToken])
+  @@index([visualMoodId])
+  @@index([visualPresetId])
   @@map("studio_videos")
 }
 
 model StudioScene {
-  id              String             @id @default(uuid()) @db.Text
-  videoId         String             @map("video_id") @db.Text
-  position        Int
-  duration        Int                @default(10)
-  action          String             @db.Text
-  characterIds    String[]           @map("character_ids")
-  settingId       String?            @map("setting_id") @db.Text
-  dialogue        Json
-  continuity      String?            @db.Text
-  needsFix        Boolean            @default(false) @map("needs_fix")
-  selectedClipId  String?            @unique @map("selected_clip_id") @db.Text
-  name            String?            @db.Text
-  narration       String?            @db.Text
-  visual          String?            @db.Text
-  imageAssetId    String?            @map("image_asset_id") @db.Text
+  id             String       @id @default(uuid()) @db.Text
+  videoId        String       @map("video_id") @db.Text
+  position       Int
+  duration       Int          @default(10)
+  action         String       @db.Text
+  characterIds   String[]     @map("character_ids")
+  settingId      String?      @map("setting_id") @db.Text
+  dialogue       Json
+  continuity     String?      @db.Text
+  transitionMode String       @default("continue") @map("transition_mode") @db.Text
+  needsFix       Boolean      @default(false) @map("needs_fix")
+  selectedClipId String?      @unique @map("selected_clip_id") @db.Text
+  name            String?     @db.Text
+  narration       String?     @db.Text
+  visual          String?     @db.Text
+  imageAssetId    String?     @map("image_asset_id") @db.Text
   /// Style (đã resolve, "" = không style) lúc AI tạo ảnh; null = ảnh tải lên. So với style hiện tại để biết ảnh cũ.
-  imageStyleKey   String?            @map("image_style_key") @db.Text
+  imageStyleKey   String?     @map("image_style_key") @db.Text
+  imagePrompt     String?     @map("image_prompt") @db.Text
   motion          Json?
-  tailFrames      Int?               @map("tail_frames")
+  tailFrames      Int?        @map("tail_frames")
   quotes          Json?
-  audioAssetId    String?            @map("audio_asset_id") @db.Text
-  audioDurationMs Int?               @map("audio_duration_ms")
-  audioCues       Json?              @map("audio_cues")
-  audioTextHash   String?            @map("audio_text_hash") @db.Text
-  styleId         String?            @map("style_id") @db.Text
+  audioAssetId    String?     @map("audio_asset_id") @db.Text
+  audioDurationMs Int?        @map("audio_duration_ms")
+  audioCues       Json?       @map("audio_cues")
+  audioTextHash   String?     @map("audio_text_hash") @db.Text
+  styleId         String?     @map("style_id") @db.Text
+  visualMoodId    String?     @map("visual_mood_id") @db.Text
+  visualPresetId  String?     @map("visual_preset_id") @db.Text
   stylePreset     StudioStylePreset? @relation("SceneStyle", fields: [styleId], references: [id], onDelete: SetNull)
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  video           StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  selectedClip    StudioClip?        @relation("SelectedClip", fields: [selectedClipId], references: [id], onDelete: SetNull)
-  clips           StudioClip[]       @relation("SceneClips")
-  imageHistory    StudioSceneImage[]
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  video          StudioVideo  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  selectedClip   StudioClip?  @relation("SelectedClip", fields: [selectedClipId], references: [id], onDelete: SetNull)
+  clips          StudioClip[] @relation("SceneClips")
+  imageHistory   StudioSceneImage[]
 
   @@index([videoId, position])
+  @@index([visualMoodId])
+  @@index([visualPresetId])
   @@map("studio_scenes")
 }
 
@@ -253,6 +266,7 @@ model StudioSceneImage {
   assetId   String      @map("asset_id") @db.Text
   /// Cùng nghĩa StudioScene.imageStyleKey lúc ảnh này còn là ảnh hiện tại.
   styleKey  String?     @map("style_key") @db.Text
+  prompt    String?     @db.Text
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   scene     StudioScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
 
@@ -283,6 +297,58 @@ model StudioMuseAccount {
   @@map("studio_muse_accounts")
 }
 
+model StudioTikTokAccount {
+  id                   String    @id @default(uuid()) @db.Text
+  userId               String    @map("user_id") @db.Text
+  name                 String    @db.Text
+  position             Int
+  isDefault            Boolean   @default(false) @map("is_default")
+  sessionState         String    @default("unknown") @map("session_state") @db.Text
+  checkedAt            DateTime? @map("checked_at") @db.Timestamptz(6)
+  lastErrorCode        String?   @map("last_error_code") @db.Text
+  lockedByJobId        String?   @map("locked_by_job_id") @db.Text
+  lockedByAttemptToken String?   @map("locked_by_attempt_token") @db.Text
+  lockedAt             DateTime? @map("locked_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publishes            StudioTikTokPublish[]
+
+  @@unique([userId, name])
+  @@index([userId, position])
+  @@index([lockedByAttemptToken])
+  @@map("studio_tiktok_accounts")
+}
+
+model StudioTikTokPublish {
+  id              String              @id @default(uuid()) @db.Text
+  userId          String              @map("user_id") @db.Text
+  videoId         String              @map("video_id") @db.Text
+  demoRenderId    String              @map("demo_render_id") @db.Text
+  snapshotId      String              @map("snapshot_id") @db.Text
+  accountId       String              @map("account_id") @db.Text
+  captionSnapshot String              @map("caption_snapshot") @db.Text
+  mode            String              @default("playwright") @db.Text
+  status          String              @default("draft") @db.Text
+  idempotencyKey  String              @unique @map("idempotency_key") @db.Text
+  jobId           String?             @unique @map("job_id") @db.Text
+  errorCode       String?             @map("error_code") @db.Text
+  errorMessage    String?             @map("error_message") @db.Text
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           StudioVideo         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  demoRender      StudioDemoRender    @relation(fields: [demoRenderId], references: [id], onDelete: Cascade)
+  snapshot        StudioVideoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  account         StudioTikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  job             StudioJob?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId, videoId, createdAt])
+  @@index([accountId, status])
+  @@index([snapshotId])
+  @@map("studio_tiktok_publishes")
+}
+
 model StudioClip {
   id                 String             @id @default(uuid()) @db.Text
   userId             String             @map("user_id") @db.Text
@@ -292,6 +358,7 @@ model StudioClip {
   version            Int
   museAccountId      String?            @map("muse_account_id") @db.Text
   prompt             String             @db.Text
+  sentPrompt         String?            @map("sent_prompt") @db.Text
   width              Int
   height             Int
   sizeBytes          Int                @map("size_bytes")
@@ -315,29 +382,30 @@ model StudioClip {
 }
 
 model StudioJob {
-  id              String            @id @default(uuid()) @db.Text
-  userId          String            @map("user_id") @db.Text
-  videoId         String?           @map("video_id") @db.Text
-  type            String            @db.Text
-  lane            String            @db.Text
-  status          String            @default("queued") @db.Text
-  payload         Json              @default("{}")
+  id              String       @id @default(uuid()) @db.Text
+  userId          String       @map("user_id") @db.Text
+  videoId         String?      @map("video_id") @db.Text
+  type            String       @db.Text
+  lane            String       @db.Text
+  status          String       @default("queued") @db.Text
+  payload         Json         @default("{}")
   result          Json?
-  log             Json              @default("[]")
-  error           String?           @db.Text
-  attempts        Int               @default(0)
-  cancelRequested Boolean           @default(false) @map("cancel_requested")
-  executionToken  String?           @map("execution_token") @db.Text
-  bossJobId       String?           @map("boss_job_id") @db.Text
-  bossRetryCount  Int               @default(-1) @map("boss_retry_count")
-  heartbeatAt     DateTime?         @map("heartbeat_at") @db.Timestamptz(6)
-  startedAt       DateTime?         @map("started_at") @db.Timestamptz(6)
-  finishedAt      DateTime?         @map("finished_at") @db.Timestamptz(6)
-  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  log             Json         @default("[]")
+  error           String?      @db.Text
+  attempts        Int          @default(0)
+  cancelRequested Boolean      @default(false) @map("cancel_requested")
+  executionToken  String?      @map("execution_token") @db.Text
+  bossJobId       String?      @map("boss_job_id") @db.Text
+  bossRetryCount  Int          @default(-1) @map("boss_retry_count")
+  heartbeatAt     DateTime?    @map("heartbeat_at") @db.Timestamptz(6)
+  startedAt       DateTime?    @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?    @map("finished_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   video           StudioVideo?      @relation(fields: [videoId], references: [id], onDelete: Cascade)
   clips           StudioClip[]
   demoRender      StudioDemoRender?
+  tiktokPublish   StudioTikTokPublish?
 
   @@index([lane, status, createdAt])
   @@index([userId])
@@ -364,6 +432,7 @@ model StudioVideoSnapshot {
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   video           StudioVideo        @relation(fields: [videoId], references: [id], onDelete: Cascade)
   demoRenders     StudioDemoRender[]
+  tiktokPublishes StudioTikTokPublish[]
 
   @@unique([videoId, version])
   @@index([userId])
@@ -389,6 +458,7 @@ model StudioDemoRender {
   video           StudioVideo         @relation(fields: [videoId], references: [id], onDelete: Cascade)
   snapshot        StudioVideoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
   job             StudioJob?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  tiktokPublishes StudioTikTokPublish[]
 
   @@index([userId])
   @@index([videoId, createdAt])
@@ -456,7 +526,7 @@ model UserModule {
 }
 
 model Task {
-  assignedAgent  String?             @map("assigned_agent") @db.Text
+  assignedAgent String? @map("assigned_agent") @db.Text
   id             String              @id @default(uuid()) @db.Text
   ownerId        String              @map("owner_id") @db.Text
   ticketNumber   BigInt              @unique @default(autoincrement()) @map("ticket_number")
@@ -998,42 +1068,111 @@ model StudioVoice {
 }
 
 model StudioVoicePreference {
-  userId         String  @id @map("user_id") @db.Text
+  userId         String @id @map("user_id") @db.Text
   defaultVoiceId String? @map("default_voice_id") @db.Text
-  defaultSpeed   Float   @default(1) @map("default_speed")
-  favorites      Json    @default("[]")
-  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultSpeed   Float  @default(1) @map("default_speed")
+  favorites      Json   @default("[]")
+  enabledVoiceIds String[] @default([]) @map("enabled_voice_ids")
+  enabledVoiceEngines String[] @default(["vieneu", "elevenlabs"]) @map("enabled_voice_engines")
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("studio_voice_preferences")
 }
 
 /// Thư viện phong cách ảnh dùng chung (seed từ Style Preset Library); video và từng cảnh chọn một style.
 model StudioStylePreset {
-  id              String        @id @db.Text
-  slug            String        @unique @db.Text
-  name            String        @db.Text
-  category        String        @db.Text
-  detailsStyle    String        @map("details_style") @db.Text
-  suitableFor     Json          @default("[]") @map("suitable_for")
-  moodTags        Json          @default("[]") @map("mood_tags")
-  colorPalette    Json          @default("[]") @map("color_palette")
-  lighting        String?       @db.Text
-  masterPrompt    String        @map("master_prompt") @db.Text
-  negativePrompt  String?       @map("negative_prompt") @db.Text
-  composition     String?       @db.Text
-  output          Json          @default("{}")
-  previewImage    String        @map("preview_image") @db.Text
-  referenceImages Json          @default("[]") @map("reference_images")
-  metadata        Json          @default("{}")
-  version         Int           @default(1)
-  isActive        Boolean       @default(true) @map("is_active")
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  videos          StudioVideo[] @relation("VideoStyle")
-  scenes          StudioScene[] @relation("SceneStyle")
+  id             String   @id @db.Text
+  slug           String   @unique @db.Text
+  name           String   @db.Text
+  category       String   @db.Text
+  detailsStyle   String   @map("details_style") @db.Text
+  suitableFor    Json     @default("[]") @map("suitable_for")
+  moodTags       Json     @default("[]") @map("mood_tags")
+  colorPalette   Json     @default("[]") @map("color_palette")
+  lighting       String?  @db.Text
+  masterPrompt   String   @map("master_prompt") @db.Text
+  negativePrompt String?  @map("negative_prompt") @db.Text
+  composition    String?  @db.Text
+  output         Json     @default("{}")
+  previewImage   String   @map("preview_image") @db.Text
+  referenceImages Json    @default("[]") @map("reference_images")
+  metadata       Json     @default("{}")
+  version        Int      @default(1)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  videos         StudioVideo[] @relation("VideoStyle")
+  scenes         StudioScene[] @relation("SceneStyle")
+  combinationPresets StudioVisualCombinationPreset[]
 
   @@index([category])
   @@map("style_presets")
+}
+
+/// Thư viện tâm trạng hình ảnh (seed từ AI Video Styles Moods Presets DB).
+model StudioVisualMood {
+  id              String   @id @db.Text
+  slug            String   @unique @db.Text
+  sourceKey       String   @map("source_key") @db.Text
+  sourceId        String   @map("source_id") @db.Text
+  name            String   @db.Text
+  groupName       String   @map("group_name") @db.Text
+  descriptionVi   String   @map("description_vi") @db.Text
+  keywordsEn      Json     @default("[]") @map("keywords_en")
+  pacing          String   @db.Text
+  musicDirection  String   @map("music_direction") @db.Text
+  suitableFor     Json     @default("[]") @map("suitable_for")
+  moodPromptEn    String   @map("mood_prompt_en") @db.Text
+  sourceImagePath String   @map("source_image_path") @db.Text
+  metadata        Json     @default("{}")
+  version         Int      @default(1)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  combinationPresets StudioVisualCombinationPreset[]
+
+  @@unique([sourceKey, sourceId])
+  @@index([groupName])
+  @@map("studio_visual_moods")
+}
+
+/// Thư viện preset phối hợp Style + Mood (seed từ AI Video Styles Moods Presets DB).
+model StudioVisualCombinationPreset {
+  id                      String   @id @db.Text
+  slug                    String   @unique @db.Text
+  sourceKey               String   @map("source_key") @db.Text
+  sourceId                String   @map("source_id") @db.Text
+  name                    String   @db.Text
+  styleId                 String   @map("style_id") @db.Text
+  moodId                  String   @map("mood_id") @db.Text
+  descriptionVi           String   @map("description_vi") @db.Text
+  suitableFor             Json     @default("[]") @map("suitable_for")
+  paletteDescription      String   @map("palette_description") @db.Text
+  lighting                String   @db.Text
+  cameraMotion            String   @map("camera_motion") @db.Text
+  texture                 String   @db.Text
+  pacing                  String   @db.Text
+  musicDirection          String   @map("music_direction") @db.Text
+  promptEn                String   @map("prompt_en") @db.Text
+  negativePromptEn        String?  @map("negative_prompt_en") @db.Text
+  recommendedShotSeconds  String   @map("recommended_shot_seconds") @db.Text
+  recommendedVideoSeconds String   @map("recommended_video_seconds") @db.Text
+  aspectRatios            Json     @default("[]") @map("aspect_ratios")
+  sourceImagePath         String   @map("source_image_path") @db.Text
+  metadata                Json     @default("{}")
+  version                 Int      @default(1)
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  style StudioStylePreset @relation(fields: [styleId], references: [id], onDelete: Restrict)
+  mood  StudioVisualMood  @relation(fields: [moodId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceKey, sourceId])
+  @@index([styleId])
+  @@index([moodId])
+  @@map("studio_visual_combination_presets")
 }
 
 /// Nhạc nền có sẵn dùng chung cho video triết lý (nhập từ youtube-channel); file nằm trong DB, chọn thì sao chép thành asset của video.
@@ -1041,11 +1180,13 @@ model StudioMusicTrack {
   id        String   @id @default(uuid()) @db.Text
   slug      String   @unique @db.Text
   name      String   @db.Text
+  situation String?  @db.Text
   mime      String   @db.Text
   size      Int
   data      Bytes
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  @@index([situation])
   @@map("studio_music_tracks")
 }
 
@@ -1054,19 +1195,19 @@ model StudioMusicTrack {
 // ==========================================
 
 model AiOfficeCloneProject {
-  id                String                      @id @default(uuid()) @db.Text
-  key               String                      @unique @db.Text
-  name              String                      @db.Text
-  repoRoot          String                      @map("repo_root") @db.Text
-  defaultBranch     String                      @default("main") @map("default_branch") @db.Text
-  protectedBranches Json                        @default("[\"main\"]") @map("protected_branches")
-  concurrencyLimit  Int                         @default(1) @map("concurrency_limit")
-  deployConfig      Json?                       @map("deploy_config")
-  version           Int                         @default(1)
-  ownerId           String                      @map("owner_id") @db.Text
-  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  owner             User                        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id                String                 @id @default(uuid()) @db.Text
+  key               String                 @unique @db.Text
+  name              String                 @db.Text
+  repoRoot          String                 @map("repo_root") @db.Text
+  defaultBranch     String                 @default("main") @map("default_branch") @db.Text
+  protectedBranches Json                   @default("[\"main\"]") @map("protected_branches")
+  concurrencyLimit  Int                    @default(1) @map("concurrency_limit")
+  deployConfig      Json?                  @map("deploy_config")
+  version           Int                    @default(1)
+  ownerId           String                 @map("owner_id") @db.Text
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner             User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   requests          AiOfficeCloneRequest[]
   tasks             AiOfficeCloneTask[]
   events            AiOfficeCloneEvent[]
@@ -1119,29 +1260,29 @@ model AiOfficeClonePlan {
 }
 
 model AiOfficeCloneTask {
-  id                    String                        @id @default(uuid()) @db.Text
-  projectId             String                        @map("project_id") @db.Text
-  planId                String                        @map("plan_id") @db.Text
-  key                   String                        @db.Text
-  title                 String                        @db.Text
-  phase                 String                        @default("planning") @db.Text
-  assignedRole          String                        @default("developer") @map("assigned_role") @db.Text
-  priority              String                        @default("medium") @db.Text
-  state                 String                        @default("DRAFT") @db.Text
-  version               Int                           @default(1)
-  branch                String?                       @db.Text
-  worktreePath          String?                       @map("worktree_path") @db.Text
-  linkedTaskId          String?                       @map("linked_task_id") @db.Text
-  createdAt             DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  project               AiOfficeCloneProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  plan                  AiOfficeClonePlan             @relation(fields: [planId], references: [id], onDelete: Cascade)
-  dependencies          AiOfficeCloneTaskDependency[] @relation("TaskDependencies")
-  dependedOnBy          AiOfficeCloneTaskDependency[] @relation("TaskDependedOnBy")
-  runs                  AiOfficeCloneTaskRun[]
-  handoffs              AiOfficeCloneHandoff[]
-  artifacts             AiOfficeCloneArtifact[]
-  events                AiOfficeCloneEvent[]
+  id             String                        @id @default(uuid()) @db.Text
+  projectId      String                        @map("project_id") @db.Text
+  planId         String                        @map("plan_id") @db.Text
+  key            String                        @db.Text
+  title          String                        @db.Text
+  phase          String                        @default("planning") @db.Text
+  assignedRole   String                        @default("developer") @map("assigned_role") @db.Text
+  priority       String                        @default("medium") @db.Text
+  state          String                        @default("DRAFT") @db.Text
+  version        Int                           @default(1)
+  branch         String?                       @db.Text
+  worktreePath   String?                       @map("worktree_path") @db.Text
+  linkedTaskId   String?                       @map("linked_task_id") @db.Text
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  project        AiOfficeCloneProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan           AiOfficeClonePlan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dependencies   AiOfficeCloneTaskDependency[] @relation("TaskDependencies")
+  dependedOnBy   AiOfficeCloneTaskDependency[] @relation("TaskDependedOnBy")
+  runs           AiOfficeCloneTaskRun[]
+  handoffs       AiOfficeCloneHandoff[]
+  artifacts      AiOfficeCloneArtifact[]
+  events         AiOfficeCloneEvent[]
   aiOfficeCloneReleases AiOfficeCloneRelease[]
 
   @@unique([projectId, key])
@@ -1305,18 +1446,18 @@ model AiOfficeCloneApproval {
 }
 
 model AiOfficeCloneArtifact {
-  id              String             @id @default(uuid()) @db.Text
-  taskId          String?            @map("task_id") @db.Text
-  planId          String?            @map("plan_id") @db.Text
-  path            String             @db.Text
-  type            String             @db.Text
-  sha256          String             @db.Text
-  producedByRunId String?            @map("produced_by_run_id") @db.Text
-  version         Int                @default(1)
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  task            AiOfficeCloneTask? @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  plan            AiOfficeClonePlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
+  id              String                @id @default(uuid()) @db.Text
+  taskId          String?               @map("task_id") @db.Text
+  planId          String?               @map("plan_id") @db.Text
+  path            String                @db.Text
+  type            String                @db.Text
+  sha256          String                @db.Text
+  producedByRunId String?               @map("produced_by_run_id") @db.Text
+  version         Int                   @default(1)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task            AiOfficeCloneTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  plan            AiOfficeClonePlan?    @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([planId])

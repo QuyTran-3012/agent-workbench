@@ -47,6 +47,18 @@ export function museProfileDir(userId: string, accountId: string): string {
   return path.join(museProfilesRoot(), userId, accountId)
 }
 
+export function tiktokProfilesRoot(): string {
+  return path.join(storageRoot(), "tiktok-profiles")
+}
+
+/** Returns the isolated Chromium profile for one TikTok account. */
+export function tiktokProfileDir(userId: string, accountId: string): string {
+  if (!ID_REGEX.test(userId) || !ID_REGEX.test(accountId)) {
+    throw new Error("INVALID_ID")
+  }
+  return path.join(tiktokProfilesRoot(), userId, accountId)
+}
+
 /**
  * Returns the absolute filesystem path for a generated scene clip:
  * `<storageRoot>/studio/<userId>/videos/<videoId>/clips/<sceneId>/<version>.mp4`

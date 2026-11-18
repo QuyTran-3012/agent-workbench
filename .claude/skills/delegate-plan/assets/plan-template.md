@@ -14,7 +14,7 @@
 
 ## Bảng giao việc
 
-Execution target, model và worktree là đề xuất tới khi duyệt. Chọn `agy-cli`, `antigravity-desktop` hoặc `codex-cli`; slot là `worktree-task-1..3`, dùng chung cho mọi target; chọn slot sạch chưa có task `running`/`review` giữ; task song song dùng slot khác nhau. Ghi đường dẫn worktree tuyệt đối. Model / effort ghi `<model> / <effort>` hoặc chỉ `<model>`.
+Execution target, model và worktree là đề xuất tới khi duyệt. Chọn `agy-cli`, `antigravity-desktop` hoặc `codex-cli`; slot là `worktree-task-1..3`, dùng chung cho mọi target; chọn slot sạch chưa có task `running`/`review` giữ; task song song dùng slot khác nhau. Chỉ làm việc trên 3 slot này; slot bận hoặc bẩn thì task giữ `pending`. Ghi đường dẫn worktree tuyệt đối. Model / effort ghi `<model> / <effort>` hoặc chỉ `<model>`.
 
 | ID | Việc | Mức | Lane | Agent / target | Model / effort | Worktree slot | Worktree path | File được sửa | Phụ thuộc | Trạng thái | Commit |
 |---|---|---|---|---|---|---|---|---|---|---|---|

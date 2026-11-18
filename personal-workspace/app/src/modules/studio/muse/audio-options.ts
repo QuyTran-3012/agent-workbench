@@ -16,36 +16,20 @@ export type ApplyAudioOptionsResult =
 
 /**
  * Pure rule helper applying audio option patch.
- * - voiceMerge: true requires noVoice to be true after patch, else VOICE_MERGE_NEEDS_NO_VOICE
- * - setting noVoice: false also sets museVoiceMerge = false
+ * In ai_muse, audio options (noVoice, subtitles, voiceMerge) are always on.
  */
 export function applyAudioOptions(
   current: AudioOptionsState,
   patch: AudioOptionsPatch
 ): ApplyAudioOptionsResult {
-  const nextNoVoice = patch.noVoice !== undefined ? patch.noVoice : current.noVoice
-
-  if (patch.voiceMerge === true && !nextNoVoice) {
-    return { ok: false, code: "VOICE_MERGE_NEEDS_NO_VOICE" }
-  }
-
-  let nextVoiceMerge: boolean
-  if (patch.voiceMerge !== undefined) {
-    nextVoiceMerge = patch.voiceMerge
-  } else if (!nextNoVoice) {
-    nextVoiceMerge = false
-  } else {
-    nextVoiceMerge = current.voiceMerge
-  }
-
-  const nextSubtitles = patch.subtitles !== undefined ? patch.subtitles : current.subtitles
-
+  void current
+  void patch
   return {
     ok: true,
     next: {
-      noVoice: nextNoVoice,
-      subtitles: nextSubtitles,
-      voiceMerge: nextVoiceMerge,
+      noVoice: true,
+      subtitles: true,
+      voiceMerge: true,
     },
   }
 }

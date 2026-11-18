@@ -93,3 +93,30 @@ Chạy bộ unit test độc lập (có mock, không cần mở Chrome thật):
 ```powershell
 python -m unittest discover -s personal-workspace/automation/browser/tests -p "test_*.py"
 ```
+
+## 4. Tải nhạc Pixabay theo filter
+
+Downloader dùng Playwright ở `automation/pixabay/download_music.py`, chỉ tải tối đa
+20 track qua nút `Free Download` chính thức của Pixabay và ghi `manifest.json` cùng
+thư mục output:
+
+```powershell
+python automation/pixabay/download_music.py `
+  --genre ambient `
+  --mood peaceful `
+  --movement slow `
+  --duration 30-120 `
+  --theme "music for videos" `
+  --limit 3 `
+  --output downloads/pixabay-philosophy
+```
+
+Nếu Pixabay thay đổi URL filter, dùng URL đã tạo từ trình duyệt:
+
+```powershell
+python automation/pixabay/download_music.py `
+  --search-url "https://pixabay.com/music/search/theme/music%20for%20videos/?duration=30-120" `
+  --limit 3
+```
+
+Script dừng khi gặp CAPTCHA/Cloudflare; không tự động bypass challenge.

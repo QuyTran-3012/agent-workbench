@@ -46,6 +46,14 @@ const sampleClips = [
 ]
 
 describe("SceneClips & SceneCard isDirty lock", () => {
+  it("shows the actual prompt for the selected version and marks older unknown prompts", () => {
+    const clips = sampleClips.map((c) => ({ ...c, sentPrompt: c.version === 2 ? "sent request v2" : null }))
+    const html = (selectedClipId: string) => renderToString(<SceneClips sceneId="s" videoId="v" clips={clips} selectedClipId={selectedClipId} clipState="ok" locale="vi" />)
+    expect(html("clip-v2")).toContain("sent request v2")
+    expect(html("clip-v2")).toContain("Prompt thực tế — clip v2")
+    expect(html("clip-v1")).not.toContain("sent request v2")
+    expect(html("clip-v1")).toContain("Chưa ghi nhận prompt gốc")
+  })
   it("disables clip version buttons, disables regenerate button, and shows save hint when isDirty is true (vi & en)", () => {
     const htmlVi = renderToString(
       React.createElement(SceneClips, {

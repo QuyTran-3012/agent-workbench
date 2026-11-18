@@ -40,3 +40,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# visual library preview images (copied by import-visual-library --copy-images)
+/public/style-presets/avlib-*

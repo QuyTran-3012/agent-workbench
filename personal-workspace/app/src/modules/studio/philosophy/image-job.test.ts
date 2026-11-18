@@ -82,6 +82,16 @@ describe("runPhiloImageJob", () => {
     const { ctx } = makeCtx([{ id: "s1", position: 0, visual: "x" }])
     await expect(runPhiloImageJob(ctx, badFetch)).rejects.toMatchObject({ code: "IMAGE_HTTP_401" })
   })
+  it("saves exactly the prompt passed to the successful image request", async () => {
+    const { ctx, update } = makeCtx([{ id: "s1", position: 0, visual: "a quiet teahouse" }], null, false, "framed")
+    let sent = ""
+    await runPhiloImageJob(ctx, (async (_url, init) => {
+      sent = JSON.parse(String(init?.body)).prompt
+      return new Response(JSON.stringify({ data: [{ b64_json: png }] }))
+    }) as typeof fetch)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ imagePrompt: sent }) }))
+    expect(sent).toContain("central 45:64 area")
+  })
 
   it("throws NO_IMAGE_MODEL when no image model is configured", async () => {
     creds.mockResolvedValue(null)

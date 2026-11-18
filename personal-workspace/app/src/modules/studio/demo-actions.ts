@@ -317,6 +317,8 @@ export type VideoPlayerData = {
     audioOffsetFrames?: number
   }>
   subtitles?: boolean
+  musicUrl?: string | null
+  musicVolume?: number
   aspect: "16:9" | "9:16"
   width: number
   height: number
@@ -449,6 +451,11 @@ export async function getVideoPlayerData(
     subtitles: eligibilityRes.ok
       ? eligibilityRes.manifestData.subtitles
       : Boolean(video.museSubtitles),
+    musicUrl:
+      eligibilityRes.ok && eligibilityRes.manifestData.musicAssetId
+        ? `/api/studio/assets/${eligibilityRes.manifestData.musicAssetId}`
+        : null,
+    musicVolume: eligibilityRes.ok ? eligibilityRes.manifestData.musicVolume : undefined,
     aspect,
     width,
     height,

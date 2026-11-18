@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CLIP_SECONDS,
+  MUSE_SCENE_SECONDS,
   SCENE_SECONDS_MIN,
   SCENE_SECONDS_MAX,
   validateDialogue,
@@ -286,7 +287,7 @@ describe("script-schema: AiScriptSchema", () => {
     }
 
     // Valid durations in AiSceneSchema
-    for (const d of [5, 8, 10, 15]) {
+    for (const d of MUSE_SCENE_SECONDS) {
       expect(
         AiSceneSchema.safeParse({
           action: "Valid action",
@@ -297,7 +298,7 @@ describe("script-schema: AiScriptSchema", () => {
     }
 
     // Invalid durations in AiSceneSchema
-    for (const d of [4, 16, 9.9, -1]) {
+    for (const d of [4, 8, 9.9, 12, 16, -1]) {
       expect(
         AiSceneSchema.safeParse({
           action: "Invalid action",

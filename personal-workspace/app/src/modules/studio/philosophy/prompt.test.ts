@@ -42,6 +42,16 @@ describe("buildPhiloScriptMessages", () => {
     expect(sys.content).toContain('"music": exactly 3')
     expect(sys.content).toContain("never invent track names or URLs")
   })
+
+  it("yêu cầu visual bám cảm xúc cụ thể của từng câu narration", () => {
+    const [sys] = buildPhiloScriptMessages(base, PHILO_SYSTEM_PROMPT)
+    expect(sys.content).toContain("amplify the specific emotion of its own narration")
+    expect(sys.content).toContain("including any emotional shift within the line")
+    expect(sys.content).toContain("concrete details the camera can see")
+    expect(sys.content).toContain("If it could accompany several lines with different emotions")
+    expect(sys.content).toContain('Write every "visual" in English')
+    expect(sys.content).toContain("Always write \"visual\" in English")
+  })
 })
 
 describe("system prompt tùy chỉnh", () => {

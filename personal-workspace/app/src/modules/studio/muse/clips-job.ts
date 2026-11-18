@@ -103,6 +103,7 @@ function buildPromptForScene(
     previousContinuity,
     noVoice: video.museNoVoice,
     continuity: scene.continuity,
+    transitionMode: scene.transitionMode,
   })
 }
 
@@ -408,7 +409,7 @@ export async function runMuseClipsJob(
       if (await ctx.cancelled()) break
 
       let prevClipFile: string | null = null
-      if (scene.position > 0) {
+      if (scene.position > 0 && scene.transitionMode !== "cut") {
         const prevScene = video.scenes.find((s) => s.position === scene.position - 1)
         if (prevScene) {
           if (runClips.has(prevScene.id)) {
@@ -478,6 +479,7 @@ export async function runMuseClipsJob(
         if (await ctx.cancelled()) break
 
         let res: GenerateResult
+        let sentPrompt: string
         try {
           if (attempt > 1) {
             const reloadRes = await currentSession!.reload()
@@ -502,6 +504,7 @@ export async function runMuseClipsJob(
             .replace(/\s+/g, " ")
             .trim()
 
+          sentPrompt = fullPrompt
           res = await currentSession!.generate({
             prompt: fullPrompt,
             images: imagesToSend,
@@ -653,6 +656,7 @@ export async function runMuseClipsJob(
                   version,
                   museAccountId: currentAccount!.id,
                   prompt,
+                  sentPrompt,
                   width: res.width,
                   height: res.height,
                   sizeBytes: res.bytes.length,

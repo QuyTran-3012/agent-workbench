@@ -3,8 +3,8 @@ import { z } from "zod";
 export const CLIP_SECONDS = 10;
 export const SCENE_SECONDS_MIN = 5;
 export const SCENE_SECONDS_MAX = 15;
-// Lower bound the Muse prompt template asks for (DB template 8–15); unverified on Muse itself.
-export const MUSE_PROMPT_SECONDS_MIN = 8;
+// Muse only accepts these scene lengths (memory.md 2026-11-10); only AI-generated scripts are restricted to them.
+export const MUSE_SCENE_SECONDS = [5, 10, 15] as const;
 export const CONTINUITY_MAX_CHARS = 1000;
 export const MAX_SCENES = 120;
 
@@ -84,6 +84,7 @@ export const SceneInputSchema = z
     dialogue: z.array(DialogueLineSchema).max(2),
     duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
     continuity: z.string().trim().max(CONTINUITY_MAX_CHARS).nullable().optional(),
+    transitionMode: z.enum(["continue", "cut"]).optional().default("continue"),
   })
   .superRefine((val, ctx) => {
     const res = validateDialogue(val.dialogue, val.duration ?? CLIP_SECONDS);
@@ -98,7 +99,7 @@ export const SceneInputSchema = z
   });
 
 export const SceneInput = SceneInputSchema;
-export type SceneInput = z.infer<typeof SceneInputSchema>;
+export type SceneInput = z.input<typeof SceneInputSchema>;
 
 export const AiDialogueLineSchema = z.object({
   speaker: z.string().trim().min(1).max(60),
@@ -110,6 +111,7 @@ export const AiDialogueLineSchema = z.object({
 export type AiDialogueLine = z.infer<typeof AiDialogueLineSchema>;
 
 export const AiSceneSchema = z.object({
+  transitionMode: z.enum(["continue", "cut"]).optional().default("continue"),
   action: z.string().trim().min(1).max(1000),
   characters: z.array(z.string().trim().min(1)).max(6),
   setting: z
@@ -122,7 +124,10 @@ export const AiSceneSchema = z.object({
     .transform((v) => v ?? null),
   // Thiếu "dialogue" nghĩa là cảnh không có lời thoại.
   dialogue: z.array(AiDialogueLineSchema).max(10).optional().transform((v) => v ?? []),
-  duration: z.number().int().min(SCENE_SECONDS_MIN).max(SCENE_SECONDS_MAX).optional(),
+  duration: z
+    .number()
+    .refine((v) => (MUSE_SCENE_SECONDS as readonly number[]).includes(v))
+    .optional(),
   id: z.string().trim().max(40).optional(),
   continuity: z
     .string()

@@ -14,6 +14,8 @@ import {
 } from "@/modules/studio/jobs"
 import { cleanupOrphanMuseProfiles } from "@/modules/studio/muse/profile-cleanup"
 import { runDemoRenderJob } from "@/modules/studio/render-job"
+import { runTikTokCheckJob, runTikTokLoginJob } from "@/modules/studio/tiktok/login-job"
+import { runTikTokPublishJob } from "@/modules/studio/tiktok/publish-job"
 
 export type JobContext = {
   db: PrismaClient
@@ -28,6 +30,9 @@ export type JobHandler = (
 
 export const HANDLERS: Partial<Record<JobType, JobHandler>> = {
   muse_demo_render: (ctx) => runDemoRenderJob(ctx),
+  tiktok_login: (ctx) => runTikTokLoginJob(ctx),
+  tiktok_check: (ctx) => runTikTokCheckJob(ctx),
+  tiktok_publish: (ctx) => runTikTokPublishJob(ctx),
 }
 
 const DATABASE_URL = process.env.DATABASE_URL

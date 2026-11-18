@@ -21,9 +21,9 @@ const COPY: Partial<Record<PipelineId, { descVi: string; descEn: string; langVi:
     descVi: "Tự dựng từ form, nhân vật và bối cảnh đã chọn. Bạn có thể xem và sửa trước khi tạo.",
     descEn: "Built from the form and the selected characters and setting. You can review and edit it before creating.",
     langVi:
-      "Prompt viết bằng tiếng Anh. Khóa JSON luôn là tiếng Anh; giá trị (tiêu đề, hành động, lời thoại...) theo ngôn ngữ đã chọn ở trên.",
+      "Prompt viết bằng tiếng Anh. Khóa JSON và mô tả hình ảnh bằng tiếng Anh; nội dung lời thoại theo ngôn ngữ đã chọn. Với kịch bản hoàn chỉnh, giữ nguyên tên người nói và lời thoại gốc.",
     langEn:
-      "The prompt is written in English. JSON keys are always English; values (title, action, dialogue...) follow the language selected above.",
+      "The prompt is written in English. JSON keys and visual descriptions are English; dialogue text follows the selected language. Finished scripts keep the original speaker names and dialogue.",
   },
   philosophy: {
     descVi: "Tự dựng từ ý tưởng, ngôn ngữ và tỷ lệ khung. Phong cách ảnh chọn sau ở trang chi tiết.",

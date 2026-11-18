@@ -55,6 +55,7 @@ import {
   LibraryItemDetailDialog,
   SettingPickerDialog,
 } from "./library-picker-dialog"
+import { SceneAudioPlayer, type AudioCue } from "./philosophy/scene-audio-player"
 import { SceneCard, type SceneCardData } from "./scene-card"
 import { ScriptJsonDialog } from "./script-json-dialog"
 
@@ -64,6 +65,8 @@ export interface SceneEditorProps {
   settings: LibraryItemView[]
   accounts?: MuseAccountView[]
   locale: Locale
+  /** Giọng đã đọc của từng cảnh (để nghe lại ngay trên thẻ cảnh). */
+  audioScenes?: Array<{ id: string; audioAssetId: string | null; audioCues?: unknown; audioDurationMs?: number | null }>
 }
 
 export function SceneEditor({
@@ -72,6 +75,7 @@ export function SceneEditor({
   settings,
   accounts = [],
   locale,
+  audioScenes = [],
 }: SceneEditorProps) {
   const router = useRouter()
   const isVi = locale === "vi"
@@ -105,6 +109,7 @@ export function SceneEditor({
       settingId: s.settingId,
       dialogue: s.dialogue,
       continuity: s.continuity,
+      transitionMode: s.transitionMode === "cut" ? "cut" : "continue",
       needsFix: s.needsFix,
       clips: s.clips,
       selectedClipId: s.selectedClipId,
@@ -175,6 +180,7 @@ export function SceneEditor({
       settingId: videoSettingIds[0] ?? null,
       dialogue: [],
       continuity: null,
+      transitionMode: "cut",
       clips: [],
       selectedClipId: null,
       clipState: "none",
@@ -217,6 +223,7 @@ export function SceneEditor({
       if (JSON.stringify(cur.dialogue) !== JSON.stringify(orig.dialogue)) {
         return true
       }
+      if ((cur.transitionMode ?? "continue") !== (orig.transitionMode ?? "continue")) return true
       if ((cur.continuity ?? "") !== (orig.continuity ?? "")) {
         return true
       }
@@ -887,6 +894,7 @@ export function SceneEditor({
         <div className="space-y-4">
           {scenes.map((scene, idx) =>
             expanded || idx === activeIdx ? (
+              <div key={scene.id ?? `scene-${idx}`} className="space-y-2">
               <SceneCard
                 key={scene.id ?? `scene-${idx}`}
                 scene={scene}
@@ -905,6 +913,18 @@ export function SceneEditor({
                 onChange={(updated) => handleSceneChange(idx, updated)}
                 onDelete={() => handleDeleteScene(idx)}
               />
+              {(() => {
+                const a = audioScenes.find((x) => x.id === scene.id)
+                if (!a?.audioAssetId) return null
+                return (
+                  <SceneAudioPlayer
+                    key={`${a.audioAssetId}-${a.audioDurationMs ?? 0}`}
+                    src={`/api/studio/assets/${a.audioAssetId}`}
+                    cues={Array.isArray(a.audioCues) ? (a.audioCues as AudioCue[]) : []}
+                  />
+                )
+              })()}
+              </div>
             ) : null
           )}
         </div>

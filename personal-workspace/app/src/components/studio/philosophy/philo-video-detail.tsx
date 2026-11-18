@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, Sparkles, StopCircle, Trash2, Mic, X } from "lucide-react"
+import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, Sparkles, StopCircle, Trash2, Mic, X, Send } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +20,7 @@ import {
   selectMusicTrackAction,
   reorderPhiloScenesAction,
   setPhiloVoiceAction,
+  setVisualDirectionAction,
   uploadMusicAction,
 } from "@/modules/studio/philosophy/media-actions"
 import { speedRange, VoicePicker } from "@/components/studio/voice-picker"
@@ -36,7 +37,9 @@ import { LayoutPicker } from "./layout-picker"
 import { StylePicker } from "./style-picker"
 import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
 import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
-import type { StyleView } from "@/modules/studio/philosophy/styles"
+import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
+import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
+import { createTikTokPublishIntent, type TikTokPublishMode } from "@/modules/studio/tiktok-publish-actions"
 
 const STAGES: Array<{ id: PhiloStage; label: string }> = [
   { id: "writing", label: "Viết kịch bản" },
@@ -59,6 +62,7 @@ function renderErrorText(error: { code: string; position?: number }): string {
   const map: Record<string, string> = {
     SCENE_MISSING_IMAGE: "Còn cảnh chưa có ảnh",
     SCENE_MISSING_AUDIO: "Còn cảnh chưa đọc giọng",
+    STALE_IMAGE: "Có ảnh không còn khớp mô tả hoặc preset hiện tại; hãy tạo lại hoặc tải ảnh lên",
     STALE_AUDIO: "Có cảnh cần đọc lại giọng",
     CUES_TEXT_MISMATCH: "Mốc thời gian không khớp lời đọc, hãy đọc lại cảnh",
     QUOTE_NOT_IN_NARRATION: "Có câu trích dẫn không nằm trong lời đọc",
@@ -68,7 +72,7 @@ function renderErrorText(error: { code: string; position?: number }): string {
   return map[error.code] ? `${map[error.code]}${at}.` : actionErrorText(error.code)
 }
 
-export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks = [] }: { data: PhiloDetailData; voices?: VoiceView[]; styles?: StyleView[]; musicTracks?: MusicTrackView[] }) {
+export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = [], moods = [], presets = [], musicTracks = [], tiktokAccounts = [] }: { data: PhiloDetailData; locale?: "vi" | "en"; voices?: VoiceView[]; styles?: StyleView[]; moods?: MoodView[]; presets?: CombinationPresetView[]; musicTracks?: MusicTrackView[]; tiktokAccounts?: TikTokAccountView[] }) {
   const router = useRouter()
   const { video, scenes, stage, activeJob, lastJobError, demos, playerProps } = data
   const [error, setError] = useState<string | null>(null)
@@ -76,12 +80,15 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
   const musicRef = useRef<HTMLInputElement>(null)
   const [musicOpen, setMusicOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const [musicSituation, setMusicSituation] = useState("all")
   const [vol, setVol] = useState(Math.round(video.musicVolume * 100))
   const [rawOpen, setRawOpen] = useState(false)
   const [viewDemoId, setViewDemoId] = useState<string | null>(null)
   // Giống Muse: thu gọn = một cảnh đang chọn + danh sách thả xuống; mở rộng = mọi cảnh.
   const [expanded, setExpanded] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [publishOpen, setPublishOpen] = useState(false)
+  const [publishAccountId, setPublishAccountId] = useState(tiktokAccounts.find((a) => a.isDefault)?.id ?? tiktokAccounts[0]?.id ?? "")
 
   // Tiến độ job: làm mới dữ liệu máy chủ mỗi 2 giây khi còn job chạy (cùng cách JobStatus).
   const busy = Boolean(activeJob)
@@ -94,7 +101,6 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
   const locked = busy || pending
   const outroFileRef = useRef<HTMLInputElement>(null)
   const voiceReady = Boolean(video.voiceId)
-  const langVoices = voices.filter((v) => v.language === video.language)
   const speedLimits = speedRange(voices.find((v) => v.id === video.voiceId)?.engine)
   const speedHint = speedLimits.max < 2 ? ` (${speedLimits.min}–${speedLimits.max})` : ""
   const allQuotes = scenes.flatMap((s) => s.quotes)
@@ -127,6 +133,14 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
       router.refresh()
     })
 
+  const prepareTikTokPublish = (mode: TikTokPublishMode) => start(async () => {
+    if (!doneDemo || !publishAccountId) return
+    const result = await createTikTokPublishIntent({ videoId: video.id, demoRenderId: doneDemo.id, accountId: publishAccountId, mode })
+    if (!result.ok) setError(result.code === "STALE_RENDER" ? "Bản render đã cũ; hãy render lại trước khi đăng TikTok." : result.code === "DUPLICATE" ? "Đã có yêu cầu đăng cho bản render và tài khoản này." : result.code === "INVALID_ACCOUNT" ? "Tài khoản TikTok chưa đăng nhập hoặc không hợp lệ." : "Video chưa sẵn sàng để chuẩn bị đăng TikTok.")
+    else { setPublishOpen(false); setError(mode === "post" ? "Đã xếp hàng đăng TikTok. Chrome sẽ upload, kiểm tra bản quyền rồi đăng bài." : "Đã xếp hàng tạo bản nháp TikTok. Chrome sẽ upload, kiểm tra bản quyền rồi lưu nháp.") }
+    router.refresh()
+  })
+
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-xl border border-border bg-card p-3">
@@ -149,7 +163,8 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
           <label htmlFor="philo-voice">Giọng đọc:</label>
           <VoicePicker
             id="philo-voice"
-            voices={langVoices}
+            voices={voices}
+            language={video.language}
             value={video.voiceId}
             fallbackLabel={video.voiceName}
             disabled={locked}
@@ -178,19 +193,25 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
               <span>Style ảnh:</span>
               <StylePicker
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 value={video.styleId}
+                moodValue={video.meta?.visualMoodId ?? null}
+                presetValue={video.meta?.visualPresetId ?? null}
                 disabled={locked}
                 title="Style ảnh cho video"
                 emptyLabel="Chọn style"
                 inheritLabel="Không dùng style"
                 allowApplyAll
                 onChange={(id, all) => act(() => setVideoStyleAction(video.id, id, all))}
+                onMoodChange={(id) => act(() => setVisualDirectionAction(video.id, { moodId: id, presetId: null }))}
+                onPresetChange={(id) => act(() => setVisualDirectionAction(video.id, { presetId: id }))}
               />
             </>
           )}
           <span>Bố cục:</span>
           <LayoutPicker value={video.layout} disabled={locked} onChange={(id) => act(() => setVideoLayoutAction(video.id, id))} />
-          {langVoices.length === 0 && <span>Chưa có giọng {video.language === "en" ? "tiếng Anh" : "tiếng Việt"}. Vào Cài đặt, tab Giọng, để đồng bộ.</span>}
+          {voices.length === 0 && <span>Chưa có giọng bật. Vào Cài đặt → Giọng, bật nguồn và từng giọng muốn dùng.</span>}
         </div>
         {activeJob && (() => {
           const pr = activeJob.progress
@@ -226,7 +247,7 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
               <Mic className="size-4" /> Đọc giọng các cảnh còn thiếu{needAudio ? ` (${needAudio})` : ""}
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={locked || missingImages === 0} onClick={() => act(() => requestImagesAction(video.id))}>
-              <Sparkles className="size-4" /> {staleImages ? "Tạo lại ảnh theo style mới" : "Tạo ảnh AI các cảnh thiếu"}{missingImages ? ` (${missingImages})` : ""}
+              <Sparkles className="size-4" /> {staleImages ? "Tạo lại ảnh không còn khớp" : "Tạo ảnh AI các cảnh thiếu"}{missingImages ? ` (${missingImages})` : ""}
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => addPhiloSceneAction(video.id, scenes.length - 1))}>
               <Plus className="size-4" /> Thêm cảnh
@@ -255,10 +276,13 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
               <PhiloSceneCard
                 key={`${s.id}:${s.position}`}
                 videoId={video.id}
+                locale={locale}
                 scene={s}
                 locked={locked}
                 voiceReady={voiceReady}
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 aspect={video.aspect}
                 layout={video.layout}
                 videoStyleId={video.styleId}
@@ -347,6 +371,10 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
                 <Download className="size-4" /> Tải MP4
               </a>
             )}
+            <Button type="button" variant="outline" className="w-full" disabled={locked || !doneDemo || tiktokAccounts.length === 0} onClick={() => setPublishOpen(true)}>
+              <Send className="size-4" /> {tiktokAccounts.length === 0 ? "Thêm tài khoản TikTok để đăng" : "Đăng TikTok"}
+            </Button>
+            <p className="text-[11px] text-muted-foreground">Nút này mới tạo publish intent và chụp caption/render; chưa mở script thao tác đăng.</p>
           </div>
 
           {demos.some((d) => d.status === "completed") && (
@@ -484,22 +512,66 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
       </div>
 
       <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
+        <DialogContent className="max-h-[min(88vh,760px)] max-w-[calc(100%-1rem)] overflow-hidden p-4 sm:max-w-3xl sm:p-6">
           <DialogHeader>
-            <DialogTitle>Nhạc nền có sẵn</DialogTitle>
-            <DialogDescription className="text-xs">Nghe thử rồi bấm &quot;Dùng bài này&quot;. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <DialogTitle>Nhạc nền có sẵn</DialogTitle>
+                <DialogDescription className="mt-1 text-xs">Nghe thử rồi chọn bài phù hợp. Chưa kiểm tra giấy phép các bài này.</DialogDescription>
+              </div>
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                {musicTracks.length} bài
+              </span>
+            </div>
           </DialogHeader>
-          <ul className="space-y-3">
-            {musicTracks.map((t) => (
-              <li key={t.id} className="space-y-2 rounded-lg border border-border p-3 text-sm">
-                <p className="font-medium [overflow-wrap:anywhere]">{t.name}</p>
-                <MusicPreview src={`/api/studio/music/${t.id}`} />
-                <Button type="button" size="sm" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
-                  Dùng bài này
-                </Button>
-              </li>
-            ))}
-          </ul>
+          {(() => {
+            const situations = Array.from(new Set(musicTracks.map((track) => track.situation).filter((value): value is string => Boolean(value))))
+            const visibleTracks = musicSituation === "all"
+              ? musicTracks
+              : musicTracks.filter((track) => track.situation === musicSituation)
+            return (
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="shrink-0 font-medium">Tình huống</span>
+                  <select
+                    value={musicSituation}
+                    onChange={(event) => setMusicSituation(event.target.value)}
+                    className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm dark:[color-scheme:dark] [color-scheme:light]"
+                  >
+                    <option value="all">Tất cả tình huống ({musicTracks.length})</option>
+                    {situations.map((situation) => (
+                      <option key={situation} value={situation}>
+                        {situation} ({musicTracks.filter((track) => track.situation === situation).length})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {visibleTracks.map((t) => (
+                      <li key={t.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 text-sm shadow-sm">
+                        <div className="min-w-0 space-y-1">
+                          <p className="line-clamp-2 min-h-10 font-medium leading-5 [overflow-wrap:anywhere]" title={t.name}>{t.name}</p>
+                          {t.situation ? (
+                            <span className="inline-flex max-w-full rounded-full bg-muted px-2 py-0.5 text-[11px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+                              {t.situation}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground">Chưa phân loại</span>
+                          )}
+                        </div>
+                        <MusicPreview src={`/api/studio/music/${t.id}`} />
+                        <Button type="button" size="sm" className="w-full" disabled={locked} onClick={() => { setLibraryOpen(false); act(() => selectMusicTrackAction(video.id, t.id)) }}>
+                          Dùng bài này
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  {visibleTracks.length === 0 && <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Chưa có nhạc cho tình huống này.</p>}
+                </div>
+              </div>
+            )
+          })()}
         </DialogContent>
       </Dialog>
 
@@ -546,6 +618,28 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
             <DialogTitle>Output AI trả về (lần tạo kịch bản gần nhất)</DialogTitle>
           </DialogHeader>
           <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{video.meta?.rawOutput}</pre>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={publishOpen} onOpenChange={setPublishOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Chuẩn bị đăng TikTok</DialogTitle>
+            <DialogDescription>Chọn tài khoản và cách xử lý video trên TikTok. Chrome sẽ giữ mở 30 giây sau khi kiểm tra bản quyền.</DialogDescription>
+          </DialogHeader>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">Tài khoản TikTok</span>
+            <select value={publishAccountId} onChange={(e) => setPublishAccountId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 dark:[color-scheme:dark] [color-scheme:light]">
+              {tiktokAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.isDefault ? " (mặc định)" : ""}</option>)}
+            </select>
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setPublishOpen(false)}>Hủy</Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" disabled={pending || !publishAccountId || !doneDemo} onClick={() => prepareTikTokPublish("draft")}>{pending ? "Đang chuẩn bị…" : "Tạo bản nháp"}</Button>
+              <Button type="button" disabled={pending || !publishAccountId || !doneDemo} onClick={() => prepareTikTokPublish("post")}>{pending ? "Đang chuẩn bị…" : "Đăng luôn"}</Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

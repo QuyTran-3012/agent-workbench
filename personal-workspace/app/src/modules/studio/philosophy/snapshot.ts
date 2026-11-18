@@ -13,6 +13,7 @@ import {
   totalFrames,
 } from "../remotion/philosophy-timing"
 import { assetPath } from "../storage"
+import { imagePromptsForScenes, isImageStale } from "./image-stale"
 import { withVideoLock } from "../video-lock"
 import { cuesMatchNarration, isSceneAudioFresh } from "./audio-hash"
 import type { CitCue } from "./cit-client"
@@ -59,6 +60,7 @@ export type PhiloSnapshotErrorCode =
   | "SCENE_MISSING_IMAGE"
   | "SCENE_MISSING_AUDIO"
   | "STALE_AUDIO"
+  | "STALE_IMAGE"
   | "CUES_TEXT_MISMATCH"
   | "QUOTE_NOT_IN_NARRATION"
   | "ASSET_FILE_NOT_FOUND"
@@ -88,6 +90,7 @@ export async function validatePhiloSnapshot(
   })
   if (!video || video.scenes.length === 0) return { ok: false, error: { code: "NO_SCENES" } }
 
+  const expectedPrompts = await imagePromptsForScenes(db, video, video.scenes)
   const scenes: ManifestData["scenes"] = []
   for (const s of video.scenes) {
     const at = { sceneId: s.id, position: s.position }
@@ -96,6 +99,7 @@ export async function validatePhiloSnapshot(
     const narration = s.narration ?? ""
 
     if (!s.imageAssetId) return fail("SCENE_MISSING_IMAGE")
+    if (isImageStale(s, video.styleId, expectedPrompts.get(s.id))) return fail("STALE_IMAGE")
     if (!s.audioAssetId || s.audioDurationMs == null || !Array.isArray(s.audioCues)) {
       return fail("SCENE_MISSING_AUDIO")
     }

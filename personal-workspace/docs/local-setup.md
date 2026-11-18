@@ -60,6 +60,18 @@ Web cộng năm tiến trình độc lập, mỗi tiến trình một lệnh `np
 - Compose đọc `app/.env`.
 - Chưa có service worker, image không có Python, và web chưa nhận `STUDIO_SECRET_KEY`, `API_SECRET_KEY`, `STUDIO_STORAGE_DIR`. Vì vậy Studio, crawler và lưu API key chưa chạy được trong Compose.
 
+## Chọn giọng CIT và ElevenLabs
+
+Trong YouTube → Cài đặt, mỗi tab Giọng CIT/Giọng ElevenLabs có toggle bật/tắt nguồn; từng giọng cũng có toggle riêng. Trạng thái lưu ngay và riêng cho từng tài khoản. Khi **cả nguồn và giọng đều bật**, Detail Muse/Philosophy hiển thị giọng đó; giọng khác ngôn ngữ video vẫn hiện với nhãn ngôn ngữ và bị vô hiệu hóa, không bị ẩn. Trang tạo mới tiếp tục lọc theo ngôn ngữ. Ô chọn giọng Muse luôn hiện; chỉ thao tác tạo audio yêu cầu bật Ghép giọng.
+
+Mặc định hai nguồn bật, từng giọng tắt để người dùng chọn giọng cần dùng. Tắt nguồn giữ nguyên các giọng đã bật riêng. Tắt từng giọng đang là mặc định sẽ bỏ mặc định đó; sao yêu thích vẫn được giữ. Nút Lưu chỉ lưu mặc định/tốc độ/yêu thích, không ghi đè toggle.
+
+Video cũ giữ giọng và audio đã chọn; giọng đang bị ẩn không xuất hiện trong các lựa chọn mới. Các toggle chỉ điều khiển danh sách chọn, không khởi động/tắt dịch vụ CIT hoặc xóa giọng ElevenLabs.
+
+Dữ liệu ở `studio_voice_preferences.enabled_voice_ids` và `enabled_voice_engines`, thêm bởi hai migration `20261117160000_studio_enabled_voices` và `20261117163000_studio_voice_engine_visibility` (đã áp dụng local ngày 2026-11-17). DB test `personal_workspace_test` được tạo lại ngày 2026-11-17 và `migrate deploy` áp đủ 46 migration (hết P3009).
+
+Kiểm chứng 2026-11-17: typecheck và lint qua (3 warning cũ); 35 test liên quan qua, bổ sung kiểm giữ mặc định/yêu thích khi tạo preference lần đầu cũng qua. Full suite có 1.661 test qua, 7 skip và suite `ai-office-clone/service.integration.test.ts` lỗi setup; build vẫn lỗi `node:fs` ở AI Office Clone settings/roles. Graphify đã cập nhật sau thay đổi code.
+
 ## Biến môi trường
 
 Chỉ ghi tên và vai trò, không ghi giá trị. Template là `app/.env.example`; Claude Code không mở được file này vì `.claude/settings.json` chặn đọc `.env.*`, nên danh sách dưới đây lấy từ `process.env` trong code.

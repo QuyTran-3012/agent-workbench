@@ -1,8 +1,9 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { AlertTriangle, History, ChevronDown, GripVertical, ImageUp, Mic, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react"
+import { AlertTriangle, FileText, History, ChevronDown, GripVertical, ImageUp, Mic, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react"
 
+import { PromptRecord } from "../prompt-record"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { buildImagePrompt, frameRatio } from "@/modules/studio/philosophy/image-prompt"
@@ -17,8 +18,8 @@ import type { PhiloSceneView } from "@/modules/studio/philosophy/player-data"
 import { PAN_VALUES, missingQuotes, type StoredQuote } from "@/modules/studio/philosophy/script-schema"
 import { requestImagesAction } from "@/modules/studio/philosophy/image-actions"
 import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
-import { setSceneStyleAction } from "@/modules/studio/philosophy/media-actions"
-import type { StyleView } from "@/modules/studio/philosophy/styles"
+import { setSceneStyleAction, setSceneVisualDirectionAction } from "@/modules/studio/philosophy/media-actions"
+import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
 import { SceneAudioPlayer } from "./scene-audio-player"
 import { StylePicker } from "./style-picker"
 
@@ -61,10 +62,13 @@ const QUOTE_STATUS: Record<StoredQuote["status"], string> = {
 
 export function PhiloSceneCard(props: {
   videoId: string
+  locale?: "vi" | "en"
   scene: PhiloSceneView
   locked: boolean
   voiceReady: boolean
   styles?: StyleView[]
+  moods?: MoodView[]
+  presets?: CombinationPresetView[]
   aspect?: "16:9" | "9:16"
   layout?: string
   videoStyleId?: string | null
@@ -72,7 +76,7 @@ export function PhiloSceneCard(props: {
   onReorder?: (from: number, to: number) => void
   onDone: (error?: string) => void
 }) {
-  const { videoId, scene, locked, voiceReady, styles = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
+  const { locale = "vi", videoId, scene, locked, voiceReady, styles = [], moods = [], presets = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
   const resolvedStyle = styles.find((s) => s.id === (scene.styleId ?? videoStyleId)) ?? null
   const [name, setName] = useState(scene.name)
   const [narration, setNarration] = useState(scene.narration)
@@ -179,7 +183,7 @@ export function PhiloSceneCard(props: {
             <div className={cn("flex w-full items-center justify-center rounded-lg border border-dashed border-border text-xs text-muted-foreground", aspect === "9:16" ? "aspect-[9/16]" : "aspect-video")}>Chưa có ảnh</div>
           )}
           {scene.imageStale && (
-            <span className="absolute left-1 top-1 rounded bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-medium text-black" title="Ảnh tạo bằng style khác style hiện tại">Ảnh cũ</span>
+            <span className="absolute left-1 top-1 rounded bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-medium text-black" title="Ảnh không còn khớp mô tả, preset hoặc bố cục hiện tại. Cần tạo lại trước khi render.">Ảnh cũ</span>
           )}
           {scene.imageHistory.length > 0 && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1" aria-label="Các phiên bản ảnh cũ">
@@ -197,6 +201,11 @@ export function PhiloSceneCard(props: {
                 </button>
               ))}
             </div>
+          )}
+          {scene.imageAssetId && (
+            <Button type="button" variant="outline" size="xs" className="mt-1.5 w-full" onClick={() => setViewOpen(true)}>
+              <FileText className="size-3.5" /> Show prompt
+            </Button>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
@@ -224,12 +233,18 @@ export function PhiloSceneCard(props: {
             {styles.length > 0 && (
               <StylePicker
                 styles={styles}
+                moods={moods}
+                presets={presets}
                 value={scene.styleId ?? null}
+                moodValue={scene.visualMoodId ?? null}
+                presetValue={scene.visualPresetId ?? null}
                 disabled={disabled}
                 title={`Style ảnh cảnh ${scene.position + 1}`}
                 emptyLabel={resolvedStyle ? `Theo video: ${resolvedStyle.name}` : "Chọn style"}
                 inheritLabel="Theo style của video"
                 onChange={(id) => run(() => setSceneStyleAction(videoId, scene.id, id))}
+                onMoodChange={(id) => run(() => setSceneVisualDirectionAction(videoId, scene.id, { moodId: id, presetId: null }))}
+                onPresetChange={(id) => run(() => setSceneVisualDirectionAction(videoId, scene.id, { presetId: id }))}
               />
             )}
             <Button type="button" variant="outline" size="sm" disabled={disabled || dirty} title={dirty ? "Lưu cảnh trước khi tạo ảnh" : undefined} onClick={() => run(() => requestImagesAction(videoId, [scene.id]))}>
@@ -378,6 +393,7 @@ export function PhiloSceneCard(props: {
                   </figure>
                 ))}
               </div>
+              <PromptRecord locale={locale} label={locale === "vi" ? "Prompt thực tế — ảnh lịch sử" : "Actual prompt — historical image"} prompt={compare.prompt} />
               <Button
                 type="button"
                 disabled={disabled}
@@ -393,6 +409,8 @@ export function PhiloSceneCard(props: {
           )}
         </DialogContent>
       </Dialog>
+      <PromptRecord locale={locale} label={locale === "vi" ? "Prompt dự kiến — từ mô tả đã lưu" : "Preview prompt — saved visual"} prompt={buildImagePrompt(scene.visual, resolvedStyle, aspect, frameRatio(layout, aspect))} />
+      {scene.imageAssetId && <PromptRecord locale={locale} label={locale === "vi" ? "Prompt thực tế — ảnh hiện tại" : "Actual prompt — current image"} prompt={scene.imagePrompt} />}
       {scene.imageAssetId ? (
         <Dialog open={viewOpen} onOpenChange={setViewOpen}>
           <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl p-5">
@@ -402,8 +420,8 @@ export function PhiloSceneCard(props: {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/studio/assets/${scene.imageAssetId}`} alt={`Ảnh cảnh ${scene.position + 1}`} className="mx-auto max-h-[65vh] w-auto rounded-lg border border-border object-contain" />
             <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Prompt gửi tới model ảnh (từ mô tả hình ảnh đã lưu)</p>
-              <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{buildImagePrompt(scene.visual, resolvedStyle, aspect, frameRatio(layout, aspect))}</pre>
+              <p className="text-xs font-medium text-muted-foreground">Prompt thực tế — ảnh hiện tại</p>
+              <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{scene.imagePrompt ?? "Chưa ghi nhận prompt gốc (ảnh tải lên hoặc ảnh cũ)."}</pre>
             </div>
           </DialogContent>
         </Dialog>

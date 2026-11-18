@@ -15,6 +15,7 @@ import {
   deletePhiloSceneAction,
   removeMusicAction,
   restoreSceneImageAction,
+  setPhiloVoiceAction,
   reorderPhiloScenesAction,
   updatePhiloSceneAction,
   uploadMusicAction,
@@ -46,6 +47,7 @@ describe.skipIf(!enabled)("philosophy media actions (isolated test database)", (
   beforeEach(() => mocks.getStudioUser.mockReset())
   afterEach(async () => {
     await prisma.user.deleteMany({ where: { email: { startsWith: prefix } } })
+    await prisma.studioVoice.deleteMany({ where: { id: { startsWith: prefix } } })
   })
   afterAll(async () => {
     process.env.STUDIO_STORAGE_DIR = oldStorage
@@ -118,17 +120,23 @@ describe.skipIf(!enabled)("philosophy media actions (isolated test database)", (
     const { video, scenes, user } = await setup()
     expect((await uploadSceneImageAction(video.id, scenes[0].id, form(PNG))).ok).toBe(true)
     const a = (await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[0].id } })).imageAssetId!
+    await prisma.studioScene.update({ where: { id: scenes[0].id }, data: { imagePrompt: "original AI request", imageStyleKey: "", visual: "current visual" } })
     expect((await uploadSceneImageAction(video.id, scenes[0].id, form(PNG))).ok).toBe(true)
     const b = (await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[0].id } })).imageAssetId!
     expect(await exists(user.id, a)).toBe(true)
     const hist = await prisma.studioSceneImage.findMany({ where: { sceneId: scenes[0].id } })
     expect(hist.map((h) => h.assetId)).toEqual([a])
+    expect(hist[0].prompt).toBe("original AI request")
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[0].id } })).imagePrompt).toBeNull()
 
     expect((await restoreSceneImageAction(video.id, scenes[0].id, hist[0].id)).ok).toBe(true)
     const now = await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[0].id } })
     expect(now.imageAssetId).toBe(a)
+    expect(now.imagePrompt).toBe("original AI request")
+    expect(now.visual).toBe("current visual")
     const after = await prisma.studioSceneImage.findMany({ where: { sceneId: scenes[0].id } })
     expect(after.map((h) => h.assetId)).toEqual([b])
+    expect(after[0].prompt).toBeNull()
     expect(await exists(user.id, b)).toBe(true)
   })
 
@@ -190,6 +198,20 @@ describe.skipIf(!enabled)("philosophy media actions (isolated test database)", (
         quotes: [{ text: "q", status: "verified" }],
       })
     ).toEqual({ ok: false, code: "INVALID" })
+  })
+
+  it("requires both voice and engine toggles for new selections while retaining the video's existing voice", async () => {
+    const { video, user } = await setup()
+    const oldVoice = `${prefix}-old`
+    const nextVoice = `${prefix}-next`
+    await prisma.studioVoice.createMany({ data: [oldVoice, nextVoice].map((id) => ({ id, name: id, gender: "male", language: "vi", engine: "vieneu" })) })
+    await prisma.studioVideo.update({ where: { id: video.id }, data: { voiceId: oldVoice } })
+    expect(await setPhiloVoiceAction(video.id, nextVoice)).toEqual({ ok: false, code: "INVALID" })
+    await prisma.studioVoicePreference.create({ data: { userId: user.id, enabledVoiceIds: [nextVoice], enabledVoiceEngines: [] } })
+    expect(await setPhiloVoiceAction(video.id, nextVoice)).toEqual({ ok: false, code: "INVALID" })
+    expect(await setPhiloVoiceAction(video.id, oldVoice, 0.95)).toEqual({ ok: true })
+    await prisma.studioVoicePreference.update({ where: { userId: user.id }, data: { enabledVoiceEngines: ["vieneu"] } })
+    expect(await setPhiloVoiceAction(video.id, nextVoice)).toEqual({ ok: true })
   })
 
   it("refuses edits while a job is queued", async () => {

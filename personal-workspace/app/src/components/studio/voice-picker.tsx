@@ -19,7 +19,7 @@ const GENDERS = [
   { id: "female", label: "Nữ" },
 ]
 
-/** Select grouped by engine then gender, with a preview button. `voices` must already match the video language. */
+/** Show every enabled voice; mark incompatible languages instead of silently hiding them. */
 export function VoicePicker({
   id,
   voices,
@@ -28,6 +28,7 @@ export function VoicePicker({
   disabled,
   placeholder,
   onChange,
+  language,
   className = "h-8 appearance-none rounded-md border border-input bg-background px-2 py-1 pr-8 text-sm text-foreground dark:[color-scheme:dark] [color-scheme:light]",
 }: {
   id: string
@@ -37,6 +38,7 @@ export function VoicePicker({
   disabled?: boolean
   placeholder: string
   onChange: (voiceId: string) => void
+  language?: string
   className?: string
 }) {
   const known = voices.some((v) => v.id === value)
@@ -51,15 +53,15 @@ export function VoicePicker({
           className={className}
         >
           {!value && <option value="">{placeholder}</option>}
-          {value && !known && <option value={value}>{fallbackLabel ?? value}</option>}
+          {value && !known && <option value={value} disabled hidden>{fallbackLabel ?? value} (đã tắt hoặc không có trong danh sách)</option>}
           {ENGINES.flatMap((e) =>
             GENDERS.map((g) => {
               const items = voices.filter((v) => v.engine === e.id && v.gender === g.id)
               return items.length ? (
                 <optgroup key={`${e.id}-${g.id}`} label={`${e.label} · ${g.label}`}>
                   {items.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name}
+                    <option key={v.id} value={v.id} disabled={Boolean(language && v.language && v.language !== language)}>
+                      {v.name} · {v.language.toUpperCase()}{language && v.language && v.language !== language ? " — khác ngôn ngữ video" : ""}
                     </option>
                   ))}
                 </optgroup>
@@ -78,6 +80,9 @@ export function VoicePicker({
       >
         <Play className="size-4" />
       </button>
+      {language && voices.length > 0 && !voices.some((v) => !v.language || v.language === language) && (
+        <span className="text-xs text-muted-foreground">Giọng đã bật thuộc ngôn ngữ khác. Video này dùng {language.toUpperCase()}.</span>
+      )}
     </div>
   )
 }

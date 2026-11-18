@@ -172,6 +172,7 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
         style: video.style,
         aspect: video.aspect as "16:9" | "9:16",
         duration: 10,
+        noVoice: video.museNoVoice,
       })
 
       const clip2 = await prisma.studioClip.create({
@@ -1962,12 +1963,45 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
       await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true }).catch(() => {})
     })
 
+    it("stores the successful retry prompt after a fresh chat, preserving reference attachments", async () => {
+      const user = await createUser("prompt-retry")
+      await createAccount(user.id, "PromptRetry", 0)
+      const video = await createVideoWithScenes(user.id, 1)
+      const asset = await prisma.studioAsset.create({ data: { userId: user.id, kind: "image", mime: "image/png", size: 1 } })
+      const character = await prisma.studioLibraryItem.create({ data: { userId: user.id, kind: "character", slug: "reference", name: "Reference", description: "red scarf", imageAssetId: asset.id } })
+      await prisma.studioScene.update({ where: { id: video.scenes[0].id }, data: { characterIds: [character.id], transitionMode: "cut" } })
+      const job = await createJob(user.id, video.id)
+      const calls: Array<{ prompt: string; images: string[] }> = []
+      const session: MuseSession = {
+        newChat: vi.fn(), close: vi.fn(), reload: vi.fn(async () => ({ freshChat: true })),
+        generate: vi.fn(async (input) => {
+          calls.push({ prompt: input.prompt, images: input.images })
+          return calls.length === 1 ? { kind: "no_video" as const } : { kind: "video" as const, bytes: Buffer.from("fake-video"), width: 1280, height: 720, genMs: 1000 }
+        }),
+      }
+      const browser: MuseBrowser = { open: vi.fn(async () => session), login: vi.fn(), check: vi.fn(async () => "ok" as const) }
+      try {
+        await runMuseClipsJob({ db: prisma, job, log: async () => {}, cancelled: async () => false }, browser)
+        const clip = await prisma.studioClip.findFirstOrThrow({ where: { sceneId: video.scenes[0].id } })
+        expect(clip.attempts).toBe(2)
+        expect(clip.sentPrompt).toBe(calls[1].prompt)
+        expect(clip.sentPrompt).toContain("Attached images in order: image 1 is Reference")
+        expect(calls[0].images).toEqual([assetPath(user.id, asset.id)])
+        expect(calls[1].images).toEqual(calls[0].images)
+        expect(clip.prompt).not.toContain("Attached images")
+        expect(clip.sentPrompt).not.toContain(assetPath(user.id, asset.id))
+      } finally {
+        await fs.rm(videoDir(user.id, video.id), { recursive: true, force: true })
+      }
+    })
+
     describe("last frame & progress logging requirements", () => {
-      it("scene 1 has no frame, scene 2 attaches frame from this run's clip with English note", async () => {
+      it.each(["continue", "cut"])("scene 1 has no frame; scene 2 respects %s and stores its exact request", async (transitionMode) => {
         const user = await createUser("lf1")
         const acc = await createAccount(user.id, "Acc_LF1", 0)
         void acc
         const video = await createVideoWithScenes(user.id, 2)
+        await prisma.studioScene.update({ where: { id: video.scenes[1].id }, data: { transitionMode } })
         const job = await createJob(user.id, video.id)
         const logs: string[] = []
         const ctx: ClipsJobContext = {
@@ -2023,10 +2057,18 @@ describe.skipIf(!enabled)("runMuseClipsJob integration tests", () => {
 
         // Scene 2 has frame attached from scene 1
         const expectedScene1Clip = clipPath(user.id, video.id, video.scenes[0].id, 1)
-        expect(extractedFiles).toHaveLength(1)
-        expect(extractedFiles[0]).toBe(expectedScene1Clip)
-        expect(generatedCalls[1].images).toEqual([`${expectedScene1Clip}.last.jpg`])
-        expect(generatedCalls[1].prompt).toContain(frameNoteText)
+        if (transitionMode === "continue") {
+          expect(extractedFiles).toEqual([expectedScene1Clip])
+          expect(generatedCalls[1].images).toEqual([`${expectedScene1Clip}.last.jpg`])
+          expect(generatedCalls[1].prompt).toContain(frameNoteText)
+        } else {
+          expect(extractedFiles).toEqual([])
+          expect(generatedCalls[1].images).toEqual([])
+          expect(generatedCalls[1].prompt).not.toContain(frameNoteText)
+          expect(generatedCalls[1].prompt).toContain("Transition: cut")
+        }
+        const stored = await prisma.studioClip.findMany({ where: { videoId: video.id }, orderBy: { scene: { position: "asc" } } })
+        expect(stored.map((c) => c.sentPrompt)).toEqual(generatedCalls.map((c) => c.prompt))
 
         // Verify progress logs
         expect(logs).toContain("Tiến độ: 0/2, lỗi 0")

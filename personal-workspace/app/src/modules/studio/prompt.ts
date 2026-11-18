@@ -15,6 +15,7 @@ export interface BuildScenePromptInput {
   noVoice?: boolean;
   /** continuity của chính cảnh này = trạng thái cuối cảnh. */
   continuity?: string | null;
+  transitionMode?: string;
 }
 
 function cleanText(s: string): string {
@@ -58,8 +59,11 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
 
   // 3b. Continuity from the previous scene
   const continuity = cleanText(input.previousContinuity ?? "");
-  if (continuity.length > 0) {
-    parts.push(`Continuity from previous scene: ${continuity}`);
+  if (input.transitionMode === "cut") {
+    parts.push("Transition: cut to a new shot; preserve character identity and setting references, without copying the previous frame's composition or lighting");
+  }
+  if (input.transitionMode !== "cut" && continuity.length > 0) {
+    parts.push("Continuity from previous scene: " + continuity);
   }
 
   // 4. Dialogue
@@ -101,10 +105,9 @@ export function buildScenePrompt(input: BuildScenePromptInput): string {
 
 /** So sánh prompt bỏ đoạn "Continuity from previous scene": sửa cảnh N không làm cảnh N+1 bị coi là cũ. */
 export function samePromptIgnoringContinuity(a: string, b: string): boolean {
-  const strip = (p: string) =>
-    p.replace(
-      /Continuity from previous scene: [\s\S]*?\. (?=Dialogue in |End state of this scene: |Style: |(?:Vertical|Horizontal) )/,
-      "",
-    );
+  const strip = (prompt: string) => prompt.replace(
+    /Continuity from previous scene: [\s\S]*?(?=Dialogue in |End state of this scene: |Style: |(?:Vertical|Horizontal) \d+:\d+ frame\. Requirement: )/,
+    "",
+  );
   return strip(a) === strip(b);
 }

@@ -167,6 +167,43 @@ describe("startEphemeralClipServer", () => {
       await server.close()
     }
   })
+
+  it("serves music/extra assets provided in extraAssetIds", async () => {
+    const musicAssetId = "music-asset-1"
+    const musicBytes = Buffer.from("music-file-bytes-1234567890")
+    const assetDir = path.join(testDir, "studio", userId, "library", musicAssetId)
+    await fs.promises.mkdir(path.dirname(assetDir), { recursive: true })
+    await fs.promises.writeFile(assetDir, musicBytes)
+
+    const server = await startEphemeralClipServer(
+      userId,
+      videoId,
+      [
+        {
+          sceneId,
+          position: 1,
+          duration: 10,
+          durationInFrames: 300,
+          clipId,
+          clipVersion,
+          clipWidth: 1280,
+          clipHeight: 720,
+          dialogue: [],
+          captions: [],
+        },
+      ],
+      [musicAssetId]
+    )
+
+    try {
+      const res = await fetch(`${server.baseUrl}/assets/${musicAssetId}`)
+      expect(res.status).toBe(200)
+      const text = await res.text()
+      expect(text).toBe("music-file-bytes-1234567890")
+    } finally {
+      await server.close()
+    }
+  })
 })
 
 describe("runDemoRenderJob error and cancel handling", () => {

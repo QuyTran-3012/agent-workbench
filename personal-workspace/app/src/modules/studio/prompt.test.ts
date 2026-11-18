@@ -205,4 +205,18 @@ describe("prompt: dialogue timing and end state", () => {
       ),
     ).toBe(false);
   });
+  it("cut giữ nhận diện nhưng bỏ continuity đầu vào; thay transition làm clip cũ", () => {
+    const cut = buildScenePrompt({ ...base, transitionMode: "cut", previousContinuity: "old frame", continuity: "new end" });
+    expect(cut).toContain("Transition: cut");
+    expect(cut).toContain("Character: Cô gái trẻ");
+    expect(cut).toContain("End state of this scene: new end");
+    expect(cut).not.toContain("old frame");
+    expect(samePromptIgnoringContinuity(cut, buildScenePrompt({ ...base, continuity: "new end" }))).toBe(false);
+  });
+  it("sửa mốc thoại làm clip cũ ngay cả khi bỏ continuity đầu vào", () => {
+    const dialogue = [{ speaker: "Mai", text: "Xin chào", start: 0, end: 2 }];
+    const a = buildScenePrompt({ ...base, dialogue, previousContinuity: "A. B. C" });
+    const b = buildScenePrompt({ ...base, dialogue: [{ ...dialogue[0], end: 3 }], previousContinuity: "D" });
+    expect(samePromptIgnoringContinuity(a, b)).toBe(false);
+  });
 });

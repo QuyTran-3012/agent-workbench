@@ -34,13 +34,13 @@ if not exist "node_modules" call npm ci || exit /b 1
 call npm run db:generate || exit /b 1
 call npm run db:deploy || exit /b 1
 
-rem 3. Studio pg-boss workers (one process per queue, global limits 3/1/3/2) + Prompt crawler worker + Web with watch mode.
-rem The old "npm run worker" is no longer started: it has no handler left for pg-boss queues. Legacy cutover: see docs\local-setup.md.
+rem 3. Studio pg-boss workers, legacy TikTok/main worker, Prompt crawler worker and Web with watch mode.
 echo Worker: starting Studio workers in background...
 start "Studio AI" /b cmd /c "npm run worker:studio-ai"
 start "Studio Muse Session" /b cmd /c "npm run worker:muse-session"
 start "Studio Muse Clips" /b cmd /c "npm run worker:muse-clips"
 start "Studio Render" /b cmd /c "npm run worker:render"
+start "Studio Main (TikTok)" /b cmd /c "npm run worker"
 if not "%CIT_DISABLED%"=="1" (
   echo CIT Voice: starting local speech service on port 8001...
   start "CIT Voice" /b powershell -NoProfile -ExecutionPolicy Bypass -File "..\tools\cit-voice.ps1" start

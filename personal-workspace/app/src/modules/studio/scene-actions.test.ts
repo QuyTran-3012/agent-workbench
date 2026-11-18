@@ -213,6 +213,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           settingId: "set-1",
           dialogue: [],
           continuity: null,
+          transitionMode: "continue" as const,
         },
       ])
 
@@ -276,6 +277,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           settingId: null,
           dialogue: [],
           continuity: null,
+          transitionMode: "continue" as const,
         },
         {
           id: "scene-a",
@@ -309,6 +311,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           settingId: "set-1",
           dialogue: [{ speaker: "Nam", text: "Xin chào", start: 0, end: 3 }],
           continuity: null,
+          transitionMode: "continue" as const,
         },
       })
 
@@ -323,6 +326,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           settingId: null,
           dialogue: [],
           continuity: null,
+          transitionMode: "continue" as const,
         },
       })
 
@@ -337,6 +341,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
           settingId: "set-1",
           dialogue: [],
           continuity: null,
+          transitionMode: "continue" as const,
         },
       })
 

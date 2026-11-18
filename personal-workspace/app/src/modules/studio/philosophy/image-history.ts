@@ -12,9 +12,10 @@ export async function pushImageHistory(
   db: Db,
   sceneId: string,
   assetId: string,
-  styleKey: string | null
+  styleKey: string | null,
+  prompt: string | null = null
 ): Promise<string[]> {
-  await db.studioSceneImage.create({ data: { sceneId, assetId, styleKey } })
+  await db.studioSceneImage.create({ data: { sceneId, assetId, styleKey, prompt } })
   const rows = await db.studioSceneImage.findMany({
     where: { sceneId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

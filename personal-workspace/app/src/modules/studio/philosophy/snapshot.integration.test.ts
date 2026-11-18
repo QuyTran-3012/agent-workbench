@@ -113,6 +113,13 @@ describe.skipIf(!enabled)("philosophy snapshot (isolated test database)", () => 
     expect(code(await run(user.id, video.id))).toBe("SCENE_MISSING_AUDIO")
   })
 
+  it("STALE_IMAGE after visual changes while image prompt keeps its historical value", async () => {
+    const { user, video, scenes } = await setup()
+    await prisma.studioScene.update({ where: { id: scenes[0].id }, data: { imageStyleKey: "", imagePrompt: "original visual", visual: "new visual" } })
+    expect(code(await run(user.id, video.id))).toBe("STALE_IMAGE")
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[0].id } })).imagePrompt).toBe("original visual")
+  })
+
   it("STALE_AUDIO after narration edit", async () => {
     const { user, video, scenes } = await setup()
     await prisma.studioScene.update({ where: { id: scenes[0].id }, data: { narration: "Khác." } })

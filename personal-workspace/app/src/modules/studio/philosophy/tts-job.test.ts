@@ -160,6 +160,63 @@ describe("runPhiloTtsJob unit tests", () => {
     )
   })
 
+  it("ElevenLabs: retries 429, and one failed scene does not stop the rest", async () => {
+    process.env.ELEVENLABS_API_KEY = "test-key"
+    const video = { id: "v-eleven", userId: "u-1", pipeline: "philosophy", voiceId: "voice-e", voiceSpeed: 1 }
+    const scenes = ["Một.", "Hai.", "Ba."].map((narration, i) => ({ id: `s-${i}`, videoId: "v-eleven", position: i, narration, dialogue: [], audioAssetId: null }))
+    const saved: string[] = []
+    const mockDb = {
+      studioVoice: { findUnique: vi.fn().mockResolvedValue({ engine: "elevenlabs", ownerId: null, name: "E" }) },
+      studioVideo: { findFirst: vi.fn().mockResolvedValue(video), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      studioScene: {
+        findMany: vi.fn().mockResolvedValue(scenes),
+        findUnique: vi.fn().mockResolvedValue({ audioAssetId: null }),
+        update: vi.fn().mockImplementation(({ where }: { where: { id: string } }) => {
+          saved.push(where.id)
+          return Promise.resolve({})
+        }),
+      },
+    } as unknown as PrismaClient
+
+    let rateLimited = 0
+    let inFlight = 0
+    let maxInFlight = 0
+    const f = (async (_url: unknown, init?: RequestInit) => {
+      const { text } = JSON.parse(String(init?.body)) as { text: string }
+      inFlight++
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await new Promise((r) => setTimeout(r, 5))
+      inFlight--
+      if (text === "Một." && rateLimited++ < 2) return new Response("{}", { status: 429 })
+      if (text === "Hai.") return new Response("{}", { status: 500 })
+      const chars = [...text]
+      return new Response(
+        JSON.stringify({
+          audio_base64: MP3_B64,
+          alignment: {
+            characters: chars,
+            character_start_times_seconds: chars.map((_, k) => k * 0.1),
+            character_end_times_seconds: chars.map((_, k) => k * 0.1 + 0.1),
+          },
+        })
+      )
+    }) as unknown as typeof fetch
+
+    const logs: string[] = []
+    const ctx: TtsJobContext = {
+      db: mockDb,
+      job: { id: "job-e", userId: "u-1", videoId: "v-eleven", sceneIds: scenes.map((s) => s.id) },
+      log: async (m) => void logs.push(m),
+      cancelled: async () => false,
+      heartbeat: async () => {},
+    }
+    const res = await runPhiloTtsJob(ctx, f, { retryDelaysMs: [0, 0, 0] })
+    expect(res).toEqual({ done: 2, failed: 1 })
+    expect(saved).toEqual(["s-0", "s-2"])
+    expect(maxInFlight).toBe(1)
+    expect(logs.filter((l) => l.includes("ELEVEN_HTTP_429"))).toHaveLength(2)
+  })
+
   it("throws VIDEO_NOT_FOUND if ai_muse video has museVoiceMerge=false", async () => {
     const mockDb = {
       studioVoice: { findUnique: vi.fn().mockResolvedValue({ engine: "vieneu" }) },

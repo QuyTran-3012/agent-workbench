@@ -18,6 +18,7 @@ import { DeleteVideoButton } from "@/components/studio/delete-video-button"
 import { ListAutoRefresh } from "@/components/studio/list-auto-refresh"
 import { JobStatus } from "@/components/studio/job-status"
 import { MuseAudioToggles } from "@/components/studio/muse-audio-toggles"
+import { MuseMusicPanel } from "@/components/studio/muse-music-panel"
 import { SceneEditor } from "@/components/studio/scene-editor"
 import { VideoPlayerCard } from "@/components/studio/video-player-card"
 import { getStudioStatusConfig } from "@/components/studio/studio-status"
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils"
 import type { VideoPlayerData } from "@/modules/studio/demo-actions"
 import type { LibraryItemView } from "@/modules/studio/library"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
 import type { VoiceView } from "@/modules/studio/philosophy/voices"
 import type { VideoForUser, VideoListItem } from "@/modules/studio/videos"
 
@@ -49,7 +51,12 @@ interface VideoMasterDetailProps {
     dialogue: unknown
     audioAssetId: string | null
     audioTextHash: string | null
+    audioCues?: unknown
+    audioDurationMs?: number | null
   }>
+  musicTracks?: MusicTrackView[]
+  musicAssetId?: string | null
+  musicVolume?: number | null
 }
 
 export function VideoMasterDetail({
@@ -66,6 +73,9 @@ export function VideoMasterDetail({
   voiceId,
   voiceSpeed,
   audioScenes,
+  musicTracks,
+  musicAssetId,
+  musicVolume,
 }: VideoMasterDetailProps) {
   const isVi = locale === "vi"
 
@@ -105,6 +115,7 @@ export function VideoMasterDetail({
   const isBusy = Boolean(
     selectedVideo &&
       (selectedVideo.activeJob !== null ||
+        selectedVideo.ttsJob?.active === true ||
         selectedVideo.status === "generating_clips" ||
         isRendering)
   )
@@ -122,7 +133,7 @@ export function VideoMasterDetail({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
       {/* Left Column (3/12): Compact Video List */}
-      <ListAutoRefresh active={videos.some((v) => v.job)} />
+      <ListAutoRefresh active={videos.some((v) => v.job) || selectedVideo?.ttsJob?.active === true} />
       <aside
         aria-label={isVi ? "Danh sách video" : "Video list"}
         className={cn(
@@ -394,9 +405,22 @@ export function VideoMasterDetail({
                 disabled={isBusy}
                 locale={locale}
                 voices={voices}
+                language={selectedVideo.language}
                 voiceId={voiceId}
                 voiceSpeed={voiceSpeed}
                 scenes={audioScenes}
+                ttsJob={selectedVideo.ttsJob}
+              />
+            )}
+
+            {selectedVideo.pipeline === "ai_muse" && (
+              <MuseMusicPanel
+                key={`music-panel-${selectedVideo.id}-${selectedVideo.updatedAt.getTime()}`}
+                videoId={selectedVideo.id}
+                musicAssetId={musicAssetId}
+                musicVolume={musicVolume}
+                musicTracks={musicTracks}
+                disabled={isBusy}
               />
             )}
 
@@ -417,6 +441,7 @@ export function VideoMasterDetail({
               settings={settings}
               accounts={museAccounts}
               locale={locale}
+              audioScenes={audioScenes}
             />
           </>
         ) : (

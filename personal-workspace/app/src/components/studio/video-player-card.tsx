@@ -70,6 +70,8 @@ export function VideoPlayerCard({
     demoHistory,
     scenesForPlayer,
     subtitles,
+    musicUrl,
+    musicVolume,
     aspect,
     width,
     height,
@@ -128,6 +130,12 @@ export function VideoPlayerCard({
               isVi
                 ? `File clip cảnh ${res.error.position ?? ""} không tồn tại trên hệ thống.`
                 : `Clip file for scene ${res.error.position ?? ""} is missing.`
+            )
+          } else if (res.error.code === "ASSET_FILE_NOT_FOUND") {
+            setActionError(
+              isVi
+                ? "Không tìm thấy file nhạc nền trên ổ đĩa. Hãy tải lại nhạc hoặc gỡ nhạc."
+                : "Background music file is missing on disk. Re-upload the music or remove it."
             )
           } else if (res.error.code === "CLIP_METADATA_UNREADABLE") {
             setActionError(
@@ -293,6 +301,10 @@ export function VideoPlayerCard({
                   (isVi
                     ? `Không tìm thấy file video của cảnh số ${eligibility.error.position} trên ổ đĩa.`
                     : `Video file for scene ${eligibility.error.position} is missing on disk.`)}
+                {eligibility.error.code === "ASSET_FILE_NOT_FOUND" &&
+                  (isVi
+                    ? "Không tìm thấy file nhạc nền trên ổ đĩa. Hãy tải lại nhạc hoặc gỡ nhạc."
+                    : "Background music file is missing on disk. Re-upload the music or remove it.")}
                 {eligibility.error.code === "CLIP_METADATA_UNREADABLE" &&
                   (isVi
                     ? `Không thể đọc thời lượng hoặc file clip cảnh ${eligibility.error.position} bị lỗi/hỏng.`
@@ -346,6 +358,8 @@ export function VideoPlayerCard({
                   inputProps={{
                     scenes: scenesForPlayer,
                     subtitles,
+                    musicUrl,
+                    musicVolume,
                     aspect,
                     width,
                     height,
