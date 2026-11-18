@@ -24,9 +24,9 @@
     "worker:muse-clips": "tsx --tsconfig tsconfig.worker.json worker/studio-muse-clips.ts",
     "worker:render": "tsx --tsconfig tsconfig.worker.json worker/studio-render.ts",
     "worker:tts": "tsx --tsconfig tsconfig.worker.json worker/studio-tts.ts",
-    "worker:ai-office-clone": "tsx worker/ai-office-clone-main.ts",
-    "ai-office-clone:backup": "tsx scripts/ai-office-clone/backup.ts",
-    "ai-office-clone:restore-check": "tsx scripts/ai-office-clone/restore-check.ts",
+    "worker:ai-office-clone": "tsx --tsconfig tsconfig.worker.json worker/ai-office-clone-main.ts",
+    "ai-office-clone:backup": "tsx --tsconfig tsconfig.worker.json scripts/ai-office-clone/backup.ts",
+    "ai-office-clone:restore-check": "tsx --tsconfig tsconfig.worker.json scripts/ai-office-clone/restore-check.ts",
     "studio:import-library": "tsx scripts/import-muse-library.ts",
     "studio:import-music": "tsx scripts/import-music-tracks.ts",
     "studio:test-ai": "tsx scripts/test-ai-key.ts"

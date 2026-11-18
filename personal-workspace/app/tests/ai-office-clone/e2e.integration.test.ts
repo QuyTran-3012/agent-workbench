@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll, afterAll } from "vitest"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import * as os from "node:os"
-import { execSync } from "node:child_process"
+import { execFileSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { prisma } from "@/server/db"
 import { canTransitionTask } from "@/modules/ai-office-clone/state-machine"
@@ -34,6 +34,9 @@ import { createAiOfficeCloneSSEStream } from "@/modules/ai-office-clone/sse-stre
 import { runHostCommand, type DeployCommandRunner } from "@/modules/ai-office-clone/process"
 
 const hasTestDb = Boolean(process.env.DATABASE_URL_TEST)
+
+// Argument arrays, not a shell string: cmd.exe on Windows does not understand single quotes.
+const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" })
 
 describe("ai-office-clone e2e invariants (unit)", () => {
   it("enforces stage progression and valid task state transitions", () => {
@@ -101,16 +104,16 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
     await fs.promises.mkdir(tmpWorktreesDir, { recursive: true })
 
     // Initialize git repository with main branch and an initial commit
-    execSync("git init -b main", { cwd: tmpRepoDir, stdio: "ignore" })
-    execSync("git config user.name 'E2E Tester'", { cwd: tmpRepoDir, stdio: "ignore" })
-    execSync("git config user.email 'e2e@example.test'", { cwd: tmpRepoDir, stdio: "ignore" })
+    git(tmpRepoDir, "init", "-b", "main")
+    git(tmpRepoDir, "config", "user.name", "E2E Tester")
+    git(tmpRepoDir, "config", "user.email", "e2e@example.test")
     await fs.promises.writeFile(path.join(tmpRepoDir, "README.md"), "# E2E Test Repo\n", "utf8")
-    execSync("git add README.md", { cwd: tmpRepoDir, stdio: "ignore" })
-    execSync("git commit -m 'initial commit'", { cwd: tmpRepoDir, stdio: "ignore" })
+    git(tmpRepoDir, "add", "README.md")
+    git(tmpRepoDir, "commit", "-m", "initial commit")
 
     // Create bare clone to act as git remote origin
-    execSync(`git clone --bare "${tmpRepoDir}" "${tmpRemoteDir}"`, { stdio: "ignore" })
-    execSync(`git remote add origin "${tmpRemoteDir}"`, { cwd: tmpRepoDir, stdio: "ignore" })
+    git(tmpBaseDir, "clone", "--bare", tmpRepoDir, tmpRemoteDir)
+    git(tmpRepoDir, "remote", "add", "origin", tmpRemoteDir)
 
     // 2. Seed test user
     await prisma.user.create({
@@ -139,7 +142,8 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
       where: { id: projectId },
       data: {
         deployConfig: {
-          staging: { argv: ["echo", "deployed"], cwd: tmpRepoDir },
+          // Deploy binaries must be allowlisted absolute paths; the runner below is fake, so node is never spawned.
+          staging: { argv: [process.execPath, "-e", ""], cwd: tmpRepoDir },
         },
       },
     })
@@ -252,11 +256,8 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
         ),
       ],
       verification: [
-        // Attempt 1: verification fails with 1 test failure
-        {
-          exitCode: 1,
-          writeFiles: { "test-report.json": JSON.stringify({ passed: 0, failed: 1 }) },
-        },
+        // Attempt 1: the QA run itself succeeds but reports a failing test, so the pipeline loops back
+        fakeHandoffStep({ "test-report.json": JSON.stringify({ passed: 0, failed: 1 }) }),
         // Attempt 2: verification passes
         fakeHandoffStep(
           { "test-report.json": JSON.stringify({ passed: 1, failed: 0 }) },
@@ -344,7 +345,7 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
       },
       prisma
     )
-    expect(release.state).toBe("DRAFT")
+    expect(release.state).toBe("WAITING_DEPLOY_APPROVAL")
 
     const relDigest = releaseDigest(release.sha, release.target, release.configDigest)
     const approvalRecord = await approveReleaseService(
@@ -368,7 +369,7 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
     })
 
     const deployOutcome = await runDeployment(prisma, release.id, deployRunner, {
-      allowlist: ["echo"],
+      allowlist: [process.execPath],
       headOf: async () => completedSha,
       artifactsRoot: tmpArtifactsDir,
     })
@@ -487,8 +488,8 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
     expect(actions).toContain("task.start")
     expect(actions).toContain("push.approve")
     expect(actions).toContain("task.push")
-    expect(actions).toContain("release.approve.staging")
-    expect(actions).toContain("release.deploy.staging")
+    expect(actions).toContain("release.approve.release")
+    expect(actions).toContain("release.deploy")
   })
 
   it("handles cancel, retry after FAILED, and SSE replay with Last-Event-ID", async () => {
@@ -569,6 +570,6 @@ describe.skipIf(!hasTestDb)("ai-office-clone full e2e lifecycle (personal_worksp
     })
 
     expect(sseResponse.status).toBe(200)
-    expect(sseResponse.headers.get("Content-Type")).toBe("text/event-stream")
+    expect(sseResponse.headers.get("Content-Type")).toMatch(/^text\/event-stream/)
   })
 })

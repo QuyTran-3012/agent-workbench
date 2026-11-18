@@ -1,4 +1,5 @@
 import path from "node:path"
+import { loadSeedProfilesFromYaml } from "./roles-seed"
 import { createHash } from "node:crypto"
 import { prisma } from "@/server/db"
 import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
@@ -41,7 +42,6 @@ import { isCliReadyForExecution } from "./cli-health"
 import {
   captureProfileSnapshot,
   checkDeveloperQaCliConflict,
-  loadSeedProfilesFromYaml,
   resolveEffectiveProfiles,
   type AgentProfileCreateInput,
   type AgentProfileUpdateInput,
@@ -368,12 +368,14 @@ export async function approvePlanService(input: ApprovalInput, client?: DbClient
     })
 
     const nextState = data.action === "approve" ? "APPROVED" : "WAITING_APPROVAL"
+    const updatedTasks = []
     for (const task of selectedTasks) {
-      await updateTaskStateWithVersion(tx, {
+      const updated = await updateTaskStateWithVersion(tx, {
         taskId: task.id,
         expectedVersion: task.version,
         nextState,
       })
+      updatedTasks.push(updated)
 
       await recordEvent(tx, {
         projectId: plan.request.projectId,
@@ -414,8 +416,8 @@ export async function approvePlanService(input: ApprovalInput, client?: DbClient
 
     return {
       approval,
-      approvedTasks: data.action === "approve" ? selectedTasks : [],
-      affectedTasks: selectedTasks,
+      approvedTasks: data.action === "approve" ? updatedTasks : [],
+      affectedTasks: updatedTasks,
     }
   })
 }
@@ -890,6 +892,8 @@ export async function resumeTaskService(
   })
 }
 
+const NOT_STARTED_STATES: TaskState[] = ["DRAFT", "PLANNED", "WAITING_APPROVAL", "APPROVED", "BLOCKED"]
+
 export async function cancelTaskService(
   taskId: string,
   expectedVersion: number,
@@ -903,11 +907,19 @@ export async function cancelTaskService(
 
     assertValidTaskTransition(task.state as TaskState, "CANCEL_REQUESTED")
 
-    const updated = await updateTaskStateWithVersion(tx, {
+    let updated = await updateTaskStateWithVersion(tx, {
       taskId,
       expectedVersion,
       nextState: "CANCEL_REQUESTED",
     })
+    // Before Start there is no run, so no worker would ever finish the cancel: do it here.
+    if (NOT_STARTED_STATES.includes(task.state as TaskState)) {
+      updated = await updateTaskStateWithVersion(tx, {
+        taskId,
+        expectedVersion: updated.version,
+        nextState: "CANCELLED",
+      })
+    }
 
     await recordAuditLog(tx, {
       actor: actorId,
