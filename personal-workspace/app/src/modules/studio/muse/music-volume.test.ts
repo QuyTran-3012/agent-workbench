@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { validateMusicVolume } from "./music-actions"
+import { validateMusicVolume } from "./music-volume"
 
 describe("validateMusicVolume", () => {
   it("accepts valid volumes between 0 and 1", () => {

@@ -6,17 +6,11 @@ import { prisma } from "@/server/db"
 import { requireStudioUser } from "../access"
 import { deleteAssetFileAndRecord, saveAudioAsset } from "../assets"
 import { withVideoLock } from "../video-lock"
+import { validateMusicVolume } from "./music-volume"
 
 type Fail = { ok: false; code: string }
 export type MuseMusicResult = { ok: true } | Fail
 type Tx = Prisma.TransactionClient
-
-export function validateMusicVolume(volume: unknown): { ok: true; volume: number } | { ok: false; code: "INVALID" } {
-  if (typeof volume !== "number" || !Number.isFinite(volume) || volume < 0 || volume > 1) {
-    return { ok: false, code: "INVALID" }
-  }
-  return { ok: true, volume }
-}
 
 function fileFrom(formData: FormData): File | null {
   const f = formData?.get?.("file")
