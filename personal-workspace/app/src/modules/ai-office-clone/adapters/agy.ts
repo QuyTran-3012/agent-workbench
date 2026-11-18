@@ -2,6 +2,7 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
+import type { StageRunRequest } from "./types"
 import {
   type CliKind,
   type CliStatus,
@@ -190,4 +191,18 @@ export async function checkAgyHealth(
     error: errorMessages.length > 0 ? errorMessages.join("; ") : null,
     checkedAt: new Date().toISOString(),
   }
+}
+
+/** Pinned T0 flags (agy-capabilities.json). Prompt goes via stdin ndjson, not --print=<prompt>. */
+export function buildAgyArgv(req: StageRunRequest): string[] {
+  const argv = ["agy", "--add-dir", req.cwd]
+  if (req.model) argv.push("--model", req.model)
+  if (req.effort) argv.push("--effort", req.effort)
+  // unverified (T0): stdin transport for the prompt is spec-derived, not live-tested
+  argv.push(
+    "--input-format", "stream-json",
+    "--output-format", "stream-json",
+    "--log-file", path.join(req.outputDir, "agy.log")
+  )
+  return argv
 }

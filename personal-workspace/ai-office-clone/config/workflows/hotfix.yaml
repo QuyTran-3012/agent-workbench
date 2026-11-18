@@ -1,0 +1,22 @@
+id: hotfix
+version: 1
+stages:
+  - id: planning
+    role: task-planner
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: git
+    role: git-manager
+  - id: final-review
+    role: release-reviewer
+  - id: deploy-approval
+    gate: human
+  - id: deployment
+    role: release-manager

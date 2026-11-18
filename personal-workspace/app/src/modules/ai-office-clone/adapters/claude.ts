@@ -2,6 +2,7 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
+import type { StageRunRequest } from "./types"
 import { spawn } from "node:child_process"
 
 export const CLAUDE_CLI_NAME = "claude" as const
@@ -301,4 +302,11 @@ export async function checkClaudeHealth(
     error: errorMessages.length > 0 ? errorMessages.join("; ") : null,
     checkedAt: new Date().toISOString(),
   }
+}
+
+/** Pinned T0 flags (claude-capabilities.json). Prompt is piped via stdin, never argv. */
+export function buildClaudeArgv(req: StageRunRequest): string[] {
+  const argv = ["claude", "-p", "--output-format", "stream-json"]
+  if (req.model) argv.push("--model", req.model)
+  return argv
 }

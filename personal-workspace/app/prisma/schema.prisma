@@ -1219,6 +1219,7 @@ model AiOfficeCloneTask {
   handoffs       AiOfficeCloneHandoff[]
   artifacts      AiOfficeCloneArtifact[]
   events         AiOfficeCloneEvent[]
+  aiOfficeCloneReleases AiOfficeCloneRelease[]
 
   @@unique([projectId, key])
   @@index([projectId])
@@ -1325,6 +1326,43 @@ model AiOfficeCloneHandoff {
   @@map("ai_office_clone_handoffs")
 }
 
+model AiOfficeCloneRelease {
+  id             String                    @id @default(uuid()) @db.Text
+  taskId         String                    @map("task_id") @db.Text
+  sha            String                    @db.Text
+  target         String                    @db.Text
+  state          String                    @default("DRAFT") @db.Text
+  version        Int                       @default(1)
+  idempotencyKey String                    @unique @map("idempotency_key") @db.Text
+  configDigest   String                    @map("config_digest") @db.Text
+  createdBy      String                    @map("created_by") @db.Text
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  task           AiOfficeCloneTask         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  deployments    AiOfficeCloneDeployment[]
+
+  @@index([taskId])
+  @@index([state])
+  @@map("ai_office_clone_releases")
+}
+
+model AiOfficeCloneDeployment {
+  id          String               @id @default(uuid()) @db.Text
+  releaseId   String               @map("release_id") @db.Text
+  attempt     Int
+  kind        String               @default("deploy") @db.Text
+  result      String               @default("running") @db.Text
+  reportPath  String?              @map("report_path") @db.Text
+  rollbackRef String?              @map("rollback_ref") @db.Text
+  startedAt   DateTime             @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt     DateTime?            @map("ended_at") @db.Timestamptz(6)
+  release     AiOfficeCloneRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+
+  @@unique([releaseId, attempt])
+  @@index([result, startedAt])
+  @@map("ai_office_clone_deployments")
+}
+
 model AiOfficeCloneApproval {
   id          String   @id @default(uuid()) @db.Text
   scope       String   @db.Text
@@ -1416,4 +1454,42 @@ model AiOfficeCloneAgentProfile {
   @@index([projectId])
   @@index([stage, role])
   @@map("ai_office_clone_agent_profiles")
+}
+
+model AiOfficeCloneSkillRegistry {
+  id           String   @id @default(uuid()) @db.Text
+  skillId      String   @map("skill_id") @db.Text
+  version      String   @db.Text
+  cli          String   @db.Text
+  path         String   @db.Text
+  sha256       String   @db.Text
+  inputs       String[] @default([])
+  outputs      String[] @default([])
+  dependencies String[] @default([])
+  permissions  Json     @default("{}")
+  status       String   @default("ok") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([skillId, cli, version])
+  @@map("ai_office_clone_skill_registry")
+}
+
+model AiOfficeCloneTelegramCallback {
+  id         String    @id @default(uuid()) @db.Text
+  nonce      String    @unique @db.Text
+  chatUserId String    @map("chat_user_id") @db.Text
+  chatId     String?   @map("chat_id") @db.Text
+  action     String    @db.Text
+  targetId   String    @map("target_id") @db.Text
+  payload    Json?     @default("{}")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([nonce])
+  @@index([chatUserId])
+  @@index([expiresAt])
+  @@index([usedAt])
+  @@map("ai_office_clone_telegram_callbacks")
 }

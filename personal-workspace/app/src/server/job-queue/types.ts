@@ -115,7 +115,10 @@ export interface JobQueueConfig {
 // -------------------------------------------------------------
 
 export const AI_OFFICE_CLONE_QUEUE = "ai-office-clone" as const;
-export type AiOfficeCloneQueueName = typeof AI_OFFICE_CLONE_QUEUE;
+export const AI_OFFICE_CLONE_MAINTENANCE_QUEUE = "ai-office-clone-maintenance" as const;
+export type AiOfficeCloneQueueName =
+  | typeof AI_OFFICE_CLONE_QUEUE
+  | typeof AI_OFFICE_CLONE_MAINTENANCE_QUEUE;
 
 export interface AiOfficeCloneJobPayload extends BaseJobPayload {
   payloadVersion: 1;

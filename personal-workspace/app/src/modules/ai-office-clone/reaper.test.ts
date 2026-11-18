@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, afterEach } from "vitest"
+import * as proc from "./process"
 import {
   reapUnenqueuedTasks,
   reapOrphanedAgentRuns,
@@ -99,6 +100,7 @@ describe("AI Office Clone Supervisor Reaper", () => {
     const mockDb = {
       aiOfficeCloneAgentRun: {
         findMany: vi.fn().mockResolvedValue([staleAgentRun]),
+        findUnique: vi.fn().mockResolvedValue(null),
       },
       $transaction: vi.fn().mockImplementation(async (callback) => callback(mockTx)),
     } as unknown as PrismaClient
@@ -169,6 +171,7 @@ describe("AI Office Clone Supervisor Reaper", () => {
     const mockDb = {
       aiOfficeCloneAgentRun: {
         findMany: vi.fn().mockResolvedValue([staleAgentRun]),
+        findUnique: vi.fn().mockResolvedValue(null),
       },
       $transaction: vi.fn().mockImplementation(async (callback) => callback(mockTx)),
     } as unknown as PrismaClient
@@ -204,5 +207,64 @@ describe("AI Office Clone Supervisor Reaper", () => {
 
     expect(result.unenqueuedRecovered).toEqual([])
     expect(result.orphansReaped).toEqual([])
+  })
+
+  describe("process kill during reap", () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    const makeRun = (id: string) => ({
+      id,
+      taskRunId: `tr-${id}`,
+      status: "running",
+      heartbeatAt: new Date(Date.now() - 120_000),
+      taskRun: { id: `tr-${id}`, task: { id: `t-${id}`, projectId: "p", state: "RUNNING", version: 1 } },
+    })
+    const makeDb = (runs: unknown[], order: string[]) => {
+      const tx = {
+        aiOfficeCloneAgentRun: {
+          findUnique: vi.fn().mockResolvedValue({ status: "running" }),
+          update: vi.fn().mockImplementation(async () => { order.push("update") }),
+        },
+        aiOfficeCloneTaskRun: { findUnique: vi.fn().mockResolvedValue(null), update: vi.fn() },
+        aiOfficeCloneTask: { findUnique: vi.fn().mockResolvedValue(null) },
+      }
+      return {
+        aiOfficeCloneAgentRun: { findMany: vi.fn().mockResolvedValue(runs) },
+        $transaction: vi.fn().mockImplementation(async (cb) => cb(tx)),
+      } as unknown as PrismaClient
+    }
+
+    it("kills the process before marking timed_out, outside the transaction", async () => {
+      const order: string[] = []
+      const kill = vi.spyOn(proc, "killOwnedProcessTree").mockImplementation(async (_d, id) => {
+        order.push(`kill:${id}`)
+        return "killed"
+      })
+      const db = makeDb([makeRun("a")], order)
+      expect(await reapOrphanedAgentRuns(db)).toEqual(["a"])
+      expect(kill).toHaveBeenCalledWith(db, "a")
+      expect(order).toEqual(["kill:a", "update"])
+    })
+
+    it("does not fail the reap when the run is no longer running", async () => {
+      vi.spyOn(proc, "killOwnedProcessTree").mockResolvedValue("not_running")
+      const order: string[] = []
+      const db = makeDb([makeRun("a")], order)
+      await reapOrphanedAgentRuns(db)
+      expect(proc.killOwnedProcessTree).toHaveBeenCalledTimes(1)
+    })
+
+    it("a throwing or failed kill leaves that run for the next pass and does not abort others", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {})
+      vi.spyOn(proc, "killOwnedProcessTree").mockImplementation(async (_d, id) => {
+        if (id === "a") throw new Error("spawn boom")
+        if (id === "b") return "kill_failed"
+        return "killed"
+      })
+      const order: string[] = []
+      const db = makeDb([makeRun("a"), makeRun("b"), makeRun("c")], order)
+      expect(await reapOrphanedAgentRuns(db)).toEqual(["c"])
+      expect(order).toEqual(["update"])
+    })
   })
 })

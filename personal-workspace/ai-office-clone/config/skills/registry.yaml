@@ -1,0 +1,143 @@
+# Skill registry for AI Office Clone. Only skills that exist in this repo (repo-skill)
+# or in the installed Claude plugins (claude-plugin, path relative to ~/.claude/plugins).
+# sha256 is the hash of the SKILL.md file; a mismatch blocks the stage (fail-closed).
+skills:
+  - id: grilling
+    version: "1"
+    description: Stress-test a plan or decision
+    implementations:
+      - { cli: claude, kind: repo-skill, path: .claude/skills/grilling/SKILL.md, sha256: 26d225ea8a36f4acacbe267e789cfb97d73964412f4243dd4b65b6cb806ddebc }
+      - { cli: agy, kind: repo-skill, path: .claude/skills/grilling/SKILL.md, sha256: 26d225ea8a36f4acacbe267e789cfb97d73964412f4243dd4b65b6cb806ddebc }
+      - { cli: codex, kind: repo-skill, path: .claude/skills/grilling/SKILL.md, sha256: 26d225ea8a36f4acacbe267e789cfb97d73964412f4243dd4b65b6cb806ddebc }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: api-design-principles
+    version: "1"
+    description: REST and GraphQL API design
+    implementations:
+      - { cli: claude, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 7758937e5bd1f8f5ac7d0c89be2c776d509855d9cf47dfae75a5cb45e964ab75 }
+      - { cli: agy, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 7758937e5bd1f8f5ac7d0c89be2c776d509855d9cf47dfae75a5cb45e964ab75 }
+      - { cli: codex, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 7758937e5bd1f8f5ac7d0c89be2c776d509855d9cf47dfae75a5cb45e964ab75 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: supabase-postgres-best-practices
+    version: "1"
+    description: PostgreSQL best practices
+    implementations:
+      - { cli: claude, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: 4d7d1bd60f2ad7fd0d510269279519059dcc630d832f4c241d90735244c70525 }
+      - { cli: agy, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: 4d7d1bd60f2ad7fd0d510269279519059dcc630d832f4c241d90735244c70525 }
+      - { cli: codex, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: 4d7d1bd60f2ad7fd0d510269279519059dcc630d832f4c241d90735244c70525 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: humanizer
+    version: "1"
+    description: Rewrite AI-sounding prose
+    implementations:
+      - { cli: claude, kind: repo-skill, path: .claude/skills/humanizer/SKILL.md, sha256: 3ac977c2c963a3b483988733b57d4087b87d4d6b80a17f5d2640489c7c2f2c90 }
+      - { cli: agy, kind: repo-skill, path: .claude/skills/humanizer/SKILL.md, sha256: 3ac977c2c963a3b483988733b57d4087b87d4d6b80a17f5d2640489c7c2f2c90 }
+      - { cli: codex, kind: repo-skill, path: .claude/skills/humanizer/SKILL.md, sha256: 3ac977c2c963a3b483988733b57d4087b87d4d6b80a17f5d2640489c7c2f2c90 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: archify
+    version: "1"
+    description: Architecture diagrams as HTML
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: ca3e502262625085efadf4b64167980c5dc1db80fba24035b13452b6f0e475f2 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: ca3e502262625085efadf4b64167980c5dc1db80fba24035b13452b6f0e475f2 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: ca3e502262625085efadf4b64167980c5dc1db80fba24035b13452b6f0e475f2 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: ui-ux-pro-max
+    version: "1"
+    description: UI/UX design intelligence
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: 6b13b99f092c77d9971535ad34044ec4993a3ec3bcea0babc722156cafb257ef }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: 6b13b99f092c77d9971535ad34044ec4993a3ec3bcea0babc722156cafb257ef }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: 6b13b99f092c77d9971535ad34044ec4993a3ec3bcea0babc722156cafb257ef }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: frontend-design
+    version: "1"
+    description: Distinctive visual design
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: b8009ae690dfa69edc7f08bb8715f32db8817112cfa4388741dbaf876c237df8 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: b8009ae690dfa69edc7f08bb8715f32db8817112cfa4388741dbaf876c237df8 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: b8009ae690dfa69edc7f08bb8715f32db8817112cfa4388741dbaf876c237df8 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: shadcn
+    version: "1"
+    description: shadcn/ui components
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 5f0cd17c76c7d2c4fdcec111e12f1ff08d32a12ec3e4547efd000b5f8a7e4d9d }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 5f0cd17c76c7d2c4fdcec111e12f1ff08d32a12ec3e4547efd000b5f8a7e4d9d }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 5f0cd17c76c7d2c4fdcec111e12f1ff08d32a12ec3e4547efd000b5f8a7e4d9d }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: vercel-react-best-practices
+    version: "1"
+    description: React and Next.js performance
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 3286ace648b4d740317b9c1cb7fbd38600eaacc62a8b57ea5e06fd2992b5582e }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 3286ace648b4d740317b9c1cb7fbd38600eaacc62a8b57ea5e06fd2992b5582e }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 3286ace648b4d740317b9c1cb7fbd38600eaacc62a8b57ea5e06fd2992b5582e }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: prisma-client-api
+    version: "1"
+    description: Prisma Client API reference
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: 0fa1fead6f9c8d8e1f19b4884e3fb62fd614f2f26c0d3aae9b37a4e8579f4cde }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: 0fa1fead6f9c8d8e1f19b4884e3fb62fd614f2f26c0d3aae9b37a4e8579f4cde }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: 0fa1fead6f9c8d8e1f19b4884e3fb62fd614f2f26c0d3aae9b37a4e8579f4cde }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: web-design-guidelines
+    version: "1"
+    description: UI and accessibility review
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: 17e48da905f83a19c174079b50760a98c069527ba50079239b3c187236627c29 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: 17e48da905f83a19c174079b50760a98c069527ba50079239b3c187236627c29 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: 17e48da905f83a19c174079b50760a98c069527ba50079239b3c187236627c29 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: superpowers:writing-plans
+    version: "7.0.2"
+    description: Write implementation plans
+    implementations:
+      - { cli: claude, kind: claude-plugin, path: cache/claude-plugins-official/superpowers/7.0.2/skills/writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: ponytail-review
+    version: "5.3.3"
+    description: Quality review of a change
+    implementations:
+      - { cli: claude, kind: claude-plugin, path: cache/ponytail/ponytail/5.3.3/skills/ponytail-review/SKILL.md, sha256: affa0eedca467b58699fafbea28f6f85352aa3e7f23785964bf42f029a291504 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }

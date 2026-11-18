@@ -10,6 +10,7 @@ import {
   STUDIO_AI_QUEUE,
   STUDIO_TTS_QUEUE,
   AI_OFFICE_CLONE_QUEUE,
+  AI_OFFICE_CLONE_MAINTENANCE_QUEUE,
   type AiOfficeCloneQueueName,
   type AiOfficeCloneQueueDefinition,
 } from "./types";
@@ -112,13 +113,29 @@ export const AI_OFFICE_CLONE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
   expireInSeconds: 900,
 };
 
+export const AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
+  name: AI_OFFICE_CLONE_MAINTENANCE_QUEUE,
+  globalConcurrency: 1,
+  retryLimit: 1,
+  retryDelay: 30,
+  retryBackoff: false,
+  expireInSeconds: 1800,
+};
+
 export function isAiOfficeCloneQueue(
   name: string
 ): name is AiOfficeCloneQueueName {
-  return name === AI_OFFICE_CLONE_QUEUE;
+  return (
+    name === AI_OFFICE_CLONE_QUEUE || name === AI_OFFICE_CLONE_MAINTENANCE_QUEUE
+  );
 }
 
-export function getAiOfficeCloneQueueDefinition(): AiOfficeCloneQueueDefinition {
+export function getAiOfficeCloneQueueDefinition(
+  name: AiOfficeCloneQueueName = AI_OFFICE_CLONE_QUEUE
+): AiOfficeCloneQueueDefinition {
+  if (name === AI_OFFICE_CLONE_MAINTENANCE_QUEUE) {
+    return AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION;
+  }
   return AI_OFFICE_CLONE_QUEUE_DEFINITION;
 }
 
@@ -140,5 +157,13 @@ export async function registerAiOfficeCloneQueues(boss: PgBoss): Promise<void> {
     retryDelay: def.retryDelay,
     retryBackoff: def.retryBackoff,
     expireInSeconds: def.expireInSeconds,
+  });
+
+  const mDef = AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION;
+  await boss.createQueue(mDef.name, {
+    retryLimit: mDef.retryLimit,
+    retryDelay: mDef.retryDelay,
+    retryBackoff: mDef.retryBackoff,
+    expireInSeconds: mDef.expireInSeconds,
   });
 }

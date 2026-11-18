@@ -32,6 +32,11 @@ export interface TaskDetailProps {
       id: string
       planVersion: number
       digest: string
+      request?: {
+        id: string
+        workflowId?: string | null
+        requiresUi?: boolean
+      } | null
     } | null
     dependencies?: Array<{
       dependsOnTaskId: string
@@ -218,6 +223,16 @@ export function TaskDetail({ task, onBack, onTaskUpdated }: TaskDetailProps) {
               {task.plan && (
                 <span>
                   Kế hoạch: <strong>v{task.plan.planVersion}</strong>
+                </span>
+              )}
+              {task.plan?.request?.workflowId && (
+                <span>
+                  Quy trình: <strong>{task.plan.request.workflowId}</strong>
+                </span>
+              )}
+              {task.plan?.request?.requiresUi && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium">
+                  Requires UI
                 </span>
               )}
             </div>

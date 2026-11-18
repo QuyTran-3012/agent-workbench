@@ -5,9 +5,9 @@ import {
   assertNonApproverCli,
   checkDeveloperQaCliConflict,
   isApproverRole,
-  loadSeedProfilesFromYaml,
   resolveEffectiveProfiles,
 } from "./roles"
+import { loadSeedProfilesFromYaml } from "./roles-seed"
 
 describe("roles and profiles module", () => {
   describe("isApproverRole & assertNonApproverCli", () => {

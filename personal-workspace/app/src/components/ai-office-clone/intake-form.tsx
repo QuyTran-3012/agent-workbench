@@ -9,6 +9,12 @@ export interface ProjectOption {
   name: string
 }
 
+export interface WorkflowOption {
+  id: string
+  version?: number
+  stages?: Array<{ id: string; role?: string; gate?: string }>
+}
+
 export interface IntakeRequestData {
   id: string
   title: string
@@ -27,12 +33,31 @@ export interface IntakePlanResult {
 
 export interface IntakeFormProps {
   projects: ProjectOption[]
+  workflows?: WorkflowOption[]
   onRequestCreated?: (request: IntakeRequestData) => void
   onPlanGenerated?: (plan: IntakePlanResult) => void
 }
 
+function formatWorkflowLabel(id: string): string {
+  switch (id) {
+    case "full-sdlc":
+      return "Full SDLC (requirements → plan → arch → dev → verify → review)"
+    case "frontend-feature":
+      return "Frontend Feature (design + dev + verify)"
+    case "backend-feature":
+      return "Backend Feature (arch + dev + security + verify)"
+    case "bugfix":
+      return "Bugfix (triage → fix → verify)"
+    case "hotfix":
+      return "Hotfix (quick fix → deploy)"
+    default:
+      return id
+  }
+}
+
 export function IntakeForm({
   projects,
+  workflows: initialWorkflows,
   onRequestCreated,
   onPlanGenerated,
 }: IntakeFormProps) {
@@ -41,6 +66,30 @@ export function IntakeForm({
   const [body, setBody] = React.useState("")
   const [workflowId, setWorkflowId] = React.useState("full-sdlc")
   const [requiresUi, setRequiresUi] = React.useState(false)
+  const [availableWorkflows, setAvailableWorkflows] = React.useState<WorkflowOption[]>(
+    initialWorkflows ?? [
+      { id: "full-sdlc" },
+      { id: "frontend-feature" },
+      { id: "backend-feature" },
+      { id: "bugfix" },
+      { id: "hotfix" },
+    ]
+  )
+
+  React.useEffect(() => {
+    let ignore = false
+    fetch("/api/ai-office-clone/workflows")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!ignore && json?.ok && Array.isArray(json.data) && json.data.length > 0) {
+          setAvailableWorkflows(json.data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
@@ -207,11 +256,11 @@ export function IntakeForm({
               disabled={isSubmitting || !!createdRequest}
               className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="full-sdlc">Full SDLC (requirements → plan → arch → dev → verify → review)</option>
-              <option value="frontend-feature">Frontend Feature (design + dev + verify)</option>
-              <option value="backend-feature">Backend Feature (arch + dev + security + verify)</option>
-              <option value="bugfix">Bugfix (triage → fix → verify)</option>
-              <option value="hotfix">Hotfix (quick fix → deploy)</option>
+              {availableWorkflows.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {formatWorkflowLabel(w.id)}
+                </option>
+              ))}
             </select>
           </div>
 

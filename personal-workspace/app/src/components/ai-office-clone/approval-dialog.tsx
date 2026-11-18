@@ -13,6 +13,7 @@ export interface TaskOption {
 export interface ApprovalDialogProps {
   isOpen: boolean
   onClose: () => void
+  scope?: "plan" | "design"
   plan: {
     id: string
     planVersion: number
@@ -25,6 +26,7 @@ export interface ApprovalDialogProps {
 export function ApprovalDialog({
   isOpen,
   onClose,
+  scope = "plan",
   plan,
   onApproved,
 }: ApprovalDialogProps) {
@@ -63,7 +65,7 @@ export function ApprovalDialog({
   }
 
   const handleApprove = async () => {
-    if (selectedTaskIds.length === 0) {
+    if (scope !== "design" && selectedTaskIds.length === 0) {
       setErrorMessage("Vui lòng chọn ít nhất một tác vụ để phê duyệt.")
       return
     }
@@ -72,20 +74,32 @@ export function ApprovalDialog({
     setErrorMessage(null)
 
     try {
-      const res = await fetch(`/api/ai-office-clone/plans/${plan.id}/approve`, {
+      const endpoint =
+        scope === "design"
+          ? `/api/ai-office-clone/designs/${plan.id}/approve`
+          : `/api/ai-office-clone/plans/${plan.id}/approve`
+
+      const payload =
+        scope === "design"
+          ? { digest: plan.digest, action: "approve" }
+          : {
+              planVersion: plan.planVersion,
+              digest: plan.digest,
+              taskIds: selectedTaskIds,
+              action: "approve",
+            }
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planVersion: plan.planVersion,
-          digest: plan.digest,
-          taskIds: selectedTaskIds,
-          action: "approve",
-        }),
+        body: JSON.stringify(payload),
       })
 
       const json = await res.json()
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Lỗi khi phê duyệt kế hoạch")
+        throw new Error(
+          json.error || `Lỗi khi phê duyệt ${scope === "design" ? "thiết kế" : "kế hoạch"}`
+        )
       }
 
       onApproved?.(json.data)
@@ -104,7 +118,9 @@ export function ApprovalDialog({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">
-              Phê duyệt kế hoạch (Plan Version {plan.planVersion})
+              {scope === "design"
+                ? `Phê duyệt thiết kế (Design Approval - Plan Version ${plan.planVersion})`
+                : `Phê duyệt kế hoạch (Plan Version ${plan.planVersion})`}
             </h3>
           </div>
           <button
@@ -136,49 +152,51 @@ export function ApprovalDialog({
             </div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                Các tác vụ thuộc phạm vi duyệt ({selectedTaskIds.length}/{plan.tasks?.length ?? 0})
-              </label>
-              <button
-                type="button"
-                onClick={handleSelectAll}
-                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
-              >
-                {selectedTaskIds.length === (plan.tasks?.length ?? 0) ? "Bỏ chọn tất cả" : "Chọn tất cả"}
-              </button>
-            </div>
+          {scope !== "design" && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                  Các tác vụ thuộc phạm vi duyệt ({selectedTaskIds.length}/{plan.tasks?.length ?? 0})
+                </label>
+                <button
+                  type="button"
+                  onClick={handleSelectAll}
+                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  {selectedTaskIds.length === (plan.tasks?.length ?? 0) ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                </button>
+              </div>
 
-            <div className="max-h-48 overflow-y-auto space-y-2 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2">
-              {plan.tasks && plan.tasks.length > 0 ? (
-                plan.tasks.map((task) => (
-                  <label
-                    key={task.id}
-                    className="flex items-center gap-2.5 p-2 rounded hover:bg-neutral-50 dark:hover:bg-neutral-800/50 cursor-pointer text-xs"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedTaskIds.includes(task.id)}
-                      onChange={() => handleToggleTask(task.id)}
-                      className="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
-                    />
-                    <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100">
-                      {task.key}
-                    </span>
-                    <span className="text-neutral-600 dark:text-neutral-400 truncate flex-1">
-                      {task.title}
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
-                      {task.state}
-                    </span>
-                  </label>
-                ))
-              ) : (
-                <p className="text-xs text-neutral-500 p-2">Kế hoạch chưa có danh sách tác vụ.</p>
-              )}
+              <div className="max-h-48 overflow-y-auto space-y-2 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2">
+                {plan.tasks && plan.tasks.length > 0 ? (
+                  plan.tasks.map((task) => (
+                    <label
+                      key={task.id}
+                      className="flex items-center gap-2.5 p-2 rounded hover:bg-neutral-50 dark:hover:bg-neutral-800/50 cursor-pointer text-xs"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedTaskIds.includes(task.id)}
+                        onChange={() => handleToggleTask(task.id)}
+                        className="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+                      />
+                      <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100">
+                        {task.key}
+                      </span>
+                      <span className="text-neutral-600 dark:text-neutral-400 truncate flex-1">
+                        {task.title}
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
+                        {task.state}
+                      </span>
+                    </label>
+                  ))
+                ) : (
+                  <p className="text-xs text-neutral-500 p-2">Kế hoạch chưa có danh sách tác vụ.</p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {errorMessage && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950/40 p-3 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">

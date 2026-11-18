@@ -1,4 +1,8 @@
+import path from "node:path"
+import { loadSeedProfilesFromYaml } from "./roles-seed"
+import { createHash } from "node:crypto"
 import { prisma } from "@/server/db"
+import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
@@ -38,22 +42,62 @@ import { isCliReadyForExecution } from "./cli-health"
 import {
   captureProfileSnapshot,
   checkDeveloperQaCliConflict,
-  loadSeedProfilesFromYaml,
   resolveEffectiveProfiles,
   type AgentProfileCreateInput,
   type AgentProfileUpdateInput,
   type BaseProfileRecord,
 } from "./roles"
+import { resolvePolicy } from "./policy"
+import {
+  loadDefaultSkillRegistry,
+  resolveConfigPath,
+  validateStageSkills,
+  type SkillIssue,
+  type ValidCli,
+} from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type TaskState } from "./types"
 import {
   type ApprovalInput,
   ApprovalInputSchema,
+  type DesignApprovalInput,
+  DesignApprovalInputSchema,
   type PlanCreateInput,
   type ProjectCreateInput,
   type RequestCreateInput,
   type StartTaskInput,
 } from "./validation"
+import {
+  DESIGN_STAGE_IDS,
+  loadWorkflows,
+  resolveWorkflowStages,
+  workflowSnapshot,
+} from "./workflows"
+
+export class DesignApprovalMissingError extends Error {
+  constructor(public readonly taskId: string, public readonly reason?: string) {
+    super(
+      `Task '${taskId}' requires design approval before starting: ${reason ?? "active design approval missing or digest mismatch"}.`
+    )
+    this.name = "DesignApprovalMissingError"
+  }
+}
+
+export class DesignArtifactsMissingError extends Error {
+  constructor(public readonly planId: string) {
+    super(`Cannot approve design for plan '${planId}': design artifacts are missing.`)
+    this.name = "DesignArtifactsMissingError"
+  }
+}
+
+export class DesignDigestMismatchError extends Error {
+  constructor(public readonly expectedDigest: string, public readonly receivedDigest: string) {
+    super(
+      `Design approval rejected: digest mismatch. Expected '${expectedDigest}', received '${receivedDigest}'.`
+    )
+    this.name = "DesignDigestMismatchError"
+  }
+}
 
 export class PlanDigestMismatchError extends Error {
   constructor(public readonly expectedDigest: string, public readonly receivedDigest: string) {
@@ -88,6 +132,15 @@ export class TaskDependencyBlockedError extends Error {
       `Cannot start task '${taskId}': unfulfilled dependencies [${blockingTaskIds.join(", ")}].`
     )
     this.name = "TaskDependencyBlockedError"
+  }
+}
+
+export class TaskSkillBlockedError extends Error {
+  constructor(public readonly taskId: string, public readonly issues: SkillIssue[]) {
+    super(
+      `Cannot start task '${taskId}': skill validation failed [${issues.map((i) => `${i.skill}:${i.code}`).join(", ")}].`
+    )
+    this.name = "TaskSkillBlockedError"
   }
 }
 
@@ -315,12 +368,14 @@ export async function approvePlanService(input: ApprovalInput, client?: DbClient
     })
 
     const nextState = data.action === "approve" ? "APPROVED" : "WAITING_APPROVAL"
+    const updatedTasks = []
     for (const task of selectedTasks) {
-      await updateTaskStateWithVersion(tx, {
+      const updated = await updateTaskStateWithVersion(tx, {
         taskId: task.id,
         expectedVersion: task.version,
         nextState,
       })
+      updatedTasks.push(updated)
 
       await recordEvent(tx, {
         projectId: plan.request.projectId,
@@ -361,9 +416,108 @@ export async function approvePlanService(input: ApprovalInput, client?: DbClient
 
     return {
       approval,
-      approvedTasks: data.action === "approve" ? selectedTasks : [],
-      affectedTasks: selectedTasks,
+      approvedTasks: data.action === "approve" ? updatedTasks : [],
+      affectedTasks: updatedTasks,
     }
+  })
+}
+
+// -------------------------------------------------------------
+// Design Approval Service & Digest Calculation
+// -------------------------------------------------------------
+
+export async function computePlanDesignDigest(
+  tx: PrismaTransactionClient | PrismaClient,
+  planId: string
+): Promise<string | null> {
+  const artifacts =
+    (await (tx as PrismaClient).aiOfficeCloneArtifact?.findMany?.({
+      where: { planId },
+    })) ?? []
+  const designArtifacts = artifacts.filter((a) => {
+    const base = path.basename(a.path).toLowerCase()
+    return (
+      base === "ux-spec.md" ||
+      base === "design-spec.md" ||
+      base === "tokens.json" ||
+      base === "design-tokens.json" ||
+      base === "component-spec.md" ||
+      base === "design-validation.md" ||
+      base === "design-report.json"
+    )
+  })
+  if (designArtifacts.length === 0) return null
+
+  designArtifacts.sort((a, b) =>
+    path.basename(a.path).localeCompare(path.basename(b.path))
+  )
+  const compositeInput = designArtifacts
+    .map((a) => `${path.basename(a.path)}:${a.sha256}`)
+    .join("\n")
+  return createHash("sha256").update(compositeInput).digest("hex")
+}
+
+export async function approveDesignService(
+  input: DesignApprovalInput,
+  client?: DbClient
+) {
+  const data = DesignApprovalInputSchema.parse(input)
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
+    const plan = await tx.aiOfficeClonePlan.findUniqueOrThrow({
+      where: { id: data.planId },
+      include: { request: true },
+    })
+
+    const currentDesignDigest = await computePlanDesignDigest(tx, plan.id)
+    if (!currentDesignDigest) {
+      throw new DesignArtifactsMissingError(plan.id)
+    }
+    if (currentDesignDigest.toLowerCase() !== data.digest.toLowerCase()) {
+      throw new DesignDigestMismatchError(currentDesignDigest, data.digest)
+    }
+
+    const projectId = plan.request?.projectId
+    if (!projectId) {
+      throw new Error(`Plan '${plan.id}' has no associated request projectId`)
+    }
+
+    const approval = await recordApproval(tx, {
+      scope: "design",
+      targetId: plan.id,
+      planVersion: plan.planVersion,
+      digest: data.digest,
+      taskIds: [],
+      actorId: data.actorId,
+      channel: data.channel ?? "web",
+      action: data.action ?? "approve",
+    })
+
+    await recordAuditLog(tx, {
+      actor: data.actorId,
+      action: data.action === "approve" ? "design.approve" : "design.revoke",
+      target: plan.id,
+      after: {
+        digest: data.digest,
+        planId: plan.id,
+        planVersion: plan.planVersion,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId,
+      requestId: plan.requestId,
+      type: data.action === "revoke" ? "approval.revoked" : "approval.recorded",
+      payload: {
+        scope: "design",
+        approvalId: approval.id,
+        planId: plan.id,
+        digest: data.digest,
+        action: data.action ?? "approve",
+      },
+    })
+
+    return approval
   })
 }
 
@@ -409,13 +563,31 @@ export async function addDependenciesService(
 // Start Task Service (Atomic, Idempotent, Concurrency-Safe)
 // -------------------------------------------------------------
 
+async function collectSkillIssues(profiles: unknown[]): Promise<SkillIssue[]> {
+  const items = (profiles as { cli?: string; enabled?: boolean; skills?: string[] }[]).filter(
+    (p) => p && p.enabled !== false && p.skills?.length
+  )
+  if (items.length === 0) return []
+  const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+  const issues: SkillIssue[] = []
+  for (const p of items) {
+    const r = await validateStageSkills({ skills: p.skills!, cli: (["claude", "agy", "codex"].includes(p.cli ?? "") ? p.cli : "claude") as ValidCli, registry, repoRoot, pluginRoot })
+    if (!r.ok) for (const i of r.issues) if (!issues.some((x) => x.skill === i.skill && x.code === i.code)) issues.push(i)
+  }
+  return issues
+}
+
 export async function startTaskService(input: StartTaskInput, client?: DbClient) {
   const db = (client ?? prisma) as PrismaClient
   const outcome = await db.$transaction(async (tx) => {
     const task = await tx.aiOfficeCloneTask.findUniqueOrThrow({
       where: { id: input.taskId },
       include: {
-        plan: true,
+        plan: {
+          include: {
+            request: true,
+          },
+        },
       },
     })
 
@@ -437,6 +609,58 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
 
     if (!activeApproval || activeApproval.action !== "approve") {
       throw new TaskMissingApprovalError(task.id)
+    }
+
+    // Check workflow and design approval requirement
+    const workflowId = task.plan.request?.workflowId ?? "full-sdlc"
+    const requiresUi = task.plan.request?.requiresUi ?? false
+
+    const workflows = await loadWorkflows()
+    const workflowDef = workflows.get(workflowId)
+    if (!workflowDef) {
+      throw new Error(`Unknown workflow '${workflowId}' for task '${task.id}'`)
+    }
+
+    const wfSnapshot = workflowSnapshot(workflowDef)
+
+    const resolvedStages = resolveWorkflowStages(workflowDef, {
+      requiresUi,
+      releaseRequested: false,
+    })
+
+    const hasActiveDesignStage = resolvedStages.some(
+      (s) => DESIGN_STAGE_IDS.has(s.id) && !s.skipped
+    )
+
+    if (hasActiveDesignStage) {
+      const designApprovals = await tx.aiOfficeCloneApproval.findMany({
+        where: {
+          targetId: task.planId,
+          scope: "design",
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+      const activeDesignApproval = designApprovals[0] ?? null
+
+      if (!activeDesignApproval || activeDesignApproval.action !== "approve") {
+        throw new DesignApprovalMissingError(task.id, "Active design approval is missing")
+      }
+
+      const currentDesignDigest = await computePlanDesignDigest(tx, task.planId)
+      if (!currentDesignDigest) {
+        throw new DesignApprovalMissingError(
+          task.id,
+          "Design artifacts are missing for plan with active design stages"
+        )
+      }
+      if (
+        activeDesignApproval.digest.toLowerCase() !== currentDesignDigest.toLowerCase()
+      ) {
+        throw new DesignApprovalMissingError(
+          task.id,
+          `Design approval digest '${activeDesignApproval.digest}' is invalidated by new design digest '${currentDesignDigest}'`
+        )
+      }
     }
 
     // Verify dependencies: all dependsOnTask must be in COMPLETED state
@@ -474,7 +698,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
 
     const project = await tx.aiOfficeCloneProject.findUnique({
       where: { id: task.projectId },
-      select: { concurrencyLimit: true },
+      select: { concurrencyLimit: true, key: true },
     })
 
     const limit = project?.concurrencyLimit ?? 1
@@ -505,6 +729,21 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
       input.profileSnapshot ??
       (await captureProfileSnapshot(tx, task.projectId))
 
+    // Validate the skills of every enabled stage profile; a missing or tampered skill blocks the task
+    const stageProfiles = (profileSnapshot as { profiles?: unknown }).profiles
+    const skillIssues = await collectSkillIssues(Array.isArray(stageProfiles) ? stageProfiles : [])
+    if (skillIssues.length > 0) {
+      await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: input.expectedVersion,
+        nextState: "BLOCKED",
+      })
+      const detail = { reason: "skill_validation", issues: skillIssues }
+      await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "task.blocked", payload: detail })
+      await recordAuditLog(tx, { actor: input.actorId, action: "task.blocked", target: task.id, after: detail })
+      return { kind: "skills_blocked" as const, taskId: task.id, issues: skillIssues }
+    }
+
     // Check developer CLI readiness in snapshot if developer profile exists
     const profiles = profileSnapshot as Record<string, unknown>
     const devProfile =
@@ -529,9 +768,20 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     })
 
     // Create Task Run with idempotency key
+    // Policy is frozen into the run; later edits to rule files never change a running task.
+    const policy = await resolvePolicy({
+      rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+      projectKey: project?.key,
+      role: task.assignedRole ?? "developer",
+    })
     const taskRun = await createTaskRun(tx, {
       ...input,
       profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
+      policySnapshot: {
+        ...(wfSnapshot ? { workflow: wfSnapshot } : {}),
+        ...(input.policySnapshot ?? {}),
+        policy,
+      },
     })
 
     await recordAuditLog(tx, {
@@ -559,6 +809,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     return { kind: "started" as const, task: updatedTask, run: taskRun }
   })
 
+  if (outcome.kind === "skills_blocked") throw new TaskSkillBlockedError(outcome.taskId, outcome.issues)
   if (outcome.kind === "blocked") {
     throw new TaskDependencyBlockedError(outcome.taskId, outcome.blockingTaskIds)
   }
@@ -641,6 +892,8 @@ export async function resumeTaskService(
   })
 }
 
+const NOT_STARTED_STATES: TaskState[] = ["DRAFT", "PLANNED", "WAITING_APPROVAL", "APPROVED", "BLOCKED"]
+
 export async function cancelTaskService(
   taskId: string,
   expectedVersion: number,
@@ -654,11 +907,19 @@ export async function cancelTaskService(
 
     assertValidTaskTransition(task.state as TaskState, "CANCEL_REQUESTED")
 
-    const updated = await updateTaskStateWithVersion(tx, {
+    let updated = await updateTaskStateWithVersion(tx, {
       taskId,
       expectedVersion,
       nextState: "CANCEL_REQUESTED",
     })
+    // Before Start there is no run, so no worker would ever finish the cancel: do it here.
+    if (NOT_STARTED_STATES.includes(task.state as TaskState)) {
+      updated = await updateTaskStateWithVersion(tx, {
+        taskId,
+        expectedVersion: updated.version,
+        nextState: "CANCELLED",
+      })
+    }
 
     await recordAuditLog(tx, {
       actor: actorId,
@@ -690,6 +951,13 @@ export async function retryTaskService(
     })
 
     assertValidTaskTransition(task.state as TaskState, "QUEUED")
+
+    // A fresh task run resets the per-run counter, so check the latest run before allowing another attempt.
+    const latest = await tx.aiOfficeCloneTaskRun.findFirst({ where: { taskId }, orderBy: { attempt: "desc" } })
+    if (latest) {
+      const used = await fixCyclesUsed(tx, latest.id)
+      if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
+    }
 
     const updated = await updateTaskStateWithVersion(tx, {
       taskId,
@@ -1047,4 +1315,22 @@ export async function listTasksService(
 export async function getTaskService(taskId: string, client?: DbClient) {
   const db = (client ?? prisma) as unknown as PrismaTransactionClient
   return getTaskWithDetails(db, taskId)
+}
+
+export async function getTaskByKeyOrIdService(keyOrId: string, client?: DbClient) {
+  const db = (client ?? prisma) as PrismaClient
+  return db.aiOfficeCloneTask.findFirst({
+    where: {
+      OR: [{ key: keyOrId.trim() }, { id: keyOrId.trim() }],
+    },
+    include: {
+      plan: true,
+      project: true,
+      dependencies: {
+        include: {
+          dependsOnTask: true,
+        },
+      },
+    },
+  })
 }

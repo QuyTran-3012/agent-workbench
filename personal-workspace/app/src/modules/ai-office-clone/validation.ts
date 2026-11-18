@@ -115,6 +115,18 @@ export const ApprovalInputSchema = z.object({
   }
 })
 
+export const DesignApprovalInputSchema = z.object({
+  planId: z.string().min(1, "Plan ID is required"),
+  digest: z
+    .string()
+    .regex(SHA256_REGEX, "Design approval digest must match 64-character SHA-256"),
+  actorId: z.string().min(1, "Actor ID is required"),
+  channel: z.enum(CHANNELS).default("web"),
+  action: z.enum(APPROVAL_ACTIONS).default("approve"),
+})
+
+export type DesignApprovalInput = z.input<typeof DesignApprovalInputSchema>
+
 export const StartTaskInputSchema = z.object({
   taskId: z.string().min(1),
   actorId: z.string().min(1),
@@ -133,6 +145,27 @@ export const HandoffContractSchema = z.object({
   claimedChecks: z.record(z.string(), z.unknown()).default({}),
   status: z.enum(HANDOFF_STATUSES).default("created"),
 })
+
+export const TaskContractSchema = z.object({
+  taskId: z.string().min(1),
+  key: z.string().min(1),
+  title: z.string().min(1),
+  acceptance: z.array(z.string()),
+  worktreePath: z.string().min(1),
+  branch: z.string().min(1),
+  stage: z.string().min(1),
+  role: z.string().min(1),
+  allowedPaths: z.array(z.string()),
+})
+
+/** handoff.json written by the agent; hashes are re-verified against the files. */
+export const HandoffFileSchema = z.object({
+  fromRole: z.string().min(1),
+  toRole: z.string().min(1),
+  artifacts: z.array(ArtifactReferenceSchema),
+  claimedChecks: z.record(z.string(), z.unknown()).default({}),
+})
+export type HandoffFile = z.infer<typeof HandoffFileSchema>
 
 export const TaskTransitionInputSchema = z.object({
   taskId: z.string().min(1),
