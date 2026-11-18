@@ -12,6 +12,10 @@ if not exist ".env" (
   exit /b 1
 )
 
+rem 0. Stop node processes left over from an earlier run of this project (stale workers share the DB and exhaust its connection slots).
+echo Cleaning up old web/worker processes...
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*personal-workspace*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+
 rem 1. Database: start the Windows service if it is not running (starting a service may need an admin terminal).
 sc query postgresql-17 | find "RUNNING" >nul
 if errorlevel 1 (

@@ -7,10 +7,12 @@ Follow these repo rules: <the load-bearing rules from AGENTS.md / CLAUDE.md>
 </task>
 
 <verification_loop>
-Run these synchronously and wait for each to finish. Fix what they surface, do not just report it:
-  <real test command>
-  <real lint or build command>
-Confirm the working tree shows only the intended changes.
+Run only these, synchronously, and fix what they surface. They cover the files this task touches:
+  <test command for the touched test files only, e.g. npx vitest run <paths>>
+  <typecheck command>
+  <lint on the touched files only, e.g. npx eslint <paths>>
+Do NOT run the full test suite, the production build, the full lint, or Graphify (query or update);
+the orchestrator runs those after review. Confirm the working tree shows only the intended changes.
 </verification_loop>
 
 <action_safety>

@@ -419,6 +419,7 @@ export async function getVideoForUser(
       duration: scene.duration ?? 10,
       previousContinuity: video.scenes[index - 1]?.continuity ?? null,
       noVoice: video.museNoVoice,
+      continuity: scene.continuity,
     })
 
     const rawClips = Array.isArray((scene as { clips?: unknown[] }).clips)

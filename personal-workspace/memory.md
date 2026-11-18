@@ -52,3 +52,8 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Hash snapshot Muse gồm subtitles, captions, `audioAssetId`, `audioOffsetMs`: đổi công thức hash làm snapshot/demo cũ báo lỗi thời một lần, chấp nhận được.
 - Test DB `personal_workspace_test` lệch migration AI Office nên `migrate deploy` lỗi; thêm cột bằng SQL cộng thêm qua `pg`, rồi `db:generate`. Slot worktree không có `.env`/`node_modules`: `npm test` và build đầy đủ chỉ chạy ở main.
 - Chưa kiểm render Muse thật có giọng CIT (cần clip Muse và CIT cổng 8001).
+
+## 2026-11-17: Prompt cảnh Muse (Phase A)
+- Đổi cấu trúc `buildScenePrompt` (mốc thoại, trạng thái cuối) làm mọi clip Muse cũ báo lỗi thời một lần; dialog xác nhận gửi Muse ở `scene-editor.tsx` báo số clip sẽ tạo lại.
+- Regex lookahead của `samePromptIgnoringContinuity` phải sửa cùng builder mỗi khi thêm/đổi phần đứng sau Continuity.
+

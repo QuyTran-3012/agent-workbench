@@ -6,10 +6,14 @@ import {
   runScriptJob,
   type ScriptJobContext,
 } from "./script-job"
+import { MUSE_PROMPT_SECONDS_MIN, SCENE_SECONDS_MAX } from "./script-schema"
 
 const mocks = vi.hoisted(() => ({
   getAiCredentials: vi.fn(),
+  getScriptPrompts: vi.fn(),
 }))
+
+vi.mock("./script-prompt-store", () => ({ getScriptPrompts: mocks.getScriptPrompts }))
 
 vi.mock("./ai-settings", () => ({
   getAiCredentials: mocks.getAiCredentials,
@@ -61,6 +65,10 @@ describe("script-job", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     logs = []
+    mocks.getScriptPrompts.mockResolvedValue({
+      muse: "M {{content}} {{input_type}} {{style_and_mood}} {{target_duration}} {{aspect_ratio}} {{output_language}} {{selected_characters}} {{selected_setting}}",
+      philoSystem: "P",
+    })
 
     mockVideo = {
       id: "vid-1",
@@ -234,6 +242,23 @@ describe("script-job", () => {
       expect(mockVideo.status).toBe("writing_script")
     })
 
+    it("job không có payload.prompt dựng bằng prompt DB và lưu continuity", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({ title: "T", scenes: [
+            { id: "c01", action: "a", characters: [], setting: null, duration: 5, continuity: "tay cầm cốc" },
+          ] }) } }],
+        }),
+      })
+      await runScriptJob(ctx, mockFetch as unknown as typeof fetch)
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+      expect(body.messages).toHaveLength(1)
+      expect(body.messages[0].role).toBe("user")
+      expect(body.messages[0].content.startsWith("M ")).toBe(true)
+      expect((mockScenes[0] as { continuity?: string }).continuity).toBe("tay cầm cốc")
+    })
+
     it("gửi nguyên văn prompt đã lưu trong payload, không kèm thư viện, và lưu continuity", async () => {
       ctx.job.payload = { prompt: "EXACT SAVED PROMPT" }
       const mockFetch = vi.fn().mockResolvedValue({
@@ -330,8 +355,8 @@ describe("script-job", () => {
       const secondCallBody = JSON.parse(mockFetch.mock.calls[1][1].body)
       const lastMessage =
         secondCallBody.messages[secondCallBody.messages.length - 1].content
-      expect(lastMessage).toContain('"duration"')
-      expect(lastMessage).toContain("8 đến 15")
+      expect(lastMessage).toContain("OUTPUT structure")
+      expect(lastMessage).toContain(`from ${MUSE_PROMPT_SECONDS_MIN} to ${SCENE_SECONDS_MAX}`)
     })
 
     it("hai lần đều hỏng thì throw AI_BAD_JSON, cảnh cũ còn nguyên, video về draft", async () => {
@@ -680,6 +705,52 @@ describe("script-job", () => {
       }
       expect(mockScenes).toHaveLength(1)
       expect(mockScenes[0].action).toBe("Cảnh cũ không được mất nếu job lỗi")
+    })
+
+    const oneSceneReply = (extra: Record<string, unknown>) =>
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  scenes: [{ action: "Mèo nằm", characters: [], setting: null, duration: 5 }],
+                  ...extra,
+                }),
+              },
+            },
+          ],
+        }),
+      })
+
+    const videoUpdateData = () =>
+      (mockDb.studioVideo.updateMany as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .map((c) => c[0].data as Record<string, unknown>)
+        .find((d) => d.status === "awaiting_review")
+
+    it("video.style rỗng thì lưu style AI đã trim", async () => {
+      mockVideo.style = ""
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "  soft watercolor  " }) as unknown as typeof fetch
+      )
+      expect(videoUpdateData()).toMatchObject({ style: "soft watercolor" })
+      expect(mockVideo.style).toBe("soft watercolor")
+    })
+
+    it("video.style có sẵn thì giữ nguyên, không đổi name", async () => {
+      mockVideo.style = "anime"
+      await runScriptJob(
+        ctx,
+        oneSceneReply({ title: "X", style: "noir" }) as unknown as typeof fetch
+      )
+      const data = videoUpdateData()
+      expect(data).toBeDefined()
+      expect(data).not.toHaveProperty("style")
+      expect(data).not.toHaveProperty("name")
+      expect(mockVideo.style).toBe("anime")
+      expect(mockVideo.name).toBe("video-muse-ai-1")
     })
   })
 

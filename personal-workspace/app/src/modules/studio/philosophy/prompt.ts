@@ -9,7 +9,7 @@ type PhiloPromptInput = {
   aspect?: "16:9" | "9:16"
 }
 
-const SYSTEM = `You are the scriptwriter for the channel "Tách trà & chuyện đời" ("Tea & Life Talk"): short vertical videos that tell philosophical stories in a warm, slow, intimate voice, addressing the viewer as "you" (in the output language), with short sentences and "…" to pace the rhythm.
+export const PHILO_SYSTEM_PROMPT = `You are the scriptwriter for the channel "Tách trà & chuyện đời" ("Tea & Life Talk"): short vertical videos that tell philosophical stories in a warm, slow, intimate voice, addressing the viewer as "you" (in the output language), with short sentences and "…" to pace the rhythm.
 
 Sample lines:
 - "You wake up. Go to work. Earn money. Then sleep. Tomorrow… the same again."
@@ -27,7 +27,9 @@ RULES:
 8. Write ALL narration, titles, captions and hashtags in the output language given in the request. Keep instructions and JSON keys as specified.
 9. "music": exactly 3 background-music suggestions that fit the mood of the story, each with "title" (a short descriptive name), "mood" (one sentence on why it fits) and "query" (2–4 English search keywords to find it on pixabay.com/music, e.g. "calm inspirational piano"). and, only if you are sure the track really exists on Pixabay, "url" (its full page link like https://pixabay.com/music/modern-classical-memories-of-a-life-once-lived-emotional-sad-cinematic-piano-358401/). If unsure, omit "url"; never invent track names or URLs.`
 
-export function buildPhiloScriptMessages(input: PhiloPromptInput): ChatMessage[] {
+const PHILO_PROMPT_SEPARATOR = "\n\n---\n\n"
+
+export function buildPhiloScriptMessages(input: PhiloPromptInput, system: string): ChatMessage[] {
   const lang = input.language === "en" ? "English" : "Vietnamese"
   const aspect = input.aspect === "16:9" ? "16:9 (landscape)" : "9:16 (vertical)"
   const lines = [
@@ -52,14 +54,31 @@ ${settings}
 Idea: ${input.idea}`
 
   return [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: system },
     { role: "user", content: user },
   ]
 }
 
 /** Prompt dạng một khối văn bản để người dùng xem và sửa trước khi tạo (như Muse). */
-export function buildPhiloPromptText(input: PhiloPromptInput): string {
-  return buildPhiloScriptMessages(input)
+export function buildPhiloPromptText(input: PhiloPromptInput, system: string): string {
+  return buildPhiloScriptMessages(input, system)
     .map((m) => m.content)
     .join("\n\n---\n\n")
+}
+
+/** Ngược của buildPhiloPromptText: cả hai phía dấu phân cách đầu tiên không rỗng thì tách system/user, còn lại gửi một user message. */
+export function philoMessagesFromPromptText(text: string): ChatMessage[] {
+  // Chỉ cắt ở dấu phân cách đầu tiên: user text có thể chứa "---" (markdown) mà vẫn giữ system.
+  const i = text.indexOf(PHILO_PROMPT_SEPARATOR)
+  if (i >= 0) {
+    const system = text.slice(0, i)
+    const user = text.slice(i + PHILO_PROMPT_SEPARATOR.length)
+    if (system.trim() && user.trim()) {
+      return [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ]
+    }
+  }
+  return [{ role: "user", content: text }]
 }

@@ -57,6 +57,7 @@ describe("runPhiloTtsJob unit tests", () => {
 
     const updatedScenes: Record<string, { audioAssetId: string; audioDurationMs: number; audioTextHash: string }> = {}
     const mockDb = {
+      studioVoice: { findUnique: vi.fn().mockResolvedValue({ engine: "vieneu" }) },
       studioVideo: {
         findFirst: vi.fn().mockResolvedValue(video),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -124,6 +125,7 @@ describe("runPhiloTtsJob unit tests", () => {
 
     const updatedScenes: Record<string, { audioAssetId: string; audioDurationMs: number; audioTextHash: string }> = {}
     const mockDb = {
+      studioVoice: { findUnique: vi.fn().mockResolvedValue({ engine: "vieneu" }) },
       studioVideo: {
         findFirst: vi.fn().mockResolvedValue(video),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -160,6 +162,7 @@ describe("runPhiloTtsJob unit tests", () => {
 
   it("throws VIDEO_NOT_FOUND if ai_muse video has museVoiceMerge=false", async () => {
     const mockDb = {
+      studioVoice: { findUnique: vi.fn().mockResolvedValue({ engine: "vieneu" }) },
       studioVideo: {
         findFirst: vi.fn().mockResolvedValue(null),
       },

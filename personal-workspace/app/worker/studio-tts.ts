@@ -19,6 +19,9 @@ import { fromPrisma, type Job, type PgBoss } from "pg-boss"
 const PERMANENT_CODES = new Set([
   "CIT_UNAVAILABLE",
   "CIT_BAD_RESPONSE",
+  "ELEVEN_NO_KEY",
+  "ELEVEN_UNAVAILABLE",
+  "ELEVEN_BAD_RESPONSE",
   "VIDEO_NOT_FOUND",
   "NO_VOICE",
   "NO_IMAGE_MODEL",
@@ -34,7 +37,7 @@ function errorCode(err: unknown): string {
 }
 
 function isPermanent(code: string): boolean {
-  return PERMANENT_CODES.has(code) || /^CIT_HTTP_4\d\d$/.test(code) || /^IMAGE_/.test(code) || code === "NO_VISUAL"
+  return PERMANENT_CODES.has(code) || /^(CIT|ELEVEN)_HTTP_4\d\d$/.test(code) || /^IMAGE_/.test(code) || code === "NO_VISUAL"
 }
 
 export type StudioTtsProcessOptions = {

@@ -53,6 +53,35 @@ Return only one valid JSON object. Do not add Markdown, explanations, or fields 
   ]
 }`
 
+export const SCRIPT_PROMPT_KEYS = ["muse_script", "philosophy_system"] as const
+export type ScriptPromptKey = (typeof SCRIPT_PROMPT_KEYS)[number]
+
+/** Chỗ trống mà buildScriptPrompt điền; thiếu một cái thì prompt Muse mất dữ liệu đầu vào. */
+const MUSE_REQUIRED_PLACEHOLDERS = [
+  "content",
+  "input_type",
+  "style_and_mood",
+  "target_duration",
+  "aspect_ratio",
+  "output_language",
+  "selected_characters",
+  "selected_setting",
+] as const
+
+export type ScriptPromptValidation =
+  | { ok: true }
+  | { ok: false; code: "EMPTY" | "TOO_LONG" | "MISSING_PLACEHOLDER"; missing?: string[] }
+
+export function validateScriptPrompt(key: ScriptPromptKey, content: string): ScriptPromptValidation {
+  if (content.trim() === "") return { ok: false, code: "EMPTY" }
+  if (content.length > SCRIPT_PROMPT_MAX_CHARS) return { ok: false, code: "TOO_LONG" }
+  if (key === "muse_script") {
+    const missing = MUSE_REQUIRED_PLACEHOLDERS.filter((name) => !content.includes(`{{${name}}}`))
+    if (missing.length > 0) return { ok: false, code: "MISSING_PLACEHOLDER", missing }
+  }
+  return { ok: true }
+}
+
 export type ScriptPromptLibraryItem = {
   slug: string
   name: string
@@ -82,7 +111,7 @@ function formatItem(item: ScriptPromptLibraryItem): string {
 }
 
 /** Điền biến vào template trong một lượt thay thế, nên nội dung người dùng không bị mở rộng thêm lần nữa. */
-export function buildScriptPrompt(input: ScriptPromptInput): string {
+export function buildScriptPrompt(input: ScriptPromptInput, template: string): string {
   const values: Record<string, string> = {
     content: input.content.trim(),
     input_type: input.sourceKind,
@@ -99,7 +128,7 @@ export function buildScriptPrompt(input: ScriptPromptInput): string {
   }
 
   // " or null" chỉ là chú thích kiểu dữ liệu trong template; giá trị đã tự mang "null" khi thiếu.
-  return SCRIPT_PROMPT_TEMPLATE.replace(
+  return template.replace(
     /\{\{(\w+)\}\}( or null)?/g,
     (_m, key: string) => values[key] ?? ""
   )

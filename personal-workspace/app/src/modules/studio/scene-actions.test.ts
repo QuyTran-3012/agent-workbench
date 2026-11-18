@@ -10,14 +10,23 @@ const mocks = vi.hoisted(() => ({
   updateVideo: vi.fn(),
   findManyLibraryItem: vi.fn(),
   findFirstJob: vi.fn(),
-  findUniqueAiSettings: vi.fn(),
+  getSelectedAi: vi.fn(),
   deleteManyScene: vi.fn(),
   updateScene: vi.fn(),
   createScene: vi.fn(),
+  getScriptPrompts: vi.fn(),
+}))
+
+vi.mock("./script-prompt-store", () => ({
+  getScriptPrompts: mocks.getScriptPrompts,
 }))
 
 vi.mock("@/modules/studio/access", () => ({
   getStudioUser: mocks.getStudioUser,
+}))
+
+vi.mock("@/modules/api-keys/api-keys-repo", () => ({
+  getSelectedScriptwriterAi: mocks.getSelectedAi,
 }))
 
 vi.mock("next/cache", () => ({
@@ -57,9 +66,6 @@ vi.mock("@/server/db", () => ({
     studioJob: {
       findFirst: mocks.findFirstJob,
     },
-    studioAiSettings: {
-      findUnique: mocks.findUniqueAiSettings,
-    },
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => Promise<unknown>) => {
       if (typeof cb === "function") {
         return await cb(mockTx)
@@ -92,6 +98,10 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     vi.resetAllMocks()
     mocks.getStudioUser.mockResolvedValue(mockUser)
     mocks.findManyLibraryItem.mockResolvedValue(validLibraryItems)
+    mocks.getScriptPrompts.mockResolvedValue({
+      muse: "M {{content}} {{input_type}} {{style_and_mood}} {{target_duration}} {{aspect_ratio}} {{output_language}} {{selected_characters}} {{selected_setting}}",
+      philoSystem: "P",
+    })
   })
 
   describe("saveScenes", () => {
@@ -371,10 +381,10 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(mocks.enqueueJob).not.toHaveBeenCalled()
     })
 
-    it("returns NO_AI_KEY when user has no apiKeyEnc in studioAiSettings", async () => {
+    it("returns NO_AI_KEY when the selected provider has no key", async () => {
       mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue(null)
 
       const res = await rewriteScript("vid-1")
       expect(res).toEqual({ ok: false, code: "NO_AI_KEY" })
@@ -382,9 +392,9 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
     })
 
     it("enqueues ai_script job with videoUpdate to writing_script and returns jobId", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s", targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [] })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockResolvedValue({ id: "new-job-123" })
 
       const res = await rewriteScript("vid-1")
@@ -404,10 +414,39 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(mocks.revalidatePath).toHaveBeenCalledWith("/youtube/videos/vid-1")
     })
 
-    it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
-      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse" })
+    it("rewriteScript đưa prompt DB theo castOptions vào payload", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s",
+        targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [],
+      })
       mocks.findFirstJob.mockResolvedValue(null)
-      mocks.findUniqueAiSettings.mockResolvedValue({ apiKeyEnc: "encrypted-key" })
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
+      mocks.enqueueJob.mockResolvedValue({ id: "j" })
+      mocks.findManyLibraryItem.mockResolvedValue([
+        { id: "c2", kind: "character", slug: "c2-slug", name: "C2", description: "d" },
+      ])
+      await rewriteScript("vid-1", { characterIds: ["c2"] })
+      expect(mocks.enqueueJob).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        payload: { prompt: expect.stringContaining("c2-slug") },
+      }))
+    })
+
+    it("returns INVALID when the built prompt exceeds the max length", async () => {
+      mocks.findFirstVideo.mockResolvedValue({
+        id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x".repeat(40_001), sourceKind: "idea", style: "s",
+        targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [],
+      })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
+      const res = await rewriteScript("vid-1")
+      expect(res).toEqual({ ok: false, code: "INVALID" })
+      expect(mocks.enqueueJob).not.toHaveBeenCalled()
+    })
+
+    it("returns BUSY if enqueueJob fails with VIDEO_BUSY_OR_INVALID or JOB_ALREADY_EXISTS", async () => {
+      mocks.findFirstVideo.mockResolvedValue({ id: "vid-1", userId: "user-1", pipeline: "ai_muse", idea: "x", sourceKind: "idea", style: "s", targetSeconds: null, aspect: "9:16", language: "vi", characterIds: [], settingIds: [] })
+      mocks.findFirstJob.mockResolvedValue(null)
+      mocks.getSelectedAi.mockResolvedValue({ provider: { hasKey: true } })
       mocks.enqueueJob.mockRejectedValue(new Error("VIDEO_BUSY_OR_INVALID"))
 
       const res = await rewriteScript("vid-1")
@@ -500,7 +539,7 @@ describe("Task 9: Scene actions & getVideoForUser", () => {
       expect(scene.prompt).toContain("Cô gái ngắm cảnh hồ.")
       expect(scene.prompt).toContain("Character: Cô gái trẻ tóc dài.")
       expect(scene.prompt).toContain("Setting: Quán cafe phong cách vintage ấm cúng.")
-      expect(scene.prompt).toContain('Dialogue in Vietnamese, spoken clearly: Linh says "Hồ đẹp quá!".')
+      expect(scene.prompt).toContain('Dialogue in Vietnamese, spoken clearly: Linh says "Hồ đẹp quá!" from 0s to 3s.')
       expect(scene.prompt).toContain("Style: Anime hoạ nước.")
       expect(scene.prompt).toContain("Horizontal 16:9 frame.")
       expect(scene.prompt).toContain("Requirement: create a 10-second VIDEO with motion and sound, not a still image.")

@@ -3,13 +3,14 @@ import { fileURLToPath } from "node:url"
 import path from "node:path"
 import {
   AiError,
-  buildScriptMessages,
   chatCompletion,
   extractJson,
   listModels,
   type AiCredentials,
+  type ChatMessage,
 } from "../src/modules/studio/ai-client"
 import { DEFAULT_AI_SETTINGS } from "../src/modules/studio/ai-settings"
+import { buildScriptPrompt, SCRIPT_PROMPT_TEMPLATE } from "../src/modules/studio/script-prompt"
 import { AiScript } from "../src/modules/studio/script-schema"
 import { last4 } from "../src/modules/studio/secret"
 
@@ -223,34 +224,24 @@ export async function runTestAiKey(argv: string[] = process.argv.slice(2)): Prom
   if (parsed.testScript) {
     const t2 = Date.now()
     console.log("\n[3] Đang thử sinh kịch bản mẫu (AiScript schema)...")
-    const messages = buildScriptMessages(
+    const messages: ChatMessage[] = [
       {
-        idea: "Mèo đen con và thỏ nâu con chào buổi sáng trên đồng cỏ xanh.",
-        style: "Hoạt hình 3D ấm áp",
-        aspect: "16:9",
-        language: "vi",
+        role: "user",
+        content: buildScriptPrompt({
+          content: "Mèo đen con và thỏ nâu con chào buổi sáng trên đồng cỏ xanh.",
+          sourceKind: "idea",
+          style: "Hoạt hình 3D ấm áp",
+          targetSeconds: null,
+          aspect: "16:9",
+          language: "vi",
+          characters: [
+            { slug: "fat-black-cat", name: "Mèo đen con", description: "Mèo đen con hoạt hình 3D lông mềm mắt vàng" },
+            { slug: "fat-brown-rabbit", name: "Thỏ nâu con", description: "Thỏ nâu con hoạt hình 3D tai dài" },
+          ],
+          settings: [{ slug: "forest-meadow", name: "Đồng cỏ xanh", description: "Đồng cỏ xanh trong rừng nắng sớm" }],
+        }, SCRIPT_PROMPT_TEMPLATE),
       },
-      [
-        {
-          kind: "character",
-          slug: "fat-black-cat",
-          name: "Mèo đen con",
-          description: "Mèo đen con hoạt hình 3D lông mềm mắt vàng",
-        },
-        {
-          kind: "character",
-          slug: "fat-brown-rabbit",
-          name: "Thỏ nâu con",
-          description: "Thỏ nâu con hoạt hình 3D tai dài",
-        },
-        {
-          kind: "setting",
-          slug: "forest-meadow",
-          name: "Đồng cỏ xanh",
-          description: "Đồng cỏ xanh trong rừng nắng sớm",
-        },
-      ]
-    )
+    ]
     const scriptRes = await chatCompletion(cred, messages)
     const rawJson = extractJson(scriptRes.content)
     const validated = AiScript.parse(rawJson)

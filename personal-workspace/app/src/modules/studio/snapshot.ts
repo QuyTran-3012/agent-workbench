@@ -316,6 +316,7 @@ export async function validateSnapshotEligibility(
       duration: scene.duration ?? 10,
       previousContinuity: video.scenes[index - 1]?.continuity ?? null,
       noVoice: video.museNoVoice,
+      continuity: scene.continuity,
     })
 
     const clipState = sceneClipState(

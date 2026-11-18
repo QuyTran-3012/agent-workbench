@@ -1,53 +1,29 @@
 ---
 name: delegate-handoff
 description: >-
-  Print a copy-paste prompt that hands one task of an approved delegate-plan job to an IDE agent (Claude Code,
-  Codex or Antigravity), and mark the task `running`. Use this whenever the user wants to hand a planned task
-  to an agent in its IDE, in phrasings like "giao task qua IDE", "in prompt cho codex T2", "handoff T3 cho agy",
-  "delegate-handoff codex T2", or when delegate-plan reaches a task whose `Giao qua` is `ide`. DO NOT USE to
-  write the plan (delegate-plan) or to dispatch through the CLI (codex-delegate / agy-delegate).
+  Print a copy-paste prompt handing one approved plan task to Antigravity Desktop on its assigned
+  clean worktree, then mark the task running. Use for Antigravity Desktop IDE handoffs only; CLI
+  work uses agy-delegate or codex-delegate.
 license: MIT
 compatibility: Requires git.
 ---
 
 # Delegate Handoff
 
-Usage: `delegate-handoff <agent> <Tn> [job]`. `agent` is `claude`, `codex` or `agy` (`antigravity` = `agy`),
-case-insensitive. `job` is a folder name under `.delegate/tasks/`.
+Usage: `delegate-handoff antigravity-desktop <Tn> [job]`. This is Antigravity Desktop, not the `agy` CLI. The job folder is under `.delegate/tasks/`.
 
-This skill runs in the planner's session (Claude or Codex), never in the receiving agent's session. It prints the handoff prompt and updates only the task status and any copied review notes in plan.md.
+This skill runs in the planner's session. It prints a prompt and updates the selected task status and review notes in `plan.md`.
 
 ## Steps
 
-0. **Ask first when not typed.** If the user did not type `/delegate-handoff` themselves (you picked this
-   skill from their wording, or `delegate-plan` led here), ask before anything else: "Bạn có cần tôi lập
-   plan giao việc cho agent khác (delegate-plan) trước không?" Yes: run `delegate-plan` and stop here.
-   No: continue with step 1.
-1. **Find the job.** With `job`, use `.delegate/tasks/<job>/`. Without it, take the folders whose `plan.md`
-   has a row `<Tn>` with `Giao qua` = `ide`. Skip plans whose `Trạng thái plan` is `xong`. Exactly one: use
-   it. None or several: list them and ask.
-2. **Check before printing.** Stop on the first failure, say why, and say what the user must do:
-   - `- Trạng thái plan:` does not start with `đã duyệt`: the plan is not approved.
-   - The `Agent` column of `<Tn>` is not the agent asked for (`codex` = `Codex`, `agy` = `Antigravity`,
-     `claude` = `Claude`). Name both: the agent asked for and the one in the plan.
-   - `Giao qua` is not `ide`: that task runs through `codex-delegate` / `agy-delegate`.
-   - `<Tn>.brief.md` is missing in the job folder.
+1. **Find the approved task.** If no job is given, find the unique unfinished plan containing the task. Require `Trạng thái plan` to start with `đã duyệt`, target `antigravity-desktop`, a recorded absolute worktree path, and an existing `Tn.brief.md`. Dependencies must be done; if not, name the dependency and ask before continuing. If a report already exists, copy its review notes into the plan before re-handoff. A task already `done` requires explicit approval to reopen.
 
-   Also:
-   - `Phụ thuộc` lists a task that is not `done` (`–` or empty means none): name that task and its status,
-     and ask whether to hand off anyway. Continue only on an explicit yes.
-   - If `<Tn>.report.md` exists, copy the review notes at its end into "Nhật ký review" of `plan.md`
-     first (re-handing overwrites the report), then continue whatever the status is. A task already `done`
-     needs an explicit yes before re-handing.
-3. **Clean tree.** Commit the job folder if it has uncommitted changes (as in the `ide` part of Phase 3
-   of `delegate-plan`, step a). If a file in the brief's allowed list already has uncommitted changes,
-   stop and ask, since the later diff would mix them with the agent's work.
-4. **Print the prompt.** Fill `assets/prompt-template.md` from `plan.md` and print it in one code block in
-   the chat. First-line name: `claude` = Claude Code, `codex` = Codex, `agy` = Antigravity. Create no file.
-5. **Mark `running`.** Set the `Trạng thái` cell of `<Tn>` in `plan.md` to `running`, and copy review notes as described in step 2. Apart from those changes, change nothing else in `plan.md`.
-6. **Tell the user** in one line which IDE to paste the prompt into, and to report back when the agent is
-   done so you can review it as in the `ide` part of Phase 3 in `delegate-plan`.
+2. **Check and reserve the slot.** Commit the job folder in the main worktree. For a first handoff, require the recorded directory to be a registered `worktree-task-N` slot that is clean, current, and not held by another `running`/`review` task in any plan. For a re-handoff of the same task with an existing report and open review findings, allow its slot to remain dirty only when every changed path is within that brief's allowlist and belongs to that task's prior implementation. Preserve that tree as the inherited baseline; do not refresh, reset, clean, or remove it. In either case, stop if another task owns the slot or files are outside the allowlist.
 
-Status values: `pending` → `running` → `review` → `done`, plus `blocked`; a re-hand moves the task back to `running`. Only the planner edits `plan.md`.
-Implementers never `git add` or `git commit`; under `.delegate/` they write only
-`.delegate/tasks/<job>/<Tn>.report.md`, and only for `ide` tasks.
+3. **Print the prompt.** Fill `assets/prompt-template.md` from the plan and print one code block. Include the exact absolute path. For a re-handoff, list the inherited dirty worktree as existing task state and tell Antigravity to preserve it, fix only the reviewed findings, and avoid cleanup/reset. Create no prompt file.
+
+4. **Mark running.** Set the task status to `running` to reserve the slot; preserve other plan content and copy prior review notes as required.
+
+5. **Tell the user** to paste the prompt into Antigravity Desktop, work only in the named worktree, and report when complete so the planner can review. Keep the slot reserved through review. Read `Tn.report.md` from the task worktree and copy it to the job folder in main after review. Copy only reviewed, allowlisted files from the task worktree into the main worktree; do not merge the full task tree because plan status is planner-managed. Stop if main has overlapping edits. After the accepted commit lands in main, inspect untracked/ignored contents, remove and recreate the slot at the new commit, and verify it is clean before releasing it. Codex may review this same path read-only.
+
+The receiving agent writes only the named `.delegate/tasks/<job>/Tn.report.md` under `.delegate/`; it does not stage or commit.

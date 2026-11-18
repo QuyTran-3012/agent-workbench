@@ -25,7 +25,7 @@ This project has a code graph in `graphify-out/` (git-ignored). Every agent (Cla
 - Read `graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain don't surface enough. Its "Built from commit" line shows freshness; if it is behind `git rev-parse HEAD` by code changes you rely on, run `update .` first.
 - The graph is a map, not the source: verify INFERRED edges in the code. It is built from code (AST) only; design docs stay in `design-system.md` and `design-architecture.md`, read those directly.
 - After modifying code, run `update .` (local AST only, no LLM, no token cost) before saying the task is done. Don't run LLM steps (`label`, `/graphify --update` for docs) unless the user asks.
-- Only skip Graphify when the task is about wrong graph output or the user says not to use it.
+- Only skip Graphify when the task is about wrong graph output, the user says not to use it, or you are a delegated agent working a `.delegate/tasks/` brief in a worktree: then skip query and update (the brief names the files), and the orchestrator runs `update .` in the main worktree after the task is reviewed and marked done.
 
 ## Skills
 

@@ -4,6 +4,7 @@ import { museVoiceText } from "../muse/voice-text"
 import { computeAudioTextHash, cuesMatchNarration } from "./audio-hash"
 import { CitError, generateWithSubtitles } from "./cit-client"
 import { hasSuspiciousCue } from "./cue-anomaly"
+import { addElevenLibraryVoice, ElevenError, generateElevenWithSubtitles } from "./elevenlabs-client"
 import { runPool } from "./pool"
 
 export const TTS_ENGINE = "vieneu"
@@ -50,6 +51,23 @@ export async function runPhiloTtsJob(
   if (!video.voiceId) throw new TtsError("NO_VOICE", "Video chưa chọn giọng đọc")
   const voiceId = video.voiceId
   const speed = video.voiceSpeed ?? 1
+  const voiceRow = await db.studioVoice.findUnique({ where: { id: voiceId }, select: { engine: true, ownerId: true, name: true } })
+  // voiceId is unique across engines, so the audio hash keeps TTS_ENGINE for both.
+  let generate: typeof generateWithSubtitles = generateWithSubtitles
+  if (voiceRow?.engine === "elevenlabs") {
+    // Library voices must be in the account before use: add on the first "voice not found", then retry once.
+    let added = !voiceRow.ownerId
+    generate = async (input, f) => {
+      try {
+        return await generateElevenWithSubtitles(input, f)
+      } catch (err) {
+        if (added || !(err instanceof ElevenError) || !["ELEVEN_HTTP_400", "ELEVEN_HTTP_404"].includes(err.code)) throw err
+        added = true
+        await addElevenLibraryVoice({ ownerId: voiceRow.ownerId!, voiceId: input.voiceId, name: voiceRow.name }, f)
+        return generateElevenWithSubtitles(input, f)
+      }
+    }
+  }
 
   const scenes = await db.studioScene.findMany({
     where: { videoId: video.id, id: { in: job.sceneIds } },
@@ -79,11 +97,11 @@ export async function runPhiloTtsJob(
     let gen: Awaited<ReturnType<typeof generateWithSubtitles>>
     try {
       await ctx.log(`Đọc giọng cảnh ${scene.position + 1} (${i + 1}/${scenes.length})...`)
-      gen = await generateWithSubtitles({ text, voiceId, speed }, fetchImpl)
+      gen = await generate({ text, voiceId, speed }, fetchImpl)
       // Âm thừa chèn giữa câu: đọc lại tối đa 2 lần, hết lượt thì dùng bản cuối và ghi log.
       for (let retry = 1; retry <= 2 && hasSuspiciousCue(gen.cues); retry++) {
         await ctx.log(`Cảnh ${scene.position + 1}: nghi có âm thừa, đọc lại lần ${retry}`)
-        gen = await generateWithSubtitles({ text, voiceId, speed }, fetchImpl)
+        gen = await generate({ text, voiceId, speed }, fetchImpl)
       }
       if (hasSuspiciousCue(gen.cues)) await ctx.log(`Cảnh ${scene.position + 1}: vẫn nghi có âm thừa, hãy nghe lại hoặc sửa lời đọc`)
     } catch (err) {

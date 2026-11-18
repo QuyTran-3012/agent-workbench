@@ -19,7 +19,6 @@ vi.mock("@/modules/studio/philosophy/media-actions", () => ({
   uploadMusicAction: vi.fn(),
   uploadSceneImageAction: vi.fn(),
 }))
-vi.mock("@/modules/studio/philosophy/script-actions", () => ({ regeneratePhiloScriptAction: vi.fn() }))
 vi.mock("@/modules/studio/philosophy/tts-actions", () => ({ requestTtsAction: vi.fn() }))
 
 const tiktok = {
@@ -80,7 +79,7 @@ describe("PhiloVideoDetail", () => {
   })
 
   it("lists only voices of the video's language in the voice picker", () => {
-    const v = (id: string, language: string) => ({ id, name: `Giọng ${id}`, gender: "male", language, region: null, description: null })
+    const v = (id: string, language: string) => ({ id, name: `Giọng ${id}`, gender: "male", language, engine: "vieneu", region: null, description: null })
     const out = renderToString(<PhiloVideoDetail data={data()} voices={[v("a", "vi"), v("b", "en")]} />)
     expect(out).toContain("Giọng a")
     expect(out).not.toContain("Giọng b")

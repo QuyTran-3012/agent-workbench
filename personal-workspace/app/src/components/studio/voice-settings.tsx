@@ -4,9 +4,9 @@ import { useState, useTransition } from "react"
 import { LoaderCircle, Play, RefreshCw, Star } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   saveVoicePreferenceAction,
+  syncElevenVoicesAction,
   syncVoicesAction,
 } from "@/modules/studio/philosophy/voices-actions"
 import type { VoicePreference, VoiceView } from "@/modules/studio/philosophy/voices"
@@ -16,10 +16,12 @@ export function previewVoice(id: string) {
 }
 
 export function VoiceSettings({
-  voices,
+  voices: allVoices,
   preference,
   isAdmin,
+  engine,
 }: {
+  engine: "vieneu" | "elevenlabs"
   voices: VoiceView[]
   preference: VoicePreference
   isAdmin: boolean
@@ -27,6 +29,9 @@ export function VoiceSettings({
   const [pref, setPref] = useState(preference)
   const [msg, setMsg] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const [lang, setLang] = useState<"en" | "vi">("en")
+  const eleven = engine === "elevenlabs"
+  const voices = allVoices.filter((v) => v.engine === engine && (!eleven || v.language === lang))
 
   const fav = (id: string) => pref.favorites.find((f) => f.voiceId === id)
   const toggleFav = (id: string) =>
@@ -35,11 +40,6 @@ export function VoiceSettings({
       favorites: fav(id)
         ? p.favorites.filter((f) => f.voiceId !== id)
         : [...p.favorites, { voiceId: id, speed: p.defaultSpeed }],
-    }))
-  const setSpeed = (id: string, speed: number) =>
-    setPref((p) => ({
-      ...p,
-      favorites: p.favorites.map((f) => (f.voiceId === id ? { ...f, speed } : f)),
     }))
 
   const sorted = [...voices].sort((a, b) => Number(!!fav(b.id)) - Number(!!fav(a.id)))
@@ -52,11 +52,11 @@ export function VoiceSettings({
   const save = () =>
     start(async () => {
       const r = await saveVoicePreferenceAction(pref)
-      setMsg(r.ok ? "Đã lưu." : "Không lưu được, kiểm tra lại tốc độ (0.5 - 2).")
+      setMsg(r.ok ? "Đã lưu." : "Không lưu được.")
     })
   const sync = () =>
     start(async () => {
-      const r = await syncVoicesAction()
+      const r = await (eleven ? syncElevenVoicesAction() : syncVoicesAction())
       setMsg(
         r.ok && "count" in r
           ? `Đã đồng bộ ${r.count} giọng. Tải lại trang để xem.`
@@ -68,9 +68,12 @@ export function VoiceSettings({
     <section className="flex max-w-5xl flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold tracking-tight">Giọng đọc</h2>
+          <h2 className="text-base font-semibold tracking-tight">{eleven ? "Giọng ElevenLabs" : "Giọng CIT"}</h2>
           <p className="text-xs text-muted-foreground">
-            Dùng cho video triết lý. Đánh dấu sao để đưa giọng lên đầu danh sách chọn.
+            {eleven
+              ? "Top 50 giọng nam và 50 giọng nữ dùng nhiều nhất của thư viện ElevenLabs, mỗi ngôn ngữ."
+              : "Giọng tiếng Việt chạy trên máy (CIT)."}{" "}
+            Đánh dấu sao để đưa giọng lên đầu danh sách chọn.
           </p>
         </div>
         <div className="flex gap-2">
@@ -85,6 +88,20 @@ export function VoiceSettings({
           </Button>
         </div>
       </div>
+      {eleven && (
+        <div className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-1">
+          {(["en", "vi"] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLang(l)}
+              className={`min-h-[32px] cursor-pointer rounded-md px-3 text-xs font-medium ${lang === l ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {l === "en" ? "Tiếng Anh" : "Tiếng Việt"}
+            </button>
+          ))}
+        </div>
+      )}
       {msg && (
         <p className="text-xs text-muted-foreground" role="status">
           {msg}
@@ -92,7 +109,7 @@ export function VoiceSettings({
       )}
       {voices.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Chưa có giọng nào. Quản trị viên cần bấm &quot;Đồng bộ giọng&quot; khi dịch vụ giọng đọc đang chạy.
+          Chưa có giọng nào. Quản trị viên cần bấm &quot;Đồng bộ giọng&quot;{eleven ? " (cần ELEVENLABS_API_KEY)" : " khi dịch vụ CIT đang chạy"}.
         </p>
       )}
       {groups.map((g) => (
@@ -125,18 +142,6 @@ export function VoiceSettings({
                       ) : null}
                     </span>
                   </label>
-                  {f && (
-                    <Input
-                      type="number"
-                      step="0.05"
-                      min={0.5}
-                      max={2}
-                      value={f.speed}
-                      onChange={(e) => setSpeed(v.id, Number(e.target.value))}
-                      aria-label={`Tốc độ ${v.name}`}
-                      className="h-9 w-20"
-                    />
-                  )}
                   <button
                     type="button"
                     onClick={() => toggleFav(v.id)}

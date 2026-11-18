@@ -1,7 +1,7 @@
 ---
 name: delegate-setup
 description: >-
-  Configure delegation fleet lanes: which implementer CLI handles which kind of work,
+  Configure delegation lanes for CLI work and provision three shared worktree slots (worktree-task-1/2/3) that any delegated task can use. Discover which implementer CLI handles each kind of work,
   with optional model and effort (or variant) dials. Discovers installed CLIs, proposes
   a lane map for user approval, and writes global or project config only after explicit
   yes. Use when the user asks to set up, configure, or reconfigure delegation lanes,
@@ -18,7 +18,7 @@ metadata:
 You are the **orchestrator** in **setup mode**. Discover installed implementer CLIs, propose a
 **fleet of lanes**, and write configuration only after the user approves.
 
-This skill does **not** dispatch coding work. It only authors the lane map.
+This skill does **not** dispatch coding work. It authors the CLI lane map and prepares a repo-local worktree pool. Antigravity Desktop is a manual IDE target, not a CLI lane.
 
 One concept: **lanes**. Never say “routes.”
 
@@ -35,7 +35,7 @@ Example lane: **feature** → implementer `opencode`, model `opencode/grok`, var
 1. Every lane **must** include `implementer`.
 2. Put dials on the same object (`model`, `effort` or `variant`, …) only if that implementer supports them — see [references/schema.md](references/schema.md).
 3. Show a human-readable lane table **and** the full JSON before every write; re-show after every tweak.
-4. Write **only** after an explicit approval (“yes”, “approve”, “write it”).
+4. Write/provision **only** after explicit approval (“yes”, “approve”, “write it”). That approval covers the displayed JSON and creation of the missing worktree slots.
 5. Ask scope unless already clear: **global** (all projects) vs **this repo only**. Never create a project file just because cwd is a git repo. If there is no git repo, default to global and say so.
 6. Do not invent model identifiers.
 7. In interview or usage-scan mode, never write **any** dial the user did not give you and the schema does not require — omit it, so the CLI’s or relay’s own default applies.
@@ -54,6 +54,8 @@ Example lane: **feature** → implementer `opencode`, model `opencode/grok`, var
 ```bash
 node "<skill-dir>/scripts/discover.mjs"
 ```
+
+When in a git repo, also run `git worktree list --porcelain` and show every registered worktree (path, branch or detached commit, clean/dirty), including ones outside the pool; then classify the three expected slot paths as clean, busy, dirty, missing, or unmanaged. Default root: `<repo-parent>/<repo-name>-local/worktrees/`; slots: `worktree-task-1`, `worktree-task-2`, `worktree-task-3`. The root is repo-local even for global lane config.
 
 Summarize installed vs missing, auth (`true` / `false` / `null` = unknown), and whether models were
 `reported`, `aliases` (curated aliases in the registry, not live discovery — full model names also
@@ -185,6 +187,12 @@ node "<skill-dir>/scripts/config.mjs" write --scope global "<lanes-json>"
 Re-read with `load`, then confirm the path written and the active lane names. Project writes bind
 approval to the exact config content; later changes fail closed until re-approved. On update, a short
 before/after is enough.
+
+### 5b. Provision the worktree pool
+
+In addition to the selected lane config, setup provisions three local Git worktrees for the current repo. This pool is per-repo even when lane config is global. Show exact absolute paths and whether each slot is clean, busy, dirty, missing, or unmanaged before approval. The same explicit approval covers creation of missing slots.
+
+Default root: `<repo-parent>/<repo-name>-local/worktrees/`; names: `worktree-task-1`, `worktree-task-2`, `worktree-task-3`. Slots are shared, not per agent: `delegate-plan` picks a free clean one per task. For `D:\Claude-storage`, use `D:\claude-storage-local\worktrees`. Create the parent worktree root if missing, then each missing slot at the current commit with `git worktree add --detach <absolute-path> HEAD`. Reuse a registered clean slot. Leave dirty worktrees and unmanaged existing paths untouched and report them blocked; never reset or delete them during setup. Do not dispatch tasks from setup.
 
 ### 6. Ready to delegate
 

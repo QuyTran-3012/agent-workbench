@@ -11,6 +11,7 @@ export type StyleView = {
   masterPrompt: string
   negativePrompt: string | null
   lighting: string | null
+  composition: string | null
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [])
@@ -28,5 +29,6 @@ export async function listStylePresets(db: Pick<PrismaClient, "studioStylePreset
     masterPrompt: r.masterPrompt,
     negativePrompt: r.negativePrompt,
     lighting: r.lighting,
+    composition: r.composition,
   }))
 }

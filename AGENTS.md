@@ -62,6 +62,7 @@ When the user asks to work on a ticket such as `TASK-123`, follow `docs/delegate
 - Don't edit anything under `.delegate/`, and don't run `git add` or `git commit`. The orchestrator reviews and commits. The one exception: when the prompt that handed you the task names a report file (`.delegate/tasks/<job>/Tn.report.md`), write exactly that file and no other.
 - End your reply with the report the brief asks for, or write it to the report file the prompt names. Otherwise the orchestrator saves your reply as `Tn.report.md`.
 - If the task can't be finished within the brief, stop and say so in the report instead of widening the scope.
+- Run only the gates your brief lists (tests for the files you touched, typecheck, lint on those files). Skip the full test suite, the production build, full lint and Graphify (query and update), even where a project `AGENTS.md` asks for them before handing work back; the orchestrator runs them after review, and Graphify only once the task is done.
 - Subagents (any agent, delegated or not): fan out only when the parts are independent (no shared files, no dependency on each other's results), max 3 at once per main agent, queue the rest.
 - Small work (complexity L1–L2: a bug fix, a few files, one clear change) is done inline by the agent handling the request. Don't write a delegate plan, brief or handoff for it unless the user asks for one by name. Subagents edit only files the brief (or the task) allows; the main agent merges their results into one report.
 

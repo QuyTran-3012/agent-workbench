@@ -33,7 +33,7 @@ export type CreateVideoActionInput = {
   targetSeconds?: number | null
   sourceKind?: "idea" | "script"
   museAccountId?: string | null
-  /** Prompt tạo kịch bản đã duyệt ở form (ai_muse). Thiếu: worker dùng prompt mặc định. */
+  /** Prompt tạo kịch bản đã duyệt ở form, bắt buộc cho cả hai pipeline (Philosophy: system và user nối bằng dấu phân cách). */
   scriptPrompt?: string
 }
 
@@ -105,17 +105,14 @@ export async function createVideoAction(
     }
   }
 
-  let scriptPrompt: string | undefined
-  if (input.scriptPrompt !== undefined) {
-    if (
-      typeof input.scriptPrompt !== "string" ||
-      input.scriptPrompt.trim() === "" ||
-      input.scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS
-    ) {
-      return { ok: false, code: "INVALID" }
-    }
-    scriptPrompt = input.scriptPrompt
+  if (
+    typeof input.scriptPrompt !== "string" ||
+    input.scriptPrompt.trim() === "" ||
+    input.scriptPrompt.length > SCRIPT_PROMPT_MAX_CHARS
+  ) {
+    return { ok: false, code: "INVALID" }
   }
+  const scriptPrompt = input.scriptPrompt
 
   // Cast phải thuộc thư viện của người dùng (prompt chỉ chứa mục đã chọn).
   const castIds = [...(input.characterIds ?? []), ...(input.settingIds ?? [])]
@@ -167,11 +164,7 @@ export async function createVideoAction(
       userId: user.id,
       type: isPhilo ? "philo_script" : "ai_script",
       videoId: video.id,
-      ...(isPhilo
-        ? { payload: { task: "philo_generate", ...(scriptPrompt ? { prompt: scriptPrompt } : {}) } }
-        : scriptPrompt
-          ? { payload: { prompt: scriptPrompt } }
-          : {}),
+      payload: isPhilo ? { task: "philo_generate", prompt: scriptPrompt } : { prompt: scriptPrompt },
       videoUpdate: {
         allowedStatuses: ["draft"],
         targetStatus: "writing_script",

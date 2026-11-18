@@ -15,6 +15,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
+| `docs/plans/studio-scene-prompts-improvement-plan.md` | Đề xuất cải thiện prompt kịch bản, prompt từng cảnh Muse/Philosophy, nối cảnh và lịch sử prompt; chưa triển khai |
 | `docs/prompt-crawl/prompt-crawl-management-plan.md` | Kế hoạch kho prompt từ 4 nguồn và quản lý crawl |
 | `docs/prompt-crawl/prompt-crawl-runbook.md` | Vận hành crawler: cấu hình, giám sát, sao lưu, sự cố |
 | `docs/prompt-crawl/prompt-crawl-acceptance.md` | Biên bản nghiệm thu crawl theo mốc T1–T8 |

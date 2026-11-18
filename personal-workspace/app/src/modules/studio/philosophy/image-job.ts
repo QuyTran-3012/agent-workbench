@@ -22,15 +22,16 @@ async function generateOutro(
   ctx: ImageJobContext,
   cred: NonNullable<Awaited<ReturnType<typeof getSelectedImageAiCredentials>>>,
   video: { id: string; styleId: string | null; outroAssetId: string | null },
-  styles: Map<string, { masterPrompt: string; lighting: string | null; negativePrompt: string | null }>,
+  styles: Map<string, { masterPrompt: string; lighting: string | null; negativePrompt: string | null; composition: string | null }>,
   aspect: "16:9" | "9:16",
+  layout: string,
   fetchImpl: typeof fetch
 ): Promise<void> {
   await ctx.log("Tạo ảnh cảnh kết thương hiệu...")
   try {
     const bytes = await generateImageBytes(
       cred,
-      { prompt: buildImagePrompt(OUTRO_VISUAL, styles.get(video.styleId ?? ""), aspect), aspect },
+      { prompt: buildImagePrompt(OUTRO_VISUAL, styles.get(video.styleId ?? ""), aspect, frameRatio(layout, aspect)), aspect },
       fetchImpl
     )
     const saved = await saveImageAsset(ctx.job.userId, bytes)
@@ -148,7 +149,7 @@ export async function runPhiloImageJob(
   })
   // Job không có cảnh nào = tạo lại ảnh kết; còn lại chỉ tạo khi video bật cảnh kết mà chưa có ảnh.
   if (video.outroEnabled && (scenes.length === 0 || !video.outroAssetId)) {
-    await generateOutro(ctx, cred, video, styles, aspect, fetchImpl)
+    await generateOutro(ctx, cred, video, styles, aspect, video.layout, fetchImpl)
   }
   await ctx.log(`Tạo ảnh xong: ${done} cảnh thành công, ${failed} cảnh lỗi`)
   if (done === 0 && failed > 0 && firstError) throw new TtsError(firstError)

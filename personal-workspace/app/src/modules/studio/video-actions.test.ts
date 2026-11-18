@@ -40,7 +40,7 @@ describe("createVideoAction API key configuration", () => {
   it.each(["ai_muse", "philosophy"])("tạo video %s với key đã lưu ở provider khi không có key cũ", async (pipeline) => {
     mocks.getSelectedScriptwriterAi.mockResolvedValue({ provider: { hasKey: true } })
 
-    await expect(createVideoAction({ ...input, pipeline })).rejects.toThrow("NEXT_REDIRECT:/youtube/videos/video-1")
+    await expect(createVideoAction({ ...input, pipeline, scriptPrompt: "p" })).rejects.toThrow("NEXT_REDIRECT:/youtube/videos/video-1")
     expect(mocks.getSelectedScriptwriterAi).toHaveBeenCalledWith("user-1")
     expect(mocks.createVideo).toHaveBeenCalledOnce()
     expect(mocks.enqueueJob).toHaveBeenCalledOnce()
@@ -49,14 +49,14 @@ describe("createVideoAction API key configuration", () => {
   it.each([null, { provider: { hasKey: false } }])("chặn tạo video khi provider chưa có key: %j", async (selection) => {
     mocks.getSelectedScriptwriterAi.mockResolvedValue(selection)
 
-    expect(await createVideoAction(input)).toEqual({ ok: false, code: "NO_AI_KEY" })
+    expect(await createVideoAction({ ...input, scriptPrompt: "p" })).toEqual({ ok: false, code: "NO_AI_KEY" })
     expect(mocks.createVideo).not.toHaveBeenCalled()
     expect(mocks.enqueueJob).not.toHaveBeenCalled()
   })
 
   it("không đọc cấu hình key khi chưa có quyền", async () => {
     mocks.getStudioUser.mockResolvedValue(null)
-    expect(await createVideoAction(input)).toEqual({ ok: false, code: "FORBIDDEN" })
+    expect(await createVideoAction({ ...input, scriptPrompt: "p" })).toEqual({ ok: false, code: "FORBIDDEN" })
     expect(mocks.getSelectedScriptwriterAi).not.toHaveBeenCalled()
   })
 
@@ -71,9 +71,9 @@ describe("createVideoAction API key configuration", () => {
       expect(mocks.enqueueJob.mock.calls[0][1].payload).toEqual({ prompt: scriptPrompt })
     })
 
-    it("không có prompt thì payload không đổi (job cũ)", async () => {
-      await expect(createVideoAction(input)).rejects.toThrow("NEXT_REDIRECT")
-      expect(mocks.enqueueJob.mock.calls[0][1].payload).toBeUndefined()
+    it.each(["ai_muse", "philosophy"])("thiếu scriptPrompt trả INVALID (%s)", async (pipeline) => {
+      expect(await createVideoAction({ ...input, pipeline })).toEqual({ ok: false, code: "INVALID" })
+      expect(mocks.createVideo).not.toHaveBeenCalled()
     })
 
     it.each(["", "   ", "x".repeat(40_001)])("từ chối prompt không hợp lệ", async (scriptPrompt) => {
@@ -94,7 +94,7 @@ describe("createVideoAction API key configuration", () => {
     it("từ chối giọng khác ngôn ngữ thoại của video philosophy", async () => {
       mocks.prisma.studioVoice.findUnique.mockResolvedValue({ language: "vi" })
       expect(
-        await createVideoAction({ ...input, pipeline: "philosophy", language: "en", voiceId: "v1" })
+        await createVideoAction({ ...input, pipeline: "philosophy", language: "en", voiceId: "v1", scriptPrompt: "p" })
       ).toEqual({ ok: false, code: "INVALID" })
       expect(mocks.createVideo).not.toHaveBeenCalled()
     })

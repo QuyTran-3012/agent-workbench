@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 
 import { fetchCitVoices } from "./cit-client"
+import { fetchElevenLibrary } from "./elevenlabs-client"
 
 export type Favorite = { voiceId: string; speed: number }
 export type VoicePreference = {
@@ -16,6 +17,7 @@ export type VoiceView = {
   name: string
   gender: string
   language: string
+  engine: string
   region: string | null
   description: string | null
 }
@@ -60,6 +62,48 @@ export async function syncVoices(
   return { count: voices.length }
 }
 
+export const ELEVEN_LANGUAGES = ["en", "vi"] as const
+const ELEVEN_PER_GROUP = 50
+
+/** Replaces the ElevenLabs catalog with the top 50 male + 50 female library voices per language. */
+export async function syncElevenVoices(
+  db: Pick<PrismaClient, "studioVoice" | "$transaction">,
+  fetchImpl: typeof fetch = fetch
+): Promise<{ count: number }> {
+  const groups = ELEVEN_LANGUAGES.flatMap((language) =>
+    (["male", "female"] as const).map((gender) => ({ language, gender }))
+  )
+  const fetched = await Promise.all(
+    groups.map(async (g) => ({
+      language: g.language,
+      voices: await fetchElevenLibrary({ ...g, limit: ELEVEN_PER_GROUP }, fetchImpl),
+    }))
+  )
+  const now = new Date()
+  const rows = fetched.flatMap((f) => f.voices.map((v) => ({ ...v, language: f.language })))
+  const unique = [...new Map(rows.map((r) => [r.id, r])).values()]
+  await db.$transaction([
+    db.studioVoice.deleteMany({ where: { engine: "elevenlabs", id: { notIn: unique.map((v) => v.id) } } }),
+    ...unique.map((v) => {
+      const data = {
+        name: v.name,
+        language: v.language,
+        gender: v.gender,
+        description: v.description,
+        ownerId: v.ownerId,
+        previewUrl: v.previewUrl,
+        syncedAt: now,
+      }
+      return db.studioVoice.upsert({
+        where: { id: v.id },
+        create: { id: v.id, engine: "elevenlabs", ...data },
+        update: data,
+      })
+    }),
+  ])
+  return { count: unique.length }
+}
+
 const STALE_MS = 10 * 60 * 1000
 
 /** Best-effort auto sync when the catalog is empty or older than 10 minutes; CIT offline is ignored. */
@@ -82,7 +126,7 @@ export async function refreshVoicesIfStale(
 export async function listVoices(): Promise<VoiceView[]> {
   return prisma.studioVoice.findMany({
     orderBy: [{ gender: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, gender: true, language: true, region: true, description: true },
+    select: { id: true, name: true, gender: true, language: true, engine: true, region: true, description: true },
   })
 }
 

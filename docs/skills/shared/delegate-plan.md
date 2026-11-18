@@ -1,40 +1,21 @@
 # delegate-plan
 
-Nguồn: viết riêng cho repo này, dựa trên `agy-delegate` và `codex-delegate`.
+Nguồn: viết riêng cho repo này, phối hợp với `agy-delegate`, `codex-delegate`, `delegate-setup` và `delegate-handoff`.
 
-**Làm gì:** biến một yêu cầu thô thành file plan giao việc: chia task, chấm độ phức tạp L1–L4, đề xuất agent và model cho từng task. Sau khi bạn duyệt, người lập plan (Claude hoặc Codex) giao từng task qua `codex-delegate` hoặc `agy-delegate`, đọc báo cáo, review diff rồi tự commit.
+**Làm gì:** chia yêu cầu thành task L1–L4; đề xuất target, model, worktree slot và path tuyệt đối cho từng task; sau khi duyệt, giao, review diff và tự commit.
 
-**Khi nào dùng:** "lên plan giao việc", "chia việc cho các agent", "việc nào giao cho con nào". Nếu chỉ có một việc và đã biết giao cho ai thì dùng thẳng `agy-delegate` hoặc `codex-delegate`.
+**Ba target:**
 
-**Nơi làm việc chung:** `.delegate/tasks/YYYY-MM-DD-<tên-việc>/`
+- `agy-cli`: Antigravity CLI qua `agy-delegate`.
+- `antigravity-desktop`: prompt handoff, người dùng mở đúng worktree trong Antigravity Desktop.
+- `codex-cli`: Codex CLI qua `codex-delegate`.
 
-| File | Ai ghi | Nội dung |
-|---|---|---|
-| `plan.md` | Người lập plan | Bảng giao việc và trạng thái |
-| `T1.brief.md` | Người lập plan | Đề bài, tất cả những gì agent nhận được |
-| `T1.report.md` | Người lập plan (task `cli`) / agent nhận việc (task `ide`) | Báo cáo của agent cộng với ghi chú review |
-| `runs/T1/` | relay | `result.json` và log, không commit |
+CLI phù hợp task có scope/gates rõ và CLI đã sẵn sàng; Desktop phù hợp làm việc tương tác trong IDE. Đây là đề xuất theo task, không đánh đồng ba target.
 
-Với task `cli`, agent không tự ghi report: relay đã lấy sẵn báo cáo cuối của agent, còn file report do agent ghi sẽ lẫn vào diff cần review và bị bỏ khi chạy `--read-only`.
+**Worktree:** `delegate-setup` dựng sẵn ba slot `worktree-task-1`, `worktree-task-2`, `worktree-task-3` trong `<repo-parent>/<repo-name>-local/worktrees/`, không gắn với agent nào. Khi giao việc, liệt kê mọi worktree (`git worktree list --porcelain`) kèm branch/commit, sạch/bẩn và task `running`/`review` đang giữ (quét mọi plan chưa xong), rồi chọn slot sạch, rảnh, số nhỏ nhất. Hết slot rảnh thì báo và chờ, không tự tạo thêm. Plan ghi slot/path; task song song phải dùng slot khác nhau. CLI relay nhận `--cd <path>`, Antigravity Desktop mở trực tiếp path đó. Slot được giữ tới khi review/commit xong, rồi tạo lại sạch tại commit mới.
 
-**Hai cách giao** (cột `Giao qua` trong bảng giao việc, bạn đổi được lúc duyệt):
-- `cli`: chạy bằng `codex-delegate` / `agy-delegate`. Relay lấy báo cáo, người lập plan ghi `T1.report.md`.
-- `ide`: người lập plan gọi `delegate-handoff` (xem [delegate-handoff.md](delegate-handoff.md)), in prompt để bạn dán sang IDE; agent nhận việc tự ghi `T1.report.md`. Task giao Claude luôn là `ide`.
+**Gate:** brief chỉ ghi test của file task sửa, typecheck và lint file đó; agent không chạy `npm test` toàn bộ, build, lint toàn bộ hay Graphify. Review chạy lại đúng gate đó; Graphify `update .` chạy ở main sau khi task `done`; gate đầy đủ chạy một lần sau task cuối.
 
-**Quy trình:**
-1. Viết plan và brief. Viết plan không cần cài CLI.
-2. Dừng chờ duyệt. Bạn chọn model cho từng task ở bước này, cột agent và model trước đó chỉ là đề xuất.
-3. Commit thư mục task, rồi giao lần lượt từng task theo thứ tự phụ thuộc: task `cli` qua relay, task `ide` qua `delegate-handoff` (bạn dán prompt sang IDE rồi báo xong).
-4. Mỗi task: đọc báo cáo, chạy lại lệnh kiểm tra, đọc diff, so file đã sửa với danh sách brief cho phép, commit riêng.
-5. Kiểm tra toàn bộ lần cuối và báo lại.
+**Quy trình:** viết plan/brief → chờ duyệt → commit job folder → dispatch từ worktree được chỉ định → review gates/diff → commit trong main worktree → làm mới slot. Mặc định chạy tuần tự; chỉ song song khi được yêu cầu, file không trùng và slot riêng.
 
-**Cấu hình:**
-- Lane: `.delegate/config.json` (sửa bằng `delegate-setup`).
-- Quy ước mức độ và model: `.delegate/model-conventions.md`. Có file này thì nó thắng bảng mặc định trong skill.
-
-**Lưu ý:**
-- Mặc định chạy tuần tự. Chỉ chạy song song khi bạn yêu cầu và các task không chung file.
-- Skill không tự push.
-- Chi tiết: `.claude/skills/delegate-plan/SKILL.md`.
-
-**Ví dụ:** "thêm trang đăng nhập có test, lên plan giao việc cho Codex với Gemini".
+Skill không tự push. Xem chi tiết tại `.claude/skills/delegate-plan/SKILL.md`.

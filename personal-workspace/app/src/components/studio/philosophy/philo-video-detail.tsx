@@ -1,15 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, RefreshCw, Sparkles, StopCircle, Trash2, Mic, X } from "lucide-react"
+import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, Sparkles, StopCircle, Trash2, Mic, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -23,13 +22,11 @@ import {
   setPhiloVoiceAction,
   uploadMusicAction,
 } from "@/modules/studio/philosophy/media-actions"
+import { speedRange, VoicePicker } from "@/components/studio/voice-picker"
 import type { VoiceView } from "@/modules/studio/philosophy/voices"
 import type { PhiloDetailData, PhiloStage } from "@/modules/studio/philosophy/player-data"
 import { requestImagesAction } from "@/modules/studio/philosophy/image-actions"
-import { regeneratePhiloScriptAction } from "@/modules/studio/philosophy/script-actions"
 import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
-import { ScriptPromptEditor } from "@/components/studio/script-prompt-editor"
-import { buildPhiloPromptText } from "@/modules/studio/philosophy/prompt"
 import { DEFAULT_MUSIC_OPTIONS, pixabayMusicUrl } from "@/modules/studio/philosophy/script-schema"
 import { PhiloCaptionPanel } from "./philo-caption-panel"
 import { MusicPreview } from "./music-preview"
@@ -75,10 +72,8 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
   const router = useRouter()
   const { video, scenes, stage, activeJob, lastJobError, demos, playerProps } = data
   const [error, setError] = useState<string | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, start] = useTransition()
   const musicRef = useRef<HTMLInputElement>(null)
-  // Prompt viết kịch bản: bản tự dựng từ ý tưởng của video, người dùng có thể sửa tay trước khi tạo lại.
   const [musicOpen, setMusicOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [vol, setVol] = useState(Math.round(video.musicVolume * 100))
@@ -87,18 +82,6 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
   // Giống Muse: thu gọn = một cảnh đang chọn + danh sách thả xuống; mở rộng = mọi cảnh.
   const [expanded, setExpanded] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [customPrompt, setCustomPrompt] = useState<string | null>(null)
-  const generatedPrompt = useMemo(
-    () =>
-      buildPhiloPromptText({
-        idea: video.idea,
-        sourceKind: video.sourceKind,
-        targetSeconds: null,
-        language: video.language,
-        aspect: video.aspect,
-      }),
-    [video.idea, video.sourceKind, video.language, video.aspect]
-  )
 
   // Tiến độ job: làm mới dữ liệu máy chủ mỗi 2 giây khi còn job chạy (cùng cách JobStatus).
   const busy = Boolean(activeJob)
@@ -112,8 +95,9 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
   const outroFileRef = useRef<HTMLInputElement>(null)
   const voiceReady = Boolean(video.voiceId)
   const langVoices = voices.filter((v) => v.language === video.language)
+  const speedLimits = speedRange(voices.find((v) => v.id === video.voiceId)?.engine)
+  const speedHint = speedLimits.max < 2 ? ` (${speedLimits.min}–${speedLimits.max})` : ""
   const allQuotes = scenes.flatMap((s) => s.quotes)
-  const imageCount = scenes.filter((s) => s.imageAssetId).length
   const missingImages = scenes.filter((s) => s.visual.trim() && (!s.imageAssetId || s.imageStale)).length
   const staleImages = scenes.filter((s) => s.imageStale).length
   const needAudio = scenes.filter((s) => !s.audioFresh).length
@@ -163,31 +147,22 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
         </ol>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <label htmlFor="philo-voice">Giọng đọc:</label>
-          <div className="relative">
-            <select
-              id="philo-voice"
-              value={video.voiceId ?? ""}
-              disabled={locked}
-              onChange={(e) => e.target.value && act(() => setPhiloVoiceAction(video.id, e.target.value))}
-              className="h-8 appearance-none rounded-md border border-input bg-background px-2 py-1 pr-8 text-sm text-foreground dark:[color-scheme:dark] [color-scheme:light]"
-            >
-              {!voiceReady && <option value="">-- Chưa chọn --</option>}
-              {voiceReady && !langVoices.some((v) => v.id === video.voiceId) && (
-                <option value={video.voiceId ?? ""}>{video.voiceName ?? video.voiceId}</option>
-              )}
-              {langVoices.map((v) => (
-                <option key={v.id} value={v.id}>{v.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2" />
-          </div>
-          <label htmlFor="philo-voice-speed">Tốc độ:</label>
+          <VoicePicker
+            id="philo-voice"
+            voices={langVoices}
+            value={video.voiceId}
+            fallbackLabel={video.voiceName}
+            disabled={locked}
+            placeholder="-- Chưa chọn --"
+            onChange={(id) => act(() => setPhiloVoiceAction(video.id, id))}
+          />
+          <label htmlFor="philo-voice-speed">Tốc độ{speedHint}:</label>
           <input
             id="philo-voice-speed"
             key={video.voiceSpeed ?? 1}
             type="number"
-            min={0.5}
-            max={2}
+            min={speedLimits.min}
+            max={speedLimits.max}
             step={0.05}
             defaultValue={video.voiceSpeed ?? 1}
             disabled={locked || !voiceReady}
@@ -215,7 +190,7 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
           )}
           <span>Bố cục:</span>
           <LayoutPicker value={video.layout} disabled={locked} onChange={(id) => act(() => setVideoLayoutAction(video.id, id))} />
-          {langVoices.length === 0 && <span>Chưa có giọng {video.language === "en" ? "tiếng Anh" : "tiếng Việt"}. Hãy bật CIT rồi tải lại trang.</span>}
+          {langVoices.length === 0 && <span>Chưa có giọng {video.language === "en" ? "tiếng Anh" : "tiếng Việt"}. Vào Cài đặt, tab Giọng, để đồng bộ.</span>}
         </div>
         {activeJob && (() => {
           const pr = activeJob.progress
@@ -252,9 +227,6 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={locked || missingImages === 0} onClick={() => act(() => requestImagesAction(video.id))}>
               <Sparkles className="size-4" /> {staleImages ? "Tạo lại ảnh theo style mới" : "Tạo ảnh AI các cảnh thiếu"}{missingImages ? ` (${missingImages})` : ""}
-            </Button>
-            <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => setConfirmOpen(true)}>
-              <RefreshCw className="size-4" /> Tạo lại kịch bản
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => act(() => addPhiloSceneAction(video.id, scenes.length - 1))}>
               <Plus className="size-4" /> Thêm cảnh
@@ -574,39 +546,6 @@ export function PhiloVideoDetail({ data, voices = [], styles = [], musicTracks =
             <DialogTitle>Output AI trả về (lần tạo kịch bản gần nhất)</DialogTitle>
           </DialogHeader>
           <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-xs text-foreground [overflow-wrap:anywhere]">{video.meta?.rawOutput}</pre>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md p-5">
-          <DialogHeader>
-            <DialogTitle>Tạo lại kịch bản?</DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed">
-              Giọng đọc của cả {scenes.length} cảnh sẽ bị xóa và phải đọc lại. Hiện có {imageCount} ảnh cảnh: nếu kịch bản mới ít cảnh hơn, ảnh của các cảnh cuối bị xóa vĩnh viễn (tối đa {imageCount} ảnh). Phần chỉnh sửa lời đọc và trích dẫn của bạn cũng bị ghi đè.
-            </DialogDescription>
-          </DialogHeader>
-          <ScriptPromptEditor
-            locale="vi"
-            generated={generatedPrompt}
-            custom={customPrompt}
-            stale={false}
-            disabled={locked}
-            onSave={setCustomPrompt}
-          />
-          <DialogFooter className="flex flex-row justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmOpen(false)}>Hủy</Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                setConfirmOpen(false)
-                act(() => regeneratePhiloScriptAction(video.id, customPrompt ?? undefined))
-              }}
-            >
-              Tạo lại kịch bản
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

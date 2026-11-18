@@ -102,6 +102,7 @@ function buildPromptForScene(
     duration: scene.duration ?? 10,
     previousContinuity,
     noVoice: video.museNoVoice,
+    continuity: scene.continuity,
   })
 }
 
