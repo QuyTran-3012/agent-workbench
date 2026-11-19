@@ -92,3 +92,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-18: Philosophy prompt backup và cập nhật an toàn
 - Prompt Philosophy chạy thật lấy từ bảng `studio_script_prompts`; file `app/scripts/studio-prompts/philosophy-system.md` là bản cập nhật qua script, không được giả định migration/backup cũ còn khớp DB.
 - Khi backup cũ lệch DB, chụp nội dung hiện tại trước rồi cập nhật theo điều kiện `key + content` trong transaction để tránh ghi đè sửa tay hoặc phiên cập nhật khác.
+
+## 2026-11-19: Skill vendor và quy tắc agent AI Office
+- 10 skill cài vào `ai-office/config/skills/vendor/` (không phải `.claude/skills/`); thêm skill mới = copy thư mục, tính sha256 của `SKILL.md` sau khi đổi CRLF thành LF, thêm vào `registry.yaml` (file này dùng CRLF) và `profiles.yaml`. `profiles.yaml` chỉ là seed: DB đã có profile thì phải seed lại (force) hoặc sửa trong UI.
+- `global.md` cấm agent đụng `.env*` và bắt dump DB trước khi làm việc với DB. `prepareWorktree` (`worktree-setup.ts`) chạy `npm ci` và `prisma generate` cho worktree mới, nhưng chỉ tìm `package-lock.json` ở `.` và `app`, nên repo mà app nằm ở thư mục con khác (ví dụ `personal-workspace/app`) chưa được cài.

@@ -9,7 +9,7 @@ profiles:
     model: opus
     effort: high
     skills:
-      - grilling
+      - spec-driven-development
     permissions:
       fs: read
       git: false
@@ -40,6 +40,8 @@ profiles:
       - api-design-principles
       - supabase-postgres-best-practices
       - archify
+      - documentation-and-adrs
+      - codebase-design
     permissions:
       fs: read
       git: false
@@ -115,6 +117,8 @@ profiles:
       - vercel-react-best-practices
       - prisma-client-api
       - shadcn
+      - incremental-implementation
+      - test-driven-development
     permissions:
       fs: read_write
       git: false
@@ -127,7 +131,9 @@ profiles:
     cli: codex
     model: gpt-6-luna
     effort: medium
-    skills: []
+    skills:
+      - code-review-and-quality
+      - debugging-and-error-recovery
     permissions:
       fs: read
       git: false
@@ -140,7 +146,8 @@ profiles:
     cli: codex
     model: gpt-6.1-sol
     effort: high
-    skills: []
+    skills:
+      - security-and-hardening
     permissions:
       fs: read
       git: false
@@ -153,7 +160,8 @@ profiles:
     cli: codex
     model: gpt-6-luna
     effort: low
-    skills: []
+    skills:
+      - git-workflow-and-versioning
     permissions:
       fs: read_write
       git: true
@@ -180,7 +188,8 @@ profiles:
     cli: claude
     model: sonnet
     effort: medium
-    skills: []
+    skills:
+      - shipping-and-launch
     permissions:
       fs: read
       git: false

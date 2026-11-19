@@ -141,3 +141,113 @@ skills:
     outputs: []
     dependencies: []
     permissions: { fs: read, network: false }
+  - id: spec-driven-development
+    version: "1"
+    description: Write a spec before coding
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/spec-driven-development/SKILL.md, sha256: 516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/spec-driven-development/SKILL.md, sha256: 516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/spec-driven-development/SKILL.md, sha256: 516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: documentation-and-adrs
+    version: "1"
+    description: Docs and architecture decision records
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs/SKILL.md, sha256: a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs/SKILL.md, sha256: a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs/SKILL.md, sha256: a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: incremental-implementation
+    version: "1"
+    description: Small verified implementation steps
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/incremental-implementation/SKILL.md, sha256: df66536610071727feae1ca95f3c391c248ad828041750ccd3699cce763aa00b }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/incremental-implementation/SKILL.md, sha256: df66536610071727feae1ca95f3c391c248ad828041750ccd3699cce763aa00b }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/incremental-implementation/SKILL.md, sha256: df66536610071727feae1ca95f3c391c248ad828041750ccd3699cce763aa00b }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: test-driven-development
+    version: "1"
+    description: Test-first development
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/test-driven-development/SKILL.md, sha256: 24ff76db6227bd74075381f16a5830add333439968f23c3f73987fac2290fe2a }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/test-driven-development/SKILL.md, sha256: 24ff76db6227bd74075381f16a5830add333439968f23c3f73987fac2290fe2a }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/test-driven-development/SKILL.md, sha256: 24ff76db6227bd74075381f16a5830add333439968f23c3f73987fac2290fe2a }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: code-review-and-quality
+    version: "1"
+    description: Code review and quality gates
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/code-review-and-quality/SKILL.md, sha256: 4699e7a1b4ad2f325a77cad28d9f78ea11fd9f7f0e1e813e0cbbbab4e7964607 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/code-review-and-quality/SKILL.md, sha256: 4699e7a1b4ad2f325a77cad28d9f78ea11fd9f7f0e1e813e0cbbbab4e7964607 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/code-review-and-quality/SKILL.md, sha256: 4699e7a1b4ad2f325a77cad28d9f78ea11fd9f7f0e1e813e0cbbbab4e7964607 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: debugging-and-error-recovery
+    version: "1"
+    description: Systematic debugging
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery/SKILL.md, sha256: 95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery/SKILL.md, sha256: 95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery/SKILL.md, sha256: 95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: security-and-hardening
+    version: "1"
+    description: Security hardening checklist
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/security-and-hardening/SKILL.md, sha256: f78655c64329b53ee216c9bc1b8c01f6cd40d2e9caad35944f4b0dbed8fd16b7 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/security-and-hardening/SKILL.md, sha256: f78655c64329b53ee216c9bc1b8c01f6cd40d2e9caad35944f4b0dbed8fd16b7 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/security-and-hardening/SKILL.md, sha256: f78655c64329b53ee216c9bc1b8c01f6cd40d2e9caad35944f4b0dbed8fd16b7 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: git-workflow-and-versioning
+    version: "1"
+    description: Git workflow and versioning
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: shipping-and-launch
+    version: "1"
+    description: Pre-launch checklist and rollout
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/shipping-and-launch/SKILL.md, sha256: 92fec446ec4e947a7b8aac88b851aa5743ff8cb39d5987fb53df08ba8a160d64 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/shipping-and-launch/SKILL.md, sha256: 92fec446ec4e947a7b8aac88b851aa5743ff8cb39d5987fb53df08ba8a160d64 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/shipping-and-launch/SKILL.md, sha256: 92fec446ec4e947a7b8aac88b851aa5743ff8cb39d5987fb53df08ba8a160d64 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }
+  - id: codebase-design
+    version: "1"
+    description: Deep-module design vocabulary
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/codebase-design/SKILL.md, sha256: 2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/codebase-design/SKILL.md, sha256: 2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/codebase-design/SKILL.md, sha256: 2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: false }

@@ -34,6 +34,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [prisma-orm-setup](personal-workspace/prisma-orm-setup.md) (`personal-workspace`): cài Prisma, nối PostgreSQL
    - [prisma-cli](personal-workspace/prisma-cli.md) (`personal-workspace`): chạy migrate, generate, seed bằng Prisma CLI
    - [shadcn](personal-workspace/shadcn.md) (`personal-workspace`): xây UI bằng các component shadcn/ui
+   - [skill vendor của AI Office](personal-workspace/ai-office-vendor-skills.md) (`personal-workspace`): 10 skill cho agent AI Office, không nằm trong `.claude/skills/`
    - [graphify](personal-workspace/graphify.md) (`personal-workspace`): tra cứu quan hệ code/tài liệu; CLI chạy trong môi trường Python riêng
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
