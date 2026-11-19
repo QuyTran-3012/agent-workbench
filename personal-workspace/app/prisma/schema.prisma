@@ -44,7 +44,7 @@ model User {
   apiProviders          ApiProvider[]
   videoSnapshots        StudioVideoSnapshot[]
   demoRenders           StudioDemoRender[]
-  aiOfficeCloneProjects AiOfficeCloneProject[]
+  aiOfficeProjects AiOfficeProject[]
 
   @@map("users")
 }
@@ -1191,10 +1191,10 @@ model StudioMusicTrack {
 }
 
 // ==========================================
-// AI Office Clone Core (T2)
+// AI Office Core (T2)
 // ==========================================
 
-model AiOfficeCloneProject {
+model AiOfficeProject {
   id                String                 @id @default(uuid()) @db.Text
   key               String                 @unique @db.Text
   name              String                 @db.Text
@@ -1208,16 +1208,16 @@ model AiOfficeCloneProject {
   createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   owner             User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  requests          AiOfficeCloneRequest[]
-  tasks             AiOfficeCloneTask[]
-  events            AiOfficeCloneEvent[]
-  agentProfiles     AiOfficeCloneAgentProfile[]
+  requests          AiOfficeRequest[]
+  tasks             AiOfficeTask[]
+  events            AiOfficeEvent[]
+  agentProfiles     AiOfficeAgentProfile[]
 
   @@index([ownerId])
   @@map("ai_office_clone_projects")
 }
 
-model AiOfficeCloneRequest {
+model AiOfficeRequest {
   id         String                  @id @default(uuid()) @db.Text
   projectId  String                  @map("project_id") @db.Text
   source     String                  @default("web") @db.Text
@@ -1229,17 +1229,17 @@ model AiOfficeCloneRequest {
   createdBy  String                  @map("created_by") @db.Text
   createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
-  project    AiOfficeCloneProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  plans      AiOfficeClonePlan[]
-  agentRuns  AiOfficeCloneAgentRun[]
-  events     AiOfficeCloneEvent[]
+  project    AiOfficeProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plans      AiOfficePlan[]
+  agentRuns  AiOfficeAgentRun[]
+  events     AiOfficeEvent[]
 
   @@index([projectId])
   @@index([projectId, state])
   @@map("ai_office_clone_requests")
 }
 
-model AiOfficeClonePlan {
+model AiOfficePlan {
   id             String                  @id @default(uuid()) @db.Text
   requestId      String                  @map("request_id") @db.Text
   planVersion    Int                     @default(1) @map("plan_version")
@@ -1249,9 +1249,9 @@ model AiOfficeClonePlan {
   createdByRunId String?                 @map("created_by_run_id") @db.Text
   createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
-  request        AiOfficeCloneRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  tasks          AiOfficeCloneTask[]
-  artifacts      AiOfficeCloneArtifact[]
+  request        AiOfficeRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  tasks          AiOfficeTask[]
+  artifacts      AiOfficeArtifact[]
 
   @@unique([requestId, planVersion])
   @@index([requestId])
@@ -1259,7 +1259,7 @@ model AiOfficeClonePlan {
   @@map("ai_office_clone_plans")
 }
 
-model AiOfficeCloneTask {
+model AiOfficeTask {
   id             String                        @id @default(uuid()) @db.Text
   projectId      String                        @map("project_id") @db.Text
   planId         String                        @map("plan_id") @db.Text
@@ -1275,15 +1275,15 @@ model AiOfficeCloneTask {
   linkedTaskId   String?                       @map("linked_task_id") @db.Text
   createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  project        AiOfficeCloneProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  plan           AiOfficeClonePlan             @relation(fields: [planId], references: [id], onDelete: Cascade)
-  dependencies   AiOfficeCloneTaskDependency[] @relation("TaskDependencies")
-  dependedOnBy   AiOfficeCloneTaskDependency[] @relation("TaskDependedOnBy")
-  runs           AiOfficeCloneTaskRun[]
-  handoffs       AiOfficeCloneHandoff[]
-  artifacts      AiOfficeCloneArtifact[]
-  events         AiOfficeCloneEvent[]
-  aiOfficeCloneReleases AiOfficeCloneRelease[]
+  project        AiOfficeProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan           AiOfficePlan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dependencies   AiOfficeTaskDependency[] @relation("TaskDependencies")
+  dependedOnBy   AiOfficeTaskDependency[] @relation("TaskDependedOnBy")
+  runs           AiOfficeTaskRun[]
+  handoffs       AiOfficeHandoff[]
+  artifacts      AiOfficeArtifact[]
+  events         AiOfficeEvent[]
+  aiOfficeReleases AiOfficeRelease[]
 
   @@unique([projectId, key])
   @@index([projectId])
@@ -1292,19 +1292,19 @@ model AiOfficeCloneTask {
   @@map("ai_office_clone_tasks")
 }
 
-model AiOfficeCloneTaskDependency {
+model AiOfficeTaskDependency {
   taskId          String            @map("task_id") @db.Text
   dependsOnTaskId String            @map("depends_on_task_id") @db.Text
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  task            AiOfficeCloneTask @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
-  dependsOnTask   AiOfficeCloneTask @relation("TaskDependedOnBy", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
+  task            AiOfficeTask @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOnTask   AiOfficeTask @relation("TaskDependedOnBy", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
 
   @@id([taskId, dependsOnTaskId])
   @@index([dependsOnTaskId])
   @@map("ai_office_clone_task_dependencies")
 }
 
-model AiOfficeCloneTaskRun {
+model AiOfficeTaskRun {
   id              String                  @id @default(uuid()) @db.Text
   taskId          String                  @map("task_id") @db.Text
   attempt         Int                     @default(1)
@@ -1316,8 +1316,8 @@ model AiOfficeCloneTaskRun {
   endedAt         DateTime?               @map("ended_at") @db.Timestamptz(6)
   createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
-  task            AiOfficeCloneTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  agentRuns       AiOfficeCloneAgentRun[]
+  task            AiOfficeTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  agentRuns       AiOfficeAgentRun[]
 
   @@unique([taskId, attempt])
   @@index([taskId])
@@ -1325,7 +1325,7 @@ model AiOfficeCloneTaskRun {
   @@map("ai_office_clone_task_runs")
 }
 
-model AiOfficeCloneAgentRun {
+model AiOfficeAgentRun {
   id          String                @id @default(uuid()) @db.Text
   taskRunId   String?               @map("task_run_id") @db.Text
   requestId   String?               @map("request_id") @db.Text
@@ -1342,8 +1342,8 @@ model AiOfficeCloneAgentRun {
   endedAt     DateTime?             @map("ended_at") @db.Timestamptz(6)
   createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  taskRun     AiOfficeCloneTaskRun? @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
-  request     AiOfficeCloneRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  taskRun     AiOfficeTaskRun? @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  request     AiOfficeRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([taskRunId])
   @@index([requestId])
@@ -1351,7 +1351,7 @@ model AiOfficeCloneAgentRun {
   @@map("ai_office_clone_agent_runs")
 }
 
-model AiOfficeCloneEvent {
+model AiOfficeEvent {
   id        BigInt                @id @default(autoincrement())
   projectId String                @map("project_id") @db.Text
   requestId String?               @map("request_id") @db.Text
@@ -1360,9 +1360,9 @@ model AiOfficeCloneEvent {
   type      String                @db.Text
   payload   Json                  @default("{}")
   createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  project   AiOfficeCloneProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  request   AiOfficeCloneRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  task      AiOfficeCloneTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  project   AiOfficeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  request   AiOfficeRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  task      AiOfficeTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId, id])
   @@index([projectId, id])
@@ -1370,7 +1370,7 @@ model AiOfficeCloneEvent {
   @@map("ai_office_clone_events")
 }
 
-model AiOfficeCloneHandoff {
+model AiOfficeHandoff {
   id            String            @id @default(uuid()) @db.Text
   taskId        String            @map("task_id") @db.Text
   fromRunId     String            @map("from_run_id") @db.Text
@@ -1382,7 +1382,7 @@ model AiOfficeCloneHandoff {
   validatedAt   DateTime?         @map("validated_at") @db.Timestamptz(6)
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  task          AiOfficeCloneTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task          AiOfficeTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([fromRunId])
@@ -1390,7 +1390,7 @@ model AiOfficeCloneHandoff {
   @@map("ai_office_clone_handoffs")
 }
 
-model AiOfficeCloneRelease {
+model AiOfficeRelease {
   id             String                    @id @default(uuid()) @db.Text
   taskId         String                    @map("task_id") @db.Text
   sha            String                    @db.Text
@@ -1402,15 +1402,15 @@ model AiOfficeCloneRelease {
   createdBy      String                    @map("created_by") @db.Text
   createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  task           AiOfficeCloneTask         @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  deployments    AiOfficeCloneDeployment[]
+  task           AiOfficeTask         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  deployments    AiOfficeDeployment[]
 
   @@index([taskId])
   @@index([state])
   @@map("ai_office_clone_releases")
 }
 
-model AiOfficeCloneDeployment {
+model AiOfficeDeployment {
   id          String               @id @default(uuid()) @db.Text
   releaseId   String               @map("release_id") @db.Text
   attempt     Int
@@ -1420,14 +1420,14 @@ model AiOfficeCloneDeployment {
   rollbackRef String?              @map("rollback_ref") @db.Text
   startedAt   DateTime             @default(now()) @map("started_at") @db.Timestamptz(6)
   endedAt     DateTime?            @map("ended_at") @db.Timestamptz(6)
-  release     AiOfficeCloneRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  release     AiOfficeRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
 
   @@unique([releaseId, attempt])
   @@index([result, startedAt])
   @@map("ai_office_clone_deployments")
 }
 
-model AiOfficeCloneApproval {
+model AiOfficeApproval {
   id          String   @id @default(uuid()) @db.Text
   scope       String   @db.Text
   targetId    String   @map("target_id") @db.Text
@@ -1445,7 +1445,7 @@ model AiOfficeCloneApproval {
   @@map("ai_office_clone_approvals")
 }
 
-model AiOfficeCloneArtifact {
+model AiOfficeArtifact {
   id              String                @id @default(uuid()) @db.Text
   taskId          String?               @map("task_id") @db.Text
   planId          String?               @map("plan_id") @db.Text
@@ -1456,8 +1456,8 @@ model AiOfficeCloneArtifact {
   version         Int                   @default(1)
   createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  task            AiOfficeCloneTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  plan            AiOfficeClonePlan?    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  task            AiOfficeTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  plan            AiOfficePlan?    @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([planId])
@@ -1465,7 +1465,7 @@ model AiOfficeCloneArtifact {
   @@map("ai_office_clone_artifacts")
 }
 
-model AiOfficeCloneAuditLog {
+model AiOfficeAuditLog {
   id        String   @id @default(uuid()) @db.Text
   actor     String   @db.Text
   action    String   @db.Text
@@ -1480,7 +1480,7 @@ model AiOfficeCloneAuditLog {
   @@map("ai_office_clone_audit_logs")
 }
 
-model AiOfficeCloneCliCheck {
+model AiOfficeCliCheck {
   id              String   @id @default(uuid()) @db.Text
   cli             String   @db.Text
   kind            String   @db.Text
@@ -1498,7 +1498,7 @@ model AiOfficeCloneCliCheck {
   @@map("ai_office_clone_cli_checks")
 }
 
-model AiOfficeCloneAgentProfile {
+model AiOfficeAgentProfile {
   id          String                @id @default(uuid()) @db.Text
   projectId   String?               @map("project_id") @db.Text
   stage       String                @db.Text
@@ -1512,7 +1512,7 @@ model AiOfficeCloneAgentProfile {
   version     Int                   @default(1)
   createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  project     AiOfficeCloneProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     AiOfficeProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, stage, role])
   @@index([projectId])
@@ -1520,7 +1520,7 @@ model AiOfficeCloneAgentProfile {
   @@map("ai_office_clone_agent_profiles")
 }
 
-model AiOfficeCloneSkillRegistry {
+model AiOfficeSkillRegistry {
   id           String   @id @default(uuid()) @db.Text
   skillId      String   @map("skill_id") @db.Text
   version      String   @db.Text
@@ -1539,7 +1539,7 @@ model AiOfficeCloneSkillRegistry {
   @@map("ai_office_clone_skill_registry")
 }
 
-model AiOfficeCloneTelegramCallback {
+model AiOfficeTelegramCallback {
   id         String    @id @default(uuid()) @db.Text
   nonce      String    @unique @db.Text
   chatUserId String    @map("chat_user_id") @db.Text

@@ -7,7 +7,7 @@ import {
   STUDIO_AI_QUEUE,
   QUEUE_CONCURRENCY_LIMITS,
   TOTAL_STUDIO_GLOBAL_CONCURRENCY,
-  AI_OFFICE_CLONE_QUEUE,
+  AI_OFFICE_QUEUE,
   type StudioQueueName,
 } from "./types";
 import {
@@ -16,11 +16,11 @@ import {
   getCanonicalGroupId,
   getWorkOptionsForQueue,
   registerStudioQueues,
-  isAiOfficeCloneQueue,
-  getAiOfficeCloneQueueDefinition,
-  getAiOfficeCloneCanonicalGroupId,
-  getAiOfficeCloneWorkOptions,
-  registerAiOfficeCloneQueues,
+  isAiOfficeQueue,
+  getAiOfficeQueueDefinition,
+  getAiOfficeCanonicalGroupId,
+  getAiOfficeWorkOptions,
+  registerAiOfficeQueues,
 } from "./registry";
 import type { PgBoss } from "pg-boss";
 
@@ -116,29 +116,29 @@ describe("Queue Registry", () => {
     expect((sessionQueue?.options as { retryLimit: number }).retryLimit).toBe(2);
   });
 
-  describe("AI Office Clone Queue Registry", () => {
-    it("defines the ai-office-clone queue distinctly from Studio queues", () => {
-      expect(AI_OFFICE_CLONE_QUEUE).toBe("ai-office-clone");
-      expect(isStudioQueue(AI_OFFICE_CLONE_QUEUE)).toBe(false);
-      expect(isAiOfficeCloneQueue("ai-office-clone")).toBe(true);
-      expect(isAiOfficeCloneQueue("studio-ai")).toBe(false);
+  describe("AI Office Queue Registry", () => {
+    it("defines the ai-office queue distinctly from Studio queues", () => {
+      expect(AI_OFFICE_QUEUE).toBe("ai-office");
+      expect(isStudioQueue(AI_OFFICE_QUEUE)).toBe(false);
+      expect(isAiOfficeQueue("ai-office")).toBe(true);
+      expect(isAiOfficeQueue("studio-ai")).toBe(false);
     });
 
-    it("configures concurrency and work options for ai-office-clone", () => {
-      const def = getAiOfficeCloneQueueDefinition();
-      expect(def.name).toBe("ai-office-clone");
+    it("configures concurrency and work options for ai-office", () => {
+      const def = getAiOfficeQueueDefinition();
+      expect(def.name).toBe("ai-office");
       expect(def.globalConcurrency).toBe(5);
       expect(def.retryLimit).toBe(3);
       expect(def.expireInSeconds).toBe(900);
 
-      const workOpts = getAiOfficeCloneWorkOptions();
+      const workOpts = getAiOfficeWorkOptions();
       expect(workOpts.groupConcurrency).toBe(5);
       expect(workOpts.localConcurrency).toBe(5);
 
-      expect(getAiOfficeCloneCanonicalGroupId()).toBe("ai-office-clone");
+      expect(getAiOfficeCanonicalGroupId()).toBe("ai-office");
     });
 
-    it("registers ai-office-clone and maintenance queues on pg-boss instance", async () => {
+    it("registers ai-office and maintenance queues on pg-boss instance", async () => {
       const createdQueues: Array<{ name: string; options: unknown }> = [];
       const mockBoss = {
         createQueue: vi.fn().mockImplementation(async (name: string, options: unknown) => {
@@ -146,12 +146,12 @@ describe("Queue Registry", () => {
         }),
       } as unknown as PgBoss;
 
-      await registerAiOfficeCloneQueues(mockBoss);
+      await registerAiOfficeQueues(mockBoss);
 
       expect(mockBoss.createQueue).toHaveBeenCalledTimes(2);
-      expect(createdQueues[0].name).toBe("ai-office-clone");
+      expect(createdQueues[0].name).toBe("ai-office");
       expect((createdQueues[0].options as { expireInSeconds: number }).expireInSeconds).toBe(900);
-      expect(createdQueues[1].name).toBe("ai-office-clone-maintenance");
+      expect(createdQueues[1].name).toBe("ai-office-maintenance");
       expect((createdQueues[1].options as { expireInSeconds: number }).expireInSeconds).toBe(1800);
     });
   });

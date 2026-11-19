@@ -111,16 +111,16 @@ export interface JobQueueConfig {
 }
 
 // -------------------------------------------------------------
-// AI Office Clone Queue Types
+// AI Office Queue Types
 // -------------------------------------------------------------
 
-export const AI_OFFICE_CLONE_QUEUE = "ai-office-clone" as const;
-export const AI_OFFICE_CLONE_MAINTENANCE_QUEUE = "ai-office-clone-maintenance" as const;
-export type AiOfficeCloneQueueName =
-  | typeof AI_OFFICE_CLONE_QUEUE
-  | typeof AI_OFFICE_CLONE_MAINTENANCE_QUEUE;
+export const AI_OFFICE_QUEUE = "ai-office" as const;
+export const AI_OFFICE_MAINTENANCE_QUEUE = "ai-office-maintenance" as const;
+export type AiOfficeQueueName =
+  | typeof AI_OFFICE_QUEUE
+  | typeof AI_OFFICE_MAINTENANCE_QUEUE;
 
-export interface AiOfficeCloneJobPayload extends BaseJobPayload {
+export interface AiOfficeJobPayload extends BaseJobPayload {
   payloadVersion: 1;
   projectId: string;
   taskId: string;
@@ -130,8 +130,8 @@ export interface AiOfficeCloneJobPayload extends BaseJobPayload {
   stage?: string;
 }
 
-export interface AiOfficeCloneQueueDefinition {
-  name: AiOfficeCloneQueueName;
+export interface AiOfficeQueueDefinition {
+  name: AiOfficeQueueName;
   globalConcurrency: number;
   retryLimit: number;
   retryDelay: number;

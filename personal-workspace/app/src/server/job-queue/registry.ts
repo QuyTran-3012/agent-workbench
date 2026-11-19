@@ -9,10 +9,10 @@ import {
   STUDIO_RENDER_QUEUE,
   STUDIO_AI_QUEUE,
   STUDIO_TTS_QUEUE,
-  AI_OFFICE_CLONE_QUEUE,
-  AI_OFFICE_CLONE_MAINTENANCE_QUEUE,
-  type AiOfficeCloneQueueName,
-  type AiOfficeCloneQueueDefinition,
+  AI_OFFICE_QUEUE,
+  AI_OFFICE_MAINTENANCE_QUEUE,
+  type AiOfficeQueueName,
+  type AiOfficeQueueDefinition,
 } from "./types";
 
 export const QUEUE_DEFINITIONS: Record<StudioQueueName, QueueDefinition> = {
@@ -101,11 +101,11 @@ export async function registerStudioQueues(boss: PgBoss): Promise<void> {
 }
 
 // -------------------------------------------------------------
-// AI Office Clone Queue Registry
+// AI Office Queue Registry
 // -------------------------------------------------------------
 
-export const AI_OFFICE_CLONE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
-  name: AI_OFFICE_CLONE_QUEUE,
+export const AI_OFFICE_QUEUE_DEFINITION: AiOfficeQueueDefinition = {
+  name: AI_OFFICE_QUEUE,
   globalConcurrency: 5,
   retryLimit: 3,
   retryDelay: 10,
@@ -113,8 +113,8 @@ export const AI_OFFICE_CLONE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
   expireInSeconds: 900,
 };
 
-export const AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION: AiOfficeCloneQueueDefinition = {
-  name: AI_OFFICE_CLONE_MAINTENANCE_QUEUE,
+export const AI_OFFICE_MAINTENANCE_QUEUE_DEFINITION: AiOfficeQueueDefinition = {
+  name: AI_OFFICE_MAINTENANCE_QUEUE,
   globalConcurrency: 1,
   retryLimit: 1,
   retryDelay: 30,
@@ -122,36 +122,36 @@ export const AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION: AiOfficeCloneQueueDef
   expireInSeconds: 1800,
 };
 
-export function isAiOfficeCloneQueue(
+export function isAiOfficeQueue(
   name: string
-): name is AiOfficeCloneQueueName {
+): name is AiOfficeQueueName {
   return (
-    name === AI_OFFICE_CLONE_QUEUE || name === AI_OFFICE_CLONE_MAINTENANCE_QUEUE
+    name === AI_OFFICE_QUEUE || name === AI_OFFICE_MAINTENANCE_QUEUE
   );
 }
 
-export function getAiOfficeCloneQueueDefinition(
-  name: AiOfficeCloneQueueName = AI_OFFICE_CLONE_QUEUE
-): AiOfficeCloneQueueDefinition {
-  if (name === AI_OFFICE_CLONE_MAINTENANCE_QUEUE) {
-    return AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION;
+export function getAiOfficeQueueDefinition(
+  name: AiOfficeQueueName = AI_OFFICE_QUEUE
+): AiOfficeQueueDefinition {
+  if (name === AI_OFFICE_MAINTENANCE_QUEUE) {
+    return AI_OFFICE_MAINTENANCE_QUEUE_DEFINITION;
   }
-  return AI_OFFICE_CLONE_QUEUE_DEFINITION;
+  return AI_OFFICE_QUEUE_DEFINITION;
 }
 
-export function getAiOfficeCloneCanonicalGroupId(): string {
-  return AI_OFFICE_CLONE_QUEUE;
+export function getAiOfficeCanonicalGroupId(): string {
+  return AI_OFFICE_QUEUE;
 }
 
-export function getAiOfficeCloneWorkOptions(): WorkOptions {
+export function getAiOfficeWorkOptions(): WorkOptions {
   return {
-    groupConcurrency: AI_OFFICE_CLONE_QUEUE_DEFINITION.globalConcurrency,
-    localConcurrency: AI_OFFICE_CLONE_QUEUE_DEFINITION.globalConcurrency,
+    groupConcurrency: AI_OFFICE_QUEUE_DEFINITION.globalConcurrency,
+    localConcurrency: AI_OFFICE_QUEUE_DEFINITION.globalConcurrency,
   };
 }
 
-export async function registerAiOfficeCloneQueues(boss: PgBoss): Promise<void> {
-  const def = AI_OFFICE_CLONE_QUEUE_DEFINITION;
+export async function registerAiOfficeQueues(boss: PgBoss): Promise<void> {
+  const def = AI_OFFICE_QUEUE_DEFINITION;
   await boss.createQueue(def.name, {
     retryLimit: def.retryLimit,
     retryDelay: def.retryDelay,
@@ -159,7 +159,7 @@ export async function registerAiOfficeCloneQueues(boss: PgBoss): Promise<void> {
     expireInSeconds: def.expireInSeconds,
   });
 
-  const mDef = AI_OFFICE_CLONE_MAINTENANCE_QUEUE_DEFINITION;
+  const mDef = AI_OFFICE_MAINTENANCE_QUEUE_DEFINITION;
   await boss.createQueue(mDef.name, {
     retryLimit: mDef.retryLimit,
     retryDelay: mDef.retryDelay,
