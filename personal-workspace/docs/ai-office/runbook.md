@@ -1,6 +1,6 @@
-# AI Office Clone — Runbook Vận Hành
+# AI Office — Runbook Vận Hành
 
-Tài liệu hướng dẫn vận hành hệ thống AI Office Clone: sao lưu (backup), phục hồi kiểm tra (restore-check), chính sách lưu trữ (retention), dừng tiến trình worker, và tích hợp Telegram.
+Tài liệu hướng dẫn vận hành hệ thống AI Office: sao lưu (backup), phục hồi kiểm tra (restore-check), chính sách lưu trữ (retention), dừng tiến trình worker, và tích hợp Telegram.
 
 ---
 
@@ -10,15 +10,15 @@ Hệ thống cung cấp cơ chế sao lưu độc lập, không phụ thuộc v�
 
 ### Lệnh thực thi:
 ```bash
-npm run ai-office-clone:backup
+npm run ai-office:backup
 ```
 Hoặc chỉ định thư mục đầu ra và thư mục artifacts:
 ```bash
-npm run ai-office-clone:backup -- --out-dir /path/to/backup-dir --artifacts-root /path/to/artifacts
+npm run ai-office:backup -- --out-dir /path/to/backup-dir --artifacts-root /path/to/artifacts
 ```
 
 ### Nguyên lý hoạt động:
-- Đọc toàn bộ 18 model bảng `AiOfficeClone*` trong một transaction duy nhất với mức cô lập `RepeatableRead`.
+- Đọc toàn bộ 18 model bảng `AiOffice*` trong một transaction duy nhất với mức cô lập `RepeatableRead`.
 - Ghi dữ liệu bảng thành các file JSONL dưới thư mục `tables/<TableName>.jsonl`.
 - Tính mã băm SHA-256 cho từng file dữ liệu và sao chép toàn bộ cây thư mục artifact hợp lệ sang `artifacts/`.
 - Tạo file `manifest.json` ghi nhận thời điểm tạo, mã migration mới nhất (`latestMigration`), số dòng và mã băm SHA-256 của từng bảng và artifact.
@@ -35,7 +35,7 @@ Nhằm đảm bảo an toàn tối đa cho môi trường production và develop
 
 ### Lệnh thực thi:
 ```bash
-DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5432/personal_workspace_test" npm run ai-office-clone:restore-check -- --dir /path/to/backup-dir
+DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5432/personal_workspace_test" npm run ai-office:restore-check -- --dir /path/to/backup-dir
 ```
 Nếu không truyền `--dir`, script sẽ tự động tìm bản sao lưu mới nhất trong thư mục `backups/`.
 
@@ -47,12 +47,12 @@ Nếu không truyền `--dir`, script sẽ tự động tìm bản sao lưu mớ
 - **Chỉ dọn dẹp**: Các tệp `runs/RUN-*/stdout.log` và `runs/RUN-*/stderr.log` của các task đã kết thúc (`COMPLETED` hoặc `CANCELLED`) và có thời gian cập nhật cũ hơn `keepDays` (mặc định 30 ngày).
 - **Tuyệt đối không xóa**:
   - Không bao giờ xóa tệp của task đang thực thi (`RUNNING`, `QUEUED`, `WAITING_APPROVAL`...).
-  - Không bao giờ xóa artifact được tham chiếu trong bất kỳ bản phê duyệt (`AiOfficeCloneApproval`), bản phát hành (`AiOfficeCloneRelease`), hoặc chuyển giao (`AiOfficeCloneHandoff`).
-  - Không bao giờ xóa bảng sự kiện (`AiOfficeCloneEvent`) hoặc nhật ký kiểm toán (`AiOfficeCloneAuditLog`).
+  - Không bao giờ xóa artifact được tham chiếu trong bất kỳ bản phê duyệt (`AiOfficeApproval`), bản phát hành (`AiOfficeRelease`), hoặc chuyển giao (`AiOfficeHandoff`).
+  - Không bao giờ xóa bảng sự kiện (`AiOfficeEvent`) hoặc nhật ký kiểm toán (`AiOfficeAuditLog`).
   - Từ chối mọi đường dẫn symlink hoặc đường dẫn nằm ngoài thư mục gốc (`artifactsRoot`).
 
 ### Chế độ bảo trì định kỳ (Daily Maintenance Job):
-- Worker bảo trì chỉ chạy chế độ **khảo sát (dry-run)** và ghi kết quả kế hoạch dọn dẹp vào bảng `AiOfficeCloneAuditLog` với action `maintenance.retention_dry_run`. Không tự ý xóa tệp.
+- Worker bảo trì chỉ chạy chế độ **khảo sát (dry-run)** và ghi kết quả kế hoạch dọn dẹp vào bảng `AiOfficeAuditLog` với action `maintenance.retention_dry_run`. Không tự ý xóa tệp.
 
 ### Áp dụng dọn dẹp thực tế:
 - Chỉ được gọi qua script quản trị với cờ xác nhận tường minh:
@@ -65,8 +65,8 @@ await applyRetention(items, { confirm: true })
 ## 4. Quản lý & Tắt Worker an toàn (Worker Shutdown)
 
 ### Biến môi trường điều khiển:
-- `AI_OFFICE_CLONE_WORKER_ENABLED=1`: Bật worker xử lý hàng đợi. Mặc định là tắt (0).
-- `AI_OFFICE_CLONE_MAINTENANCE_ENABLED=1`: Bật lắng nghe hàng đợi bảo trì `ai-office-clone-maintenance`.
+- `AI_OFFICE_WORKER_ENABLED=1`: Bật worker xử lý hàng đợi. Mặc định là tắt (0).
+- `AI_OFFICE_MAINTENANCE_ENABLED=1`: Bật lắng nghe hàng đợi bảo trì `ai-office-maintenance`.
 
 ### Quy trình dừng tiến trình:
 - Worker hỗ trợ graceful shutdown qua tín hiệu `SIGINT` hoặc `SIGTERM`:
@@ -81,11 +81,11 @@ await applyRetention(items, { confirm: true })
 ## 5. Tích hợp Telegram (Telegram Bot)
 
 ### Cấu hình:
-- `AI_OFFICE_CLONE_TELEGRAM_BOT_TOKEN`: Token của bot Telegram.
-- `AI_OFFICE_CLONE_TELEGRAM_ALLOWLIST`: Danh sách ID người dùng được phép tương tác.
-- `AI_OFFICE_CLONE_TELEGRAM_DISABLED=1`: Vô hiệu hóa polling Telegram (mặc định trong test/dev).
+- `AI_OFFICE_TELEGRAM_BOT_TOKEN`: Token của bot Telegram.
+- `AI_OFFICE_TELEGRAM_ALLOWLIST`: Danh sách ID người dùng được phép tương tác.
+- `AI_OFFICE_TELEGRAM_DISABLED=1`: Vô hiệu hóa polling Telegram (mặc định trong test/dev).
 
 ### Kiểm tra trạng thái:
-- API endpoint quản trị: `GET /api/ai-office-clone/telegram/status`
-- Giao diện quản trị: `/ai-office-clone/settings/telegram`
+- API endpoint quản trị: `GET /api/ai-office/telegram/status`
+- Giao diện quản trị: `/ai-office/settings/telegram`
 - Trạng thái phản hồi bao gồm: `enabled`, `configured`, `polling`, `allowlistCount`, `botUsername`, `lastPolledAt`, và `lastError`. Toàn bộ token và secret đều được giấu (`redactSecrets`).

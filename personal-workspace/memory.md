@@ -2,6 +2,11 @@
 
 Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ liệu cá nhân hoặc secret; giữ dưới 100 dòng. Quyết định kiến trúc và phạm vi xem trong roadmap; cách cài đặt xem `docs/local-setup.md`.
 
+## 2026-11-19: Gộp AI Office cũ vào AI Office Clone
+- Menu giờ chỉ có `ai-office` (slug, route, env `AI_OFFICE_*`, queue `ai-office`, script `worker:ai-office`, bảng `ai_office_*`). Các tên "clone" trong plan, review và `.delegate` cũ là lịch sử, không đổi. Tab Batches ở `/ai-office/batches`.
+- Test DB có thể còn user admin `qa-backup-user-*` nếu `backup.test.ts` bị ngắt: mọi test tạo admin sau đó lỗi `users_single_admin`; xóa dòng đó rồi chạy lại.
+- Thư mục `.next/qa-*` và `.next-qa` cũ nằm trong `tsconfig include`: xóa chúng trước khi typecheck sau khi đổi tên route, nếu không báo lỗi giả.
+
 ## 2026-11-17: Review và worktree thư viện hình ảnh
 - Runtime Graphify hiện thiếu tree_sitter_sql: update AST thành công nhưng bỏ qua file SQL; review migration phải đọc SQL trực tiếp, không suy từ graph rằng migration đã được kiểm.
 - Khi stage riêng một patch schema trong working tree dirty, `git diff` unstaged đổi dòng hash `index` dù các hunk cũ còn nguyên. So nội dung hunk thay vì toàn bộ chuỗi diff để tránh báo nhầm mất thay đổi.
