@@ -142,6 +142,7 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const deps = (extra: PipelineDeps = {}): PipelineDeps => ({
+  prepareWorktree: async () => undefined,
   ensureWorktree: async () => ({ path: path.join(tmp, "wt"), branch: "ai-office/TASK-1", created: true }),
   commit,
   heartbeatMs: 10,

@@ -242,6 +242,15 @@ export async function runHostCommand(
   return spawnCapture(exe, args, opts)
 }
 
+/** Runs a JS file with the worker's own Node binary (absolute path, no shell, sanitized env). */
+export function runNodeScript(
+  script: string,
+  args: string[],
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
+): Promise<ProcessExecutionResult> {
+  return spawnCapture(process.execPath, [script, ...args], opts)
+}
+
 function spawnCapture(
   exe: string,
   args: string[],

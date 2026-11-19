@@ -19,6 +19,7 @@ import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
 import { fixCyclesUsed, MAX_FIX_CYCLES, readTestReport, verificationPassed } from "./verification"
 import { ensureTaskWorktree } from "./worktrees"
+import { prepareWorktree } from "./worktree-setup"
 import { resolveWorkflowStages, type WorkflowSnapshot } from "./workflows"
 
 /** No sandbox yet, so a CLI session cannot be resumed: an interrupted stage restarts with a new agent run (D4). */
@@ -76,6 +77,8 @@ export interface PipelineOptions {
 export interface PipelineDeps {
   run?: HostCommandRunner
   ensureWorktree?: typeof ensureTaskWorktree
+  /** Installs dependencies in the worktree when missing (retries after a failed first try); tests inject a no-op. */
+  prepareWorktree?: typeof prepareWorktree
   commit?: typeof commitTaskBranch
   heartbeatMs?: number
   stageTimeoutMs?: number
@@ -103,6 +106,7 @@ export async function runTaskPipeline(
 ): Promise<{ finalState: TaskState }> {
   const run = deps.run ?? runHostCommand
   const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
+  const prepare = deps.prepareWorktree ?? prepareWorktree
   const commit = deps.commit ?? commitTaskBranch
   const heartbeatMs = deps.heartbeatMs ?? 5_000
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
@@ -614,6 +618,7 @@ export async function runTaskPipeline(
         baseBranch: project.defaultBranch,
         run,
       })
+      await prepare(wt.path, opts.signal)
     } catch (err) {
       return { finalState: await failTask(null, "blocked", `worktree: ${(err as Error).message}`) }
     }
