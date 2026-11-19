@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, CheckCircle2, Loader2, Plus, RefreshCw, ShieldAlert, Star, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import type { Locale } from "@/lib/i18n"
 import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
 import { addTikTokAccount, checkTikTokAccount, deleteTikTokAccount, reloginTikTokAccount, setDefaultTikTokAccount } from "@/modules/studio/tiktok-account-actions"
+import { useAutoRefresh } from "@/components/studio/list-auto-refresh"
 
 export function TikTokAccountsCard({ accounts, locale }: { accounts: TikTokAccountView[]; locale: Locale }) {
   const router = useRouter()
@@ -22,11 +23,7 @@ export function TikTokAccountsCard({ accounts, locale }: { accounts: TikTokAccou
 
   const hasBusyAccount = active !== null || accounts.some((account) => account.busy)
 
-  useEffect(() => {
-    if (!hasBusyAccount) return
-    const timer = window.setInterval(() => router.refresh(), 1_500)
-    return () => window.clearInterval(timer)
-  }, [hasBusyAccount, router])
+  useAutoRefresh(hasBusyAccount, 1500)
 
   const run = (id: string, fn: () => Promise<{ ok: boolean; code?: string }>, success: string) => start(async () => {
     setActive(id); setError(null); setNotice(null)

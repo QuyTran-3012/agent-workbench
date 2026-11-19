@@ -46,6 +46,7 @@ import {
   setDefaultMuseAccount,
 } from "@/modules/studio/muse-account-actions"
 import type { MuseAccountView } from "@/modules/studio/muse-accounts"
+import { useAutoRefresh } from "@/components/studio/list-auto-refresh"
 
 export interface MuseAccountsCardProps {
   accounts: MuseAccountView[]
@@ -99,13 +100,7 @@ export function MuseAccountsCard({
   }, [hasPendingJob])
 
   // Auto-refresh every 1.5 seconds while pending jobs are active
-  useEffect(() => {
-    if (!hasPendingJob) return
-    const timer = setInterval(() => {
-      router.refresh()
-    }, 1500)
-    return () => clearInterval(timer)
-  }, [hasPendingJob, router])
+  useAutoRefresh(hasPendingJob, 1500)
 
   function getErrorMessage(code: string): string {
     switch (code) {

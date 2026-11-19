@@ -190,6 +190,7 @@ export async function importElevenVoice(
 }
 
 const STALE_MS = 10 * 60 * 1000
+let lastFailedSyncAt = 0
 
 /** Best-effort auto sync when the catalog is empty or older than 10 minutes; CIT offline is ignored. */
 export async function refreshVoicesIfStale(
@@ -201,9 +202,12 @@ export async function refreshVoicesIfStale(
     select: { syncedAt: true },
   })
   if (newest && Date.now() - newest.syncedAt.getTime() < STALE_MS) return
+  // A failed sync leaves syncedAt old; without this every page render (and every poll) waits on CIT again.
+  if (newest && Date.now() - lastFailedSyncAt < STALE_MS) return
   try {
     await syncVoices(db, fetchImpl, 3000)
   } catch {
+    lastFailedSyncAt = Date.now()
     // shortcut: CIT unreachable keeps the cached catalog; the manual button still reports the error.
   }
 }
