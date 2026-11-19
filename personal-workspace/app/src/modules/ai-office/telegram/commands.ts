@@ -866,7 +866,7 @@ async function handleDeployCommand(
   // Acceptance criteria & Spec: "production deploy chưa duyệt không chạy"
   const isProduction = targetEnv.toLowerCase() === "production"
   if (isProduction) {
-    // Check if there is an explicit production approval in ai_office_clone_approvals
+    // Check if there is an explicit production approval in ai_office_approvals
     const prodApproval = await db.aiOfficeApproval.findFirst({
       where: {
         scope: "production",

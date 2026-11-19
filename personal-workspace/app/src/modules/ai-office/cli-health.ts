@@ -101,7 +101,7 @@ export async function runCliHealthCheck(
 }
 
 /**
- * Persist health check result into ai_office_clone_cli_checks table.
+ * Persist health check result into ai_office_cli_checks table.
  */
 export async function persistCliCheck(
   db: PrismaClient,

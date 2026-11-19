@@ -1214,7 +1214,7 @@ model AiOfficeProject {
   agentProfiles     AiOfficeAgentProfile[]
 
   @@index([ownerId])
-  @@map("ai_office_clone_projects")
+  @@map("ai_office_projects")
 }
 
 model AiOfficeRequest {
@@ -1236,7 +1236,7 @@ model AiOfficeRequest {
 
   @@index([projectId])
   @@index([projectId, state])
-  @@map("ai_office_clone_requests")
+  @@map("ai_office_requests")
 }
 
 model AiOfficePlan {
@@ -1256,7 +1256,7 @@ model AiOfficePlan {
   @@unique([requestId, planVersion])
   @@index([requestId])
   @@index([digest])
-  @@map("ai_office_clone_plans")
+  @@map("ai_office_plans")
 }
 
 model AiOfficeTask {
@@ -1289,7 +1289,7 @@ model AiOfficeTask {
   @@index([projectId])
   @@index([planId])
   @@index([state])
-  @@map("ai_office_clone_tasks")
+  @@map("ai_office_tasks")
 }
 
 model AiOfficeTaskDependency {
@@ -1301,7 +1301,7 @@ model AiOfficeTaskDependency {
 
   @@id([taskId, dependsOnTaskId])
   @@index([dependsOnTaskId])
-  @@map("ai_office_clone_task_dependencies")
+  @@map("ai_office_task_dependencies")
 }
 
 model AiOfficeTaskRun {
@@ -1322,7 +1322,7 @@ model AiOfficeTaskRun {
   @@unique([taskId, attempt])
   @@index([taskId])
   @@index([status])
-  @@map("ai_office_clone_task_runs")
+  @@map("ai_office_task_runs")
 }
 
 model AiOfficeAgentRun {
@@ -1348,7 +1348,7 @@ model AiOfficeAgentRun {
   @@index([taskRunId])
   @@index([requestId])
   @@index([heartbeatAt])
-  @@map("ai_office_clone_agent_runs")
+  @@map("ai_office_agent_runs")
 }
 
 model AiOfficeEvent {
@@ -1367,7 +1367,7 @@ model AiOfficeEvent {
   @@index([taskId, id])
   @@index([projectId, id])
   @@index([requestId, id])
-  @@map("ai_office_clone_events")
+  @@map("ai_office_events")
 }
 
 model AiOfficeHandoff {
@@ -1387,7 +1387,7 @@ model AiOfficeHandoff {
   @@index([taskId])
   @@index([fromRunId])
   @@index([status])
-  @@map("ai_office_clone_handoffs")
+  @@map("ai_office_handoffs")
 }
 
 model AiOfficeRelease {
@@ -1407,7 +1407,7 @@ model AiOfficeRelease {
 
   @@index([taskId])
   @@index([state])
-  @@map("ai_office_clone_releases")
+  @@map("ai_office_releases")
 }
 
 model AiOfficeDeployment {
@@ -1424,7 +1424,7 @@ model AiOfficeDeployment {
 
   @@unique([releaseId, attempt])
   @@index([result, startedAt])
-  @@map("ai_office_clone_deployments")
+  @@map("ai_office_deployments")
 }
 
 model AiOfficeApproval {
@@ -1442,7 +1442,7 @@ model AiOfficeApproval {
   @@index([targetId, scope])
   @@index([targetId, planVersion, digest])
   @@index([actorId])
-  @@map("ai_office_clone_approvals")
+  @@map("ai_office_approvals")
 }
 
 model AiOfficeArtifact {
@@ -1462,7 +1462,7 @@ model AiOfficeArtifact {
   @@index([taskId])
   @@index([planId])
   @@index([sha256])
-  @@map("ai_office_clone_artifacts")
+  @@map("ai_office_artifacts")
 }
 
 model AiOfficeAuditLog {
@@ -1477,7 +1477,7 @@ model AiOfficeAuditLog {
   @@index([action])
   @@index([target])
   @@index([createdAt(sort: Desc)])
-  @@map("ai_office_clone_audit_logs")
+  @@map("ai_office_audit_logs")
 }
 
 model AiOfficeCliCheck {
@@ -1495,7 +1495,7 @@ model AiOfficeCliCheck {
 
   @@index([cli, checkedAt(sort: Desc)])
   @@index([checkedAt(sort: Desc)])
-  @@map("ai_office_clone_cli_checks")
+  @@map("ai_office_cli_checks")
 }
 
 model AiOfficeAgentProfile {
@@ -1517,7 +1517,7 @@ model AiOfficeAgentProfile {
   @@unique([projectId, stage, role])
   @@index([projectId])
   @@index([stage, role])
-  @@map("ai_office_clone_agent_profiles")
+  @@map("ai_office_agent_profiles")
 }
 
 model AiOfficeSkillRegistry {
@@ -1536,7 +1536,7 @@ model AiOfficeSkillRegistry {
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([skillId, cli, version])
-  @@map("ai_office_clone_skill_registry")
+  @@map("ai_office_skill_registry")
 }
 
 model AiOfficeTelegramCallback {
@@ -1555,5 +1555,5 @@ model AiOfficeTelegramCallback {
   @@index([chatUserId])
   @@index([expiresAt])
   @@index([usedAt])
-  @@map("ai_office_clone_telegram_callbacks")
+  @@map("ai_office_telegram_callbacks")
 }

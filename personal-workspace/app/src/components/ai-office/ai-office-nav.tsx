@@ -16,6 +16,7 @@ const MAIN = [
   { href: `${BASE}/work`, key: "work" },
   { href: `${BASE}/releases`, key: "releases" },
   { href: `${BASE}/audit`, key: "audit" },
+  { href: `${BASE}/batches`, key: "batches" },
   { href: `${SETTINGS}/projects`, key: "settings", match: SETTINGS },
 ] as const
 

@@ -39,7 +39,7 @@ describe.skipIf(!hasTestDb)(
     beforeAll(async () => {
       // Ensure test tables exist in personal_workspace_test without touching dev
       try {
-        await prisma.$queryRaw`SELECT 1 FROM ai_office_clone_projects LIMIT 1`
+        await prisma.$queryRaw`SELECT 1 FROM ai_office_projects LIMIT 1`
       } catch {
         const migrationPath = resolve(
           __dirname,
@@ -54,13 +54,13 @@ describe.skipIf(!hasTestDb)(
           SELECT 1
           FROM information_schema.columns
           WHERE table_schema = current_schema()
-            AND table_name = 'ai_office_clone_approvals'
+            AND table_name = 'ai_office_approvals'
             AND column_name = 'task_ids'
         ) AS column_exists
       `
       if (!approvalTaskIdsColumn[0]?.column_exists) {
         await prisma.$executeRaw`
-          ALTER TABLE ai_office_clone_approvals
+          ALTER TABLE ai_office_approvals
           ADD COLUMN IF NOT EXISTS task_ids JSONB NOT NULL DEFAULT '[]'
         `
       }

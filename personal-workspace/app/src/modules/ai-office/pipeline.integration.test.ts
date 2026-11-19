@@ -9,7 +9,7 @@ describe.skipIf(!hasTestDb)("pipeline integration (personal_workspace_test)", ()
     const rows = await prisma.$queryRaw<Array<{ table_name: string }>>`
       SELECT table_name FROM information_schema.tables
       WHERE table_schema = current_schema()
-        AND table_name IN ('ai_office_clone_agent_runs','ai_office_clone_handoffs','ai_office_clone_artifacts','ai_office_clone_tasks')`
+        AND table_name IN ('ai_office_agent_runs','ai_office_handoffs','ai_office_artifacts','ai_office_tasks')`
     expect(rows).toHaveLength(4)
   })
 })

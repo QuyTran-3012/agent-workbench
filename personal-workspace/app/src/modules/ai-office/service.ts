@@ -233,7 +233,7 @@ export async function submitPlanService(
     })
 
     // Serialize plan-version allocation for this request.
-    await tx.$queryRaw`SELECT id FROM ai_office_clone_requests WHERE id = ${input.requestId} FOR UPDATE`
+    await tx.$queryRaw`SELECT id FROM ai_office_requests WHERE id = ${input.requestId} FOR UPDATE`
     const latestPlan = await tx.aiOfficePlan.findFirst({
       where: { requestId: input.requestId },
       orderBy: { planVersion: "desc" },
@@ -694,7 +694,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     }
 
     // Check project concurrency limit: serialize on the project row to eliminate TOCTOU race conditions
-    await tx.$queryRaw`SELECT id FROM ai_office_clone_projects WHERE id = ${task.projectId} FOR UPDATE`
+    await tx.$queryRaw`SELECT id FROM ai_office_projects WHERE id = ${task.projectId} FOR UPDATE`
 
     const project = await tx.aiOfficeProject.findUnique({
       where: { id: task.projectId },

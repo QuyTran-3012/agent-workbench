@@ -27,4 +27,10 @@ describe("AiOfficeNav", () => {
   it("shows the settings row and marks Settings plus the sub-page", () => {
     expect(current(render("/ai-office/settings/roles"))).toEqual(["Cài đặt", "Vai trò"])
   })
+
+  it("marks Batches tab when on the batches page", () => {
+    const html = render("/ai-office/batches")
+    expect(current(html)).toEqual(["Đợt crawl"])
+    expect(html).toContain('href="/ai-office/batches"')
+  })
 })

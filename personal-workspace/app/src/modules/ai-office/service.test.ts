@@ -864,7 +864,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
           ...mockTx,
           $queryRaw: vi.fn().mockImplementation(async (strings: TemplateStringsArray | string, ...values: unknown[]) => {
             const sql = typeof strings === "string" ? strings : Array.isArray(strings) ? strings.join(" ") : ""
-            if (sql.includes("FOR UPDATE") || sql.includes("ai_office_clone_projects")) {
+            if (sql.includes("FOR UPDATE") || sql.includes("ai_office_projects")) {
               const projectId = (values[0] as string) || "prj-1"
               await lockManager.acquireLock(projectId)
               holdsLock = true
