@@ -18,6 +18,7 @@ describe("module access", () => {
     expect(canAccess(user, "user-management")).toBe(false)
     expect(canAccess(user, "knowledge-graph")).toBe(false)
     expect(canAccess(user, "ai-office-clone")).toBe(false)
+    expect(canAccess(user, "ai-office")).toBe(false)
   })
 
   test("a user can open precisely the enabled optional modules", () => {
@@ -37,7 +38,11 @@ describe("module access", () => {
 
   test("unregistered routes and injected permissions do not grant access", () => {
     expect(canAccess({ role: "admin", modules: [] }, "unknown")).toBe(false)
+    expect(canAccess({ role: "admin", modules: [] }, "ai-office")).toBe(false)
     expect(canAccess({ role: "user", modules: ["unknown"] }, "unknown")).toBe(
+      false
+    )
+    expect(canAccess({ role: "user", modules: ["ai-office"] }, "ai-office")).toBe(
       false
     )
     expect(
@@ -65,6 +70,7 @@ describe("module access", () => {
       "admin",
       "user-management",
       "knowledge-graph",
+      "ai-office",
       "ai-office-clone",
       "ai-engineer",
       "ai-studio",

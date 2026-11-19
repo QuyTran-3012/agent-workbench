@@ -10,9 +10,9 @@ import {
 } from "@/modules/access/modules"
 
 describe("modules routing configuration", () => {
-  test("ADMIN_ROUTES includes ai-office-clone and preserves ai-office", () => {
+  test("ADMIN_ROUTES includes ai-office-clone and excludes ai-office", () => {
     expect(ADMIN_ROUTES).toContain("ai-office-clone")
-    expect(ADMIN_ROUTES).toContain("ai-office")
+    expect(ADMIN_ROUTES).not.toContain("ai-office")
     expect(ADMIN_ROUTES).toContain("user-management")
     expect(ADMIN_ROUTES).toContain("knowledge-graph")
   })
@@ -22,14 +22,14 @@ describe("modules routing configuration", () => {
     expect(isToggleable("ai-office-clone")).toBe(false)
   })
 
-  test("navItems positions ai-office-clone right after ai-office with Workflow icon", () => {
+  test("navItems includes ai-office-clone with Workflow icon and excludes ai-office", () => {
     const aiOfficeIndex = navItems.findIndex((item) => item.slug === "ai-office")
     const aiOfficeCloneIndex = navItems.findIndex(
       (item) => item.slug === "ai-office-clone"
     )
 
-    expect(aiOfficeIndex).toBeGreaterThanOrEqual(0)
-    expect(aiOfficeCloneIndex).toBe(aiOfficeIndex + 1)
+    expect(aiOfficeIndex).toBe(-1)
+    expect(aiOfficeCloneIndex).toBeGreaterThanOrEqual(0)
 
     const cloneItem = navItems[aiOfficeCloneIndex]
     expect(cloneItem).toEqual({
