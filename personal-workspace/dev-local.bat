@@ -50,11 +50,8 @@ if not "%PROMPT_WORKER_DISABLED%"=="1" (
   echo Worker: starting Prompt crawler worker in background...
   start "Prompt Worker" /b cmd /c "npm run worker:prompts"
 )
-if not "%AI_OFFICE_WORKER_DISABLED%"=="1" (
-  echo Worker: starting AI Office worker in background...
-  rem The worker exits unless AI_OFFICE_WORKER_ENABLED=1; set it only for this process, not for web.
-  start "AI Office Worker" /b cmd /c "set AI_OFFICE_WORKER_ENABLED=1&& npm run worker:ai-office"
-)
+echo Worker: starting AI Office worker in background...
+start "AI Office Worker" /b cmd /c "npm run worker:ai-office"
 echo Web: http://localhost:%PORT%  (hot reload on file save)
 rem -H 0.0.0.0 makes the server reachable by IP from other devices on the LAN.
 call npx next dev -H 0.0.0.0 -p %PORT%

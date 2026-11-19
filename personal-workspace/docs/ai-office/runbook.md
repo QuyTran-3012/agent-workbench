@@ -64,10 +64,6 @@ await applyRetention(items, { confirm: true })
 
 ## 4. Quản lý & Tắt Worker an toàn (Worker Shutdown)
 
-### Biến môi trường điều khiển:
-- `AI_OFFICE_WORKER_ENABLED=1`: Bật worker xử lý hàng đợi. Mặc định là tắt (0).
-- `AI_OFFICE_MAINTENANCE_ENABLED=1`: Bật lắng nghe hàng đợi bảo trì `ai-office-maintenance`.
-
 ### Quy trình dừng tiến trình:
 - Worker hỗ trợ graceful shutdown qua tín hiệu `SIGINT` hoặc `SIGTERM`:
   1. Hủy đăng ký nhận job mới trên hàng đợi `pg-boss` (`offWork`).

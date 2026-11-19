@@ -105,7 +105,7 @@ export async function startAiOfficeWorker(
 
   const isMaintenanceEnabled =
     options.enableMaintenance ??
-    (process.env.AI_OFFICE_MAINTENANCE_ENABLED === "1")
+    false
 
   // Register worker on pg-boss if available
   if (boss) {

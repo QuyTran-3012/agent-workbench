@@ -5,15 +5,6 @@ import { getBossManager } from "@/server/job-queue/client"
 import { registerAiOfficeQueues } from "@/server/job-queue/registry"
 import { startAiOfficeWorker } from "@/modules/ai-office/worker"
 
-const isEnabled = process.env.AI_OFFICE_WORKER_ENABLED === "1"
-
-if (!isEnabled) {
-  console.info(
-    "[ai-office:worker] Worker is disabled by default. Set AI_OFFICE_WORKER_ENABLED=1 to enable."
-  )
-  process.exit(0)
-}
-
 const DATABASE_URL = process.env.DATABASE_URL
 if (!DATABASE_URL) {
   throw new Error("DATABASE_URL is required to run the ai-office worker")
@@ -34,6 +25,7 @@ async function main() {
   const worker = await startAiOfficeWorker({
     db,
     boss,
+    enableMaintenance: true, // dry-run cleanup planning only
   })
 
   let shuttingDown = false

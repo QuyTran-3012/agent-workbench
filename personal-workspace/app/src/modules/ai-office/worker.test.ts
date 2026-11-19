@@ -48,6 +48,7 @@ describe("AI Office Worker", () => {
   })
 
   it("does not start Telegram poller by default (AI_OFFICE_TELEGRAM_DISABLED=1)", async () => {
+    vi.stubEnv("AI_OFFICE_TELEGRAM_DISABLED", "1") // .env may enable Telegram locally
     const mockDb = createBaseMockDb() as unknown as PrismaClient
 
     const fakeTransport = new FakeTelegramTransport()
