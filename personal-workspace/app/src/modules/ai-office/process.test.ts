@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from "vitest"
-import { spawn as realSpawn, type spawn } from "node:child_process"
+import { spawn as realSpawn } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
 import {
   buildSanitizedEnvironment,
   runSecureProcess,
-  SandboxUnverifiedError,
   runHostCommand,
   killOwnedProcessTree,
 } from "./process"
@@ -44,91 +45,40 @@ describe("ai-office process wrapper", () => {
     }
   })
 
-  it("fails closed and throws SandboxUnverifiedError without spawning host process when sandbox is unverified", async () => {
-    const spawnSpy = vi.fn()
-
-    await expect(
-      runSecureProcess({
-        command: "node",
-        args: ["-v"],
-        spawnFn: spawnSpy as unknown as typeof spawn,
-      })
-    ).rejects.toThrow(SandboxUnverifiedError)
-
-    // Critical invariant: host spawn must NEVER be invoked
-    expect(spawnSpy).not.toHaveBeenCalled()
+  it("requires an explicit cwd", async () => {
+    await expect(runSecureProcess({ command: "node", args: ["-v"] })).rejects.toThrow(/cwd/)
   })
 
-  it("fails closed and rejects environment boolean variable as proof of isolation without spawning host process", async () => {
-    const originalEnv = process.env.AI_OFFICE_REAL_SANDBOX_VERIFIED
-    process.env.AI_OFFICE_REAL_SANDBOX_VERIFIED = "true"
-
+  it("runs in the given cwd with a sanitized env and pipes stdin", async () => {
+    process.env.MY_SECRET_TOKEN = "leak-me"
     try {
-      const spawnSpy = vi.fn()
-
-      await expect(
-        runSecureProcess({
-          command: "cmd.exe",
-          args: ["/c", "dir"],
-          spawnFn: spawnSpy as unknown as typeof spawn,
-        })
-      ).rejects.toThrow(SandboxUnverifiedError)
-
-      // An env variable boolean alone cannot establish sandbox proof
-      expect(spawnSpy).not.toHaveBeenCalled()
+      const r = await runSecureProcess({
+        command: process.execPath,
+        args: [
+          "-e",
+          "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.stringify({cwd:process.cwd(),t:process.env.MY_SECRET_TOKEN??null,d})))",
+        ],
+        cwd: os.tmpdir(),
+        stdin: "hello",
+      })
+      expect(r.exitCode).toBe(0)
+      const out = JSON.parse(r.stdout)
+      expect(fs.realpathSync(out.cwd)).toBe(fs.realpathSync(os.tmpdir()))
+      expect(out.t).toBeNull()
+      expect(out.d).toBe("hello")
     } finally {
-      process.env.AI_OFFICE_REAL_SANDBOX_VERIFIED = originalEnv
+      delete process.env.MY_SECRET_TOKEN
     }
   })
 
-  it("fails closed when caller passes a spoofed executor with isIsolated: true, refusing to call executor or spawn", async () => {
-    const spawnSpy = vi.fn()
-    const fakeExecuteSpy = vi.fn()
-    const spoofedExecutor = {
-      kind: "container" as const,
-      containerId: "spoofed-container-1",
-      isIsolated: true,
-      execute: fakeExecuteSpy,
-    }
-
-    await expect(
-      runSecureProcess({
-        command: "sh",
-        args: ["-c", "whoami"],
-        sandboxExecutor: spoofedExecutor,
-        spawnFn: spawnSpy as unknown as typeof spawn,
-      })
-    ).rejects.toThrow(SandboxUnverifiedError)
-
-    // Critical invariants:
-    // 1. Caller-supplied isIsolated: true must NOT be trusted as proof of sandbox
-    expect(fakeExecuteSpy).not.toHaveBeenCalled()
-    // 2. Host spawn must NEVER be called
-    expect(spawnSpy).not.toHaveBeenCalled()
-  })
-
-  it("fails closed unconditionally because real container sandbox is not integrated in T6", async () => {
-    const spawnSpy = vi.fn()
-    const fakeExecute = vi.fn().mockImplementation(() => {
-      throw new Error("Should never execute")
+  it("kills the process and reports timedOut", async () => {
+    const r = await runSecureProcess({
+      command: process.execPath,
+      args: ["-e", "setTimeout(()=>{},30000)"],
+      cwd: os.tmpdir(),
+      timeoutMs: 300,
     })
-
-    const customExecutor = {
-      isIsolated: true,
-      execute: fakeExecute,
-    }
-
-    await expect(
-      runSecureProcess({
-        command: "cmd.exe",
-        args: ["/c", "echo", "unsafe"],
-        sandboxExecutor: customExecutor,
-        spawnFn: spawnSpy as unknown as typeof spawn,
-      })
-    ).rejects.toThrow(SandboxUnverifiedError)
-
-    expect(fakeExecute).not.toHaveBeenCalled()
-    expect(spawnSpy).not.toHaveBeenCalled()
+    expect(r.timedOut).toBe(true)
   })
 })
 

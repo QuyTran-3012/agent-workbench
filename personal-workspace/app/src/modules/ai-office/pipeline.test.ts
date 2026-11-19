@@ -15,7 +15,6 @@ vi.mock("./process", async (orig) => {
 import { recordEvent } from "./events"
 import { killOwnedProcessTree } from "./process"
 import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT, fakeHandoffStep, type FakeStageStep } from "./adapters/fake"
-import { createRealStageRunner } from "./adapters/real-runner"
 import type { StageRunner } from "./adapters/types"
 import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
 
@@ -338,15 +337,6 @@ describe("runTaskPipeline", () => {
     expect(res.finalState).toBe("FAILED")
     expect(h.get().agentRuns).toHaveLength(0)
     expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked" })
-  })
-
-  it("real runner marks FAILED with errorKind blocked, no spawn", async () => {
-    const h = makeDb()
-    const res = await go(h, createRealStageRunner())
-    expect(res.finalState).toBe("FAILED")
-    expect(h.get().agentRuns).toHaveLength(1)
-    expect(h.get().agentRuns[0]).toMatchObject({ status: "failed", errorKind: "blocked", pid: null })
-    expect(events.find((e) => e.type === "run.failed")?.payload).toMatchObject({ errorKind: "blocked", stage: "implementation" })
   })
 
   it("fails the task as blocked when the commit hits a protected branch", async () => {

@@ -21,7 +21,7 @@ Báo cáo nghiệm thu các mốc tính năng M1–M6 của hệ sinh thái AI O
 
 ### 2.1. Chờ CLI thật / sandbox cô lập (R1)
 - Các adapter thực thi hiện đang chạy qua `createFakeStageRunner(DEFAULT_FAKE_SCRIPT)`.
-- Chế độ `isRealSandboxIsolationVerified()` chỉ cho phép kích hoạt `createRealStageRunner` khi đã chứng minh sandbox cô lập an toàn, không có quyền truy cập secrets hay production.
+- Quyết định của người dùng 2026-11-19: không dùng sandbox OS. `isRealSandboxIsolationVerified()` trả true và `runSecureProcess` chạy CLI thật ngay trong git worktree của task với env đã lọc secret (`shell:false`, cwd bắt buộc). Quyền truy cập file và mạng của máy host vẫn còn; chưa chạy thử đầu-cuối với CLI thật.
 
 ### 2.2. Chờ Deploy Target D11
 - Các release đã được chứng minh qua máy trạng thái và quy trình phê duyệt (`release.approve.staging`, `release.deploy.staging`). Việc đẩy lên môi trường đích thực tế đang chờ thiết lập endpoint D11.

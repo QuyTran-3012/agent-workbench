@@ -74,13 +74,13 @@ async function assertSkillsValid(role: string, cli: string, skills: string[]) {
 }
 
 /**
- * Verify whether sandbox isolation is established for running real CLI.
- * T0 established that worktree isolation and clean env vars alone do NOT constitute
- * an OS sandbox. An environment variable boolean is explicitly rejected as proof of isolation.
- * Without a verified container runtime, isolation remains unproven and fail-closed.
+ * Whether the worker may run real agent CLIs.
+ * Decision 2026-11-19 (user): no OS sandbox. CLIs run in the task git worktree with a
+ * sanitized environment (see runSecureProcess). T0 found that this is NOT real isolation;
+ * the name is kept so callers and tests do not change.
  */
 export function isRealSandboxIsolationVerified(): boolean {
-  return false
+  return true
 }
 
 export interface PlanningPipelineOptions {

@@ -5,11 +5,9 @@ import path from "node:path"
 import { REQUIRED_ARTIFACTS, persistHandoffVerdict, verifyHandoff } from "./handoffs"
 import { computeSha256 } from "./artifacts"
 import { createFakeStageRunner } from "./adapters/fake"
-import { createRealStageRunner } from "./adapters/real-runner"
 import { buildCodexArgv } from "./adapters/codex"
 import { buildClaudeArgv } from "./adapters/claude"
 import { buildAgyArgv } from "./adapters/agy"
-import { SandboxUnverifiedError } from "./process"
 import type { StageRunRequest } from "./adapters/types"
 
 vi.mock("./events", () => ({ recordEvent: vi.fn().mockResolvedValue({}) }))
@@ -168,9 +166,6 @@ describe("argv builders and runners", () => {
     expect(a.slice(0, 3)).toEqual(["codex", "exec", "--json"])
     expect(a).toContain("workspace-write")
     expect(a.at(-1)).toBe("-")
-  })
-  it("real runner fails closed", async () => {
-    await expect(createRealStageRunner()(req())).rejects.toThrow(SandboxUnverifiedError)
   })
   it("fake runner writes files and handoff.json into outputDir", async () => {
     const runner = createFakeStageRunner({

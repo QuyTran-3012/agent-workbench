@@ -17,7 +17,7 @@
 
 - Node 22.23.4: `export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"`, chạy từ `app/`. Mỗi task: `npx vitest run <test đã chạm>` + `npm run typecheck` + `npx eslint <file đã chạm>`. Orchestrator chạy `npm run lint`, `npm test`, `npm run build`, `./tools/graphify.ps1 update .` sau review.
 - Không import hay sửa code AI Office cũ (`components/ai-office/`, `ai-office-flow.tsx`, `ai-office-demo-action.ts`, route `ai-office`).
-- Không gọi LLM API trực tiếp. `runSecureProcess` và `isRealSandboxIsolationVerified()` vẫn fail-closed; task không được nới chúng.
+- Không gọi LLM API trực tiếp. (Cập nhật 2026-11-19: người dùng bỏ sandbox, `runSecureProcess` chạy CLI trong worktree với env đã lọc và `isRealSandboxIsolationVerified()` trả true; các dòng "fail-closed" bên dưới là lịch sử.)
 - Implementer không commit, push, merge; orchestrator commit sau review. Runtime push/deploy chỉ kiểm bằng remote QA tạm và fake command runner.
 - `DATABASE_URL_TEST` chỉ trỏ `personal_workspace_test`; thiếu thì integration skip và report ghi skip, không fallback dev. Không reset, không accept-data-loss.
 - Mỗi chuyển state: transaction `UPDATE ... WHERE id AND version`, ghi `recordEvent` + `recordAuditLog`, rồi `pg_notify` (đã có trong `events.ts`).

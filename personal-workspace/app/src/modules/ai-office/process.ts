@@ -183,30 +183,67 @@ export async function terminateProcessTree(child: ChildProcess): Promise<void> {
   }
 }
 
+const MAX_CAPTURE_BYTES = 1_000_000
+
 /**
- * Subprocess execution wrapper for AI Office.
+ * Runs an agent CLI on the host, inside the caller's task worktree.
  *
- * Fail-closed security boundary:
- * T0 established that worktree isolation, environment sanitization, and shell:false do NOT
- * constitute an OS sandbox. Host processes retain ambient access to filesystem files, user credentials,
- * and local network.
- *
- * A verified container/microVM sandbox has NOT been integrated in this repository or in T6.
- * Caller-supplied executors or boolean properties (such as isIsolated: true) do NOT prove
- * container/microVM isolation and must NEVER be trusted.
- *
- * Therefore, runSecureProcess is unconditionally fail-closed: it strictly prohibits spawning
- * processes on the host and refuses arbitrary executor delegation until an official, verified
- * container runtime boundary is established and validated.
+ * Decision 2026-11-19 (user): CLIs run in a git worktree with a sanitized environment and
+ * shell:false instead of an OS sandbox. Host files, user credentials and the local network
+ * stay reachable to the process; only the env is stripped of secrets.
+ * `sandboxExecutor` and `isIsolated` flags are still ignored: a caller cannot claim isolation.
  */
 export async function runSecureProcess(
-  options?: ProcessExecutionOptions
+  options: ProcessExecutionOptions
 ): Promise<ProcessExecutionResult> {
-  void options
-  throw new SandboxUnverifiedError(
-    "Host process execution is blocked: verified container/executor sandbox isolation has not been integrated. " +
-    "Worktree isolation, clean environment variables, and caller-provided executor flags alone do NOT establish a secure sandbox."
-  )
+  if (!options.cwd) throw new Error("runSecureProcess requires an explicit cwd (the task worktree)")
+  const spawnFn = options.spawnFn ?? spawn
+  const timeoutMs = options.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
+
+  // shortcut: .cmd shims need cmd.exe on Windows (spawn refuses them with shell:false); args are our pinned flags, prompts go via stdin.
+  const viaCmd = process.platform === "win32" && /\.(cmd|bat)$/i.test(options.command)
+  const command = viaCmd ? (process.env.ComSpec ?? "cmd.exe") : options.command
+  const args = viaCmd ? ["/d", "/s", "/c", options.command, ...options.args] : options.args
+
+  const started = Date.now()
+  const child = spawnFn(command, args, {
+    cwd: options.cwd,
+    env: buildSanitizedEnvironment(options.env),
+    shell: false,
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+  })
+  if (child.pid) options.onSpawn?.(child.pid)
+
+  let stdout = ""
+  let stderr = ""
+  child.stdout?.on("data", (d) => {
+    if (stdout.length < MAX_CAPTURE_BYTES) stdout += d.toString()
+  })
+  child.stderr?.on("data", (d) => {
+    if (stderr.length < MAX_CAPTURE_BYTES) stderr += d.toString()
+  })
+  child.stdin?.on("error", () => {})
+  child.stdin?.end(options.stdin)
+
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    void terminateProcessTree(child)
+  }, timeoutMs)
+  const onAbort = () => void terminateProcessTree(child)
+  if (options.signal?.aborted) onAbort()
+  else options.signal?.addEventListener("abort", onAbort, { once: true })
+
+  return new Promise((resolve) => {
+    const finish = (exitCode: number, error?: string) => {
+      clearTimeout(timer)
+      options.signal?.removeEventListener("abort", onAbort)
+      resolve({ exitCode, stdout, stderr, durationMs: Date.now() - started, timedOut, error })
+    }
+    child.on("error", (err) => finish(-1, err.message))
+    child.on("close", (code) => finish(code ?? -1))
+  })
 }
 
 /** Trusted backend-only binaries (git for worktrees). T12 adds the deploy binary. */
