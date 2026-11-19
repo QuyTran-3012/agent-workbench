@@ -23,6 +23,8 @@ export default async function AiOfficeTelegramPage() {
     { command: "/plans", desc: "Liệt kê danh sách các plan đã lưu." },
     { command: "/plan <TASK-n>", desc: "Xem chi tiết plan, digest và version liên kết với task." },
     { command: "/new <dự_án> <yêu cầu>", desc: "Tạo yêu cầu intake mới (source=telegram)." },
+    { command: "/intakes", desc: "Liệt kê 10 yêu cầu intake gần nhất kèm id ngắn và trạng thái plan." },
+    { command: "/approve_intake <id>", desc: "Duyệt intake: lập plan (mô phỏng, không chạy CLI thật) và tạo các task chờ duyệt." },
     { command: "/approve <TASK-n>", desc: "Gửi tóm tắt + nút xác nhận duyệt plan (nonce 10 phút, chưa chạy mã)." },
     { command: "/start <TASK-n>", desc: "Gửi tóm tắt + nút xác nhận khởi chạy task đã duyệt (nonce 10 phút)." },
     { command: "/status [TASK-n]", desc: "Xem stage, vai trò, sức khỏe của task hoặc tổng quan hệ thống." },

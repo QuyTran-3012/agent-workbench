@@ -14,6 +14,7 @@ import {
   consumeCallbackNonce,
   CallbackError,
 } from "./callback"
+import { runPlanningPipeline } from "../planning"
 import { sanitizeLog } from "./sanitizer"
 import type {
   TelegramTransport,
@@ -132,6 +133,21 @@ export async function handleIncomingMessage(
         return
       }
       await handleNewRequestCommand(ctx, msg, args[0], args.slice(1).join(" "))
+      break
+
+    case "/intakes":
+      await handleIntakesCommand(ctx, msg)
+      break
+
+    case "/approve_intake":
+      if (!args[0]) {
+        await ctx.transport.sendMessage({
+          chat_id: msg.chat.id,
+          text: "Cú pháp: /approve_intake <id>. Lấy id từ /intakes. Ví dụ: /approve_intake 59085044",
+        })
+        return
+      }
+      await handleApproveIntakeCommand(ctx, msg, args[0])
       break
 
     case "/approve":
@@ -415,6 +431,8 @@ async function handleHelpCommand(ctx: CommandContext, msg: TelegramMessage) {
 • \`/plans\` - Danh sách plan đã lưu
 • \`/plan <TASK-n>\` - Xem chi tiết plan và version của task
 • \`/new <dự_án> <yêu cầu>\` - Tạo yêu cầu intake mới
+• \`/intakes\` - Danh sách yêu cầu intake
+• \`/approve_intake <id>\` - Duyệt intake: lập plan và các task
 • \`/approve <TASK-n>\` - Xác nhận duyệt plan cho task (chưa chạy)
 • \`/start <TASK-n>\` - Khởi chạy task đã duyệt
 • \`/status [TASK-n]\` - Xem trạng thái hệ thống hoặc task
@@ -547,6 +565,88 @@ async function handleNewRequestCommand(
     chat_id: msg.chat.id,
     text: `✨ Đã tạo yêu cầu intake mới thành công!\n• ID: \`${request.id}\`\n• Dự án: *${project.key}*\n• Nguồn: \`telegram\`\n• Trạng thái: \`${request.state}\`\n• Tiêu đề: ${request.title}`,
   })
+}
+
+async function handleIntakesCommand(ctx: CommandContext, msg: TelegramMessage) {
+  const db = ctx.db ?? defaultDb
+  const requests = await db.aiOfficeRequest.findMany({
+    include: { project: true, _count: { select: { plans: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  })
+
+  if (requests.length === 0) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: "Chưa có yêu cầu intake nào. Dùng /new <dự_án> <yêu cầu> để tạo.",
+    })
+    return
+  }
+
+  const lines = requests.map((r) => {
+    const planNote = r._count.plans > 0 ? `đã có ${r._count.plans} plan` : "chưa có plan"
+    return `• \`${r.id.slice(0, 8)}\` [${r.state}] *${r.project.key}* - ${r.title}\n  ${planNote}`
+  })
+
+  await ctx.transport.sendMessage({
+    chat_id: msg.chat.id,
+    text: `📥 *Yêu cầu intake gần đây:*\n\n${lines.join("\n")}\n\nDuyệt để lập plan: \`/approve_intake <id>\``,
+  })
+}
+
+async function handleApproveIntakeCommand(ctx: CommandContext, msg: TelegramMessage, idOrPrefix: string) {
+  const db = ctx.db ?? defaultDb
+  const prefix = idOrPrefix.trim()
+  const matches = await db.aiOfficeRequest.findMany({
+    where: { id: { startsWith: prefix } },
+    include: { project: true, _count: { select: { plans: true } } },
+    take: 2,
+  })
+
+  if (matches.length === 0) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `Không tìm thấy yêu cầu intake '${prefix}'. Dùng /intakes để xem danh sách.`,
+    })
+    return
+  }
+  if (matches.length > 1) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `Mã '${prefix}' khớp nhiều yêu cầu. Hãy gõ dài hơn.`,
+    })
+    return
+  }
+
+  const request = matches[0]
+  // A second plan would supersede the first and reset its approved tasks, so refuse here.
+  if (request._count.plans > 0) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `Yêu cầu '${request.id.slice(0, 8)}' đã có plan. Dùng /plans để xem và /approve <TASK-n> để duyệt task.`,
+    })
+    return
+  }
+
+  try {
+    // Real CLI stays off: sandbox isolation is unverified, so this is the simulated plan only.
+    const result = await runPlanningPipeline(request.id, {
+      db,
+      actorId: `telegram:${msg.from!.id}`,
+      useRealCli: false,
+    })
+    const tasks = result.createdTasks.map((t) => `• *${t.key}* - ${t.title}`).join("\n")
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `✅ Đã lập plan v${result.planVersion} cho *${request.project.key}* - ${request.title}\n\n${tasks}\n\nDuyệt từng task: \`/approve <TASK-n>\``,
+    })
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : "Lỗi không xác định"
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `❌ Không lập được plan: ${sanitizeLog(reason, 300)}`,
+    })
+  }
 }
 
 async function handleApproveCommand(ctx: CommandContext, msg: TelegramMessage, keyOrId: string) {
