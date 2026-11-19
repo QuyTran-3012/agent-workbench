@@ -301,6 +301,44 @@ describe("runTaskPipeline", () => {
     expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked" })
   })
 
+  it("puts the frozen rules of each stage's own role and its skills into the prompt", async () => {
+    const h = makeDb()
+    const layer = (source: string, text: string) => ({ layer: "role", source, sha256: "0".repeat(64), text })
+    h.get().taskRuns[0].policySnapshot = {
+      rolePolicies: Object.fromEntries(
+        ["developer", "qa-engineer", "auditor", "git-manager", "release-reviewer"].map((r) => [
+          r,
+          { sha256: "0".repeat(64), layers: [layer("global.md", "GLOBAL_RULE"), layer(`${r}.md`, `RULE_OF_${r}`)] },
+        ])
+      ),
+    }
+    const validateSkills = vi.fn().mockResolvedValue({
+      ok: true,
+      resolved: [{ id: "grilling", version: "1.0.0", cli: "claude", kind: "repo-skill", path: "/repo/.claude/skills/grilling/SKILL.md", sha256: "0".repeat(64) }],
+    })
+    const prompts: Record<string, string> = {}
+    const inner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const res = await go(h, async (req) => {
+      prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+      return inner(req)
+    }, { validateSkills })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(prompts.implementation).toContain("GLOBAL_RULE")
+    expect(prompts.implementation).toContain("RULE_OF_developer")
+    expect(prompts.security).toContain("RULE_OF_auditor")
+    expect(prompts.security).not.toContain("RULE_OF_developer")
+    expect(prompts.implementation).toContain("grilling v1.0.0: /repo/.claude/skills/grilling/SKILL.md")
+  })
+
+  it("blocks a stage whose role has no frozen rules in the run", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { rolePolicies: {} }
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("FAILED")
+    expect(h.get().agentRuns).toHaveLength(0)
+    expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked" })
+  })
+
   it("real runner marks FAILED with errorKind blocked, no spawn", async () => {
     const h = makeDb()
     const res = await go(h, createRealStageRunner())

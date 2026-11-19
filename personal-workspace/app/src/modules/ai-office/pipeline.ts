@@ -13,6 +13,7 @@ import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./hand
 import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
+import type { PolicySnapshot } from "./policy"
 import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill } from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
@@ -127,6 +128,8 @@ export async function runTaskPipeline(
 
   const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
   const workflowSnapshot = policySnapshot?.workflow as WorkflowSnapshot | undefined
+  // Absent on runs started before per-role rules existed; those run without rule text as before.
+  const rolePolicies = policySnapshot?.rolePolicies as Record<string, PolicySnapshot> | undefined
 
   const ev = (tx: PrismaTransactionClient, type: string, payload: Record<string, unknown>) =>
     recordEvent(tx, { projectId, taskId, runId: opts.taskRunId, type, payload })
@@ -331,6 +334,11 @@ export async function runTaskPipeline(
       return { done: true, state: await failTask(null, "blocked", `missing role for required stage '${stage}'`, ctx) }
     }
 
+    const rolePolicy = rolePolicies?.[role]
+    if (rolePolicies && !rolePolicy) {
+      return { done: true, state: await failTask(null, "blocked", `no frozen rules for role '${role}' in this run`, ctx) }
+    }
+
     const skillCheck = await validateSkills({ stage, cli, skills: profile?.skills ?? [] })
     if (!skillCheck.ok) {
       const reason = "skills: " + skillCheck.issues.map((i) => i.skill + ":" + i.code).join(", ")
@@ -360,6 +368,12 @@ export async function runTaskPipeline(
       `Write your outputs under ${outputDir}.`,
       `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
       stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`." : "",
+      rolePolicy
+        ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
+        : "",
+      skillCheck.resolved.length
+        ? ["Skills: read each SKILL.md before you start and follow it:", ...skillCheck.resolved.map((sk) => `- ${sk.id} v${sk.version}: ${sk.path}`)].join("\n")
+        : "",
       bug ? `Bug report from the previous attempt (fix this):\n${bug}` : "",
     ]
       .filter(Boolean)

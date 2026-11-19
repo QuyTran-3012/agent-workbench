@@ -392,6 +392,10 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     const saved = row as unknown as { policySnapshot: { workflow: unknown; policy: PolicySnapshot } }
     expect(saved.policySnapshot.workflow).toEqual({ id: "wf-1" })
     expect(saved.policySnapshot.policy.layers[0].layer).toBe("global")
+    const byRole = (saved.policySnapshot as unknown as { rolePolicies: Record<string, PolicySnapshot> }).rolePolicies
+    expect(byRole.auditor.layers.map((l) => l.source)).toEqual(["global.md", "security.md"])
+    expect(byRole.developer.layers.map((l) => l.source)).toEqual(["global.md", "coding.md", "testing.md"])
+    expect(byRole.auditor.layers[1].text).toContain("security")
 
     // A later rule change (temp copy of the rules) must not touch the stored row.
     const storedJson = JSON.stringify(saved.policySnapshot)

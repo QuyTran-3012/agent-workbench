@@ -17,6 +17,8 @@ export interface PolicyLayer {
   layer: "global" | "role" | "project" | "task"
   source: string
   sha256: string
+  /** Frozen rule text, so the agent gets exactly what was hashed even if the file changes later. */
+  text: string
 }
 export interface PolicySnapshot {
   layers: PolicyLayer[]
@@ -46,16 +48,17 @@ export async function resolvePolicy(input: {
   const names = ROLE_RULES[input.role] ?? ["global"]
   for (const name of ["global", ...names.filter((n) => n !== "global")] as RuleFile[]) {
     const text = (await readRule(input.rulesDir, `${name}.md`))!
-    layers.push({ layer: name === "global" ? "global" : "role", source: `${name}.md`, sha256: sha(text) })
+    layers.push({ layer: name === "global" ? "global" : "role", source: `${name}.md`, sha256: sha(text), text })
   }
   if (input.projectKey) {
     if (!PROJECT_KEY.test(input.projectKey)) throw new Error("Invalid project key for rule lookup")
     const rel = `projects/${input.projectKey}.md`
     const text = await readRule(input.rulesDir, rel, true)
-    if (text !== null) layers.push({ layer: "project", source: rel, sha256: sha(text) })
+    if (text !== null) layers.push({ layer: "project", source: rel, sha256: sha(text), text })
   }
-  if (input.taskRules) layers.push({ layer: "task", source: "task", sha256: sha(input.taskRules) })
-  return { layers, sha256: sha(JSON.stringify(layers)) }
+  if (input.taskRules) layers.push({ layer: "task", source: "task", sha256: sha(input.taskRules), text: input.taskRules })
+  // Hash covers source + per-file hash only; the text is already bound through each layer's sha256.
+  return { layers, sha256: sha(JSON.stringify(layers.map((l) => ({ layer: l.layer, source: l.source, sha256: l.sha256 })))) }
 }
 
 /** Rule files with their hash and the roles that use them (for the admin page). */

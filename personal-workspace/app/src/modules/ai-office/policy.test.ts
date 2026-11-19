@@ -20,6 +20,7 @@ describe("resolvePolicy", () => {
     expect(p.layers.map((l) => l.layer)).toEqual(["global", "role", "role", "project", "task"])
     expect(p.layers.map((l) => l.source)).toEqual(["global.md", "coding.md", "testing.md", "projects/acme.md", "task"])
     expect(p.layers[4].sha256).toBe(createHash("sha256").update("be careful").digest("hex"))
+    expect(p.layers.map((l) => l.text)).toEqual(["# global", "# coding", "# testing", "# acme", "be careful"])
   })
 
   it("keeps global first for every role and skips a missing project file", async () => {

@@ -48,6 +48,7 @@ import {
   type BaseProfileRecord,
 } from "./roles"
 import { resolvePolicy } from "./policy"
+import { DEFAULT_ROLE } from "./pipeline"
 import {
   loadDefaultSkillRegistry,
   resolveConfigPath,
@@ -774,6 +775,18 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
       projectKey: project?.key,
       role: task.assignedRole ?? "developer",
     })
+    // Each stage runs under its own role, so freeze the rules of every role this run can reach.
+    const stageRoles = new Set<string>(Object.values(DEFAULT_ROLE).filter((r): r is string => !!r))
+    for (const p of Array.isArray(stageProfiles) ? stageProfiles : [])
+      if (typeof (p as { role?: unknown }).role === "string") stageRoles.add((p as { role: string }).role)
+    for (const st of wfSnapshot?.stages ?? []) if (st.role) stageRoles.add(st.role)
+    const rolePolicies: Record<string, unknown> = {}
+    for (const r of stageRoles)
+      rolePolicies[r] = await resolvePolicy({
+        rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+        projectKey: project?.key,
+        role: r,
+      })
     const taskRun = await createTaskRun(tx, {
       ...input,
       profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
@@ -781,6 +794,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
         ...(wfSnapshot ? { workflow: wfSnapshot } : {}),
         ...(input.policySnapshot ?? {}),
         policy,
+        rolePolicies,
       },
     })
 
