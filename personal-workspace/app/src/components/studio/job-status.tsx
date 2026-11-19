@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -19,6 +19,7 @@ import { sendToMuse, type SendToMuseResult } from "@/modules/studio/clip-actions
 import { formatSendToMuseError } from "@/modules/studio/clips"
 import { parseMuseProgress } from "@/modules/studio/muse/progress"
 import { cancelJob, rewriteScript } from "@/modules/studio/scene-actions"
+import { useAutoRefresh } from "@/components/studio/list-auto-refresh"
 
 const RELOGIN_MUSE_ERRORS = new Set([
   "SESSION_EXPIRED",
@@ -240,13 +241,7 @@ export function JobStatus({
     (isWritingScript || isGeneratingClips || (isJobActive && (isScriptJob || isMuseClipsJob))) && !isFailed
   const shouldPoll = isRunning
 
-  useEffect(() => {
-    if (!shouldPoll) return
-    const timer = setInterval(() => {
-      router.refresh()
-    }, 2000)
-    return () => clearInterval(timer)
-  }, [shouldPoll, router])
+  useAutoRefresh(shouldPoll, 2000)
 
   // Lỗi và trạng thái render demo được hiển thị riêng tại khu vực Bản dựng & Render Demo
   if (latestJob?.type === "muse_demo_render") {

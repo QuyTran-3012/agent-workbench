@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import {
@@ -29,6 +29,7 @@ import {
   type VideoPlayerData,
 } from "@/modules/studio/demo-actions"
 import { MuseStitchedComposition } from "@/modules/studio/remotion/MuseStitchedComposition"
+import { useAutoRefresh } from "@/components/studio/list-auto-refresh"
 
 // Dynamic import for Remotion Player with SSR disabled
 const RemotionPlayer = dynamic(
@@ -93,13 +94,7 @@ export function VideoPlayerCard({
     latestDemo && (latestDemo.status === "queued" || latestDemo.status === "rendering")
 
   // Tự động poll trạng thái render mỗi 2 giây khi có job queued hoặc rendering
-  useEffect(() => {
-    if (!isRendering) return
-    const timer = setInterval(() => {
-      router.refresh()
-    }, 2000)
-    return () => clearInterval(timer)
-  }, [isRendering, router])
+  useAutoRefresh(Boolean(isRendering), 2000)
 
   const handleStartRender = () => {
     setActionError(null)

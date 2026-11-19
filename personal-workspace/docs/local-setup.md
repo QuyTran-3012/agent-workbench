@@ -26,7 +26,7 @@ Chạy từ `personal-workspace/`. Script:
 1. Báo lỗi nếu thiếu `app/.env`.
 2. Bật service `postgresql-17` nếu đang tắt (có thể cần terminal admin).
 3. `npm ci` nếu chưa có `node_modules`, rồi `db:generate` và `db:deploy` (không chạy `db:migrate`).
-4. Chạy nền bốn worker Studio (`worker:studio-ai`, `worker:muse-session`, `worker:muse-clips`, `worker:render`) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`). `npm run worker` (worker cũ) không còn được chạy.
+4. Chạy nền bốn worker Studio (`worker:studio-ai`, `worker:muse-session`, `worker:muse-clips`, `worker:render`) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`), `npm run worker` (worker cũ, lane login/TikTok) và `worker:ai-office-clone` (adapter giả; bỏ qua khi `AI_OFFICE_CLONE_WORKER_DISABLED=1`).
 5. Chạy `next dev -H 0.0.0.0 -p 3010`: máy khác trong mạng LAN mở được bằng IP.
 
 `dev-local.bat` còn bật dịch vụ CIT Voice tại `127.0.0.1:8001` và worker `worker:tts` để đọc giọng. Đặt `CIT_DISABLED=1` để bỏ qua cả hai. Dịch vụ dùng Python trong `services/cit-voice/.venv/`; trên máy mới chạy `./tools/cit-voice.ps1 setup` trước (cần `uv`). Kiểm tra bằng `./tools/cit-voice.ps1 health`, hoặc bật riêng bằng `./tools/cit-voice.ps1 start`. Nếu CIT đã trả health thành công, lệnh start giữ nguyên dịch vụ đang chạy.
@@ -92,6 +92,8 @@ Chỉ ghi tên và vai trò, không ghi giá trị. Template là `app/.env.examp
 | `PROMPT_WORKER_CONCURRENCY`, `PROMPT_WORKER_POLL_INTERVAL_MS` | Số job song song và chu kỳ hỏi hàng đợi của worker prompt |
 | `PROMPT_SCHEDULER_ENABLED`, `PROMPT_SCHEDULER_TIMEZONE` | Bật lịch crawl hằng ngày và múi giờ của lịch |
 | `PROMPT_WORKER_DISABLED` | `1` thì `dev-local.bat` không chạy worker prompt |
+| `AI_OFFICE_CLONE_WORKER_ENABLED` | Worker AI Office chỉ chạy khi bằng `1`; `dev-local.bat` tự đặt cho riêng tiến trình worker |
+| `AI_OFFICE_CLONE_WORKER_DISABLED` | `1` thì `dev-local.bat` không chạy worker AI Office |
 | `STUDIO_AI_API_KEY`, `OPENAI_API_KEY` | Chỉ dùng cho script `scripts/test-ai-key.ts` |
 
 Vận hành crawler (sao lưu, khôi phục, sự cố): [prompt-crawl-runbook.md](prompt-crawl/prompt-crawl-runbook.md).

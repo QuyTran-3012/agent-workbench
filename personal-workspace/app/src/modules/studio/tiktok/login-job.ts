@@ -16,6 +16,15 @@ const LOGIN_URL = "https://www.tiktok.com/login"
 const HOME_URL = "https://www.tiktok.com/"
 const AUTHENTICATED_NAV_SELECTOR = 'button[data-e2e="nav-search"]'
 
+function isBrowserClosedError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return /target page, context or browser has been closed|target closed|browser has been closed|context has been closed/i.test(message)
+}
+
+function cancelledError(): Error & { code: "CANCELLED" } {
+  return Object.assign(new Error("CANCELLED"), { code: "CANCELLED" as const })
+}
+
 function accountIdOf(job: StudioJob): string {
   const payload = job.payload && typeof job.payload === "object" ? job.payload as { accountId?: unknown } : {}
   if (typeof payload.accountId !== "string" || !payload.accountId) throw Object.assign(new Error("NOT_FOUND"), { code: "NOT_FOUND" })
@@ -76,7 +85,13 @@ export async function runTikTokLoginJob(ctx: TikTokJobContext): Promise<{ sessio
     const deadline = Date.now() + 10 * 60_000
     let state: SessionState = "expired"
     while (Date.now() < deadline && !(await ctx.cancelled())) {
-      state = await detect(context, false)
+      try {
+        state = await detect(context, false)
+      } catch (error) {
+        if (!isBrowserClosedError(error)) throw error
+        await ctx.log("Đã đóng Chrome TikTok; đã hủy tác vụ đăng nhập")
+        throw cancelledError()
+      }
       if (state === "ok") break
       await new Promise((resolve) => setTimeout(resolve, 2_000))
     }
@@ -96,7 +111,14 @@ export async function runTikTokCheckJob(ctx: TikTokJobContext): Promise<{ sessio
   let context: BrowserContext | null = null
   try {
     context = await launch(tiktokProfileDir(ctx.job.userId, accountId), false)
-    const state = await detect(context)
+    let state: SessionState
+    try {
+      state = await detect(context)
+    } catch (error) {
+      if (!isBrowserClosedError(error)) throw error
+      await ctx.log("Chrome TikTok đã đóng; đã hủy tác vụ kiểm tra")
+      throw cancelledError()
+    }
     await ctx.db.studioTikTokAccount.update({ where: { id: accountId }, data: { sessionState: state, checkedAt: new Date(), lastErrorCode: state === "ok" ? null : state.toUpperCase() } })
     return { sessionState: state }
   } finally {

@@ -83,3 +83,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-17: TikTok login worker startup
 - Job `tiktok_login` dùng legacy `worker/main.ts` lane `login`; lệnh `npm run worker` phải chạy với `--tsconfig tsconfig.worker.json`, nếu không `server-only` làm worker crash và account đứng ở `queued`.
+
+## 2026-11-18: Philosophy prompt backup và cập nhật an toàn
+- Prompt Philosophy chạy thật lấy từ bảng `studio_script_prompts`; file `app/scripts/studio-prompts/philosophy-system.md` là bản cập nhật qua script, không được giả định migration/backup cũ còn khớp DB.
+- Khi backup cũ lệch DB, chụp nội dung hiện tại trước rồi cập nhật theo điều kiện `key + content` trong transaction để tránh ghi đè sửa tay hoặc phiên cập nhật khác.

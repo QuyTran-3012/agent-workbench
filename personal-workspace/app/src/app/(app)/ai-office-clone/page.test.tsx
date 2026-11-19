@@ -81,7 +81,8 @@ describe("AiOfficeClonePage", () => {
 
     expect(html).toContain("AI Office Clone")
     expect(html).toContain("Chưa có dự án hoặc phiên làm việc nào")
-    expect(html).toContain("Giai đoạn M1")
+    expect(html).toContain("Tạo dự án")
+    expect(html).toContain('href="/ai-office-clone/settings/projects"')
     expect(mocks.notFound).not.toHaveBeenCalled()
   })
 
@@ -100,7 +101,7 @@ describe("AiOfficeClonePage", () => {
 
     expect(html).toContain("AI Office Clone")
     expect(html).toContain("No projects or sessions yet")
-    expect(html).toContain("Milestone M1")
+    expect(html).toContain("Create project")
     expect(mocks.notFound).not.toHaveBeenCalled()
   })
 

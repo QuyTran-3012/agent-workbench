@@ -22,7 +22,7 @@ const Subtitle: React.FC<{ scene: PhiloCompositionScene; framed: boolean }> = ({
   return (
     <div
       style={{
-        position: "absolute", left: wide ? 200 : 80, right: wide ? 200 : 80, bottom: framed ? (wide ? 40 : 260) : wide ? 110 : 470, textAlign: "center",
+        position: "absolute", left: wide ? 200 : 80, right: wide ? 200 : 80, bottom: framed ? (wide ? 40 : 360) : wide ? 110 : 470, textAlign: "center",
         fontFamily: FONT, fontWeight: 600, fontSize: wide ? 52 : 56, lineHeight: 1.3,
         color: IVORY, opacity: op, transform: `translateY(${(1 - op) * 12}px)`,
         textShadow: "0 3px 14px rgba(20,10,0,0.95), 0 0 4px rgba(20,10,0,0.9)",
@@ -54,7 +54,7 @@ const FramedImage: React.FC<{ scene: PhiloCompositionScene; transform: string }>
       {scene.title && (
         <div
           style={{
-            position: "absolute", left: wide ? 160 : 70, right: wide ? 160 : 70, top: wide ? 20 : 70, textAlign: "center",
+            position: "absolute", left: wide ? 160 : 70, right: wide ? 160 : 70, top: wide ? 20 : 120, textAlign: "center",
             fontFamily: FONT, fontWeight: 700, fontSize: wide ? 56 : 64, lineHeight: 1.2, color: GOLD,
             textShadow: "0 3px 14px rgba(20,10,0,0.95)",
           }}

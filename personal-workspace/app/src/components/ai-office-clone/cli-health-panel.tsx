@@ -62,7 +62,7 @@ const CLI_DEFINITIONS: readonly CliMeta[] = [
     key: "agy",
     name: "Antigravity CLI (agy)",
     subtitle: "Developer, UI Designer, Design System",
-    expectedVersion: "1.5.9",
+    expectedVersion: "1.5.11",
   },
   {
     key: "codex",
@@ -140,14 +140,14 @@ export function isNewCheckResult(
 /**
  * Polls for the health check result of a CLI until a new record is persisted by the worker
  * or the maximum allowed time is reached.
- * Smoke tests can take up to 45 seconds, so timeout is scaled accordingly (default 60s for smoke, 30s for quick).
+ * Smoke tests can take up to 2 minutes (agy), so smoke polls for 150s and quick for 30s.
  */
 export async function pollCliCheckResult({
   cli,
   kind,
   preEnqueueTimeMs,
   baselineCheckedAt,
-  maxAttempts = kind === "smoke" ? 60 : 30,
+  maxAttempts = kind === "smoke" ? 150 : 30,
   pollIntervalMs = 1000,
   fetchFn = fetch,
 }: PollCliCheckOptions): Promise<PollCliCheckResultOutcome> {

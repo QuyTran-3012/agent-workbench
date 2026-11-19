@@ -1,0 +1,1 @@
+"""Pixabay browser automation tasks."""
