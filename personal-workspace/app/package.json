@@ -29,6 +29,7 @@
     "ai-office-clone:restore-check": "tsx --tsconfig tsconfig.worker.json scripts/ai-office-clone/restore-check.ts",
     "studio:import-library": "tsx scripts/import-muse-library.ts",
     "studio:import-music": "tsx scripts/import-music-tracks.ts",
+    "studio:import-pixabay-music": "tsx scripts/import-pixabay-music.ts",
     "studio:import-visual-library": "tsx scripts/import-visual-library.ts",
     "studio:test-ai": "tsx scripts/test-ai-key.ts",
     "studio:prompts:update": "tsx scripts/update-script-prompts.ts"

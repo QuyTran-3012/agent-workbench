@@ -13,7 +13,7 @@ import {
 } from "./claude"
 
 export const AGY_CLI_NAME = "agy" as const
-export const AGY_PINNED_VERSION = "1.5.9"
+export const AGY_PINNED_VERSION = "1.5.11"
 
 /**
  * Locate absolute path of the Antigravity CLI binary.
@@ -88,7 +88,8 @@ export async function checkAgyHealth(
 ): Promise<CliHealthCheckResult> {
   const startTime = Date.now()
   const kind = options.kind ?? "quick"
-  const timeoutMs = options.timeoutMs ?? (kind === "smoke" ? 45_000 : 8_000)
+  // agy takes 50-80s to answer even a one-word prompt (measured 2026-11-18, v1.5.11).
+  const timeoutMs = options.timeoutMs ?? (kind === "smoke" ? 120_000 : 8_000)
   const exec = options.executor ?? defaultProcessExecutor
 
   const binaryPath = await resolveAgyBinary(options.customBinaryPath, exec)
@@ -153,7 +154,7 @@ export async function checkAgyHealth(
         binaryPath,
         ["--print=respond with strictly the single word OK and nothing else"],
         {
-          timeoutMs: Math.min(timeoutMs, 35_000),
+          timeoutMs,
           shell: false,
         }
       )

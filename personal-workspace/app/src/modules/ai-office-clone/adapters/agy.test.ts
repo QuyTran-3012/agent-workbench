@@ -25,12 +25,12 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
     expect(result.error).toContain("Antigravity CLI (agy) binary not found")
   })
 
-  it("returns warn and authOk: null when version matches 1.5.9 but auth is unverified on quick check", async () => {
+  it("returns warn and authOk: null when version matches 1.5.11 but auth is unverified on quick check", async () => {
     const mockExecutor: ProcessExecutor = async (_cmd, args) => {
       if (args.includes("--version")) {
         return {
           exitCode: 0,
-          stdout: "1.5.9\n",
+          stdout: "1.5.11\n",
           stderr: "",
         }
       }
@@ -59,7 +59,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
   it("returns fail when agy models probe fails with non-zero exit code", async () => {
     const mockExecutor: ProcessExecutor = async (_cmd, args) => {
       if (args.includes("--version")) {
-        return { exitCode: 0, stdout: "1.5.9", stderr: "" }
+        return { exitCode: 0, stdout: "1.5.11", stderr: "" }
       }
       if (args.includes("models")) {
         return {
@@ -81,7 +81,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
     expect(result.error).toContain("agy models")
   })
 
-  it("returns warn when version does not match 1.5.9", async () => {
+  it("returns warn when version does not match 1.5.11", async () => {
     const mockExecutor: ProcessExecutor = async (_cmd, args) => {
       if (args.includes("--version")) {
         return { exitCode: 0, stdout: "1.6.0", stderr: "" }
@@ -105,7 +105,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
   it("handles smoke test execution and verifies live auth", async () => {
     const mockExecutor: ProcessExecutor = async (_cmd, args) => {
       if (args.includes("--version")) {
-        return { exitCode: 0, stdout: "1.5.9", stderr: "" }
+        return { exitCode: 0, stdout: "1.5.11", stderr: "" }
       }
       if (args.includes("models")) {
         return { exitCode: 0, stdout: "gemini-3.8-flash-high", stderr: "" }

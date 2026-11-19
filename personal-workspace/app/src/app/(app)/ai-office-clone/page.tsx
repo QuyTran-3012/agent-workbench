@@ -1,7 +1,9 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Workflow } from "lucide-react"
 
 import { MissionControl } from "@/components/ai-office-clone/mission-control"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -75,13 +77,9 @@ export default async function AiOfficeClonePage({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border bg-muted/40 p-4 text-xs text-muted-foreground">
-              <p>
-                {locale === "vi"
-                  ? "Giai đoạn M1: Menu và trang admin rỗng đã sẵn sàng. Không có worker hay tiến trình nền nào đang chạy."
-                  : "Milestone M1: Menu and empty admin page are ready. No workers or background processes are running."}
-              </p>
-            </div>
+            <Link href="/ai-office-clone/settings/projects" className={buttonVariants({ size: "sm" })}>
+              {t.aiOfficeClone.createProject}
+            </Link>
           </CardContent>
         </Card>
       )}

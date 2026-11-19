@@ -127,7 +127,7 @@ export async function enqueueCliCheckJob(
     const sendOptions: SendOptions = {
       singletonKey: `cli-check-${payload.cli}-${payload.kind}`,
       priority: payload.kind === "smoke" ? 2 : 1,
-      expireInSeconds: payload.kind === "smoke" ? 120 : 30,
+      expireInSeconds: payload.kind === "smoke" ? 180 : 30,
       retryLimit: 1,
       ...options,
     }

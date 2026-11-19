@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { AlertCircle, CheckCircle2, Loader2, Plus, RefreshCw, ShieldAlert, Star, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,6 +12,7 @@ import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
 import { addTikTokAccount, checkTikTokAccount, deleteTikTokAccount, reloginTikTokAccount, setDefaultTikTokAccount } from "@/modules/studio/tiktok-account-actions"
 
 export function TikTokAccountsCard({ accounts, locale }: { accounts: TikTokAccountView[]; locale: Locale }) {
+  const router = useRouter()
   const isVi = locale === "vi"
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -18,12 +20,21 @@ export function TikTokAccountsCard({ accounts, locale }: { accounts: TikTokAccou
   const [pending, start] = useTransition()
   const [active, setActive] = useState<string | null>(null)
 
+  const hasBusyAccount = active !== null || accounts.some((account) => account.busy)
+
+  useEffect(() => {
+    if (!hasBusyAccount) return
+    const timer = window.setInterval(() => router.refresh(), 1_500)
+    return () => window.clearInterval(timer)
+  }, [hasBusyAccount, router])
+
   const run = (id: string, fn: () => Promise<{ ok: boolean; code?: string }>, success: string) => start(async () => {
     setActive(id); setError(null); setNotice(null)
     const result = await fn()
     if (!result.ok) setError(result.code ?? "UNKNOWN")
     else setNotice(success)
     setActive(null)
+    router.refresh()
   })
 
   const errorText: Record<string, string> = {
@@ -49,6 +60,7 @@ export function TikTokAccountsCard({ accounts, locale }: { accounts: TikTokAccou
       const result = await addTikTokAccount({ name })
       if (!result.ok) setError(result.code)
       else { setName(""); setNotice(isVi ? "Đã thêm tài khoản. Chrome sẽ mở để bạn đăng nhập." : "Account added. Chrome will open for login.") }
+      router.refresh()
     })
   }
 

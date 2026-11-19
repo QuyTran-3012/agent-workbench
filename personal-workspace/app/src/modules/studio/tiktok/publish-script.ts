@@ -33,6 +33,9 @@ export class TikTokPublishScriptError extends Error {
       | "CAPTION_NOT_FOUND"
       | "COPYRIGHT_ISSUE"
       | "COPYRIGHT_CHECK_TIMEOUT"
+      | "CONTENT_CHECK_ISSUE"
+      | "CONTENT_CHECK_TIMEOUT"
+      | "ACTION_NOT_CONFIRMED"
       | "CANCELLED",
     message: string,
   ) {
@@ -164,6 +167,10 @@ async function checkCopyright(page: Page, options: TikTokPublishScriptOptions): 
   await container.waitFor({ state: "visible", timeout: Math.min(options.timeoutMs ?? 120_000, 30_000) }).catch(() => {
     throw new TikTokPublishScriptError("COPYRIGHT_CHECK_TIMEOUT", "Không tìm thấy vùng kiểm tra bản quyền nhạc.")
   })
+  // TikTok keeps the switch in `copyright_container`, but renders the result
+  // (`No issues found.` / warning text) in its parent `.copyright-check` card.
+  // Reading only the switch container makes a successful check look pending.
+  const checkCard = container.locator("xpath=..").first()
 
   const switchState = container.locator('[data-layout="switch-root"] [aria-checked]').first()
   const checked = await switchState.getAttribute("aria-checked").catch(() => null)
@@ -172,14 +179,14 @@ async function checkCopyright(page: Page, options: TikTokPublishScriptOptions): 
   }
 
   const deadline = Date.now() + Math.min(options.timeoutMs ?? 120_000, 60_000)
-  const successResult = container.locator('.status-result.status-success').first()
+  const successResult = checkCard.locator('.status-result.status-success').first()
   let lastText = ""
   while (Date.now() < deadline) {
     await checkCancelled(options)
     await detectChallenge(page)
-    const text = await container.innerText().catch(() => "")
+    const text = await checkCard.innerText().catch(() => "")
     lastText = text.trim().replace(/\s+/g, " ")
-    const className = (await container.getAttribute("class")) ?? ""
+    const className = (await checkCard.getAttribute("class")) ?? ""
     const hasSuccess =
       (await successResult.count()) > 0 ||
       /Không phát hiện vấn đề nào|No issues found/i.test(text) ||
@@ -194,12 +201,82 @@ async function checkCopyright(page: Page, options: TikTokPublishScriptOptions): 
   throw new TikTokPublishScriptError("COPYRIGHT_CHECK_TIMEOUT", "Kiểm tra bản quyền nhạc chưa trả kết quả trong 60 giây.")
 }
 
+async function checkContentLite(page: Page, options: TikTokPublishScriptOptions): Promise<void> {
+  const headline = page
+    .getByText(/^(Content check lite|Kiểm tra nội dung nhanh)$/i)
+    .first()
+  await headline.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {
+    throw new TikTokPublishScriptError("CONTENT_CHECK_TIMEOUT", "Không tìm thấy vùng kiểm tra nội dung nhanh.")
+  })
+  const checkCard = headline.locator("xpath=../..").first()
+  await checkCard.scrollIntoViewIfNeeded()
+
+  const deadline = Date.now() + Math.min(options.timeoutMs ?? 900_000, 900_000)
+  const successResult = checkCard.locator(".status-result.status-success").first()
+  let lastText = ""
+  while (Date.now() < deadline) {
+    await checkCancelled(options)
+    await detectChallenge(page)
+    const text = await checkCard.innerText().catch(() => "")
+    lastText = text.trim().replace(/\s+/g, " ")
+    const className = (await checkCard.getAttribute("class")) ?? ""
+    const hasSuccess =
+      (await successResult.count()) > 0 ||
+      /No issues found|Không phát hiện vấn đề nào/i.test(text) ||
+      /status-success/.test(className)
+    if (hasSuccess) return
+    if (/issue|warning|error|fail|problem|vi phạm|không thể|vấn đề/i.test(text) && !/Checking in progress/i.test(text)) {
+      throw new TikTokPublishScriptError("CONTENT_CHECK_ISSUE", `TikTok báo vấn đề nội dung: ${lastText}`)
+    }
+    await sleep(1_000)
+  }
+  await log(options, `Kiểm tra nội dung nhanh chưa trả kết quả: ${lastText.slice(0, 240)}`)
+  throw new TikTokPublishScriptError("CONTENT_CHECK_TIMEOUT", "Kiểm tra nội dung nhanh chưa hoàn tất trong 15 phút.")
+}
+
 async function finishTikTokAction(page: Page, mode: "draft" | "post"): Promise<"draft_saved" | "posted"> {
   const button = page.getByRole("button", { name: mode === "post" ? /^(Post|Đăng)$/i : /^(Save draft|Lưu bản nháp)$/i }).last()
   await button.waitFor({ state: "visible", timeout: 15_000 })
   await button.scrollIntoViewIfNeeded()
   await humanPause(450, 1_000)
-  await button.click()
+  if (mode === "draft") {
+    try {
+      // TikTok navigates to the Drafts tab only after the save request has
+      // completed. Do not close the persistent context immediately after the
+      // click, or the request can be aborted and the draft is lost.
+      await Promise.all([
+        page.waitForURL(
+          (url) => url.pathname.includes("/tiktokstudio/content") && url.searchParams.get("tab") === "draft",
+          { timeout: 15_000 },
+        ),
+        button.click(),
+      ])
+      await page.getByText(/^Drafts\s+\d+$/).first().waitFor({ state: "visible", timeout: 5_000 })
+    } catch {
+      throw new TikTokPublishScriptError("ACTION_NOT_CONFIRMED", "TikTok chưa xác nhận đã lưu bản nháp.")
+    }
+  } else {
+    try {
+      // TikTok opens this confirmation only after Post is clicked while its
+      // checks are still being finalized. Follow the real user flow: click
+      // Post, accept the confirmation, then wait for the Content page.
+      await button.click()
+      const continueDialog = page.getByRole("dialog").filter({ hasText: /Tiếp tục đăng|Continue posting/i }).first()
+      const dialogVisible = await continueDialog.waitFor({ state: "visible", timeout: 5_000 }).then(() => true).catch(() => false)
+      if (dialogVisible) {
+        const confirm = continueDialog.getByRole("button", { name: /^(Đăng ngay|Post now|Continue posting)$/i }).last()
+        await confirm.waitFor({ state: "visible", timeout: 5_000 })
+        await Promise.all([
+          page.waitForURL((url) => url.pathname.includes("/tiktokstudio/content"), { timeout: 20_000 }),
+          confirm.click(),
+        ])
+      } else {
+        await page.waitForURL((url) => url.pathname.includes("/tiktokstudio/content"), { timeout: 20_000 })
+      }
+    } catch {
+      throw new TikTokPublishScriptError("ACTION_NOT_CONFIRMED", "TikTok chưa xác nhận đã đăng video.")
+    }
+  }
   return mode === "post" ? "posted" : "draft_saved"
 }
 
@@ -243,8 +320,11 @@ export async function runTikTokUploadAndCopyrightCheck(
     await log(options, "Đang chờ kiểm tra bản quyền")
     await checkCopyright(page, options)
     await log(options, "Kiểm tra bản quyền không phát hiện vấn đề")
-    await log(options, "Giữ trang TikTok mở 30 giây để kiểm tra")
-    await sleep(30_000)
+    await log(options, "Đang chờ kiểm tra nội dung nhanh hoàn tất (tối đa 15 phút)")
+    await checkContentLite(page, options)
+    await log(options, "Kiểm tra nội dung nhanh không phát hiện vấn đề")
+    await log(options, "Giữ trang TikTok mở 15 giây để kiểm tra")
+    await sleep(15_000)
     const action = await finishTikTokAction(page, options.mode ?? "draft")
     await log(options, action === "posted" ? "Đã bấm Đăng trên TikTok" : "Đã bấm Lưu bản nháp trên TikTok")
     return { uploadConfirmed: true, captionFilled: true, copyrightChecked: true, action }
