@@ -1,5 +1,18 @@
 import type { EventRecord, TaskState } from "./types"
 
+export interface NodeUsage {
+  inputTokens: number
+  outputTokens: number
+  costUsd: number | null
+}
+
+function usageOf(v: unknown): NodeUsage | undefined {
+  const u = v as Partial<NodeUsage> | null | undefined
+  return u && typeof u.inputTokens === "number" && typeof u.outputTokens === "number"
+    ? { inputTokens: u.inputTokens, outputTokens: u.outputTokens, costUsd: typeof u.costUsd === "number" ? u.costUsd : null }
+    : undefined
+}
+
 export const MISSION_STAGES = [
   "requirements", "planning", "architecture", "ux-research", "wireframe", "design-system",
   "design-validation", "implementation", "verification", "security", "git", "final-review", "deployment",
@@ -10,7 +23,7 @@ export type EdgeStatus = "idle" | "transferring" | "completed" | "failed"
 
 export interface MissionState {
   lastEventId: string | null
-  nodes: Record<string, { status: NodeStatus; cli?: string; role?: string; startedAt?: string }>
+  nodes: Record<string, { status: NodeStatus; cli?: string; role?: string; startedAt?: string; usage?: NodeUsage }>
   edges: Record<string, EdgeStatus>
   tasks: Record<string, { key: string; title: string; state: TaskState }>
   log: EventRecord[]
@@ -49,7 +62,7 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
           nodes[stage] = { status: "running", cli: str(p.cli), role: str(p.role), startedAt: safeIso(e.createdAt) }
         break
       case "run.completed":
-        if (stage) nodes[stage] = { ...nodes[stage], status: "completed" }
+        if (stage) nodes[stage] = { ...nodes[stage], status: "completed", usage: usageOf(p.usage) }
         break
       case "run.failed":
         if (stage) nodes[stage] = { ...nodes[stage], status: "failed" }

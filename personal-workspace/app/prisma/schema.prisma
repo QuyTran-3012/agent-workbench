@@ -1265,6 +1265,7 @@ model AiOfficeTask {
   planId         String                        @map("plan_id") @db.Text
   key            String                        @db.Text
   title          String                        @db.Text
+  description    String?                       @db.Text
   phase          String                        @default("planning") @db.Text
   assignedRole   String                        @default("developer") @map("assigned_role") @db.Text
   priority       String                        @default("medium") @db.Text
@@ -1335,6 +1336,10 @@ model AiOfficeAgentRun {
   pid         Int?
   sessionId   String?               @map("session_id") @db.Text
   exitCode    Int?                  @map("exit_code")
+  inputTokens  Int?                 @map("input_tokens")
+  outputTokens Int?                 @map("output_tokens")
+  cachedTokens Int?                 @map("cached_tokens")
+  costUsd      Float?               @map("cost_usd")
   heartbeatAt DateTime?             @map("heartbeat_at") @db.Timestamptz(6)
   status      String                @default("running") @db.Text
   errorKind   String?               @map("error_kind") @db.Text

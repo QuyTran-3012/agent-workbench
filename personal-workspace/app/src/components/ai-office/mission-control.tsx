@@ -86,6 +86,7 @@ export function MissionControl({ initialState, projectId, labels, live = true }:
             statusLabel={labels.status[statusOf(s)]}
             cli={nodes[s]?.cli}
             role={nodes[s]?.role}
+            usage={nodes[s]?.usage}
           />
         ))}
       </ol>

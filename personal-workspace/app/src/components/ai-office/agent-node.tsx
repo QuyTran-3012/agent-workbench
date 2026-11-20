@@ -1,4 +1,4 @@
-import type { NodeStatus } from "@/modules/ai-office/event-projection"
+import type { NodeStatus, NodeUsage } from "@/modules/ai-office/event-projection"
 import { StatusIndicator } from "./status-indicator"
 
 export interface AgentNodeProps {
@@ -8,9 +8,10 @@ export interface AgentNodeProps {
   statusLabel: string
   cli?: string
   role?: string
+  usage?: NodeUsage
 }
 
-export function AgentNode({ stage, stageLabel, status, statusLabel, cli, role }: AgentNodeProps) {
+export function AgentNode({ stage, stageLabel, status, statusLabel, cli, role, usage }: AgentNodeProps) {
   const ring =
     status === "running"
       ? "border-primary animate-pulse motion-reduce:animate-none"
@@ -27,6 +28,12 @@ export function AgentNode({ stage, stageLabel, status, statusLabel, cli, role }:
       <StatusIndicator status={status} label={statusLabel} />
       {(cli || role) && (
         <span className="truncate text-xs text-muted-foreground">{[role, cli].filter(Boolean).join(" / ")}</span>
+      )}
+      {usage && (
+        <span data-testid={`usage-${stage}`} className="truncate text-xs text-muted-foreground">
+          {`${usage.inputTokens.toLocaleString("en-US")} in / ${usage.outputTokens.toLocaleString("en-US")} out`}
+          {usage.costUsd !== null && ` · $${usage.costUsd.toFixed(4)}`}
+        </span>
       )}
     </li>
   )

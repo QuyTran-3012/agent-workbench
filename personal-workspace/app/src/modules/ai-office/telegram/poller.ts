@@ -14,6 +14,26 @@ export interface TelegramPollerOptions {
   config: TelegramConfig
 }
 
+// Telegram command names: lowercase, digits, underscore; description max 256 chars.
+const BOT_COMMANDS = [
+  { command: "menu", description: "Menu nút bấm" },
+  { command: "projects", description: "Liệt kê dự án" },
+  { command: "plans", description: "Liệt kê plan" },
+  { command: "plan", description: "Xem plan của task: /plan TASK-n" },
+  { command: "new", description: "Tạo intake: /new <dự_án> <yêu cầu>" },
+  { command: "draft_list", description: "Liệt kê draft chờ lập plan" },
+  { command: "approve_draft_plan", description: "Duyệt draft, lập plan: /approve_draft_plan <id>" },
+  { command: "rewrite_plan", description: "Viết lại plan: /rewrite_plan <TASK-n>" },
+  { command: "approve", description: "Duyệt plan: /approve TASK-n" },
+  { command: "start", description: "Chạy task đã duyệt: /start TASK-n" },
+  { command: "status", description: "Xem trạng thái" },
+  { command: "logs", description: "Xem log task" },
+  { command: "pause", description: "Tạm dừng task" },
+  { command: "cancel", description: "Hủy task" },
+  { command: "retry", description: "Chạy lại task FAILED: /retry TASK-n" },
+  { command: "deploy", description: "Mở luồng release" },
+]
+
 export class TelegramPoller {
   private db: PrismaClient
   private transport: TelegramTransport
@@ -50,6 +70,12 @@ export class TelegramPoller {
       this.botUsername = me.username ?? null
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : String(err)
+    }
+
+    try {
+      await this.transport.setMyCommands?.(BOT_COMMANDS)
+    } catch {
+      // menu is cosmetic; never block polling
     }
 
     this.pollPromise = this.runPollLoop(this.abortController.signal)

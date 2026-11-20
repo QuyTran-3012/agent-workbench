@@ -11,6 +11,7 @@ import {
   listProjectsService,
   listRequestsService,
   listPlansService,
+  getPlanService,
   listTasksService,
 } from "@/modules/ai-office/service"
 import { requireUser } from "@/server/session"
@@ -31,7 +32,10 @@ export default async function AiOfficeWorkPage() {
   }))
 
   const rawRequests = await listRequestsService()
-  const initialRequests = rawRequests.map((r) => ({
+  const rawPlans = await listPlansService()
+  // Requests tab = drafts only; a request with a plan lives in the Plans tab
+  const planned = new Set(rawPlans.map((p) => p.requestId))
+  const initialRequests = rawRequests.filter((r) => !planned.has(r.id)).map((r) => ({
     id: r.id,
     title: r.title,
     body: r.body,
@@ -40,19 +44,44 @@ export default async function AiOfficeWorkPage() {
     createdAt: r.createdAt.toISOString(),
   }))
 
-  const rawPlans = await listPlansService()
-  const initialPlans = rawPlans.map((p) => ({
+  // the list has no relations: load tasks and artifacts per plan so the Plans tab is not empty
+  // only the newest plan per request is shown: a re-write replaces the old one
+  const current = rawPlans.filter((p) => p.status !== "superseded")
+  const detailed = await Promise.all(current.map((p) => getPlanService(p.id)))
+  const titles = new Map(rawRequests.map((r) => [r.id, r.title]))
+  const initialPlans = current.map((p, i) => ({
     id: p.id,
     requestId: p.requestId,
+    requestTitle: titles.get(p.requestId),
     planVersion: p.planVersion,
     digest: p.digest,
     status: p.status as "draft" | "active" | "superseded",
     artifactDir: p.artifactDir,
     createdAt: p.createdAt.toISOString(),
+    artifacts: (detailed[i]?.artifacts ?? []).map((a) => ({
+      id: a.id,
+      path: a.path,
+      type: a.type,
+      sha256: a.sha256,
+      version: a.version,
+    })),
+    tasks: (detailed[i]?.tasks ?? []).map((t) => ({
+      id: t.id,
+      key: t.key,
+      title: t.title,
+      phase: t.phase,
+      assignedRole: t.assignedRole,
+      priority: t.priority,
+      state: t.state,
+      version: t.version,
+      dependencies: t.dependencies,
+    })),
   }))
 
   const rawTasks = await listTasksService()
-  const initialTasks = rawTasks.map((t) => ({
+  // tasks of replaced (superseded) plans are history, not work
+  const currentPlanIds = new Set(current.map((p) => p.id))
+  const initialTasks = rawTasks.filter((t) => currentPlanIds.has(t.planId)).map((t) => ({
     id: t.id,
     key: t.key,
     title: t.title,

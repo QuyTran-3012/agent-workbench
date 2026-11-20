@@ -96,6 +96,15 @@ export class HttpTelegramTransport implements TelegramTransport {
     return json.result
   }
 
+  async setMyCommands(commands: { command: string; description: string }[]): Promise<boolean> {
+    const res = await fetch(`${this.baseUrl}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commands }),
+    })
+    return res.ok
+  }
+
   async getUpdates(
     offset?: number,
     timeout?: number,

@@ -1,6 +1,10 @@
+import { writeTaskBriefs } from "./plan-docs"
+import { recordUsage } from "./usage-record"
 import "server-only"
 
 import { createHash } from "node:crypto"
+import fsp from "node:fs/promises"
+import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma as defaultDb } from "@/server/db"
 import { type PrismaTransactionClient } from "./events"
@@ -8,24 +12,30 @@ import {
   writeArtifactAtomic,
   getPlanArtifactDir,
   recordArtifactInDb,
+  assertSafeArtifactPath,
+  readArtifact,
   DEFAULT_ARTIFACTS_ROOT,
   type WriteArtifactResult,
 } from "./artifacts"
 import {
+  MAX_TASKS_PER_PLAN,
   parseAndValidateTasksJson,
   type TaskPlanItem,
 } from "./validation"
 import {
   createTask,
   addTaskDependency,
-  getLatestCliCheck,
   listAgentProfiles,
 } from "./repository"
 import { submitPlanService } from "./service"
 import { recordEvent } from "./events"
 import { resolveEffectiveProfiles, type ProfileSnapshotItem } from "./roles"
-import { isCliReadyForExecution } from "./cli-health"
-import { loadDefaultSkillRegistry, validateStageSkills, type ValidCli } from "./skills"
+import { loadDefaultSkillRegistry, resolveConfigPath, validateStageSkills, type ValidCli } from "./skills"
+import { redactSecrets } from "./adapters/claude"
+import type { StageRunner, StageRunOutcome } from "./adapters/types"
+import { resolvePolicy } from "./policy"
+import { runHostCommand, type HostCommandRunner } from "./process"
+import { addDetachedWorktree, removeTaskWorktree, taskWorktreePath } from "./worktrees"
 
 export const PLANNING_STAGES = [
   "requirements",
@@ -87,7 +97,14 @@ export interface PlanningPipelineOptions {
   db?: PrismaClient
   artifactsRoot?: string
   actorId?: string
-  useRealCli?: boolean
+  /** Runs each stage's CLI; the worker passes the real runner, tests a fake. */
+  runner: StageRunner
+  /** Parent folder for the detached worktree the CLI runs in. */
+  worktreesRoot?: string
+  signal?: AbortSignal
+  stageTimeoutMs?: number
+  heartbeatMs?: number
+  run?: HostCommandRunner
 }
 
 export interface StageExecutionResult {
@@ -95,8 +112,6 @@ export interface StageExecutionResult {
   role: string
   cli: string
   artifacts: Record<string, WriteArtifactResult>
-  isSimulated: boolean
-  gateNotes?: string[]
 }
 
 export interface PlanningPipelineResult {
@@ -110,26 +125,110 @@ export interface PlanningPipelineResult {
   createdTasks: Array<{ id: string; key: string; title: string }>
 }
 
+/** A planning stage failed; no plan was saved. `stage` names where it stopped. */
+export class PlanningStageError extends Error {
+  constructor(public readonly stage: string, public readonly reason: string) {
+    super(`${stage}: ${reason}`)
+    this.name = "PlanningStageError"
+  }
+}
+
+const STAGE_DEFS: Record<PlanningStage, { role: string; cli: ValidCli; files: string[]; task: string }> = {
+  requirements: {
+    role: "requirement-analyst",
+    cli: "claude",
+    files: ["requirements.md", "acceptance.md"],
+    task:
+      "Analyse the request against the existing code. requirements.md: goal, scope, out of scope, functional requirements, " +
+      "and the assumptions you made where the request is vague. acceptance.md: numbered, testable acceptance criteria.",
+  },
+  planning: {
+    role: "task-planner",
+    cli: "claude",
+    files: ["plan.md", "tasks.json"],
+    task:
+      "Split the work into tasks by real content (files, modules, screens), in dependency order. plan.md: the approach and the task list. " +
+      "tasks.json: the machine-readable tasks (format below).",
+  },
+  architecture: {
+    role: "system-architect",
+    cli: "claude",
+    files: ["architecture.md"],
+    task:
+      "architecture.md: which existing modules, files, routes and data models change or get added, the data flow, and risks. " +
+      "Name real paths from the repository.",
+  },
+  "ux-research": { role: "ux-researcher", cli: "claude", files: ["ux-spec.md"], task: "ux-spec.md: users, flows, states and accessibility needs." },
+  wireframe: { role: "ui-designer", cli: "agy", files: ["design-spec.md"], task: "design-spec.md: screen layouts and components for desktop and mobile." },
+  "design-system": {
+    role: "design-system-engineer",
+    cli: "agy",
+    files: ["tokens.json", "component-spec.md"],
+    task: "tokens.json: design tokens as JSON. component-spec.md: components, variants and states, reusing the existing design system.",
+  },
+  "design-validation": {
+    role: "design-validator",
+    cli: "codex",
+    files: ["design-validation.md"],
+    task: "design-validation.md: check the design files against the requirements and WCAG 2.1 AA; end with `Verdict: PASSED` or `Verdict: CHANGES`.",
+  },
+}
+
+const TASKS_JSON_GUIDE = [
+  `tasks.json format: a JSON array (1-${MAX_TASKS_PER_PLAN} items). Each item:`,
+  '{ "key": "TASK-1", "title": "<= 250 chars", "description": "what to change, which files, how to check it; enough for a developer who has not read the request",',
+  '  "phase": "implementation", "assignedRole": "developer", "priority": "low|medium|high|urgent", "dependencies": ["TASK-n"],',
+  '  "allowedFiles": ["paths the task may change"], "verification": ["exact commands that prove it works"] }',
+  "Keys are TASK-1, TASK-2, ... in order; dependencies only point to earlier keys (no cycles).",
+  "Every task automatically goes through implementation, verification, security, git and final-review, so do not add separate test, review or commit tasks.",
+  "Each task must be small enough for one agent run and leave the app building.",
+].join("\n")
+
+export async function isPlanningRunning(db: PrismaClient, requestId: string): Promise<boolean> {
+  return (await db.aiOfficeAgentRun.count({ where: { requestId, status: "running" } })) > 0
+}
+
+/** Throws when a new plan must not be made now: approved tasks exist, or a planning run is in progress. */
+export async function assertCanPlan(db: PrismaClient, requestId: string): Promise<void> {
+  const started = await db.aiOfficeTask.count({
+    where: {
+      plan: { requestId, status: { not: "superseded" } },
+      state: { notIn: ["WAITING_APPROVAL", "CANCELLED"] },
+    },
+  })
+  if (started > 0) throw new Error("Plan đã được duyệt nên không viết lại được")
+  if (await isPlanningRunning(db, requestId)) throw new Error("Plan đang được lập, chờ xong rồi thử lại")
+}
+
+async function resolveSkillPaths(cli: ValidCli, skills: string[]) {
+  const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+  const r = await validateStageSkills({ skills, cli, registry, repoRoot, pluginRoot })
+  return r.ok ? r.resolved : []
+}
+
 /**
- * Executes the three planning stages: requirements -> planning -> architecture.
- * Enforces role snapshots, CLI health readiness, skill verification, atomic artifact writes,
- * tasks.json validation, and composite plan digest generation.
+ * Runs the planning stages (requirements, planning, architecture, plus the design stages when
+ * the request needs UI) through real agent CLIs, then saves the plan and its WAITING_APPROVAL tasks.
+ * Any stage failure stops the run: events run.failed + plan.failed, and no plan is saved.
  */
 export async function runPlanningPipeline(
   requestId: string,
-  options: PlanningPipelineOptions = {}
+  options: PlanningPipelineOptions
 ): Promise<PlanningPipelineResult> {
   const db = options.db ?? defaultDb
   const actorId = options.actorId ?? "system"
   const artifactsRoot = options.artifactsRoot ?? DEFAULT_ARTIFACTS_ROOT
+  const worktreesRoot = options.worktreesRoot ?? path.join(artifactsRoot, "worktrees")
+  const run = options.run ?? runHostCommand
+  const signal = options.signal ?? new AbortController().signal
+  const stageTimeoutMs = options.stageTimeoutMs ?? 15 * 60_000
+  const heartbeatMs = options.heartbeatMs ?? 5_000
 
-  // 1. Load request and project
   const request = await db.aiOfficeRequest.findUniqueOrThrow({
     where: { id: requestId },
     include: { project: true },
   })
 
-  // 2. Resolve effective profiles snapshot for this project
   const dbTx = db as unknown as PrismaTransactionClient
   const globalProfiles = await listAgentProfiles(dbTx, null)
   const projectProfiles = request.projectId ? await listAgentProfiles(dbTx, request.projectId) : []
@@ -139,7 +238,7 @@ export async function runPlanningPipeline(
     profileMap.set(`${p.stage}::${p.role}`, p)
   }
 
-  // Determine next plan version for this request
+  await assertCanPlan(db, requestId)
   const latestPlan = await db.aiOfficePlan.findFirst({
     where: { requestId },
     orderBy: { planVersion: "desc" },
@@ -148,291 +247,149 @@ export async function runPlanningPipeline(
   const nextPlanVersion = (latestPlan?.planVersion ?? 0) + 1
   const planDir = getPlanArtifactDir(request.project.key, nextPlanVersion, artifactsRoot)
 
+  const stages: PlanningStage[] = request.requiresUi
+    ? [...PLANNING_STAGES]
+    : ["requirements", "planning", "architecture"]
+
+  const cliFor = (stage: PlanningStage): ValidCli => {
+    const c = profileMap.get(`${stage}::${STAGE_DEFS[stage].role}`)?.cli
+    return (c === "claude" || c === "agy" || c === "codex" ? c : STAGE_DEFS[stage].cli) as ValidCli
+  }
+  // Check every stage's skills before spending a CLI run.
+  for (const stage of stages) {
+    const def = STAGE_DEFS[stage]
+    await assertSkillsValid(def.role, cliFor(stage), profileMap.get(`${stage}::${def.role}`)?.skills ?? [])
+  }
+
   const stageResults: StageExecutionResult[] = []
   const allArtifacts: Record<string, WriteArtifactResult> = {}
   let tasksJsonItems: TaskPlanItem[] = []
+  const rulesDir = path.dirname(resolveConfigPath("rules/global.md"))
+  const ev = (type: string, payload: Record<string, unknown>) =>
+    recordEvent(dbTx, { projectId: request.projectId, requestId: request.id, type, payload })
 
-  // 3. Execute Stage 1: Requirements
-  {
-    const profile = profileMap.get("requirements::requirement-analyst")
-    const cli = profile?.cli ?? "claude"
-    const skills = profile?.skills ?? []
+  // The CLI reads the real code from a detached worktree at the default branch; nothing it writes there is kept.
+  const wtPath = taskWorktreePath(worktreesRoot, request.project.key, `plan-${request.id}`)
+  let wtAdded = false
+  let current: PlanningStage = stages[0]
+  try {
+    await addDetachedWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, ref: request.project.defaultBranch, run })
+    wtAdded = true
 
-    // Verify skills: unverified skills cannot be marked loaded
-    await assertSkillsValid("requirement-analyst", cli, skills)
+    for (const stage of stages) {
+      current = stage
+      const def = STAGE_DEFS[stage]
+      const profile = profileMap.get(`${stage}::${def.role}`)
+      const cli = cliFor(stage)
+      const ctx = { stage, role: def.role, cli }
 
-    const gateNotes: string[] = []
-    const isSimulated = true
-
-    if (options.useRealCli) {
-      if (!isRealSandboxIsolationVerified()) {
-        gateNotes.push("REAL_CLI_BLOCKED: Sandbox isolation unproven, running safe simulation flow.")
-      } else {
-        const latestCheck = await getLatestCliCheck(dbTx, cli)
-        if (!latestCheck || !isCliReadyForExecution(latestCheck)) {
-          throw new PlanningCliNotReadyError(cli, "CLI health check status is not ok or auth unverified")
-        }
-        gateNotes.push(
-          "REAL_CLI_BLOCKED: Real CLI planning generation harness is pending containerized executor; safe simulation flow used."
-        )
+      const agentRun = await db.aiOfficeAgentRun.create({
+        data: { requestId: request.id, stage, cli, role: def.role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
+      })
+      await ev("run.started", { ...ctx, agentRunId: agentRun.id })
+      const fail = async (reason: string): Promise<never> => {
+        await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "failed", endedAt: new Date(), errorKind: "crash" } })
+        await ev("run.failed", { ...ctx, agentRunId: agentRun.id, reason })
+        throw new PlanningStageError(stage, reason)
       }
-    }
 
-    // Generate requirements.md and acceptance.md
-    const reqContent = [
-      `# Requirements Document: ${request.title}`,
-      "",
-      `Request ID: ${request.id}`,
-      `Project: ${request.project.key}`,
-      `Workflow: ${request.workflowId ?? "full-sdlc"}`,
-      `Requires UI: ${request.requiresUi}`,
-      "",
-      "## 1. Objective",
-      request.body,
-      "",
-      "## 2. Functional Requirements",
-      "- [ ] Core capability implementation according to SDLC spec",
-      "- [ ] Structured error handling and security verification",
-      "- [ ] Automated tests for all modified and new files",
-    ].join("\n")
+      const runDir = assertSafeArtifactPath(artifactsRoot, `planning/${request.id}/${agentRun.id}`)
+      const outputDir = path.join(runDir, "out")
+      const promptFile = path.join(runDir, "prompt.md")
+      const policy = await resolvePolicy({ rulesDir, projectKey: request.project.key, role: def.role })
+      const skills = profile?.skills?.length ? await resolveSkillPaths(cli, profile.skills) : []
+      const earlier = stageResults.flatMap((r) => Object.values(r.artifacts).map((a) => `- ${a.path}`))
+      const prompt = [
+        `You are the ${def.role} for stage "${stage}" of an AI Office plan. Work only from the repository in the current directory (read it; do not modify it).`,
+        "",
+        `## Request: ${request.title}`,
+        request.body,
+        "",
+        `Requires UI design: ${request.requiresUi ? "yes" : "no"}`,
+        earlier.length ? ["", "Read the earlier stage outputs first:", ...earlier].join("\n") : "",
+        "",
+        "## Your job",
+        def.task,
+        stage === "planning" ? `\n${TASKS_JSON_GUIDE}` : "",
+        "",
+        `Write exactly these files into ${outputDir}: ${def.files.join(", ")}. Write in the language of the request.`,
+        "Do not edit, create or delete files anywhere else. Do not commit.",
+        "",
+        ["Rules (follow every layer; later layers add to earlier ones):", ...policy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n"),
+        skills.length ? ["", "Skills: read each SKILL.md before you start and follow it:", ...skills.map((sk) => `- ${sk.id}: ${sk.path}`)].join("\n") : "",
+      ]
+        .filter((l) => l !== "")
+        .join("\n")
+      await fsp.mkdir(outputDir, { recursive: true })
+      await fsp.writeFile(promptFile, prompt)
 
-    const accContent = [
-      `# Acceptance Criteria: ${request.title}`,
-      "",
-      "1. All proposed tasks are reviewed and approved by human operator.",
-      "2. Concurrency slots are strictly respected.",
-      "3. Automated test suite passes 100% without regression.",
-    ].join("\n")
-
-    const reqRes = await writeArtifactAtomic(planDir, "requirements.md", reqContent)
-    const accRes = await writeArtifactAtomic(planDir, "acceptance.md", accContent)
-
-    allArtifacts["requirements.md"] = reqRes
-    allArtifacts["acceptance.md"] = accRes
-
-    stageResults.push({
-      stage: "requirements",
-      role: "requirement-analyst",
-      cli,
-      artifacts: { "requirements.md": reqRes, "acceptance.md": accRes },
-      isSimulated,
-      gateNotes: gateNotes.length > 0 ? gateNotes : undefined,
-    })
-  }
-
-  // 4. Execute Stage 2: Planning
-  {
-    const profile = profileMap.get("planning::task-planner")
-    const cli = profile?.cli ?? "claude"
-    const skills = profile?.skills ?? []
-
-    await assertSkillsValid("task-planner", cli, skills)
-
-    const gateNotes: string[] = []
-    const isSimulated = true
-
-    if (options.useRealCli) {
-      if (!isRealSandboxIsolationVerified()) {
-        gateNotes.push("REAL_CLI_BLOCKED: Sandbox isolation unproven, running safe simulation flow.")
-      } else {
-        const latestCheck = await getLatestCliCheck(dbTx, cli)
-        if (!latestCheck || !isCliReadyForExecution(latestCheck)) {
-          throw new PlanningCliNotReadyError(cli, "CLI health check status is not ok or auth unverified")
-        }
-        gateNotes.push(
-          "REAL_CLI_BLOCKED: Real CLI planning generation harness is pending containerized executor; safe simulation flow used."
-        )
+      const hb = setInterval(() => {
+        db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { heartbeatAt: new Date() } }).catch(() => undefined)
+      }, heartbeatMs)
+      let outcome: StageRunOutcome
+      try {
+        outcome = await options.runner({
+          taskId: `request-${request.id}`,
+          taskRunId: "planning",
+          agentRunId: agentRun.id,
+          stage,
+          role: def.role,
+          cli,
+          model: profile?.model ?? undefined,
+          effort: profile?.effort ?? undefined,
+          cwd: wtPath,
+          promptFile,
+          outputDir,
+          timeoutMs: stageTimeoutMs,
+          signal,
+          onSpawn: (pid) => {
+            db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { pid } }).catch(() => undefined)
+          },
+        })
+      } catch (err) {
+        return await fail(`runner error: ${err instanceof Error ? err.message : String(err)}`)
+      } finally {
+        clearInterval(hb)
       }
-    }
 
-    const planContent = [
-      `# Execution Plan: ${request.title}`,
-      "",
-      `Plan Version: ${nextPlanVersion}`,
-      `Project Key: ${request.project.key}`,
-      "",
-      "## Tasks Overview",
-      "- TASK-1: Core Implementation",
-      "- TASK-2: Verification and Quality Gate",
-    ].join("\n")
+      await recordUsage(db, agentRun.id, outcome.usage)
+      if (outcome.timedOut) await fail(`timeout after ${Math.round(stageTimeoutMs / 60_000)} min`)
+      if (outcome.exitCode !== 0) await fail(`${cli} exited ${outcome.exitCode}: ${redactSecrets(outcome.stdoutTail).slice(-300)}`)
 
-    const tasksJsonContent = JSON.stringify(
-      [
-        {
-          key: "TASK-1",
-          title: `Implement ${request.title}`,
-          phase: "implementation",
-          assignedRole: "developer",
-          priority: "high",
-          dependencies: [],
-          description: "Core implementation task broken down from requirements",
-        },
-        {
-          key: "TASK-2",
-          title: `Verify ${request.title}`,
-          phase: "verification",
-          assignedRole: "qa-engineer",
-          priority: "medium",
-          dependencies: ["TASK-1"],
-          description: "Comprehensive verification and automated tests",
-        },
-      ],
-      null,
-      2
-    )
-
-    // Validate tasks.json Zod schema + cycle checks
-    tasksJsonItems = parseAndValidateTasksJson(tasksJsonContent)
-
-    const planRes = await writeArtifactAtomic(planDir, "plan.md", planContent)
-    const tasksRes = await writeArtifactAtomic(planDir, "tasks.json", tasksJsonContent)
-
-    allArtifacts["plan.md"] = planRes
-    allArtifacts["tasks.json"] = tasksRes
-
-    stageResults.push({
-      stage: "planning",
-      role: "task-planner",
-      cli,
-      artifacts: { "plan.md": planRes, "tasks.json": tasksRes },
-      isSimulated,
-      gateNotes: gateNotes.length > 0 ? gateNotes : undefined,
-    })
-  }
-
-  // 5. Execute Stage 3: Architecture
-  {
-    const profile = profileMap.get("architecture::system-architect")
-    const cli = profile?.cli ?? "claude"
-    const skills = profile?.skills ?? []
-
-    await assertSkillsValid("system-architect", cli, skills)
-
-    const gateNotes: string[] = []
-    const isSimulated = true
-
-    if (options.useRealCli) {
-      if (!isRealSandboxIsolationVerified()) {
-        gateNotes.push("REAL_CLI_BLOCKED: Sandbox isolation unproven, running safe simulation flow.")
-      } else {
-        const latestCheck = await getLatestCliCheck(dbTx, cli)
-        if (!latestCheck || !isCliReadyForExecution(latestCheck)) {
-          throw new PlanningCliNotReadyError(cli, "CLI health check status is not ok or auth unverified")
+      const written: Record<string, WriteArtifactResult> = {}
+      for (const name of def.files) {
+        let content: string
+        try {
+          content = (await readArtifact(outputDir, name)).content
+        } catch {
+          return await fail(`missing ${name}`)
         }
-        gateNotes.push(
-          "REAL_CLI_BLOCKED: Real CLI planning generation harness is pending containerized executor; safe simulation flow used."
-        )
+        if (!content.trim()) await fail(`${name} is empty`)
+        if (name === "tasks.json") {
+          try {
+            tasksJsonItems = parseAndValidateTasksJson(content)
+          } catch (err) {
+            return await fail(`tasks.json invalid: ${err instanceof Error ? err.message : String(err)}`)
+          }
+        }
+        written[name] = await writeArtifactAtomic(planDir, name, content)
+        allArtifacts[name] = written[name]
       }
+
+      await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "succeeded", endedAt: new Date() } })
+      await ev("run.completed", { ...ctx, agentRunId: agentRun.id, usage: outcome.usage ?? null })
+      stageResults.push({ stage, role: def.role, cli, artifacts: written })
     }
-
-    const archContent = [
-      `# Architecture Specification: ${request.title}`,
-      "",
-      "## 1. Modular Architecture",
-      "Modular monolith inside personal-workspace, isolated ai-office module.",
-      "",
-      "## 2. Security Boundaries",
-      "Subprocesses run in isolated worktrees with sanitized environment variables.",
-      "No secrets or production database credentials provided to agents.",
-    ].join("\n")
-
-    const archRes = await writeArtifactAtomic(planDir, "architecture.md", archContent)
-    allArtifacts["architecture.md"] = archRes
-
-    stageResults.push({
-      stage: "architecture",
-      role: "system-architect",
-      cli,
-      artifacts: { "architecture.md": archRes },
-      isSimulated,
-      gateNotes: gateNotes.length > 0 ? gateNotes : undefined,
-    })
-  }
-
-  // 5b. Execute Design Lifecycle stages if requiresUi is true
-  if (request.requiresUi) {
-    // 1. ux-research
-    const uxProfile = profileMap.get("ux-research::ux-researcher")
-    const uxCli = uxProfile?.cli ?? "claude"
-    await assertSkillsValid("ux-researcher", uxCli, uxProfile?.skills ?? [])
-    const uxContent = [
-      `# UX Specification: ${request.title}`,
-      "",
-      "## 1. User Research & Personas",
-      "Core user workflow and accessibility requirements.",
-    ].join("\n")
-    const uxRes = await writeArtifactAtomic(planDir, "ux-spec.md", uxContent)
-    allArtifacts["ux-spec.md"] = uxRes
-    stageResults.push({
-      stage: "ux-research",
-      role: "ux-researcher",
-      cli: uxCli,
-      artifacts: { "ux-spec.md": uxRes },
-      isSimulated: true,
-    })
-
-    // 2. wireframe
-    const wfProfile = profileMap.get("wireframe::ui-designer")
-    const wfCli = wfProfile?.cli ?? "agy"
-    await assertSkillsValid("ui-designer", wfCli, wfProfile?.skills ?? [])
-    const wfContent = [
-      `# Design Specification: ${request.title}`,
-      "",
-      "## 1. Screen Layout & Wireframes",
-      "Layout structure and UI components for desktop and mobile.",
-    ].join("\n")
-    const wfRes = await writeArtifactAtomic(planDir, "design-spec.md", wfContent)
-    allArtifacts["design-spec.md"] = wfRes
-    stageResults.push({
-      stage: "wireframe",
-      role: "ui-designer",
-      cli: wfCli,
-      artifacts: { "design-spec.md": wfRes },
-      isSimulated: true,
-    })
-
-    // 3. design-system
-    const dsProfile = profileMap.get("design-system::design-system-engineer")
-    const dsCli = dsProfile?.cli ?? "agy"
-    await assertSkillsValid("design-system-engineer", dsCli, dsProfile?.skills ?? [])
-    const tokensContent = JSON.stringify({ colors: { primary: "#4f46e5" }, spacing: { sm: "0.5rem" } }, null, 2)
-    const compContent = [
-      `# Component Specification: ${request.title}`,
-      "",
-      "## 1. Design Tokens and Components",
-      "Color palette, typography, and interactive components.",
-    ].join("\n")
-    const tokensRes = await writeArtifactAtomic(planDir, "tokens.json", tokensContent)
-    const compRes = await writeArtifactAtomic(planDir, "component-spec.md", compContent)
-    allArtifacts["tokens.json"] = tokensRes
-    allArtifacts["component-spec.md"] = compRes
-    stageResults.push({
-      stage: "design-system",
-      role: "design-system-engineer",
-      cli: dsCli,
-      artifacts: { "tokens.json": tokensRes, "component-spec.md": compRes },
-      isSimulated: true,
-    })
-
-    // 4. design-validation
-    const dvProfile = profileMap.get("design-validation::design-validator")
-    const dvCli = dvProfile?.cli ?? "codex"
-    await assertSkillsValid("design-validator", dvCli, dvProfile?.skills ?? [])
-    const dvContent = [
-      `# Design Validation: ${request.title}`,
-      "",
-      "Verdict: PASSED",
-      "WCAG 2.1 AA Compliance Verified.",
-    ].join("\n")
-    const dvRes = await writeArtifactAtomic(planDir, "design-validation.md", dvContent)
-    allArtifacts["design-validation.md"] = dvRes
-    stageResults.push({
-      stage: "design-validation",
-      role: "design-validator",
-      cli: dvCli,
-      artifacts: { "design-validation.md": dvRes },
-      isSimulated: true,
-    })
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err)
+    await ev("plan.failed", { stage: current, reason: reason.slice(0, 500) }).catch(() => undefined)
+    throw err instanceof PlanningStageError ? err : new PlanningStageError(current, reason)
+  } finally {
+    if (wtAdded) {
+      await removeTaskWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, run }).catch((e) =>
+        console.error("[ai-office:planning] worktree cleanup failed:", e)
+      )
+    }
   }
 
   // 6. Compute composite SHA-256 digest of all plan artifacts in sorted order
@@ -467,15 +424,40 @@ export async function runPlanningPipeline(
       })
     }
 
+    // Re-write: the tasks of the replaced plan(s) never started (checked above), so cancel them directly
+    await tx.aiOfficeTask.updateMany({
+      where: {
+        plan: { requestId: request.id },
+        planId: { not: submittedPlan.id },
+        state: { in: ["WAITING_APPROVAL", "APPROVED"] },
+      },
+      data: { state: "CANCELLED", version: { increment: 1 } },
+    })
+
     // Create Tasks from tasks.json in WAITING_APPROVAL state
     const taskKeyToId = new Map<string, string>()
+
+    // Task keys are unique per project: a re-write must not reuse keys of cancelled tasks
+    const taken = new Set(
+      (await tx.aiOfficeTask.findMany({ where: { projectId: request.projectId }, select: { key: true } })).map(
+        (t: { key: string }) => t.key.toUpperCase()
+      )
+    )
+    let nextNum = 1
+    const freshKey = () => {
+      while (taken.has(`TASK-${nextNum}`)) nextNum++
+      const k = `TASK-${nextNum}`
+      taken.add(k)
+      return k
+    }
 
     for (const item of tasksJsonItems) {
       const task = await createTask(tx, {
         projectId: request.projectId,
         planId: submittedPlan.id,
-        key: item.key,
+        key: taken.has(item.key.toUpperCase()) ? freshKey() : item.key,
         title: item.title,
+        description: item.description ?? null,
         phase: item.phase,
         assignedRole: item.assignedRole,
         priority: item.priority,
@@ -496,6 +478,12 @@ export async function runPlanningPipeline(
       }
     }
 
+    // The request is planned once its plan and tasks exist (DRAFT -> PLANNED, per state-machine.ts)
+    await tx.aiOfficeRequest.updateMany({
+      where: { id: request.id, state: "DRAFT" },
+      data: { state: "PLANNED" },
+    })
+
     // Record event
     await recordEvent(tx, {
       projectId: request.projectId,
@@ -509,6 +497,11 @@ export async function runPlanningPipeline(
       },
     })
   })
+
+  await writeTaskBriefs(
+    planDir,
+    createdTasks.map((t, i) => ({ key: t.key, item: tasksJsonItems[i] }))
+  )
 
   return {
     requestId: request.id,

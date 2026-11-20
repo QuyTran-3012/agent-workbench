@@ -64,6 +64,7 @@ export const TaskCreateSchema = z.object({
     .min(1)
     .regex(/^TASK-\d+$/i, "Task key must match TASK-<n> format"),
   title: z.string().min(1).max(250),
+  description: z.string().max(20000).optional().nullable(),
   phase: z.string().min(1).default("planning"),
   assignedRole: z.string().min(1).default("developer"),
   priority: z.enum(TASK_PRIORITIES).default("medium"),
@@ -199,6 +200,8 @@ export const TaskPlanItemSchema = z.object({
   skills: z.array(z.string()).default([]),
   qualityGates: z.array(z.string()).default([]),
   description: z.string().optional().nullable(),
+  allowedFiles: z.array(z.string()).default([]),
+  verification: z.array(z.string()).default([]),
 })
 
 export type TaskPlanItem = z.infer<typeof TaskPlanItemSchema>

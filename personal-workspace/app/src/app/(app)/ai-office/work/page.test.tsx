@@ -81,7 +81,7 @@ describe("AiOfficeWorkPage", () => {
     const html = renderToString(jsx)
 
     expect(html).toContain("Công việc (Work)")
-    expect(html).toContain("Yêu cầu (Requests)")
+    expect(html).toContain("Draft chờ lập plan")
     expect(html).toContain("Add OAuth2 Login")
   })
 })

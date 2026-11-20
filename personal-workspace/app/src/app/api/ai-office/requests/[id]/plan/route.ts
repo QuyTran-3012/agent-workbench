@@ -5,15 +5,17 @@ import {
   requireAiOfficeApiUser,
   verifyRequestAccess,
 } from "@/modules/ai-office/access"
+import { prisma } from "@/server/db"
+import { enqueuePlanningJob, getAiOfficeBoss } from "@/modules/ai-office/queue"
 import {
-  runPlanningPipeline,
+  assertCanPlan,
   PlanningSkillMissingError,
   PlanningCliNotReadyError,
   SandboxIsolationUnverifiedError,
 } from "@/modules/ai-office/planning"
 
 export async function POST(
-  req: NextRequest,
+  _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAiOfficeApiUser()
@@ -23,28 +25,13 @@ export async function POST(
   const access = await verifyRequestAccess(id, auth.user)
   if (access.error) return access.error
 
-  let body: Record<string, unknown> = {}
   try {
-    const text = await req.text()
-    if (text) {
-      body = JSON.parse(text)
+    await assertCanPlan(prisma, id)
+    const queued = await enqueuePlanningJob(await getAiOfficeBoss(), { requestId: id, rewrite: false, actorId: auth.user.id })
+    if (!queued.enqueued) {
+      return Response.json({ ok: false, error: queued.error ?? "Không đưa được việc vào hàng đợi", code: "QUEUE_UNAVAILABLE" }, { status: 503 })
     }
-  } catch {
-    return Response.json(
-      { ok: false, error: "Invalid JSON body", code: "INVALID_JSON" },
-      { status: 400 }
-    )
-  }
-
-  const useRealCli = Boolean(body.useRealCli)
-
-  try {
-    const result = await runPlanningPipeline(id, {
-      actorId: auth.user.id,
-      useRealCli,
-    })
-
-    return Response.json({ ok: true, data: result }, { status: 201 })
+    return Response.json({ ok: true, data: { requestId: id, jobId: queued.jobId, status: "planning" } }, { status: 202 })
   } catch (err) {
     if (err instanceof PlanningSkillMissingError) {
       return Response.json(

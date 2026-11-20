@@ -304,9 +304,16 @@ export async function checkClaudeHealth(
   }
 }
 
-/** Pinned T0 flags (claude-capabilities.json). Prompt is piped via stdin, never argv. */
+/**
+ * Prompt is piped via stdin, never argv. Verified live 2026-11-19: `-p` + stream-json exits
+ * without `--verbose`, and without a permission mode every Write is denied. acceptEdits allows
+ * edits in cwd and outputDir only; Bash stays denied.
+ */
 export function buildClaudeArgv(req: StageRunRequest): string[] {
-  const argv = ["claude", "-p", "--output-format", "stream-json"]
+  const argv = [
+    "claude", "-p", "--output-format", "stream-json", "--verbose",
+    "--permission-mode", "acceptEdits", "--add-dir", req.outputDir,
+  ]
   if (req.model) argv.push("--model", req.model)
   return argv
 }

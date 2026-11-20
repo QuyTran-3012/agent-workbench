@@ -40,6 +40,8 @@ export interface ProcessExecutionOptions {
 export interface ProcessExecutionResult {
   exitCode: number
   stdout: string
+  /** Last 64 KB of stdout; stdout itself stops growing at MAX_CAPTURE_BYTES, so final lines (usage) live here. */
+  stdoutEnd?: string
   stderr: string
   durationMs: number
   timedOut: boolean
@@ -216,9 +218,11 @@ export async function runSecureProcess(
   if (child.pid) options.onSpawn?.(child.pid)
 
   let stdout = ""
+  let stdoutEnd = ""
   let stderr = ""
   child.stdout?.on("data", (d) => {
     if (stdout.length < MAX_CAPTURE_BYTES) stdout += d.toString()
+    stdoutEnd = (stdoutEnd + d.toString()).slice(-65_536)
   })
   child.stderr?.on("data", (d) => {
     if (stderr.length < MAX_CAPTURE_BYTES) stderr += d.toString()
@@ -239,7 +243,7 @@ export async function runSecureProcess(
     const finish = (exitCode: number, error?: string) => {
       clearTimeout(timer)
       options.signal?.removeEventListener("abort", onAbort)
-      resolve({ exitCode, stdout, stderr, durationMs: Date.now() - started, timedOut, error })
+      resolve({ exitCode, stdout, stdoutEnd, stderr, durationMs: Date.now() - started, timedOut, error })
     }
     child.on("error", (err) => finish(-1, err.message))
     child.on("close", (code) => finish(code ?? -1))

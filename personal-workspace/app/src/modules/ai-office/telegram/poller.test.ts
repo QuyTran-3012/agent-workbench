@@ -31,7 +31,7 @@ describe("Telegram Poller Lifecycle", () => {
     const mockDb = {
       aiOfficeTask: {
         findMany: vi.fn().mockResolvedValue([
-          { id: "task-1", state: "WAITING_APPROVAL" },
+          { id: "task-1", key: "TASK-1", title: "Demo", state: "WAITING_APPROVAL" },
         ]),
         findFirst: vi.fn().mockResolvedValue(null),
       },

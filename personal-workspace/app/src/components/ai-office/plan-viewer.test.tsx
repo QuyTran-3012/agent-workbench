@@ -39,16 +39,27 @@ describe("PlanViewer Component", () => {
     },
   ]
 
-  it("renders plan details, version, digest, artifacts and task list", () => {
-    const html = renderToString(<PlanViewer plans={samplePlans} />)
+  it("renders request title, tasks, collapsed technical files and actions", () => {
+    const html = renderToString(
+      <PlanViewer plans={[{ ...samplePlans[0], requestTitle: "trang demo" }]} />
+    )
 
-    expect(html).toContain("Kế hoạch phiên bản")
-    expect(html).toContain("Hiện hành (Active)")
+    expect(html).toContain("trang demo</h2>")
+    expect(html).not.toContain("Kế hoạch phiên bản")
+    expect(html).toContain("Viết lại plan")
     expect(html).toContain("aabbccdd00112233aabbccdd00112233aabbccdd00112233aabbccdd00112233")
     expect(html).toContain("requirements.md")
     expect(html).toContain("tasks.json")
     expect(html).toContain("TASK-1")
     expect(html).toContain("Setup Auth")
     expect(html).toContain("Phê duyệt kế hoạch")
+  })
+
+  it("hides re-write once a task has started", () => {
+    const started = {
+      ...samplePlans[0],
+      tasks: [{ ...samplePlans[0].tasks![0], state: "RUNNING" }],
+    }
+    expect(renderToString(<PlanViewer plans={[started]} />)).not.toContain("Viết lại plan")
   })
 })

@@ -9,6 +9,7 @@ import {
 import { prisma } from "@/server/db"
 import {
   readArtifact,
+  DEFAULT_ARTIFACTS_ROOT,
   ArtifactPathTraversalError,
   ArtifactSymlinkError,
   ArtifactHashMismatchError,
@@ -37,9 +38,10 @@ export async function GET(
   }
 
   try {
-    const dir = path.dirname(artifact.path)
-    const fileName = path.basename(artifact.path)
-    const result = await readArtifact(dir, fileName, artifact.sha256)
+    // Plan artifacts store an absolute path; task artifacts store one relative to the artifacts root.
+    const result = path.isAbsolute(artifact.path)
+      ? await readArtifact(path.dirname(artifact.path), path.basename(artifact.path), artifact.sha256)
+      : await readArtifact(DEFAULT_ARTIFACTS_ROOT, artifact.path, artifact.sha256)
 
     return Response.json({
       ok: true,

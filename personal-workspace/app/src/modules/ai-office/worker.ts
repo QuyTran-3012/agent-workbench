@@ -12,13 +12,13 @@ import path from "node:path"
 import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT } from "./adapters/fake"
 import { createRealStageRunner } from "./adapters/real-runner"
 import { DEFAULT_ARTIFACTS_ROOT } from "./artifacts"
-import { isRealSandboxIsolationVerified } from "./planning"
+import { isRealSandboxIsolationVerified, runPlanningPipeline, PlanningStageError } from "./planning"
 import { runTaskPipeline } from "./pipeline"
 import { runReaperPass } from "./reaper"
 import { reapStaleDeployments, runApprovedReleases } from "./deploy"
 import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
-import type { AiOfficeCliCheckPayload } from "./queue"
+import type { AiOfficeCliCheckPayload, AiOfficePlanningPayload } from "./queue"
 import {
   AI_OFFICE_MAINTENANCE_QUEUE,
   runMaintenancePass,
@@ -70,9 +70,46 @@ export async function startAiOfficeWorker(
   let reaperTimer: NodeJS.Timeout | null = null
   let deploying = false
 
-  // Process a single job (either a task run or a CLI health check)
-  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload>) => {
+  // Set once the Telegram transport exists; planning results are reported through it.
+  let notify: ((chatIds: number[], text: string) => Promise<void>) | null = null
+  let notifyAllowlist: number[] = []
+
+  const NL = String.fromCharCode(10)
+  const processPlanningJob = async (data: AiOfficePlanningPayload) => {
+    const req = await db.aiOfficeRequest.findUnique({
+      where: { id: data.requestId },
+      select: { title: true, createdBy: true },
+    })
+    const creator = /^telegram:(\d+)$/.exec(req?.createdBy ?? "")
+    const creatorId = creator ? Number(creator[1]) : null
+    const chats = creatorId !== null && notifyAllowlist.includes(creatorId) ? [creatorId] : notifyAllowlist
+    const say = (text: string) => notify?.(chats, text).catch(() => undefined)
+    try {
+      const result = await runPlanningPipeline(data.requestId, {
+        db,
+        actorId: data.actorId,
+        runner: isRealSandboxIsolationVerified() ? createRealStageRunner() : createFakeStageRunner(DEFAULT_FAKE_SCRIPT),
+        artifactsRoot: DEFAULT_ARTIFACTS_ROOT,
+        worktreesRoot: process.env.AI_OFFICE_WORKTREES_DIR ?? path.join(DEFAULT_ARTIFACTS_ROOT, "worktrees"),
+        signal: options.signal ?? new AbortController().signal,
+      })
+      const list = result.createdTasks.map((t) => `• ${t.key} ${t.title}`).join(NL)
+      await say([`✅ Plan v${result.planVersion} cho "${req?.title ?? data.requestId}" (${result.createdTasks.length} task):`, list, "", "Duyệt bằng /approve."].join(NL))
+    } catch (err) {
+      const stage = err instanceof PlanningStageError ? err.stage : "planning"
+      const reason = err instanceof PlanningStageError ? err.reason : err instanceof Error ? err.message : String(err)
+      console.error("[ai-office:worker] planning failed:", err)
+      await say([`❌ Lập plan lỗi ở giai đoạn ${stage}: ${reason.slice(0, 300)}`, "", `Chạy lại: /approve_draft_plan ${data.requestId.slice(0, 8)}`].join(NL))
+    }
+  }
+
+  // Process a single job (a task run, a planning run or a CLI health check)
+  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>) => {
     const data = job.data
+    if ("kind" in data && data.kind === "planning") {
+      await processPlanningJob(data)
+      return
+    }
     // Handle CLI health check job
     if ("cli" in data && "kind" in data) {
       try {
@@ -114,7 +151,7 @@ export async function startAiOfficeWorker(
       workOptions.localConcurrency = options.concurrency
     }
 
-    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload>(
+    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>(
       AI_OFFICE_QUEUE,
       workOptions,
       async ([job]) => {
@@ -203,6 +240,10 @@ export async function startAiOfficeWorker(
       (telegramConfig.botToken ? new HttpTelegramTransport(telegramConfig.botToken) : null)
 
     if (transport) {
+      notifyAllowlist = telegramConfig.allowlist
+      notify = async (chatIds, text) => {
+        for (const id of chatIds) await transport.sendMessage({ chat_id: id, text })
+      }
       telegramPoller = new TelegramPoller({
         db,
         transport,

@@ -1,5 +1,6 @@
 import type { ValidCli } from "../roles"
 import type { ErrorKind } from "../types"
+import type { CliUsage } from "./usage"
 
 export const EXECUTION_STAGES = [
   "implementation",
@@ -36,6 +37,7 @@ export interface StageRunOutcome {
   sessionId?: string
   errorKind?: ErrorKind
   stdoutTail: string
+  usage?: CliUsage | null
 }
 
 export type StageRunner = (req: StageRunRequest) => Promise<StageRunOutcome>

@@ -4,10 +4,10 @@ import * as React from "react"
 import {
   FileText,
   CheckCircle,
-  ShieldCheck,
   ChevronRight,
   ListTodo,
   ExternalLink,
+  RefreshCw,
 } from "lucide-react"
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
@@ -37,6 +37,7 @@ export interface PlanTaskItem {
 export interface PlanData {
   id: string
   requestId: string
+  requestTitle?: string
   planVersion: number
   digest: string
   status: "draft" | "active" | "superseded"
@@ -54,6 +55,9 @@ export interface PlanViewerProps {
   onSelectTask?: (task: PlanTaskItem) => void
 }
 
+// Re-writing replaces the plan, so it is only offered before the plan is approved.
+const REWRITABLE_STATES = new Set(["WAITING_APPROVAL"])
+
 export function PlanViewer({
   plans,
   activePlanId,
@@ -67,6 +71,8 @@ export function PlanViewer({
     (PlanArtifactItem & { content?: string; sizeBytes?: number }) | null
   >(null)
   const [isLoadingArtifact, setIsLoadingArtifact] = React.useState(false)
+  const [isRewriting, setIsRewriting] = React.useState(false)
+  const [rewriteError, setRewriteError] = React.useState<string | null>(null)
 
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0]
 
@@ -103,111 +109,96 @@ export function PlanViewer({
     }
   }
 
+  const handleRewrite = async () => {
+    if (!window.confirm("Viết lại plan? Plan hiện tại bị thay thế và các task phải duyệt lại.")) return
+    setIsRewriting(true)
+    setRewriteError(null)
+    try {
+      const res = await fetch(`/api/ai-office/requests/${currentPlan.requestId}/plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      })
+      const json = await res.json()
+      if (res.ok && json.ok) {
+        onPlanApproved?.()
+      } else {
+        setRewriteError(json.error || "Không viết lại được plan")
+      }
+    } catch (err) {
+      setRewriteError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setIsRewriting(false)
+    }
+  }
+
   const isApproved = currentPlan.tasks?.some((t) => t.state === "APPROVED")
+  const canRewrite = (currentPlan.tasks ?? []).every((t) => REWRITABLE_STATES.has(t.state))
 
   return (
     <div className="space-y-6">
-      {/* Header & Version Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              Kế hoạch phiên bản {currentPlan.planVersion}
-            </h2>
-            <span
-              className={`text-xs px-2 py-0.5 rounded font-medium ${
-                currentPlan.status === "active"
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
-              }`}
-            >
-              {currentPlan.status === "active" ? "Hiện hành (Active)" : "Đã bị thay thế (Superseded)"}
-            </span>
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500 font-mono">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Digest: {currentPlan.digest}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {plans.length > 1 && (
-            <select
-              value={currentPlan.id}
-              onChange={(e) => setUserSelectedPlanId(e.target.value)}
-              className="text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-1.5"
-            >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  v{p.planVersion} ({p.status})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {currentPlan.status === "active" && (
-            <button
-              type="button"
-              onClick={() => setIsApprovalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-xs"
-            >
-              <CheckCircle className="w-4 h-4" />
-              {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Artifacts Section */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3 flex items-center gap-1.5">
-          <FileText className="w-4 h-4" />
-          Tài liệu tạo ra (Artifacts)
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          {currentPlan.artifacts && currentPlan.artifacts.length > 0 ? (
-            currentPlan.artifacts.map((art) => {
-              const name = art.path.split(/[/\\]/).pop() || art.path
-              return (
-                <button
-                  key={art.id}
-                  type="button"
-                  onClick={() => handleOpenArtifact(art)}
-                  disabled={isLoadingArtifact}
-                  className="flex items-center justify-between p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors text-left group"
-                >
-                  <div className="min-w-0 pr-2">
-                    <p className="text-xs font-mono font-medium text-neutral-900 dark:text-neutral-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-                      {name}
-                    </p>
-                    <p className="text-[10px] text-neutral-400 font-mono mt-0.5 truncate">
-                      sha256: {art.sha256.slice(0, 8)}…
-                    </p>
-                  </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-600 dark:group-hover:text-neutral-200 shrink-0" />
-                </button>
-              )
-            })
-          ) : (
-            <p className="text-xs text-neutral-500 col-span-full">Chưa có tài liệu nào được liên kết.</p>
-          )}
-        </div>
-      </div>
-
-      {/* Active Artifact Viewer Drawer/Modal */}
-      {activeArtifact && (
-        <ArtifactViewer
-          artifact={activeArtifact}
-          onClose={() => setActiveArtifact(null)}
-        />
+      {/* Plan picker: one dropdown for all plans */}
+      {plans.length > 1 && (
+        <select
+          value={currentPlan.id}
+          onChange={(e) => setUserSelectedPlanId(e.target.value)}
+          aria-label="Chọn plan"
+          className="w-full sm:w-80 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 dark:[color-scheme:dark] [color-scheme:light]"
+        >
+          {plans.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.requestTitle ?? p.requestId.slice(0, 8)}
+            </option>
+          ))}
+        </select>
       )}
 
-      {/* Tasks Breakdown Section */}
+      {/* Header: what this plan is for + actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+            Plan: {currentPlan.requestTitle ?? `Yêu cầu ${currentPlan.requestId.slice(0, 8)}`}
+          </h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            {currentPlan.tasks?.length ?? 0} tác vụ
+            {isApproved ? " • đã duyệt" : " • chờ duyệt"}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {canRewrite && (
+            <button
+              type="button"
+              onClick={handleRewrite}
+              disabled={isRewriting}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRewriting ? "animate-spin" : ""}`} />
+              Viết lại plan
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsApprovalOpen(true)}
+            disabled={!currentPlan.tasks?.length}
+            className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-xs"
+          >
+            <CheckCircle className="w-4 h-4" />
+            {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
+          </button>
+        </div>
+      </div>
+
+      {rewriteError && (
+        <p className="text-xs text-red-600 dark:text-red-400">{rewriteError}</p>
+      )}
+
+      {/* Tasks first: this is what the plan actually does */}
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3 flex items-center gap-1.5">
           <ListTodo className="w-4 h-4" />
-          Danh sách tác vụ theo kế hoạch ({currentPlan.tasks?.length ?? 0})
+          Danh sách tác vụ ({currentPlan.tasks?.length ?? 0})
         </h3>
 
         <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -255,6 +246,55 @@ export function PlanViewer({
           )}
         </div>
       </div>
+
+      {/* Technical files, closed by default */}
+      <details className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs">
+        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
+          <FileText className="w-4 h-4" />
+          Tài liệu kỹ thuật ({currentPlan.artifacts?.length ?? 0})
+        </summary>
+
+        <p className="mt-3 text-[10px] text-neutral-400 font-mono break-all">
+          Digest: {currentPlan.digest}
+        </p>
+
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {currentPlan.artifacts && currentPlan.artifacts.length > 0 ? (
+            currentPlan.artifacts.map((art) => {
+              const name = art.path.split(/[/\\]/).pop() || art.path
+              return (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => handleOpenArtifact(art)}
+                  disabled={isLoadingArtifact}
+                  className="flex items-center justify-between p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors text-left group"
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="text-xs font-mono font-medium text-neutral-900 dark:text-neutral-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                      {name}
+                    </p>
+                    <p className="text-[10px] text-neutral-400 font-mono mt-0.5 truncate">
+                      sha256: {art.sha256.slice(0, 8)}…
+                    </p>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-600 dark:group-hover:text-neutral-200 shrink-0" />
+                </button>
+              )
+            })
+          ) : (
+            <p className="text-xs text-neutral-500 col-span-full">Chưa có tài liệu nào được liên kết.</p>
+          )}
+        </div>
+      </details>
+
+      {/* Active Artifact Viewer Drawer/Modal */}
+      {activeArtifact && (
+        <ArtifactViewer
+          artifact={activeArtifact}
+          onClose={() => setActiveArtifact(null)}
+        />
+      )}
 
       {/* Approval Dialog */}
       <ApprovalDialog

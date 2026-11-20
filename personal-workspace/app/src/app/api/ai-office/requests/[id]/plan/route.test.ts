@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { POST } from "./route"
 import { NextRequest } from "next/server"
 import * as planningModule from "@/modules/ai-office/planning"
+import * as queueModule from "@/modules/ai-office/queue"
 import * as accessModule from "@/modules/ai-office/access"
 import type { SessionUser } from "@/server/auth"
 
@@ -19,6 +20,7 @@ function mockUser(overrides: Partial<SessionUser> = {}): SessionUser {
 
 vi.mock("@/modules/ai-office/access")
 vi.mock("@/modules/ai-office/planning")
+vi.mock("@/modules/ai-office/queue")
 
 describe("POST /api/ai-office/requests/[id]/plan", () => {
   beforeEach(() => {
@@ -61,28 +63,19 @@ describe("POST /api/ai-office/requests/[id]/plan", () => {
       project: { id: "proj-1", ownerId: "admin-1" },
     } as unknown as Awaited<ReturnType<typeof accessModule.verifyRequestAccess>>)
 
-    vi.mocked(planningModule.runPlanningPipeline).mockResolvedValueOnce({
-      requestId: "req-1",
-      projectId: "proj-1",
-      planId: "plan-1",
-      planVersion: 1,
-      digest: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
-      artifacts: {},
-      stages: [],
-      createdTasks: [{ id: "t1", key: "TASK-1", title: "Task 1" }],
-    })
+    vi.mocked(planningModule.assertCanPlan).mockResolvedValueOnce(undefined)
+    vi.mocked(queueModule.getAiOfficeBoss).mockResolvedValueOnce({} as never)
+    vi.mocked(queueModule.enqueuePlanningJob).mockResolvedValueOnce({ enqueued: true, jobId: "job-1" } as never)
 
     const req = new NextRequest("http://localhost/api/ai-office/requests/req-1/plan", {
       method: "POST",
-      body: JSON.stringify({ useRealCli: false }),
     })
     const res = await POST(req, { params: Promise.resolve({ id: "req-1" }) })
-    expect(res.status).toBe(201)
+    expect(res.status).toBe(202)
 
     const data = await res.json()
     expect(data.ok).toBe(true)
-    expect(data.data.planId).toBe("plan-1")
-    expect(data.data.createdTasks).toHaveLength(1)
+    expect(data.data.status).toBe("planning")
   })
 
   it("handles PlanningSkillMissingError with 400", async () => {
@@ -94,7 +87,7 @@ describe("POST /api/ai-office/requests/[id]/plan", () => {
       project: { id: "proj-1" },
     } as unknown as Awaited<ReturnType<typeof accessModule.verifyRequestAccess>>)
 
-    vi.mocked(planningModule.runPlanningPipeline).mockRejectedValueOnce(
+    vi.mocked(planningModule.assertCanPlan).mockRejectedValueOnce(
       new planningModule.PlanningSkillMissingError("requirement-analyst", "unverified-skill")
     )
 

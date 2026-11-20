@@ -157,3 +157,31 @@ export async function enqueueCliCheckJob(
     }
   }
 }
+
+export interface AiOfficePlanningPayload {
+  payloadVersion: 1
+  kind: "planning"
+  requestId: string
+  rewrite: boolean
+  actorId: string
+}
+
+/** Queue a real AI planning run for a request; one at a time per request (singletonKey). */
+export async function enqueuePlanningJob(
+  boss: PgBoss | null | undefined,
+  payload: { requestId: string; rewrite: boolean; actorId: string }
+): Promise<EnqueueResult> {
+  if (!boss) return { enqueued: false, error: "Hàng đợi (pg-boss) chưa sẵn sàng" }
+  const jobPayload: AiOfficePlanningPayload = { payloadVersion: 1, kind: "planning", ...payload }
+  try {
+    const jobId = await boss.send(AI_OFFICE_QUEUE, jobPayload, {
+      singletonKey: `planning-${payload.requestId}`,
+      expireInSeconds: 3600,
+      retryLimit: 0,
+    })
+    if (!jobId) return { enqueued: false, error: "Request này đang có job lập plan" }
+    return { enqueued: true, jobId }
+  } catch (err) {
+    return { enqueued: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}

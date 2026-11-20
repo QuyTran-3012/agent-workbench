@@ -413,7 +413,7 @@ describe("Telegram Commands & Allowlist", () => {
       from: { id: 123456 },
       date: Math.floor(Date.now() / 1000),
       text: "/deploy TASK-1 production",
-    })
+    }, true)
 
     expect(fakeTransport.sentMessages).toHaveLength(1)
     expect(fakeTransport.sentMessages[0].text).toContain("chưa có phê duyệt production độc lập")

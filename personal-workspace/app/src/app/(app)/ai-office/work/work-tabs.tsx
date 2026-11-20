@@ -35,7 +35,14 @@ export function WorkTabs({
 
   const [requests, setRequests] = React.useState(initialRequests)
   const [plans, setPlans] = React.useState(initialPlans)
-  const [tasks] = React.useState(initialTasks)
+  const [allTasks] = React.useState(initialTasks)
+  const [taskPlanId, setTaskPlanId] = React.useState("")
+  const [showCancelled, setShowCancelled] = React.useState(false)
+  const tasks = allTasks.filter(
+    (t) =>
+      (showCancelled || t.state !== "CANCELLED") &&
+      (!taskPlanId || (t as { planId?: string }).planId === taskPlanId)
+  )
 
   const [selectedPlanId, setSelectedPlanId] = React.useState<string | undefined>(
     initialPlans[0]?.id
@@ -51,6 +58,7 @@ export function WorkTabs({
     const newPlan: PlanData = {
       id: pipelineResult.planId,
       requestId: pipelineResult.requestId,
+      requestTitle: requests.find((r) => r.id === pipelineResult.requestId)?.title,
       planVersion: pipelineResult.planVersion,
       digest: pipelineResult.digest,
       status: "active",
@@ -72,7 +80,8 @@ export function WorkTabs({
       })),
     }
 
-    setPlans((prev) => [newPlan, ...prev])
+    setRequests((prev) => prev.filter((r) => r.id !== pipelineResult.requestId))
+    setPlans((prev) => [newPlan, ...prev.filter((p) => p.requestId !== newPlan.requestId)])
     setSelectedPlanId(newPlan.id)
     setActiveTab("plans")
     setShowIntakeForm(false)
@@ -101,7 +110,7 @@ export function WorkTabs({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            Yêu cầu (Requests)
+            Draft chờ lập plan
             <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10">
               {requests.length}
             </span>
@@ -171,7 +180,7 @@ export function WorkTabs({
 
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
-              Danh sách các yêu cầu tiếp nhận (Intake Requests)
+              Draft chờ lập plan
             </h3>
 
             {requests.length > 0 ? (
@@ -199,24 +208,18 @@ export function WorkTabs({
                       <button
                         type="button"
                         onClick={() => {
-                          const p = plans.find((item) => item.requestId === req.id)
-                          if (p) {
-                            setSelectedPlanId(p.id)
-                            setActiveTab("plans")
-                          } else {
-                            handlePlanGenerated({
-                              planId: "new-plan",
-                              requestId: req.id,
-                              planVersion: 1,
-                              digest: "digest",
-                              artifacts: {},
-                              createdTasks: [],
-                            })
-                          }
+                          // real plan from the server, then reload so the Plans tab shows it
+                          fetch(`/api/ai-office/requests/${req.id}/plan`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: "{}",
+                          })
+                            .then((res) => (res.ok ? window.location.reload() : res.json().then((j) => window.alert(j.error ?? "Không lập được plan"))))
+                            .catch((err) => window.alert(String(err)))
                         }}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
                       >
-                        Xem kế hoạch
+                        Lập plan
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
@@ -258,9 +261,34 @@ export function WorkTabs({
             />
           ) : (
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
-                Tất cả tác vụ ({tasks.length})
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  Tác vụ ({tasks.length})
+                </h3>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5 text-xs text-neutral-500">
+                    <input
+                      type="checkbox"
+                      checked={showCancelled}
+                      onChange={(e) => setShowCancelled(e.target.checked)}
+                    />
+                    Hiện task đã hủy
+                  </label>
+                  <select
+                    value={taskPlanId}
+                    onChange={(e) => setTaskPlanId(e.target.value)}
+                    aria-label="Lọc theo plan"
+                    className="text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 dark:[color-scheme:dark] [color-scheme:light]"
+                  >
+                    <option value="">Tất cả plan</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.requestTitle ?? p.requestId.slice(0, 8)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               {tasks.length > 0 ? (
                 <div className="divide-y divide-neutral-100 dark:divide-neutral-800">

@@ -68,3 +68,19 @@ export async function removeTaskWorktree(opts: {
   await assertNoSymlinks(target, root)
   await git(opts.run, opts.repoRoot, ["worktree", "remove", "--force", "--", target])
 }
+
+/** Detached checkout of `ref` for read-only work (planning); no branch is created. */
+export async function addDetachedWorktree(opts: {
+  repoRoot: string
+  worktreesRoot: string
+  path: string
+  ref: string
+  run: HostCommandRunner
+}): Promise<void> {
+  if (!REF_RE.test(opts.ref)) throw new Error(`Invalid base branch '${opts.ref}'`)
+  await assertNoSymlinks(opts.path, opts.worktreesRoot)
+  await git(opts.run, opts.repoRoot, ["rev-parse", "--verify", "--end-of-options", `${opts.ref}^{commit}`])
+  await git(opts.run, opts.repoRoot, ["worktree", "prune"])
+  fs.mkdirSync(path.dirname(opts.path), { recursive: true })
+  await git(opts.run, opts.repoRoot, ["worktree", "add", "--detach", "--", opts.path, opts.ref])
+}

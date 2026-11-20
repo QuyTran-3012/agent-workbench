@@ -93,6 +93,20 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Prompt Philosophy chạy thật lấy từ bảng `studio_script_prompts`; file `app/scripts/studio-prompts/philosophy-system.md` là bản cập nhật qua script, không được giả định migration/backup cũ còn khớp DB.
 - Khi backup cũ lệch DB, chụp nội dung hiện tại trước rồi cập nhật theo điều kiện `key + content` trong transaction để tránh ghi đè sửa tay hoặc phiên cập nhật khác.
 
+## 2026-11-19: agy stdin stream-json
+- `agy --input-format stream-json` cần mỗi dòng stdin là `{"event":"user","message":{"content":"<prompt>"}}`; text thô làm agy thoát mã 1 ("failed to decode stream input"). `--print` trần không đọc stdin. Đã kiểm thật, agy ghi file được trong print mode.
+
 ## 2026-11-19: Skill vendor và quy tắc agent AI Office
 - 10 skill cài vào `ai-office/config/skills/vendor/` (không phải `.claude/skills/`); thêm skill mới = copy thư mục, tính sha256 của `SKILL.md` sau khi đổi CRLF thành LF, thêm vào `registry.yaml` (file này dùng CRLF) và `profiles.yaml`. `profiles.yaml` chỉ là seed: DB đã có profile thì phải seed lại (force) hoặc sửa trong UI.
 - `global.md` cấm agent đụng `.env*` và bắt dump DB trước khi làm việc với DB. `prepareWorktree` (`worktree-setup.ts`) chạy `npm ci` và `prisma generate` cho worktree mới, nhưng chỉ tìm `package-lock.json` ở `.` và `app`, nên repo mà app nằm ở thư mục con khác (ví dụ `personal-workspace/app`) chưa được cài.
+
+## 2026-11-19: Lập plan thật bằng claude
+- Planning chạy nền: lệnh Telegram/web chỉ enqueue job `kind:"planning"` vào queue `ai-office`; worker chạy `runPlanningPipeline` với runner được truyền vào (`planning.ts` không được import `real-runner`, sẽ vòng import). Muốn chạy thật phải restart worker và web.
+- `claude -p --output-format stream-json` cần `--verbose` và `--permission-mode acceptEdits --add-dir <outputDir>`, nếu không Write bị từ chối.
+- Cột `ai_office_tasks.description` thêm bằng migration tay; DB test đã thêm cột bằng SQL (chưa ghi vào `_prisma_migrations`, `db:deploy` trên DB test có thể báo cột đã tồn tại).
+- Nhiều file nguồn lẫn CRLF/LF: script sửa nhiều dòng phải chuẩn hóa `\r\n` trước; Bash tool làm hỏng `\n` trong heredoc, dùng `String.fromCharCode(10)`.
+
+## 2026-11-20: Token/cost của CLI
+- Usage đọc từ stdout stream-json: claude dòng `type:"result"` (có `total_cost_usd`), codex cộng các `turn.completed`, agy dòng `event:"result"`. Chỉ claude có cost; codex/agy chỉ có token. `inputTokens` đã gồm cache; lưu ở `ai_office_agent_runs` (`input/output/cached_tokens`, `cost_usd`) qua `usage-record.ts`.
+- `runSecureProcess` chỉ giữ 1 MB đầu của stdout; dòng usage ở cuối nên đọc thêm `stdoutEnd` (64 KB cuối). Task bị hủy/lỗi trước khi runner trả về thì không có usage.
+- DB test cần thêm 4 cột này bằng SQL (đã làm) vì migration history test lệch.

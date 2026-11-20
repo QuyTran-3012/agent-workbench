@@ -78,6 +78,8 @@ export interface TelegramTransport {
   sendMessage(params: TelegramSendMessageParams): Promise<{ messageId: number; ok: boolean }>
   answerCallbackQuery(params: TelegramAnswerCallbackQueryParams): Promise<boolean>
   getMe(): Promise<TelegramBotInfo>
+  /** Registers the "/" suggestion menu; optional so minimal transports keep working. */
+  setMyCommands?(commands: { command: string; description: string }[]): Promise<boolean>
 }
 
 export interface TelegramConfig {

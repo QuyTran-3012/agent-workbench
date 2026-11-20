@@ -1,3 +1,5 @@
+import { briefPath, reportPath, writePlanProgress } from "./plan-docs"
+import { recordUsage } from "./usage-record"
 import "server-only"
 
 import fsp from "node:fs/promises"
@@ -5,7 +7,7 @@ import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
 import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
-import { assertSafeArtifactPath, readArtifact, writeArtifactAtomic } from "./artifacts"
+import { assertSafeArtifactPath, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
 import { commitTaskBranch, ProtectedBranchError } from "./git-policy"
@@ -124,6 +126,25 @@ export async function runTaskPipeline(
   const task0 = await db.aiOfficeTask.findUniqueOrThrow({ where: { id: taskId } })
   const project = await db.aiOfficeProject.findUniqueOrThrow({ where: { id: task0.projectId } })
   const projectId = project.id
+  // Request text, plan file paths and dependency tasks, so a stage works from the plan and not only the title. Best effort: a lookup failure must not block the run.
+  const planContextLines = async (): Promise<string[]> => {
+    try {
+      const plan = await db.aiOfficePlan.findUnique({ where: { id: task0.planId }, include: { request: true } })
+      const deps = await db.aiOfficeTaskDependency.findMany({ where: { taskId }, include: { dependsOnTask: true } })
+      const lines: string[] = []
+      if (plan?.request) lines.push(`Request: ${plan.request.title}
+${plan.request.body ?? ""}`.trim())
+      if (plan) {
+        const planDir = getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot)
+        lines.push(`Plan: read ${["requirements.md", "plan.md", "architecture.md"].map((f) => path.join(planDir, f)).join(", ")} before you start.`)
+        lines.push(`Brief: ${briefPath(planDir, task0.key)} lists the files you may change and the verification commands; follow it.`)
+      }
+      if (deps.length) lines.push(["Depends on (already done):", ...deps.map((d) => `- ${d.dependsOnTask.key}: ${d.dependsOnTask.title} (report: ${plan ? reportPath(getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot), d.dependsOnTask.key) : "n/a"})`)].join(String.fromCharCode(10)))
+      return lines
+    } catch {
+      return []
+    }
+  }
   const readTask = () => db.aiOfficeTask.findUniqueOrThrow({ where: { id: taskId } })
 
   let snapshot = taskRun.profileSnapshot as unknown as ProfileSnapshot | null
@@ -366,8 +387,12 @@ export async function runTaskPipeline(
     const promptFile = path.join(dir, "prompt.md")
 
     const bug = stage === "implementation" ? await bugReportFor() : ""
+    const planContext = await planContextLines()
     const prompt = [
       `Task ${task0.key}: ${task0.title}`,
+      task0.description ? `Task description:
+${task0.description}` : "",
+      ...planContext,
       `Stage: ${stage}; role: ${role}`,
       `Write your outputs under ${outputDir}.`,
       `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
@@ -435,7 +460,10 @@ export async function runTaskPipeline(
             },
           })
           .then(
-            (outcome): Settled => ({ outcome }),
+            async (outcome): Promise<Settled> => {
+              await recordUsage(db, agentRunId, outcome.usage)
+              return { outcome }
+            },
             (error): Settled => ({ error })
           )
     let settled: Settled | "control"
@@ -568,7 +596,7 @@ export async function runTaskPipeline(
           errorKind: decision.kind === "fail" ? decision.errorKind : null,
         },
       })
-      await ev(tx, "run.completed", { ...ctx, agentRunId })
+      await ev(tx, "run.completed", { ...ctx, agentRunId, usage: outcome.usage ?? null })
 
       if (decision.kind === "fail") {
         await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
@@ -629,6 +657,7 @@ export async function runTaskPipeline(
     while (stage) {
       if (opts.signal.aborted) break
       const step = await executeStage(stage)
+      await writePlanProgress(db, task0.planId, opts.artifactsRoot)
       if (step.done) return { finalState: step.state }
       stage = step.next
     }

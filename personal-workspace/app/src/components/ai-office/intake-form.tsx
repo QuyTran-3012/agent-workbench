@@ -59,7 +59,6 @@ export function IntakeForm({
   projects,
   workflows: initialWorkflows,
   onRequestCreated,
-  onPlanGenerated,
 }: IntakeFormProps) {
   const [projectId, setProjectId] = React.useState(projects[0]?.id ?? "")
   const [title, setTitle] = React.useState("")
@@ -93,6 +92,7 @@ export function IntakeForm({
 
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
+  const [planQueued, setPlanQueued] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
   const [createdRequest, setCreatedRequest] = React.useState<IntakeRequestData | null>(null)
 
@@ -140,7 +140,6 @@ export function IntakeForm({
       const res = await fetch(`/api/ai-office/requests/${createdRequest.id}/plan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ useRealCli: false }),
       })
 
       const json = await res.json()
@@ -148,10 +147,10 @@ export function IntakeForm({
         throw new Error(json.error || "Failed to generate plan")
       }
 
-      onPlanGenerated?.(json.data)
+      // 202: planning runs in the worker; the button stays locked and the result shows under Plans.
+      setPlanQueued(true)
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : String(err))
-    } finally {
       setIsGeneratingPlan(false)
     }
   }
@@ -190,7 +189,7 @@ export function IntakeForm({
             disabled={isGeneratingPlan}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors disabled:opacity-50"
           >
-            {isGeneratingPlan ? "Đang lập kế hoạch…" : "Lập kế hoạch ngay (Generate Plan)"}
+            {planQueued ? "Đang lập plan ở nền (vài phút), xem kết quả ở tab Plans" : isGeneratingPlan ? "Đang gửi…" : "Lập kế hoạch ngay (Generate Plan)"}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -4,6 +4,7 @@ import { recordAuditLog } from "../audit"
 import {
   approvePlanService,
   startTaskService,
+  retryTaskService,
   pauseTaskService,
   cancelTaskService,
   createRequestService,
@@ -14,7 +15,8 @@ import {
   consumeCallbackNonce,
   CallbackError,
 } from "./callback"
-import { runPlanningPipeline } from "../planning"
+import { assertCanPlan, isPlanningRunning } from "../planning"
+import { enqueuePlanningJob, getAiOfficeBoss } from "../queue"
 import { sanitizeLog } from "./sanitizer"
 import type {
   TelegramTransport,
@@ -57,9 +59,15 @@ export async function findTaskByKeyOrId(db: PrismaClient, keyOrId: string) {
 /**
  * Dispatches an incoming Telegram text message to the appropriate handler.
  */
+// chat -> project key waiting for the request text (set by /new <key>, consumed by the next plain message)
+const pendingNewRequest = new Map<number, string>()
+// commands that change or stop work: always ask OK/Cancel first
+const NEEDS_CONFIRM = new Set(["/cancel", "/pause", "/deploy", "/rewrite_plan", "/retry"])
+
 export async function handleIncomingMessage(
   ctx: CommandContext,
-  msg: TelegramMessage
+  msg: TelegramMessage,
+  confirmed = false
 ): Promise<void> {
   const db = ctx.db ?? defaultDb
   const from = msg.from
@@ -90,6 +98,33 @@ export async function handleIncomingMessage(
     return
   }
 
+  // 1b. A plain message after "/new <project>" is the request text
+  if (!text.startsWith("/")) {
+    const projectKey = pendingNewRequest.get(msg.chat.id)
+    if (projectKey) {
+      pendingNewRequest.delete(msg.chat.id)
+      await handleNewRequestCommand(ctx, msg, projectKey, text)
+      return
+    }
+  } else {
+    pendingNewRequest.delete(msg.chat.id)
+  }
+
+  // 1c. Dangerous commands with a target ask OK/Cancel before running
+  if (NEEDS_CONFIRM.has(command) && args[0] && !confirmed) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `⚠️ Xác nhận chạy \`${command} ${args.join(" ")}\`?`,
+      reply_markup: {
+        inline_keyboard: [[
+          { text: "✅ OK", callback_data: `do:${command.slice(1)} ${args.join(" ")}` },
+          { text: "❌ Hủy", callback_data: "no:x" },
+        ]],
+      },
+    })
+    return
+  }
+
   // 2. Command routing
   switch (command) {
     case "/start":
@@ -97,12 +132,36 @@ export async function handleIncomingMessage(
       if (args.length > 0 && args[0].toUpperCase().startsWith("TASK-")) {
         await handleStartCommand(ctx, msg, args[0])
       } else {
-        await handleHelpCommand(ctx, msg)
+        await handleIncomingMessage(ctx, { ...msg, text: "/menu" })
       }
       break
 
     case "/help":
       await handleHelpCommand(ctx, msg)
+      break
+
+    case "/start_task":
+      if (!args[0]) await sendTaskPicker(ctx, msg, "start")
+      else await handleStartCommand(ctx, msg, args[0])
+      break
+
+    case "/menu":
+      await ctx.transport.sendMessage({
+        chat_id: msg.chat.id,
+        text: "🤖 AI Office - chọn thao tác:",
+        reply_markup: {
+          inline_keyboard: [
+            [btn("📁 Dự án", "projects"), btn("📋 Plans", "plans")],
+            [btn("✨ Yêu cầu mới", "new"), btn("📥 Draft chờ plan", "draft_list")],
+            [btn("🔍 Xem plan task", "plan"), btn("📊 Trạng thái", "status")],
+            [btn("✅ Duyệt task", "approve"), btn("▶ Chạy task", "start_task")],
+            [btn("🔄 Viết lại plan", "rewrite_plan"), btn("📜 Log", "logs")],
+            [btn("⏸ Tạm dừng", "pause"), btn("🛑 Hủy task", "cancel")],
+            [btn("🔁 Chạy lại task lỗi", "retry")],
+            [btn("🚀 Deploy", "deploy"), btn("❓ Lệnh", "help")],
+          ],
+        },
+      })
       break
 
     case "/projects":
@@ -115,47 +174,62 @@ export async function handleIncomingMessage(
 
     case "/plan":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Vui lòng cung cấp mã task hoặc mã plan. Ví dụ: /plan TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "plan")
         return
       }
       await handlePlanDetailCommand(ctx, msg, args[0])
       break
 
     case "/new":
-      if (args.length < 2) {
+      if (args.length === 0) {
+        const projects = await db.aiOfficeProject.findMany({ orderBy: { createdAt: "desc" }, take: 10 })
         await ctx.transport.sendMessage({
           chat_id: msg.chat.id,
-          text: "Cú pháp: /new <mã_dự_án> <nội dung yêu cầu>. Ví dụ: /new default Thêm trang thống kê",
+          text: projects.length ? "📁 Chọn dự án cho yêu cầu mới:" : "Chưa có dự án nào trong hệ thống.",
+          reply_markup: { inline_keyboard: projects.map((p) => [btn(`${p.key} · ${p.name}`, `new ${p.key}`)]) },
+        })
+        return
+      }
+      if (args.length === 1) {
+        pendingNewRequest.set(msg.chat.id, args[0])
+        await ctx.transport.sendMessage({
+          chat_id: msg.chat.id,
+          text: `✍️ Dự án *${args[0]}*: gửi tin nhắn tiếp theo với nội dung yêu cầu (gửi lệnh khác để hủy).`,
         })
         return
       }
       await handleNewRequestCommand(ctx, msg, args[0], args.slice(1).join(" "))
       break
 
-    case "/intakes":
+    case "/draft_list":
       await handleIntakesCommand(ctx, msg)
       break
 
-    case "/approve_intake":
+    case "/set_ui":
+      await handleSetUiCommand(ctx, msg, args[0] ?? "", args[1] ?? "")
+      break
+
+    case "/approve_draft_plan":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /approve_intake <id>. Lấy id từ /intakes. Ví dụ: /approve_intake 59085044",
-        })
+        // Tapping a command in Telegram's menu sends it at once, so show the ids to copy instead of just the syntax
+        await handleIntakesCommand(ctx, msg)
         return
       }
       await handleApproveIntakeCommand(ctx, msg, args[0])
       break
 
+    case "/rewrite_plan":
+      if (!args[0]) {
+        // menu tap sends no id: show the task buttons instead
+        await sendTaskPicker(ctx, msg, "rewrite_plan")
+        return
+      }
+      await handleRewritePlanCommand(ctx, msg, args[0])
+      break
+
     case "/approve":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /approve <TASK-n>. Ví dụ: /approve TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "approve")
         return
       }
       await handleApproveCommand(ctx, msg, args[0])
@@ -167,10 +241,7 @@ export async function handleIncomingMessage(
 
     case "/logs":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /logs <TASK-n>. Ví dụ: /logs TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "logs")
         return
       }
       await handleLogsCommand(ctx, msg, args[0])
@@ -178,21 +249,23 @@ export async function handleIncomingMessage(
 
     case "/pause":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /pause <TASK-n>. Ví dụ: /pause TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "pause")
         return
       }
       await handlePauseCommand(ctx, msg, args[0])
       break
 
+    case "/retry":
+      if (!args[0]) {
+        await sendTaskPicker(ctx, msg, "retry")
+        return
+      }
+      await handleRetryCommand(ctx, msg, args[0])
+      break
+
     case "/cancel":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /cancel <TASK-n>. Ví dụ: /cancel TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "cancel")
         return
       }
       await handleCancelCommand(ctx, msg, args[0])
@@ -200,10 +273,7 @@ export async function handleIncomingMessage(
 
     case "/deploy":
       if (!args[0]) {
-        await ctx.transport.sendMessage({
-          chat_id: msg.chat.id,
-          text: "Cú pháp: /deploy <TASK-n>. Ví dụ: /deploy TASK-1",
-        })
+        await sendTaskPicker(ctx, msg, "deploy")
         return
       }
       await handleDeployCommand(ctx, msg, args[0], args[1])
@@ -217,6 +287,24 @@ export async function handleIncomingMessage(
       break
   }
 }
+
+const RUNNABLE_FROM_BUTTON = new Set([
+  "menu", "help", "projects", "plans", "plan", "draft_list", "approve_draft_plan", "set_ui",
+  "rewrite_plan", "approve", "start", "status", "logs", "pause", "cancel", "deploy", "new", "start_task", "retry",
+])
+
+// which task states each task command makes sense for (undefined = any live task)
+const PICK_STATES: Record<string, string[] | undefined> = {
+  approve: ["WAITING_APPROVAL"],
+  rewrite_plan: ["WAITING_APPROVAL"],
+  start: ["APPROVED"],
+  pause: ["RUNNING"],
+  retry: ["FAILED"],
+  cancel: ["WAITING_APPROVAL", "APPROVED", "QUEUED", "RUNNING", "PAUSED", "BLOCKED"],
+  deploy: ["COMPLETED"],
+}
+
+const btn = (text: string, command: string) => ({ text, callback_data: `run:${command}` })
 
 /**
  * Dispatches an incoming Telegram callback query (from inline keyboard button click).
@@ -258,6 +346,48 @@ export async function handleIncomingCallbackQuery(
       text: "Dữ liệu callback không hợp lệ.",
       show_alert: true,
     })
+    return
+  }
+
+  // Menu buttons: run the same command the user could type (allowlist is re-checked in handleIncomingMessage).
+  // approve/start still ask for their own confirm button, so a tap here never changes state by itself.
+  if (action === "run") {
+    const typed = query.data.slice("run:".length)
+    const name = typed.split(/\s+/)[0]
+    await ctx.transport.answerCallbackQuery({ callback_query_id: query.id })
+    if (query.message && RUNNABLE_FROM_BUTTON.has(name)) {
+      await handleIncomingMessage(ctx, {
+        message_id: query.message.message_id,
+        from,
+        chat: query.message.chat,
+        date: Math.floor(Date.now() / 1000),
+        text: `/${typed}`,
+      })
+    }
+    return
+  }
+
+  if (action === "no") {
+    await ctx.transport.sendMessage({ chat_id: query.message?.chat.id ?? from.id, text: "❌ Đã hủy." }).catch(() => {})
+    await ctx.transport.answerCallbackQuery({ callback_query_id: query.id, text: "Đã hủy" })
+    return
+  }
+  if (action === "do") {
+    const typed = query.data.slice("do:".length)
+    await ctx.transport.answerCallbackQuery({ callback_query_id: query.id })
+    if (query.message && NEEDS_CONFIRM.has(`/${typed.split(/\s+/)[0]}`)) {
+      await handleIncomingMessage(
+        ctx,
+        {
+          message_id: query.message.message_id,
+          from,
+          chat: query.message.chat,
+          date: Math.floor(Date.now() / 1000),
+          text: `/${typed}`,
+        },
+        true
+      )
+    }
     return
   }
 
@@ -431,14 +561,16 @@ async function handleHelpCommand(ctx: CommandContext, msg: TelegramMessage) {
 • \`/plans\` - Danh sách plan đã lưu
 • \`/plan <TASK-n>\` - Xem chi tiết plan và version của task
 • \`/new <dự_án> <yêu cầu>\` - Tạo yêu cầu intake mới
-• \`/intakes\` - Danh sách yêu cầu intake
-• \`/approve_intake <id>\` - Duyệt intake: lập plan và các task
+• \`/draft_list\` - Danh sách draft chờ lập plan
+• \`/approve_draft_plan <id>\` - Duyệt draft: lập plan và các task
+• \`/rewrite_plan <TASK-n>\` - Viết lại plan (khi chưa task nào chạy)
 • \`/approve <TASK-n>\` - Xác nhận duyệt plan cho task (chưa chạy)
 • \`/start <TASK-n>\` - Khởi chạy task đã duyệt
 • \`/status [TASK-n]\` - Xem trạng thái hệ thống hoặc task
 • \`/logs <TASK-n>\` - Xem log mới nhất đã lọc dữ liệu nhạy cảm
 • \`/pause <TASK-n>\` - Tạm dừng task đang chạy
 • \`/cancel <TASK-n>\` - Hủy task
+• \`/retry <TASK-n>\` - Chạy lại task FAILED
 • \`/deploy <TASK-n>\` - Yêu cầu mở luồng phát hành/deploy`
 
   await ctx.transport.sendMessage({
@@ -564,13 +696,40 @@ async function handleNewRequestCommand(
   await ctx.transport.sendMessage({
     chat_id: msg.chat.id,
     text: `✨ Đã tạo yêu cầu intake mới thành công!\n• ID: \`${request.id}\`\n• Dự án: *${project.key}*\n• Nguồn: \`telegram\`\n• Trạng thái: \`${request.state}\`\n• Tiêu đề: ${request.title}`,
+    reply_markup: {
+      inline_keyboard: [[
+        btn("🎨 Cần thiết kế giao diện", `set_ui ${request.id.slice(0, 8)} on`),
+        btn("Không cần", `set_ui ${request.id.slice(0, 8)} off`),
+      ]],
+    },
+  })
+}
+
+/** Sets requiresUi on a request that is still DRAFT (the buttons shown after /new). */
+async function handleSetUiCommand(ctx: CommandContext, msg: TelegramMessage, idPrefix: string, mode: string) {
+  const db = ctx.db ?? defaultDb
+  if (!/^[0-9a-f-]{4,36}$/i.test(idPrefix) || (mode !== "on" && mode !== "off")) {
+    await ctx.transport.sendMessage({ chat_id: msg.chat.id, text: "Cú pháp: /set_ui <id> on|off" })
+    return
+  }
+  const { count } = await db.aiOfficeRequest.updateMany({
+    where: { id: { startsWith: idPrefix }, state: "DRAFT" },
+    data: { requiresUi: mode === "on" },
+  })
+  await ctx.transport.sendMessage({
+    chat_id: msg.chat.id,
+    text: count
+      ? mode === "on" ? "🎨 Sẽ có các bước thiết kế giao diện khi lập plan." : "👌 Không có bước thiết kế giao diện."
+      : "Không đổi được: không thấy draft này hoặc nó không còn ở trạng thái DRAFT.",
   })
 }
 
 async function handleIntakesCommand(ctx: CommandContext, msg: TelegramMessage) {
   const db = ctx.db ?? defaultDb
+  // intakes still waiting for a plan; a plan with no tasks (failed planning) still counts as waiting
   const requests = await db.aiOfficeRequest.findMany({
-    include: { project: true, _count: { select: { plans: true } } },
+    where: { plans: { none: { tasks: { some: {} } } } },
+    include: { project: true },
     orderBy: { createdAt: "desc" },
     take: 10,
   })
@@ -578,19 +737,43 @@ async function handleIntakesCommand(ctx: CommandContext, msg: TelegramMessage) {
   if (requests.length === 0) {
     await ctx.transport.sendMessage({
       chat_id: msg.chat.id,
-      text: "Chưa có yêu cầu intake nào. Dùng /new <dự_án> <yêu cầu> để tạo.",
+      text: "Không có draft nào đang chờ lập plan. Dùng /new <dự_án> <yêu cầu> để tạo.",
     })
     return
   }
 
-  const lines = requests.map((r) => {
-    const planNote = r._count.plans > 0 ? `đã có ${r._count.plans} plan` : "chưa có plan"
-    return `• \`${r.id.slice(0, 8)}\` [${r.state}] *${r.project.key}* - ${r.title}\n  ${planNote}`
-  })
+  const running = await Promise.all(requests.map((r) => isPlanningRunning(db, r.id)))
+  const lines = requests.map((r, i) => `• \`${r.id.slice(0, 8)}\` [${r.state}] *${r.project.key}* - ${r.title}${running[i] ? " ⏳ đang lập plan" : ""}`)
 
   await ctx.transport.sendMessage({
     chat_id: msg.chat.id,
-    text: `📥 *Yêu cầu intake gần đây:*\n\n${lines.join("\n")}\n\nDuyệt để lập plan: \`/approve_intake <id>\``,
+    text: `📥 *Draft chờ lập plan:*\n\n${lines.join("\n")}\n\nBấm nút để lập plan.`,
+    reply_markup: {
+      inline_keyboard: requests.map((r) => [
+        btn(`▶ Lập plan ${r.id.slice(0, 8)} · ${r.title.slice(0, 24)}`, `approve_draft_plan ${r.id.slice(0, 8)}`),
+      ]),
+    },
+  })
+}
+
+/** Checks the request can be planned now, queues the real AI planning job and answers at once; the worker reports back. */
+async function queuePlanning(ctx: CommandContext, msg: TelegramMessage, requestId: string, label: string, rewrite: boolean) {
+  const db = ctx.db ?? defaultDb
+  try {
+    await assertCanPlan(db, requestId)
+  } catch (err) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: `❌ Không lập được plan: ${sanitizeLog(err instanceof Error ? err.message : "Lỗi không xác định", 300)}`,
+    })
+    return
+  }
+  const queued = await enqueuePlanningJob(await getAiOfficeBoss(), { requestId, rewrite, actorId: `telegram:${msg.from!.id}` })
+  await ctx.transport.sendMessage({
+    chat_id: msg.chat.id,
+    text: queued.enqueued
+      ? `⏳ Đang lập plan cho ${label}. Claude đọc code và viết requirements, plan, architecture (vài phút), xong sẽ báo.`
+      : `❌ Không đưa được việc vào hàng đợi: ${sanitizeLog(queued.error ?? "lỗi không rõ", 300)}`,
   })
 }
 
@@ -599,14 +782,15 @@ async function handleApproveIntakeCommand(ctx: CommandContext, msg: TelegramMess
   const prefix = idOrPrefix.trim()
   const matches = await db.aiOfficeRequest.findMany({
     where: { id: { startsWith: prefix } },
-    include: { project: true, _count: { select: { plans: true } } },
+    // only plans with tasks count: an empty plan is a failed planning run and may be redone
+    include: { project: true, _count: { select: { plans: { where: { tasks: { some: {} } } } } } },
     take: 2,
   })
 
   if (matches.length === 0) {
     await ctx.transport.sendMessage({
       chat_id: msg.chat.id,
-      text: `Không tìm thấy yêu cầu intake '${prefix}'. Dùng /intakes để xem danh sách.`,
+      text: `Không tìm thấy draft '${prefix}'. Dùng /draft_list để xem danh sách.`,
     })
     return
   }
@@ -628,25 +812,28 @@ async function handleApproveIntakeCommand(ctx: CommandContext, msg: TelegramMess
     return
   }
 
-  try {
-    // Real CLI stays off: sandbox isolation is unverified, so this is the simulated plan only.
-    const result = await runPlanningPipeline(request.id, {
-      db,
-      actorId: `telegram:${msg.from!.id}`,
-      useRealCli: false,
-    })
-    const tasks = result.createdTasks.map((t) => `• *${t.key}* - ${t.title}`).join("\n")
-    await ctx.transport.sendMessage({
-      chat_id: msg.chat.id,
-      text: `✅ Đã lập plan v${result.planVersion} cho *${request.project.key}* - ${request.title}\n\n${tasks}\n\nDuyệt từng task: \`/approve <TASK-n>\``,
-    })
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : "Lỗi không xác định"
-    await ctx.transport.sendMessage({
-      chat_id: msg.chat.id,
-      text: `❌ Không lập được plan: ${sanitizeLog(reason, 300)}`,
-    })
+  await queuePlanning(ctx, msg, request.id, `${request.project.key} - ${request.title}`, false)
+}
+
+async function handleRewritePlanCommand(ctx: CommandContext, msg: TelegramMessage, keyOrId: string) {
+  const db = ctx.db ?? defaultDb
+  const task = await findTaskByKeyOrId(db, keyOrId)
+  if (!task) {
+    await ctx.transport.sendMessage({ chat_id: msg.chat.id, text: `Không tìm thấy task '${keyOrId}'.` })
+    return
   }
+
+  // A new plan replaces this one and resets its tasks, so refuse once any task has started.
+  const siblings = await db.aiOfficeTask.findMany({ where: { planId: task.planId }, select: { state: true } })
+  if (siblings.some((t) => t.state !== "WAITING_APPROVAL")) {
+    await ctx.transport.sendMessage({
+      chat_id: msg.chat.id,
+      text: "Plan đã được duyệt nên không viết lại được.",
+    })
+    return
+  }
+
+  await queuePlanning(ctx, msg, task.plan.requestId, `${task.project.key} - ${task.title}`, true)
 }
 
 async function handleApproveCommand(ctx: CommandContext, msg: TelegramMessage, keyOrId: string) {
@@ -710,6 +897,19 @@ async function handleApproveCommand(ctx: CommandContext, msg: TelegramMessage, k
       ],
     },
   })
+}
+
+async function handleRetryCommand(ctx: CommandContext, msg: TelegramMessage, keyOrId: string) {
+  const task = await findTaskByKeyOrId(ctx.db ?? defaultDb, keyOrId)
+  const reply = (text: string) => ctx.transport.sendMessage({ chat_id: msg.chat.id, text })
+  if (!task) return void (await reply(`Không tìm thấy task '${keyOrId}'.`))
+  if (task.state !== "FAILED") return void (await reply(`Task '${task.key}' đang ở \`${task.state}\`, chỉ chạy lại được task FAILED.`))
+  try {
+    const { run } = await retryTaskService(task.id, task.version, `telegram:${msg.from!.id}`, `telegram-retry-${task.id}-${Date.now()}`)
+    await reply(`🔁 Đã đưa ${task.key} vào hàng đợi lại (attempt ${run.attempt}). Worker sẽ chạy tiếp.`)
+  } catch (err) {
+    await reply(`❌ Không chạy lại được ${task.key}: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 async function handleStartCommand(ctx: CommandContext, msg: TelegramMessage, keyOrId: string) {
@@ -779,6 +979,28 @@ Nút xác nhận có hiệu lực trong 10 phút.`
   })
 }
 
+/** A command that needs a task was tapped without one: list matching tasks, each button runs the command. */
+async function sendTaskPicker(ctx: CommandContext, msg: TelegramMessage, command: string) {
+  const db = ctx.db ?? defaultDb
+  const states = PICK_STATES[command]
+  const tasks = await db.aiOfficeTask.findMany({
+    where: states ? { state: { in: states } } : { state: { not: "CANCELLED" } },
+    select: { key: true, title: true, state: true },
+    orderBy: { createdAt: "desc" },
+    take: 8,
+  })
+  await ctx.transport.sendMessage({
+    chat_id: msg.chat.id,
+    text: tasks.length ? `Chọn task cho /${command}:` : `Không có task nào phù hợp cho /${command}.`,
+    reply_markup: {
+      inline_keyboard: [
+        ...tasks.map((t) => [btn(`${t.key} · ${t.state} · ${t.title.slice(0, 20)}`, `${command} ${t.key}`)]),
+        [btn("🏠 Menu", "menu")],
+      ],
+    },
+  })
+}
+
 async function handleStatusCommand(
   ctx: CommandContext,
   msg: TelegramMessage,
@@ -808,16 +1030,36 @@ async function handleStatusCommand(
 • Số lần chạy (Attempt): ${latestRun ? latestRun.attempt : 0}
 • Run status: \`${latestRun?.status ?? "none"}\``
 
+    const actions =
+      task.state === "WAITING_APPROVAL"
+        ? [btn("✅ Duyệt", `approve ${task.key}`), btn("🔄 Viết lại plan", `rewrite_plan ${task.key}`)]
+        : task.state === "APPROVED"
+          ? [btn("▶ Chạy", `start ${task.key}`)]
+          : task.state === "RUNNING"
+            ? [btn("⏸ Tạm dừng", `pause ${task.key}`)]
+            : task.state === "FAILED"
+              ? [btn("🔁 Chạy lại", `retry ${task.key}`)]
+              : []
+
     await ctx.transport.sendMessage({
       chat_id: msg.chat.id,
       text,
+      reply_markup: {
+        inline_keyboard: [
+          [...actions, btn("📜 Log", `logs ${task.key}`)],
+          ...(["COMPLETED", "CANCELLED", "FAILED"].includes(task.state) ? [] : [[btn("🛑 Hủy task", `cancel ${task.key}`)]]),
+          [btn("🏠 Menu", "menu")],
+        ],
+      },
     })
     return
   }
 
   // System-wide status
   const tasks = await db.aiOfficeTask.findMany({
-    select: { state: true },
+    where: { state: { not: "CANCELLED" } },
+    select: { key: true, title: true, state: true },
+    orderBy: { createdAt: "desc" },
   })
 
   const counts: Record<string, number> = {}
@@ -837,6 +1079,12 @@ async function handleStatusCommand(
   await ctx.transport.sendMessage({
     chat_id: msg.chat.id,
     text,
+    reply_markup: {
+      inline_keyboard: [
+        ...tasks.slice(0, 8).map((t) => [btn(`${t.key} · ${t.state} · ${t.title.slice(0, 20)}`, `status ${t.key}`)]),
+        [btn("🏠 Menu", "menu")],
+      ],
+    },
   })
 }
 

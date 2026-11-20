@@ -517,6 +517,7 @@ export async function createTask(
       planId: data.planId,
       key: data.key,
       title: data.title,
+      description: data.description ?? null,
       phase: data.phase,
       assignedRole: data.assignedRole,
       priority: data.priority,

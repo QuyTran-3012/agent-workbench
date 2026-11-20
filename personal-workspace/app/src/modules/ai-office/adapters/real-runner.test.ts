@@ -6,6 +6,8 @@ const resolveCodex = vi.fn()
 vi.mock("../planning", () => ({ isRealSandboxIsolationVerified: () => true }))
 vi.mock("../process", async (orig) => ({ ...(await orig<object>()), runSecureProcess: (o: unknown) => run(o) }))
 vi.mock("./codex", async (orig) => ({ ...(await orig<object>()), resolveCodexBinary: () => resolveCodex() }))
+const resolveAgy = vi.fn()
+vi.mock("./agy", async (orig) => ({ ...(await orig<object>()), resolveAgyBinary: () => resolveAgy() }))
 
 import { createRealStageRunner } from "./real-runner"
 import type { StageRunRequest } from "./types"
@@ -35,6 +37,12 @@ describe("real runner (sandbox mocked verified)", () => {
     expect(path.isAbsolute(run.mock.calls[0][0].command)).toBe(true)
     expect(out.stdoutTail).not.toContain("abc123secret")
     expect(out.stdoutTail).not.toContain("abcdefghijklmnopqrstuv")
+  })
+  it("wraps the agy prompt as one stream-json user event", async () => {
+    resolveAgy.mockResolvedValue(path.resolve("/opt/agy.exe"))
+    run.mockResolvedValue({ exitCode: 0, timedOut: false, stdout: "", stderr: "" })
+    await createRealStageRunner()({ ...req(), cli: "agy" })
+    expect(JSON.parse(run.mock.calls[0][0].stdin)).toEqual({ event: "user", message: { content: "prompt" } })
   })
   it("rejects a non-absolute or unresolved binary", async () => {
     resolveCodex.mockResolvedValue("codex")
