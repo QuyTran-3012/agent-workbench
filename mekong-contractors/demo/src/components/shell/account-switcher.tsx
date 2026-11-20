@@ -10,7 +10,7 @@ export interface AccountSwitcherProps {
 }
 
 export function AccountSwitcher({ className }: AccountSwitcherProps) {
-  const { account, signIn, signOut } = useDemo();
+  const { account, signIn, signOut, state } = useDemo();
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
@@ -44,7 +44,7 @@ export function AccountSwitcher({ className }: AccountSwitcherProps) {
         <optgroup label="Nhà thầu">
           {ACCOUNTS.filter((a) => a.role === "contractor").map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name} (Nhà thầu{a.id === "acc-moi" ? " - Chờ duyệt" : ""})
+              {a.name} (Nhà thầu{state.contractors.find((c) => c.id === a.contractorId)?.approval === "pending" ? " - Chờ duyệt" : ""})
             </option>
           ))}
         </optgroup>
