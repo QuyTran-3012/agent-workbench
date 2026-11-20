@@ -36,12 +36,12 @@ Skill khi thực hiện: `ui-ux-pro-max` cho bố cục/luồng, `design-system-
 
 ## Phần 1 — Chuẩn bị dữ liệu và khung demo
 
-- [ ] Chốt danh sách màn hình và thứ tự trình diễn.
-- [ ] Chuẩn bị dữ liệu mẫu tiếng Việt, không dùng thông tin cá nhân hoặc hồ sơ khách hàng thật.
-- [ ] Chuẩn bị ảnh/video có quyền sử dụng hoặc placeholder rõ ràng; video bấm để phát, không autoplay.
-- [ ] Chuẩn bị tài khoản mẫu, trạng thái duyệt và đề nghị xác thực gắn đúng công trình.
-- [ ] Khởi tạo frontend demo, token, header/điều hướng và bố cục responsive.
-- [ ] Thêm nhãn demo, chuyển ngữ cảnh và cách khôi phục dữ liệu mẫu.
+- [x] Chốt danh sách màn hình và thứ tự trình diễn.
+- [x] Chuẩn bị dữ liệu mẫu tiếng Việt, không dùng thông tin cá nhân hoặc hồ sơ khách hàng thật.
+- [x] Chuẩn bị ảnh/video có quyền sử dụng hoặc placeholder rõ ràng; video bấm để phát, không autoplay.
+- [x] Chuẩn bị tài khoản mẫu, trạng thái duyệt và đề nghị xác thực gắn đúng công trình.
+- [x] Khởi tạo frontend demo, token, header/điều hướng và bố cục responsive.
+- [x] Thêm nhãn demo, chuyển ngữ cảnh và cách khôi phục dữ liệu mẫu.
 
 ### Theo dõi
 
@@ -51,12 +51,12 @@ Skill khi thực hiện: `ui-ux-pro-max` cho bố cục/luồng, `design-system-
 
 ## Phần 2 — Làm luồng công khai trước
 
-- [ ] Làm danh sách nhà thầu và bộ lọc hoạt động trên dữ liệu mẫu.
-- [ ] Làm trang nhà thầu với thông tin và bài của đúng nhà thầu.
-- [ ] Làm chi tiết bài, gallery ảnh/video và bình luận mẫu.
-- [ ] Làm form comment không cần login, bộ đếm ảnh 0/5 và video 0/1, preview và phản hồi vượt trần.
-- [ ] Gửi comment vào trạng thái demo đúng bài, giữ nội dung khi lỗi, tránh gửi trùng khi đang xử lý.
-- [ ] Làm trang tiến độ công khai chỉ xem; không hiện giá hoặc dữ liệu riêng.
+- [x] Làm danh sách nhà thầu và bộ lọc hoạt động trên dữ liệu mẫu.
+- [x] Làm trang nhà thầu với thông tin và bài của đúng nhà thầu.
+- [x] Làm chi tiết bài, gallery ảnh/video và bình luận mẫu.
+- [x] Làm form comment không cần login, bộ đếm ảnh 0/5 và video 0/1, preview và phản hồi vượt trần.
+- [x] Gửi comment vào trạng thái demo đúng bài, giữ nội dung khi lỗi, tránh gửi trùng khi đang xử lý.
+- [x] Làm trang tiến độ công khai chỉ xem; không hiện giá hoặc dữ liệu riêng.
 
 ### Theo dõi
 
@@ -66,12 +66,12 @@ Skill khi thực hiện: `ui-ux-pro-max` cho bố cục/luồng, `design-system-
 
 ## Phần 3 — Login mô phỏng, yêu thích và xác thực
 
-- [ ] Làm màn login/đăng ký mô phỏng; không lưu hoặc gửi mật khẩu thật.
-- [ ] Bấm yêu thích/xác thực khi chưa login thì đi qua bước login và quay lại đúng đối tượng.
-- [ ] Cho lưu, xem và bỏ yêu thích theo tài khoản mẫu; lưu lặp không tạo mục trùng.
-- [ ] Làm đề nghị xác thực, hiển thị đúng nhà thầu/công trình/phiên bản và nút xác nhận/từ chối.
-- [ ] Chỉ thay đổi kết quả đúng công trình; không lan sang bài khác hoặc tự xác nhận sau login.
-- [ ] Phân biệt khách xác thực công trình với Admin duyệt nhà thầu và nghiệm thu thi công.
+- [x] Làm màn login/đăng ký mô phỏng; không lưu hoặc gửi mật khẩu thật.
+- [x] Bấm yêu thích/xác thực khi chưa login thì đi qua bước login và quay lại đúng đối tượng.
+- [x] Cho lưu, xem và bỏ yêu thích theo tài khoản mẫu; lưu lặp không tạo mục trùng.
+- [x] Làm đề nghị xác thực, hiển thị đúng nhà thầu/công trình/phiên bản và nút xác nhận/từ chối.
+- [x] Chỉ thay đổi kết quả đúng công trình; không lan sang bài khác hoặc tự xác nhận sau login.
+- [x] Phân biệt khách xác thực công trình với Admin duyệt nhà thầu và nghiệm thu thi công.
 
 Demo dùng quan hệ khách–công trình chuẩn bị sẵn. Đây là kịch bản minh họa D-01, không chứng minh đã giải quyết xác minh danh tính hoặc quan hệ ngoài đời.
 
@@ -83,12 +83,12 @@ Demo dùng quan hệ khách–công trình chuẩn bị sẵn. Đây là kịch 
 
 ## Phần 4 — Màn hình nhà thầu và Admin
 
-- [ ] Làm dashboard nhà thầu với hồ sơ và danh sách bài mẫu.
-- [ ] Làm form Title/detail, bộ đếm ảnh 0/10, video 0/2, preview và thêm bài vào trạng thái demo.
-- [ ] Minh họa nhà thầu chờ duyệt không vào được khu vực quản lý; Admin duyệt mẫu rồi mới vào được.
-- [ ] Làm trang Admin và các trạng thái duyệt/khóa minh họa.
-- [ ] Thêm bảng nhu cầu/báo giá nội bộ và tiến độ mẫu; chưa xây đầy đủ quy trình thật.
-- [ ] Không thêm nút khách chọn báo giá, sửa mốc hoặc xác nhận hoàn thành.
+- [x] Làm dashboard nhà thầu với hồ sơ và danh sách bài mẫu.
+- [x] Làm form Title/detail, bộ đếm ảnh 0/10, video 0/2, preview và thêm bài vào trạng thái demo.
+- [x] Minh họa nhà thầu chờ duyệt không vào được khu vực quản lý; Admin duyệt mẫu rồi mới vào được.
+- [x] Làm trang Admin và các trạng thái duyệt/khóa minh họa.
+- [x] Thêm bảng nhu cầu/báo giá nội bộ và tiến độ mẫu; chưa xây đầy đủ quy trình thật.
+- [x] Không thêm nút khách chọn báo giá, sửa mốc hoặc xác nhận hoàn thành.
 
 ### Theo dõi
 
@@ -104,7 +104,7 @@ Demo dùng quan hệ khách–công trình chuẩn bị sẵn. Đây là kịch 
 - [ ] Kiểm tra comment: 5 ảnh/1 video hợp lệ; ảnh thứ 6 hoặc video thứ 2 bị chặn.
 - [ ] Kiểm tra yêu thích, bài và xác thực không gắn nhầm tài khoản/công trình mẫu.
 - [ ] Kiểm tra responsive, nội dung dài, trạng thái rỗng/lỗi và nút quay lại.
-- [ ] Có hướng dẫn chạy local và kịch bản trình diễn ngắn.
+- [x] Có hướng dẫn chạy local và kịch bản trình diễn ngắn.
 - [ ] Ghi nhận phản hồi để sửa demo và cập nhật thiết kế trước hệ thống thật.
 
 ### Theo dõi
