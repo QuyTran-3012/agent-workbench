@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1430" viewBox="0 0 1520 1430" role="img" aria-labelledby="title desc">
+<title id="title">System Design — khách xác thực công trình</title><desc id="desc">Đúng tài khoản, đúng đề nghị, đúng revision; không tự xác nhận chỉ vì đã đăng nhập</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1520" height="1430" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">System Design — khách xác thực công trình</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đúng tài khoản, đúng đề nghị, đúng revision; không tự xác nhận chỉ vì đã đăng nhập</text>
+<rect x="15" y="145" width="250" height="62" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="140" y="185" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Nhà thầu</text>
+<line x1="140" y1="207" x2="140" y2="1230" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="410" y="145" width="250" height="62" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="535" y="185" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Khách đăng nhập</text>
+<line x1="535" y1="207" x2="535" y2="1230" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="825" y="145" width="250" height="62" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="950" y="185" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Use case / Policy</text>
+<line x1="950" y1="207" x2="950" y2="1230" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="1250" y="145" width="250" height="62" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="1375" y="185" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">PostgreSQL</text>
+<line x1="1375" y1="207" x2="1375" y2="1230" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="140" y1="270" x2="950" y2="270" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="545.0" y="255" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Đề nghị khách xác thực bài + revision</text>
+<line x1="950" y1="350" x2="1375" y2="350" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1162.5" y="335" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Lưu đề nghị và người nhận theo D-01</text>
+<line x1="535" y1="450" x2="950" y2="450" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="742.5" y="435" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Mở đề nghị sau đăng nhập</text>
+<line x1="950" y1="530" x2="535" y2="530" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="742.5" y="515" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Hiện đúng nội dung cần xác nhận</text>
+<line x1="535" y1="625" x2="950" y2="625" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="742.5" y="610" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Xác nhận / từ chối + version + key</text>
+<rect x="805" y="675" width="695" height="430" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="830" y="716" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#0F766E" text-anchor="start">TRANSACTION NGẮN</text>
+<line x1="950" y1="780" x2="1375" y2="780" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1162.5" y="765" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">BEGIN; khóa post → request</text>
+<line x1="950" y1="870" x2="1375" y2="870" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1162.5" y="855" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Kiểm actor, quyền, revision và hạn</text>
+<line x1="950" y1="960" x2="1375" y2="960" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1162.5" y="945" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Response + audit + outbox</text>
+<line x1="950" y1="1050" x2="1375" y2="1050" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1162.5" y="1035" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">COMMIT</text>
+<line x1="950" y1="1170" x2="535" y2="1170" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="742.5" y="1155" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Kết quả của đúng công trình / revision</text>
+<text x="48" y="1280" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Xuất bản revision mới: không tự kế thừa xác nhận cũ. Pending / từ chối / hết hạn không tính là confirmed.</text>
+<text x="48" y="1320" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Favorites là danh sách riêng; customer verification không mở quyền báo giá riêng, sửa tiến độ hoặc nghiệm thu.</text>
+<text x="48" y="1405" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">THIẾT KẾ 0.3 · 20/11/2026 · Đồng bộ Business Flow · Chưa triển khai ứng dụng</text>
+</svg>
