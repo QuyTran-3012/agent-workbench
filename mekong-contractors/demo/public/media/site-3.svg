@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#FEF3C7"/>
+  <rect x="40" y="40" width="720" height="520" rx="12" fill="#FDE68A"/>
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#92400E">Ảnh mẫu 3</text>
+</svg>

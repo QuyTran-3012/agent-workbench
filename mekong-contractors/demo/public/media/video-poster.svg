@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#0F172A"/>
+  <circle cx="400" cy="270" r="48" fill="#0F766E"/>
+  <polygon points="390,250 418,270 390,290" fill="#FFFFFF"/>
+  <text x="50%" y="360" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#F8FAFC">Video mẫu</text>
+</svg>
