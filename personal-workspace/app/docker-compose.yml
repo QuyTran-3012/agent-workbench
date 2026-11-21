@@ -1,4 +1,46 @@
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: personal-workspace/app/Dockerfile.dev
+    args:
+      APP_DIR: "${CLAUDE_STORAGE_REPO:?set CLAUDE_STORAGE_REPO in app/.env}/personal-workspace/app"
+      HOST_UID: "${HOST_UID:-1000}"
+      HOST_GID: "${HOST_GID:-1000}"
+  image: personal-workspace-dev:local
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  working_dir: ${CLAUDE_STORAGE_REPO}/personal-workspace/app
+  volumes:
+    - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+    - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+    - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+    - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+  environment: &app-env
+    DATABASE_URL: postgresql://personal_workspace:${POSTGRES_PASSWORD:-personal_workspace}@db:5432/personal_workspace
+    DATABASE_URL_TEST: postgresql://personal_workspace:${POSTGRES_PASSWORD:-personal_workspace}@db:5432/personal_workspace_test
+    CLAUDE_STORAGE_LOCAL: ${CLAUDE_STORAGE_LOCAL}
+
 services:
+  migrate:
+    <<: *app
+    command: sh -c "npm ci && npm run db:generate && npm run db:deploy"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    <<: *app
+    command: npx next dev -H 0.0.0.0 -p 3010
+    ports:
+      - "3010:3010"
+    environment:
+      <<: *app-env
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3010}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   db:
     image: postgres:17
     restart: unless-stopped
@@ -32,3 +74,6 @@ services:
 
 volumes:
   db-data:
+  app-node-modules:
+  app-next:
+
