@@ -75,6 +75,90 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s
 
+  desktop:
+    profiles: ["muse"]
+    build:
+      context: ./docker/desktop
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    image: personal-workspace-desktop:local
+    ports:
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - x11-socket:/tmp/.X11-unix
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /tmp/.X11-unix/X99"]
+      interval: 2s
+      retries: 15
+    restart: unless-stopped
+
+  worker-muse-session:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-muse-session.ts"]
+    shm_size: "2gb"
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-muse-clips:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-muse-clips.ts"]
+    shm_size: "2gb"
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-main:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/main.ts"]
+    shm_size: "2gb"
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
   db:
     image: postgres:17
     restart: unless-stopped
@@ -110,4 +194,5 @@ volumes:
   db-data:
   app-node-modules:
   app-next:
+  x11-socket:
 
