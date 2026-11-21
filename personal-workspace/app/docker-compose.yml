@@ -1,19 +1,23 @@
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
+    ports: ["127.0.0.1:5433:5432"]
     environment:
       POSTGRES_USER: personal_workspace
-      # shortcut: mật khẩu mặc định chỉ dùng local, db không mở cổng ra host; đặt POSTGRES_PASSWORD trước khi deploy thật.
+      # Cổng chỉ bind vào 127.0.0.1, mật khẩu mặc định chỉ dùng cho môi trường local.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-personal_workspace}
       POSTGRES_DB: personal_workspace
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U personal_workspace"]
       interval: 2s
       retries: 30
 
-  web:
+  web-prod:
+    profiles: ["prod"]
     build: .
     ports:
       - "3000:3000"
@@ -25,13 +29,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-
-  # Ghi chú vận hành Docker cho Prompt Worker (T7):
-  # Hiện tại Dockerfile và compose chỉ phục vụ Next.js web + PostgreSQL.
-  # Prompt Worker chạy crawler phụ thuộc Python 3.12, venv, Playwright Chromium dependencies
-  # (libnss3, libatk-bridge, etc.) và kho media mount chung với web.
-  # Trong môi trường hiện tại, Prompt Worker được thiết kế chạy Native qua 'npm run worker:prompts'.
-  # Kế hoạch container hóa worker sẽ được triển khai khi có Dockerfile multi-stage riêng.
 
 volumes:
   db-data:
