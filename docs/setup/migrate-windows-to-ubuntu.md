@@ -45,7 +45,7 @@ grep -q '^CLAUDE_STORAGE_LOCAL=' .env || echo "CLAUDE_STORAGE_LOCAL=\"$HOME/Proj
 - `personal-workspace/automation/pixabay/run-philosophy-downloads.py`: đọc `CLAUDE_STORAGE_LOCAL` từ **môi trường của shell**, không đọc `.env`. Chạy bằng `export CLAUDE_STORAGE_LOCAL=~/Projects/claude-storage-local` trước.
 - CIT Voice: trên Ubuntu dùng `personal-workspace/tools/cit-voice.sh setup|start|health` (bản `.ps1` dành cho Windows). Cả hai đọc `CLAUDE_STORAGE_LOCAL` để đặt `HF_HOME`; bản `.sh` còn tự suy ra `../claude-storage-local` nếu không đặt biến.
 - Graphify: `personal-workspace/tools/graphify.sh <lệnh>` thay cho `graphify.ps1`; cần tạo lại venv `.tools/graphify/.venv` (Linux dùng `bin/python`). AI Office tự chọn `.sh` hoặc `.ps1` theo hệ điều hành.
-- `personal-workspace/dev-local.sh` thay `dev-local.bat`: chạy web và các worker (cần Postgres đã chạy; `Ctrl+C` dừng tất cả).
+- Chạy stack phát triển: dùng Docker Compose (thay thế cho `dev-local` cũ; xem `personal-workspace/docs/local-setup.md`).
 
 Các mặc định `D:/claude-storage-local` còn lại trong code là giá trị dự phòng của Windows, nên `grep` vẫn thấy chúng. Muốn kiểm tra chỉ cần chắc `CLAUDE_STORAGE_LOCAL` đã đặt:
 
@@ -62,7 +62,7 @@ grep -rn "D:[/\\\\]" --include=*.ts --include=*.py --include=*.mjs --include=*.s
 | `node_modules`, `.venv` (crawler, `.tools/graphify`) | Tạo lại. Venv Windows có `Scripts\*.exe`, Linux là `bin/` |
 | Prisma client (`src/generated/prisma/`) | Sinh lại sau khi cài |
 | `delegate-tasks-auth/*.dpapi` | DPAPI của Windows, Linux không đọc được: chạy lại `connect <profile>` hoặc đặt `DELEGATE_TASKS_COOKIE` |
-| `dev-local.bat` | Dùng `dev-local.sh` (mục 3), hoặc chạy tay các lệnh ở mục 5 |
+| `dev-local.bat` / `dev-local.sh` | Đã bỏ; dùng Docker Compose theo `personal-workspace/docs/local-setup.md` |
 | Adapter AI Office (`agy.ts`, `claude.ts`, `codex.ts`), `process.ts`, `muse/python-bridge.ts`, `muse/last-frame.ts`, `crawler-browser.ts` | Đã có nhánh Linux (`which`, `bin/python`, `ffmpeg`, `/usr/bin/google-chrome`); chỉ cần CLI nằm trong PATH. Chưa chạy thử trên Ubuntu |
 | `delegate-tasks-auth` trên Linux | `tools/tasks-auth.mjs` báo `USE_DELEGATE_TASKS_COOKIE_ENV_ON_THIS_OS`: đặt `DELEGATE_TASKS_COOKIE` thay vì dùng `connect` |
 
@@ -157,4 +157,4 @@ Không có file nào trong repo tham chiếu tới thư mục này, không cần
 
 ## Chưa kiểm chứng
 
-Hướng dẫn rút ra từ việc đọc code trên Windows, chưa chạy trên Ubuntu. Các script `.sh` mới (`graphify.sh`, `cit-voice.sh`, `dev-local.sh`) mới chỉ qua `bash -n`, chưa chạy thật. Chưa kiểm: nội dung `.env` và `.env.local` (`.claude/settings.json` đang chặn agent đọc), nhánh Linux của adapter AI Office và việc chạy CIT / Playwright trên Linux.
+Hướng dẫn rút ra từ việc đọc code trên Windows, chưa chạy trên Ubuntu. Các script `.sh` mới (`graphify.sh`, `cit-voice.sh`) mới chỉ qua `bash -n`, chưa chạy thật. Chưa kiểm: nội dung `.env` và `.env.local` (`.claude/settings.json` đang chặn agent đọc), nhánh Linux của adapter AI Office và việc chạy CIT / Playwright trên Linux.

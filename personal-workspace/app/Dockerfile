@@ -11,7 +11,4 @@ RUN DATABASE_URL=postgresql://build@localhost/build npm run db:generate \
 
 ENV NODE_ENV=production
 EXPOSE 3000
-# Dockerfile hiện tại tối ưu cho Next.js web application.
-# Chạy Prompt Worker với Python crawler và Playwright Chromium yêu cầu môi trường Native Node 22
-# hoặc Docker image riêng có cài đặt Python 3.12 và shared library cho Chromium.
 CMD ["sh", "-c", "npm run db:deploy && npm start"]

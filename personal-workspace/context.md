@@ -9,7 +9,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `build-roadmap.md` | Mục tiêu, 13 giai đoạn (0–12) và bảng theo dõi |
 | `design-system.md` | Nguồn chuẩn UI/UX (bản đề xuất) |
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng, triển khai |
-| `docs/local-setup.md` | Cài và chạy local: Node, PostgreSQL Windows, `dev-local.bat`, Docker Compose, danh sách biến môi trường |
+| `docs/local-setup.md` | Cài và chạy local: Node, Docker Compose, systemd AI Office worker, danh sách biến môi trường |
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
 | `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
 | `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
@@ -59,7 +59,10 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `automation/` | Gói Python tự động hóa trình duyệt và CLI Muse |
 | `automation/pixabay/download_music.py` | Downloader nhạc Pixabay có giới hạn, filter CLI và manifest |
 | `crawlers/` | Crawler Python 3.12: adapter, giao thức IPC (`protocol.md`), kiểm toán nguồn |
-| `dev-local.bat` | Chạy web và hai worker với PostgreSQL local (xem `docs/local-setup.md`) |
+| `app/docker-compose.yml` + `app/Dockerfile.dev` | Stack Docker Compose cho môi trường dev (db, web, workers) |
+| `app/docker/` | Dockerfile và cấu hình dịch vụ phụ trợ (db-init, desktop, cit-voice) |
+| `ops/systemd/` | Template systemd user service cho worker AI Office |
+| `tools/install-ai-office-service.sh` | Script cài đặt và kích hoạt systemd user service cho AI Office worker |
 
 ## Công cụ và skill
 

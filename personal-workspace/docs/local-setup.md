@@ -10,26 +10,86 @@ App cần Node 22; Node mặc định trên máy (20.3.1) quá cũ. Trong Git Ba
 export PATH="$(cygpath -u "$APPDATA")/nvm/v22.23.4:$PATH"
 ```
 
-## PostgreSQL 17 trên Windows
+## Chạy bằng Docker Compose
 
-- Cài thẳng trên Windows, service `postgresql-17`, cổng 5432.
-- Thư mục dữ liệu: `D:\claude-storage-local\postgres\17\data` (ngoài git).
-- App dùng database và role `personal_workspace` qua `DATABASE_URL` trong `app/.env` (không commit).
-- Test tích hợp dùng database riêng `personal_workspace_test` qua `DATABASE_URL_TEST`, không bao giờ dùng database dev.
-- `psql` nằm ở `/c/Program Files/PostgreSQL/17/bin/psql.exe` (không có trong PATH).
-- Mật khẩu superuser nằm trong `D:\claude-storage-local\postgres\superuser.secret`. Không đọc, in hay chép file này.
+Toàn bộ stack dev chạy qua Docker Compose từ thư mục `personal-workspace/app/`.
 
-## `dev-local.bat`
+### Lần đầu thiết lập
 
-Chạy từ `personal-workspace/`. Script:
+Khai báo hai biến đường dẫn trong `app/.env`:
+- `CLAUDE_STORAGE_REPO`: đường dẫn tuyệt đối tới repo `Claude-storage` trên máy host.
+- `CLAUDE_STORAGE_LOCAL`: đường dẫn tuyệt đối tới thư mục dữ liệu `claude-storage-local` trên máy host.
 
-1. Báo lỗi nếu thiếu `app/.env`.
-2. Bật service `postgresql-17` nếu đang tắt (có thể cần terminal admin).
-3. `npm ci` nếu chưa có `node_modules`, rồi `db:generate` và `db:deploy` (không chạy `db:migrate`).
-4. Chạy nền bốn worker Studio (`worker:studio-ai`, `worker:muse-session`, `worker:muse-clips`, `worker:render`) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`), `npm run worker` (worker cũ, lane login/TikTok) và `worker:ai-office` (adapter giả; bỏ qua khi `PROMPT_WORKER_DISABLED=1`).
-5. Chạy `next dev -H 0.0.0.0 -p 3010`: máy khác trong mạng LAN mở được bằng IP.
+Trên máy host, cấu hình `DATABASE_URL` và `DATABASE_URL_TEST` trong `app/.env` trỏ vào container database ở cổng 5433:
+- `DATABASE_URL="postgresql://personal_workspace:<password>@localhost:5433/personal_workspace"`
+- `DATABASE_URL_TEST="postgresql://personal_workspace:<password>@localhost:5433/personal_workspace_test"`
 
-`dev-local.bat` còn bật dịch vụ CIT Voice tại `127.0.0.1:8001` và worker `worker:tts` để đọc giọng. Đặt `CIT_DISABLED=1` để bỏ qua cả hai. Dịch vụ dùng Python trong `services/cit-voice/.venv/`; trên máy mới chạy `./tools/cit-voice.ps1 setup` trước (cần `uv`). Trên Linux dùng `./tools/cit-voice.sh` và `./dev-local.sh` (xem `docs/setup/migrate-windows-to-ubuntu.md` ở gốc repo). Kiểm tra bằng `./tools/cit-voice.ps1 health`, hoặc bật riêng bằng `./tools/cit-voice.ps1 start`. Nếu CIT đã trả health thành công, lệnh start giữ nguyên dịch vụ đang chạy.
+Các lệnh kiểm thử (`npm test`), Prisma CLI và Graphify vẫn chạy trực tiếp trên máy host.
+
+Build image dev trước lần chạy đầu tiên:
+```bash
+docker compose build
+```
+
+### Các service và profile
+
+- **Service mặc định** (chạy khi gọi `docker compose up -d`):
+  - `db`: PostgreSQL 17 tại `127.0.0.1:5433` (script khởi tạo tự tạo cả `personal_workspace_test`).
+  - `migrate`: container chạy một lần (`npm ci`, `db:generate`, `db:deploy`).
+  - `web`: Next.js dev server (`next dev`) tại cổng 3010.
+  - `worker-studio-ai`: worker xử lý tác vụ AI Studio.
+  - `worker-render`: worker Remotion render video.
+- **Profile `muse`**:
+  - `desktop`: Xvfb `:99` + noVNC tại `http://localhost:6080/vnc.html`.
+  - `worker-muse-session`: worker quản lý phiên Muse.
+  - `worker-muse-clips`: worker tạo clip Muse.
+  - `worker-main`: lane đăng nhập TikTok và Muse.
+- **Profile `crawl`**:
+  - `worker-prompts`: crawler kho prompt đa nguồn.
+- **Profile `tts`**:
+  - `cit-voice`: dịch vụ CIT VieNeu TTS (CPU).
+  - `worker-tts`: worker đọc giọng qua CIT.
+- **Profile `prod`**:
+  - `web-prod`: image production cũ (chạy tại cổng 3000).
+
+> [!WARNING]
+> **Tuyệt đối không bật profile `muse` với database chưa có tài khoản Muse thật** (DB trống, DB throwaway hoặc trước khi restore dữ liệu). Khi khởi động, `worker-main` sẽ xóa mọi thư mục profile trong `$CLAUDE_STORAGE_LOCAL/muse-profiles/` nếu tài khoản tương ứng không có trong bảng `studio_muse_accounts`. Khi cần chạy thử với compose project throwaway, phải trỏ `CLAUDE_STORAGE_LOCAL` và `STUDIO_STORAGE_DIR` sang thư mục tạm.
+
+### Đăng nhập Muse và TikTok qua noVNC
+
+Do các profile trình duyệt tạo trên Windows dùng mã hóa DPAPI (Linux không giải mã được), cần mở giao diện desktop qua trình duyệt tại `http://localhost:6080/vnc.html` và đăng nhập lại Muse/TikTok một lần sau khi dựng container.
+
+### Lệnh vận hành thường dùng
+
+- Khởi động service mặc định:
+  ```bash
+  docker compose up -d
+  ```
+- Khởi động kèm các profile (ví dụ muse và crawl):
+  ```bash
+  docker compose --profile muse --profile crawl up -d
+  ```
+- Xem log service:
+  ```bash
+  docker compose logs -f <tên_service>
+  ```
+- Khởi động lại worker sau khi sửa code (do `tsx` trong worker không tự watch):
+  ```bash
+  docker compose restart <tên_worker>
+  ```
+- Dừng toàn bộ stack (giữ nguyên volume dữ liệu):
+  ```bash
+  docker compose down
+  ```
+
+## AI Office worker trên máy (systemd)
+
+Worker AI Office cần chạy các công cụ CLI và truy cập git worktree trên máy host nên không đưa vào Docker. Worker chạy dưới dạng user service systemd `personal-workspace-ai-office`:
+- Template unit nằm tại `personal-workspace/ops/systemd/`.
+- Cài đặt và kích hoạt bằng script (chạy từ `personal-workspace/`):
+  ```bash
+  ./tools/install-ai-office-service.sh
+  ```
 
 ## Worker Studio trên pg-boss
 
@@ -50,15 +110,6 @@ Web cộng năm tiến trình độc lập, mỗi tiến trình một lệnh `np
 - Rollback: dừng bốn worker mới, bỏ các cờ `*_LEGACY_DRAINED`, chạy lại `npm run worker`. Hàng đã có `boss_job_id` bị `claimJob` cũ bỏ qua; muốn worker cũ nhận lại phải đặt `boss_job_id = NULL` cho từng hàng `queued` (làm tay, hỏi trước).
 - Giới hạn đã biết: không phục hồi tự động profile Muse sau khi tiến trình chết (Chrome mồ côi và khóa DB chờ hết `maxStaleAgeMs`); không đảm bảo exactly-once với Muse bên ngoài; subprocess Python/Playwright của attempt cũ chỉ dừng ở lần kiểm hủy kế tiếp.
 - Theo dõi: bảng `studio_jobs` (cột `status`, `attempts`, `boss_job_id`, `boss_retry_count`) và schema `pgboss` (bảng `job`, lọc theo `name`).
-
-## Docker Compose
-
-`docker compose up` (từ `app/`) hiện chỉ dựng web và database:
-
-- Web ở cổng 3000; container chạy `db:deploy` trước `next start`.
-- Postgres 17 riêng, dữ liệu trong volume `app_db-data`. Cổng db không publish ra máy nên không đụng service Windows ở 5432.
-- Compose đọc `app/.env`.
-- Chưa có service worker, image không có Python, và web chưa nhận `STUDIO_SECRET_KEY`, `API_SECRET_KEY`, `STUDIO_STORAGE_DIR`. Vì vậy Studio, crawler và lưu API key chưa chạy được trong Compose.
 
 ## Chọn giọng CIT và ElevenLabs
 
@@ -87,12 +138,15 @@ Chỉ ghi tên và vai trò, không ghi giá trị. Template là `app/.env.examp
 | `API_SECRET_KEY` | Khóa riêng cho module api-keys; thiếu thì dùng `STUDIO_SECRET_KEY` |
 | `STUDIO_STORAGE_DIR` | Thư mục ngoài git chứa file Studio (asset, clip, render) |
 | `MUSE_PYTHON_BIN`, `PYTHON_BIN` | Python chạy bridge Muse |
+| `CLAUDE_STORAGE_REPO` | Đường dẫn tuyệt đối tới repo `Claude-storage` trên máy host (dùng cho Docker Compose bind mount) |
 | `CLAUDE_STORAGE_LOCAL` | Thư mục dữ liệu nặng ngoài git (mặc định `D:/claude-storage-local`); đặt trên máy khác Windows, các biến `PROMPT_*` và `AI_OFFICE_DATA_DIR` vẫn được ưu tiên |
+| `HOST_UID`, `HOST_GID` | UID và GID của user trên host (tùy chọn, mặc định 1000) |
+| `POSTGRES_PASSWORD` | Mật khẩu tài khoản database của container (tùy chọn) |
 | `PROMPT_CRAWL_DATA_ROOT`, `PROMPT_MEDIA_ROOT`, `PROMPT_LEGACY_ROOT`, `PROMPT_CRAWLERS_ROOT`, `PROMPT_BROWSER_PROFILE_ROOT` | Thư mục dữ liệu, media, nguồn cũ, mã crawler và profile trình duyệt của kho prompt |
 | `PROMPT_CRAWLER_PYTHON`, `PROMPT_PYTHON_BIN`, `PROMPT_PYTHON_EXECUTABLE` | Python chạy crawler |
 | `PROMPT_WORKER_CONCURRENCY`, `PROMPT_WORKER_POLL_INTERVAL_MS` | Số job song song và chu kỳ hỏi hàng đợi của worker prompt |
 | `PROMPT_SCHEDULER_ENABLED`, `PROMPT_SCHEDULER_TIMEZONE` | Bật lịch crawl hằng ngày và múi giờ của lịch |
-| `PROMPT_WORKER_DISABLED` | `1` thì `dev-local.bat` không chạy worker prompt |
+| `PROMPT_WORKER_DISABLED` | Không còn dùng (thay bằng profile `crawl` trong Docker Compose) |
 | `STUDIO_AI_API_KEY`, `OPENAI_API_KEY` | Chỉ dùng cho script `scripts/test-ai-key.ts` |
 
 Vận hành crawler (sao lưu, khôi phục, sự cố): [prompt-crawl-runbook.md](prompt-crawl/prompt-crawl-runbook.md).
