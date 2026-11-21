@@ -1567,3 +1567,34 @@ model AiOfficeTelegramCallback {
   @@index([usedAt])
   @@map("ai_office_telegram_callbacks")
 }
+
+model OpsServiceStatus {
+  serviceId    String    @id @map("service_id") @db.Text
+  state        String    @db.Text
+  detail       String?   @db.Text
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(6)
+  restartCount Int?      @map("restart_count")
+  exitCode     Int?      @map("exit_code")
+  updatedAt    DateTime  @map("updated_at") @db.Timestamptz(6)
+
+  @@map("ops_service_status")
+}
+
+model OpsCommand {
+  id          String    @id @default(uuid()) @db.Text
+  serviceId   String    @map("service_id") @db.Text
+  action      String    @db.Text
+  lines       Int?
+  status      String    @default("queued") @db.Text
+  requestedBy String    @map("requested_by") @db.Text
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  startedAt   DateTime? @map("started_at") @db.Timestamptz(6)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(6)
+  output      String?   @db.Text
+  error       String?   @db.Text
+
+  @@index([status, requestedAt])
+  @@index([serviceId, status])
+  @@map("ops_commands")
+}
+
