@@ -25,6 +25,7 @@
     "worker:render": "tsx --tsconfig tsconfig.worker.json worker/studio-render.ts",
     "worker:tts": "tsx --tsconfig tsconfig.worker.json worker/studio-tts.ts",
     "worker:ai-office": "tsx --tsconfig tsconfig.worker.json worker/ai-office-main.ts",
+    "ops-agent": "tsx --tsconfig tsconfig.worker.json worker/ops-agent.ts",
     "ai-office:backup": "tsx --tsconfig tsconfig.worker.json scripts/ai-office/backup.ts",
     "ai-office:restore-check": "tsx --tsconfig tsconfig.worker.json scripts/ai-office/restore-check.ts",
     "ai-office:cli-check": "tsx --tsconfig tsconfig.worker.json scripts/ai-office/cli-worktree-check.ts",
