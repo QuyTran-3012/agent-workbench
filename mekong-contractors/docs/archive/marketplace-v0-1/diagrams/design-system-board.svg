@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1200" viewBox="0 0 1400 1200" role="img" aria-labelledby="title desc">
+<title id="title">Design System — token và component</title><desc id="desc">Theme sáng · chữ tiếng Việt · màu semantic · cùng quy chuẩn cho ba nhóm người dùng</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1400" height="1200" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">Design System — token và component</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Theme sáng · chữ tiếng Việt · màu semantic · cùng quy chuẩn cho ba nhóm người dùng</text>
+<rect x="48" y="135" width="145" height="78" rx="10" fill="#0F766E" stroke="#CBD5E1"/>
+<text x="48" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Primary</text>
+<text x="48" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F766E</text>
+<rect x="212" y="135" width="145" height="78" rx="10" fill="#0F172A" stroke="#CBD5E1"/>
+<text x="212" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Text</text>
+<text x="212" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F172A</text>
+<rect x="376" y="135" width="145" height="78" rx="10" fill="#475569" stroke="#CBD5E1"/>
+<text x="376" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Secondary</text>
+<text x="376" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#475569</text>
+<rect x="540" y="135" width="145" height="78" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="540" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Background</text>
+<text x="540" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#F8FAFC</text>
+<rect x="704" y="135" width="145" height="78" rx="10" fill="#64748B" stroke="#CBD5E1"/>
+<text x="704" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Control</text>
+<text x="704" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#64748B</text>
+<rect x="868" y="135" width="145" height="78" rx="10" fill="#15803D" stroke="#CBD5E1"/>
+<text x="868" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Success</text>
+<text x="868" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#15803D</text>
+<rect x="1032" y="135" width="145" height="78" rx="10" fill="#92400E" stroke="#CBD5E1"/>
+<text x="1032" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Warning</text>
+<text x="1032" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#92400E</text>
+<rect x="1196" y="135" width="145" height="78" rx="10" fill="#B91C1C" stroke="#CBD5E1"/>
+<text x="1196" y="241" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Danger</text>
+<text x="1196" y="269" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#B91C1C</text>
+<rect x="48" y="307" width="1304" height="180" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="72" y="349" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="start">Typography</text>
+<text x="72" y="394" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="700" fill="#0F172A" text-anchor="start">Tìm nhà thầu phù hợp với công trình của bạn</text>
+<text x="72" y="432" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Nội dung 16/24 · Tiêu đề 28/36 · Số tiền rõ ràng: 750.000.000 ₫</text>
+<text x="72" y="462" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Thông tin và trạng thái luôn có nhãn; không dùng màu làm tín hiệu duy nhất.</text>
+<text x="48" y="531" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Button và trạng thái</text>
+<rect x="48" y="553" width="240" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="168.0" y="581" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Đăng nhu cầu</text>
+<rect x="308" y="553" width="240" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="428.0" y="581" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu nháp</text>
+<rect x="568" y="553" width="240" height="44" rx="8" fill="#F1F5F9" stroke="#64748B"/>
+<text x="688" y="581" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#475569" text-anchor="middle">Đang gửi…</text>
+<rect x="828" y="553" width="240" height="44" rx="8" fill="#B91C1C" stroke="#B91C1C"/>
+<text x="948" y="581" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Hủy nhu cầu</text>
+<rect x="1090" y="549" width="252" height="52" rx="10" fill="none" stroke="#0F766E"/>
+<rect x="1094" y="553" width="244" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="1216.0" y="581" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Có focus</text>
+<rect x="48" y="638" width="630" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="72" y="680" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Form có label và lỗi cụ thể</text>
+<text x="72" y="721" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Địa bàn xây dựng *</text>
+<rect x="72" y="737" width="582" height="48" rx="8" fill="#FFFFFF" stroke="#B91C1C"/>
+<text x="88" y="769" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Chọn địa bàn</text>
+<text x="72" y="815" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#B91C1C" text-anchor="start">Vui lòng chọn địa bàn trước khi tiếp tục.</text>
+<text x="72" y="860" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Ảnh / bản vẽ</text>
+<rect x="72" y="878" width="582" height="118" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="92" y="913" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Chọn file từ thiết bị</text>
+<text x="92" y="941" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">JPEG, PNG, WebP, PDF · giới hạn theo thiết kế</text>
+<text x="92" y="969" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Đang kiểm tra / Sử dụng được / Bị chặn</text>
+<rect x="710" y="638" width="642" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="734" y="680" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Card nhà thầu và nhãn trạng thái</text>
+<text x="734" y="728" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Nhà thầu A · Dữ liệu minh họa</text>
+<text x="734" y="761" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Sửa nhà · Địa bàn phục vụ theo hồ sơ</text>
+<rect x="734" y="786" width="316" height="36" rx="8" fill="#F0FDF4" stroke="none"/>
+<text x="750" y="810" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#15803D" text-anchor="start">Đã kiểm tra hồ sơ</text>
+<text x="734" y="852" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Badge không bảo lãnh chất lượng thi công.</text>
+<rect x="734" y="875" width="286" height="36" rx="8" fill="#FFFBEB" stroke="none"/>
+<text x="750" y="899" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#92400E" text-anchor="start">Chờ phản hồi</text>
+<rect x="1036" y="875" width="286" height="36" rx="8" fill="#FEF2F2" stroke="none"/>
+<text x="1052" y="899" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#B91C1C" text-anchor="start">Cần xử lý lỗi</text>
+<rect x="734" y="952" width="278" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="873.0" y="980" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Xem hồ sơ</text>
+<text x="48" y="1110" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="400" fill="#475569" text-anchor="start">Spacing 4 / 8 / 12 / 16 / 24 / 32 / 48 px · Control 44px · Radius 8 / 12px</text>
+<text x="48" y="1143" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Primary trên trắng: 5,47:1 · Text chính trên trắng: 17,85:1 · Kiểm lại khi triển khai thực tế.</text>
+<text x="48" y="1175" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">BẢN ĐỀ XUẤT 0.1 · 20/11/2026 · Chờ duyệt · Chưa có ứng dụng triển khai</text>
+</svg>

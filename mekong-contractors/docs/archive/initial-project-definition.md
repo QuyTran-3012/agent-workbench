@@ -1,22 +1,30 @@
 # Nhà Thầu Miền Tây — định nghĩa sản phẩm, kiến trúc và dự toán
 
+> Bản lịch sử trước khi chốt Business Flow. Không dùng để xác định quyền, UI hoặc dự toán hiện hành. Xem [hồ sơ hiện hành](../README.md).
+
+**Hồ sơ duyệt mới:** [docs/README.md](../README.md). Bốn tài liệu trong đó tách rõ Architecture, System Design, UI/UX và Design System cho phạm vi web hiện tại. File này giữ vai trò tổng hợp tham khảo cũ; các quy tắc chi tiết còn là đề xuất, không tự coi là yêu cầu đã được duyệt.
+
 Ngày: 2026-11-18. Trạng thái: đề xuất để trao đổi và chốt phạm vi với khách hàng; chưa triển khai, chưa phải đặc tả đã nghiệm thu. Tiền trong tài liệu là VND, chưa gồm thuế. Dự toán nhân công là mô hình tính của người thực hiện, không phải khảo sát giá thị trường.
+
+Tổ chức vào thư mục dự án ngày 2026-11-20. Xem [nghiệp vụ chính và tóm tắt tính năng](../../business-features.md) để đọc phạm vi đã chốt và [kế hoạch dự án](../../project-plan.md) để theo dõi các phần còn cần hoàn thiện. Nội dung và số liệu nguồn bên dưới giữ mốc kiểm tra ban đầu.
+
+Phạm vi nền tảng cập nhật ngày 2026-11-20: web responsive cho khách hàng, nhà thầu và Admin. Dự toán và lịch triển khai của phương án nền tảng cũ không còn áp dụng, cần tính lại.
 
 ## 1. Kết luận đề xuất
 
-Xây ứng dụng Android kết nối chủ nhà và nhà thầu, kèm web Admin. MVP tập trung tạo và xử lý nhu cầu thật, báo giá có cấu trúc, ghi nhận lựa chọn nhà thầu và tiến độ cơ bản. Theo phạm vi người dùng đã chốt: liên hệ qua số điện thoại hoặc link Zalo; không ký hợp đồng điện tử, không thanh toán trong ứng dụng. Bỏ qua giữ tiền và giao dịch vật liệu trong lần định nghĩa này, không tự lập giai đoạn hay báo giá bổ sung cho các phần đó.
+Xây website responsive kết nối chủ nhà và nhà thầu, có khu vực Admin, dùng trên trình duyệt điện thoại và máy tính. MVP tập trung tạo và xử lý nhu cầu thật, báo giá có cấu trúc, ghi nhận lựa chọn nhà thầu và tiến độ cơ bản. Theo phạm vi người dùng đã chốt: liên hệ qua số điện thoại hoặc link Zalo; không ký hợp đồng điện tử, không thanh toán trong ứng dụng. Bỏ qua giữ tiền và giao dịch vật liệu trong lần định nghĩa này, không tự lập giai đoạn hay báo giá bổ sung cho các phần đó.
 
-Ưu tiên React Native + Expo development build cho Android, Next.js cho web Admin và REST API, PostgreSQL + Prisma, Better Auth có tích hợp mobile, pg-boss cho tác vụ nền và object storage riêng tư. Dùng một backend chia module nghiệp vụ. Phương án này tận dụng React/TypeScript của personal-workspace; giao diện Android vẫn phải xây bằng component native.
+Đề xuất Next.js, React và TypeScript cho web khách hàng, nhà thầu và Admin; PostgreSQL + Prisma cho dữ liệu, Better Auth cho đăng nhập, pg-boss cho tác vụ nền và object storage riêng tư. Dùng một backend chia module nghiệp vụ. Các khu vực dùng chung nền component và design token, kiểm quyền riêng theo nghiệp vụ. Phiên bản thư viện cần kiểm chứng trước khởi tạo.
 
-Không có cơ sở cam kết “bảo mật tuyệt đối”. Hợp đồng cần quy định kiểm soát cụ thể, bằng chứng kiểm thử, giới hạn vận hành và bên chịu trách nhiệm. Dùng OWASP ASVS cho web/API và MASVS cho mobile làm khung đối chiếu, chưa tuyên bố đạt chuẩn khi chưa đánh giá.
+Không có cơ sở cam kết “bảo mật tuyệt đối”. Hợp đồng cần quy định kiểm soát cụ thể, bằng chứng kiểm thử, giới hạn vận hành và bên chịu trách nhiệm. Dùng OWASP ASVS cho web/API làm khung đối chiếu, chưa tuyên bố đạt chuẩn khi chưa đánh giá.
 
-**Giá gợi ý để mở đàm phán: 350 triệu cho MVP theo phạm vi dưới đây**, thời gian 16–20 tuần với khoảng 2,5 nhân sự quy đổi và khách hàng phản hồi đúng lịch. Hạ tầng dự trù 2–5 triệu/tháng; bảo trì kỹ thuật tùy chọn 5–10 triệu/tháng. Chi phí nhân viên vận hành marketplace và thu hút người dùng tính riêng.
+**Chưa chốt giá và thời gian cho phương án web responsive.** Cần ước lượng lại sau khi rõ màn hình, quy tắc nghiệp vụ và tiêu chí nghiệm thu. Hạ tầng dự trù 2–5 triệu/tháng; bảo trì kỹ thuật tùy chọn 5–10 triệu/tháng. Chi phí nhân viên vận hành marketplace và thu hút người dùng tính riêng.
 
 ## 2. Giả định và những quyết định còn mở
 
 | Nội dung | Baseline để ước lượng |
 |---|---|
-| Nền tảng | Một app Android, một web Admin; chưa có iOS và web cho khách hàng |
+| Nền tảng | Web responsive cho khách hàng, nhà thầu và Admin, dùng trên trình duyệt điện thoại và máy tính |
 | Tài khoản | Email/mật khẩu, xác minh email và phục hồi mật khẩu; số điện thoại là thông tin liên hệ. SMS OTP là hạng mục bổ sung nếu bắt buộc |
 | Vai trò | Chủ nhà, nhà thầu, nhân viên Admin. Nhà cung cấp chưa có luồng giao dịch trong MVP |
 | Nhà thầu | Công ty, đội thợ hoặc cá nhân, tối đa một chủ quản trị hồ sơ trong MVP; chuẩn bị mô hình thành viên cho tương lai |
@@ -28,7 +36,7 @@ Không có cơ sở cam kết “bảo mật tuyệt đối”. Hợp đồng c�
 | Hợp đồng — đã chốt | Không ký hợp đồng điện tử trong app; bước ký kết giữa hai bên thực hiện ngoài ứng dụng. Không mặc định thêm tính năng tải hợp đồng và xác nhận hai bên |
 | Thanh toán — đã chốt | Không thanh toán trong ứng dụng |
 | Bản địa hóa | Tiếng Việt, VND, hiển thị giờ Việt Nam; dữ liệu thời gian lưu UTC |
-| Thiết kế | Khoảng 25–35 mẫu màn hình mobile và 10–15 mẫu màn hình Admin; trạng thái màn hình là một phần nghiệm thu, không chỉ đếm ảnh thiết kế |
+| Thiết kế | Số màn hình sẽ chốt theo UI flow web của ba nhóm người dùng; trạng thái và hành vi responsive là một phần nghiệm thu |
 
 Các giả định về đăng nhập và số người cùng quản lý một nhà thầu cần được khách hàng xác nhận trước khi ký giá cố định. Các mục đã chốt ở trên không còn là câu hỏi mở. Nếu đổi phạm vi, cập nhật dự toán.
 
@@ -124,8 +132,8 @@ Hướng thiết kế: rõ ràng, dễ đọc ngoài công trường, ưu tiên 
 | spacing | 4, 8, 12, 16, 24, 32, 48 | Một thang chung |
 | radius | 8 cho input/button, 12 cho card | Không đổi theo từng màn hình |
 
-- Font Be Vietnam Pro hoặc system font hỗ trợ đủ dấu; nội dung mobile khoảng 16sp, tiêu đề 20–28sp, hỗ trợ phóng chữ. Kiểm tra giấy phép và font thực tế trước đóng gói.
-- Android có vùng chạm tối thiểu 48dp, cách nút khoảng 8dp; màu chữ thường cần tương phản tối thiểu 4,5:1. Kiểm tra cặp token thực tế khi có màn hình, chưa coi bảng màu là QA hoàn tất.
+- Font Be Vietnam Pro hoặc system font hỗ trợ đủ dấu; nội dung web khoảng 16px, tiêu đề 20–28px, hỗ trợ zoom trình duyệt. Kiểm tra giấy phép và font thực tế trước phát hành.
+- Đề xuất vùng chạm khoảng 44–48 CSS px cho thao tác chính trên điện thoại, khoảng cách nút 8px; hỗ trợ bàn phím và focus rõ ràng trên máy tính; màu chữ thường cần tương phản tối thiểu 4,5:1. Kiểm tra cặp token thực tế khi có màn hình, chưa coi bảng màu là QA hoàn tất.
 - Chủ nhà: tối đa 5 tab Nhu cầu, Nhà thầu, Công trình, Thông báo, Tài khoản. Nhà thầu thay Nhu cầu bằng Cơ hội.
 - Bộ component: button, form field, bộ chọn địa bàn/dịch vụ, contractor card, verification badge, quote item, quote comparison, upload tile, timeline, filter, empty/error/offline states, confirmation sheet.
 - Badge ghi “Đã kiểm tra hồ sơ” kèm nội dung và ngày kiểm tra; tránh hàm ý bảo lãnh chất lượng thi công.
@@ -133,7 +141,7 @@ Hướng thiết kế: rõ ràng, dễ đọc ngoài công trường, ưu tiên 
 - So sánh báo giá thể hiện phạm vi bao gồm/không bao gồm, đơn vị, hiệu lực, thuế và thời gian; không chỉ sắp xếp theo tổng tiền thấp nhất.
 - Mỗi màn hình có trạng thái loading, rỗng, lỗi, thiếu quyền; màn hình mạng có thêm offline/stale/retry. Giữ dữ liệu khi gửi thất bại.
 - Lưu nháp và cache danh sách đã xem trên máy. Chấp nhận báo giá, duyệt hồ sơ và xác nhận hoàn thành bắt buộc online; chưa hứa đồng bộ offline toàn bộ nghiệp vụ.
-- Thư viện web Admin dùng shadcn/Tailwind; mobile dùng React Native. Chia sẻ token và hợp đồng dữ liệu, không copy DOM/CSS hay component web sang Android.
+- Web khách hàng, nhà thầu và Admin dùng chung nền component shadcn/Tailwind theo đề xuất. Dùng chung token; bố cục điều chỉnh theo vai trò và kích thước màn hình.
 
 Đầu ra thiết kế cần nghiệm thu: token, thư viện component/biến thể, prototype ba luồng chính, nội dung tiếng Việt, màn hình lỗi và quyền, file nguồn bàn giao. MVP ưu tiên theme sáng; dark mode đầy đủ nằm ngoài giá nền.
 
@@ -141,7 +149,7 @@ Hướng thiết kế: rõ ràng, dễ đọc ngoài công trường, ưu tiên 
 
 ```mermaid
 flowchart LR
-    M[Android: React Native và Expo] --> E[HTTPS và edge rate limit]
+    M[Trình duyệt khách hàng và nhà thầu] --> E[HTTPS và edge rate limit]
     A[Trình duyệt Admin] --> E
     E --> B[Next.js: Admin và REST API]
     B --> AUTH[Better Auth và policy nghiệp vụ]
@@ -152,7 +160,6 @@ flowchart LR
     O --> W[Worker và pg-boss]
     W --> DB
     W --> S
-    W --> F[FCM]
     W --> MAIL[Email provider]
     B --> OBS[Log, metrics, error tracking]
     W --> OBS
@@ -172,9 +179,9 @@ Tách portfolio công khai sau kiểm duyệt khỏi bản vẽ, chứng từ v�
 
 ### Giao dịch và thông báo
 
-Lưu thay đổi nghiệp vụ và outbox event cùng transaction. Worker đẩy event sang queue bằng event ID ổn định; retry có backoff và deduplication. Inbox trong database là nguồn trạng thái thông báo, FCM chỉ báo có cập nhật. Push không chứa số điện thoại, địa chỉ chính xác hay chi tiết báo giá; deep link phải kiểm lại quyền.
+Lưu thay đổi nghiệp vụ và outbox event cùng transaction. Worker đẩy event sang queue bằng event ID ổn định; retry có backoff và deduplication. Danh sách thông báo trong website lấy trạng thái từ database. Cách cập nhật khi trang đang mở sẽ chốt lúc thiết kế kỹ thuật. Khi mở liên kết thông báo, server kiểm lại quyền. Chưa mặc định thêm browser push.
 
-Đăng ký device token theo user/device, cập nhật khi thay đổi, hủy liên kết khi logout và dọn token hết hiệu lực. Tác vụ lỗi cuối cùng vào hàng đợi xử lý lại có cảnh báo. Không coi “đã gửi push” là “người dùng đã nhận”.
+Email là kênh bổ sung đề xuất, cần chốt loại sự kiện được gửi. Tác vụ lỗi cuối cùng vào hàng đợi xử lý lại có cảnh báo. Không coi gửi email thành công là người nhận đã đọc.
 
 ### Chỉ tiêu vận hành đề xuất
 
@@ -232,20 +239,20 @@ erDiagram
 | milestones, progress_updates | project_id, thứ tự, nội dung, người cập nhật, version; xác nhận là thao tác riêng của chủ nhà |
 | assets và bảng liên kết cụ thể | owner_id, object_key unique, mime, bytes, scan_status, visibility; request_assets, verification_assets, progress_assets có foreign key thật |
 | reviews | project_id, author_id, rating 1–5, nội dung, moderation; unique(project_id,author_id) |
-| notifications, device_tokens | recipient_id, event_id, read_at; device token lưu có bảo vệ, giới hạn quyền truy cập |
+| notifications | recipient_id, event_id, read_at; giới hạn quyền truy cập theo người nhận |
 | complaints, audit_logs, outbox_events | Quan hệ người/công trình/nhu cầu rõ ràng; audit append-only ở tầng ứng dụng, export bản sao chống sửa theo quyền vận hành |
 
 - ID khó đoán không thay thế kiểm quyền. Thời gian dùng timestamptz; tiền VND dùng numeric(18,0), khối lượng numeric(12,3), không dùng float cho tính tiền. Serialize tiền dạng chuỗi ở JSON.
 - FK/NOT NULL/CHECK và unique constraint bảo vệ toàn vẹn. Số tiền/khối lượng phải hợp lệ; server tự tính tổng, quy tắc làm tròn thống nhất.
 - Index theo truy vấn: requests(owner_id,created_at,id), requests(status,location_id,category_id,created_at,id), invitations(contractor_id,status), notifications(recipient_id,read_at,created_at), và foreign key thường dùng. Đo EXPLAIN với dữ liệu giả trước bổ sung index.
-- Phân trang cursor ổn định theo created_at/id; pool DB có ngân sách kết nối cho web, worker và migration. Không mở database trực tiếp cho mobile.
+- Phân trang cursor ổn định theo created_at/id; pool DB có ngân sách kết nối cho web, worker và migration. Không mở database trực tiếp cho trình duyệt.
 - Database runtime không dùng superuser; migration dùng quyền tách riêng. Policy service bắt buộc cho mọi truy vấn theo owner/member. Có thể thêm RLS theo threat model sau khi thiết kế context theo transaction; không tuyên bố RLS đang tồn tại hoặc tự ngăn lỗi quyền khi chưa triển khai.
 
 Đây là ERD logic và hợp đồng dữ liệu sơ bộ. DDL/Prisma schema, quy tắc xóa, retention theo từng loại dữ liệu và migration plan là đầu ra tiếp theo; chưa chạy SQL hay đổi database của repo.
 
 ## 8. API contract mức định nghĩa
 
-REST JSON phiên bản /api/v1; auth dùng endpoint của Better Auth, không tạo giao thức đăng nhập riêng. OpenAPI là hợp đồng cho Android/Admin và bộ test sau khi chốt discovery.
+REST JSON phiên bản /api/v1; auth dùng endpoint của Better Auth, không tạo giao thức đăng nhập riêng. OpenAPI là hợp đồng cho các khu vực web và bộ test sau khi chốt discovery.
 
 | Endpoint đề xuất | Quyền và ý nghĩa |
 |---|---|
@@ -267,7 +274,6 @@ REST JSON phiên bản /api/v1; auth dùng endpoint của Better Auth, không t�
 | POST /assets/upload-intents; POST /assets/{id}/finalizations | Cấp phép upload và kiểm object sau upload |
 | GET /assets/{id}/download-url | Chỉ cấp URL có hạn sau policy check |
 | GET /notifications; PATCH /notifications/{id} | Chỉ người nhận đọc/đánh dấu |
-| POST /devices; DELETE /devices/{id} | Quản lý push registration thuộc phiên người dùng |
 | POST /account-deletion-requests | Xác thực lại, xử lý xóa/ẩn danh theo policy |
 | /admin/verification-decisions, /admin/request-decisions | Quyền duyệt cụ thể, ghi lý do và audit |
 | /admin/matching-runs, /admin/complaints, /admin/metrics | Điều phối, xử lý khiếu nại, đo vận hành |
@@ -279,7 +285,7 @@ Các đường dẫn trên đều dưới /api/v1. Không dùng GET gây thay đ
 - Danh sách: items, nextCursor; limit mặc định 20, trần 100. Chỉ cho lọc/sort theo allowlist.
 - Idempotency key gắn actor + endpoint + hash payload, lưu kết quả trong transaction; retry cùng nội dung trả kết quả cũ, đổi nội dung cùng key trả 409. Retention đề xuất 24 giờ, chốt khi đặc tả.
 - expectedVersion chống ghi đè trên request, quote draft và milestone. Upload finalize kiểm size/MIME/hash thực tế, không chỉ tin khai báo client.
-- Server Actions chỉ dùng nội bộ web khi phù hợp; Android gọi REST API, không gọi Server Actions.
+- Server Actions có thể dùng cho thao tác nội bộ web; Route Handlers phục vụ các API cần thiết. Cả hai gọi chung service và policy, tránh viết hai bộ nghiệp vụ.
 
 ## 9. Kế hoạch bảo mật có thể nghiệm thu
 
@@ -287,21 +293,21 @@ Các đường dẫn trên đều dưới /api/v1. Không dùng GET gây thay đ
 |---|---|---|
 | Chiếm tài khoản | Xác minh email, reset dùng token một lần/hết hạn, thu hồi phiên sau đổi mật khẩu/khóa; MFA bắt buộc Admin | Test token hết hạn/tái sử dụng, ban có hiệu lực, MFA và recovery |
 | Đọc dữ liệu chéo | RBAC cho chức năng + kiểm owner/member/invitation trên từng tài nguyên và file | Ma trận 2 chủ nhà × 2 nhà thầu × Admin, gồm truy cập trực tiếp ID của người khác |
-| Lộ phiên mobile | Better Auth Expo integration, SecureStore, không log session; deep link/origin allowlist | Kiểm thiết bị, logout/revoke, app link sai nguồn; không đặt session vào URL |
+| Lộ phiên trình duyệt | Cookie HttpOnly/Secure, không log session, không đưa session vào URL hoặc localStorage | Kiểm logout/revoke, cookie production và dữ liệu log |
 | Giả request web | Cookie HttpOnly/Secure/SameSite phù hợp, CSRF theo auth stack, CORS allowlist, CSP | Test origin giả, form ngoài miền và header production |
 | Spam/OTP/email abuse | Giới hạn theo IP và account/device; edge và bộ đếm dùng chung; quota nhu cầu/báo giá/file | Load/abuse test và kiểm đa instance; không dựa vào memory rate limit đơn lẻ |
 | Sửa giá, nhảy trạng thái | Validate allowlist, server tính tổng, transaction, unique constraint, expectedVersion | Gửi total giả, role giả, approved giả; hai thao tác chọn thầu đồng thời |
 | File độc/lộ bản vẽ | Quarantine, allowlist, quét mã độc, private bucket, URL ngắn hạn, giới hạn quota | Test sai chữ ký file, file quá lớn, URL hết hạn, asset của user khác |
 | Lạm quyền Admin | Tách quyền vận hành và cấp quyền; MFA, xác thực lại khi export/đổi quyền; audit | Test operator không tự nâng quyền; log đủ ai/làm gì/khi nào/lý do |
-| Rò secret hoặc PII | Secret manager/env do deploy cấp, mã hóa lưu trữ nhà cung cấp, log có redaction | Secret scan source/image/log, xác nhận không có production secret ở mobile |
+| Rò secret hoặc PII | Secret manager/env do deploy cấp, mã hóa lưu trữ nhà cung cấp, log có redaction | Secret scan source/image/log, xác nhận không có production secret trong bundle gửi xuống trình duyệt |
 | SQLi/XSS/SSRF | Prisma parameterization, không render HTML tùy ý, không fetch URL do người dùng tùy ý | Test payload và rà raw SQL, rich content, URL fetch |
 | Mất dữ liệu | Backup độc lập, PITR nếu mua, restore drill; bucket lifecycle phù hợp | Biên bản restore DB/file và số đo RPO/RTO thực tế |
 | Supply chain | Lockfile, dependency/image scan, quyền CI tối thiểu, build ký và quản lý khóa | Báo cáo scan, phân loại finding, xác minh bản phát hành và rollback |
 | Gian lận marketplace | Duyệt thủ công, scope badge rõ, hạn chế lộ contact, report/block, lưu lịch sử | Test nhà thầu bị đình chỉ không nhận lead; xử lý report và khiếu nại |
 
-Mục tiêu nghiệm thu: không còn finding Critical/High chưa xử lý trong phạm vi đánh giá; finding thấp hơn có owner và thời hạn. Điều này không chứng minh hệ thống không còn lỗ hổng. Lập checklist ASVS/MASVS theo yêu cầu áp dụng, test nội bộ thuộc giá MVP; pentest độc lập và chứng nhận không nằm trong giá nền.
+Mục tiêu nghiệm thu: không còn finding Critical/High chưa xử lý trong phạm vi đánh giá; finding thấp hơn có owner và thời hạn. Điều này không chứng minh hệ thống không còn lỗ hổng. Lập checklist ASVS theo yêu cầu áp dụng, test nội bộ thuộc giá MVP; pentest độc lập và chứng nhận không nằm trong giá nền.
 
-Các hạng mục phát hành: chính sách riêng tư, consent theo mục đích, thời hạn giữ giấy tờ và dữ liệu, quy trình yêu cầu xóa, tài khoản Admin cấp theo người, quản lý khóa ký Android, Data safety và đường dẫn xóa tài khoản. Google Play yêu cầu cả luồng trong app và tài nguyên web để yêu cầu xóa khi app cho tạo tài khoản [S7].
+Các hạng mục phát hành web: domain, HTTPS, cấu hình production, chính sách riêng tư, consent theo mục đích, thời hạn giữ giấy tờ và dữ liệu, quy trình yêu cầu xóa, tài khoản Admin cấp theo người và kế hoạch rollback.
 
 Trước go-live, khách hàng cần bên phụ trách pháp lý xác định nghĩa vụ bảo vệ dữ liệu, thương mại điện tử, việc lưu/chuyển dữ liệu và trách nhiệm khi kết nối thi công theo mô hình thực tế. Tài liệu này chưa phải kết luận tuân thủ pháp luật. Chưa mặc định thu ảnh CCCD nếu chưa xác định nhu cầu và quy trình bảo vệ.
 
@@ -311,26 +317,24 @@ Trước go-live, khách hàng cần bên phụ trách pháp lý xác định ng
 
 | Công nghệ/phần hiện có | Bằng chứng trong personal-workspace | Cách tận dụng và việc còn thiếu |
 |---|---|---|
-| Next.js/React/TypeScript | app/package.json: Next 16.4.6, React 19.3.1 | Kinh nghiệm, cấu trúc module, Admin/API; chưa có app Android |
+| Next.js/React/TypeScript | app/package.json: Next 16.4.6, React 19.3.1 | Kinh nghiệm, cấu trúc module, web responsive và Admin/API |
 | PostgreSQL/Prisma | Prisma/client/adapter 7.10.1; pg 8.23.1 | Pattern transaction, migration và test; database dự án mới tách riêng hoàn toàn |
-| Better Auth | app/src/server/auth.ts: 1.7.18, email/password, admin plugin | Tận dụng integration và kiểm phiên, bổ sung Expo, verify/reset email, MFA và policy nghiệp vụ |
+| Better Auth | app/src/server/auth.ts: 1.7.18, email/password, admin plugin | Tận dụng integration và kiểm phiên, bổ sung verify/reset email, MFA và policy nghiệp vụ |
 | Kiểm phiên server | app/src/server/session.ts đọc lại trạng thái user/banned | Giữ nguyên nguyên tắc thu hồi quyền tức thời; thay redirect HTML bằng response phù hợp API |
 | Quyền module | app/src/modules/access/modules.ts và admin-guard | Học pattern kiểm server; không copy mô hình một admin/bật module thành quyền công trình |
 | Queue đã có code | app/src/server/job-queue/client.ts; worker/studio-tts.ts; pg-boss 12.38.2 | Tách client/lifecycle/retry, thay registry/payload bằng thông báo và xử lý file; không bê pipeline Studio |
-| Validate/test/UI web | zod, Vitest, shadcn, Tailwind trong package.json | Dùng Admin và backend; bổ sung kiểm thử thiết bị Android |
+| Validate/test/UI web | zod, Vitest, shadcn, Tailwind trong package.json | Dùng cho web ba nhóm người dùng và backend; kiểm thử responsive và trình duyệt |
 | Asset local | app/src/modules/studio/assets.ts dùng fs và sniffImage | Tận dụng ý tưởng MIME/size; cần object storage, quarantine và quyền file theo nghiệp vụ |
 | Docker Compose | app/docker-compose.yml có web và Postgres | Tham khảo đóng gói; chưa phải cấu hình production có TLS, worker, backup, CI/CD |
 | Design tokens | design-system.md | Tận dụng cách tổ chức token/trạng thái; thiết kế lại navigation và density cho marketplace |
 
-Những điểm phải thay khi đưa ra internet: auth hiện tin cậy origin HTTP trong LAN; rate limit lưu memory; Compose có mật khẩu local mặc định; quyền chỉ user/admin theo ứng dụng cá nhân. Chưa có bằng chứng trong các file đã kiểm cho FCM, mobile push lifecycle, xác minh nhà thầu hoặc quy trình vận hành marketplace.
+Những điểm phải thay khi đưa ra internet: auth hiện tin cậy origin HTTP trong LAN; rate limit lưu memory; Compose có mật khẩu local mặc định; quyền chỉ user/admin theo ứng dụng cá nhân. Chưa có bằng chứng trong các file đã kiểm cho thông báo nghiệp vụ, xác minh nhà thầu hoặc quy trình vận hành marketplace.
 
 Không sao chép code chưa kiểm tra sang production. Giữ ghi công/giấy phép dependency, rà quyền sử dụng code trước hợp đồng bàn giao độc quyền. Tái sử dụng nền kỹ thuật không đồng nghĩa tái sử dụng dữ liệu, tài khoản, secret hay hạ tầng của workspace.
 
-### React Native hay Kotlin?
+### Tận dụng skill cho web
 
-React Native/Expo là đề xuất theo nền React hiện có; dùng development build, không dùng Expo Go làm môi trường kiểm chứng production [S1]. Better Auth có hướng dẫn tích hợp Expo và SecureStore [S2]; cần spike xác minh với bộ phiên bản thực tế trước khóa stack.
-
-Nếu khách yêu cầu native Kotlin hoặc đội bảo trì chuyên Android, Kotlin + Jetpack Compose là lựa chọn hợp lý, và là toolkit Android được Google khuyến nghị [S3]. Khi đó giữ lại Next.js/PostgreSQL cho backend, tính lại phần mobile theo năng lực đội. Chưa có cơ sở chọn Flutter chỉ từ repo hiện tại. Chưa cam kết tiết kiệm bao nhiêu phần trăm code khi chưa đo spike.
+Các skill phù hợp từ personal-workspace: ui-ux-pro-max cho UX/design system; frontend-design và shadcn cho giao diện web; vercel-react-best-practices cho React/Next.js; prisma-orm-setup, prisma-cli và prisma-client-api cho ORM. Skill dùng chung api-design-principles và supabase-postgres-best-practices phụ trách API và PostgreSQL. Đọc SKILL.md tương ứng khi thực hiện từng công việc.
 
 ## 11. Admin Dashboard và KPI
 
@@ -342,7 +346,7 @@ Nếu khách yêu cầu native Kotlin hoặc đội bảo trì chuyên Android, 
 | Công trình | Trạng thái, mốc chậm, đề nghị hoàn thành, khiếu nại liên quan |
 | Nội dung và tài khoản | Khóa, ẩn, report, lịch sử và thông báo lý do; không xóa audit theo UI |
 | Khiếu nại | Phân công, trao đổi nội bộ, file bằng chứng, SLA nội bộ và kết luận |
-| Vận hành | Queue lỗi, email/push lỗi, quota file, sức khỏe dịch vụ, backup gần nhất |
+| Vận hành | Queue lỗi, email lỗi, quota file, sức khỏe dịch vụ, backup gần nhất |
 | Phân quyền và audit | Chỉ quản trị đủ quyền; export dữ liệu theo allowlist và có audit |
 
 Ứng dụng không xử lý thanh toán. Dashboard trong phạm vi này tập trung vào hoạt động kết nối và công trình, không tự thêm billing hoặc đối soát giao dịch.
@@ -353,61 +357,30 @@ Với xây nhà, mua lặp lại trong thời gian ngắn có thể ít; ưu ti�
 
 ## 12. Kế hoạch phát triển và nghiệm thu
 
-| Giai đoạn | Thời lượng dự kiến | Đầu ra/gate |
-|---|---|---|
-| Discovery | Tuần 1–2 | Phạm vi, 8 nhóm tài liệu, flow ngoại lệ, role matrix, prototype, backlog, dự toán cập nhật |
-| Nền tảng | Tuần 3–5 | Auth Android/Admin, schema, CI cơ bản, staging, policy, upload prototype và spike push |
-| Luồng kết nối | Tuần 6–10 | Hồ sơ, xác minh, nhu cầu, điều phối, lời mời, báo giá; test quyền và cạnh tranh |
-| Công trình và Admin | Tuần 11–14 | Mốc tiến độ, đánh giá, khiếu nại cơ bản, notifications, Dashboard |
-| QA và pilot | Tuần 15–18 | UAT, thiết bị Android, mạng chậm, load test, security review, restore, hướng dẫn vận hành |
-| Dự phòng phát hành | Tuần 19–20 | Sửa lỗi pilot, hồ sơ store, bàn giao và hỗ trợ phát hành; lịch review store phụ thuộc bên ngoài |
+Thời gian cần ước lượng lại cho phương án web responsive. Thứ tự triển khai đề xuất:
 
-Có thể gối đầu phần độc lập. 160 ngày công không tương đương 160 ngày lịch: 2,5 FTE trong 16–20 tuần phù hợp tổng effort, nhưng vẫn phụ thuộc thứ tự nghiệp vụ. Nếu một người làm toàn bộ, ước lượng khoảng 8–10 tháng có khoảng đệm, không hứa 3 tháng.
+| Bước | Đầu ra/gate |
+|---|---|
+| Chốt nghiệp vụ | Flow, trạng thái, quyền, phạm vi và tiêu chí nghiệm thu |
+| Thiết kế | Design system, prototype responsive, ERD, API, system design và bảo mật |
+| Kiểm chứng nền tảng | Đăng nhập web, API có kiểm quyền, upload riêng tư, thông báo trong website |
+| Xây từng luồng hoàn chỉnh | Hồ sơ và duyệt; nhu cầu và kết nối; báo giá và chọn thầu; tiến độ và đánh giá; Admin và khiếu nại |
+| QA và pilot | UAT, responsive và trình duyệt, mạng chậm, load test, security review, restore và hướng dẫn vận hành |
+| Phát hành | Deploy website, kiểm cấu hình và quyền, bàn giao, theo dõi sự cố và rollback |
 
 Gate trước pilot: ba luồng chủ nhà–nhà thầu–Admin chạy hết; không đọc chéo dữ liệu/file; chọn đồng thời chỉ tạo một công trình; retry không gửi trùng nghiệp vụ; khôi phục backup được; quyền Admin/MFA hoạt động; không còn finding bảo mật nghiêm trọng trong phạm vi kiểm; nội dung và hỗ trợ đã có người phụ trách.
 
-Tám đầu ra discovery: Business flowchart có ngoại lệ; Use case/actor và quyền; ERD + data dictionary; OpenAPI và error contract; UI flow + prototype; Admin scope; backlog và kế hoạch nghiệm thu; dự toán xây dựng/vận hành và giả định doanh thu. Tài liệu này là baseline chung để làm các đầu ra đó, chưa thay thế toàn bộ đặc tả chi tiết.
+Tám đầu ra đặc tả: business flowchart có ngoại lệ; use case/actor và quyền; ERD + data dictionary; OpenAPI và error contract; UI flow + prototype responsive; Admin scope; backlog và kế hoạch nghiệm thu; dự toán xây dựng/vận hành và giả định doanh thu. Tài liệu này chưa thay thế toàn bộ đặc tả chi tiết.
 
-## 13. Dự toán xây dựng để báo khách
+## 13. Dự toán xây dựng cần cập nhật
 
-Đơn giá nội bộ giả định: **1.500.000/ngày công 8 giờ**, bao gồm chi phí nhân sự trực tiếp và công cụ phát triển cơ bản. Đây là tham số kinh doanh cần thay bằng chi phí thật của người nhận dự án. Effort đã tính việc tận dụng pattern trong personal-workspace, không giảm thêm lần nữa vì dùng AI hoặc thư viện.
+Dự toán trước khi đổi nền tảng không còn áp dụng. Chưa có báo giá hoặc lịch triển khai mới cho phạm vi web responsive. Không chỉ trừ một dòng chi phí nền tảng cũ vì giao diện khách hàng và nhà thầu vẫn cần xây trên web.
 
-| Hạng mục | Ngày công | Thành tiền triệu |
-|---|---:|---:|
-| BA/discovery, trạng thái và tiêu chí nghiệm thu | 12 | 18 |
-| UX/UI, design system và prototype | 16 | 24 |
-| Nền backend, auth, quyền và file | 20 | 30 |
-| API nghiệp vụ, báo giá, công trình, notification | 25 | 37,5 |
-| Android app | 25 | 37,5 |
-| Web Admin và báo cáo | 16 | 24 |
-| DevOps, quan sát, backup và cấu hình bảo mật | 12 | 18 |
-| QA chức năng, tích hợp, quyền, thiết bị và UAT | 24 | 36 |
-| Điều phối, đào tạo và bàn giao | 10 | 15 |
-| **Tổng trực tiếp** | **160** | **240** |
+Cần ước lượng lại theo các nhóm: BA và đặc tả; design system/prototype responsive; nền backend/auth/quyền/file; API nghiệp vụ; giao diện web khách hàng và nhà thầu; Admin; DevOps và bảo mật; QA responsive/trình duyệt/UAT; điều phối và bàn giao. Sau đó mới áp đơn giá ngày công, dự phòng và biên lợi nhuận để tính giá bán.
 
-Phép tính thương mại:
+Giữ phạm vi đã chốt: không chat, ký điện tử, thanh toán trong ứng dụng, giữ tiền hoặc giao dịch vật liệu. Chưa tự thêm gói tính năng bổ sung.
 
-- Chi phí trực tiếp: 160 × 1,5 = 240 triệu.
-- Dự phòng rủi ro/bảo hành: 15% × 240 = 36 triệu.
-- Tổng cost budget: 276 triệu.
-- Giá để đạt biên lợi nhuận gộp mục tiêu 20%: 276 / (1 − 0,20) = 345 triệu.
-- Làm tròn **350 triệu**; lợi nhuận gộp dự kiến 74 triệu, khoảng 21,1%, trước chi phí chung và thuế của bên bán. Đây không phải lợi nhuận đảm bảo.
-
-Nếu đơn giá thực tế là 1,2–1,8 triệu/ngày thì cùng công thức cho giá khoảng 276–414 triệu. Giá 350 triệu chỉ hợp lý khi phạm vi, hiệu suất và giá vốn gần baseline.
-
-### Gói đàm phán
-
-| Gói | Ngân sách gợi ý | Phạm vi |
-|---|---:|---|
-| Discovery riêng | 30 triệu | Đặc tả/prototype, chưa có app chạy; được khấu trừ toàn bộ nếu tiếp tục gói MVP 350 triệu |
-| Pilot rút gọn | 220–260 triệu | Hồ sơ, nhu cầu, điều phối thủ công, báo giá đơn giản, liên hệ, Admin và thông báo; bỏ quản lý tiến độ nhiều mốc và quy trình khiếu nại trong app. Phải ước lượng lại trước báo cố định |
-| MVP theo tài liệu | **350 triệu** | Android + API + Admin, công trình cơ bản, đánh giá, tiếp nhận khiếu nại, bảo mật và vận hành theo baseline |
-
-Không đề xuất gói bổ sung cho chat, ký hợp đồng điện tử, thanh toán, giữ tiền hoặc giao dịch vật liệu. Mức 350 triệu vẫn là dự toán sơ bộ theo effort, chưa phải báo giá cố định đã chốt; khi chốt chi tiết cần rà lại khối lượng theo phạm vi đã xác nhận, không tính tiền các chức năng đã loại.
-
-Thanh toán mẫu: 30% khi ký, 30% khi nghiệm thu luồng kết nối trên staging, 30% khi UAT đạt, 10% sau bàn giao. Nếu đã mua discovery, trừ 30 triệu vào tổng phải trả, không thu trùng. Bảo hành lỗi 90 ngày theo đặc tả đã ký, không bao gồm tính năng mới; điều kiện và mức hỗ trợ ghi trong hợp đồng.
-
-Chốt phụ lục phạm vi/ngoại lệ, người duyệt, số vòng chỉnh thiết kế (đề xuất hai vòng), bộ thiết bị hỗ trợ, dữ liệu mẫu do ai cung cấp và cách xử lý change request. Khách hàng sở hữu tài khoản cloud, domain và Play Console; ghi rõ quyền với code mới và thư viện/code có trước. Chưa phát hành hay mua dịch vụ trong bước định nghĩa này.
+Khách hàng sở hữu tài khoản cloud và domain; quyền với code mới và thư viện/code có trước cần ghi trong hợp đồng. Chưa phát hành hay mua dịch vụ trong bước định nghĩa này.
 
 ## 14. Dự toán vận hành và năm đầu
 
@@ -421,23 +394,22 @@ Budget planning cho tải pilot, chưa phải báo giá mua tài nguyên. Có th
 | Email, log/monitoring và domain phân bổ | 0,3–0,7 |
 | **Tổng hạ tầng ước lượng** | **1,8–4,5** |
 
-Làm tròn quỹ hạ tầng **2–5 triệu/tháng**. Free tier không dùng làm nền cam kết chi phí. Ví dụ tham chiếu: R2 Standard niêm yết $0,015/GB-tháng và tính thêm request, nên riêng 100 GB khoảng $1,50 trước free allowance/thuế [S4]; FCM không thu phí dịch vụ messaging [S5]; managed database DigitalOcean có mức khởi điểm khoảng $15/tháng nhưng không đồng nghĩa gói đó đáp ứng PITR/HA yêu cầu [S6]. Không quy đổi USD theo tỷ giá giả thành báo giá cố định.
+Làm tròn quỹ hạ tầng **2–5 triệu/tháng**. Free tier không dùng làm nền cam kết chi phí. Ví dụ tham chiếu: R2 Standard niêm yết $0,015/GB-tháng và tính thêm request, nên riêng 100 GB khoảng $1,50 trước free allowance/thuế [S4]; managed database DigitalOcean có mức khởi điểm khoảng $15/tháng nhưng không đồng nghĩa gói đó đáp ứng PITR/HA yêu cầu [S6]. Không quy đổi USD theo tỷ giá giả thành báo giá cố định.
 
 | Chi phí ngoài hạ tầng | Dự trù |
 |---|---:|
 | Bảo trì kỹ thuật tùy chọn, trần giờ/phạm vi ghi hợp đồng | 5–10 triệu/tháng |
 | Nhân viên duyệt/điều phối/hỗ trợ pilot | 8–15 triệu/tháng, là ngân sách giả định cần kiểm bằng tuyển dụng thực tế |
 | Thu hút người dùng/pilot địa bàn | 5–15 triệu/tháng, cần thử kênh và đo CAC |
-| Google Play Console | $25 một lần theo thông tin Google [S8]; thêm nghĩa vụ xác minh/test tùy tài khoản |
 | Pháp lý, pentest độc lập, SMS, hỗ trợ hiện trường | Chưa tính, lấy báo giá theo scope |
 
-Năm đầu với 12 tháng vận hành sau bàn giao: 350 + 24–60 hạ tầng + 60–120 bảo trì + 96–180 vận hành + 60–180 thu hút người dùng = **590–890 triệu**, chưa thuế và khoản ngoài phạm vi. Đây là năm vận hành đầy đủ, không phải 12 tháng lịch tính từ ngày bắt đầu phát triển. Không đồng thời tính bảo trì và bảo hành cho cùng công việc sửa lỗi được bảo hành.
+Tổng ngân sách năm đầu cần tính lại sau khi có dự toán xây dựng web. Các khoảng vận hành ở trên chỉ là tham khảo ban đầu, cần rà theo hạ tầng thực tế. Không đồng thời tính bảo trì và bảo hành cho cùng công việc sửa lỗi được bảo hành.
 
 ## 15. Doanh thu và cách kiểm chứng
 
 Giai đoạn đầu không thu chủ nhà, chưa vội khóa nhà thầu bằng gói trả phí. Bắt đầu nhỏ: có khoảng 20–30 nhà thầu đã kiểm tra hồ sơ và sẵn sàng nhận việc ở nhóm địa bàn/dịch vụ cụ thể rồi mới mở nhu cầu; 100 nhà thầu là mục tiêu phát triển tiếp, không phải điều kiện phải chờ đủ để thử.
 
-Phỏng vấn chủ nhà và nhà thầu; vận hành thử thủ công một số nhu cầu thật trước viết đủ tính năng. Đo có người gửi nhu cầu, có nhà thầu phản hồi và có chủ nhà đồng ý chọn. Số tải app không chứng minh mô hình hoạt động.
+Phỏng vấn chủ nhà và nhà thầu; vận hành thử thủ công một số nhu cầu thật trước viết đủ tính năng. Đo có người gửi nhu cầu, có nhà thầu phản hồi và có chủ nhà đồng ý chọn. Lượt truy cập website không chứng minh mô hình hoạt động.
 
 Đề xuất thử giá, chưa phải mức đã được thị trường chấp nhận: gói nhà thầu 299.000/tháng; ưu tiên hiển thị có nhãn quảng bá và không làm sai kết quả xác minh. Phí lead chỉ thử khi có định nghĩa lead hợp lệ, hoàn phí lead sai/trùng, consent chia sẻ thông tin và khả năng đo chất lượng.
 
@@ -449,14 +421,8 @@ Nếu chỉ 30% trả phí, cần khoảng 310 nhà thầu đủ điều kiện 
 
 Kiểm tra nguồn ngày 2026-11-18; giá/chính sách cần xác nhận lại lúc ký hợp đồng và phát hành.
 
-- [S1 — Expo development builds](https://docs.expo.dev/develop/development-builds/introduction/).
-- [S2 — Better Auth Expo integration](https://better-auth.com/docs/integrations/expo).
-- [S3 — Android architecture recommendations](https://developer.android.com/topic/architecture/recommendations).
 - [S4 — Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/).
-- [S5 — Firebase Cloud Messaging](https://firebase.google.com/products/cloud-messaging).
 - [S6 — DigitalOcean managed databases pricing](https://www.digitalocean.com/pricing/managed-databases).
-- [S7 — Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111).
-- [S8 — Google Play Console registration](https://support.google.com/googleplay/android-developer/answer/6112435).
-- [S9 — OWASP ASVS](https://asvs.owasp.org/) và [OWASP MASVS](https://mas.owasp.org/MASVS/): khung yêu cầu bảo mật web/API và mobile.
+- [S9 — OWASP ASVS](https://asvs.owasp.org/): khung yêu cầu bảo mật web/API.
 
-Source trong repo: personal-workspace/AGENTS.md, context.md, memory.md, design-system.md, design-architecture.md và các file hiện trạng liệt kê ở mục 10. Không chạy test/build vì chưa sửa code. Chưa benchmark, spike Android/auth/push, kiểm tra pháp lý, pentest hoặc xác minh unit economics với người dùng thật.
+Source trong repo: personal-workspace/AGENTS.md, context.md, memory.md, design-system.md, design-architecture.md và các file hiện trạng liệt kê ở mục 10. Không chạy test/build vì chưa sửa code. Chưa benchmark, spike web/auth/upload, kiểm tra pháp lý, pentest hoặc xác minh unit economics với người dùng thật.

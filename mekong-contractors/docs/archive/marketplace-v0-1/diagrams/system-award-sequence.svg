@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1140" viewBox="0 0 1500 1140" role="img" aria-labelledby="title desc">
+<title id="title">System Design — chọn nhà thầu</title><desc id="desc">Luồng đồng bộ có transaction; thông báo xử lý sau commit</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1140" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">System Design — chọn nhà thầu</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Luồng đồng bộ có transaction; thông báo xử lý sau commit</text>
+<rect x="15" y="135" width="210" height="58" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="120" y="172" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Chủ nhà</text>
+<line x1="120" y1="193" x2="120" y2="1020" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="405" y="135" width="210" height="58" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="510" y="172" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Web / Use case</text>
+<line x1="510" y1="193" x2="510" y2="1020" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="845" y="135" width="210" height="58" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="950" y="172" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">PostgreSQL</text>
+<line x1="950" y1="193" x2="950" y2="1020" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="1245" y="135" width="210" height="58" rx="10" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="1350" y="172" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F766E" text-anchor="middle">Worker</text>
+<line x1="1350" y1="193" x2="1350" y2="1020" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="685" y="318" width="555" height="435" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="710" y="350" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#0F766E" text-anchor="start">TRANSACTION NGẮN</text>
+<line x1="120" y1="245" x2="510" y2="245" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="315.0" y="232" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">quotationId + version + key</text>
+<text x="510" y="292" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F766E" text-anchor="middle">Kiểm phiên và trạng thái tài khoản</text>
+<line x1="510" y1="390" x2="950" y2="390" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="730.0" y="377" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">BEGIN; claim idempotency key</text>
+<line x1="510" y1="456" x2="950" y2="456" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="730.0" y="443" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Khóa nhu cầu → khóa báo giá</text>
+<text x="955" y="500" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="middle">Kiểm owner, hiệu lực, phiên bản, nhà thầu</text>
+<line x1="510" y1="555" x2="950" y2="555" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="730.0" y="542" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Award + Project; cập nhật trạng thái</text>
+<line x1="510" y1="623" x2="950" y2="623" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="730.0" y="610" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Audit + Outbox + kết quả retry</text>
+<line x1="510" y1="708" x2="950" y2="708" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="730.0" y="695" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">COMMIT</text>
+<line x1="510" y1="795" x2="120" y2="795" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="315.0" y="782" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Trả công trình chờ khởi công</text>
+<line x1="1350" y1="879" x2="950" y2="879" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1150.0" y="866" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Claim event sau commit</text>
+<line x1="1350" y1="948" x2="950" y2="948" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1150.0" y="935" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#0F172A" text-anchor="middle">Tạo inbox; dedupe theo event ID</text>
+<text x="60" y="1040" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Nếu hai yêu cầu chọn thầu cạnh tranh: chỉ một Award tồn tại; yêu cầu còn lại nhận 409 hoặc kết quả retry cũ.</text>
+<text x="60" y="1075" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Không gọi email/storage trong transaction. Thất bại email không hoàn tác việc chọn nhà thầu.</text>
+<text x="48" y="1115" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">BẢN ĐỀ XUẤT 0.1 · 20/11/2026 · Chờ duyệt · Chưa có ứng dụng triển khai</text>
+</svg>
