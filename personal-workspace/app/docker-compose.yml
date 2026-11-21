@@ -41,6 +41,40 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  worker-studio-ai:
+    <<: *app
+    # Gọi thẳng tsx (như script worker:studio-ai) để SIGTERM tới worker; qua npm thì worker bị cắt ngang khi dừng
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-ai.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-render:
+    <<: *app
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-render.ts"]
+    shm_size: "2gb"
+    environment:
+      <<: *app-env
+      STUDIO_RENDER_CONCURRENCY: ${STUDIO_RENDER_CONCURRENCY:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-prompts:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["node_modules/.bin/tsx", "--conditions=react-server", "worker/prompts-main.ts"]
+    shm_size: "2gb"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
   db:
     image: postgres:17
     restart: unless-stopped
