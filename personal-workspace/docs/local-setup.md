@@ -91,6 +91,8 @@ Worker AI Office cần chạy các công cụ CLI và truy cập git worktree tr
   ./tools/install-ai-office-service.sh
   ```
 
+Ops agent cho tab Runtime (`personal-workspace-ops-agent`) cũng chạy trên máy host và được cài đặt tương tự bằng script `./tools/install-ops-agent-service.sh`, không cần cấu hình thêm biến môi trường mới.
+
 ## Worker Studio trên pg-boss
 
 Web cộng năm tiến trình độc lập, mỗi tiến trình một lệnh `npm run` (từ `app/`, Node 22):

@@ -50,10 +50,12 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/prompts/` | Kho prompt: dữ liệu, nhập, job crawl, media, lịch |
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
 | `app/src/modules/roadmap/` | Trang lộ trình |
+| `app/src/modules/runtime-ops/` | Tab Runtime: registry service, lệnh, trạng thái, ops agent |
 | `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |
 | `app/src/modules/tasks/` | Tasks kiểu Jira và API cho `../tools/delegate-tasks.mjs` |
 | `app/src/modules/today/` | Trang Hôm nay |
 | `app/worker/main.ts` | Worker Studio, ba làn (`main`, `login`, `render`) trên bảng `studio_jobs` |
+| `app/worker/ops-agent.ts` | Ops agent trên máy: thực thi lệnh Docker/systemd cho tab Runtime |
 | `app/worker/studio-tts.ts` | Worker đọc giọng (queue `studio-tts`, gọi CIT) |
 | `services/cit-voice/` | CIT VieNeu TTS đưa vào project (`UPSTREAM.md`, chạy bằng `tools/cit-voice.ps1`) |
 | `app/worker/prompts-main.ts` | Worker crawl prompt và lịch hằng ngày |
@@ -64,8 +66,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `crawlers/` | Crawler Python 3.12: adapter, giao thức IPC (`protocol.md`), kiểm toán nguồn |
 | `app/docker-compose.yml` + `app/Dockerfile.dev` | Stack Docker Compose cho môi trường dev (db, web, workers) |
 | `app/docker/` | Dockerfile và cấu hình dịch vụ phụ trợ (db-init, desktop, cit-voice) |
-| `ops/systemd/` | Template systemd user service cho worker AI Office |
-| `tools/install-ai-office-service.sh` | Script cài đặt và kích hoạt systemd user service cho AI Office worker |
+| `ops/systemd/` | Template systemd user service cho worker AI Office và ops agent |
+| `tools/install-ai-office-service.sh`, `tools/install-ops-agent-service.sh` | Script cài đặt và kích hoạt systemd user service cho AI Office worker và ops agent |
 
 ## Công cụ và skill
 

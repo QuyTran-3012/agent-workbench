@@ -115,6 +115,44 @@ Job (từng việc giao cho AI Office) cũng tự thử lại: queue `ai-office`
 4. Thiếu `DATABASE_URL`: worker đọc `app/.env` (qua `dotenv`); kiểm biến có trong file, không in giá trị.
 5. Sửa xong: `systemctl --user reset-failed personal-workspace-ai-office` rồi `systemctl --user restart personal-workspace-ai-office`.
 
+### Ops agent (tab Runtime)
+
+Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-agent` trên máy host (Node 22, `npm run ops-agent`), chịu trách nhiệm đọc hàng đợi lệnh `ops_commands` và thực thi các thao tác điều khiển Docker / systemd cho tab `/ai-office/runtime`. Agent hoàn toàn không dùng LLM và không tốn token.
+
+- **Cài đặt hoặc cài lại** (chạy từ `personal-workspace/`):
+  ```bash
+  ./tools/install-ops-agent-service.sh
+  systemctl --user enable --now personal-workspace-ops-agent
+  ```
+- Template unit nằm ở `ops/systemd/personal-workspace-ops-agent.service` (`Restart=always`, đợi DB cổng 5433 trước khi khởi động).
+
+| Việc | Lệnh |
+|---|---|
+| Xem trạng thái | `systemctl --user status personal-workspace-ops-agent` |
+| Xem log trực tiếp | `journalctl --user -u personal-workspace-ops-agent -f` |
+| Log 100 dòng gần nhất | `journalctl --user -u personal-workspace-ops-agent -n 100 --no-pager` |
+| Khởi động lại (sau khi sửa code ops agent) | `systemctl --user restart personal-workspace-ops-agent` |
+| Dừng tiến trình | `systemctl --user stop personal-workspace-ops-agent` |
+| Bật lại sau khi dừng | `systemctl --user start personal-workspace-ops-agent` |
+| Tắt hẳn, không tự chạy nữa | `systemctl --user disable --now personal-workspace-ops-agent` |
+| Nạp lại sau khi sửa file unit | `systemctl --user daemon-reload && systemctl --user restart personal-workspace-ops-agent` |
+
+#### Khi tab Runtime báo agent mất kết nối
+
+1. Kiểm tra trạng thái service: `systemctl --user status personal-workspace-ops-agent`.
+2. Kiểm tra log gần nhất: `journalctl --user -u personal-workspace-ops-agent -n 100 --no-pager`.
+3. Kiểm tra database: DB Docker phải đang hoạt động ở cổng 5433 (`docker compose ps db` trong `app/`). Agent cần kết nối DB để cập nhật trạng thái heartbeat và nhận lệnh.
+4. Nếu service gặp lỗi: chạy `systemctl --user reset-failed personal-workspace-ops-agent` rồi `systemctl --user restart personal-workspace-ops-agent`.
+5. Heartbeat & lệnh hết hạn: Agent cập nhật heartbeat mỗi 5 giây. Nếu quá 15 giây không có heartbeat, UI báo agent offline. Lệnh ở trạng thái `queued` quá 60 giây sẽ tự chuyển thành `expired`, tránh chạy bất ngờ khi agent kết nối lại.
+
+#### Nguyên tắc an toàn
+
+- **Quyền hạn:** Chỉ tài khoản admin mới được truy cập `/ai-office/runtime` và gửi lệnh ops.
+- **Registry cố định:** Agent chỉ chạy các service và action nằm trong danh sách định sẵn (`src/modules/runtime-ops/registry.ts`). Lệnh được gọi trực tiếp bằng `execFile` (không qua shell), tuyệt đối không nhận lệnh tùy ý từ người dùng hay DB.
+- **Bảo toàn dữ liệu:** Không bao giờ chạy lệnh `down -v` hoặc xóa volume database.
+- **Bao phủ profile:** Lệnh Docker luôn kèm đủ mọi profile (`--profile muse --profile crawl --profile tts --profile prod`).
+- **Giới hạn & dọn dẹp output:** Log đầu ra được lọc mã bí mật (`redactSecrets`) và giới hạn tối đa 256 KB. Bản ghi lệnh log tự động dọn dẹp sau 1 giờ, các lệnh khác lưu tối đa 90 ngày.
+
 ---
 
 ## 5. Tích hợp Telegram (Telegram Bot)
