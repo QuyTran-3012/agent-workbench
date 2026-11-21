@@ -50,6 +50,7 @@ import {
   listTaskHistory,
 } from "./repository"
 import { getTodayDateOnly } from "./date"
+import { formatTicketKey } from "./types"
 import { getTodayDashboardDataForUser } from "@/modules/today/service"
 import { getStudioTodaySummaryForOwner } from "@/modules/studio/today-summary"
 
@@ -155,7 +156,7 @@ describe("T7 Full Lifecycle, Concurrency & Security Integration", () => {
 
     expect(res.data.id).toBeDefined()
     expect(res.data.ticketNumber).toBeGreaterThan(0)
-    expect(res.data.ticketKey).toBe(`TASK-${res.data.ticketNumber}`)
+    expect(res.data.ticketKey).toBe(formatTicketKey(res.data.ticketNumber))
     expect(res.data.version).toBe(1)
     expect(res.data.status).toBe("to_do")
 

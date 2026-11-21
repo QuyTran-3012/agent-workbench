@@ -406,5 +406,11 @@ export async function killOwnedProcessTree(
   } catch {
     // fall through to the liveness check
   }
+  // SIGKILL is delivered asynchronously and a killed child stays visible to kill(pid, 0)
+  // until its parent reaps it, so give it a moment before declaring failure.
+  const deadline = Date.now() + 2000
+  while (isAlive(pid) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  }
   return isAlive(pid) ? "kill_failed" : "killed"
 }
