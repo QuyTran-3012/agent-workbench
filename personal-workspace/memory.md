@@ -110,3 +110,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Usage đọc từ stdout stream-json: claude dòng `type:"result"` (có `total_cost_usd`), codex cộng các `turn.completed`, agy dòng `event:"result"`. Chỉ claude có cost; codex/agy chỉ có token. `inputTokens` đã gồm cache; lưu ở `ai_office_agent_runs` (`input/output/cached_tokens`, `cost_usd`) qua `usage-record.ts`.
 - `runSecureProcess` chỉ giữ 1 MB đầu của stdout; dòng usage ở cuối nên đọc thêm `stdoutEnd` (64 KB cuối). Task bị hủy/lỗi trước khi runner trả về thì không có usage.
 - DB test cần thêm 4 cột này bằng SQL (đã làm) vì migration history test lệch.
+
+## 2026-11-21: tab Runtime giao agy flash
+- agy `gemini-3.8-flash-medium` làm đạt gate cả 6 task, nhưng cần soi: race khi kiểm busy (phải dùng chung một advisory lock cho mọi lệnh thay đổi, kể cả `all-workers`), lỗi 500 lộ `err.message`, docs đoán sai nội dung cảnh báo. Đối chiếu với registry/code trước khi nhận.
+- `npm run build` trên host không phá dev server trong Docker: container dùng volume `app-next` riêng cho `.next`.

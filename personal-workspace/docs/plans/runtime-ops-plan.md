@@ -1,6 +1,6 @@
 # Plan: trang Runtime trong AI Office (ops agent)
 
-Trạng thái: **đã duyệt 2026-11-21**, giao agy (`gemini-3.8-flash-medium`) qua `.delegate/tasks/2026-11-21-runtime-ops/`.
+Trạng thái: **xong 2026-11-21**, giao agy (`gemini-3.8-flash-medium`) qua `.delegate/tasks/2026-11-21-runtime-ops/`.
 
 Chỉnh khi duyệt: web gửi lệnh qua API route (`POST`) thay cho server action, theo mẫu các route AI Office; agent quét `ops_commands` mỗi giây thay cho LISTEN/NOTIFY (bảng nhỏ, ít code hơn); giữ `redactSecrets` ở chỗ cũ và import thẳng; T6 chỉ là tài liệu, phần cài và chạy thật do Claude làm (O1).
 

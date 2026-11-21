@@ -21,8 +21,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
 | `docs/plans/docker-dev-environment-plan.md` | Plan bỏ `dev-local.bat`, chạy DB, web và worker bằng Docker Compose (image dev chung, profile muse/crawl/tts, AI Office giữ trên máy); đã duyệt 2026-11-21 |
 | `../.delegate/tasks/2026-11-21-docker-dev-environment/plan.md` | Bộ giao việc T1–T7 (agy CLI, Gemini 3.8 Flash Medium) và O1–O2 cho plan Docker; đang thực hiện |
-| `docs/plans/runtime-ops-plan.md` | Plan tab Runtime trong AI Office: bảng trạng thái service Docker/systemd, restart/stop/start, xem log qua ops agent trên máy (TypeScript); đã duyệt 2026-11-21 |
-| `../.delegate/tasks/2026-11-21-runtime-ops/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Runtime; đang thực hiện |
+| `docs/plans/runtime-ops-plan.md` | Plan tab Runtime trong AI Office: bảng trạng thái service Docker/systemd, restart/stop/start, xem log qua ops agent trên máy (TypeScript); đã làm xong 2026-11-21 |
+| `../.delegate/tasks/2026-11-21-runtime-ops/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Runtime; xong 2026-11-21 |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
 | `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
