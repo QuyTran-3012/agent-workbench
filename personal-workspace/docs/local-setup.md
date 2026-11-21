@@ -29,7 +29,7 @@ Chạy từ `personal-workspace/`. Script:
 4. Chạy nền bốn worker Studio (`worker:studio-ai`, `worker:muse-session`, `worker:muse-clips`, `worker:render`) và `npm run worker:prompts` (crawler prompt; bỏ qua khi `PROMPT_WORKER_DISABLED=1`), `npm run worker` (worker cũ, lane login/TikTok) và `worker:ai-office` (adapter giả; bỏ qua khi `PROMPT_WORKER_DISABLED=1`).
 5. Chạy `next dev -H 0.0.0.0 -p 3010`: máy khác trong mạng LAN mở được bằng IP.
 
-`dev-local.bat` còn bật dịch vụ CIT Voice tại `127.0.0.1:8001` và worker `worker:tts` để đọc giọng. Đặt `CIT_DISABLED=1` để bỏ qua cả hai. Dịch vụ dùng Python trong `services/cit-voice/.venv/`; trên máy mới chạy `./tools/cit-voice.ps1 setup` trước (cần `uv`). Kiểm tra bằng `./tools/cit-voice.ps1 health`, hoặc bật riêng bằng `./tools/cit-voice.ps1 start`. Nếu CIT đã trả health thành công, lệnh start giữ nguyên dịch vụ đang chạy.
+`dev-local.bat` còn bật dịch vụ CIT Voice tại `127.0.0.1:8001` và worker `worker:tts` để đọc giọng. Đặt `CIT_DISABLED=1` để bỏ qua cả hai. Dịch vụ dùng Python trong `services/cit-voice/.venv/`; trên máy mới chạy `./tools/cit-voice.ps1 setup` trước (cần `uv`). Trên Linux dùng `./tools/cit-voice.sh` và `./dev-local.sh` (xem `docs/setup/migrate-windows-to-ubuntu.md` ở gốc repo). Kiểm tra bằng `./tools/cit-voice.ps1 health`, hoặc bật riêng bằng `./tools/cit-voice.ps1 start`. Nếu CIT đã trả health thành công, lệnh start giữ nguyên dịch vụ đang chạy.
 
 ## Worker Studio trên pg-boss
 
@@ -87,6 +87,7 @@ Chỉ ghi tên và vai trò, không ghi giá trị. Template là `app/.env.examp
 | `API_SECRET_KEY` | Khóa riêng cho module api-keys; thiếu thì dùng `STUDIO_SECRET_KEY` |
 | `STUDIO_STORAGE_DIR` | Thư mục ngoài git chứa file Studio (asset, clip, render) |
 | `MUSE_PYTHON_BIN`, `PYTHON_BIN` | Python chạy bridge Muse |
+| `CLAUDE_STORAGE_LOCAL` | Thư mục dữ liệu nặng ngoài git (mặc định `D:/claude-storage-local`); đặt trên máy khác Windows, các biến `PROMPT_*` và `AI_OFFICE_DATA_DIR` vẫn được ưu tiên |
 | `PROMPT_CRAWL_DATA_ROOT`, `PROMPT_MEDIA_ROOT`, `PROMPT_LEGACY_ROOT`, `PROMPT_CRAWLERS_ROOT`, `PROMPT_BROWSER_PROFILE_ROOT` | Thư mục dữ liệu, media, nguồn cũ, mã crawler và profile trình duyệt của kho prompt |
 | `PROMPT_CRAWLER_PYTHON`, `PROMPT_PYTHON_BIN`, `PROMPT_PYTHON_EXECUTABLE` | Python chạy crawler |
 | `PROMPT_WORKER_CONCURRENCY`, `PROMPT_WORKER_POLL_INTERVAL_MS` | Số job song song và chu kỳ hỏi hàng đợi của worker prompt |
