@@ -8,7 +8,8 @@ Mục lục tài liệu của dự án Nhà Thầu Miền Tây.
 | `business-features.md` | Nghiệp vụ chính, tóm tắt tính năng, vai trò, business flow và phần loại khỏi phạm vi |
 | `project-definition.md` | Chỉ mục hiện hành; bản tổng hợp/dự toán trước khi chốt nghiệp vụ được lưu trong archive |
 | `project-plan.md` | Checklist tài liệu và triển khai, kèm bảng theo dõi để người dùng cập nhật |
-| `plan-demo.md` | Kế hoạch demo frontend với dữ liệu và login mô phỏng, 9 nhóm màn hình, 5 phần công việc và bảng theo dõi; chưa triển khai |
+| `plan-demo.md` | Kế hoạch demo frontend với dữ liệu và login mô phỏng, 9 nhóm màn hình, 5 phần công việc và bảng theo dõi; đã dựng bản demo ở `demo/`, còn các mục kiểm tra Phần 5 |
+| `demo/` | App Next.js demo (dữ liệu và đăng nhập mô phỏng), chạy theo `demo/README.md` |
 | `docs/README.md` | Trạng thái đồng bộ, ma trận truy vết BF/FR, bản vẽ hiện hành và chi tiết còn mở |
 | `docs/business-flow.md` | Baseline nghiệp vụ đã chốt: public/comment không login; customer login xác thực công trình/lưu yêu thích; nhu cầu/báo giá nội bộ và tiến độ read-only |
 | `docs/access-and-content.md` | Các xác nhận về quyền Admin/nhà thầu/khách, xác thực công trình, yêu thích và giới hạn ảnh/video |
