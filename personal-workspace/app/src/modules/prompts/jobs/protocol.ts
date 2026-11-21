@@ -69,15 +69,19 @@ export function resolvePythonExecutable(): string {
   return isWindows ? "python.exe" : "python3"
 }
 
+function defaultCrawlDataRoot(): string {
+  return (
+    process.env.PROMPT_CRAWL_DATA_ROOT?.trim() ||
+    `${process.env.CLAUDE_STORAGE_LOCAL?.trim() || "D:/claude-storage-local"}/crawling-data`
+  )
+}
+
 export function resolveBrowserProfileRoot(): string {
   const envProfile = process.env.PROMPT_BROWSER_PROFILE_ROOT?.trim()
   if (envProfile) {
     return path.resolve(envProfile)
   }
-  const dataRoot =
-    process.env.PROMPT_CRAWL_DATA_ROOT?.trim() ||
-    "D:/claude-storage-local/crawling-data"
-  return path.resolve(dataRoot, "browser-profiles")
+  return path.resolve(defaultCrawlDataRoot(), "browser-profiles")
 }
 
 export function resolveBrowserProfileDir(
@@ -94,10 +98,7 @@ export function resolveBrowserProfileDir(
 }
 
 export function resolveStagingRoot(): string {
-  const dataRoot =
-    process.env.PROMPT_CRAWL_DATA_ROOT?.trim() ||
-    "D:/claude-storage-local/crawling-data"
-  return path.resolve(dataRoot, "staging")
+  return path.resolve(defaultCrawlDataRoot(), "staging")
 }
 
 export function resolveStagingDir(

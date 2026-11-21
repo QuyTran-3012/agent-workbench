@@ -1,0 +1,25 @@
+id: frontend-feature
+version: 1
+description: "New UI screen or page; includes UI design and design validation."
+stages:
+  - id: requirements
+    role: requirement-analyst
+  - id: planning
+    role: task-planner
+  - id: ui-design
+    role: ui-designer
+  - id: design-validation
+    role: design-validator
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: git
+    role: git-manager
+  - id: final-review
+    role: release-reviewer

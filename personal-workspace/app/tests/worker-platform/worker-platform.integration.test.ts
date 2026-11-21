@@ -31,6 +31,8 @@ describe.skipIf(dbName !== "personal_workspace_test")("worker platform: real pro
   function start(name: Name) {
     const p = spawn(`npm run ${WORKERS[name].script}`, {
       shell: true,
+      // On POSIX the worker must lead its own process group so killTree can signal the whole tree.
+      detached: process.platform !== "win32",
       env: { ...process.env, DATABASE_URL: url!, STUDIO_RENDER_CONCURRENCY: "1" },
     })
     const rec = { p, out: "" }
@@ -54,7 +56,15 @@ describe.skipIf(dbName !== "personal_workspace_test")("worker platform: real pro
   }
   async function killTree(rec: { p: ChildProcess }) {
     if (rec.p.exitCode !== null) return
-    spawn("taskkill", ["/pid", String(rec.p.pid), "/T", "/F"], { shell: true })
+    if (process.platform === "win32") {
+      spawn("taskkill", ["/pid", String(rec.p.pid), "/T", "/F"], { shell: true })
+    } else {
+      try {
+        process.kill(-rec.p.pid!, "SIGKILL")
+      } catch {
+        rec.p.kill("SIGKILL")
+      }
+    }
     await exited(rec)
   }
 

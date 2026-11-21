@@ -2,7 +2,8 @@
 param([Parameter(Mandatory)][ValidateSet('setup','start','health')][string]$Command)
 $ErrorActionPreference = 'Stop'
 $svc = Join-Path $PSScriptRoot '..\services\cit-voice'
-$env:HF_HOME = 'D:\claude-storage-local\cit-voice\hf-cache'
+$storageLocal = if ($env:CLAUDE_STORAGE_LOCAL) { $env:CLAUDE_STORAGE_LOCAL } else { 'D:\claude-storage-local' }
+$env:HF_HOME = Join-Path $storageLocal 'cit-voice\hf-cache'
 $env:PORT = if ($env:CIT_PORT) { $env:CIT_PORT } else { '8001' }
 switch ($Command) {
   'setup'  { New-Item -ItemType Directory -Force $env:HF_HOME | Out-Null; Push-Location $svc; try { uv sync } finally { Pop-Location } }

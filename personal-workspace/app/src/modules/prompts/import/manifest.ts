@@ -61,7 +61,10 @@ export function resolvePersistedManifestsRoot(customRoot?: string): string {
   const envDataRoot = process.env.PROMPT_CRAWL_DATA_ROOT?.trim()
   const baseDataRoot = envDataRoot
     ? path.resolve(/* turbopackIgnore: true */ envDataRoot)
-    : resolveRuntimeDefaultRoot(["D:", "claude-storage-local", "crawling-data"])
+    : resolveRuntimeDefaultRoot([
+        process.env.CLAUDE_STORAGE_LOCAL?.trim() || "D:/claude-storage-local",
+        "crawling-data",
+      ])
   return path.join(/* turbopackIgnore: true */ baseDataRoot, "manifests", "persisted")
 }
 

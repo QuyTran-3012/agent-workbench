@@ -1,0 +1,196 @@
+# Default seed agent profiles for AI Office (spec §5.4)
+# Immutable default profiles loaded on initial seed or reset.
+# Human approver roles must never be assigned a CLI.
+
+profiles:
+  - stage: requirements
+    role: requirement-analyst
+    cli: claude
+    model: opus
+    effort: medium
+    skills:
+      - spec-driven-development
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: planning
+    role: task-planner
+    cli: claude
+    model: opus
+    effort: medium
+    skills:
+      - superpowers:writing-plans
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: architecture
+    role: system-architect
+    cli: claude
+    model: opus
+    effort: medium
+    skills:
+      - api-design-principles
+      - supabase-postgres-best-practices
+      - archify
+      - documentation-and-adrs
+      - codebase-design
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: ui-design
+    role: ui-designer
+    cli: agy
+    model: gemini-3.8-flash-medium
+    skills:
+      - ui-ux-pro-max
+      - frontend-design
+      - shadcn
+    permissions:
+      fs: read_write
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: ux-research
+    role: ux-researcher
+    cli: claude
+    model: sonnet
+    effort: medium
+    skills:
+      - ui-ux-pro-max
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: false
+
+  - stage: wireframe
+    role: ui-designer
+    cli: agy
+    model: gemini-3.8-flash-medium
+    skills:
+      - frontend-design
+      - ui-ux-pro-max
+      - shadcn
+    permissions:
+      fs: read_write
+      git: false
+      network: false
+      deploy: false
+    enabled: false
+
+  - stage: design-system
+    role: design-system-engineer
+    cli: agy
+    model: gemini-3.8-flash-medium
+    skills:
+      - ui-ux-pro-max
+      - shadcn
+    permissions:
+      fs: read_write
+      git: false
+      network: false
+      deploy: false
+    enabled: false
+
+  - stage: design-validation
+    role: design-validator
+    cli: codex
+    model: gpt-6-luna
+    effort: medium
+    skills:
+      - web-design-guidelines
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: implementation
+    role: developer
+    cli: agy
+    model: gemini-3.8-flash-medium
+    skills:
+      - vercel-react-best-practices
+      - prisma-client-api
+      - shadcn
+      - incremental-implementation
+      - test-driven-development
+    permissions:
+      fs: read_write
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: verification
+    role: qa-engineer
+    cli: codex
+    model: gpt-6-luna
+    effort: medium
+    skills:
+      - code-review-and-quality
+      - debugging-and-error-recovery
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: security
+    role: auditor
+    cli: codex
+    model: gpt-6.1-sol
+    effort: medium
+    skills:
+      - security-and-hardening
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: final-review
+    role: release-reviewer
+    cli: claude
+    model: opus
+    effort: medium
+    skills:
+      - ponytail-review
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: deployment
+    role: release-manager
+    cli: claude
+    model: sonnet
+    effort: medium
+    skills:
+      - shipping-and-launch
+    permissions:
+      fs: read
+      git: false
+      network: false
+      deploy: true
+    enabled: true

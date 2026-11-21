@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Download, ExternalLink, ImageUp, FileText, LoaderCircle, Music, Play, Plus, Sparkles, StopCircle, Trash2, Mic, X, Send } from "lucide-react"
 
@@ -40,6 +40,7 @@ import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
 import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
 import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
 import { createTikTokPublishIntent, type TikTokPublishMode } from "@/modules/studio/tiktok-publish-actions"
+import { useAutoRefresh } from "@/components/studio/list-auto-refresh"
 
 const STAGES: Array<{ id: PhiloStage; label: string }> = [
   { id: "writing", label: "Viết kịch bản" },
@@ -92,11 +93,7 @@ export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = []
 
   // Tiến độ job: làm mới dữ liệu máy chủ mỗi 2 giây khi còn job chạy (cùng cách JobStatus).
   const busy = Boolean(activeJob)
-  useEffect(() => {
-    if (!busy) return
-    const t = setInterval(() => router.refresh(), 2000)
-    return () => clearInterval(t)
-  }, [busy, router])
+  useAutoRefresh(busy, 2000)
 
   const locked = busy || pending
   const outroFileRef = useRef<HTMLInputElement>(null)

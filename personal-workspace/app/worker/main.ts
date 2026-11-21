@@ -228,12 +228,15 @@ async function processJob(job: StudioJob): Promise<void> {
       typeof (err as { code: unknown }).code === "string"
         ? (err as { code: string }).code
         : (err instanceof Error ? err.message : "INTERNAL")
-    await finishJob(db, job.id, {
-      status: "failed",
-      error: errorCode,
-    })
+    await finishJob(
+      db,
+      job.id,
+      errorCode === "CANCELLED"
+        ? { status: "cancelled" }
+        : { status: "failed", error: errorCode },
+    )
     if (job.type === "muse_demo_render") {
-      await syncDemoRenderStatus(db, job, "failed", errorCode)
+      await syncDemoRenderStatus(db, job, errorCode === "CANCELLED" ? "cancelled" : "failed", errorCode)
     }
   } finally {
     clearInterval(heartbeatTimer)

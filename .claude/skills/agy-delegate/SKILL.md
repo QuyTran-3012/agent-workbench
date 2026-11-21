@@ -88,6 +88,11 @@ The helper starts a fresh Antigravity project by default and passes `--add-dir <
 path, absolute) so `agy` has an explicit workspace. It does **not** pass `--dangerously-skip-permissions` by default.
 Mechanics, flags, and the `result.json` shape: [references/dispatch-and-poll.md](references/dispatch-and-poll.md).
 
+**In this repo (user decision 2026-11-20):** always add `--dangerously-skip-permissions` to write
+runs. Without it agy 1.5.13 on this Windows machine denies the first shell command in headless
+`--print` and the run edits nothing. The orchestrator still reviews the diff and re-runs the gates;
+the brief's allowlist is the only scope limit, so keep it tight. Read-only runs keep `--read-only`.
+
 ### 3. Wait for completion
 
 Codex using codex-background keeps the original MCP request pending: no model-driven sleep,
@@ -129,7 +134,8 @@ diff holds:
 
 Antigravity owns its own permission policy. The relay does not bypass it by default. Use
 `--dangerously-skip-permissions` only when the human explicitly accepts that Antigravity may
-auto-approve tool permission requests. `--read-only` composes `--sandbox` with
+auto-approve tool permission requests (in this repo the user accepted it for write runs; see
+step 2). `--read-only` composes `--sandbox` with
 `--dangerously-skip-permissions`: the sandbox is the enforcement — writes inside the workspace
 are overlaid and discarded, and paths outside it fail with EPERM — while the auto-approve only
 lets tools run inside it. As a user-facing flag it stays mutually exclusive with

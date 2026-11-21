@@ -1,0 +1,41 @@
+id: full-sdlc
+version: 1
+description: "Large change across several modules touching DB/API and UI; full requirements, architecture, design, security and deployment."
+stages:
+  - id: requirements
+    role: requirement-analyst
+  - id: architecture
+    role: system-architect
+  - id: planning
+    role: task-planner
+  - id: ui-design
+    role: ui-designer
+    when:
+      requires_ui: true
+  - id: design-validation
+    role: design-validator
+    when:
+      requires_ui: true
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: security
+    role: auditor
+  - id: git
+    role: git-manager
+  - id: final-review
+    role: release-reviewer
+  - id: deploy-approval
+    gate: human
+    when:
+      target: production
+  - id: deployment
+    role: release-manager
+    when:
+      release_requested: true

@@ -1,0 +1,33 @@
+id: backend-feature
+version: 2
+description: "New backend capability (new table, API or worker); architecture, planning and security review."
+stages:
+  - id: requirements
+    role: requirement-analyst
+  - id: architecture
+    role: system-architect
+  - id: planning
+    role: task-planner
+  - id: ui-design
+    role: ui-designer
+    when:
+      requires_ui: true
+  - id: design-validation
+    role: design-validator
+    when:
+      requires_ui: true
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: security
+    role: auditor
+  - id: git
+    role: git-manager
+  - id: final-review
+    role: release-reviewer

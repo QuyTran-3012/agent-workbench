@@ -1,0 +1,1350 @@
+import path from "node:path"
+import { loadSeedProfilesFromYaml } from "./roles-seed"
+import { createHash } from "node:crypto"
+import { prisma } from "@/server/db"
+import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
+import type { PrismaClient } from "@/generated/prisma/client"
+import { recordAuditLog } from "./audit"
+import { recordEvent, type PrismaTransactionClient } from "./events"
+
+type DbClient = PrismaClient | PrismaTransactionClient
+import { type ProjectUpdateInput } from "./projects"
+import {
+  addTaskDependency,
+  createAgentProfile,
+  createPlan,
+  createProject,
+  createRequest,
+  createTaskRun,
+  deleteAgentProfile,
+  deleteProject,
+  getAgentProfileById,
+  getLatestApprovalDecision,
+  getLatestCliCheck,
+  getPlanWithDetails,
+  getProjectById,
+  getRequestWithDetails,
+  getTaskDependencies,
+  getTaskWithDetails,
+  listAgentProfiles,
+  listPlans,
+  listProjects,
+  listRequests,
+  listTasks,
+  recordApproval,
+  seedAgentProfiles,
+  supersedeOldPlans,
+  updateAgentProfileWithVersion,
+  updateProjectWithVersion,
+  updateTaskStateWithVersion,
+} from "./repository"
+import { isCliReadyForExecution } from "./cli-health"
+import {
+  captureProfileSnapshot,
+  checkDeveloperQaCliConflict,
+  resolveEffectiveProfiles,
+  type AgentProfileCreateInput,
+  type AgentProfileUpdateInput,
+  type BaseProfileRecord,
+} from "./roles"
+import { resolvePolicy } from "./policy"
+import { DEFAULT_ROLE } from "./pipeline"
+import {
+  loadDefaultSkillRegistry,
+  resolveConfigPath,
+  validateStageSkills,
+  type SkillIssue,
+  type ValidCli,
+} from "./skills"
+import { assertValidTaskTransition } from "./state-machine"
+import { type TaskState } from "./types"
+import {
+  type ApprovalInput,
+  ApprovalInputSchema,
+  type DesignApprovalInput,
+  DesignApprovalInputSchema,
+  type PlanCreateInput,
+  type ProjectCreateInput,
+  type RequestCreateInput,
+  type StartTaskInput,
+} from "./validation"
+import {
+  DESIGN_STAGE_IDS,
+  loadWorkflows,
+  resolveWorkflowStages,
+  workflowSnapshot,
+} from "./workflows"
+
+export class DesignApprovalMissingError extends Error {
+  constructor(public readonly taskId: string, public readonly reason?: string) {
+    super(
+      `Task '${taskId}' requires design approval before starting: ${reason ?? "active design approval missing or digest mismatch"}.`
+    )
+    this.name = "DesignApprovalMissingError"
+  }
+}
+
+export class DesignArtifactsMissingError extends Error {
+  constructor(public readonly planId: string) {
+    super(`Cannot approve design for plan '${planId}': design artifacts are missing.`)
+    this.name = "DesignArtifactsMissingError"
+  }
+}
+
+export class DesignDigestMismatchError extends Error {
+  constructor(public readonly expectedDigest: string, public readonly receivedDigest: string) {
+    super(
+      `Design approval rejected: digest mismatch. Expected '${expectedDigest}', received '${receivedDigest}'.`
+    )
+    this.name = "DesignDigestMismatchError"
+  }
+}
+
+export class PlanDigestMismatchError extends Error {
+  constructor(public readonly expectedDigest: string, public readonly receivedDigest: string) {
+    super(
+      `Approval rejected: digest mismatch. Active plan digest is '${expectedDigest}', received '${receivedDigest}'.`
+    )
+    this.name = "PlanDigestMismatchError"
+  }
+}
+
+export class PlanVersionOutdatedError extends Error {
+  constructor(public readonly activeVersion: number, public readonly receivedVersion: number) {
+    super(
+      `Approval rejected: plan version ${receivedVersion} is outdated. Active plan version is ${activeVersion}.`
+    )
+    this.name = "PlanVersionOutdatedError"
+  }
+}
+
+export class PlanVersionSequenceError extends Error {
+  constructor(public readonly expectedVersion: number, public readonly receivedVersion: number) {
+    super(
+      `Plan version must be ${expectedVersion}; received ${receivedVersion}.`
+    )
+    this.name = "PlanVersionSequenceError"
+  }
+}
+
+export class TaskDependencyBlockedError extends Error {
+  constructor(public readonly taskId: string, public readonly blockingTaskIds: string[]) {
+    super(
+      `Cannot start task '${taskId}': unfulfilled dependencies [${blockingTaskIds.join(", ")}].`
+    )
+    this.name = "TaskDependencyBlockedError"
+  }
+}
+
+export class TaskSkillBlockedError extends Error {
+  constructor(public readonly taskId: string, public readonly issues: SkillIssue[]) {
+    super(
+      `Cannot start task '${taskId}': skill validation failed [${issues.map((i) => `${i.skill}:${i.code}`).join(", ")}].`
+    )
+    this.name = "TaskSkillBlockedError"
+  }
+}
+
+export class TaskMissingApprovalError extends Error {
+  constructor(public readonly taskId: string) {
+    super(`Cannot start task '${taskId}': valid plan approval is required before starting.`)
+    this.name = "TaskMissingApprovalError"
+  }
+}
+
+export class ConcurrencyLimitExceededError extends Error {
+  constructor(
+    public readonly projectId: string,
+    public readonly limit: number,
+    public readonly activeCount: number
+  ) {
+    super(
+      `Project '${projectId}' concurrency limit reached (${activeCount}/${limit} active task runs).`
+    )
+    this.name = "ConcurrencyLimitExceededError"
+  }
+}
+
+// -------------------------------------------------------------
+// Project & Request Service
+// -------------------------------------------------------------
+
+export async function createProjectService(
+  input: ProjectCreateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const project = await createProject(tx, input)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "project.create",
+      target: project.id,
+      after: { key: project.key, name: project.name },
+    })
+
+    await recordEvent(tx, {
+      projectId: project.id,
+      type: "project.created",
+      payload: { key: project.key, name: project.name },
+    })
+
+    return project
+  })
+}
+
+export async function createRequestService(
+  input: RequestCreateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const request = await createRequest(tx, input)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "request.create",
+      target: request.id,
+      after: { title: request.title, projectId: request.projectId },
+    })
+
+    await recordEvent(tx, {
+      projectId: request.projectId,
+      requestId: request.id,
+      type: "request.created",
+      payload: { title: request.title },
+    })
+
+    return request
+  })
+}
+
+// -------------------------------------------------------------
+// Plan Submission & Invalidation Service
+// -------------------------------------------------------------
+
+export async function submitPlanService(
+  input: PlanCreateInput,
+  actorId: string,
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
+    const request = await tx.aiOfficeRequest.findUniqueOrThrow({
+      where: { id: input.requestId },
+    })
+
+    // Serialize plan-version allocation for this request.
+    await tx.$queryRaw`SELECT id FROM ai_office_requests WHERE id = ${input.requestId} FOR UPDATE`
+    const latestPlan = await tx.aiOfficePlan.findFirst({
+      where: { requestId: input.requestId },
+      orderBy: { planVersion: "desc" },
+      select: { planVersion: true },
+    })
+    const expectedVersion = (latestPlan?.planVersion ?? 0) + 1
+    if (input.planVersion !== expectedVersion) {
+      throw new PlanVersionSequenceError(expectedVersion, input.planVersion)
+    }
+
+    // Supersede older active plans for this request
+    await supersedeOldPlans(tx, input.requestId, input.planVersion)
+
+    // Invalidate previously APPROVED tasks back to WAITING_APPROVAL
+    // (§5.2: APPROVED --> WAITING_APPROVAL: plan version mới)
+    const affectedTasks = await tx.aiOfficeTask.findMany({
+      where: {
+        plan: { requestId: input.requestId },
+        state: "APPROVED",
+      },
+    })
+
+    for (const task of affectedTasks) {
+      await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: task.version,
+        nextState: "WAITING_APPROVAL",
+      })
+
+      await recordEvent(tx, {
+        projectId: request.projectId,
+        requestId: request.id,
+        taskId: task.id,
+        type: "task.state_changed",
+        payload: {
+          from: "APPROVED",
+          to: "WAITING_APPROVAL",
+          reason: `Invalidated by new plan version ${input.planVersion}`,
+        },
+      })
+    }
+
+    const plan = await createPlan(tx, {
+      ...input,
+      status: "active",
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "plan.submit",
+      target: plan.id,
+      after: {
+        planVersion: plan.planVersion,
+        digest: plan.digest,
+        requestId: plan.requestId,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId: request.projectId,
+      requestId: request.id,
+      type: "plan.created",
+      payload: {
+        planId: plan.id,
+        planVersion: plan.planVersion,
+        digest: plan.digest,
+      },
+    })
+
+    return plan
+  })
+}
+
+// -------------------------------------------------------------
+// Plan & Task Approval Service
+// -------------------------------------------------------------
+
+export async function approvePlanService(input: ApprovalInput, client?: DbClient) {
+  const data = ApprovalInputSchema.parse(input)
+  if (data.scope !== "plan") {
+    throw new Error("approvePlanService only accepts plan-scope approvals.")
+  }
+
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
+    // Find active plan by targetId (could be planId or requestId)
+    const plan = await tx.aiOfficePlan.findFirst({
+      where: {
+        OR: [{ id: data.targetId }, { requestId: data.targetId }],
+        status: "active",
+      },
+      include: {
+        request: true,
+      },
+      orderBy: { planVersion: "desc" },
+    })
+
+    if (!plan) {
+      throw new Error(`Active plan not found for target '${data.targetId}'.`)
+    }
+
+    // Verify digest matches active plan (Acceptance Criteria: "duyệt digest cũ bị từ chối")
+    if (plan.digest.toLowerCase() !== data.digest.toLowerCase()) {
+      throw new PlanDigestMismatchError(plan.digest, data.digest)
+    }
+
+    // Verify plan version matches active plan
+    if (data.planVersion !== plan.planVersion) {
+      throw new PlanVersionOutdatedError(plan.planVersion, data.planVersion!)
+    }
+
+    const taskIds = data.taskIds ?? []
+    const selectedTasks = await tx.aiOfficeTask.findMany({
+      where: { planId: plan.id, id: { in: taskIds } },
+    })
+    if (selectedTasks.length !== taskIds.length) {
+      throw new Error("Every approved task must belong to the active plan.")
+    }
+    const expectedState = data.action === "approve" ? "WAITING_APPROVAL" : "APPROVED"
+    if (selectedTasks.some((task) => task.state !== expectedState)) {
+      throw new Error(
+        `Cannot ${data.action} plan tasks unless all selected tasks are ${expectedState}.`
+      )
+    }
+
+    // Record approval
+    const approval = await recordApproval(tx, {
+      ...data,
+      targetId: plan.id,
+      planVersion: plan.planVersion,
+      digest: plan.digest,
+    })
+
+    const nextState = data.action === "approve" ? "APPROVED" : "WAITING_APPROVAL"
+    const updatedTasks = []
+    for (const task of selectedTasks) {
+      const updated = await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: task.version,
+        nextState,
+      })
+      updatedTasks.push(updated)
+
+      await recordEvent(tx, {
+        projectId: plan.request.projectId,
+        requestId: plan.request.id,
+        taskId: task.id,
+        type: "task.state_changed",
+        payload: {
+          from: expectedState,
+          to: nextState,
+          approvalId: approval.id,
+        },
+      })
+    }
+
+    await recordAuditLog(tx, {
+      actor: data.actorId,
+      action: data.action === "approve" ? "plan.approve" : "plan.revoke",
+      target: plan.id,
+      after: {
+        planVersion: plan.planVersion,
+        digest: plan.digest,
+        taskIds,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId: plan.request.projectId,
+      requestId: plan.request.id,
+      type: data.action === "approve" ? "approval.recorded" : "approval.revoked",
+      payload: {
+        approvalId: approval.id,
+        scope: approval.scope,
+        planVersion: plan.planVersion,
+        digest: plan.digest,
+        taskIds,
+      },
+    })
+
+    return {
+      approval,
+      approvedTasks: data.action === "approve" ? updatedTasks : [],
+      affectedTasks: updatedTasks,
+    }
+  })
+}
+
+// -------------------------------------------------------------
+// Design Approval Service & Digest Calculation
+// -------------------------------------------------------------
+
+export async function computePlanDesignDigest(
+  tx: PrismaTransactionClient | PrismaClient,
+  planId: string
+): Promise<string | null> {
+  const artifacts =
+    (await (tx as PrismaClient).aiOfficeArtifact?.findMany?.({
+      where: { planId },
+    })) ?? []
+  const designArtifacts = artifacts.filter((a) => {
+    const base = path.basename(a.path).toLowerCase()
+    return (
+      base === "ux-spec.md" ||
+      base === "design-spec.md" ||
+      base === "tokens.json" ||
+      base === "design-tokens.json" ||
+      base === "component-spec.md" ||
+      base === "design-validation.md" ||
+      base === "design-report.json"
+    )
+  })
+  if (designArtifacts.length === 0) return null
+
+  designArtifacts.sort((a, b) =>
+    path.basename(a.path).localeCompare(path.basename(b.path))
+  )
+  const compositeInput = designArtifacts
+    .map((a) => `${path.basename(a.path)}:${a.sha256}`)
+    .join("\n")
+  return createHash("sha256").update(compositeInput).digest("hex")
+}
+
+export async function approveDesignService(
+  input: DesignApprovalInput,
+  client?: DbClient
+) {
+  const data = DesignApprovalInputSchema.parse(input)
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
+    const plan = await tx.aiOfficePlan.findUniqueOrThrow({
+      where: { id: data.planId },
+      include: { request: true },
+    })
+
+    const currentDesignDigest = await computePlanDesignDigest(tx, plan.id)
+    if (!currentDesignDigest) {
+      throw new DesignArtifactsMissingError(plan.id)
+    }
+    if (currentDesignDigest.toLowerCase() !== data.digest.toLowerCase()) {
+      throw new DesignDigestMismatchError(currentDesignDigest, data.digest)
+    }
+
+    const projectId = plan.request?.projectId
+    if (!projectId) {
+      throw new Error(`Plan '${plan.id}' has no associated request projectId`)
+    }
+
+    const approval = await recordApproval(tx, {
+      scope: "design",
+      targetId: plan.id,
+      planVersion: plan.planVersion,
+      digest: data.digest,
+      taskIds: [],
+      actorId: data.actorId,
+      channel: data.channel ?? "web",
+      action: data.action ?? "approve",
+    })
+
+    await recordAuditLog(tx, {
+      actor: data.actorId,
+      action: data.action === "approve" ? "design.approve" : "design.revoke",
+      target: plan.id,
+      after: {
+        digest: data.digest,
+        planId: plan.id,
+        planVersion: plan.planVersion,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId,
+      requestId: plan.requestId,
+      type: data.action === "revoke" ? "approval.revoked" : "approval.recorded",
+      payload: {
+        scope: "design",
+        approvalId: approval.id,
+        planId: plan.id,
+        digest: data.digest,
+        action: data.action ?? "approve",
+      },
+    })
+
+    return approval
+  })
+}
+
+// -------------------------------------------------------------
+// Dependency Management Service
+// -------------------------------------------------------------
+
+export async function addDependenciesService(
+  taskId: string,
+  dependsOnTaskIds: string[],
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    const results = []
+    for (const depId of dependsOnTaskIds) {
+      const dep = await addTaskDependency(tx, taskId, depId)
+      results.push(dep)
+    }
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.add_dependencies",
+      target: taskId,
+      after: { dependencies: dependsOnTaskIds },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId: task.id,
+      type: "task.updated",
+      payload: { addedDependencies: dependsOnTaskIds },
+    })
+
+    return results
+  })
+}
+
+// -------------------------------------------------------------
+// Start Task Service (Atomic, Idempotent, Concurrency-Safe)
+// -------------------------------------------------------------
+
+async function collectSkillIssues(profiles: unknown[]): Promise<SkillIssue[]> {
+  const items = (profiles as { cli?: string; enabled?: boolean; skills?: string[] }[]).filter(
+    (p) => p && p.enabled !== false && p.skills?.length
+  )
+  if (items.length === 0) return []
+  const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+  const issues: SkillIssue[] = []
+  for (const p of items) {
+    const r = await validateStageSkills({ skills: p.skills!, cli: (["claude", "agy", "codex"].includes(p.cli ?? "") ? p.cli : "claude") as ValidCli, registry, repoRoot, pluginRoot })
+    if (!r.ok) for (const i of r.issues) if (!issues.some((x) => x.skill === i.skill && x.code === i.code)) issues.push(i)
+  }
+  return issues
+}
+
+export async function startTaskService(input: StartTaskInput, client?: DbClient) {
+  const db = (client ?? prisma) as PrismaClient
+  const outcome = await db.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: input.taskId },
+      include: {
+        plan: {
+          include: {
+            request: true,
+          },
+        },
+      },
+    })
+
+    // Task must be in APPROVED state
+    if (task.state !== "APPROVED") {
+      throw new Error(
+        `Cannot start task '${task.id}': state must be 'APPROVED' (current: '${task.state}').`
+      )
+    }
+
+    // Check active approval for this plan
+    const activeApproval = await getLatestApprovalDecision(tx, {
+      targetId: task.planId,
+      scope: "plan",
+      planVersion: task.plan.planVersion,
+      digest: task.plan.digest,
+      taskId: task.id,
+    })
+
+    if (!activeApproval || activeApproval.action !== "approve") {
+      throw new TaskMissingApprovalError(task.id)
+    }
+
+    // Check workflow and design approval requirement
+    const workflowId = task.workflowId ?? task.plan.request?.workflowId ?? "full-sdlc"
+    const requiresUi = task.requiresUi ?? task.plan.request?.requiresUi ?? false
+
+    const workflows = await loadWorkflows()
+    const workflowDef = workflows.get(workflowId)
+    if (!workflowDef) {
+      throw new Error(`Unknown workflow '${workflowId}' for task '${task.id}'`)
+    }
+
+    const wfSnapshot = workflowSnapshot(workflowDef)
+
+    const resolvedStages = resolveWorkflowStages(workflowDef, {
+      requiresUi,
+      releaseRequested: false,
+    })
+
+    const hasActiveDesignStage = resolvedStages.some(
+      (s) => DESIGN_STAGE_IDS.has(s.id) && !s.skipped
+    )
+
+    if (hasActiveDesignStage) {
+      const designApprovals = await tx.aiOfficeApproval.findMany({
+        where: {
+          targetId: task.planId,
+          scope: "design",
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+      const activeDesignApproval = designApprovals[0] ?? null
+
+      if (!activeDesignApproval || activeDesignApproval.action !== "approve") {
+        throw new DesignApprovalMissingError(task.id, "Active design approval is missing")
+      }
+
+      const currentDesignDigest = await computePlanDesignDigest(tx, task.planId)
+      if (!currentDesignDigest) {
+        throw new DesignApprovalMissingError(
+          task.id,
+          "Design artifacts are missing for plan with active design stages"
+        )
+      }
+      if (
+        activeDesignApproval.digest.toLowerCase() !== currentDesignDigest.toLowerCase()
+      ) {
+        throw new DesignApprovalMissingError(
+          task.id,
+          `Design approval digest '${activeDesignApproval.digest}' is invalidated by new design digest '${currentDesignDigest}'`
+        )
+      }
+    }
+
+    // Verify dependencies: all dependsOnTask must be in COMPLETED state
+    const dependencies = await getTaskDependencies(tx, task.id)
+    const incompleteDependencies = dependencies.filter(
+      (d) => d.dependsOnTask.state !== "COMPLETED"
+    )
+
+    if (incompleteDependencies.length > 0) {
+      // Transition task to BLOCKED state
+      await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: input.expectedVersion,
+        nextState: "BLOCKED",
+      })
+
+      await recordEvent(tx, {
+        projectId: task.projectId,
+        taskId: task.id,
+        type: "task.blocked",
+        payload: {
+          blockingTasks: incompleteDependencies.map((d) => d.dependsOnTaskId),
+        },
+      })
+
+      return {
+        kind: "blocked" as const,
+        taskId: task.id,
+        blockingTaskIds: incompleteDependencies.map((d) => d.dependsOnTaskId),
+      }
+    }
+
+    // Check project concurrency limit: serialize on the project row to eliminate TOCTOU race conditions
+    await tx.$queryRaw`SELECT id FROM ai_office_projects WHERE id = ${task.projectId} FOR UPDATE`
+
+    const project = await tx.aiOfficeProject.findUnique({
+      where: { id: task.projectId },
+      select: { concurrencyLimit: true, key: true },
+    })
+
+    const limit = project?.concurrencyLimit ?? 1
+
+    if (!tx.aiOfficeTask || typeof tx.aiOfficeTask.count !== "function") {
+      throw new Error(
+        "Transaction client must support aiOfficeTask.count for atomic concurrency verification."
+      )
+    }
+
+    const activeTaskCount = await tx.aiOfficeTask.count({
+      where: {
+        projectId: task.projectId,
+        state: { in: ["QUEUED", "RUNNING", "VERIFYING"] },
+      },
+    })
+
+    if (activeTaskCount >= limit) {
+      throw new ConcurrencyLimitExceededError(
+        task.projectId,
+        limit,
+        activeTaskCount
+      )
+    }
+
+    // Capture immutable snapshot of agent profiles for this run if not already supplied
+    const profileSnapshot =
+      input.profileSnapshot ??
+      (await captureProfileSnapshot(tx, task.projectId))
+
+    // Validate the skills of every enabled stage profile; a missing or tampered skill blocks the task
+    const stageProfiles = (profileSnapshot as { profiles?: unknown }).profiles
+    const skillIssues = await collectSkillIssues(Array.isArray(stageProfiles) ? stageProfiles : [])
+    if (skillIssues.length > 0) {
+      await updateTaskStateWithVersion(tx, {
+        taskId: task.id,
+        expectedVersion: input.expectedVersion,
+        nextState: "BLOCKED",
+      })
+      const detail = { reason: "skill_validation", issues: skillIssues }
+      await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "task.blocked", payload: detail })
+      await recordAuditLog(tx, { actor: input.actorId, action: "task.blocked", target: task.id, after: detail })
+      return { kind: "skills_blocked" as const, taskId: task.id, issues: skillIssues }
+    }
+
+    // Check developer CLI readiness in snapshot if developer profile exists
+    const profiles = profileSnapshot as Record<string, unknown>
+    const devProfile =
+      profiles["implementation.developer"] ??
+      profiles["implementation::developer"] ??
+      profiles["developer"]
+    if (devProfile && typeof devProfile === "object" && "cli" in devProfile) {
+      const cliName = (devProfile as { cli: string }).cli as "claude" | "agy" | "codex"
+      const latestCheck = await getLatestCliCheck(tx, cliName)
+      if (latestCheck && !isCliReadyForExecution(latestCheck)) {
+        throw new Error(`CLI '${cliName}' assigned to developer is not ready for execution`)
+      }
+    }
+
+    // Atomic optimistic update from APPROVED -> QUEUED
+    // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
+    assertValidTaskTransition("APPROVED", "QUEUED")
+    const updatedTask = await updateTaskStateWithVersion(tx, {
+      taskId: task.id,
+      expectedVersion: input.expectedVersion,
+      nextState: "QUEUED",
+    })
+
+    // Create Task Run with idempotency key
+    // Policy is frozen into the run; later edits to rule files never change a running task.
+    const policy = await resolvePolicy({
+      rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+      projectKey: project?.key,
+      role: task.assignedRole ?? "developer",
+    })
+    // Each stage runs under its own role, so freeze the rules of every role this run can reach.
+    const stageRoles = new Set<string>(Object.values(DEFAULT_ROLE).filter((r): r is string => !!r))
+    for (const p of Array.isArray(stageProfiles) ? stageProfiles : [])
+      if (typeof (p as { role?: unknown }).role === "string") stageRoles.add((p as { role: string }).role)
+    for (const st of wfSnapshot?.stages ?? []) if (st.role) stageRoles.add(st.role)
+    const rolePolicies: Record<string, unknown> = {}
+    for (const r of stageRoles)
+      rolePolicies[r] = await resolvePolicy({
+        rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+        projectKey: project?.key,
+        role: r,
+      })
+    const taskRun = await createTaskRun(tx, {
+      ...input,
+      profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
+      policySnapshot: {
+        ...(wfSnapshot ? { workflow: wfSnapshot } : {}),
+        ...(input.policySnapshot ?? {}),
+        policy,
+        rolePolicies,
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: input.actorId,
+      action: "task.start",
+      target: task.id,
+      after: {
+        runId: taskRun.id,
+        attempt: taskRun.attempt,
+        idempotencyKey: input.idempotencyKey,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId: task.id,
+      runId: taskRun.id,
+      type: "task.started",
+      payload: {
+        attempt: taskRun.attempt,
+        idempotencyKey: input.idempotencyKey,
+      },
+    })
+
+    return { kind: "started" as const, task: updatedTask, run: taskRun }
+  })
+
+  if (outcome.kind === "skills_blocked") throw new TaskSkillBlockedError(outcome.taskId, outcome.issues)
+  if (outcome.kind === "blocked") {
+    throw new TaskDependencyBlockedError(outcome.taskId, outcome.blockingTaskIds)
+  }
+  return { task: outcome.task, run: outcome.run }
+}
+
+// -------------------------------------------------------------
+// Task Transitions Service (Pause, Resume, Cancel, Retry)
+// -------------------------------------------------------------
+
+export async function pauseTaskService(
+  taskId: string,
+  expectedVersion: number,
+  actorId: string,
+  reason?: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    assertValidTaskTransition(task.state as TaskState, "PAUSE_REQUESTED")
+
+    const updated = await updateTaskStateWithVersion(tx, {
+      taskId,
+      expectedVersion,
+      nextState: "PAUSE_REQUESTED",
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.pause_requested",
+      target: taskId,
+      after: { reason },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId,
+      type: "task.paused",
+      payload: { reason },
+    })
+
+    return updated
+  })
+}
+
+export async function resumeTaskService(
+  taskId: string,
+  expectedVersion: number,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    assertValidTaskTransition(task.state as TaskState, "QUEUED")
+
+    const updated = await updateTaskStateWithVersion(tx, {
+      taskId,
+      expectedVersion,
+      nextState: "QUEUED",
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.resumed",
+      target: taskId,
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId,
+      type: "task.resumed",
+      payload: {},
+    })
+
+    return updated
+  })
+}
+
+const NOT_STARTED_STATES: TaskState[] = ["DRAFT", "PLANNED", "WAITING_APPROVAL", "APPROVED", "BLOCKED"]
+
+export async function cancelTaskService(
+  taskId: string,
+  expectedVersion: number,
+  actorId: string,
+  reason?: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    assertValidTaskTransition(task.state as TaskState, "CANCEL_REQUESTED")
+
+    let updated = await updateTaskStateWithVersion(tx, {
+      taskId,
+      expectedVersion,
+      nextState: "CANCEL_REQUESTED",
+    })
+    // Before Start there is no run, so no worker would ever finish the cancel: do it here.
+    if (NOT_STARTED_STATES.includes(task.state as TaskState)) {
+      updated = await updateTaskStateWithVersion(tx, {
+        taskId,
+        expectedVersion: updated.version,
+        nextState: "CANCELLED",
+      })
+    }
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.cancel_requested",
+      target: taskId,
+      after: { reason },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId,
+      type: "task.cancelled",
+      payload: { reason },
+    })
+
+    return updated
+  })
+}
+
+export async function retryTaskService(
+  taskId: string,
+  expectedVersion: number,
+  actorId: string,
+  idempotencyKey: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    assertValidTaskTransition(task.state as TaskState, "QUEUED")
+
+    // A fresh task run resets the per-run counter, so check the latest run before allowing another attempt.
+    const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId }, orderBy: { attempt: "desc" } })
+    if (latest) {
+      const used = await fixCyclesUsed(tx, latest.id)
+      if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
+    }
+
+    const updated = await updateTaskStateWithVersion(tx, {
+      taskId,
+      expectedVersion,
+      nextState: "QUEUED",
+    })
+
+    const run = await createTaskRun(tx, {
+      taskId,
+      expectedVersion,
+      actorId,
+      idempotencyKey,
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.retry",
+      target: taskId,
+      after: { runId: run.id, attempt: run.attempt },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId,
+      runId: run.id,
+      type: "task.started",
+      payload: { attempt: run.attempt, retry: true },
+    })
+
+    return { task: updated, run }
+  })
+}
+
+// -------------------------------------------------------------
+// Project CRUD & Settings Service (T5)
+// -------------------------------------------------------------
+
+export async function listProjectsService() {
+  return prisma.$transaction(async (tx) => {
+    return listProjects(tx)
+  })
+}
+
+export async function getProjectService(projectId: string) {
+  return prisma.$transaction(async (tx) => {
+    return getProjectById(tx, projectId)
+  })
+}
+
+export async function updateProjectService(
+  projectId: string,
+  input: ProjectUpdateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getProjectById(tx, projectId)
+    if (!existing) {
+      throw new Error(`Project '${projectId}' not found.`)
+    }
+
+    const updated = await updateProjectWithVersion(tx, {
+      projectId,
+      expectedVersion: input.expectedVersion,
+      updates: {
+        name: input.name,
+        repoRoot: input.repoRoot,
+        defaultBranch: input.defaultBranch,
+        protectedBranches: input.protectedBranches,
+        concurrencyLimit: input.concurrencyLimit,
+        deployConfig: input.deployConfig,
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "project.update",
+      target: projectId,
+      before: {
+        name: existing.name,
+        repoRoot: existing.repoRoot,
+        defaultBranch: existing.defaultBranch,
+        concurrencyLimit: existing.concurrencyLimit,
+        version: existing.version,
+      },
+      after: {
+        name: updated.name,
+        repoRoot: updated.repoRoot,
+        defaultBranch: updated.defaultBranch,
+        concurrencyLimit: updated.concurrencyLimit,
+        version: updated.version,
+      },
+    })
+
+    await recordEvent(tx, {
+      projectId: updated.id,
+      type: "project.updated",
+      payload: {
+        name: updated.name,
+        concurrencyLimit: updated.concurrencyLimit,
+        version: updated.version,
+      },
+    })
+
+    return updated
+  })
+}
+
+export async function deleteProjectService(projectId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getProjectById(tx, projectId)
+    if (!existing) {
+      throw new Error(`Project '${projectId}' not found.`)
+    }
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "project.delete",
+      target: projectId,
+      before: {
+        key: existing.key,
+        name: existing.name,
+        repoRoot: existing.repoRoot,
+        defaultBranch: existing.defaultBranch,
+        protectedBranches: existing.protectedBranches,
+        concurrencyLimit: existing.concurrencyLimit,
+        version: existing.version,
+      },
+    })
+
+    const deleted = await deleteProject(tx, projectId)
+
+    return deleted
+  })
+}
+
+// -------------------------------------------------------------
+// Agent Profile CRUD & Seed Service (T5)
+// -------------------------------------------------------------
+
+export async function listProfilesService(projectId?: string | null) {
+  return prisma.$transaction(async (tx) => {
+    return listAgentProfiles(tx, projectId)
+  })
+}
+
+export async function getEffectiveProfilesService(projectId?: string | null) {
+  return prisma.$transaction(async (tx) => {
+    const globalProfiles = await listAgentProfiles(tx, null)
+    let projectProfiles: BaseProfileRecord[] = []
+    if (projectId) {
+      projectProfiles = await listAgentProfiles(tx, projectId)
+    }
+
+    const effective = resolveEffectiveProfiles(globalProfiles, projectProfiles)
+    const warning = checkDeveloperQaCliConflict(effective)
+
+    return {
+      profiles: effective,
+      warning,
+      projectId: projectId ?? null,
+    }
+  })
+}
+
+export async function createProfileService(
+  input: AgentProfileCreateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const profile = await createAgentProfile(tx, input)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.create",
+      target: profile.id,
+      after: {
+        stage: profile.stage,
+        role: profile.role,
+        cli: profile.cli,
+        projectId: profile.projectId,
+      },
+    })
+
+    if (profile.projectId) {
+      await recordEvent(tx, {
+        projectId: profile.projectId,
+        type: "agent_profile.created",
+        payload: {
+          profileId: profile.id,
+          stage: profile.stage,
+          role: profile.role,
+          cli: profile.cli,
+        },
+      })
+    }
+
+    return profile
+  })
+}
+
+export async function updateProfileService(
+  profileId: string,
+  input: AgentProfileUpdateInput,
+  actorId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getAgentProfileById(tx, profileId)
+    if (!existing) {
+      throw new Error(`Agent profile '${profileId}' not found.`)
+    }
+
+    const updated = await updateAgentProfileWithVersion(tx, {
+      profileId,
+      expectedVersion: input.expectedVersion,
+      updates: {
+        cli: input.cli,
+        model: input.model,
+        effort: input.effort,
+        skills: input.skills,
+        permissions: input.permissions as unknown as Record<string, unknown>,
+        enabled: input.enabled,
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.update",
+      target: profileId,
+      before: {
+        cli: existing.cli,
+        model: existing.model,
+        effort: existing.effort,
+        enabled: existing.enabled,
+        version: existing.version,
+      },
+      after: {
+        cli: updated.cli,
+        model: updated.model,
+        effort: updated.effort,
+        enabled: updated.enabled,
+        version: updated.version,
+      },
+    })
+
+    if (updated.projectId) {
+      await recordEvent(tx, {
+        projectId: updated.projectId,
+        type: "agent_profile.updated",
+        payload: {
+          profileId: updated.id,
+          stage: updated.stage,
+          role: updated.role,
+          cli: updated.cli,
+          version: updated.version,
+        },
+      })
+    }
+
+    return updated
+  })
+}
+
+export async function deleteProfileService(profileId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await getAgentProfileById(tx, profileId)
+    if (!existing) {
+      throw new Error(`Agent profile '${profileId}' not found.`)
+    }
+
+    const deleted = await deleteAgentProfile(tx, profileId)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.delete",
+      target: profileId,
+      before: {
+        stage: existing.stage,
+        role: existing.role,
+        cli: existing.cli,
+        projectId: existing.projectId,
+      },
+    })
+
+    if (existing.projectId) {
+      await recordEvent(tx, {
+        projectId: existing.projectId,
+        type: "agent_profile.deleted",
+        payload: {
+          profileId: existing.id,
+          stage: existing.stage,
+          role: existing.role,
+        },
+      })
+    }
+
+    return deleted
+  })
+}
+
+export async function seedProfilesService(
+  actorId: string,
+  force = false,
+  customYamlPath?: string
+) {
+  const seedInputs = loadSeedProfilesFromYaml(customYamlPath)
+  return prisma.$transaction(async (tx) => {
+    const seeded = await seedAgentProfiles(tx, seedInputs, force)
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "agent_profile.seed",
+      target: "global",
+      after: { count: seeded.length, force },
+    })
+
+    return seeded
+  })
+}
+
+// -------------------------------------------------------------
+// Read Services for Work, Requests, Plans, and Tasks (T6)
+// -------------------------------------------------------------
+
+export async function listRequestsService(projectId?: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listRequests(db, projectId ? { projectId } : undefined)
+}
+
+export async function getRequestService(requestId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getRequestWithDetails(db, requestId)
+}
+
+export async function listPlansService(
+  filter?: { requestId?: string; projectId?: string },
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listPlans(db, filter)
+}
+
+export async function getPlanService(planId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getPlanWithDetails(db, planId)
+}
+
+export async function listTasksService(
+  filter?: { projectId?: string; planId?: string; state?: string },
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return listTasks(db, filter)
+}
+
+export async function getTaskService(taskId: string, client?: DbClient) {
+  const db = (client ?? prisma) as unknown as PrismaTransactionClient
+  return getTaskWithDetails(db, taskId)
+}
+
+export async function getTaskByKeyOrIdService(keyOrId: string, client?: DbClient) {
+  const db = (client ?? prisma) as PrismaClient
+  return db.aiOfficeTask.findFirst({
+    where: {
+      OR: [{ key: keyOrId.trim() }, { id: keyOrId.trim() }],
+    },
+    include: {
+      plan: true,
+      project: true,
+      dependencies: {
+        include: {
+          dependsOnTask: true,
+        },
+      },
+    },
+  })
+}

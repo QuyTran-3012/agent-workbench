@@ -11,8 +11,9 @@ import { join } from "node:path";
 const WINDOWS = { "5h": "5 giờ", weekly: "7 ngày" };
 const asJson = process.argv.includes("--json");
 // The official Windows installer's folder, which is often missing from PATH in app-launched shells.
-const installed = join(process.env.LOCALAPPDATA ?? "", "agy", "bin", "agy.exe");
-const bin = process.env.AGY_BIN || (existsSync(installed) ? installed : "agy");
+// On Linux/macOS there is no such folder, so `agy` is looked up on PATH.
+const installed = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "agy", "bin", "agy.exe") : "";
+const bin = process.env.AGY_BIN || (installed && existsSync(installed) ? installed : "agy");
 
 const fail = (msg) => {
   console.error(`agy-quota: ${msg}`);
