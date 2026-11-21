@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1260" viewBox="0 0 1600 1260" role="img" aria-labelledby="title desc">
+<title id="title">UI/UX — ba màn hình tham chiếu</title><desc id="desc">Wireframe tĩnh · dữ liệu minh họa · điện thoại và máy tính cùng một website</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1600" height="1260" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">UI/UX — ba màn hình tham chiếu</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Wireframe tĩnh · dữ liệu minh họa · điện thoại và máy tính cùng một website</text>
+<text x="50" y="143" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">KHÁCH HÀNG · ĐIỆN THOẠI</text>
+<rect x="50" y="165" width="350" height="995" rx="20" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="72" y="204" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="700" fill="#0F766E" text-anchor="start">Nhà Thầu Miền Tây</text>
+<line x1="70" y1="225" x2="380" y2="225" stroke="#CBD5E1" stroke-width="2"/>
+<text x="72" y="265" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#0F172A" text-anchor="start">Đăng nhu cầu</text>
+<text x="72" y="298" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Bước 1/4 · Loại việc và địa bàn</text>
+<rect x="72" y="318" width="64" height="5" rx="2" fill="#0F766E" stroke="none"/>
+<rect x="149" y="318" width="64" height="5" rx="2" fill="#CBD5E1" stroke="none"/>
+<rect x="226" y="318" width="64" height="5" rx="2" fill="#CBD5E1" stroke="none"/>
+<rect x="303" y="318" width="64" height="5" rx="2" fill="#CBD5E1" stroke="none"/>
+<text x="72" y="367" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Bạn cần làm việc gì? *</text>
+<rect x="72" y="383" width="306" height="48" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="88" y="414" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Sửa nhà</text>
+<text x="72" y="481" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Địa bàn xây dựng *</text>
+<rect x="72" y="497" width="306" height="48" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="88" y="528" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Chọn địa bàn</text>
+<text x="72" y="578" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Chọn theo danh mục hiện hành.</text>
+<text x="72" y="602" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Địa chỉ chính xác được giữ riêng.</text>
+<rect x="72" y="631" width="306" height="110" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+<text x="88" y="661" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#92400E" text-anchor="start">Ngân sách chưa rõ?</text>
+<text x="88" y="686" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#92400E" text-anchor="start">Bạn có thể chọn “Chưa xác định”</text>
+<text x="88" y="711" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#92400E" text-anchor="start">ở bước tiếp theo.</text>
+<rect x="72" y="782" width="306" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="225.0" y="810" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Tiếp tục</text>
+<rect x="72" y="842" width="306" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="225.0" y="870" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu nháp</text>
+<text x="72" y="926" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Bản nháp chưa gửi cho nhà thầu.</text>
+<line x1="72" y1="1040" x2="378" y2="1040" stroke="#CBD5E1" stroke-width="2"/>
+<text x="72" y="1070" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start">Nhu cầu   Nhà thầu   Công trình</text>
+<text x="72" y="1100" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start">Thông báo                 Tài khoản</text>
+<text x="440" y="143" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">KHÁCH HÀNG · SO SÁNH BÁO GIÁ</text>
+<rect x="440" y="165" width="1110" height="470" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="466" y="206" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#0F172A" text-anchor="start">Sửa nhà · So sánh báo giá</text>
+<text x="466" y="237" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Xem phạm vi và hiệu lực trước khi chọn; số tiền dưới đây chỉ để minh họa.</text>
+<text x="466" y="282" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" fill="#0F766E" text-anchor="start">Tiêu chí</text>
+<text x="790" y="282" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" fill="#0F766E" text-anchor="start">Nhà thầu A</text>
+<text x="1160" y="282" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" fill="#0F766E" text-anchor="start">Nhà thầu B</text>
+<line x1="466" y1="343" x2="1520" y2="343" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="328" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Tổng báo giá</text>
+<text x="790" y="328" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">750.000.000 ₫</text>
+<text x="1160" y="328" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">780.000.000 ₫</text>
+<line x1="466" y1="391" x2="1520" y2="391" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Hiệu lực / phiên bản</text>
+<text x="790" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Còn hiệu lực · v2</text>
+<text x="1160" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Còn hiệu lực · v1</text>
+<line x1="466" y1="439" x2="1520" y2="439" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="424" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Phạm vi</text>
+<text x="790" y="424" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Theo báo giá đã gửi</text>
+<text x="1160" y="424" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Có hạng mục khác A</text>
+<line x1="466" y1="487" x2="1520" y2="487" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="472" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Thời gian dự kiến</text>
+<text x="790" y="472" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Xem điều khoản</text>
+<text x="1160" y="472" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#0F172A" text-anchor="start">Xem điều khoản</text>
+<text x="466" y="545" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#92400E" text-anchor="start">Hai báo giá có phạm vi khác nhau. Mở chi tiết để đối chiếu.</text>
+<rect x="790" y="570" width="280" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="930.0" y="598" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Xem báo giá A</text>
+<rect x="1160" y="570" width="280" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="1300.0" y="598" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Xem báo giá B</text>
+<text x="440" y="688" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">ADMIN · HÀNG ĐỢI DUYỆT HỒ SƠ</text>
+<rect x="440" y="710" width="1110" height="450" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="466" y="750" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#0F172A" text-anchor="start">Hồ sơ cần xử lý</text>
+<text x="466" y="782" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Lọc theo trạng thái và tuổi hồ sơ; mở chi tiết trước khi quyết định.</text>
+<text x="466" y="831" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F766E" text-anchor="start">Hồ sơ</text>
+<text x="810" y="831" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F766E" text-anchor="start">Trạng thái</text>
+<text x="1110" y="831" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F766E" text-anchor="start">Cần xem</text>
+<text x="1390" y="831" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F766E" text-anchor="start">Thao tác</text>
+<line x1="466" y1="904" x2="1520" y2="904" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="880" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F172A" text-anchor="start">Nhà thầu A</text>
+<text x="810" y="880" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Chờ duyệt</text>
+<text x="1110" y="880" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Thông tin, giấy tờ</text>
+<text x="1390" y="880" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F766E" text-anchor="start">Xem chi tiết</text>
+<line x1="466" y1="974" x2="1520" y2="974" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F172A" text-anchor="start">Đội thợ B</text>
+<text x="810" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Cần bổ sung</text>
+<text x="1110" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nội dung đã sửa</text>
+<text x="1390" y="950" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F766E" text-anchor="start">Xem chi tiết</text>
+<line x1="466" y1="1044" x2="1520" y2="1044" stroke="#E2E8F0" stroke-width="2"/>
+<text x="466" y="1020" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F172A" text-anchor="start">Nhà thầu C</text>
+<text x="810" y="1020" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Chờ duyệt</text>
+<text x="1110" y="1020" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Phạm vi phục vụ</text>
+<text x="1390" y="1020" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F766E" text-anchor="start">Xem chi tiết</text>
+<text x="466" y="1123" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Không duyệt hàng loạt giấy tờ nhạy cảm. Mọi quyết định có lý do và audit.</text>
+<text x="48" y="1235" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">BẢN ĐỀ XUẤT 0.1 · 20/11/2026 · Chờ duyệt · Chưa có ứng dụng triển khai</text>
+</svg>

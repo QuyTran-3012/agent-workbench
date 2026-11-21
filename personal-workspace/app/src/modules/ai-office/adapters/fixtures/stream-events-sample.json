@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "purpose": "Normalized streaming event mapping for AI Office orchestrator and SSE broadcast",
+  "provenance": "simulated_spec_derived",
+  "verificationStatus": "unverified_spec_derived (requires live smoke turn verification in future tasks; do NOT treat raw CLI payloads as verified facts)",
+  "events": [
+    {
+      "normalizedType": "agent.started",
+      "timestamp": "2026-11-15T17:35:00.000Z",
+      "rawMapping": {
+        "claude": {
+          "type": "system",
+          "session_id": "claude-sess-9821",
+          "note": "Derived from Claude Code stream-json specification"
+        },
+        "codex": {
+          "type": "thread.started",
+          "thread_id": "codex-thr-4412",
+          "note": "Derived from Codex exec JSONL specification"
+        },
+        "agy": {
+          "type": "session_init",
+          "conversation_id": "agy-conv-7719",
+          "note": "Derived from Antigravity CLI print mode specification"
+        }
+      },
+      "canonicalPayload": {
+        "stage": "requirements",
+        "role": "requirement-analyst",
+        "cli": "claude",
+        "attempt": 1
+      }
+    },
+    {
+      "normalizedType": "agent.delta",
+      "timestamp": "2026-11-15T17:35:05.120Z",
+      "rawMapping": {
+        "claude": {
+          "type": "content_block_delta",
+          "delta": {
+            "type": "text_delta",
+            "text": "Reviewing system design architecture..."
+          }
+        },
+        "codex": {
+          "type": "agent_message",
+          "delta": "Reviewing system design architecture..."
+        },
+        "agy": {
+          "type": "model_delta",
+          "delta": "Reviewing system design architecture..."
+        }
+      },
+      "canonicalPayload": {
+        "textChunk": "Reviewing system design architecture..."
+      }
+    },
+    {
+      "normalizedType": "agent.tool_call",
+      "timestamp": "2026-11-15T17:35:10.450Z",
+      "rawMapping": {
+        "claude": {
+          "type": "content_block_start",
+          "content_block": {
+            "type": "tool_use",
+            "name": "Read",
+            "input": { "path": "docs/plans/ai-office-plan.md" }
+          }
+        },
+        "codex": {
+          "type": "item.file_edit",
+          "action": "read",
+          "path": "docs/plans/ai-office-plan.md"
+        },
+        "agy": {
+          "type": "tool_call_request",
+          "tool": "read_file",
+          "args": { "path": "docs/plans/ai-office-plan.md" }
+        }
+      },
+      "canonicalPayload": {
+        "tool": "read_file",
+        "target": "docs/plans/ai-office-plan.md"
+      }
+    },
+    {
+      "normalizedType": "agent.completed",
+      "timestamp": "2026-11-15T17:35:25.800Z",
+      "rawMapping": {
+        "claude": {
+          "type": "result",
+          "status": "success",
+          "result": "Artifact requirements.md produced."
+        },
+        "codex": {
+          "type": "turn.completed",
+          "status": "success",
+          "final_message_file": "final.txt"
+        },
+        "agy": {
+          "type": "turn_complete",
+          "status": "SUCCESS"
+        }
+      },
+      "canonicalPayload": {
+        "exitCode": 0,
+        "artifactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "reportPath": "requirements.md"
+      }
+    }
+  ]
+}

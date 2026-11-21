@@ -84,7 +84,10 @@ export function getPromptMediaRoot(): string {
   }
   return path.resolve(
     /* turbopackIgnore: true */
-    resolveRuntimeDefaultRoot(["D:", "claude-storage-local", "crawling-data"]),
+    resolveRuntimeDefaultRoot([
+      process.env.CLAUDE_STORAGE_LOCAL?.trim() || "D:/claude-storage-local",
+      "crawling-data",
+    ]),
     "media"
   )
 }

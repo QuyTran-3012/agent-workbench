@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "cli": "claude",
+  "pinnedVersion": "2.1.319",
+  "provenanceSummary": {
+    "versionProbe": "real_capture_no_quota",
+    "authProbe": "real_capture_no_quota",
+    "modelCatalog": "unverified_not_probed (auth status is loggedIn: false)",
+    "streamSchema": "spec_derived_unverified",
+    "exitCodes": "spec_derived_unverified",
+    "secretsRedacted": true
+  },
+  "binary": {
+    "command": "claude",
+    "shimPath": "C:\\Users\\yukit\\AppData\\Roaming\\npm\\claude.cmd",
+    "ps1Path": "C:\\Users\\yukit\\AppData\\Roaming\\npm\\claude.ps1",
+    "underlyingPackage": "@anthropic-ai/claude-code",
+    "windowsShellRequired": true
+  },
+  "probes": {
+    "version": {
+      "command": "claude --version",
+      "exitCode": 0,
+      "capturedAt": "2026-11-15T17:36:19+07:00",
+      "output": "2.1.319 (Claude Code)",
+      "provenance": "real_capture_no_quota"
+    },
+    "authStatus": {
+      "command": "claude auth status --json",
+      "exitCode": 1,
+      "capturedAt": "2026-11-15T17:37:11+07:00",
+      "quotaCost": 0,
+      "provenance": "real_capture_no_quota",
+      "parsedResult": {
+        "loggedIn": false,
+        "authMethod": "none",
+        "apiProvider": "firstParty",
+        "analyticsDisabled": false,
+        "projectsDirectory": "C:\\Users\\yukit\\.claude\\projects",
+        "configDirectory": "C:\\Users\\yukit\\.claude",
+        "loginExpiresAt": null
+      }
+    }
+  },
+  "invocationContract": {
+    "headlessFlag": "-p",
+    "outputFormatFlag": "--output-format stream-json",
+    "inputPromptTransport": {
+      "status": "spec_derived_unverified",
+      "modes": [
+        "argv_argument",
+        "stdin_pipe",
+        "stream_json_ndjson"
+      ]
+    },
+    "recommendedArgv": [
+      "claude",
+      "-p",
+      "--output-format",
+      "stream-json"
+    ],
+    "permissionPolicy": {
+      "bypassRecommended": false,
+      "warning": "Do NOT pass --dangerously-skip-permissions in automated headless pipelines. Granular tool permissions (--tools / --allowedTools) must be explicitly configured and validated in T4/T8."
+    },
+    "resumeSupport": {
+      "status": "spec_derived_unverified",
+      "flag": "--resume <session-id>",
+      "continueLastFlag": "-c / --continue",
+      "sessionExtraction": "Derived from help text; exact session ID field in stream-json init requires live smoke verification"
+    },
+    "modelSelection": {
+      "status": "unverified_not_probed",
+      "flag": "--model <name>",
+      "default": null,
+      "note": "Cannot probe available models via zero-quota command while loggedIn is false. Default model and target models must be verified after authentication."
+    },
+    "effortDial": {
+      "status": "supported",
+      "flag": "--effort <low|medium|high|xhigh|max>",
+      "note": "Verified in claude --help of 2.1.319 on 2026-11-20."
+    },
+    "skillAndRuleLoading": {
+      "systemPromptAppend": "--append-system-prompt <text> or --append-system-prompt-file <path>",
+      "ruleDiscovery": "CLAUDE.md in target directory",
+      "skillDiscovery": ".claude/skills/ and installed plugins under ~/.claude/plugins",
+      "toolsOverride": "--tools <tool-list> or --allowedTools <tool-list>"
+    }
+  },
+  "streamEventSchema": {
+    "status": "spec_derived_unverified",
+    "format": "NDJSON",
+    "eventTypes": [
+      "system",
+      "message_start",
+      "content_block_start",
+      "content_block_delta",
+      "content_block_stop",
+      "message_delta",
+      "message_stop",
+      "result"
+    ],
+    "sampleStream": [
+      {
+        "type": "system",
+        "session_id": "simulated-claude-session-001"
+      },
+      {
+        "type": "content_block_delta",
+        "delta": {
+          "type": "text_delta",
+          "text": "Plan breakdown initialized."
+        }
+      },
+      {
+        "type": "result",
+        "status": "success",
+        "result": "Requirements analyzed successfully."
+      }
+    ]
+  },
+  "exitCodeContract": {
+    "status": "spec_derived_unverified",
+    "note": "Derived from CLI documentation and relay conventions; must fail-closed in T4 if unexpected exit code occurs.",
+    "codes": {
+      "0": "SUCCESS: Turn completed normally",
+      "1": "FAILURE: Runtime execution error, auth required, or tool execution failure",
+      "2": "USAGE: Invalid command-line argument syntax or unknown flag",
+      "130": "CANCELLED: Process terminated by SIGINT / user abort"
+    }
+  }
+}

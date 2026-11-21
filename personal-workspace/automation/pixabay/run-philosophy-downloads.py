@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 import json
@@ -22,7 +23,8 @@ SITUATIONS = (
 
 def main() -> None:
     root = Path("downloads/pixabay-music")
-    profile = Path("D:/claude-storage-local/profiles/pixabay-music")
+    storage_local = os.environ.get("CLAUDE_STORAGE_LOCAL") or "D:/claude-storage-local"
+    profile = Path(storage_local) / "profiles" / "pixabay-music"
     for index, (situation, genre, mood, movement) in enumerate(SITUATIONS):
         slug = unicodedata.normalize("NFKD", situation.lower()).encode("ascii", "ignore").decode()
         slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")

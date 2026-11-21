@@ -139,5 +139,105 @@
     "installedPath": "personal-workspace/.claude/skills/prisma-cli",
     "sourceFileCount": 21,
     "installedOn": "2026-11-08"
+  },
+  {
+    "name": "spec-driven-development",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/spec-driven-development",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/spec-driven-development",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "documentation-and-adrs",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/documentation-and-adrs",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "incremental-implementation",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/incremental-implementation",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/incremental-implementation",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "test-driven-development",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/test-driven-development",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/test-driven-development",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "code-review-and-quality",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/code-review-and-quality",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/code-review-and-quality",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "debugging-and-error-recovery",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/debugging-and-error-recovery",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "security-and-hardening",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/security-and-hardening",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/security-and-hardening",
+    "sourceFileCount": 2,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "git-workflow-and-versioning",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/git-workflow-and-versioning",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "shipping-and-launch",
+    "scope": "project",
+    "repository": "https://github.com/addyosmani/agent-skills",
+    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
+    "sourcePath": "skills/shipping-and-launch",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/shipping-and-launch",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-19"
+  },
+  {
+    "name": "codebase-design",
+    "scope": "project",
+    "repository": "https://github.com/mattpocock/skills",
+    "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+    "sourcePath": "skills/engineering/codebase-design",
+    "installedPath": "personal-workspace/ai-office/config/skills/vendor/codebase-design",
+    "sourceFileCount": 3,
+    "installedOn": "2026-11-19"
   }
 ]

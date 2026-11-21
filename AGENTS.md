@@ -12,7 +12,7 @@ The user's personal repo, with three roles:
 
 ## Per-project rules
 
-Each project folder (`ai-engineer-roadmap/`, `youtube-channel/`, `cv-job-search/`, `english-learning/`, `claude-ai-learning/`, `system-design-learning/`, `demo-labs/`, `personal-workspace/`) has its own brain:
+Each project folder (`ai-engineer-roadmap/`, `youtube-channel/`, `cv-job-search/`, `english-learning/`, `claude-ai-learning/`, `system-design-learning/`, `demo-labs/`, `personal-workspace/`, `mekong-contractors/`) has its own brain:
 
 - `AGENTS.md`: rules for that project only. It may add or tighten the rules in this file, never loosen them; on conflict this file wins. Roadmap rules (one growing exercise project, stack, commands) live in `ai-engineer-roadmap/AGENTS.md`.
 - `CLAUDE.md`: imports `@AGENTS.md`, `@context.md`, `@memory.md` for Claude Code.

@@ -29,7 +29,10 @@ describe.skipIf(!enabled)(
       process.cwd(),
       "../../youtube-channel/remotion/public/hide-and-seek-by-log/clips/vi/c01.mp4"
     )
-    const sampleClip1_5s = "D:/claude-storage-local/test-clips/c01_5s.mp4"
+    const sampleClip1_5s = path.resolve(
+      process.cwd(),
+      "../../../claude-storage-local/test-clips/c01_5s.mp4"
+    )
     const sampleClip2_10s = path.resolve(
       process.cwd(),
       "../../youtube-channel/remotion/public/hide-and-seek-by-log/clips/vi/c02.mp4"
@@ -262,7 +265,7 @@ describe.skipIf(!enabled)(
       } else {
         try {
           probeText = execSync(
-            `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name "${renderedPath}"`,
+            `ffprobe -v error -show_entries stream=codec_name "${renderedPath}"`,
             { encoding: "utf-8" }
           )
         } catch {

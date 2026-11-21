@@ -1,0 +1,449 @@
+import { describe, expect, it, vi } from "vitest"
+import { renderToString } from "react-dom/server"
+import { Position, type EdgeProps, type Node, type NodeProps } from "@xyflow/react"
+
+import {
+  DEFAULT_EXECUTION_STAGES,
+  DEFAULT_PLANNING_STAGES,
+  FlowCanvas,
+  FlowDetailsPanel,
+  FlowStageNode,
+  HandoffFlowEdge,
+  type FlowCanvasLabels,
+  type FlowStageNodeData,
+} from "./flow-canvas"
+import type { StageNode } from "@/modules/ai-office/event-projection"
+
+const labels: FlowCanvasLabels = {
+  stages: {
+    requirements: "Requirements",
+    planning: "Planning",
+    architecture: "Architecture",
+    "ui-design": "UI Design",
+    "ux-research": "UX Research",
+    wireframe: "Wireframe",
+    "design-system": "Design System",
+    "design-validation": "Design Validation",
+    implementation: "Implementation",
+    verification: "Verification",
+    security: "Security",
+    git: "Git",
+    "final-review": "Final Review",
+    deployment: "Deployment",
+  },
+  status: {
+    idle: "Idle",
+    running: "Running",
+    completed: "Completed",
+    failed: "Failed",
+    blocked: "Blocked",
+  },
+  edge: {
+    idle: "Idle",
+    transferring: "Transferring",
+    completed: "Done",
+    failed: "Rejected",
+  },
+  lanes: {
+    planning: "Planning Lane",
+    execution: "Execution Lane",
+  },
+  panel: {
+    title: "Stage details",
+    handoffTitle: "Handoff summary",
+    status: "Status",
+    cli: "CLI",
+    role: "Role",
+    startedAt: "Started at",
+    usage: "Usage",
+    tokens: "Tokens",
+    cost: "Cost",
+    from: "From",
+    to: "To",
+    artifacts: "Artifacts",
+    noArtifacts: "No artifacts",
+    close: "Close",
+  },
+}
+
+const viLabels: FlowCanvasLabels = {
+  stages: {
+    requirements: "Yêu cầu",
+    architecture: "Kiến trúc",
+  },
+  status: {
+    idle: "Chờ",
+    running: "Đang chạy",
+    completed: "Hoàn tất",
+    failed: "Lỗi",
+    blocked: "Bị chặn",
+  },
+  edge: {
+    idle: "Chờ",
+    transferring: "Đang bàn giao",
+    completed: "Đã bàn giao",
+    failed: "Bị từ chối",
+  },
+  panel: {
+    title: "Chi tiết giai đoạn",
+    handoffTitle: "Tóm tắt bàn giao",
+    status: "Trạng thái",
+    cli: "CLI",
+    role: "Vai trò",
+    startedAt: "Bắt đầu lúc",
+    usage: "Mức sử dụng",
+    tokens: "Token",
+    cost: "Chi phí",
+    from: "Từ",
+    to: "Đến",
+    artifacts: "Tài liệu bàn giao",
+    noArtifacts: "Không có tài liệu",
+    close: "Đóng",
+  },
+}
+
+describe("FlowCanvas component", () => {
+  it("renders all stage nodes of both lanes and lane titles", () => {
+    const nodes: Record<string, StageNode> = {}
+    const html = renderToString(
+      <FlowCanvas nodes={nodes} labels={labels} />
+    )
+
+    // Verify all planning stages are rendered
+    for (const stage of DEFAULT_PLANNING_STAGES) {
+      expect(html).toContain(`data-testid="node-${stage}"`)
+    }
+
+    // Verify all execution stages are rendered
+    for (const stage of DEFAULT_EXECUTION_STAGES) {
+      expect(html).toContain(`data-testid="node-${stage}"`)
+    }
+
+    // Verify lane titles are rendered
+    expect(html).toContain("Planning Lane")
+    expect(html).toContain("Execution Lane")
+  })
+
+  it("renders ui-design for new runs and still renders old stage names when present in a run", () => {
+    // 1. New run (default)
+    const newNodes: Record<string, StageNode> = {}
+    const htmlNew = renderToString(
+      <FlowCanvas nodes={newNodes} labels={labels} />
+    )
+    expect(htmlNew).toContain('data-testid="node-ui-design"')
+    expect(htmlNew).not.toContain('data-testid="node-ux-research"')
+
+    // 2. Old run with old stage names present in nodes
+    const oldNodes: Record<string, StageNode> = {
+      "ux-research": { status: "completed" },
+      wireframe: { status: "running" },
+      "design-system": { status: "idle" },
+    }
+    const htmlOld = renderToString(
+      <FlowCanvas nodes={oldNodes} labels={labels} />
+    )
+    expect(htmlOld).toContain('data-testid="node-ux-research"')
+    expect(htmlOld).toContain('data-testid="node-wireframe"')
+    expect(htmlOld).toContain('data-testid="node-design-system"')
+  })
+
+  it("marks running node with running status text and pulsing ring", () => {
+    const nodes: Record<string, StageNode> = {
+      requirements: {
+        status: "running",
+        role: "Lead Spec",
+        cli: "claude",
+      },
+    }
+
+    const html = renderToString(
+      <FlowCanvas nodes={nodes} labels={labels} />
+    )
+
+    expect(html).toContain('data-testid="node-requirements"')
+    expect(html).toContain("Running")
+    expect(html).toContain("animate-pulse")
+    expect(html).toContain("border-primary")
+  })
+
+  it("marks failed node with destructive border and failed edge with red/failed status", () => {
+    const nodes: Record<string, StageNode> = {
+      git: {
+        status: "failed",
+      },
+    }
+
+    const edges = {
+      "requirements->architecture": "failed" as const,
+    }
+
+    const html = renderToString(
+      <FlowCanvas nodes={nodes} edges={edges} labels={labels} />
+    )
+
+    // Failed node marked
+    expect(html).toContain('data-testid="node-git"')
+    expect(html).toContain("Failed")
+    expect(html).toContain("border-destructive")
+
+    // Failed edge marked in canvas
+    expect(html).toMatch(/data-testid="edge-requirements(?:->|-&gt;)architecture"/)
+    expect(html).toContain('data-status="failed"')
+
+    // Custom edge component test (renders SVG with red stroke)
+    const edgeHtml = renderToString(
+      <svg>
+        <HandoffFlowEdge
+          id="requirements->architecture"
+          source="requirements"
+          target="architecture"
+          sourceX={0}
+          sourceY={0}
+          targetX={100}
+          targetY={100}
+          sourcePosition={Position.Right}
+          targetPosition={Position.Left}
+          data={{ status: "failed" }}
+        />
+      </svg>
+    )
+    expect(edgeHtml).toMatch(/data-testid="edge-requirements(?:->|-&gt;)architecture"/)
+    expect(edgeHtml).toContain('data-status="failed"')
+    expect(edgeHtml).toContain("#ef4444")
+  })
+
+  it("handles node click and keyboard selection to show stage details panel", () => {
+    const onSelectSpy = vi.fn()
+    const nodeData = {
+      stage: "requirements",
+      stageLabel: "Requirements",
+      status: "running" as const,
+      statusLabel: "Running",
+      cli: "claude",
+      role: "requirement-analyst",
+      startedAt: "2026-11-20T10:00:00.000Z",
+      usage: { inputTokens: 1200, outputTokens: 800, costUsd: 0.015 },
+      isSelected: false,
+      onSelect: onSelectSpy,
+    }
+
+    // 1. Unit test node component click and keyboard handling
+    const nodeElement = FlowStageNode({
+      id: "requirements",
+      data: nodeData,
+      type: "stageNode",
+      selected: false,
+      zIndex: 0,
+      isConnectable: false,
+      positionAbsoluteX: 0,
+      positionAbsoluteY: 0,
+      dragging: false,
+    } as unknown as NodeProps<Node<FlowStageNodeData>>)
+
+    expect(nodeElement.props["tabIndex"]).toBe(0)
+    expect(nodeElement.props["role"]).toBe("button")
+
+    // Click triggers selection
+    nodeElement.props.onClick()
+    expect(onSelectSpy).toHaveBeenCalledWith("requirements")
+
+    // Enter / Space key triggers selection
+    const preventDefault = vi.fn()
+    nodeElement.props.onKeyDown({ key: "Enter", preventDefault })
+    expect(preventDefault).toHaveBeenCalled()
+    expect(onSelectSpy).toHaveBeenCalledTimes(2)
+
+    // 2. Render FlowCanvas with node selected -> details panel shown with all fields
+    const nodes: Record<string, StageNode> = {
+      requirements: {
+        status: "running",
+        cli: "claude",
+        role: "requirement-analyst",
+        startedAt: "2026-11-20T10:00:00.000Z",
+        usage: { inputTokens: 1200, outputTokens: 800, costUsd: 0.015 },
+      },
+    }
+
+    const html = renderToString(
+      <FlowCanvas
+        nodes={nodes}
+        labels={labels}
+        initialSelected={{ type: "node", stage: "requirements" }}
+      />
+    )
+
+    expect(html).toContain('data-testid="flow-details-panel"')
+    expect(html).toContain("Stage details")
+    expect(html).toContain("Requirements")
+    expect(html).toContain("Running")
+    expect(html).toContain('data-testid="panel-node-cli"')
+    expect(html).toContain("claude")
+    expect(html).toContain('data-testid="panel-node-role"')
+    expect(html).toContain("requirement-analyst")
+    expect(html).toContain('data-testid="panel-node-started-at"')
+    expect(html).toContain("2026-11-20T10:00:00.000Z")
+    expect(html).toContain('data-testid="panel-node-usage"')
+    expect(html).toContain("1,200 in / 800 out")
+    expect(html).toContain("$0.0150")
+  })
+
+  it("handles edge click to show handoff summary with status and artifacts list", () => {
+    const onSelectSpy = vi.fn()
+
+    // 1. Edge component click and keyboard handling
+    const edgeElement = HandoffFlowEdge({
+      id: "requirements->architecture",
+      source: "requirements",
+      target: "architecture",
+      sourceX: 0,
+      sourceY: 0,
+      targetX: 100,
+      targetY: 100,
+      sourcePosition: Position.Right,
+      targetPosition: Position.Left,
+      data: {
+        status: "completed",
+        from: "requirements",
+        to: "architecture",
+        isSelected: false,
+        onSelect: onSelectSpy,
+      },
+    } as unknown as EdgeProps)
+
+    expect(edgeElement.props["role"]).toBe("button")
+    expect(edgeElement.props["tabIndex"]).toBe(0)
+
+    // Click triggers edge selection
+    edgeElement.props.onClick()
+    expect(onSelectSpy).toHaveBeenCalledWith(
+      "requirements->architecture",
+      "requirements",
+      "architecture"
+    )
+
+    // Keydown triggers edge selection
+    const preventDefault = vi.fn()
+    edgeElement.props.onKeyDown({ key: " ", preventDefault })
+    expect(preventDefault).toHaveBeenCalled()
+    expect(onSelectSpy).toHaveBeenCalledTimes(2)
+
+    // 2. Render FlowCanvas with edge selected & artifacts present
+    const edges = {
+      "requirements->architecture": "completed" as const,
+    }
+    const edgeArtifacts = {
+      "requirements->architecture": ["requirements.md", "acceptance.md"],
+    }
+
+    const html = renderToString(
+      <FlowCanvas
+        nodes={{}}
+        edges={edges}
+        edgeArtifacts={edgeArtifacts}
+        labels={labels}
+        initialSelected={{
+          type: "edge",
+          edgeId: "requirements->architecture",
+          from: "requirements",
+          to: "architecture",
+        }}
+      />
+    )
+
+    expect(html).toContain('data-testid="flow-details-panel"')
+    expect(html).toContain("Handoff summary")
+    expect(html).toContain("Requirements → Architecture")
+    expect(html).toContain('data-testid="panel-edge-from"')
+    expect(html).toContain("Requirements")
+    expect(html).toContain('data-testid="panel-edge-to"')
+    expect(html).toContain("Architecture")
+    expect(html).toContain('data-testid="panel-edge-status"')
+    expect(html).toContain("Done")
+    expect(html).toContain('data-testid="panel-edge-artifacts"')
+    expect(html).toContain("requirements.md")
+    expect(html).toContain("acceptance.md")
+  })
+
+  it("shows fallback text when edge has no artifacts", () => {
+    const html = renderToString(
+      <FlowCanvas
+        nodes={{}}
+        edges={{ "requirements->architecture": "transferring" }}
+        edgeArtifacts={{}}
+        labels={labels}
+        initialSelected={{
+          type: "edge",
+          edgeId: "requirements->architecture",
+          from: "requirements",
+          to: "architecture",
+        }}
+      />
+    )
+
+    expect(html).toContain('data-testid="panel-edge-no-artifacts"')
+    expect(html).toContain("No artifacts")
+  })
+
+  it("closes details panel when Escape key is pressed or close button is clicked", () => {
+    const onCloseSpy = vi.fn()
+
+    // 1. FlowDetailsPanel Escape key onKeyDown
+    const panelEl = FlowDetailsPanel({
+      selection: { type: "node", stage: "requirements" },
+      nodes: { requirements: { status: "running" } },
+      labels,
+      onClose: onCloseSpy,
+    })
+
+    const stopPropagation = vi.fn()
+    panelEl.props.onKeyDown({ key: "Escape", stopPropagation })
+    expect(stopPropagation).toHaveBeenCalled()
+    expect(onCloseSpy).toHaveBeenCalledTimes(1)
+
+    // 2. FlowDetailsPanel close button click
+    const headerRow = panelEl.props.children[0]
+    const closeBtn = headerRow.props.children[1]
+    expect(closeBtn.props["data-testid"]).toBe("panel-close-btn")
+    closeBtn.props.onClick()
+    expect(onCloseSpy).toHaveBeenCalledTimes(2)
+
+    // 3. FlowCanvas without selection renders no details panel
+    const closedHtml = renderToString(
+      <FlowCanvas nodes={{}} labels={labels} selected={null} />
+    )
+    expect(closedHtml).not.toContain('data-testid="flow-details-panel"')
+
+    // 4. FlowCanvas with selection renders details panel
+    const openHtml = renderToString(
+      <FlowCanvas
+        nodes={{ requirements: { status: "running" } }}
+        labels={labels}
+        selected={{ type: "node", stage: "requirements" }}
+      />
+    )
+    expect(openHtml).toContain('data-testid="flow-details-panel"')
+  })
+
+  it("renders bilingual labels properly in Vietnamese", () => {
+    const html = renderToString(
+      <FlowCanvas
+        nodes={{
+          requirements: {
+            status: "running",
+            cli: "claude",
+            role: "requirement-analyst",
+          },
+        }}
+        labels={viLabels}
+        initialSelected={{ type: "node", stage: "requirements" }}
+      />
+    )
+
+    expect(html).toContain("Chi tiết giai đoạn")
+    expect(html).toContain("Yêu cầu")
+    expect(html).toContain("Đang chạy")
+    expect(html).toContain("Trạng thái")
+    expect(html).toContain("CLI")
+    expect(html).toContain("Vai trò")
+  })
+})

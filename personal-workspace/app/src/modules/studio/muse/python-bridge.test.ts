@@ -1019,7 +1019,7 @@ describe("Real Python Subprocess Integration (Isolated environment, NO browser, 
 
     const env = {
       ...process.env,
-      PYTHONPATH: `${wsRoot};${repoRoot}`,
+      PYTHONPATH: [wsRoot, repoRoot].join(path.delimiter),
       PYTHONSAFEPATH: "1",
       PYTHONUNBUFFERED: "1",
     }

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1400" viewBox="0 0 1520 1400" role="img" aria-labelledby="title desc">
+<title id="title">Design System — trạng thái không được nhầm</title><desc id="desc">Palette sáng; ba loại nhãn khác nghĩa; favorite và verification tách khỏi tiến độ thi công</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1520" height="1400" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">Design System — trạng thái không được nhầm</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Palette sáng; ba loại nhãn khác nghĩa; favorite và verification tách khỏi tiến độ thi công</text>
+<rect x="48" y="135" width="156" height="75" rx="10" fill="#0F766E" stroke="#CBD5E1"/>
+<text x="48" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Primary</text>
+<text x="48" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F766E</text>
+<rect x="228" y="135" width="156" height="75" rx="10" fill="#0F172A" stroke="#CBD5E1"/>
+<text x="228" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Text</text>
+<text x="228" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F172A</text>
+<rect x="408" y="135" width="156" height="75" rx="10" fill="#475569" stroke="#CBD5E1"/>
+<text x="408" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Secondary</text>
+<text x="408" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#475569</text>
+<rect x="588" y="135" width="156" height="75" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="588" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Background</text>
+<text x="588" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#F8FAFC</text>
+<rect x="768" y="135" width="156" height="75" rx="10" fill="#64748B" stroke="#CBD5E1"/>
+<text x="768" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Control</text>
+<text x="768" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#64748B</text>
+<rect x="948" y="135" width="156" height="75" rx="10" fill="#15803D" stroke="#CBD5E1"/>
+<text x="948" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Success</text>
+<text x="948" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#15803D</text>
+<rect x="1128" y="135" width="156" height="75" rx="10" fill="#92400E" stroke="#CBD5E1"/>
+<text x="1128" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Warning</text>
+<text x="1128" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#92400E</text>
+<rect x="1308" y="135" width="156" height="75" rx="10" fill="#B91C1C" stroke="#CBD5E1"/>
+<text x="1308" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Danger</text>
+<text x="1308" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#B91C1C</text>
+<rect x="48" y="310" width="450" height="150" rx="12" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="68" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Admin duyệt nhà thầu</text>
+<text x="68" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Quyền login contractor</text>
+<text x="68" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không xác nhận mọi ngôi nhà.</text>
+<line x1="68" y1="355" x2="478" y2="355" stroke="#0F766E" stroke-width="2"/>
+<rect x="535" y="310" width="450" height="150" rx="12" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="555" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Xuất bản nội dung</text>
+<text x="555" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Bài đủ điều kiện hiển thị</text>
+<text x="555" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không phải bảo lãnh thi công.</text>
+<line x1="555" y1="355" x2="965" y2="355" stroke="#475569" stroke-width="2"/>
+<rect x="1022" y="310" width="450" height="150" rx="12" fill="#F0FDF4" stroke="#CBD5E1"/>
+<text x="1042" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Khách xác nhận công trình</text>
+<text x="1042" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đúng bài và revision</text>
+<text x="1042" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không phải nghiệm thu hoặc rating.</text>
+<line x1="1042" y1="355" x2="1452" y2="355" stroke="#15803D" stroke-width="2"/>
+<text x="48" y="515" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Yêu thích · hành động cần customer đăng nhập, không chặn quyền xem</text>
+<rect x="48" y="540" width="300" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="198.0" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu yêu thích</text>
+<rect x="370" y="540" width="300" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="520.0" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Đã lưu yêu thích</text>
+<rect x="695" y="540" width="360" height="44" rx="8" fill="#FFFBEB" stroke="none"/>
+<text x="875" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#92400E" text-anchor="middle">Cần đăng nhập để lưu</text>
+<text x="48" y="638" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Media quotas · độc lập theo parent và loại file</text>
+<rect x="48" y="663" width="692" height="115" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="70" y="702" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F172A" text-anchor="start">Bài nhà thầu</text>
+<text x="70" y="745" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="600" fill="#0F766E" text-anchor="start">Ảnh 0 / 10     Video 0 / 2</text>
+<rect x="780" y="663" width="692" height="115" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="802" y="702" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F172A" text-anchor="start">Mỗi lần gửi comment</text>
+<text x="802" y="745" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="600" fill="#0F766E" text-anchor="start">Ảnh 0 / 5     Video 0 / 1</text>
+<rect x="48" y="824" width="692" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="72" y="868" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">GuestCommentForm</text>
+<text x="72" y="902" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F766E" text-anchor="start">Không bắt đăng nhập để bình luận</text>
+<rect x="72" y="925" width="644" height="118" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="91" y="960" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nội dung bình luận…</text>
+<text x="91" y="991" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Có label, lỗi rõ, giữ text khi media thất bại.</text>
+<text x="72" y="1085" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đang tải / đang kiểm tra / sử dụng được / bị chặn</text>
+<rect x="72" y="1140" width="260" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="202.0" y="1168" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Gửi bình luận</text>
+<rect x="780" y="824" width="692" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="804" y="868" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">VerificationResponsePanel</text>
+<text x="804" y="903" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Công trình A · Revision 3</text>
+<rect x="804" y="928" width="644" height="110" rx="8" fill="#FFFBEB" stroke="none"/>
+<text x="825" y="963" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#92400E" text-anchor="start">Đang chờ khách phản hồi</text>
+<text x="825" y="994" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#92400E" text-anchor="start">Nội dung xác nhận theo chính sách D-01.</text>
+<rect x="804" y="1080" width="300" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="954.0" y="1108" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Xác nhận công trình</text>
+<rect x="1122" y="1080" width="326" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+<text x="1285.0" y="1108" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Không xác nhận</text>
+<text x="804" y="1193" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nội dung đã đổi → cần xác nhận lại, không tự kế thừa.</text>
+<text x="48" y="1300" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Primary / white: 5,47:1 · Text / white: 17,85:1 · Kiểm tương phản rendered khi có code.</text>
+<text x="48" y="1375" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">THIẾT KẾ 0.3 · 20/11/2026 · Đồng bộ Business Flow · Chưa triển khai ứng dụng</text>
+</svg>

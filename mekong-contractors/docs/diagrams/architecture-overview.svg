@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1360" viewBox="0 0 1520 1360" role="img" aria-labelledby="title desc">
+<title id="title">Kiến trúc đồng bộ Business Flow</title><desc id="desc">Khách xem công khai; đăng nhập khi xác thực công trình hoặc lưu yêu thích</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
+<rect x="0" y="0" width="1520" height="1360" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">Kiến trúc đồng bộ Business Flow</text>
+<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Khách xem công khai; đăng nhập khi xác thực công trình hoặc lưu yêu thích</text>
+<rect x="48" y="145" width="308" height="130" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="68" y="179" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Khách vãng lai</text>
+<text x="68" y="211" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Xem và bình luận không login</text>
+<text x="68" y="236" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Comment: 5 ảnh + 1 video / lần</text>
+<polyline points="202,275 202,315 760,315 760,350" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="420" y="145" width="308" height="130" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="440" y="179" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Khách đăng nhập</text>
+<text x="440" y="211" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Xác thực từng công trình</text>
+<text x="440" y="236" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Yêu thích riêng tài khoản</text>
+<polyline points="574,275 574,315 760,315 760,350" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="792" y="145" width="308" height="130" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="812" y="179" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Nhà thầu đã duyệt</text>
+<text x="812" y="211" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Admin duyệt trước login</text>
+<text x="812" y="236" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Bài: 10 ảnh + 2 video</text>
+<polyline points="946,275 946,315 760,315 760,350" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1164" y="145" width="308" height="130" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="1184" y="179" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Admin</text>
+<text x="1184" y="211" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Duyệt, điều phối nội bộ</text>
+<text x="1184" y="236" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Moderation và audit</text>
+<polyline points="1318,275 1318,315 760,315 760,350" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="350" width="1424" height="112" rx="12" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="68" y="384" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Presentation — web responsive</text>
+<text x="68" y="416" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Page, form, action và API; mỗi cửa vào giữ đúng quyền và dữ liệu trả về</text>
+<line x1="760" y1="462" x2="760" y2="500" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="500" width="1424" height="285" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="68" y="534" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Application và Domain — module nghiệp vụ</text>
+<rect x="70" y="565" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="227" y="601" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Contractor / Approval</text>
+<rect x="425" y="565" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="582" y="601" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Showcase / Revision</text>
+<rect x="780" y="565" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="937" y="601" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Comment / Guest Upload</text>
+<rect x="1135" y="565" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="1292" y="601" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Customer Verification</text>
+<rect x="70" y="650" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="227" y="686" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Favorites</text>
+<rect x="425" y="650" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="582" y="686" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Nhu cầu / Báo giá nội bộ</text>
+<rect x="780" y="650" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="937" y="686" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Project / Public Progress</text>
+<rect x="1135" y="650" width="315" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="1292" y="686" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="middle">Media / Notification</text>
+<line x1="760" y1="785" x2="760" y2="820" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="820" width="1424" height="175" rx="12" fill="#F0FDFA" stroke="#CBD5E1"/>
+<text x="68" y="854" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Các ranh giới bắt buộc</text>
+<text x="68" y="886" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Admin duyệt tài khoản ≠ khách xác nhận công trình ≠ nghiệm thu thi công.</text>
+<text x="68" y="911" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Xác nhận gắn đúng bài và revision; yêu thích không tạo quan hệ thuê thầu.</text>
+<text x="68" y="936" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Khách không chọn báo giá hoặc sửa mốc; chỉ xem tiến độ được phép xuất bản.</text>
+<text x="68" y="961" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Media bài 10/2 và comment 5/1 độc lập; kiểm cả slot đang giữ và file đã gắn.</text>
+<polyline points="273,995 273,1040" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="1040" width="450" height="140" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="68" y="1074" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">PostgreSQL</text>
+<text x="68" y="1106" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nghiệp vụ, audit và outbox</text>
+<text x="68" y="1131" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Unique, transaction, backup</text>
+<polyline points="760,995 760,1040" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="535" y="1040" width="450" height="140" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="555" y="1074" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Object storage</text>
+<text x="555" y="1106" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Private originals / quarantine</text>
+<text x="555" y="1131" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Public derivative theo policy</text>
+<polyline points="1247,995 1247,1040" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1022" y="1040" width="450" height="140" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="1042" y="1074" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Worker</text>
+<text x="1042" y="1106" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Media, email, notification</text>
+<text x="1042" y="1131" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Retry, dedupe, ít quyền</text>
+<text x="48" y="1245" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">D-01–D-03 còn là chi tiết cần chốt. Hình thể hiện thiết kế đề xuất, không phải hạ tầng đã chạy.</text>
+<text x="48" y="1335" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">THIẾT KẾ 0.3 · 20/11/2026 · Đồng bộ Business Flow · Chưa triển khai ứng dụng</text>
+</svg>

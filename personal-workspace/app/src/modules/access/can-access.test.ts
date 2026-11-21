@@ -17,7 +17,7 @@ describe("module access", () => {
     for (const slug of TOGGLEABLE) expect(canAccess(user, slug)).toBe(false)
     expect(canAccess(user, "user-management")).toBe(false)
     expect(canAccess(user, "knowledge-graph")).toBe(false)
-    expect(canAccess(user, "ai-office-clone")).toBe(false)
+    expect(canAccess(user, "ai-office")).toBe(false)
   })
 
   test("a user can open precisely the enabled optional modules", () => {
@@ -65,7 +65,7 @@ describe("module access", () => {
       "admin",
       "user-management",
       "knowledge-graph",
-      "ai-office-clone",
+      "ai-office",
       "ai-engineer",
       "ai-studio",
       "calendar",
@@ -96,11 +96,11 @@ describe("module access", () => {
     ).toBe(false)
   })
 
-  test("a stored module flag cannot grant AI Office Clone to a regular user", () => {
+  test("a stored module flag cannot grant AI Office to a regular user", () => {
     expect(
       canAccess(
-        { role: "user", modules: ["ai-office-clone"] },
-        "ai-office-clone"
+        { role: "user", modules: ["ai-office"] },
+        "ai-office"
       )
     ).toBe(false)
   })
