@@ -12,6 +12,7 @@ export const KNOWN_STAGE_IDS = [
   "requirements",
   "planning",
   "architecture",
+  "ui-design",
   "ux-research",
   "wireframe",
   "design-system",
@@ -30,6 +31,7 @@ export const KNOWN_STAGE_IDS = [
 export type KnownStageId = (typeof KNOWN_STAGE_IDS)[number]
 
 export const DESIGN_STAGE_IDS = new Set<string>([
+  "ui-design",
   "ux-research",
   "wireframe",
   "design-system",
@@ -78,6 +80,7 @@ export const WorkflowDefSchema = z
   .object({
     id: z.string().min(1),
     version: z.number().int().min(1),
+    description: z.string().min(1).optional(),
     stages: z.array(WorkflowStageSchema).min(1),
   })
   .strict()
@@ -85,6 +88,7 @@ export const WorkflowDefSchema = z
 export interface WorkflowDef {
   id: string
   version: number
+  description?: string
   stages: WorkflowStageDef[]
   sha256?: string
 }

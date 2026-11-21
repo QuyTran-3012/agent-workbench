@@ -1,22 +1,15 @@
 id: full-sdlc
 version: 1
+description: "Large change across several modules touching DB/API and UI; full requirements, architecture, design, security and deployment."
 stages:
   - id: requirements
     role: requirement-analyst
-  - id: planning
-    role: task-planner
   - id: architecture
     role: system-architect
-  - id: ux-research
-    role: ux-researcher
-    when:
-      requires_ui: true
-  - id: wireframe
+  - id: planning
+    role: task-planner
+  - id: ui-design
     role: ui-designer
-    when:
-      requires_ui: true
-  - id: design-system
-    role: design-system-engineer
     when:
       requires_ui: true
   - id: design-validation

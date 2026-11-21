@@ -613,8 +613,8 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     }
 
     // Check workflow and design approval requirement
-    const workflowId = task.plan.request?.workflowId ?? "full-sdlc"
-    const requiresUi = task.plan.request?.requiresUi ?? false
+    const workflowId = task.workflowId ?? task.plan.request?.workflowId ?? "full-sdlc"
+    const requiresUi = task.requiresUi ?? task.plan.request?.requiresUi ?? false
 
     const workflows = await loadWorkflows()
     const workflowDef = workflows.get(workflowId)

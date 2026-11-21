@@ -17,6 +17,7 @@ Nguồn: [amElnagdy/delegate-skills](https://github.com/amElnagdy/delegate-skill
 
 **Lưu ý:**
 - Mặc định **không** dùng `--dangerously-skip-permissions`. Ở chế độ chạy nền, agy có thể tự từ chối quyền ghi file; relay sẽ phát hiện và báo lại chứ không báo "xong".
+- Trong repo này (người dùng quyết định ngày 2026-11-20): lượt ghi luôn thêm `--dangerously-skip-permissions`. Không có cờ này, agy 1.5.13 trên Windows từ chối lệnh shell đầu tiên và không sửa gì. Orchestrator vẫn review diff và chạy lại gate; allowlist trong brief là giới hạn duy nhất. Lượt chỉ đọc vẫn dùng `--read-only`.
 - `--read-only`: chỉ nhờ Antigravity review hoặc đọc code, không sửa.
 - Chi tiết: `.claude/skills/agy-delegate/references/`.
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  AgentProfileCreateSchema,
   AgentProfileUpdateSchema,
   ApproverRoleCannotHaveCliError,
   assertNonApproverCli,
@@ -117,14 +118,36 @@ describe("roles and profiles module", () => {
   })
 
   describe("loadSeedProfilesFromYaml", () => {
-    it("loads and validates all 13 seed profiles from profiles.yaml", () => {
+    it("loads and validates all 13 seed profiles from profiles.yaml including ui-design", () => {
       const seedProfiles = loadSeedProfilesFromYaml()
       expect(seedProfiles.length).toBeGreaterThanOrEqual(13)
+      expect(seedProfiles.find((p) => p.role === "git-manager")).toBeUndefined()
+
+      const uiDesign = seedProfiles.find((p) => p.stage === "ui-design")
+      expect(uiDesign).toBeDefined()
+      expect(uiDesign?.role).toBe("ui-designer")
+      expect(uiDesign?.cli).toBe("agy")
+      expect(uiDesign?.model).toBe("gemini-3.8-flash-medium")
+      expect(uiDesign?.effort ?? null).toBeNull()
+      expect(uiDesign?.skills).toEqual(["ui-ux-pro-max", "frontend-design", "shadcn"])
+      expect(uiDesign?.enabled).toBe(true)
+
+      const uxResearch = seedProfiles.find((p) => p.stage === "ux-research")
+      expect(uxResearch).toBeDefined()
+      expect(uxResearch?.enabled).toBe(false)
+
+      const wireframe = seedProfiles.find((p) => p.stage === "wireframe")
+      expect(wireframe).toBeDefined()
+      expect(wireframe?.enabled).toBe(false)
+
+      const designSystem = seedProfiles.find((p) => p.stage === "design-system")
+      expect(designSystem).toBeDefined()
+      expect(designSystem?.enabled).toBe(false)
 
       const developer = seedProfiles.find((p) => p.role === "developer")
       expect(developer).toBeDefined()
       expect(developer?.cli).toBe("agy")
-      expect(developer?.model).toBe("gemini-3.8-flash-high")
+      expect(developer?.model).toBe("gemini-3.8-flash-medium")
 
       const qa = seedProfiles.find((p) => p.role === "qa-engineer")
       expect(qa).toBeDefined()
@@ -148,6 +171,59 @@ describe("roles and profiles module", () => {
         expectedVersion: 1,
       })
       expect(withVersion.success).toBe(true)
+    })
+
+    it("rejects an unknown model and accepts a valid pair", () => {
+      // Create schema rejection & acceptance
+      const invalidCreate = AgentProfileCreateSchema.safeParse({
+        stage: "implementation",
+        role: "developer",
+        cli: "claude",
+        model: "unknown-claude-model",
+        effort: "medium",
+      })
+      expect(invalidCreate.success).toBe(false)
+      if (!invalidCreate.success) {
+        expect(invalidCreate.error.issues[0]?.path).toContain("model")
+      }
+
+      const validCreate = AgentProfileCreateSchema.safeParse({
+        stage: "implementation",
+        role: "developer",
+        cli: "claude",
+        model: "opus",
+        effort: "medium",
+      })
+      expect(validCreate.success).toBe(true)
+
+      // Update schema rejection & acceptance
+      const invalidUpdateModel = AgentProfileUpdateSchema.safeParse({
+        cli: "agy",
+        model: "non-existent-gemini",
+        expectedVersion: 1,
+      })
+      expect(invalidUpdateModel.success).toBe(false)
+      if (!invalidUpdateModel.success) {
+        expect(invalidUpdateModel.error.issues[0]?.path).toContain("model")
+      }
+
+      const invalidUpdateEffort = AgentProfileUpdateSchema.safeParse({
+        cli: "codex",
+        model: "gpt-6-luna",
+        effort: "ultra", // luna cannot have ultra
+        expectedVersion: 1,
+      })
+      expect(invalidUpdateEffort.success).toBe(false)
+      if (!invalidUpdateEffort.success) {
+        expect(invalidUpdateEffort.error.issues[0]?.path).toContain("effort")
+      }
+
+      const validUpdate = AgentProfileUpdateSchema.safeParse({
+        cli: "agy",
+        model: "gemini-3.8-flash-high",
+        expectedVersion: 1,
+      })
+      expect(validUpdate.success).toBe(true)
     })
   })
 })

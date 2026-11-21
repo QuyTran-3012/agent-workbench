@@ -90,6 +90,13 @@ describe("verifyHandoff", () => {
   })
   it("lists required artifacts per stage", () => {
     expect(REQUIRED_ARTIFACTS.verification).toEqual(["test-report.json"])
+    expect(REQUIRED_ARTIFACTS.git).toEqual([])
+    expect(REQUIRED_ARTIFACTS["ui-design"]).toEqual([
+      "ux-spec.md",
+      "design-spec.md",
+      "tokens.json",
+      "component-spec.md",
+    ])
   })
 })
 
@@ -166,6 +173,20 @@ describe("argv builders and runners", () => {
     expect(a.slice(0, 3)).toEqual(["codex", "exec", "--json"])
     expect(a).toContain("workspace-write")
     expect(a.at(-1)).toBe("-")
+  })
+  it("claude argv contains --effort high as adjacent items when req() is used, with --model still present", () => {
+    const a = buildClaudeArgv(req())
+    const idx = a.indexOf("--effort")
+    expect(idx).toBeGreaterThanOrEqual(0)
+    expect(a.slice(idx, idx + 2)).toEqual(["--effort", "high"])
+    expect(a).toContain("--model")
+  })
+  it("claude argv contains no --effort when effort is undefined", () => {
+    const a = buildClaudeArgv({ ...req(), effort: undefined })
+    expect(a).not.toContain("--effort")
+  })
+  it("agy argv never contains --effort (effort lives in the model id)", () => {
+    expect(buildAgyArgv(req())).not.toContain("--effort")
   })
   it("fake runner writes files and handoff.json into outputDir", async () => {
     const runner = createFakeStageRunner({

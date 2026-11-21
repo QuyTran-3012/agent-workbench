@@ -29,6 +29,9 @@ export interface PlanTaskItem {
   priority: string
   state: string
   version: number
+  workflowId?: string | null
+  requiresUi?: boolean | null
+  workflowReason?: string | null
   dependencies?: Array<{
     dependsOnTask: { id: string; key: string; title: string; state: string }
   }>
@@ -58,6 +61,15 @@ export interface PlanViewerProps {
 // Re-writing replaces the plan, so it is only offered before the plan is approved.
 const REWRITABLE_STATES = new Set(["WAITING_APPROVAL"])
 
+const FALLBACK_WORKFLOW_IDS = [
+  "full-sdlc",
+  "frontend-feature",
+  "backend-feature",
+  "small-change",
+  "bugfix",
+  "hotfix",
+]
+
 export function PlanViewer({
   plans,
   activePlanId,
@@ -73,6 +85,62 @@ export function PlanViewer({
   const [isLoadingArtifact, setIsLoadingArtifact] = React.useState(false)
   const [isRewriting, setIsRewriting] = React.useState(false)
   const [rewriteError, setRewriteError] = React.useState<string | null>(null)
+  const [availableWorkflows, setAvailableWorkflows] = React.useState<string[]>(FALLBACK_WORKFLOW_IDS)
+  const [taskWorkflowOverrides, setTaskWorkflowOverrides] = React.useState<
+    Record<string, { workflowId: string; workflowReason: string }>
+  >({})
+  const [taskErrors, setTaskErrors] = React.useState<Record<string, string | null>>({})
+  const [updatingTaskIds, setUpdatingTaskIds] = React.useState<Record<string, boolean>>({})
+
+  React.useEffect(() => {
+    let ignore = false
+    fetch("/api/ai-office/workflows")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!ignore && json?.ok && Array.isArray(json.data) && json.data.length > 0) {
+          const ids = json.data
+            .map((w: { id?: string }) => w?.id)
+            .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+          if (ids.length > 0) {
+            setAvailableWorkflows(ids)
+          }
+        }
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  const handleWorkflowChange = async (taskId: string, newWorkflowId: string) => {
+    setTaskErrors((prev) => ({ ...prev, [taskId]: null }))
+    setUpdatingTaskIds((prev) => ({ ...prev, [taskId]: true }))
+    try {
+      const res = await fetch(`/api/ai-office/tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workflowId: newWorkflowId }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể cập nhật quy trình")
+      }
+      setTaskWorkflowOverrides((prev) => ({
+        ...prev,
+        [taskId]: {
+          workflowId: json.data.workflowId,
+          workflowReason: json.data.workflowReason,
+        },
+      }))
+    } catch (err) {
+      setTaskErrors((prev) => ({
+        ...prev,
+        [taskId]: err instanceof Error ? err.message : String(err),
+      }))
+    } finally {
+      setUpdatingTaskIds((prev) => ({ ...prev, [taskId]: false }))
+    }
+  }
 
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0]
 
@@ -203,44 +271,104 @@ export function PlanViewer({
 
         <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
           {currentPlan.tasks && currentPlan.tasks.length > 0 ? (
-            currentPlan.tasks.map((task) => (
-              <div
-                key={task.id}
-                onClick={() => onSelectTask?.(task)}
-                className="py-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-2 rounded-lg cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
-                    {task.key}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
-                      {task.title}
-                    </p>
-                    <p className="text-[10px] text-neutral-500">
-                      Vai trò: {task.assignedRole} • Giai đoạn: {task.phase} • Ưu tiên: {task.priority}
-                    </p>
+            currentPlan.tasks.map((rawTask) => {
+              const override = taskWorkflowOverrides[rawTask.id]
+              const task = override ? { ...rawTask, ...override } : rawTask
+              const depKeys = task.dependencies
+                ?.map((d) => d.dependsOnTask?.key)
+                .filter(Boolean)
+                .join(", ")
+
+              const workflowOptions =
+                task.workflowId && !availableWorkflows.includes(task.workflowId)
+                  ? [task.workflowId, ...availableWorkflows]
+                  : availableWorkflows
+
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => onSelectTask?.(task)}
+                  className="py-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-2 rounded-lg cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
+                      {task.key}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                          {task.title}
+                        </p>
+                        {task.requiresUi && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium shrink-0">
+                            UI
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-neutral-500">
+                        {`Vai trò: ${task.assignedRole} • Giai đoạn: ${task.phase} • Ưu tiên: ${task.priority} • Quy trình: ${task.workflowId ?? "theo yêu cầu"}`}
+                      </p>
+                      {task.workflowReason && (
+                        <p className="text-[10px] text-neutral-400 truncate">
+                          {task.workflowReason}
+                        </p>
+                      )}
+                      {depKeys ? (
+                        <p className="text-[10px] text-neutral-400">
+                          {`Phụ thuộc: ${depKeys}`}
+                        </p>
+                      ) : null}
+                      {taskErrors[task.id] && (
+                        <p className="text-[10px] text-red-600 dark:text-red-400">
+                          {taskErrors[task.id]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {task.state === "WAITING_APPROVAL" && (
+                      <select
+                        aria-label={`Chọn quy trình cho ${task.key}`}
+                        value={task.workflowId ?? ""}
+                        disabled={updatingTaskIds[task.id]}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation()
+                          handleWorkflowChange(task.id, e.target.value)
+                        }}
+                        className="text-xs rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 py-1 text-neutral-800 dark:text-neutral-200 dark:[color-scheme:dark] [color-scheme:light]"
+                      >
+                        {!task.workflowId && (
+                          <option value="" disabled>
+                            theo yêu cầu
+                          </option>
+                        )}
+                        {workflowOptions.map((wId) => (
+                          <option key={wId} value={wId}>
+                            {wId}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded font-medium ${
+                        task.state === "APPROVED"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          : task.state === "WAITING_APPROVAL"
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                          : task.state === "QUEUED" || task.state === "RUNNING"
+                          ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                          : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+                      }`}
+                    >
+                      {task.state}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-neutral-400" />
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded font-medium ${
-                      task.state === "APPROVED"
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                        : task.state === "WAITING_APPROVAL"
-                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                        : task.state === "QUEUED" || task.state === "RUNNING"
-                        ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                        : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
-                    }`}
-                  >
-                    {task.state}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-neutral-400" />
-                </div>
-              </div>
-            ))
+              )
+            })
           ) : (
             <p className="text-xs text-neutral-500 py-2">Kế hoạch chưa có tác vụ nào.</p>
           )}

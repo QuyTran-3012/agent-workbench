@@ -1,5 +1,6 @@
 id: hotfix
 version: 1
+description: "Urgent fix for a production failure; shortest path to deployment."
 stages:
   - id: planning
     role: task-planner

@@ -497,7 +497,11 @@ export async function getTaskWithDetails(
 
 export async function createTask(
   tx: PrismaTransactionClient,
-  input: TaskCreateInput
+  input: TaskCreateInput & {
+    workflowId?: string | null
+    requiresUi?: boolean | null
+    workflowReason?: string | null
+  }
 ) {
   const data = TaskCreateSchema.parse(input)
   const plan = await tx.aiOfficePlan.findUnique({
@@ -518,6 +522,9 @@ export async function createTask(
       key: data.key,
       title: data.title,
       description: data.description ?? null,
+      workflowId: input.workflowId ?? null,
+      requiresUi: input.requiresUi ?? null,
+      workflowReason: input.workflowReason ?? null,
       phase: data.phase,
       assignedRole: data.assignedRole,
       priority: data.priority,

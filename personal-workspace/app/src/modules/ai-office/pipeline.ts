@@ -16,6 +16,13 @@ import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type Host
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
 import type { PolicySnapshot } from "./policy"
+import {
+  detectGraph,
+  graphPromptLines,
+  isGraphStage,
+  type GraphFs,
+  type GraphInfo,
+} from "./graphify"
 import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill } from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
@@ -39,13 +46,17 @@ export const DEFAULT_ROLE: Record<string, string | undefined> = {
   implementation: "developer",
   verification: "qa-engineer",
   security: "auditor",
-  git: "git-manager",
   "final-review": "release-reviewer",
+  "ui-design": "ui-designer",
+  "ux-research": "ux-researcher",
+  wireframe: "ui-designer",
+  "design-system": "design-system-engineer",
 }
 const KNOWN_PLANNING_DESIGN_STAGES = new Set([
   "requirements",
   "planning",
   "architecture",
+  "ui-design",
   "ux-research",
   "wireframe",
   "design-system",
@@ -92,6 +103,7 @@ export interface PipelineDeps {
     cli: "claude" | "agy" | "codex"
     skills: string[]
   }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
+  detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
 }
 
 type Decision =
@@ -126,6 +138,8 @@ export async function runTaskPipeline(
   const task0 = await db.aiOfficeTask.findUniqueOrThrow({ where: { id: taskId } })
   const project = await db.aiOfficeProject.findUniqueOrThrow({ where: { id: task0.projectId } })
   const projectId = project.id
+  const detect = deps.detectGraph ?? detectGraph
+  const graphInfo = detect(project.repoRoot)
   // Request text, plan file paths and dependency tasks, so a stage works from the plan and not only the title. Best effort: a lookup failure must not block the run.
   const planContextLines = async (): Promise<string[]> => {
     try {
@@ -170,7 +184,7 @@ ${plan.request.body ?? ""}`.trim())
     if (!taskPlan || !taskPlan.request) {
       return { finalState: await failTask(null, "blocked", `plan or request not found for task '${taskId}'`) }
     }
-    const requiresUi = Boolean(taskPlan.request.requiresUi)
+    const requiresUi = Boolean(task0.requiresUi ?? taskPlan.request.requiresUi)
     const resolved = resolveWorkflowStages(workflowSnapshot, {
       requiresUi,
       releaseRequested: false,
@@ -214,7 +228,7 @@ ${plan.request.body ?? ""}`.trim())
         const stageDef = workflowSnapshot.stages.find((s) => s.id === r.id)
         const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === r.id && p.enabled !== false)
         const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[r.id]
-        if (!role) {
+        if (!role && r.id !== "git") {
           return { finalState: await failTask(null, "blocked", `missing role for required stage '${r.id}'`, { stage: r.id }) }
         }
         activeExecution.push(r.id as ExecutionStage)
@@ -329,6 +343,7 @@ ${plan.request.body ?? ""}`.trim())
     })
     // RUNNING after a completed stage only happens through a fix loop (or a resumed implementation).
     if (!last || state === "RUNNING") return stages[0]
+    if (state === "REVIEWING" && stages.includes("final-review")) return "final-review"
     return stages[stages.indexOf(last.stage as ExecutionStage) + 1]
   }
 
@@ -388,14 +403,17 @@ ${plan.request.body ?? ""}`.trim())
 
     const bug = stage === "implementation" ? await bugReportFor() : ""
     const planContext = await planContextLines()
+    const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
     const prompt = [
       `Task ${task0.key}: ${task0.title}`,
       task0.description ? `Task description:
 ${task0.description}` : "",
+      ...graphLines,
       ...planContext,
       `Stage: ${stage}; role: ${role}`,
       `Write your outputs under ${outputDir}.`,
       `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
+      stage === "implementation" ? "Optional: write `commit-message.md` with a one-line summary of the change." : "",
       stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`." : "",
       rolePolicy
         ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
@@ -521,7 +539,6 @@ ${task0.description}` : "",
     const accepted = verdict
     const next = stages[stages.indexOf(stage) + 1]
     let decision: Decision = { kind: "next" }
-    let receipt: { path: string; sha256: string } | null = null
 
     if (stage === "verification") {
       let passed = false
@@ -534,22 +551,6 @@ ${task0.description}` : "",
         // a malformed report counts as a failed verification
       }
       if (!passed) decision = await loopOrFail(detail)
-    } else if (stage === "git") {
-      try {
-        const message = (await readArtifact(outputDir, "commit-message.md")).content
-        const { sha } = await commit({
-          worktreePath: wt.path,
-          branch: wt.branch,
-          message,
-          protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
-          run,
-        })
-        const w = await writeArtifactAtomic(outputDir, "git-receipt.json", JSON.stringify({ branch: wt.branch, sha }))
-        receipt = { path: "git-receipt.json", sha256: w.sha256 }
-      } catch (e) {
-        const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
-        decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
-      }
     } else if (stage === "final-review" && reviewVerdict === "changes") {
       decision = await loopOrFail("final review requested changes")
     }
@@ -580,10 +581,6 @@ ${task0.description}` : "",
       for (const a of accepted.artifacts)
         await tx.aiOfficeArtifact.create({
           data: { taskId, planId: task0.planId, path: rel(a.path), type: a.type, sha256: a.sha256, producedByRunId: agentRunId, version: 1 },
-        })
-      if (receipt)
-        await tx.aiOfficeArtifact.create({
-          data: { taskId, planId: task0.planId, path: rel(receipt.path), type: "json", sha256: receipt.sha256, producedByRunId: agentRunId, version: 1 },
         })
       await tx.aiOfficeAgentRun.update({
         where: { id: agentRunId },
@@ -622,6 +619,121 @@ ${task0.description}` : "",
     }
   }
 
+  async function executeGitStage(): Promise<StageStep> {
+    const before = await readTask()
+    if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
+    if (before.state !== STAGE_STATE["git"]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE["git"]))
+
+    await db.$transaction(async (tx) => {
+      await ev(tx, "run.started", { stage: "git" })
+    })
+
+    const lastImplRun = await db.aiOfficeAgentRun.findFirst({
+      where: { taskRunId: opts.taskRunId, stage: "implementation", status: "succeeded" },
+      orderBy: { createdAt: "desc" },
+    })
+    let rawMessage = ""
+    if (lastImplRun) {
+      try {
+        const artPath = path.join(opts.artifactsRoot, taskId, lastImplRun.id, "out", "commit-message.md")
+        rawMessage = await fsp.readFile(artPath, "utf8")
+      } catch {
+        // ignore if not present in artifacts
+      }
+    }
+    if (!rawMessage.trim() && wt.path) {
+      try {
+        const wtPath = path.join(wt.path, "commit-message.md")
+        rawMessage = await fsp.readFile(wtPath, "utf8")
+      } catch {
+        // ignore if not present in worktree
+      }
+    }
+
+    let commitMessage = ""
+    if (rawMessage.trim()) {
+      const firstLine = rawMessage.split(/\r?\n/)[0].trim()
+      if (firstLine) {
+        commitMessage = firstLine.slice(0, 200)
+      }
+    }
+    if (!commitMessage) {
+      commitMessage = `${task0.key}: ${task0.title}`
+    }
+
+    const next = stages[stages.indexOf("git") + 1]
+    let receipt: { path: string; sha256: string } | null = null
+    let decision: Decision = { kind: "next" }
+
+    try {
+      const { sha } = await commit({
+        worktreePath: wt.path,
+        branch: wt.branch,
+        message: commitMessage,
+        protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
+        run,
+      })
+      const gitDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/git`)
+      await fsp.mkdir(gitDir, { recursive: true })
+      const w = await writeArtifactAtomic(gitDir, "git-receipt.json", JSON.stringify({ branch: wt.branch, sha }))
+      receipt = { path: `${taskId}/git/git-receipt.json`, sha256: w.sha256 }
+    } catch (e) {
+      const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
+      decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
+    }
+
+    const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
+
+    let state: TaskState
+    try {
+      state = await completeGitStage()
+    } catch (e) {
+      if (e instanceof ControlInterrupt) e.agentRunId = null
+      throw e
+    }
+
+    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
+    return { done: false, next }
+
+    function completeGitStage() {
+      return db.$transaction(async (tx): Promise<TaskState> => {
+        if (receipt) {
+          await tx.aiOfficeArtifact.create({
+            data: {
+              taskId,
+              planId: task0.planId,
+              path: receipt.path,
+              type: "json",
+              sha256: receipt.sha256,
+              producedByRunId: null,
+              version: 1,
+            },
+          })
+        }
+
+        if (decision.kind === "fail") {
+          await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
+          await hop(tx, "FAILED")
+          await ev(tx, "run.failed", { stage: "git" })
+          await ev(tx, "task.failed", { stage: "git", errorKind: decision.errorKind, reason })
+          return "FAILED"
+        }
+
+        await ev(tx, "run.completed", { stage: "git" })
+
+        if (next) {
+          await moveTo(tx, STAGE_STATE[next])
+          return STAGE_STATE[next]
+        }
+        await moveTo(tx, "COMPLETED")
+        await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "succeeded", endedAt: new Date() } })
+        await ev(tx, "task.completed", { attempt: taskRun.attempt, adapter: "pipeline" })
+        await recordAuditLog(tx, { actor: ACTOR, action: "task.completed", target: taskId, after: { runId: opts.taskRunId } })
+        return "COMPLETED"
+      })
+    }
+  }
+
   try {
     let cur = await readTask()
     if (["COMPLETED", "CANCELLED", "FAILED"].includes(cur.state)) return { finalState: cur.state as TaskState }
@@ -656,7 +768,7 @@ ${task0.description}` : "",
     let stage = await startStage(cur.state)
     while (stage) {
       if (opts.signal.aborted) break
-      const step = await executeStage(stage)
+      const step = stage === "git" ? await executeGitStage() : await executeStage(stage)
       await writePlanProgress(db, task0.planId, opts.artifactsRoot)
       if (step.done) return { finalState: step.state }
       stage = step.next

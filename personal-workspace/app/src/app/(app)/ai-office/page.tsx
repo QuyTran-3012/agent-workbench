@@ -15,7 +15,7 @@ import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
 import { initialMissionState, projectEvents } from "@/modules/ai-office/event-projection"
-import { getEventsAfter } from "@/modules/ai-office/events"
+import { getLatestEvents } from "@/modules/ai-office/events"
 import { listProjectsService } from "@/modules/ai-office/service"
 import { requireUser } from "@/server/session"
 
@@ -35,9 +35,8 @@ export default async function AiOfficePage({
   const projects = await listProjectsService()
   const wanted = (await searchParams)?.project
   const project = projects.find((p) => p.id === wanted) ?? projects[0]
-  // shortcut: getEventsAfter returns the oldest rows first, so a project past EVENT_WINDOW events starts mid-history.
   const state = project
-    ? projectEvents(initialMissionState(), await getEventsAfter(project.id, null, EVENT_WINDOW))
+    ? projectEvents(initialMissionState(), await getLatestEvents(project.id, EVENT_WINDOW))
     : null
 
   return (

@@ -99,7 +99,8 @@
       "note": "gemini-3.8-flash-high is verified present in models list. Live generation via this model label has not been smoke tested."
     },
     "effortDial": {
-      "status": "spec_derived_unverified",
+      "status": "not_passed",
+      "note": "Verified agy 1.5.13 on 2026-11-20: --effort is rejected unless it equals the model id suffix (gemini-3.8-flash-medium + low -> conflict error) and is unsupported for models without a suffix (claude-sonnet-4-6). The adapter never passes it; pick effort via the model id.",
       "flag": "--effort <level>",
       "allowedValues": [
         "low",

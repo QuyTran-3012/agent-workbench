@@ -62,4 +62,107 @@ describe("PlanViewer Component", () => {
     }
     expect(renderToString(<PlanViewer plans={[started]} />)).not.toContain("Viết lại plan")
   })
+
+  it("renders workflow id, requiresUi badge, reason, and dependencies", () => {
+    const planWithDetails: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          id: "task-1",
+          key: "TASK-1",
+          title: "Setup Auth",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          workflowId: "bugfix",
+          requiresUi: true,
+          workflowReason: "Reviewer assigned bugfix workflow",
+          dependencies: [
+            {
+              dependsOnTask: {
+                id: "task-0",
+                key: "TASK-0",
+                title: "Initial setup",
+                state: "COMPLETED",
+              },
+            },
+            {
+              dependsOnTask: {
+                id: "task-00",
+                key: "TASK-00",
+                title: "Database setup",
+                state: "COMPLETED",
+              },
+            },
+          ],
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[planWithDetails]} />)
+    expect(html).toContain("bugfix")
+    expect(html).toContain("UI")
+    expect(html).toContain("Reviewer assigned bugfix workflow")
+    expect(html).toContain("Phụ thuộc: TASK-0, TASK-00")
+    // Approved task should not have the workflow select dropdown
+    expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-1"')
+  })
+
+  it("renders fallback text 'theo yêu cầu' when workflowId is null", () => {
+    const planWithNullWorkflow: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          id: "task-1",
+          key: "TASK-1",
+          title: "Setup Auth",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          workflowId: null,
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[planWithNullWorkflow]} />)
+    expect(html).toContain("theo yêu cầu")
+  })
+
+  it("renders select dropdown for workflow only when task is WAITING_APPROVAL", () => {
+    const planWithMixedStates: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          id: "task-1",
+          key: "TASK-1",
+          title: "Setup Auth",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "WAITING_APPROVAL",
+          version: 1,
+          workflowId: "frontend-feature",
+        },
+        {
+          id: "task-2",
+          key: "TASK-2",
+          title: "Setup DB",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "medium",
+          state: "APPROVED",
+          version: 1,
+          workflowId: "backend-feature",
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[planWithMixedStates]} />)
+    expect(html).toContain('aria-label="Chọn quy trình cho TASK-1"')
+    expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-2"')
+  })
 })

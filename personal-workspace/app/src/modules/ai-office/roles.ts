@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { type PrismaTransactionClient } from "./events"
+import { isValidSelection, modelsFor } from "./model-catalog"
 
 export const VALID_CLIS = ["claude", "agy", "codex"] as const
 export type ValidCli = (typeof VALID_CLIS)[number]
@@ -44,37 +45,77 @@ export const AgentPermissionsSchema = z
   })
   .passthrough()
 
-export const AgentProfileCreateSchema = z.object({
-  projectId: z.string().nullable().optional(),
-  stage: z.string().min(1, "Stage is required"),
-  role: z.string().min(1, "Role is required"),
-  cli: z.enum(VALID_CLIS, {
-    message: "CLI must be one of: 'claude', 'agy', 'codex'",
-  }),
-  model: z.string().nullable().optional(),
-  effort: z.string().nullable().optional(),
-  skills: z.array(z.string()).default([]),
-  permissions: AgentPermissionsSchema.default({
-    fs: "read",
-    git: false,
-    network: false,
-    deploy: false,
-  }),
-  enabled: z.boolean().default(true),
-})
+export const AgentProfileCreateSchema = z
+  .object({
+    projectId: z.string().nullable().optional(),
+    stage: z.string().min(1, "Stage is required"),
+    role: z.string().min(1, "Role is required"),
+    cli: z.enum(VALID_CLIS, {
+      message: "CLI must be one of: 'claude', 'agy', 'codex'",
+    }),
+    model: z.string().nullable().optional(),
+    effort: z.string().nullable().optional(),
+    skills: z.array(z.string()).default([]),
+    permissions: AgentPermissionsSchema.default({
+      fs: "read",
+      git: false,
+      network: false,
+      deploy: false,
+    }),
+    enabled: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.model !== undefined && data.model !== null && data.model !== "") {
+      if (!isValidSelection(data.cli, data.model, data.effort)) {
+        if (!modelsFor(data.cli).includes(data.model)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["model"],
+            message: `Invalid model '${data.model}' for CLI '${data.cli}'.`,
+          })
+        } else {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["effort"],
+            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${data.model}'.`,
+          })
+        }
+      }
+    }
+  })
 
 export type AgentProfileCreateInput = z.input<typeof AgentProfileCreateSchema>
 export type AgentProfileParsed = z.output<typeof AgentProfileCreateSchema>
 
-export const AgentProfileUpdateSchema = z.object({
-  cli: z.enum(VALID_CLIS).optional(),
-  model: z.string().nullable().optional(),
-  effort: z.string().nullable().optional(),
-  skills: z.array(z.string()).optional(),
-  permissions: AgentPermissionsSchema.optional(),
-  enabled: z.boolean().optional(),
-  expectedVersion: z.number().int().min(1, "expectedVersion is required for optimistic concurrency lock"),
-})
+export const AgentProfileUpdateSchema = z
+  .object({
+    cli: z.enum(VALID_CLIS).optional(),
+    model: z.string().nullable().optional(),
+    effort: z.string().nullable().optional(),
+    skills: z.array(z.string()).optional(),
+    permissions: AgentPermissionsSchema.optional(),
+    enabled: z.boolean().optional(),
+    expectedVersion: z.number().int().min(1, "expectedVersion is required for optimistic concurrency lock"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.cli && data.model !== undefined) {
+      if (!isValidSelection(data.cli, data.model, data.effort)) {
+        if (!data.model || !modelsFor(data.cli).includes(data.model)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["model"],
+            message: `Invalid model '${data.model}' for CLI '${data.cli}'.`,
+          })
+        } else {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["effort"],
+            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${data.model}'.`,
+          })
+        }
+      }
+    }
+  })
 
 export type AgentProfileUpdateInput = z.infer<typeof AgentProfileUpdateSchema>
 

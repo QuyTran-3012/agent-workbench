@@ -1,8 +1,21 @@
+"use client"
+
+import { useMemo } from "react"
+import {
+  Handle,
+  Position,
+  ReactFlow,
+  type NodeProps,
+} from "@xyflow/react"
+
 import type { CrawlBatchSummaryItem } from "@/modules/prompts/jobs/queries"
 import type { EdgeStatus, NodeStatus } from "@/modules/ai-office/event-projection"
-import { AgentNode } from "./agent-node"
 import { HandoffEdge } from "./handoff-edge"
-import { formatBatchStatus, mapBatchesToFlow } from "./batch-flow-mapper"
+import {
+  formatBatchStatus,
+  mapBatchesToFlow,
+  type CrawlFlowNode,
+} from "./batch-flow-mapper"
 
 export function toNodeStatus(status?: string): NodeStatus {
   switch (status) {
@@ -35,6 +48,29 @@ export function toEdgeStatus(status?: string): EdgeStatus {
   }
 }
 
+function CrawlCustomNode({ id, data }: NodeProps<CrawlFlowNode>) {
+  return (
+    <div
+      tabIndex={0}
+      data-testid={`node-${id}`}
+      className="flex min-w-[200px] max-w-[260px] flex-col gap-1 rounded-lg border bg-card p-3 text-card-foreground shadow-xs focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="!size-2 !bg-muted-foreground opacity-60"
+      />
+      <span className="truncate text-sm font-semibold">{data.title}</span>
+      <span className="truncate text-xs text-muted-foreground">{data.subtitle}</span>
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!size-2 !bg-muted-foreground opacity-60"
+      />
+    </div>
+  )
+}
+
 export function BatchFlow({
   batches,
   vi,
@@ -42,13 +78,21 @@ export function BatchFlow({
   batches: CrawlBatchSummaryItem[]
   vi: boolean
 }) {
-  const { nodes, edges } = mapBatchesToFlow(batches, vi)
+  const { nodes, edges } = useMemo(
+    () => mapBatchesToFlow(batches, vi),
+    [batches, vi]
+  )
+
+  const nodeTypes = useMemo(
+    () => ({
+      crawlNode: CrawlCustomNode,
+    }),
+    []
+  )
 
   if (batches.length === 0) {
     return null
   }
-
-  const hasRunning = batches.some((b) => b.status === "running")
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground">
@@ -63,42 +107,20 @@ export function BatchFlow({
         </p>
       </div>
 
-      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {nodes
-          .filter((n) => n.data.kind !== "empty")
-          .map((node) => {
-            const isDispatcher = node.data.kind === "dispatcher"
-            const status: NodeStatus = isDispatcher
-              ? hasRunning
-                ? "running"
-                : "completed"
-              : toNodeStatus(node.data.status)
-
-            const statusLabel = isDispatcher
-              ? hasRunning
-                ? vi
-                  ? "Đang điều phối"
-                  : "Dispatching"
-                : vi
-                ? "Sẵn sàng"
-                : "Ready"
-              : formatBatchStatus(node.data.status, vi)
-
-            const cli = node.data.batchId ? `${node.data.batchId.slice(0, 13)}…` : undefined
-
-            return (
-              <AgentNode
-                key={node.id}
-                stage={node.id}
-                stageLabel={node.data.title}
-                status={status}
-                statusLabel={statusLabel}
-                cli={cli}
-                role={node.data.subtitle}
-              />
-            )
-          })}
-      </ol>
+      <div className="relative h-[420px] w-full rounded-xl border bg-background/50">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          fitView
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          panOnDrag
+          zoomOnScroll
+          proOptions={{ hideAttribution: true }}
+        />
+      </div>
 
       {edges.length > 0 && (
         <div className="flex flex-col gap-1.5 pt-3 border-t">

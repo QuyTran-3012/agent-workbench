@@ -5,6 +5,7 @@ import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   cliReportsSkillLoad,
+  groupSkillsForDisplay,
   loadSkillRegistry,
   rescanSkillRegistry,
   validateStageSkills,
@@ -128,11 +129,13 @@ describe("loadSkillRegistry", () => {
     )
     await expect(loadSkillRegistry(f, root)).rejects.toThrow()
   })
-  it("loads a valid registry", async () => {
+  it("loads a valid registry with descriptionVi", async () => {
     const f = await write(
-      `skills:\n  - id: a\n    version: "1"\n    description: d\n    implementations:\n      - { cli: claude, kind: repo-skill, path: s/a/SKILL.md, sha256: ${sha("alpha")} }\n`
+      `skills:\n  - id: a\n    version: "1"\n    description: "English desc"\n    descriptionVi: "Vietnamese desc"\n    implementations:\n      - { cli: claude, kind: repo-skill, path: s/a/SKILL.md, sha256: ${sha("alpha")} }\n`
     )
-    expect(await loadSkillRegistry(f, root)).toHaveLength(1)
+    const result = await loadSkillRegistry(f, root)
+    expect(result).toHaveLength(1)
+    expect(result[0].descriptionVi).toBe("Vietnamese desc")
   })
 })
 
@@ -144,10 +147,145 @@ describe("rescanSkillRegistry", () => {
         fn({ aiOfficeSkillRegistry: { upsert }, aiOfficeAuditLog: { create: vi.fn().mockResolvedValue({ id: "a", actor: "s", action: "x", target: "t", before: null, after: null, createdAt: new Date() }) } }),
     }
     const bad = entry({ id: "bad", implementations: [{ cli: "claude", kind: "repo-skill", path: "s/a/SKILL.md", sha256: "0".repeat(64) }] })
-    const res = await rescanSkillRegistry(db as never, { registry: [entry(), bad], repoRoot: root, pluginRoot: root })
+    const res = await rescanSkillRegistry(db as never, { registry: [entry({ description: "EN", descriptionVi: "VI" }), bad], repoRoot: root, pluginRoot: root })
     expect(res.upserted).toBe(4)
     expect(res.issues).toEqual([expect.objectContaining({ skill: "bad", code: "hash_mismatch" })])
     expect(upsert).toHaveBeenCalledTimes(4)
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ description: "EN", descriptionVi: "VI" }),
+        update: expect.objectContaining({ description: "EN", descriptionVi: "VI" }),
+      })
+    )
+  })
+})
+
+describe("groupSkillsForDisplay", () => {
+  it("groups registry rows by skillId and maps roles from enabled global profiles", () => {
+    const registryRows = [
+      {
+        skillId: "shadcn",
+        version: "1",
+        cli: "claude",
+        sha256: "abc111",
+        description: "shadcn components",
+        descriptionVi: "Thành phần shadcn",
+        status: "ok",
+      },
+      {
+        skillId: "shadcn",
+        version: "1",
+        cli: "agy",
+        sha256: "abc111",
+        description: "shadcn components",
+        descriptionVi: "Thành phần shadcn",
+        status: "ok",
+      },
+      {
+        skillId: "grilling",
+        version: "1",
+        cli: "claude",
+        sha256: "def222",
+        description: "Stress-test a plan",
+        descriptionVi: "Chất vấn để thử độ chắc",
+        status: "ok",
+      },
+    ]
+
+    const profiles = [
+      {
+        role: "developer",
+        skills: ["shadcn"],
+        enabled: true,
+        projectId: null,
+      },
+      {
+        role: "ui-designer",
+        skills: JSON.stringify(["shadcn"]),
+        enabled: true,
+        projectId: null,
+      },
+      {
+        role: "disabled-role",
+        skills: ["shadcn"],
+        enabled: false,
+        projectId: null,
+      },
+      {
+        role: "project-role",
+        skills: ["shadcn"],
+        enabled: true,
+        projectId: "proj-123",
+      },
+    ]
+
+    const result = groupSkillsForDisplay(registryRows, profiles, "vi")
+    expect(result).toHaveLength(2)
+
+    // grilling has no roles
+    const grilling = result.find((r) => r.skillId === "grilling")
+    expect(grilling).toBeDefined()
+    expect(grilling?.roles).toEqual([])
+    expect(grilling?.description).toBe("Chất vấn để thử độ chắc")
+    expect(grilling?.clis).toHaveLength(1)
+    expect(grilling?.clis[0].cli).toBe("claude")
+    expect(grilling?.hasIssues).toBe(false)
+
+    // shadcn has developer and ui-designer
+    const shadcn = result.find((r) => r.skillId === "shadcn")
+    expect(shadcn).toBeDefined()
+    expect(shadcn?.roles).toEqual(["developer", "ui-designer"])
+    expect(shadcn?.description).toBe("Thành phần shadcn")
+    expect(shadcn?.clis).toHaveLength(2)
+    expect(shadcn?.clis.map((c) => c.cli)).toEqual(["claude", "agy"])
+    expect(shadcn?.hasIssues).toBe(false)
+  })
+
+  it("handles locale selection and fallback", () => {
+    const rows = [
+      {
+        skillId: "only-en",
+        version: "1",
+        cli: "claude",
+        sha256: "123",
+        description: "Only EN",
+        descriptionVi: null,
+        status: "ok",
+      },
+      {
+        skillId: "only-vi",
+        version: "1",
+        cli: "claude",
+        sha256: "456",
+        description: null,
+        descriptionVi: "Chỉ VI",
+        status: "ok",
+      },
+    ]
+
+    const viResult = groupSkillsForDisplay(rows, [], "vi")
+    expect(viResult.find((r) => r.skillId === "only-en")?.description).toBe("Only EN")
+    expect(viResult.find((r) => r.skillId === "only-vi")?.description).toBe("Chỉ VI")
+
+    const enResult = groupSkillsForDisplay(rows, [], "en")
+    expect(enResult.find((r) => r.skillId === "only-en")?.description).toBe("Only EN")
+    expect(enResult.find((r) => r.skillId === "only-vi")?.description).toBe("Chỉ VI")
+  })
+
+  it("flags hasIssues when status != ok", () => {
+    const rows = [
+      {
+        skillId: "broken",
+        version: "1",
+        cli: "codex",
+        sha256: "999",
+        description: "Broken skill",
+        status: "hash_mismatch",
+      },
+    ]
+    const result = groupSkillsForDisplay(rows, [])
+    expect(result[0].hasIssues).toBe(true)
+    expect(result[0].clis[0].status).toBe("hash_mismatch")
   })
 })
 

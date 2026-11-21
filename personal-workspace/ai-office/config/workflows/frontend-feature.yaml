@@ -1,16 +1,13 @@
 id: frontend-feature
 version: 1
+description: "New UI screen or page; includes UI design and design validation."
 stages:
   - id: requirements
     role: requirement-analyst
   - id: planning
     role: task-planner
-  - id: ux-research
-    role: ux-researcher
-  - id: wireframe
+  - id: ui-design
     role: ui-designer
-  - id: design-system
-    role: design-system-engineer
   - id: design-validation
     role: design-validator
   - id: approval

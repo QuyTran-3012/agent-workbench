@@ -5,6 +5,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   FolderGit2,
   RefreshCw,
@@ -22,8 +23,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { dictionaries, type Locale } from "@/lib/i18n"
+import {
+  defaultModel,
+  effortsFor,
+  modelsFor,
+} from "@/modules/ai-office/model-catalog"
 import {
   checkDeveloperQaCliConflict,
   isApproverRole,
@@ -119,6 +124,38 @@ export function RoleAssignmentTable({
     setProfiles((prev) => {
       const copy = [...prev]
       copy[index] = { ...copy[index], [field]: val }
+      return copy
+    })
+  }
+
+  const handleCliChange = (index: number, newCli: string) => {
+    const newModel = defaultModel(newCli) ?? ""
+    setProfiles((prev) => {
+      const copy = [...prev]
+      const current = copy[index]
+      const validEfforts = effortsFor(newCli, newModel)
+      const keepEffort = current.effort && validEfforts.includes(current.effort)
+      copy[index] = {
+        ...current,
+        cli: newCli,
+        model: newModel,
+        effort: keepEffort ? current.effort : "",
+      }
+      return copy
+    })
+  }
+
+  const handleModelChange = (index: number, newModel: string) => {
+    setProfiles((prev) => {
+      const copy = [...prev]
+      const current = copy[index]
+      const validEfforts = effortsFor(current.cli || "claude", newModel)
+      const keepEffort = current.effort && validEfforts.includes(current.effort)
+      copy[index] = {
+        ...current,
+        model: newModel,
+        effort: keepEffort ? current.effort : "",
+      }
       return copy
     })
   }
@@ -354,6 +391,7 @@ export function RoleAssignmentTable({
                 <th className="p-3">{t.aiOffice.roles.model}</th>
                 <th className="p-3">{t.aiOffice.roles.effort}</th>
                 <th className="p-3">{t.aiOffice.roles.skills}</th>
+                <th className="p-3">{t.aiOffice.roles.permissions}</th>
                 <th className="p-3 pr-4 text-center">Version</th>
               </tr>
             </thead>
@@ -393,18 +431,21 @@ export function RoleAssignmentTable({
                           {t.aiOffice.roles.approverNotice}
                         </span>
                       ) : (
-                        <select
-                          aria-label={`CLI for ${p.role}`}
-                          value={p.cli || "claude"}
-                          onChange={(e) => updateProfileField(idx, "cli", e.target.value)}
-                          className="w-full bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                        >
-                          {AVAILABLE_CLIS.map((c) => (
-                            <option key={c.value} value={c.value}>
-                              {c.label}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative">
+                          <select
+                            aria-label={`CLI for ${p.role}`}
+                            value={p.cli || "claude"}
+                            onChange={(e) => handleCliChange(idx, e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            {AVAILABLE_CLIS.map((c) => (
+                              <option key={c.value} value={c.value}>
+                                {c.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
                       )}
                     </td>
 
@@ -413,13 +454,31 @@ export function RoleAssignmentTable({
                       {approver ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (
-                        <Input
-                          aria-label={`Model for ${p.role}`}
-                          value={p.model || ""}
-                          onChange={(e) => updateProfileField(idx, "model", e.target.value)}
-                          placeholder="e.g. opus, gemini-3.8-flash-high"
-                          className="h-8 text-xs font-mono"
-                        />
+                        <div className="relative">
+                          <select
+                            aria-label={`Model for ${p.role}`}
+                            value={p.model || ""}
+                            onChange={(e) => handleModelChange(idx, e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            {!p.model && (
+                              <option value="">
+                                {t.aiOffice.roles.selectModel}
+                              </option>
+                            )}
+                            {modelsFor(p.cli || "claude").map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                            {p.model && !modelsFor(p.cli || "claude").includes(p.model) && (
+                              <option key={p.model} value={p.model}>
+                                {p.model}
+                              </option>
+                            )}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
                       )}
                     </td>
 
@@ -428,16 +487,27 @@ export function RoleAssignmentTable({
                       {approver ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (
-                        <select
-                          aria-label={`Effort for ${p.role}`}
-                          value={p.effort || "medium"}
-                          onChange={(e) => updateProfileField(idx, "effort", e.target.value)}
-                          className="w-full bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                        >
-                          <option value="high">High</option>
-                          <option value="medium">Medium</option>
-                          <option value="low">Low</option>
-                        </select>
+                        <div className="relative">
+                          <select
+                            aria-label={`Effort for ${p.role}`}
+                            value={p.effort || ""}
+                            onChange={(e) => updateProfileField(idx, "effort", e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            <option value="">{t.aiOffice.roles.effortDefault}</option>
+                            {effortsFor(p.cli || "claude", p.model).map((ef) => (
+                              <option key={ef} value={ef}>
+                                {ef === "xhigh" ? "X-High" : ef.charAt(0).toUpperCase() + ef.slice(1)}
+                              </option>
+                            ))}
+                            {p.effort && !effortsFor(p.cli || "claude", p.model).includes(p.effort) && (
+                              <option key={p.effort} value={p.effort}>
+                                {p.effort}
+                              </option>
+                            )}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
                       )}
                     </td>
 
@@ -457,6 +527,32 @@ export function RoleAssignmentTable({
                           <span className="text-xs text-muted-foreground italic">
                             (none)
                           </span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Permissions (read-only) */}
+                    <td className="p-3 max-w-[200px]">
+                      <div className="flex flex-wrap gap-1">
+                        {p.permissions && Object.keys(p.permissions).length > 0 ? (
+                          Object.entries(p.permissions).map(([key, value]) => {
+                            const valStr =
+                              typeof value === "boolean"
+                                ? value
+                                  ? "true"
+                                  : "false"
+                                : String(value ?? "")
+                            return (
+                              <span
+                                key={key}
+                                className="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded border bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-mono"
+                              >
+                                {valStr ? `${key}: ${valStr}` : key}
+                              </span>
+                            )
+                          })
+                        ) : (
+                          <span className="text-xs text-muted-foreground italic">—</span>
                         )}
                       </div>
                     </td>

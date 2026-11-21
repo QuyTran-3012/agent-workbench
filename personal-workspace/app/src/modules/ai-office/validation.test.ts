@@ -173,6 +173,50 @@ describe("AI Office Contracts & Validation", () => {
       expect(parsed[0].key).toBe("TASK-001")
     })
 
+    it("parses tasks.json with workflow, requiresUi, and workflowReason", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Implement feature",
+          workflow: "frontend-feature",
+          requiresUi: true,
+          workflowReason: "Touches page component",
+        },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].workflow).toBe("frontend-feature")
+      expect(parsed[0].requiresUi).toBe(true)
+      expect(parsed[0].workflowReason).toBe("Touches page component")
+    })
+
+    it("parses tasks.json without workflow, requiresUi, and workflowReason", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Implement feature",
+        },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].workflow).toBeUndefined()
+      expect(parsed[0].requiresUi).toBeUndefined()
+      expect(parsed[0].workflowReason).toBeUndefined()
+    })
+
+    it("parses tasks.json with unknown workflow id leniently without schema error", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Implement feature",
+          workflow: "unknown-custom-workflow-id",
+        },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].workflow).toBe("unknown-custom-workflow-id")
+    })
+
     it("rejects duplicate task keys", () => {
       const payload = [
         { key: "TASK-1", title: "Task 1" },

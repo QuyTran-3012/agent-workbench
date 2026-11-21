@@ -34,16 +34,23 @@ import { loadDefaultSkillRegistry, resolveConfigPath, validateStageSkills, type 
 import { redactSecrets } from "./adapters/claude"
 import type { StageRunner, StageRunOutcome } from "./adapters/types"
 import { resolvePolicy } from "./policy"
-import { runHostCommand, type HostCommandRunner } from "./process"
+import { runHostCommand, type HostCommandRunner, type ProcessExecutionOptions, type ProcessExecutionResult } from "./process"
 import { addDetachedWorktree, removeTaskWorktree, taskWorktreePath } from "./worktrees"
+import {
+  detectGraph,
+  graphPromptLines,
+  isGraphStage,
+  updateGraphBeforePlanning,
+  type GraphFs,
+  type GraphInfo,
+} from "./graphify"
+import { loadWorkflows, type WorkflowDef } from "./workflows"
 
 export const PLANNING_STAGES = [
   "requirements",
-  "planning",
   "architecture",
-  "ux-research",
-  "wireframe",
-  "design-system",
+  "planning",
+  "ui-design",
   "design-validation",
 ] as const
 export type PlanningStage = (typeof PLANNING_STAGES)[number]
@@ -105,6 +112,8 @@ export interface PlanningPipelineOptions {
   stageTimeoutMs?: number
   heartbeatMs?: number
   run?: HostCommandRunner
+  detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
+  graphProcessRunner?: (options: ProcessExecutionOptions) => Promise<ProcessExecutionResult>
 }
 
 export interface StageExecutionResult {
@@ -142,14 +151,6 @@ const STAGE_DEFS: Record<PlanningStage, { role: string; cli: ValidCli; files: st
       "Analyse the request against the existing code. requirements.md: goal, scope, out of scope, functional requirements, " +
       "and the assumptions you made where the request is vague. acceptance.md: numbered, testable acceptance criteria.",
   },
-  planning: {
-    role: "task-planner",
-    cli: "claude",
-    files: ["plan.md", "tasks.json"],
-    task:
-      "Split the work into tasks by real content (files, modules, screens), in dependency order. plan.md: the approach and the task list. " +
-      "tasks.json: the machine-readable tasks (format below).",
-  },
   architecture: {
     role: "system-architect",
     cli: "claude",
@@ -158,13 +159,24 @@ const STAGE_DEFS: Record<PlanningStage, { role: string; cli: ValidCli; files: st
       "architecture.md: which existing modules, files, routes and data models change or get added, the data flow, and risks. " +
       "Name real paths from the repository.",
   },
-  "ux-research": { role: "ux-researcher", cli: "claude", files: ["ux-spec.md"], task: "ux-spec.md: users, flows, states and accessibility needs." },
-  wireframe: { role: "ui-designer", cli: "agy", files: ["design-spec.md"], task: "design-spec.md: screen layouts and components for desktop and mobile." },
-  "design-system": {
-    role: "design-system-engineer",
+  planning: {
+    role: "task-planner",
+    cli: "claude",
+    files: ["plan.md", "tasks.json"],
+    task:
+      "Read architecture.md and use it to fill allowedFiles and verification for each task. " +
+      "Split the work into tasks by real content (files, modules, screens), in dependency order. plan.md: the approach and the task list. " +
+      "tasks.json: the machine-readable tasks (format below).",
+  },
+  "ui-design": {
+    role: "ui-designer",
     cli: "agy",
-    files: ["tokens.json", "component-spec.md"],
-    task: "tokens.json: design tokens as JSON. component-spec.md: components, variants and states, reusing the existing design system.",
+    files: ["ux-spec.md", "design-spec.md", "tokens.json", "component-spec.md"],
+    task:
+      "Produce the four UI design artifacts in order: " +
+      "1) flows and states in ux-spec.md (users, flows, states, accessibility needs); " +
+      "2) desktop/mobile layouts in design-spec.md (screen layouts, components, responsive behavior); " +
+      "3) tokens and components in tokens.json (design tokens as JSON) and component-spec.md (components, variants, states, reusing existing design system).",
   },
   "design-validation": {
     role: "design-validator",
@@ -178,11 +190,168 @@ const TASKS_JSON_GUIDE = [
   `tasks.json format: a JSON array (1-${MAX_TASKS_PER_PLAN} items). Each item:`,
   '{ "key": "TASK-1", "title": "<= 250 chars", "description": "what to change, which files, how to check it; enough for a developer who has not read the request",',
   '  "phase": "implementation", "assignedRole": "developer", "priority": "low|medium|high|urgent", "dependencies": ["TASK-n"],',
-  '  "allowedFiles": ["paths the task may change"], "verification": ["exact commands that prove it works"] }',
+  '  "allowedFiles": ["paths the task may change"], "verification": ["exact commands that prove it works"],',
+  '  "workflow": "<id from the list>", "requiresUi": true|false, "workflowReason": "<one sentence>" }',
   "Keys are TASK-1, TASK-2, ... in order; dependencies only point to earlier keys (no cycles).",
   "Every task automatically goes through implementation, verification, security, git and final-review, so do not add separate test, review or commit tasks.",
   "Each task must be small enough for one agent run and leave the app building.",
+  "Choosing workflow per task:",
+  "- several modules touching both DB/API and UI → full-sdlc",
+  "- new UI screen/page → frontend-feature",
+  "- new backend capability (table, API, worker) → backend-feature",
+  "- small fix or tweak to something existing, UI or backend → small-change",
+  "- a specific bug → bugfix",
+  "- production failure → hotfix",
+  "Tasks that touch different files and need no output of each other must have no dependency between them; tasks that touch the same file must depend on each other.",
 ].join("\n")
+
+export function normalizeFilePath(p: string): string {
+  let s = p.trim().replace(/\\/g, "/").toLowerCase()
+  while (s.startsWith("./")) {
+    s = s.slice(2)
+  }
+  return s
+}
+
+export interface FileOverlap {
+  a: string
+  b: string
+  files: string[]
+}
+
+export function findFileOverlaps(
+  items: Array<{
+    key: string
+    dependencies?: string[]
+    allowedFiles?: string[]
+  }>
+): FileOverlap[] {
+  const directDeps = new Map<string, string[]>()
+  for (const item of items) {
+    const k = item.key.toUpperCase()
+    directDeps.set(k, (item.dependencies ?? []).map((d) => d.toUpperCase()))
+  }
+
+  const allDeps = new Map<string, Set<string>>()
+  for (const item of items) {
+    const k = item.key.toUpperCase()
+    const visited = new Set<string>()
+    const queue = [...(directDeps.get(k) ?? [])]
+    while (queue.length > 0) {
+      const dep = queue.pop()!
+      if (!visited.has(dep)) {
+        visited.add(dep)
+        const next = directDeps.get(dep) ?? []
+        for (const n of next) {
+          if (!visited.has(n)) {
+            queue.push(n)
+          }
+        }
+      }
+    }
+    allDeps.set(k, visited)
+  }
+
+  const taskFiles = items.map((item) => {
+    const set = new Set<string>()
+    for (const f of item.allowedFiles ?? []) {
+      const norm = normalizeFilePath(f)
+      if (norm.length > 0) {
+        set.add(norm)
+      }
+    }
+    return set
+  })
+
+  const overlaps: FileOverlap[] = []
+  for (let i = 0; i < items.length; i++) {
+    const itemA = items[i]
+    const keyA = itemA.key.toUpperCase()
+    const filesA = taskFiles[i]
+    if (filesA.size === 0) continue
+
+    for (let j = i + 1; j < items.length; j++) {
+      const itemB = items[j]
+      const keyB = itemB.key.toUpperCase()
+      const filesB = taskFiles[j]
+      if (filesB.size === 0) continue
+
+      const aDependsOnB = allDeps.get(keyA)?.has(keyB) ?? false
+      const bDependsOnA = allDeps.get(keyB)?.has(keyA) ?? false
+      if (aDependsOnB || bDependsOnA) {
+        continue
+      }
+
+      const shared: string[] = []
+      for (const f of filesA) {
+        if (filesB.has(f)) {
+          shared.push(f)
+        }
+      }
+
+      if (shared.length > 0) {
+        shared.sort()
+        overlaps.push({
+          a: itemA.key,
+          b: itemB.key,
+          files: shared,
+        })
+      }
+    }
+  }
+
+  return overlaps
+}
+
+export interface TaskWorkflowResolution {
+  workflowId: string
+  requiresUi: boolean
+  workflowReason: string | null
+  warning?: string
+}
+
+export function resolveTaskWorkflow(
+  item: {
+    workflow?: string | null
+    requiresUi?: boolean | null
+    workflowReason?: string | null
+    key?: string
+  },
+  request: {
+    workflowId?: string | null
+    requiresUi?: boolean | null
+  },
+  workflowIds: Set<string>
+): TaskWorkflowResolution {
+  let workflowId: string
+  let warning: string | undefined
+
+  if (item.workflow && workflowIds.has(item.workflow)) {
+    workflowId = item.workflow
+  } else {
+    const fallback =
+      // empty set = workflows failed to load: trust the request's own choice
+      request.workflowId && (workflowIds.size === 0 || workflowIds.has(request.workflowId))
+        ? request.workflowId
+        : "full-sdlc"
+    workflowId = fallback
+    if (item.workflow) {
+      warning = `Unknown workflow '${item.workflow}', fallback to '${fallback}'`
+    } else {
+      warning = `Missing workflow, fallback to '${fallback}'`
+    }
+  }
+
+  const requiresUi = item.requiresUi ?? request.requiresUi ?? false
+  const workflowReason = item.workflowReason ?? null
+
+  return {
+    workflowId,
+    requiresUi,
+    workflowReason,
+    ...(warning ? { warning } : {}),
+  }
+}
 
 export async function isPlanningRunning(db: PrismaClient, requestId: string): Promise<boolean> {
   return (await db.aiOfficeAgentRun.count({ where: { requestId, status: "running" } })) > 0
@@ -207,7 +376,7 @@ async function resolveSkillPaths(cli: ValidCli, skills: string[]) {
 }
 
 /**
- * Runs the planning stages (requirements, planning, architecture, plus the design stages when
+ * Runs the planning stages (requirements, architecture, planning, plus the design stages when
  * the request needs UI) through real agent CLIs, then saves the plan and its WAITING_APPROVAL tasks.
  * Any stage failure stops the run: events run.failed + plan.failed, and no plan is saved.
  */
@@ -247,9 +416,17 @@ export async function runPlanningPipeline(
   const nextPlanVersion = (latestPlan?.planVersion ?? 0) + 1
   const planDir = getPlanArtifactDir(request.project.key, nextPlanVersion, artifactsRoot)
 
+  let workflowDefs: Map<string, WorkflowDef> | null = null
+  try {
+    workflowDefs = await loadWorkflows()
+  } catch {
+    // omit the list (do not fail planning)
+  }
+  const loadedWorkflowIds = new Set(workflowDefs?.keys() ?? [])
+
   const stages: PlanningStage[] = request.requiresUi
     ? [...PLANNING_STAGES]
-    : ["requirements", "planning", "architecture"]
+    : ["requirements", "architecture", "planning"]
 
   const cliFor = (stage: PlanningStage): ValidCli => {
     const c = profileMap.get(`${stage}::${STAGE_DEFS[stage].role}`)?.cli
@@ -266,7 +443,15 @@ export async function runPlanningPipeline(
   let tasksJsonItems: TaskPlanItem[] = []
   const rulesDir = path.dirname(resolveConfigPath("rules/global.md"))
   const ev = (type: string, payload: Record<string, unknown>) =>
-    recordEvent(dbTx, { projectId: request.projectId, requestId: request.id, type, payload })
+    recordEvent(dbTx, {
+      projectId: request.projectId,
+      requestId: request.id,
+      type,
+      payload: {
+        requestId: request.id,
+        ...payload,
+      },
+    })
 
   // The CLI reads the real code from a detached worktree at the default branch; nothing it writes there is kept.
   const wtPath = taskWorktreePath(worktreesRoot, request.project.key, `plan-${request.id}`)
@@ -275,6 +460,22 @@ export async function runPlanningPipeline(
   try {
     await addDetachedWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, ref: request.project.defaultBranch, run })
     wtAdded = true
+
+    const detect = options.detectGraph ?? detectGraph
+    let graphInfo = detect(request.project.repoRoot)
+    if (graphInfo.available) {
+      graphInfo = await updateGraphBeforePlanning({
+        mainRepoDir: request.project.repoRoot,
+        info: graphInfo,
+        db,
+        run,
+        runProcess: options.graphProcessRunner,
+        signal,
+        emitWarning: async (reason) => {
+          await ev("graph.warning", { reason }).catch(() => undefined)
+        },
+      })
+    }
 
     for (const stage of stages) {
       current = stage
@@ -299,9 +500,25 @@ export async function runPlanningPipeline(
       const policy = await resolvePolicy({ rulesDir, projectKey: request.project.key, role: def.role })
       const skills = profile?.skills?.length ? await resolveSkillPaths(cli, profile.skills) : []
       const earlier = stageResults.flatMap((r) => Object.values(r.artifacts).map((a) => `- ${a.path}`))
+      const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
+      const planningGuideLines =
+        stage === "planning"
+          ? [
+              ...(workflowDefs && workflowDefs.size > 0
+                ? [
+                    "Workflows (pick one per task):",
+                    ...Array.from(workflowDefs.entries()).map(([id, def]) => `- ${id}: ${def.description ?? ""}`),
+                    "",
+                  ]
+                : []),
+              TASKS_JSON_GUIDE,
+            ].join("\n")
+          : ""
       const prompt = [
         `You are the ${def.role} for stage "${stage}" of an AI Office plan. Work only from the repository in the current directory (read it; do not modify it).`,
         "",
+        ...graphLines,
+        ...(graphLines.length ? [""] : []),
         `## Request: ${request.title}`,
         request.body,
         "",
@@ -310,7 +527,7 @@ export async function runPlanningPipeline(
         "",
         "## Your job",
         def.task,
-        stage === "planning" ? `\n${TASKS_JSON_GUIDE}` : "",
+        stage === "planning" ? `\n${planningGuideLines}` : "",
         "",
         `Write exactly these files into ${outputDir}: ${def.files.join(", ")}. Write in the language of the request.`,
         "Do not edit, create or delete files anywhere else. Do not commit.",
@@ -452,12 +669,17 @@ export async function runPlanningPipeline(
     }
 
     for (const item of tasksJsonItems) {
+      const resolved = resolveTaskWorkflow(item, request, loadedWorkflowIds)
+
       const task = await createTask(tx, {
         projectId: request.projectId,
         planId: submittedPlan.id,
         key: taken.has(item.key.toUpperCase()) ? freshKey() : item.key,
         title: item.title,
         description: item.description ?? null,
+        workflowId: resolved.workflowId,
+        requiresUi: resolved.requiresUi,
+        workflowReason: resolved.workflowReason,
         phase: item.phase,
         assignedRole: item.assignedRole,
         priority: item.priority,
@@ -465,6 +687,19 @@ export async function runPlanningPipeline(
       })
       taskKeyToId.set(item.key.toUpperCase(), task.id)
       createdTasks.push({ id: task.id, key: task.key, title: task.title })
+
+      if (resolved.warning) {
+        await recordEvent(tx, {
+          projectId: request.projectId,
+          requestId: request.id,
+          type: "plan.workflow_fallback",
+          payload: {
+            taskKey: task.key,
+            given: item.workflow ?? null,
+            used: resolved.workflowId,
+          },
+        })
+      }
     }
 
     // Add dependencies
@@ -476,6 +711,21 @@ export async function runPlanningPipeline(
           await addTaskDependency(tx, taskId, depTaskId)
         }
       }
+    }
+
+    // Overlap check (§16.1 step 2)
+    const overlaps = findFileOverlaps(tasksJsonItems)
+    for (const overlap of overlaps) {
+      await recordEvent(tx, {
+        projectId: request.projectId,
+        requestId: request.id,
+        type: "plan.file_overlap",
+        payload: {
+          a: overlap.a,
+          b: overlap.b,
+          files: overlap.files,
+        },
+      })
     }
 
     // The request is planned once its plan and tasks exist (DRAFT -> PLANNED, per state-machine.ts)
@@ -490,6 +740,7 @@ export async function runPlanningPipeline(
       requestId: request.id,
       type: "plan.tasks_created",
       payload: {
+        requestId: request.id,
         planId: submittedPlan.id,
         planVersion: nextPlanVersion,
         taskCount: createdTasks.length,

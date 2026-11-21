@@ -76,8 +76,9 @@
       "note": "Cannot probe available models via zero-quota command while loggedIn is false. Default model and target models must be verified after authentication."
     },
     "effortDial": {
-      "status": "unsupported_by_cli_flag",
-      "note": "No --effort CLI flag in claude --help. Reasoning is determined by model choice or config."
+      "status": "supported",
+      "flag": "--effort <low|medium|high|xhigh|max>",
+      "note": "Verified in claude --help of 2.1.319 on 2026-11-20."
     },
     "skillAndRuleLoading": {
       "systemPromptAppend": "--append-system-prompt <text> or --append-system-prompt-file <path>",

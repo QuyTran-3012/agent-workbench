@@ -46,6 +46,8 @@ function formatWorkflowLabel(id: string): string {
       return "Frontend Feature (design + dev + verify)"
     case "backend-feature":
       return "Backend Feature (arch + dev + security + verify)"
+    case "small-change":
+      return "Small Change (plan → dev → verify, no design)"
     case "bugfix":
       return "Bugfix (triage → fix → verify)"
     case "hotfix":
@@ -70,6 +72,7 @@ export function IntakeForm({
       { id: "full-sdlc" },
       { id: "frontend-feature" },
       { id: "backend-feature" },
+      { id: "small-change" },
       { id: "bugfix" },
       { id: "hotfix" },
     ]

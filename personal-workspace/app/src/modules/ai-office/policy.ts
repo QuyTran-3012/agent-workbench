@@ -62,12 +62,41 @@ export async function resolvePolicy(input: {
 }
 
 /** Rule files with their hash and the roles that use them (for the admin page). */
-export async function listRuleFiles(rulesDir: string) {
-  const out: { file: string; sha256: string; roles: string[] }[] = []
+export async function listRuleFiles(
+  rulesDir: string,
+  options?: { includeContent?: boolean }
+) {
+  const out: { file: string; sha256: string; roles: string[]; content?: string }[] = []
   for (const name of ["global", "architecture", "coding", "testing", "security", "deployment"] as RuleFile[]) {
     const text = await readRule(rulesDir, `${name}.md`)
     const roles = name === "global" ? ["*"] : Object.keys(ROLE_RULES).filter((r) => ROLE_RULES[r].includes(name))
-    out.push({ file: `${name}.md`, sha256: sha(text!), roles })
+    out.push({
+      file: `${name}.md`,
+      sha256: sha(text!),
+      roles,
+      ...(options?.includeContent ? { content: text! } : {}),
+    })
   }
   return out
+}
+
+/** Strip rule text from a run policy snapshot; keep layer, source and sha256. */
+export function summarizePolicySnapshot(policySnapshot: unknown) {
+  if (!policySnapshot || typeof policySnapshot !== "object") return policySnapshot
+  const s = policySnapshot as Record<string, unknown>
+  const layers = Array.isArray(s.layers)
+    ? s.layers.map((l: unknown) => {
+        if (!l || typeof l !== "object") return l
+        const layerObj = l as Record<string, unknown>
+        return {
+          layer: layerObj.layer,
+          source: layerObj.source,
+          sha256: layerObj.sha256,
+        }
+      })
+    : []
+  return {
+    ...s,
+    layers,
+  }
 }

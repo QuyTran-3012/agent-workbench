@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { initialMissionState, projectEvents } from "./event-projection"
+import { initialMissionState, MISSION_STAGES, projectEvents, selectNodes } from "./event-projection"
 import type { EventRecord } from "./types"
 
 let n = 0
@@ -17,12 +17,12 @@ const fixture = (): EventRecord[] => {
   return [
     ev("run.started", { stage: "requirements", cli: "claude", role: "analyst" }),
     ev("run.completed", { stage: "requirements" }),
-    ev("handoff.created", { fromStage: "requirements", toStage: "planning" }),
-    ev("handoff.accepted", { fromStage: "requirements", toStage: "planning" }),
-    ev("run.started", { stage: "planning" }),
-    ev("run.failed", { stage: "planning" }),
-    ev("handoff.created", { fromStage: "planning", toStage: "architecture" }),
-    ev("handoff.rejected", { fromStage: "planning", toStage: "architecture" }),
+    ev("handoff.created", { fromStage: "requirements", toStage: "architecture" }),
+    ev("handoff.accepted", { fromStage: "requirements", toStage: "architecture" }),
+    ev("run.started", { stage: "architecture" }),
+    ev("run.failed", { stage: "architecture" }),
+    ev("handoff.created", { fromStage: "architecture", toStage: "planning" }),
+    ev("handoff.rejected", { fromStage: "architecture", toStage: "planning" }),
     ev("task.blocked", { stage: "git" }),
     ev("run.started", { stage: "implementation" }),
   ]
@@ -45,41 +45,42 @@ describe("projectEvents", () => {
   it("compares ids as BigInt, not strings", () => {
     const s = projectEvents(initialMissionState(), [ev("run.started", { stage: "git" }, "9")])
     const s2 = projectEvents(s, [ev("run.completed", { stage: "git" }, "10")])
-    expect(s2.nodes.git.status).toBe("completed")
+    expect(selectNodes(s2).git.status).toBe("completed")
   })
 
   it("node runs only between run.started and run.completed", () => {
     let s = projectEvents(initialMissionState(), [ev("run.started", { stage: "git" })])
-    expect(s.nodes.git.status).toBe("running")
+    expect(selectNodes(s).git.status).toBe("running")
     s = projectEvents(s, [ev("run.completed", { stage: "git" })])
-    expect(s.nodes.git.status).toBe("completed")
+    expect(selectNodes(s).git.status).toBe("completed")
   })
 
   it("edge transfers only after handoff.created and completes on handoff.accepted", () => {
     let s = initialMissionState()
-    expect(s.edges["requirements->planning"]).toBeUndefined()
-    s = projectEvents(s, [ev("handoff.created", { fromStage: "requirements", toStage: "planning" })])
-    expect(s.edges["requirements->planning"]).toBe("transferring")
-    s = projectEvents(s, [ev("handoff.accepted", { fromStage: "requirements", toStage: "planning" })])
-    expect(s.edges["requirements->planning"]).toBe("completed")
+    expect(s.edges["requirements->architecture"]).toBeUndefined()
+    s = projectEvents(s, [ev("handoff.created", { fromStage: "requirements", toStage: "architecture" })])
+    expect(s.edges["requirements->architecture"]).toBe("transferring")
+    s = projectEvents(s, [ev("handoff.accepted", { fromStage: "requirements", toStage: "architecture" })])
+    expect(s.edges["requirements->architecture"]).toBe("completed")
   })
 
   it("covers idle/running/completed/failed/blocked from fixture", () => {
     const s = projectEvents(initialMissionState(), fixture())
-    expect(s.nodes.requirements.status).toBe("completed")
-    expect(s.nodes.planning.status).toBe("failed")
-    expect(s.nodes.git.status).toBe("blocked")
-    expect(s.nodes.implementation.status).toBe("running")
-    expect(s.nodes.security).toBeUndefined() // idle by default
-    expect(s.edges["planning->architecture"]).toBe("failed")
-    expect(s.nodes.requirements.cli).toBe("claude")
+    const nodes = selectNodes(s)
+    expect(nodes.requirements.status).toBe("completed")
+    expect(nodes.architecture.status).toBe("failed")
+    expect(nodes.git.status).toBe("blocked")
+    expect(nodes.implementation.status).toBe("running")
+    expect(nodes.security).toBeUndefined() // idle by default
+    expect(s.edges["architecture->planning"]).toBe("failed")
+    expect(nodes.requirements.cli).toBe("claude")
   })
 
   it("does not throw on an invalid createdAt", () => {
     const bad = { ...ev("run.started", { stage: "git" }), createdAt: "garbage" as unknown as Date }
     const s = projectEvents(initialMissionState(), [bad])
-    expect(s.nodes.git.status).toBe("running")
-    expect(s.nodes.git.startedAt).toBeUndefined()
+    expect(selectNodes(s).git.status).toBe("running")
+    expect(selectNodes(s).git.startedAt).toBeUndefined()
   })
 
   it("keeps only the last 500 log events", () => {
@@ -95,5 +96,24 @@ describe("projectEvents", () => {
       ev("task.state_changed", { key: "T-1", title: "Do", to: "RUNNING" }),
     ])
     expect(s.tasks.t1).toEqual({ key: "T-1", title: "Do", state: "RUNNING" })
+  })
+
+  it("asserts MISSION_STAGES starts with requirements, architecture, planning", () => {
+    expect(MISSION_STAGES.slice(0, 3)).toEqual(["requirements", "architecture", "planning"])
+  })
+
+  it("stores handoff artifacts into edgeArtifacts projection", () => {
+    const s = projectEvents(initialMissionState(), [
+      ev("handoff.created", {
+        fromStage: "requirements",
+        toStage: "architecture",
+        artifacts: ["requirements.md", { path: "acceptance.md" }],
+      }),
+    ])
+    expect(s.edges["requirements->architecture"]).toBe("transferring")
+    expect(s.edgeArtifacts?.["requirements->architecture"]).toEqual([
+      "requirements.md",
+      "acceptance.md",
+    ])
   })
 })

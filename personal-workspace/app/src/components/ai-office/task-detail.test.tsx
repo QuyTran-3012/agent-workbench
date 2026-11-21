@@ -33,6 +33,60 @@ describe("TaskDetail Component", () => {
         id: "run-1",
         attempt: 1,
         status: "COMPLETED",
+        profileSnapshot: {
+          permissions: {
+            fs: "read_write",
+            network: false,
+          },
+        },
+        policySnapshot: {
+          sha256: "policy-sha-123456",
+          layers: [
+            {
+              layer: "global",
+              source: "global.md",
+              sha256: "global-sha-1111",
+              text: "# Global Rules Content",
+            },
+            {
+              layer: "role",
+              source: "coding.md",
+              sha256: "coding-sha-2222",
+              text: "# Coding Rules Content",
+            },
+          ],
+        },
+        handoffs: [
+          {
+            id: "ho-1",
+            fromRole: "developer",
+            toRole: "qa-engineer",
+            status: "accepted",
+            validatedAt: "2026-11-20T10:00:00Z",
+            artifacts: [
+              {
+                path: "implementation.md",
+                sha256: "art-sha-abcdef123456",
+              },
+            ],
+            claimedChecks: {
+              tests: true,
+              lint: false,
+            },
+          },
+          {
+            id: "ho-2",
+            fromRole: "developer",
+            toRole: "qa-engineer",
+            status: "rejected",
+            validatedAt: "2026-11-20T09:30:00Z",
+            artifacts: [],
+            claimedChecks: {
+              rejectionReason: "hash_mismatch",
+              detail: "implementation.md tampered",
+            },
+          },
+        ],
       },
     ],
   }
@@ -48,5 +102,98 @@ describe("TaskDetail Component", () => {
     expect(html).toContain("Initial setup")
     expect(html).toContain("COMPLETED")
     expect(html).toContain("Lần chạy #")
+  })
+
+  it("renders expandable run section showing handoffs table, permissions, and rules", () => {
+    const html = renderToString(<TaskDetail task={sampleTask} defaultExpandedAll={true} />)
+
+    // (a) Handoffs table
+    expect(html).toContain("Bàn giao (Handoffs)")
+    expect(html).toContain("developer")
+    expect(html).toContain("qa-engineer")
+    expect(html).toContain("accepted")
+    expect(html).toContain("rejected")
+    expect(html).toContain("implementation.md")
+    expect(html).toContain("art-sha-")
+    // Claimed checks pass/fail list
+    expect(html).toContain("tests")
+    expect(html).toContain("lint")
+    // Rejection reason when rejected
+    expect(html).toContain("hash_mismatch")
+    expect(html).toContain("Lý do từ chối")
+
+    // (b) Permissions from profileSnapshot as badges
+    expect(html).toContain("Quyền hạn (Permissions)")
+    expect(html).toContain("fs")
+    expect(html).toContain("read_write")
+    expect(html).toContain("network")
+    expect(html).toContain("false")
+
+    // (c) Rules from policySnapshot
+    expect(html).toContain("Quy tắc đã áp dụng (Policy snapshot)")
+    expect(html).toContain("global.md")
+    expect(html).toContain("coding.md")
+    expect(html).toContain("global-s")
+    expect(html).toContain("coding-s")
+    // Content expanded
+    expect(html).toContain("# Global Rules Content")
+    expect(html).toContain("# Coding Rules Content")
+  })
+
+  it("task.workflowId wins over task.plan.request.workflowId", () => {
+    const taskWithWorkflow = {
+      ...sampleTask,
+      workflowId: "small-change",
+      plan: {
+        ...sampleTask.plan,
+        request: {
+          id: "req-1",
+          workflowId: "full-sdlc",
+          requiresUi: false,
+        },
+      },
+    }
+
+    const html = renderToString(<TaskDetail task={taskWithWorkflow} />)
+    expect(html).toContain("small-change")
+    expect(html).not.toContain("full-sdlc")
+  })
+
+  it("falls back to task.plan.request.workflowId when task.workflowId is null or missing", () => {
+    const taskWithRequestWorkflow = {
+      ...sampleTask,
+      workflowId: null,
+      plan: {
+        ...sampleTask.plan,
+        request: {
+          id: "req-1",
+          workflowId: "frontend-feature",
+          requiresUi: false,
+        },
+      },
+    }
+
+    const html = renderToString(<TaskDetail task={taskWithRequestWorkflow} />)
+    expect(html).toContain("frontend-feature")
+  })
+
+  it("task.requiresUi and workflowReason are rendered correctly", () => {
+    const taskWithUiAndReason = {
+      ...sampleTask,
+      requiresUi: true,
+      workflowReason: "Đổi bởi người duyệt",
+      plan: {
+        ...sampleTask.plan,
+        request: {
+          id: "req-1",
+          workflowId: "backend-feature",
+          requiresUi: false,
+        },
+      },
+    }
+
+    const html = renderToString(<TaskDetail task={taskWithUiAndReason} />)
+    expect(html).toContain("Requires UI")
+    expect(html).toContain("Đổi bởi người duyệt")
   })
 })

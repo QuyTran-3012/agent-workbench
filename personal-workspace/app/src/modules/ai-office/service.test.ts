@@ -140,6 +140,8 @@ vi.mock("@/server/db", () => ({
   },
 }))
 
+type RunData = { profileSnapshot: unknown; policySnapshot: { workflow: { id: string } } }
+
 describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
   const activeDigest =
     "1111111111111111111111111111111111111111111111111111111111111111"
@@ -672,6 +674,168 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         idempotencyKey: "k1",
       })
     ).rejects.toThrow(/workflow/i)
+  })
+
+  it("task.workflowId set → that workflow is used (overriding request.workflowId)", async () => {
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-wf-set",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      workflowId: "small-change",
+      requiresUi: false,
+      plan: {
+        id: "plan-1",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-1",
+          workflowId: "backend-feature",
+          requiresUi: false,
+        },
+      },
+    })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-wf-set"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-wf-set",
+      state: "QUEUED",
+      version: 2,
+    })
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce(null)
+
+    let createdRunData: RunData | null = null
+    mockTx.aiOfficeTaskRun.create.mockImplementationOnce(({ data }: { data: RunData }) => {
+      createdRunData = data
+      return Promise.resolve({
+        id: "run-wf-set",
+        attempt: 1,
+        profileSnapshot: data.profileSnapshot,
+        policySnapshot: data.policySnapshot,
+      })
+    })
+
+    const outcome = await startTaskService({
+      taskId: "task-wf-set",
+      actorId: "user-1",
+      expectedVersion: 1,
+      idempotencyKey: "k-wf-set",
+    })
+
+    expect(outcome.run).toBeDefined()
+    expect(createdRunData!.policySnapshot.workflow.id).toBe("small-change")
+  })
+
+  it("task.workflowId null → request workflowId used", async () => {
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-wf-null",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      workflowId: null,
+      requiresUi: false,
+      plan: {
+        id: "plan-1",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-1",
+          workflowId: "small-change",
+          requiresUi: false,
+        },
+      },
+    })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-wf-null"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-wf-null",
+      state: "QUEUED",
+      version: 2,
+    })
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce(null)
+
+    let createdRunData: RunData | null = null
+    mockTx.aiOfficeTaskRun.create.mockImplementationOnce(({ data }: { data: RunData }) => {
+      createdRunData = data
+      return Promise.resolve({
+        id: "run-wf-null",
+        attempt: 1,
+        profileSnapshot: data.profileSnapshot,
+        policySnapshot: data.policySnapshot,
+      })
+    })
+
+    const outcome = await startTaskService({
+      taskId: "task-wf-null",
+      actorId: "user-1",
+      expectedVersion: 1,
+      idempotencyKey: "k-wf-null",
+    })
+
+    expect(outcome.run).toBeDefined()
+    expect(createdRunData!.policySnapshot.workflow.id).toBe("small-change")
+  })
+
+  it("task.requiresUi false overrides request true in startTaskService (skips design approval check)", async () => {
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-requires-ui-override",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      workflowId: "full-sdlc",
+      requiresUi: false,
+      plan: {
+        id: "plan-1",
+        planVersion: 1,
+        digest: activeDigest,
+        request: {
+          id: "req-1",
+          workflowId: "full-sdlc",
+          requiresUi: true,
+        },
+      },
+    })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-requires-ui-override"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-requires-ui-override",
+      state: "QUEUED",
+      version: 2,
+    })
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce(null)
+
+    mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({
+      id: "run-requires-ui-override",
+      attempt: 1,
+    })
+
+    const outcome = await startTaskService({
+      taskId: "task-requires-ui-override",
+      actorId: "user-1",
+      expectedVersion: 1,
+      idempotencyKey: "k-requires-ui-override",
+    })
+
+    expect(outcome.run).toBeDefined()
+    expect(outcome.task).toBeDefined()
   })
 
   it("startTaskService throws DesignApprovalMissingError when UI task has design approval but no design artifacts", async () => {

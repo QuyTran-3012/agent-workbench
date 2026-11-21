@@ -1,6 +1,6 @@
 # Skill của project
 
-Tài liệu giải thích các skill Claude Code dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/`, `cv-job-search/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
+Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/`, `cv-job-search/`, `mekong-contractors/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
 
 1. **Skill trong repo** (`.claude/skills/`): code nằm ngay trong repo, clone về là có. Mỗi skill có một file giải thích riêng:
    - [find-skills](shared/find-skills.md): tìm và cài thêm skill
@@ -19,6 +19,7 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [last30days](shared/last30days.md): nghiên cứu xu hướng và thảo luận 30 ngày gần đây trên Reddit, X, YouTube, HN, web
    - [prompt-master](shared/prompt-master.md): viết và tối ưu prompt cho từng công cụ AI
    - [headroom](shared/headroom.md): nén log, JSON, tool output trước khi app gửi cho LLM để bớt token
+   - [spec-kit](shared/spec-kit.md) (`speckit-*`, 9 skill): quy trình spec → plan → tasks → code của GitHub, chỉ chạy khi gọi tên
    Antigravity cũng dùng chung các skill này qua symlink `.agents/skills` → `.claude/skills`, và đọc quy tắc trong `AGENTS.md`.
 
    Skill riêng của một project nằm trong `<project>/.claude/skills/`, chỉ có tác dụng khi làm việc trong thư mục đó:
@@ -38,6 +39,10 @@ Tài liệu giải thích các skill Claude Code dùng trong repo này, chia th�
    - [graphify](personal-workspace/graphify.md) (`personal-workspace`): tra cứu quan hệ code/tài liệu; CLI chạy trong môi trường Python riêng
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
+   - [architecture-patterns](mekong-contractors/architecture-patterns.md) (`mekong-contractors`): ranh giới module, phân lớp và phụ thuộc phần mềm
+   - [senior-architect](mekong-contractors/senior-architect.md) (`mekong-contractors`): System Design, tải, quyết định công nghệ và vận hành
+   - [ui-ux-pro-max](mekong-contractors/ui-ux-pro-max.md) (`mekong-contractors`): luồng UX, màn hình và wireframe responsive; bản riêng sao chép từ personal-workspace
+   - [design-system-patterns](mekong-contractors/design-system-patterns.md) (`mekong-contractors`): token ba tầng, component và quy tắc design system
    - [tech-resume-optimizer](cv-job-search/tech-resume-optimizer.md) (`cv-job-search`): viết và tối ưu CV cho vị trí kỹ thuật
    - [linkedin-profile-optimizer](cv-job-search/linkedin-profile-optimizer.md) (`cv-job-search`): cập nhật hồ sơ LinkedIn (headline, About, kinh nghiệm, kỹ năng)
 2. **Plugin** (khai báo trong `.claude/settings.json`): Claude Code tự hỏi cài khi mở repo trên máy mới (cần trust thư mục). Plugin chỉ có trong Claude Code, Antigravity không dùng được.

@@ -81,6 +81,38 @@ export async function recordEvent(
 }
 
 /**
+ * Query the latest N events for a project, returned in ascending order so
+ * projection/replay starts from the oldest in the window to the newest.
+ */
+export async function getLatestEvents(
+  projectId: string,
+  limit = 100,
+  client: {
+    aiOfficeEvent: {
+      findMany: (args: Prisma.AiOfficeEventFindManyArgs) => Promise<Array<{
+        id: bigint | number | string
+        projectId: string
+        requestId: string | null
+        taskId: string | null
+        runId: string | null
+        type: string
+        payload: unknown
+        createdAt: Date
+      }>>
+    }
+  } = prisma
+): Promise<EventRecord[]> {
+  const rows = await client.aiOfficeEvent.findMany({
+    where: { projectId },
+    orderBy: { id: "desc" },
+    take: limit,
+  })
+
+  // Return the N newest events in ascending order for projection replay
+  return rows.reverse().map(formatEventRecord)
+}
+
+/**
  * Query events for a project after a specific event ID for SSE replay.
  * Optionally filters by taskId directly in the database to prevent cursor stalling.
  */

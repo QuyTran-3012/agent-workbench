@@ -1,5 +1,6 @@
 id: bugfix
-version: 1
+version: 2
+description: "A specific reported bug; security review when the fix is backend."
 stages:
   - id: requirements
     role: requirement-analyst
@@ -14,6 +15,10 @@ stages:
     on_failure:
       goto: implementation
       max_fix_cycles: 3
+  - id: security
+    role: auditor
+    when:
+      requires_ui: false
   - id: git
     role: git-manager
   - id: final-review

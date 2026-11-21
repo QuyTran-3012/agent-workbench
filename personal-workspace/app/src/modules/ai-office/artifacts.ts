@@ -8,9 +8,11 @@ import type { Prisma } from "@/generated/prisma/client"
 export const MAX_ARTIFACT_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB limit
 export const DEFAULT_ARTIFACTS_ROOT =
   process.env.AI_OFFICE_DATA_DIR ??
-  (process.platform === "win32"
-    ? "D:\\claude-storage-local\\ai-office"
-    : "/tmp/claude-storage-local/ai-office")
+  (process.env.CLAUDE_STORAGE_LOCAL
+    ? path.join(process.env.CLAUDE_STORAGE_LOCAL, "ai-office")
+    : process.platform === "win32"
+      ? "D:\\claude-storage-local\\ai-office"
+      : "/tmp/claude-storage-local/ai-office")
 
 export class ArtifactPathTraversalError extends Error {
   constructor(public readonly requestedPath: string) {

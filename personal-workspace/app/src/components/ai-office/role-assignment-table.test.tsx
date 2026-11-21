@@ -128,4 +128,77 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).toContain("Role &amp; CLI Assignment")
     expect(html).toContain("Save Roles")
   })
+
+  it("renders model and effort as selects with options and preserves legacy values", () => {
+    const legacyProfile: EditableProfile = {
+      id: "prof-legacy",
+      stage: "implementation",
+      role: "developer",
+      cli: "agy",
+      model: "legacy-custom-model",
+      effort: "custom-effort",
+      skills: [],
+      permissions: {},
+      enabled: true,
+      version: 1,
+    }
+
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={[legacyProfile]}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    // Select elements
+    expect(html).toContain('aria-label="Model for developer"')
+    expect(html).toContain('aria-label="Effort for developer"')
+
+    // Catalog models for agy
+    expect(html).toContain("gemini-3.8-flash-medium")
+    expect(html).toContain("gemini-3.8-flash-high")
+
+    // Preserved legacy model option
+    expect(html).toContain('value="legacy-custom-model"')
+    expect(html).toContain("legacy-custom-model")
+
+    // Catalog efforts + legacy effort option + default option
+    expect(html).toContain("Mặc định (CLI)")
+    expect(html).toContain('value="custom-effort"')
+    expect(html).toContain("custom-effort")
+  })
+
+  it("renders read-only permissions column and badges from profile permissions", () => {
+    const profileWithPerms: EditableProfile = {
+      id: "prof-perms",
+      stage: "implementation",
+      role: "developer",
+      cli: "agy",
+      model: "gemini-3.8-flash-high",
+      effort: "high",
+      skills: ["shadcn"],
+      permissions: {
+        fs: "read_write",
+        network: false,
+      },
+      enabled: true,
+      version: 1,
+    }
+
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={[profileWithPerms]}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    // Column header
+    expect(html).toContain("Quyền hạn")
+
+    // Permission badges
+    expect(html).toContain("fs: read_write")
+    expect(html).toContain("network: false")
+  })
 })

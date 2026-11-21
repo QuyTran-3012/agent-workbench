@@ -52,6 +52,17 @@ export function fakeHandoffStep(
 
 /** Happy path for the five execution stages; no process is spawned. */
 export const DEFAULT_FAKE_SCRIPT: Record<string, FakeStageStep[]> = {
+  "ui-design": [
+    fakeHandoffStep(
+      {
+        "ux-spec.md": "# Fake UX Spec\n\nUser flows and states.",
+        "design-spec.md": "# Fake Design Spec\n\nLayouts and components.",
+        "tokens.json": '{\n  "colors": { "primary": "#000" }\n}',
+        "component-spec.md": "# Fake Component Spec\n\nVariants and states.",
+      },
+      { from: "ui-designer", to: "design-validator" }
+    ),
+  ],
   implementation: [
     fakeHandoffStep({ "implementation.md": "fake implementation", "changed-files.json": "[]" }, { from: "developer", to: "qa-engineer" }),
   ],

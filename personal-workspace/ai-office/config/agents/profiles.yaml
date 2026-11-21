@@ -7,7 +7,7 @@ profiles:
     role: requirement-analyst
     cli: claude
     model: opus
-    effort: high
+    effort: medium
     skills:
       - spec-driven-development
     permissions:
@@ -21,7 +21,7 @@ profiles:
     role: task-planner
     cli: claude
     model: opus
-    effort: high
+    effort: medium
     skills:
       - superpowers:writing-plans
     permissions:
@@ -35,7 +35,7 @@ profiles:
     role: system-architect
     cli: claude
     model: opus
-    effort: high
+    effort: medium
     skills:
       - api-design-principles
       - supabase-postgres-best-practices
@@ -44,6 +44,21 @@ profiles:
       - codebase-design
     permissions:
       fs: read
+      git: false
+      network: false
+      deploy: false
+    enabled: true
+
+  - stage: ui-design
+    role: ui-designer
+    cli: agy
+    model: gemini-3.8-flash-medium
+    skills:
+      - ui-ux-pro-max
+      - frontend-design
+      - shadcn
+    permissions:
+      fs: read_write
       git: false
       network: false
       deploy: false
@@ -61,13 +76,12 @@ profiles:
       git: false
       network: false
       deploy: false
-    enabled: true
+    enabled: false
 
   - stage: wireframe
     role: ui-designer
     cli: agy
-    model: gemini-3.8-flash-high
-    effort: high
+    model: gemini-3.8-flash-medium
     skills:
       - frontend-design
       - ui-ux-pro-max
@@ -77,13 +91,12 @@ profiles:
       git: false
       network: false
       deploy: false
-    enabled: true
+    enabled: false
 
   - stage: design-system
     role: design-system-engineer
     cli: agy
-    model: gemini-3.8-flash-high
-    effort: high
+    model: gemini-3.8-flash-medium
     skills:
       - ui-ux-pro-max
       - shadcn
@@ -92,7 +105,7 @@ profiles:
       git: false
       network: false
       deploy: false
-    enabled: true
+    enabled: false
 
   - stage: design-validation
     role: design-validator
@@ -111,8 +124,7 @@ profiles:
   - stage: implementation
     role: developer
     cli: agy
-    model: gemini-3.8-flash-high
-    effort: high
+    model: gemini-3.8-flash-medium
     skills:
       - vercel-react-best-practices
       - prisma-client-api
@@ -145,7 +157,7 @@ profiles:
     role: auditor
     cli: codex
     model: gpt-6.1-sol
-    effort: high
+    effort: medium
     skills:
       - security-and-hardening
     permissions:
@@ -155,25 +167,11 @@ profiles:
       deploy: false
     enabled: true
 
-  - stage: git
-    role: git-manager
-    cli: codex
-    model: gpt-6-luna
-    effort: low
-    skills:
-      - git-workflow-and-versioning
-    permissions:
-      fs: read_write
-      git: true
-      network: false
-      deploy: false
-    enabled: true
-
   - stage: final-review
     role: release-reviewer
     cli: claude
     model: opus
-    effort: high
+    effort: medium
     skills:
       - ponytail-review
     permissions:

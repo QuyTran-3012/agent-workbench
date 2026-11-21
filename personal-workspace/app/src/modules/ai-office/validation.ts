@@ -202,6 +202,9 @@ export const TaskPlanItemSchema = z.object({
   description: z.string().optional().nullable(),
   allowedFiles: z.array(z.string()).default([]),
   verification: z.array(z.string()).default([]),
+  workflow: z.string().min(1).optional(),
+  requiresUi: z.boolean().optional(),
+  workflowReason: z.string().max(500).optional(),
 })
 
 export type TaskPlanItem = z.infer<typeof TaskPlanItemSchema>

@@ -315,5 +315,6 @@ export function buildClaudeArgv(req: StageRunRequest): string[] {
     "--permission-mode", "acceptEdits", "--add-dir", req.outputDir,
   ]
   if (req.model) argv.push("--model", req.model)
+  if (req.effort) argv.push("--effort", req.effort)
   return argv
 }

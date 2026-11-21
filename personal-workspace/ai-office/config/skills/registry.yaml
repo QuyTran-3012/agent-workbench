@@ -5,6 +5,7 @@ skills:
   - id: grilling
     version: "1"
     description: Stress-test a plan or decision
+    descriptionVi: "Chất vấn để thử độ chắc của plan"
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/grilling/SKILL.md, sha256: befdff1e27a1dfe2a294d5871169ac1afe16d983911daa4f32627514a48c1e15 }
       - { cli: agy, kind: repo-skill, path: .claude/skills/grilling/SKILL.md, sha256: befdff1e27a1dfe2a294d5871169ac1afe16d983911daa4f32627514a48c1e15 }
@@ -16,6 +17,7 @@ skills:
   - id: api-design-principles
     version: "1"
     description: REST and GraphQL API design
+    descriptionVi: "Nguyên tắc thiết kế API REST/GraphQL"
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 1f6166c23c0a0f32d703c19d84b3c30c2873daefb9e8732339a009934fa17013 }
       - { cli: agy, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 1f6166c23c0a0f32d703c19d84b3c30c2873daefb9e8732339a009934fa17013 }
@@ -27,6 +29,7 @@ skills:
   - id: supabase-postgres-best-practices
     version: "1"
     description: PostgreSQL best practices
+    descriptionVi: "Chuẩn schema, index, truy vấn PostgreSQL"
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855 }
       - { cli: agy, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855 }
@@ -38,6 +41,7 @@ skills:
   - id: humanizer
     version: "1"
     description: Rewrite AI-sounding prose
+    descriptionVi: "Viết lại văn bản cho bớt giọng AI"
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/humanizer/SKILL.md, sha256: 0612f1dfb1672b0ea9b97e139bf1f06cabe98d8b27424fe8ff01e1fb4cc99cad }
       - { cli: agy, kind: repo-skill, path: .claude/skills/humanizer/SKILL.md, sha256: 0612f1dfb1672b0ea9b97e139bf1f06cabe98d8b27424fe8ff01e1fb4cc99cad }
@@ -49,6 +53,7 @@ skills:
   - id: archify
     version: "1"
     description: Architecture diagrams as HTML
+    descriptionVi: "Vẽ sơ đồ kiến trúc, luồng dạng HTML"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 1382cfb7108b05e500b82af93c04fd7b694430d3908039bd92d634f01c1e7181 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 1382cfb7108b05e500b82af93c04fd7b694430d3908039bd92d634f01c1e7181 }
@@ -60,6 +65,7 @@ skills:
   - id: ui-ux-pro-max
     version: "1"
     description: UI/UX design intelligence
+    descriptionVi: "Tra cứu chuẩn UI/UX: style, màu, font, bố cục"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: b43038a4f7c07221bac0f6af786c0728f312e8687a0effaa6591b9c429babd9d }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: b43038a4f7c07221bac0f6af786c0728f312e8687a0effaa6591b9c429babd9d }
@@ -71,6 +77,7 @@ skills:
   - id: frontend-design
     version: "1"
     description: Distinctive visual design
+    descriptionVi: "Định hướng thẩm mỹ, tránh giao diện rập khuôn"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3 }
@@ -82,6 +89,7 @@ skills:
   - id: shadcn
     version: "1"
     description: shadcn/ui components
+    descriptionVi: "Tìm, thêm và ghép component shadcn/ui"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 93951e5e83f616a3e046491c00d770bd54c0a64164706cd1191822a233d27592 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 93951e5e83f616a3e046491c00d770bd54c0a64164706cd1191822a233d27592 }
@@ -93,6 +101,7 @@ skills:
   - id: vercel-react-best-practices
     version: "1"
     description: React and Next.js performance
+    descriptionVi: "Viết React/Next.js nhanh, đúng cách"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355 }
@@ -104,6 +113,7 @@ skills:
   - id: prisma-client-api
     version: "1"
     description: Prisma Client API reference
+    descriptionVi: "Tra cứu truy vấn, quan hệ, transaction Prisma"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: d033821313dc64b2b7dee120c6904b7d4457813e3b9c82d9584f7dee74baabe4 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: d033821313dc64b2b7dee120c6904b7d4457813e3b9c82d9584f7dee74baabe4 }
@@ -115,6 +125,7 @@ skills:
   - id: web-design-guidelines
     version: "1"
     description: UI and accessibility review
+    descriptionVi: "Rà UI và khả năng truy cập theo guideline"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f }
@@ -126,6 +137,7 @@ skills:
   - id: superpowers:writing-plans
     version: "7.0.2"
     description: Write implementation plans
+    descriptionVi: "Viết plan triển khai từng bước"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/claude-plugins-official/superpowers/7.0.2/skills/writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
     inputs: []
@@ -135,6 +147,7 @@ skills:
   - id: ponytail-review
     version: "5.3.3"
     description: Quality review of a change
+    descriptionVi: "Review chất lượng một thay đổi"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/ponytail/ponytail/5.3.3/skills/ponytail-review/SKILL.md, sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e }
     inputs: []
@@ -144,6 +157,7 @@ skills:
   - id: spec-driven-development
     version: "1"
     description: Write a spec before coding
+    descriptionVi: "Viết spec rõ trước khi code"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/spec-driven-development/SKILL.md, sha256: 516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/spec-driven-development/SKILL.md, sha256: 516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed }
@@ -155,6 +169,7 @@ skills:
   - id: documentation-and-adrs
     version: "1"
     description: Docs and architecture decision records
+    descriptionVi: "Viết tài liệu và ghi quyết định kiến trúc (ADR)"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs/SKILL.md, sha256: a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/documentation-and-adrs/SKILL.md, sha256: a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096 }
@@ -166,6 +181,7 @@ skills:
   - id: incremental-implementation
     version: "1"
     description: Small verified implementation steps
+    descriptionVi: "Code từng bước nhỏ, kiểm sau mỗi bước"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/incremental-implementation/SKILL.md, sha256: df66536610071727feae1ca95f3c391c248ad828041750ccd3699cce763aa00b }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/incremental-implementation/SKILL.md, sha256: df66536610071727feae1ca95f3c391c248ad828041750ccd3699cce763aa00b }
@@ -177,6 +193,7 @@ skills:
   - id: test-driven-development
     version: "1"
     description: Test-first development
+    descriptionVi: "Viết test trước rồi mới code"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/test-driven-development/SKILL.md, sha256: 24ff76db6227bd74075381f16a5830add333439968f23c3f73987fac2290fe2a }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/test-driven-development/SKILL.md, sha256: 24ff76db6227bd74075381f16a5830add333439968f23c3f73987fac2290fe2a }
@@ -188,6 +205,7 @@ skills:
   - id: code-review-and-quality
     version: "1"
     description: Code review and quality gates
+    descriptionVi: "Review code và cổng chất lượng"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/code-review-and-quality/SKILL.md, sha256: 4699e7a1b4ad2f325a77cad28d9f78ea11fd9f7f0e1e813e0cbbbab4e7964607 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/code-review-and-quality/SKILL.md, sha256: 4699e7a1b4ad2f325a77cad28d9f78ea11fd9f7f0e1e813e0cbbbab4e7964607 }
@@ -199,6 +217,7 @@ skills:
   - id: debugging-and-error-recovery
     version: "1"
     description: Systematic debugging
+    descriptionVi: "Tìm nguyên nhân lỗi có hệ thống"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery/SKILL.md, sha256: 95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/debugging-and-error-recovery/SKILL.md, sha256: 95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1 }
@@ -210,6 +229,7 @@ skills:
   - id: security-and-hardening
     version: "1"
     description: Security hardening checklist
+    descriptionVi: "Checklist bảo mật và gia cố"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/security-and-hardening/SKILL.md, sha256: f78655c64329b53ee216c9bc1b8c01f6cd40d2e9caad35944f4b0dbed8fd16b7 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/security-and-hardening/SKILL.md, sha256: f78655c64329b53ee216c9bc1b8c01f6cd40d2e9caad35944f4b0dbed8fd16b7 }
@@ -218,20 +238,10 @@ skills:
     outputs: []
     dependencies: []
     permissions: { fs: read, network: false }
-  - id: git-workflow-and-versioning
-    version: "1"
-    description: Git workflow and versioning
-    implementations:
-      - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
-      - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
-      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning/SKILL.md, sha256: d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d }
-    inputs: []
-    outputs: []
-    dependencies: []
-    permissions: { fs: read, network: false }
   - id: shipping-and-launch
     version: "1"
     description: Pre-launch checklist and rollout
+    descriptionVi: "Checklist trước khi phát hành và rollout"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/shipping-and-launch/SKILL.md, sha256: 92fec446ec4e947a7b8aac88b851aa5743ff8cb39d5987fb53df08ba8a160d64 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/shipping-and-launch/SKILL.md, sha256: 92fec446ec4e947a7b8aac88b851aa5743ff8cb39d5987fb53df08ba8a160d64 }
@@ -243,6 +253,7 @@ skills:
   - id: codebase-design
     version: "1"
     description: Deep-module design vocabulary
+    descriptionVi: "Thiết kế module sâu, giao diện gọn"
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/codebase-design/SKILL.md, sha256: 2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/codebase-design/SKILL.md, sha256: 2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2 }

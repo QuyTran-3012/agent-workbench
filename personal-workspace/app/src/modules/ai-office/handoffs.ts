@@ -5,12 +5,17 @@ import { recordEvent, type PrismaTransactionClient } from "./events"
 import type { ArtifactReference } from "./types"
 import { HandoffFileSchema, type HandoffFile } from "./validation"
 
-export const REQUIRED_ARTIFACTS: Record<ExecutionStage, string[]> = {
+export const REQUIRED_ARTIFACTS: Record<ExecutionStage, string[]> & Record<string, string[]> = {
   implementation: ["implementation.md", "changed-files.json"],
   verification: ["test-report.json"],
   security: ["security-report.md"],
-  git: ["commit-message.md"],
+  git: [],
   "final-review": ["final-review.md"],
+  "ui-design": ["ux-spec.md", "design-spec.md", "tokens.json", "component-spec.md"],
+  "ux-research": ["ux-spec.md"],
+  wireframe: ["design-spec.md"],
+  "design-system": ["tokens.json", "component-spec.md"],
+  "design-validation": ["design-validation.md"],
 }
 
 export type HandoffRejectReason =
@@ -95,7 +100,9 @@ export async function persistHandoffVerdict(
       fromRole,
       toRole,
       artifacts: verdict.ok ? (verdict.artifacts as unknown as object[]) : [],
-      claimedChecks: verdict.ok ? (verdict.handoff.claimedChecks as object) : {},
+      claimedChecks: verdict.ok
+        ? (verdict.handoff.claimedChecks as object)
+        : { rejectionReason: verdict.reason, detail: verdict.detail },
       status: accepted ? "accepted" : "rejected",
       validatedAt: new Date(),
     },

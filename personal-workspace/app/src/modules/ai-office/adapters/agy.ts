@@ -198,7 +198,7 @@ export async function checkAgyHealth(
 export function buildAgyArgv(req: StageRunRequest): string[] {
   const argv = ["agy", "--add-dir", req.cwd]
   if (req.model) argv.push("--model", req.model)
-  if (req.effort) argv.push("--effort", req.effort)
+  // No --effort: agy 1.5.13 rejects it unless it equals the model id's suffix (gemini-3.8-flash-medium), and for models without a suffix.
   argv.push(
     "--input-format", "stream-json",
     "--output-format", "stream-json",

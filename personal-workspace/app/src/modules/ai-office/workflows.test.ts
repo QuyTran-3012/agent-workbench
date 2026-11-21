@@ -153,14 +153,21 @@ stages:
     expect(snap.stages).toEqual(def.stages)
   })
 
-  it("loads all 5 default workflow YAML files without error", async () => {
+  it("loads all 6 default workflow YAML files without error and with description", async () => {
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(5)
+    expect(workflows.size).toBe(6)
     expect(workflows.has("full-sdlc")).toBe(true)
     expect(workflows.has("frontend-feature")).toBe(true)
     expect(workflows.has("backend-feature")).toBe(true)
+    expect(workflows.has("small-change")).toBe(true)
     expect(workflows.has("bugfix")).toBe(true)
     expect(workflows.has("hotfix")).toBe(true)
+
+    for (const [id, wf] of workflows.entries()) {
+      expect(wf.description, `Workflow '${id}' is missing a description`).toBeDefined()
+      expect(typeof wf.description).toBe("string")
+      expect(wf.description!.length).toBeGreaterThan(0)
+    }
 
     const fullSdlc = workflows.get("full-sdlc")!
     expect(fullSdlc.stages.length).toBeGreaterThan(5)
@@ -178,9 +185,7 @@ stages:
     })
 
     const skippedStages = resolved.filter((s) => s.skipped).map((s) => s.id)
-    expect(skippedStages).toContain("ux-research")
-    expect(skippedStages).toContain("wireframe")
-    expect(skippedStages).toContain("design-system")
+    expect(skippedStages).toContain("ui-design")
     expect(skippedStages).toContain("design-validation")
 
     const activeStages = resolved.filter((s) => !s.skipped).map((s) => s.id)
@@ -237,11 +242,41 @@ stages:
     expect((stageWithoutRole as { role?: string }).role).toBeUndefined()
   })
 
-  it("G1: all 5 real workflows have valid stages and at least one execution stage under both requiresUi=true and false", async () => {
+  it("workflows validation accepts ui-design and still accepts old ids", async () => {
+    const { parseWorkflowYaml } = await import("./workflows")
+
+    const wfWithUiDesign = `
+id: test-ui-design
+version: 1
+stages:
+  - { id: requirements, role: requirement-analyst }
+  - { id: ui-design, role: ui-designer }
+  - { id: implementation, role: developer }
+`
+    const wfWithOldStages = `
+id: test-old-stages
+version: 1
+stages:
+  - { id: requirements, role: requirement-analyst }
+  - { id: ux-research, role: ux-researcher }
+  - { id: wireframe, role: ui-designer }
+  - { id: design-system, role: design-system-engineer }
+  - { id: implementation, role: developer }
+`
+    expect(() => parseWorkflowYaml(wfWithUiDesign)).not.toThrow()
+    expect(() => parseWorkflowYaml(wfWithOldStages)).not.toThrow()
+    const defNew = parseWorkflowYaml(wfWithUiDesign)
+    expect(defNew.stages.map((s) => s.id)).toEqual(["requirements", "ui-design", "implementation"])
+    const defOld = parseWorkflowYaml(wfWithOldStages)
+    expect(defOld.stages.map((s) => s.id)).toEqual(["requirements", "ux-research", "wireframe", "design-system", "implementation"])
+  })
+
+  it("G1: all 6 real workflows have valid stages and at least one execution stage under both requiresUi=true and false", async () => {
     const KNOWN_PLANNING_DESIGN = new Set([
       "requirements",
       "planning",
       "architecture",
+      "ui-design",
       "ux-research",
       "wireframe",
       "design-system",
@@ -257,7 +292,7 @@ stages:
     ])
 
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(5)
+    expect(workflows.size).toBe(6)
 
     for (const [id, wf] of workflows.entries()) {
       for (const requiresUi of [true, false]) {
@@ -288,5 +323,114 @@ stages:
         ).toBeGreaterThan(0)
       }
     }
+  })
+
+  it("small-change resolves to stages without security when requires_ui is true and with security when false", async () => {
+    const workflows = await loadWorkflows()
+    const smallChange = workflows.get("small-change")!
+    expect(smallChange).toBeDefined()
+    expect(smallChange.version).toBe(1)
+
+    // Stage order: planning -> approval -> implementation -> verification -> security -> git -> final-review
+    const stageIds = smallChange.stages.map((s) => s.id)
+    expect(stageIds).toEqual([
+      "planning",
+      "approval",
+      "implementation",
+      "verification",
+      "security",
+      "git",
+      "final-review",
+    ])
+
+    // When requiresUi: true, security is skipped
+    const resolvedWithUi = resolveWorkflowStages(smallChange, {
+      requiresUi: true,
+      releaseRequested: false,
+    })
+    const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
+    expect(activeWithUi).not.toContain("security")
+    expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
+
+    // When requiresUi: false, security is active
+    const resolvedWithoutUi = resolveWorkflowStages(smallChange, {
+      requiresUi: false,
+      releaseRequested: false,
+    })
+    const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)
+    expect(activeWithoutUi).toContain("security")
+    expect(resolvedWithoutUi.find((s) => s.id === "security")?.skipped).toBe(false)
+  })
+
+  it("backend-feature includes planning and security for both requires_ui values", async () => {
+    const workflows = await loadWorkflows()
+    const backendWf = workflows.get("backend-feature")!
+    expect(backendWf).toBeDefined()
+    expect(backendWf.version).toBe(2)
+
+    // Planning stage right after architecture
+    const stageIds = backendWf.stages.map((s) => s.id)
+    const archIdx = stageIds.indexOf("architecture")
+    const planIdx = stageIds.indexOf("planning")
+    expect(archIdx).toBeGreaterThanOrEqual(0)
+    expect(planIdx).toBe(archIdx + 1)
+
+    // Security has no when block and runs for both requires_ui=true and false
+    for (const requiresUi of [true, false]) {
+      const resolved = resolveWorkflowStages(backendWf, {
+        requiresUi,
+        releaseRequested: false,
+      })
+      const activeStages = resolved.filter((s) => !s.skipped).map((s) => s.id)
+      expect(activeStages, `requiresUi=${requiresUi} must include planning`).toContain("planning")
+      expect(activeStages, `requiresUi=${requiresUi} must include security`).toContain("security")
+    }
+  })
+
+  it("bugfix includes security only when requires_ui is false", async () => {
+    const workflows = await loadWorkflows()
+    const bugfixWf = workflows.get("bugfix")!
+    expect(bugfixWf).toBeDefined()
+    expect(bugfixWf.version).toBe(2)
+
+    // Security stage between verification and git
+    const stageIds = bugfixWf.stages.map((s) => s.id)
+    const verifIdx = stageIds.indexOf("verification")
+    const secIdx = stageIds.indexOf("security")
+    const gitIdx = stageIds.indexOf("git")
+    expect(verifIdx).toBeGreaterThanOrEqual(0)
+    expect(secIdx).toBe(verifIdx + 1)
+    expect(gitIdx).toBe(secIdx + 1)
+
+    // When requiresUi: true, security is skipped
+    const resolvedWithUi = resolveWorkflowStages(bugfixWf, {
+      requiresUi: true,
+      releaseRequested: false,
+    })
+    const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
+    expect(activeWithUi).not.toContain("security")
+    expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
+
+    // When requiresUi: false, security is active
+    const resolvedWithoutUi = resolveWorkflowStages(bugfixWf, {
+      requiresUi: false,
+      releaseRequested: false,
+    })
+    const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)
+    expect(activeWithoutUi).toContain("security")
+    expect(resolvedWithoutUi.find((s) => s.id === "security")?.skipped).toBe(false)
+  })
+
+  it("full-sdlc workflow lists planning stages in order: requirements, architecture, planning", async () => {
+    const workflows = await loadWorkflows()
+    const fullSdlc = workflows.get("full-sdlc")!
+    expect(fullSdlc).toBeDefined()
+    const stageIds = fullSdlc.stages.map((s) => s.id)
+    const reqIdx = stageIds.indexOf("requirements")
+    const archIdx = stageIds.indexOf("architecture")
+    const planIdx = stageIds.indexOf("planning")
+    expect(reqIdx).toBeGreaterThanOrEqual(0)
+    expect(archIdx).toBeGreaterThan(reqIdx)
+    expect(planIdx).toBeGreaterThan(archIdx)
   })
 })

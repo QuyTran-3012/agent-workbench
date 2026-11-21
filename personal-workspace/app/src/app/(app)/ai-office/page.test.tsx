@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
   getLocale: vi.fn(),
   listProjects: vi.fn(),
-  getEventsAfter: vi.fn(),
+  getLatestEvents: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
   }),
@@ -28,7 +28,7 @@ vi.mock("@/modules/ai-office/service", () => ({
 }))
 
 vi.mock("@/modules/ai-office/events", () => ({
-  getEventsAfter: mocks.getEventsAfter,
+  getLatestEvents: mocks.getLatestEvents,
 }))
 
 import AiOfficePage from "./page"
@@ -109,13 +109,13 @@ describe("AiOfficePage", () => {
     mocks.requireUser.mockResolvedValue({ id: "u3", email: "a@example.com", role: "admin", name: "Admin", banned: false })
     mocks.getLocale.mockResolvedValue("en")
     mocks.listProjects.mockResolvedValue([{ id: "p1" }])
-    mocks.getEventsAfter.mockResolvedValue([
+    mocks.getLatestEvents.mockResolvedValue([
       { id: "1", projectId: "p1", type: "run.started", payload: { stage: "git" }, createdAt: new Date(0) },
     ])
 
     const html = renderToString(await AiOfficePage())
 
-    expect(mocks.getEventsAfter).toHaveBeenCalledWith("p1", null, 2000)
+    expect(mocks.getLatestEvents).toHaveBeenCalledWith("p1", 2000)
     expect(html).toContain("Running")
     expect(html).not.toContain("No projects or sessions yet")
   })

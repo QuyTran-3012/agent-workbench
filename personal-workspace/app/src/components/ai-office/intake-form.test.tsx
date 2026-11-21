@@ -17,6 +17,7 @@ describe("IntakeForm Component", () => {
     expect(html).toContain("Payment Service")
     expect(html).toContain("payment-svc")
     expect(html).toContain("Full SDLC")
+    expect(html).toContain("Small Change (plan → dev → verify, no design)")
     expect(html).toContain("Yêu cầu thiết kế giao diện (Requires UI)")
     expect(html).toContain("Tạo yêu cầu (Submit Request)")
     expect(html).not.toContain("release_requested")

@@ -160,12 +160,12 @@ const changes = fakeHandoffStep({ "final-review.md": "Verdict: changes" })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe("runTaskPipeline", () => {
-  it("fake chain reaches COMPLETED with 5 accepted handoffs in stage order", async () => {
+  it("fake chain reaches COMPLETED with 4 accepted handoffs in stage order (no git agent run)", async () => {
     const h = makeDb()
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(res.finalState).toBe("COMPLETED")
-    expect(stagesRun(h)).toEqual(["implementation", "verification", "security", "git", "final-review"])
-    expect(h.get().handoffs.map((x) => x.status)).toEqual(Array(5).fill("accepted"))
+    expect(stagesRun(h)).toEqual(["implementation", "verification", "security", "final-review"])
+    expect(h.get().handoffs.map((x) => x.status)).toEqual(Array(4).fill("accepted"))
     expect(h.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(true)
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ branch: "ai-office/TASK-1" }))
     expect(h.get().taskRuns[0].status).toBe("succeeded")
@@ -243,7 +243,7 @@ describe("runTaskPipeline", () => {
     await go(h, spy)
     const again = await go(h, spy)
     expect(again.finalState).toBe("COMPLETED")
-    expect(spy).toHaveBeenCalledTimes(5)
+    expect(spy).toHaveBeenCalledTimes(4)
   })
 
   it("cancel during implementation kills the tree and ends CANCELLED", async () => {
@@ -424,7 +424,8 @@ describe("runTaskPipeline", () => {
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(res.finalState).toBe("PAUSED")
     const gitRun = h.get().agentRuns.find((r) => r.stage === "git")
-    expect(gitRun?.status).toBe("paused")
+    expect(gitRun).toBeUndefined()
+    expect(h.get().agentRuns.every((r) => r.status !== "running")).toBe(true)
   })
 
   // F1 & F3 & F4 Workflow execution tests
@@ -469,6 +470,53 @@ describe("runTaskPipeline", () => {
     const resNonUi = await go(hNonUi, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(resNonUi.finalState).toBe("COMPLETED")
     expect(stagesRun(hNonUi)).toEqual(["implementation", "security"])
+  })
+
+  it("task.requiresUi false overrides request true in pipeline stage resolution", async () => {
+    const h = makeDb()
+    h.get().plans[0].request.requiresUi = true
+    h.get().tasks[0].requiresUi = false
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-ui-override",
+        version: 1,
+        sha256: "hash-ui-override",
+        stages: [
+          { id: "implementation", role: "developer" },
+          { id: "security", role: "auditor", when: { requires_ui: false } },
+        ],
+      },
+    }
+
+    events = []
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(["implementation", "security"])
+    expect(events.some((e) => e.type === "stage.skipped" && e.payload?.stage === "security")).toBe(false)
+  })
+
+  it("task.requiresUi null falls back to request requiresUi in pipeline stage resolution", async () => {
+    const h = makeDb()
+    h.get().plans[0].request.requiresUi = true
+    h.get().tasks[0].requiresUi = null
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: {
+        id: "wf-ui-fallback",
+        version: 1,
+        sha256: "hash-ui-fallback",
+        stages: [
+          { id: "implementation", role: "developer" },
+          { id: "security", role: "auditor", when: { requires_ui: false } },
+        ],
+      },
+    }
+
+    events = []
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(["implementation"])
+    expect(stagesRun(h)).not.toContain("security")
+    expect(events.some((e) => e.type === "stage.skipped" && e.payload?.stage === "security")).toBe(true)
   })
 
   it("F3: human gate is bypassed in execution without runner ever called", async () => {
@@ -629,7 +677,7 @@ describe("runTaskPipeline", () => {
     const runner = vi.fn().mockImplementation(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     const res = await go(h, runner)
     expect(res.finalState).toBe("COMPLETED")
-    expect(stagesRun(h)).toEqual(["implementation", "verification", "git", "final-review"])
+    expect(stagesRun(h)).toEqual(["implementation", "verification", "final-review"])
     expect(events.some((e) => e.type === "task.failed")).toBe(false)
   })
 
@@ -686,5 +734,182 @@ describe("runTaskPipeline", () => {
     // Assert stage.skipped was NOT re-emitted: total count is still 1
     const skippedEvents2 = events.filter((e) => e.type === "stage.skipped" && e.payload?.stage === "security")
     expect(skippedEvents2).toHaveLength(1)
+  })
+
+  it("git stage uses commit-message.md when present, falls back to default otherwise, and creates no agent run", async () => {
+    // 1. When commit-message.md is present in implementation artifacts:
+    const h1 = makeDb()
+    const customCommitScript = script({
+      implementation: [
+        fakeHandoffStep({
+          "implementation.md": "impl",
+          "changed-files.json": "[]",
+          "commit-message.md": "feat: custom commit title\n\nExtended body description",
+        }),
+      ],
+    })
+    const res1 = await go(h1, createFakeStageRunner(customCommitScript))
+    expect(res1.finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        branch: "ai-office/TASK-1",
+        message: "feat: custom commit title",
+      })
+    )
+    expect(h1.get().agentRuns.some((r) => r.stage === "git")).toBe(false)
+    expect(h1.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(true)
+
+    // 2. When commit-message.md is missing: falls back to <KEY>: <title>
+    commit.mockClear()
+    const h2 = makeDb()
+    h2.get().tasks[0].id = "t2"
+    h2.get().tasks[0].key = "TASK-2"
+    h2.get().tasks[0].title = "Second task"
+    h2.get().taskRuns[0].id = "r2"
+    h2.get().taskRuns[0].taskId = "t2"
+    const res2 = await runTaskPipeline(
+      h2.db,
+      { taskRunId: "r2", runner: createFakeStageRunner(DEFAULT_FAKE_SCRIPT), artifactsRoot: path.join(tmp, "art2"), worktreesRoot: path.join(tmp, "wts2"), signal: new AbortController().signal },
+      deps()
+    )
+    expect(res2.finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "TASK-2: Second task",
+      })
+    )
+    expect(h2.get().agentRuns.some((r) => r.stage === "git")).toBe(false)
+
+    // 3. When commit-message.md has first line > 200 chars: capped to 200
+    commit.mockClear()
+    const h3 = makeDb()
+    h3.get().tasks[0].id = "t3"
+    h3.get().taskRuns[0].id = "r3"
+    h3.get().taskRuns[0].taskId = "t3"
+    const longTitle = "a".repeat(250)
+    const longCommitScript = script({
+      implementation: [
+        fakeHandoffStep({
+          "implementation.md": "impl",
+          "changed-files.json": "[]",
+          "commit-message.md": longTitle,
+        }),
+      ],
+    })
+    const res3 = await runTaskPipeline(
+      h3.db,
+      { taskRunId: "r3", runner: createFakeStageRunner(longCommitScript), artifactsRoot: path.join(tmp, "art3"), worktreesRoot: path.join(tmp, "wts3"), signal: new AbortController().signal },
+      deps()
+    )
+    expect(res3.finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "a".repeat(200),
+      })
+    )
+    expect(h3.get().agentRuns.some((r) => r.stage === "git")).toBe(false)
+
+    // 4. When commit-message.md is written in worktree:
+    commit.mockClear()
+    const h4 = makeDb()
+    h4.get().tasks[0].id = "t4"
+    h4.get().tasks[0].key = "TASK-4"
+    h4.get().taskRuns[0].id = "r4"
+    h4.get().taskRuns[0].taskId = "t4"
+    const res4 = await runTaskPipeline(
+      h4.db,
+      {
+        taskRunId: "r4",
+        runner: async (req) => {
+          if (req.stage === "implementation") {
+            fs.mkdirSync(req.cwd, { recursive: true })
+            fs.writeFileSync(path.join(req.cwd, "commit-message.md"), "feat: worktree message\n")
+          }
+          return createFakeStageRunner(DEFAULT_FAKE_SCRIPT)(req)
+        },
+        artifactsRoot: path.join(tmp, "art4"),
+        worktreesRoot: path.join(tmp, "wts4"),
+        signal: new AbortController().signal,
+      },
+      deps()
+    )
+    expect(res4.finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "feat: worktree message",
+      })
+    )
+    expect(h4.get().agentRuns.some((r) => r.stage === "git")).toBe(false)
+  })
+
+  it("injects graph prompt lines only for implementation and final-review when graph is available", async () => {
+    const h = makeDb()
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (req) => {
+      prompts[req.stage] = fs.readFileSync(req.promptFile, "utf-8")
+      return createFakeStageRunner(DEFAULT_FAKE_SCRIPT)(req)
+    }
+
+    const detectGraphMock = vi.fn().mockReturnValue({
+      available: true,
+      commit: "feedbeef",
+      wrapperPath: "/repo/tools/graphify.ps1",
+    })
+
+    const res = await runTaskPipeline(
+      h.db,
+      {
+        taskRunId: "r1",
+        runner,
+        artifactsRoot: path.join(tmp, "art-graph"),
+        worktreesRoot: path.join(tmp, "wts-graph"),
+        signal: new AbortController().signal,
+      },
+      {
+        ...deps(),
+        detectGraph: detectGraphMock,
+      }
+    )
+
+    expect(res.finalState).toBe("COMPLETED")
+    // implementation and final-review have graph prompt lines
+    expect(prompts["implementation"]).toContain('powershell -NoProfile -File /repo/tools/graphify.ps1 query "<question>"')
+    expect(prompts["implementation"]).toContain("Graph built from commit feedbeef;")
+    expect(prompts["final-review"]).toContain('powershell -NoProfile -File /repo/tools/graphify.ps1 query "<question>"')
+    expect(prompts["final-review"]).toContain("Graph built from commit feedbeef;")
+
+    // verification and security do NOT have graph prompt lines
+    expect(prompts["verification"]).not.toContain("powershell -NoProfile -File")
+    expect(prompts["security"]).not.toContain("powershell -NoProfile -File")
+  })
+
+  it("does not inject graph prompt lines into execution stages when graph is unavailable", async () => {
+    const h = makeDb()
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (req) => {
+      prompts[req.stage] = fs.readFileSync(req.promptFile, "utf-8")
+      return createFakeStageRunner(DEFAULT_FAKE_SCRIPT)(req)
+    }
+
+    const detectGraphMock = vi.fn().mockReturnValue({ available: false })
+
+    const res = await runTaskPipeline(
+      h.db,
+      {
+        taskRunId: "r1",
+        runner,
+        artifactsRoot: path.join(tmp, "art-nograph"),
+        worktreesRoot: path.join(tmp, "wts-nograph"),
+        signal: new AbortController().signal,
+      },
+      {
+        ...deps(),
+        detectGraph: detectGraphMock,
+      }
+    )
+
+    expect(res.finalState).toBe("COMPLETED")
+    expect(prompts["implementation"]).not.toContain("graphify.ps1")
+    expect(prompts["final-review"]).not.toContain("graphify.ps1")
   })
 })

@@ -29,6 +29,7 @@ const EntrySchema = z
     id: z.string().min(1),
     version: z.string().min(1),
     description: z.string(),
+    descriptionVi: z.string().optional(),
     implementations: z.array(ImplementationSchema).min(1),
     inputs: z.array(z.string()).default([]),
     outputs: z.array(z.string()).default([]),
@@ -187,6 +188,8 @@ export async function rescanSkillRegistry(
       const data = {
         path: impl.path,
         sha256: impl.sha256,
+        description: entry.description ?? null,
+        descriptionVi: entry.descriptionVi ?? null,
         inputs: entry.inputs,
         outputs: entry.outputs,
         dependencies: entry.dependencies,
@@ -216,3 +219,116 @@ export function cliReportsSkillLoad(cli: ValidCli): boolean {
   const c = CAPS[cli] as { invocationContract?: { skillAndRuleLoading?: { skillLoadReported?: unknown } } }
   return c.invocationContract?.skillAndRuleLoading?.skillLoadReported === true
 }
+
+export interface SkillDisplayCli {
+  cli: ValidCli
+  status: string
+  sha256: string
+  reportsSkillLoad: boolean
+}
+
+export interface SkillDisplayRow {
+  skillId: string
+  version: string
+  description: string
+  clis: SkillDisplayCli[]
+  roles: string[]
+  hasIssues: boolean
+}
+
+export interface SkillRegistryDbRow {
+  skillId: string
+  version: string
+  cli: string
+  path?: string
+  sha256: string
+  description?: string | null
+  descriptionVi?: string | null
+  status: string
+}
+
+export interface AgentProfileDbRow {
+  role: string
+  skills: unknown
+  enabled?: boolean
+  projectId?: string | null
+}
+
+export function groupSkillsForDisplay(
+  registryRows: SkillRegistryDbRow[],
+  profiles: AgentProfileDbRow[],
+  locale: string = "vi"
+): SkillDisplayRow[] {
+  const rolesBySkill = new Map<string, Set<string>>()
+  for (const profile of profiles) {
+    if (profile.enabled === false) continue
+    if (profile.projectId !== undefined && profile.projectId !== null) continue
+
+    let skillList: string[] = []
+    if (Array.isArray(profile.skills)) {
+      skillList = profile.skills.filter((s): s is string => typeof s === "string")
+    } else if (typeof profile.skills === "string") {
+      try {
+        const parsed = JSON.parse(profile.skills)
+        if (Array.isArray(parsed)) {
+          skillList = parsed.filter((s): s is string => typeof s === "string")
+        }
+      } catch {
+        // ignore invalid json
+      }
+    }
+
+    for (const skill of skillList) {
+      if (!rolesBySkill.has(skill)) {
+        rolesBySkill.set(skill, new Set())
+      }
+      rolesBySkill.get(skill)!.add(profile.role)
+    }
+  }
+
+  const grouped = new Map<string, SkillRegistryDbRow[]>()
+  for (const row of registryRows) {
+    if (!grouped.has(row.skillId)) {
+      grouped.set(row.skillId, [])
+    }
+    grouped.get(row.skillId)!.push(row)
+  }
+
+  const cliOrder: Record<ValidCli, number> = { claude: 0, agy: 1, codex: 2 }
+
+  const result: SkillDisplayRow[] = []
+  for (const [skillId, rows] of grouped.entries()) {
+    const first = rows[0]
+    const enDesc = rows.find((r) => r.description)?.description ?? ""
+    const viDesc = rows.find((r) => r.descriptionVi)?.descriptionVi ?? ""
+
+    const description = locale === "vi" ? viDesc || enDesc : enDesc || viDesc
+
+    const clis: SkillDisplayCli[] = rows
+      .filter((r): r is SkillRegistryDbRow & { cli: ValidCli } =>
+        CLIS.includes(r.cli as ValidCli)
+      )
+      .map((r) => ({
+        cli: r.cli as ValidCli,
+        status: r.status,
+        sha256: r.sha256,
+        reportsSkillLoad: cliReportsSkillLoad(r.cli as ValidCli),
+      }))
+      .sort((a, b) => (cliOrder[a.cli] ?? 99) - (cliOrder[b.cli] ?? 99))
+
+    const roles = Array.from(rolesBySkill.get(skillId) ?? []).sort()
+    const hasIssues = clis.some((c) => c.status !== "ok")
+
+    result.push({
+      skillId,
+      version: first.version,
+      description,
+      clis,
+      roles,
+      hasIssues,
+    })
+  }
+
+  return result.sort((a, b) => a.skillId.localeCompare(b.skillId))
+}
+
