@@ -10,6 +10,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `design-system.md` | Nguồn chuẩn UI/UX (bản đề xuất) |
 | `design-architecture.md` | Nguồn chuẩn kỹ thuật: module, dữ liệu, luồng, triển khai |
 | `docs/local-setup.md` | Cài và chạy local: Node, Docker Compose, systemd AI Office worker, danh sách biến môi trường |
+| `docs/runtime-overview.md` | Thành phần nào chạy trong Docker, thành phần nào chạy trên máy, cách bật và cách làm việc hằng ngày |
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
 | `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
 | `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
@@ -20,6 +21,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/menu-development-plan.md` | Kế hoạch các mục menu và trang Công việc kiểu Jira |
 | `docs/plans/docker-dev-environment-plan.md` | Plan bỏ `dev-local.bat`, chạy DB, web và worker bằng Docker Compose (image dev chung, profile muse/crawl/tts, AI Office giữ trên máy); đã duyệt 2026-11-21 |
 | `../.delegate/tasks/2026-11-21-docker-dev-environment/plan.md` | Bộ giao việc T1–T7 (agy CLI, Gemini 3.8 Flash Medium) và O1–O2 cho plan Docker; đang thực hiện |
+| `docs/plans/runtime-ops-plan.md` | Plan tab Runtime trong AI Office: bảng trạng thái service Docker/systemd, restart/stop/start, xem log qua ops agent trên máy (TypeScript); đã duyệt 2026-11-21 |
+| `../.delegate/tasks/2026-11-21-runtime-ops/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Runtime; đang thực hiện |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
 | `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
