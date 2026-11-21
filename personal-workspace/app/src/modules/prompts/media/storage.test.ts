@@ -206,6 +206,7 @@ describe("Media Storage Root Directory Resolution", () => {
     expect(getPromptMediaRoot()).toBe(path.resolve("D:/test-crawl-data/media"))
 
     delete process.env.PROMPT_CRAWL_DATA_ROOT
+    delete process.env.CLAUDE_STORAGE_LOCAL
     expect(getPromptMediaRoot()).toBe(
       path.resolve("D:/claude-storage-local/crawling-data/media")
     )
