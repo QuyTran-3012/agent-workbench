@@ -166,6 +166,43 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s
 
+  cit-voice:
+    profiles: ["tts"]
+    build:
+      context: ../services/cit-voice
+      dockerfile: ../../app/docker/cit-voice/Dockerfile
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    image: personal-workspace-cit-voice:local
+    restart: unless-stopped
+    environment:
+      HF_HOME: ${CLAUDE_STORAGE_LOCAL}/cit-voice/hf-cache
+    volumes:
+      - ${CLAUDE_STORAGE_LOCAL}/cit-voice:${CLAUDE_STORAGE_LOCAL}/cit-voice
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  worker-tts:
+    <<: *app
+    profiles: ["tts"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-tts.ts"]
+    network_mode: "service:cit-voice"
+    environment:
+      <<: *app-env
+      CIT_TTS_URL: http://127.0.0.1:8001
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cit-voice:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
   db:
     image: postgres:17
     restart: unless-stopped
