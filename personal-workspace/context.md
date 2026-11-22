@@ -65,7 +65,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `automation/pixabay/download_music.py` | Downloader nhạc Pixabay có giới hạn, filter CLI và manifest |
 | `crawlers/` | Crawler Python 3.12: adapter, giao thức IPC (`protocol.md`), kiểm toán nguồn |
 | `app/docker-compose.yml` + `app/Dockerfile.dev` | Stack Docker Compose cho môi trường dev (db, web, workers) |
-| `app/docker/` | Dockerfile và cấu hình dịch vụ phụ trợ (db-init, desktop, cit-voice) |
+| `app/docker/` | Dockerfile và cấu hình dịch vụ phụ trợ (db-init, desktop, vnc-gate, cit-voice) |
 | `ops/systemd/` | Template systemd user service cho worker AI Office và ops agent |
 | `tools/install-ai-office-service.sh`, `tools/install-ops-agent-service.sh` | Script cài đặt và kích hoạt systemd user service cho AI Office worker và ops agent |
 

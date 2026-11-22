@@ -97,6 +97,25 @@ services:
       retries: 15
     restart: unless-stopped
 
+  # Cổng có mật khẩu (Caddy basic auth) trước noVNC cho truy cập từ xa qua Cloudflare Tunnel.
+  # Tunnel trỏ vnc.<domain> vào http://localhost:6081, không bao giờ vào 6080.
+  vnc-gate:
+    profiles: ["muse"]
+    image: caddy:2.10.2-alpine
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      XDG_DATA_HOME: /tmp/caddy-data
+      XDG_CONFIG_HOME: /tmp/caddy-config
+    ports:
+      - "127.0.0.1:6081:6081"
+    volumes:
+      - ./docker/vnc-gate/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}/vnc-gate:/etc/caddy/auth
+    depends_on:
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+
   worker-muse-session:
     <<: *app
     profiles: ["muse"]

@@ -123,6 +123,18 @@ export const SERVICES: readonly ServiceDef[] = [
     actions: ["restart", "stop", "start", "logs"],
   },
   {
+    id: "vnc-gate",
+    kind: "docker",
+    unit: "vnc-gate",
+    profile: "muse",
+    port: 6081,
+    description: {
+      vi: "Cổng có mật khẩu trước noVNC, cho đăng nhập từ xa",
+      en: "Password gate in front of noVNC for remote login",
+    },
+    actions: ["restart", "stop", "start", "logs"],
+  },
+  {
     id: "worker-muse-session",
     kind: "docker",
     unit: "worker-muse-session",

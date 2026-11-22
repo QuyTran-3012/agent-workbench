@@ -40,7 +40,8 @@ docker compose build
   - `worker-studio-ai`: worker xử lý tác vụ AI Studio.
   - `worker-render`: worker Remotion render video.
 - **Profile `muse`**:
-  - `desktop`: Xvfb `:99` + noVNC tại `http://localhost:6080/vnc.html`.
+  - `desktop`: Xvfb `:99` + noVNC tại `http://localhost:6080/vnc.html` (không mật khẩu, chỉ mở ở máy chủ).
+  - `vnc-gate`: Caddy có mật khẩu trước noVNC tại `127.0.0.1:6081`, cho truy cập từ xa qua Cloudflare Tunnel.
   - `worker-muse-session`: worker quản lý phiên Muse.
   - `worker-muse-clips`: worker tạo clip Muse.
   - `worker-main`: lane đăng nhập TikTok và Muse.
@@ -58,6 +59,11 @@ docker compose build
 ### Đăng nhập Muse và TikTok qua noVNC
 
 Do các profile trình duyệt tạo trên Windows dùng mã hóa DPAPI (Linux không giải mã được), cần mở giao diện desktop qua trình duyệt tại `http://localhost:6080/vnc.html` và đăng nhập lại Muse/TikTok một lần sau khi dựng container.
+
+Từ máy khác hoặc mạng khác: mở `https://vnc.quytran-studio.site`, nhập tên và mật khẩu của `vnc-gate`.
+- Tunnel `quytran-studio` có route `vnc.quytran-studio.site` → `http://localhost:6081`. Không bao giờ trỏ route vào 6080, vì noVNC và x11vnc không có mật khẩu.
+- Đặt hoặc đổi mật khẩu trong terminal: `./scripts/vnc-gate-password.sh` (chạy từ `app/`), rồi `docker compose --profile muse up -d vnc-gate`. Hash bcrypt nằm ở `$CLAUDE_STORAGE_LOCAL/vnc-gate/users`, ngoài git.
+- Chưa có file đó thì `vnc-gate` không khởi động và link trả 502 (đóng an toàn).
 
 ### Lệnh vận hành thường dùng
 

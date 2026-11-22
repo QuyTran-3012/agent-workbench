@@ -19,6 +19,7 @@ File: [`app/docker-compose.yml`](../app/docker-compose.yml). Mọi lệnh `docke
 | `cit-voice` | `tts` | 8001 (nội bộ) | `docker/cit-voice/Dockerfile` | Dịch vụ TTS CIT (CPU) | tắt |
 | `worker-tts` | `tts` | – | `Dockerfile.dev` | Worker đọc giọng, gọi `cit-voice` | tắt |
 | `desktop` | `muse` | `127.0.0.1:6080` | `docker/desktop/Dockerfile` | Xvfb và noVNC cho trình duyệt có giao diện | tắt |
+| `vnc-gate` | `muse` | `127.0.0.1:6081` | `docker/vnc-gate/Caddyfile` | Cổng có mật khẩu trước noVNC, cho truy cập từ xa qua Cloudflare Tunnel | tắt |
 | `worker-muse-session` | `muse` | – | `Dockerfile.dev` | Phiên đăng nhập Muse | tắt |
 | `worker-muse-clips` | `muse` | – | `Dockerfile.dev` | Tạo clip Muse | tắt |
 | `worker-main` | `muse` | – | `Dockerfile.dev` | Worker Studio cũ (lane `main`, `login`, `render`), đăng nhập TikTok | tắt |
@@ -64,7 +65,7 @@ docker compose stop                                    # dừng, giữ dữ li�
 
 Không dùng `docker compose down -v`: lệnh này xóa volume `db-data`, tức là mất DB.
 
-Mở web: `http://localhost:3010`. noVNC (profile `muse`): `http://localhost:6080/vnc.html`.
+Mở web: `http://localhost:3010`. noVNC (profile `muse`): `http://localhost:6080/vnc.html`; từ xa qua `https://vnc.quytran-studio.site` (`vnc-gate`, có mật khẩu).
 
 AI Office:
 
