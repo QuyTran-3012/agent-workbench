@@ -599,7 +599,7 @@ export function JobsPanel({
           aria-label="Refresh data"
         >
           <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
-          <span>{loading ? labels.loading : labels.retry}</span>
+          <span>{loading ? labels.loading : labels.refresh}</span>
         </Button>
       </div>
 

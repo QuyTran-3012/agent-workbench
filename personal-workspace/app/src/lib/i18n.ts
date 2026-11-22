@@ -611,6 +611,7 @@ const vi = {
       emptyWorkers: "Không có worker nào",
       error: "Không thể tải dữ liệu tác vụ.",
       retry: "Thử lại",
+      refresh: "Làm mới",
       errorDialog: {
         title: "Chi tiết lỗi",
         close: "Đóng",
@@ -1515,6 +1516,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         emptyWorkers: "No workers found",
         error: "Failed to load jobs data.",
         retry: "Retry",
+        refresh: "Refresh",
         errorDialog: {
           title: "Error Details",
           close: "Close",
