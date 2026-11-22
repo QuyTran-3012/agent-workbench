@@ -141,3 +141,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Reset slot sau task có `git mv`: dùng `git reset --hard` rồi `git clean -fd` (rename đã stage làm `checkout -- .` không dọn được).
 - Repo dùng chung với phiên khác: `git add` chỉ đúng file của mình; file chung như `context.md` áp bằng `git apply` từ diff của slot thay vì chép đè.
 
+
+## 2026-11-22: Engineering Studio
+- Server component không được gọi hàm export từ module `"use client"` (lỗi "Attempted to call X() from the server"); hàm dùng chung để trong file thường (vd. `slugify.ts`).
+- Browser pane bị ẩn thì trang chạy nền: transition không xong, screenshot trễ. Kiểm tra hành vi bằng JS/DOM; Ctrl+K thật bị pane chặn, phải dispatch bằng JS.
