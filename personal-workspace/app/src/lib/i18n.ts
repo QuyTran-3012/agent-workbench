@@ -851,6 +851,7 @@ const vi = {
   crawling: {
     title: "Dữ liệu Crawl",
     description: "Quản lý tiến trình thu thập dữ liệu prompt tự động từ 4 nguồn.",
+    batches: "Đợt crawl",
     sourcesTitle: "Quản lý 4 nguồn thu thập",
     sourcesDescription: "Cấu hình lịch trình, xem trạng thái hoạt động và kích hoạt đồng bộ.",
     jobsTitle: "Lịch sử Job & Batch",
@@ -1745,6 +1746,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     crawling: {
       title: "Crawling Data",
       description: "Manage automated prompt crawling pipelines across 4 sources.",
+      batches: "Batches",
       sourcesTitle: "Manage 4 Crawl Sources",
       sourcesDescription: "Configure schedules, monitor health, and trigger sync pipelines.",
       jobsTitle: "Job & Batch History",

@@ -2,73 +2,54 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { renderToString } from "react-dom/server"
 
 const mocks = vi.hoisted(() => ({
-  requireUser: vi.fn(),
+  requirePromptsReaderPage: vi.fn(),
   getLocale: vi.fn(),
-  getEnabledModules: vi.fn(),
   loadAiOfficeCrawlMonitoring: vi.fn(),
-  notFound: vi.fn(() => {
-    throw new Error("NEXT_NOT_FOUND")
-  }),
 }))
 
-vi.mock("@/server/session", () => ({
-  requireUser: mocks.requireUser,
+vi.mock("@/modules/prompts/access", () => ({
+  requirePromptsReaderPage: mocks.requirePromptsReaderPage,
 }))
 
 vi.mock("@/lib/get-locale", () => ({
   getLocale: mocks.getLocale,
 }))
 
-vi.mock("@/modules/access/user-modules", () => ({
-  getEnabledModules: mocks.getEnabledModules,
-}))
-
 vi.mock("@/components/ai-office/crawl-monitoring-loader", () => ({
   loadAiOfficeCrawlMonitoring: mocks.loadAiOfficeCrawlMonitoring,
 }))
 
-vi.mock("next/navigation", () => ({
-  notFound: mocks.notFound,
-}))
+import CrawlingDataBatchesPage from "./page"
 
-import AiOfficeBatchesPage from "./page"
-
-describe("AiOfficeBatchesPage", () => {
+describe("CrawlingDataBatchesPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.getLocale.mockResolvedValue("vi")
-    mocks.getEnabledModules.mockResolvedValue(["resources"])
   })
 
-  test("rejects non-admin users with notFound", async () => {
-    mocks.requireUser.mockResolvedValue({
+  test("rejects unauthorized users when requirePromptsReaderPage throws", async () => {
+    mocks.requirePromptsReaderPage.mockRejectedValue(new Error("NEXT_NOT_FOUND"))
+
+    await expect(CrawlingDataBatchesPage()).rejects.toThrow("NEXT_NOT_FOUND")
+    expect(mocks.requirePromptsReaderPage).toHaveBeenCalledTimes(1)
+  })
+
+  test("renders forbidden notice when user lacks prompts catalog permission", async () => {
+    mocks.requirePromptsReaderPage.mockResolvedValue({
       id: "u1",
       email: "user@example.com",
       role: "user",
       name: "Normal User",
       banned: false,
-    })
-
-    await expect(AiOfficeBatchesPage()).rejects.toThrow("NEXT_NOT_FOUND")
-    expect(mocks.notFound).toHaveBeenCalledTimes(1)
-  })
-
-  test("renders forbidden notice when admin lacks prompts catalog permission", async () => {
-    mocks.requireUser.mockResolvedValue({
-      id: "admin-1",
-      email: "admin@example.com",
-      role: "admin",
-      name: "Admin User",
-      banned: false,
       modules: [],
+      isAdmin: false,
     })
-    mocks.getEnabledModules.mockResolvedValue([])
 
     mocks.loadAiOfficeCrawlMonitoring.mockResolvedValue({
       status: "forbidden",
     })
 
-    const jsx = await AiOfficeBatchesPage()
+    const jsx = await CrawlingDataBatchesPage()
     const html = renderToString(jsx)
 
     expect(html).toContain("Đợt crawl")
@@ -77,13 +58,14 @@ describe("AiOfficeBatchesPage", () => {
   })
 
   test("renders summary metrics, batch flow, and batch list when ready", async () => {
-    mocks.requireUser.mockResolvedValue({
-      id: "admin-1",
-      email: "admin@example.com",
-      role: "admin",
-      name: "Admin User",
+    mocks.requirePromptsReaderPage.mockResolvedValue({
+      id: "u1",
+      email: "user@example.com",
+      role: "user",
+      name: "Normal User",
       banned: false,
       modules: ["resources"],
+      isAdmin: false,
     })
 
     mocks.loadAiOfficeCrawlMonitoring.mockResolvedValue({
@@ -121,12 +103,37 @@ describe("AiOfficeBatchesPage", () => {
       ],
     })
 
-    const jsx = await AiOfficeBatchesPage()
+    const jsx = await CrawlingDataBatchesPage()
     const html = renderToString(jsx)
 
     expect(html).toContain("Đợt crawl")
     expect(html).toContain("Tổng số đợt")
     expect(html).toContain("Sơ đồ luồng đợt crawl")
     expect(html).toContain("Theo dõi tiến độ crawl (Batch gần đây)")
+  })
+
+  test("renders empty state when no batches exist", async () => {
+    mocks.requirePromptsReaderPage.mockResolvedValue({
+      id: "u1",
+      email: "user@example.com",
+      role: "user",
+      name: "Normal User",
+      banned: false,
+      modules: ["resources"],
+      isAdmin: false,
+    })
+
+    mocks.loadAiOfficeCrawlMonitoring.mockResolvedValue({
+      status: "ready",
+      total: 0,
+      batches: [],
+    })
+
+    const jsx = await CrawlingDataBatchesPage()
+    const html = renderToString(jsx)
+
+    expect(html).toContain("Đợt crawl")
+    expect(html).toContain("Tổng số đợt")
+    expect(html).not.toContain("Sơ đồ luồng đợt crawl")
   })
 })
