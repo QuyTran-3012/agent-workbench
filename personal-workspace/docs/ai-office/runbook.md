@@ -117,7 +117,7 @@ Job (từng việc giao cho AI Office) cũng tự thử lại: queue `ai-office`
 
 ### Ops agent (tab Services, menu Vận hành)
 
-Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-agent` trên máy host (Node 22, `npm run ops-agent`), chịu trách nhiệm đọc hàng đợi lệnh `ops_commands` và thực thi các thao tác điều khiển Docker / systemd cho tab `/ai-office/runtime`. Agent hoàn toàn không dùng LLM và không tốn token.
+Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-agent` trên máy host (Node 22, `npm run ops-agent`), chịu trách nhiệm đọc hàng đợi lệnh `ops_commands` và thực thi các thao tác điều khiển Docker / systemd cho tab Services (`/operations/services`). Agent hoàn toàn không dùng LLM và không tốn token.
 
 - **Cài đặt hoặc cài lại** (chạy từ `personal-workspace/`):
   ```bash
