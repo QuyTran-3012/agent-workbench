@@ -18,6 +18,7 @@ describe("module access", () => {
     expect(canAccess(user, "user-management")).toBe(false)
     expect(canAccess(user, "knowledge-graph")).toBe(false)
     expect(canAccess(user, "ai-office")).toBe(false)
+    expect(canAccess(user, "operations")).toBe(false)
   })
 
   test("a user can open precisely the enabled optional modules", () => {
@@ -66,6 +67,7 @@ describe("module access", () => {
       "user-management",
       "knowledge-graph",
       "ai-office",
+      "operations",
       "ai-engineer",
       "ai-studio",
       "calendar",
@@ -101,6 +103,15 @@ describe("module access", () => {
       canAccess(
         { role: "user", modules: ["ai-office"] },
         "ai-office"
+      )
+    ).toBe(false)
+  })
+
+  test("a stored module flag cannot grant Operations to a regular user", () => {
+    expect(
+      canAccess(
+        { role: "user", modules: ["operations"] },
+        "operations"
       )
     ).toBe(false)
   })

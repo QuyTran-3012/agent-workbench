@@ -1,4 +1,5 @@
 import {
+  Activity,
   Clapperboard,
   FolderOpen,
   ListTodo,
@@ -18,6 +19,7 @@ export const navItems: { slug: string; key: NavKey; icon: typeof Sun }[] = [
   { slug: "roadmap", key: "roadmap", icon: Map },
   { slug: "tasks", key: "tasks", icon: ListTodo },
   { slug: "ai-office", key: "aiOffice", icon: Workflow },
+  { slug: "operations", key: "operations", icon: Activity },
   { slug: "youtube", key: "youtube", icon: Clapperboard },
   { slug: "resources", key: "resources", icon: FolderOpen },
   { slug: "settings", key: "settings", icon: Settings },
