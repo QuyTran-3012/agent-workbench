@@ -12,6 +12,7 @@ import {
   Terminal,
 } from "lucide-react"
 
+import { formatDateTime } from "@/components/ai-office/jobs-format"
 import { RuntimeLogDialog } from "@/components/ai-office/runtime-log-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/dialog"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import type { WorkerRow } from "@/modules/jobs-monitor/types"
 import { ALL_WORKERS_ID } from "@/modules/runtime-ops/registry"
 import type {
   OpsAction,
@@ -42,6 +44,7 @@ export interface RuntimePanelProps {
   initial: RuntimeSnapshot
   locale: Locale
   labels: Dictionary["aiOffice"]["runtime"]
+  initialJobStats?: WorkerRow[]
 }
 
 export function formatUptime(
@@ -112,8 +115,16 @@ interface ConfirmTarget {
   isStop?: boolean
 }
 
-export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
+export function RuntimePanel({
+  initial,
+  locale,
+  labels,
+  initialJobStats,
+}: RuntimePanelProps) {
   const [snapshot, setSnapshot] = React.useState<RuntimeSnapshot>(initial)
+  const [workerRows, setWorkerRows] = React.useState<WorkerRow[] | null>(
+    initialJobStats ?? null
+  )
   const [pollError, setPollError] = React.useState<string | null>(null)
   const [feedbackMessage, setFeedbackMessage] = React.useState<{
     text: string
@@ -150,21 +161,43 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
     }
   }, [labels.messages.refetchError])
 
+  const fetchWorkerStats = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/ai-office/jobs/workers")
+      if (!res.ok) return
+      const data = (await res.json()) as { ok: boolean; data: WorkerRow[] }
+      if (data.ok && Array.isArray(data.data)) {
+        setWorkerRows(data.data)
+      }
+    } catch {
+      // If the jobs request fails, keep the table working and just show dashes (no error banner for this secondary data)
+    }
+  }, [])
+
   React.useEffect(() => {
+    void Promise.resolve().then(() => {
+      void fetchWorkerStats()
+    })
+
     let intervalId: NodeJS.Timeout | null = null
+
+    const poll = () => {
+      fetchSnapshot()
+      fetchWorkerStats()
+    }
 
     const startPolling = () => {
       if (intervalId) clearInterval(intervalId)
       intervalId = setInterval(() => {
         if (!document.hidden) {
-          fetchSnapshot()
+          poll()
         }
       }, 5000)
     }
 
     const onVisibilityChange = () => {
       if (!document.hidden) {
-        fetchSnapshot()
+        poll()
         startPolling()
       } else if (intervalId) {
         clearInterval(intervalId)
@@ -179,7 +212,7 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
       if (intervalId) clearInterval(intervalId)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [fetchSnapshot])
+  }, [fetchSnapshot, fetchWorkerStats])
 
   // Command execution
   const handleExecuteCommand = async (serviceId: string, action: OpsAction) => {
@@ -193,7 +226,7 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
 
       if (res.status === 201) {
         setFeedbackMessage({ text: labels.messages.commandSent, type: "info" })
-        await fetchSnapshot()
+        await Promise.all([fetchSnapshot(), fetchWorkerStats()])
       } else if (res.status === 409) {
         setFeedbackMessage({ text: labels.messages.busy, type: "error" })
       } else {
@@ -243,6 +276,16 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
       (s.pending.status === "queued" || s.pending.status === "running") &&
       s.pending.action !== "logs"
   )
+
+  const workerByServiceId = React.useMemo(() => {
+    const map = new Map<string, WorkerRow>()
+    if (workerRows) {
+      for (const w of workerRows) {
+        map.set(w.serviceId, w)
+      }
+    }
+    return map
+  }, [workerRows])
 
   return (
     <div className="flex flex-col gap-5">
@@ -363,6 +406,12 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
                 {labels.columns.state}
               </th>
               <th scope="col" className="py-3 px-4">
+                {labels.columns.runningJobs}
+              </th>
+              <th scope="col" className="py-3 px-4">
+                {labels.columns.lastJobFinished}
+              </th>
+              <th scope="col" className="py-3 px-4">
                 {labels.columns.uptime}
               </th>
               <th scope="col" className="py-3 px-4">
@@ -391,6 +440,7 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
                 hasCommandPending ||
                 isServiceLoading ||
                 actionLoadingId !== null
+              const worker = workerByServiceId.get(item.def.id)
 
               return (
                 <tr
@@ -447,6 +497,14 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
                         </div>
                       )}
                     </div>
+                  </td>
+
+                  <td className="py-3 px-4 font-mono text-muted-foreground whitespace-nowrap">
+                    {worker ? worker.runningJobs : "—"}
+                  </td>
+
+                  <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
+                    {worker ? formatDateTime(worker.lastFinishedAt, locale) : "—"}
                   </td>
 
                   <td className="py-3 px-4 font-mono text-muted-foreground whitespace-nowrap">
@@ -554,6 +612,7 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
             hasCommandPending ||
             isServiceLoading ||
             actionLoadingId !== null
+          const worker = workerByServiceId.get(item.def.id)
 
           return (
             <Card key={item.def.id} className="border border-border">
@@ -607,7 +666,23 @@ export function RuntimePanel({ initial, locale, labels }: RuntimePanelProps) {
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-2 text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-2 text-[11px]">
+                  <div>
+                    <span className="text-muted-foreground block">
+                      {labels.columns.runningJobs}
+                    </span>
+                    <span className="font-mono text-foreground font-medium">
+                      {worker ? worker.runningJobs : "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">
+                      {labels.columns.lastJobFinished}
+                    </span>
+                    <span className="text-foreground font-medium truncate block">
+                      {worker ? formatDateTime(worker.lastFinishedAt, locale) : "—"}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-muted-foreground block">
                       {labels.columns.uptime}

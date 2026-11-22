@@ -465,6 +465,8 @@ const vi = {
       columns: {
         service: "Dịch vụ",
         state: "Trạng thái",
+        runningJobs: "Job đang chạy",
+        lastJobFinished: "Job xong gần nhất",
         uptime: "Uptime",
         restarts: "Khởi động lại",
         port: "Cổng (Port)",
@@ -1378,6 +1380,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         columns: {
           service: "Service",
           state: "State",
+          runningJobs: "Running jobs",
+          lastJobFinished: "Last job finished",
           uptime: "Uptime",
           restarts: "Restarts",
           port: "Port",
