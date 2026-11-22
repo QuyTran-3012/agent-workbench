@@ -175,15 +175,32 @@ export function CourseSidebarContent({
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
       {/* Search Header */}
-      <div className="p-3 border-b border-border">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className="pl-8 h-9 text-xs"
-          />
+      <div className="border-b border-border p-3">
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              className="h-9 pl-8 text-xs"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("open-command-palette"))
+              }
+            }}
+            title={t.commandPaletteOpen}
+            aria-label={t.commandPaletteOpen}
+            className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            <kbd className="font-mono text-[10px]">⌘K</kbd>
+          </Button>
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { CommandPalette } from "@/components/engineering-studio/command-palette"
 import { CourseSidebar } from "@/components/engineering-studio/course-sidebar"
 import type {
   SidebarGroup,
@@ -9,7 +10,7 @@ import type {
 import { getLocale } from "@/lib/get-locale"
 import { canAccess } from "@/modules/access/can-access"
 import { getEnabledModules } from "@/modules/access/user-modules"
-import { loadCourse } from "@/modules/engineering-studio/catalog"
+import { listLessons, loadCourse } from "@/modules/engineering-studio/catalog"
 import { getProgressMap } from "@/modules/engineering-studio/progress"
 import { prisma } from "@/server/db"
 import { requireUser } from "@/server/session"
@@ -51,8 +52,28 @@ export default async function EngineeringStudioLayout({
     ),
   }))
 
+  const paletteLessons = listLessons(course).map((lesson) => ({
+    id: lesson.id,
+    title: lesson.title,
+  }))
+  const paletteCapstones = course.capstones.map((capstone) => ({
+    id: capstone.id,
+    title: capstone.title,
+  }))
+  const paletteResources = course.resources.map((resource) => ({
+    id: resource.id,
+    title: resource.title,
+  }))
+
   return (
     <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden bg-background md:flex-row">
+      <CommandPalette
+        lessons={paletteLessons}
+        capstones={paletteCapstones}
+        resources={paletteResources}
+        locale={locale}
+      />
+
       {/* CourseSidebar renders the full panel on md+ and a Sheet trigger on mobile */}
       <aside className="shrink-0 border-b border-border px-2 py-1 md:h-full md:w-[280px] md:border-r md:border-b-0 md:p-0">
         <CourseSidebar
