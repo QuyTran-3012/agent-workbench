@@ -49,6 +49,37 @@ Trang `/ai-office/runtime` (chỉ admin) hiển thị bảng trạng thái thờ
 - **Hộp thoại xác nhận:** Hiện trước mọi lệnh stop, trước "restart tất cả worker", và trước restart các service có cảnh báo: `web` (trang mất kết nối vài giây), `worker-main`/`worker-muse-*` (phiên Muse/TikTok có thể phải đăng nhập lại), `ai-office` (job AI Office đang chạy bị dừng rồi thử lại). Restart/start service khác gửi ngay.
 - **Kế hoạch chi tiết:** Xem [plans/runtime-ops-plan.md](plans/runtime-ops-plan.md).
 
+## Jobs monitor
+
+Trang `/ai-office/jobs` (chỉ admin, chỉ đọc) dùng để theo dõi tiến độ các tác vụ nền, hàng đợi và tình trạng worker. Dữ liệu được tổng hợp từ `studio_jobs`, `pgboss.job`, `crawl_batches`/`crawl_source_runs`, `ai_office_agent_runs` và snapshot từ tab Runtime qua module `app/src/modules/jobs-monitor/` (API `GET /api/ai-office/jobs` và `GET /api/ai-office/jobs/workers`).
+
+Bốn khung nhìn (view):
+- **Đang chạy (Running):** Hiển thị các job hoặc batch đang chạy (`running`), job có trạng thái `unknown`, hoặc job bị nghi ngờ treo (`stale`).
+- **Hàng đợi (Queue):** Hiển thị các job đang chờ xử lý (`queued`).
+- **Lịch sử (History):** Hiển thị các job đã kết thúc ở trạng thái cuối (`succeeded`, `partial`, `failed`, `cancelled`), hỗ trợ phân trang theo con trỏ và bộ lọc. Dữ liệu lịch sử được lấy trực tiếp từ các bảng nguồn (`studio_jobs`, `crawl_batches`, `ai_office_*`) chứ không dựa vào `pgboss.job` vì pg-boss tự động dọn dẹp (prune) các dòng job đã xong theo chu kỳ retention.
+- **Workers:** Hiển thị danh sách các worker/service, trạng thái container/systemd, số job đang ôm, heartbeat và thời điểm hoàn thành job gần nhất.
+
+### Từ vựng trạng thái (Status vocabulary)
+Các nguồn dữ liệu khác nhau được chuẩn hóa về tập trạng thái chuẩn:
+- `queued`: Đang xếp hàng chờ worker tiếp nhận.
+- `running`: Đang được thực thi.
+- `succeeded`: Hoàn thành thành công.
+- `partial`: Hoàn thành một phần (dùng cho crawl batch khi có một số nguồn crawl thành công nhưng một số nguồn khác lỗi).
+- `failed`: Thất bại.
+- `cancelled`: Đã bị hủy.
+- `unknown`: Trạng thái lạ hoặc chưa được định nghĩa từ nguồn dữ liệu gốc, không giấu mà hiển thị rõ để admin nhận biết.
+
+### Phát hiện job treo (Stuck / Stale)
+Bản hiện tại là chế độ chỉ đọc (read only), không tự can thiệp dọn dẹp mà hiển thị huy hiệu (badge) cảnh báo khi phát hiện bất thường:
+- **Nguyên nhân treo (`stale`):**
+  - `heartbeat`: Job đang ở trạng thái `running` nhưng không còn dấu hiệu hoạt động (`heartbeat_at` hoặc `started_at`) vượt quá ngưỡng thời gian cho phép (stale threshold). Ngưỡng mặc định là 180 giây (3 phút). Riêng các job đăng nhập trình duyệt tương tác dài (`muse_login`, `tiktok_login`), ngưỡng là 660 giây (11 phút). Job `running` thiếu cả hai mốc thời gian cũng bị tính là treo heartbeat.
+  - `queue-mismatch`: Trạng thái giữa bảng nghiệp vụ (`studio_jobs`) và hàng đợi thật (`pgboss.job`) không đồng nhất (ví dụ: bảng nghiệp vụ báo `running` nhưng pg-boss đã kết thúc, hoặc bảng nghiệp vụ đã kết thúc nhưng pg-boss vẫn báo `queued`/`running`). Khi cả hai lý do cùng xảy ra, `queue-mismatch` được ưu tiên hiển thị trước.
+- **Cách xử lý khi job bị treo:**
+  1. Sang tab **Runtime** (`/ai-office/runtime`) kiểm tra container hoặc service worker phụ trách queue tương ứng xem còn sống hay gặp sự cố.
+  2. Khởi động lại worker bị lỗi (bằng nút Restart trên tab Runtime hoặc lệnh qua CLI/systemd).
+  3. Thử lại (retry) tác vụ trực tiếp từ chính trang chức năng của job đó (ví dụ: trang Studio, trang Crawl, hoặc phiên đăng nhập).
+- **Kế hoạch chi tiết:** Xem [plans/ai-office-jobs-monitor-plan.md](plans/ai-office-jobs-monitor-plan.md).
+
 ## Cách chạy
 
 Từ `personal-workspace/app/`:
@@ -99,6 +130,7 @@ systemctl is-active postgresql
 
 - [local-setup.md](local-setup.md): lần đầu thiết lập, service và profile, đăng nhập noVNC, lệnh vận hành, AI Office systemd, biến môi trường.
 - [plans/runtime-ops-plan.md](plans/runtime-ops-plan.md): thiết kế tab Runtime và ops agent.
+- [plans/ai-office-jobs-monitor-plan.md](plans/ai-office-jobs-monitor-plan.md): thiết kế tab Jobs monitor.
 - [plans/docker-dev-environment-plan.md](plans/docker-dev-environment-plan.md): lý do và thiết kế môi trường Docker.
 - [../AGENTS.md](../AGENTS.md): rule của dự án, mục Commands và Graphify.
 - [../../docs/setup/migrate-windows-to-ubuntu.md](../../docs/setup/migrate-windows-to-ubuntu.md): chuyển từ Windows sang Ubuntu.

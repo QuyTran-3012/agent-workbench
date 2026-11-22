@@ -23,7 +23,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `../.delegate/tasks/2026-11-21-docker-dev-environment/plan.md` | Bộ giao việc T1–T7 (agy CLI, Gemini 3.8 Flash Medium) và O1–O2 cho plan Docker; đang thực hiện |
 | `docs/plans/runtime-ops-plan.md` | Plan tab Runtime trong AI Office: bảng trạng thái service Docker/systemd, restart/stop/start, xem log qua ops agent trên máy (TypeScript); đã làm xong 2026-11-21 |
 | `../.delegate/tasks/2026-11-21-runtime-ops/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Runtime; xong 2026-11-21 |
-| `docs/plans/ai-office-jobs-monitor-plan.md` | Plan tab Jobs trong AI Office: bảng job, batch, worker đang chạy và lịch sử, phát hiện job treo; chưa duyệt |
+| `docs/plans/ai-office-jobs-monitor-plan.md` | Plan tab Jobs trong AI Office: bảng job, batch, worker đang chạy và lịch sử, phát hiện job treo; đã làm xong 2026-11-22 |
+| `../.delegate/tasks/2026-11-22-jobs-monitor/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Jobs; xong 2026-11-22 |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
 | `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
@@ -52,6 +53,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
 | `app/src/modules/roadmap/` | Trang lộ trình |
 | `app/src/modules/runtime-ops/` | Tab Runtime: registry service, lệnh, trạng thái, ops agent |
+| `app/src/modules/jobs-monitor/` | Tab Jobs: adapter đọc job/batch/worker, phát hiện job treo |
 | `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |
 | `app/src/modules/tasks/` | Tasks kiểu Jira và API cho `../tools/delegate-tasks.mjs` |
 | `app/src/modules/today/` | Trang Hôm nay |
