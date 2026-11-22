@@ -4,10 +4,8 @@ import {
   LessonActions,
   type NeighborLesson,
 } from "@/components/engineering-studio/lesson-actions"
-import {
-  MarkdownView,
-  slugify,
-} from "@/components/engineering-studio/markdown-view"
+import { MarkdownView } from "@/components/engineering-studio/markdown-view"
+import { slugify } from "@/components/engineering-studio/slugify"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import type { LessonSection } from "@/modules/engineering-studio/lesson-sections"
 import type { LessonProgressStatus } from "@/modules/engineering-studio/progress"

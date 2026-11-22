@@ -7,16 +7,10 @@ import ReactMarkdown from "react-markdown"
 import rehypeHighlight from "rehype-highlight"
 import remarkGfm from "remark-gfm"
 
+import { slugify } from "@/components/engineering-studio/slugify"
 import { Button } from "@/components/ui/button"
 import { dictionaries, type Locale } from "@/lib/i18n"
 
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-")
-}
 
 function extractRawText(node: React.ReactNode): string {
   if (typeof node === "string") return node
