@@ -135,3 +135,9 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Dev DB lệch (`prompt_entries` thiếu 2 index từ trước) nên `migrate dev` đòi reset: không reset, tạo SQL bằng `DATABASE_URL=postgresql://u:p@localhost:1/x npx prisma migrate diff --from-schema <schema cũ> --to-schema prisma/schema.prisma --script`, ghi vào thư mục migration rồi `npm run db:deploy`. Auto mode chặn áp migration lên DB test bằng script tự nạp `.env`: để người dùng tự chạy.
 - `yaml` Document API giữ nguyên flow style `{ ... }` của node cũ khi `set`; đặt `map.flow = false` và `doc.createNode(...)` để ghi ra block style dễ sửa tay.
 
+## 2026-11-22: tách menu Vận hành khỏi AI Office
+- Chuyển route trong Next để lại `.next/types` và `.next/dev/types` nhắc route cũ (2 lỗi typecheck giả): xóa hai thư mục rồi chạy lại. Menu mới cũng cần `docker compose restart web`.
+- agy flash: task gộp nhiều khu (menu, quyền, layout, chuyển hướng) hết 15 phút mà không ghi file; tách nhỏ và để 25 phút. Run báo `failed` do hết giờ nhưng file có thể đã đủ: kiểm bằng `git status` trong slot và tự chạy gate.
+- Reset slot sau task có `git mv`: dùng `git reset --hard` rồi `git clean -fd` (rename đã stage làm `checkout -- .` không dọn được).
+- Repo dùng chung với phiên khác: `git add` chỉ đúng file của mình; file chung như `context.md` áp bằng `git apply` từ diff của slot thay vì chép đè.
+
