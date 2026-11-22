@@ -619,6 +619,13 @@ const vi = {
       },
     },
   },
+  operations: {
+    nav: {
+      label: "Điều hướng Vận hành",
+      services: "Dịch vụ",
+      jobs: "Jobs",
+    },
+  },
   studio: {
     title: "YouTube Studio",
     description: "Sản xuất video tự động bằng quy trình AI Muse & Remotion.",
@@ -1523,6 +1530,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
           title: "Error Details",
           close: "Close",
         },
+      },
+    },
+    operations: {
+      nav: {
+        label: "Operations navigation",
+        services: "Services",
+        jobs: "Jobs",
       },
     },
     studio: {
