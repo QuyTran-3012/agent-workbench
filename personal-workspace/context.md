@@ -25,7 +25,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `../.delegate/tasks/2026-11-21-runtime-ops/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Runtime; xong 2026-11-21 |
 | `docs/plans/ai-office-jobs-monitor-plan.md` | Plan tab Jobs trong AI Office: bảng job, batch, worker đang chạy và lịch sử, phát hiện job treo; đã làm xong 2026-11-22 |
 | `../.delegate/tasks/2026-11-22-jobs-monitor/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Jobs; xong 2026-11-22 |
-| `docs/plans/operations-menu-plan.md` | Plan tách menu Vận hành (Services, Jobs) khỏi AI Office, chuyển Batches sang Resources, nhóm Settings; đang triển khai |
+| `docs/plans/operations-menu-plan.md` | Plan tách menu Vận hành (Services, Jobs) khỏi AI Office, chuyển Batches sang Resources, nhóm Settings; đã làm xong 2026-11-22 |
+| `../.delegate/tasks/2026-11-22-operations-menu/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Vận hành; xong 2026-11-22 |
 | `docs/plans/engineering-studio-plan.md` | Plan menu Engineering Studio: nội dung là file trong repo (`app/content/engineering-studio/` + catalog `course.yaml`), reader, lab React Flow bài 22 theo mock (P1), rồi realtime, quiz, playground, quản trị nội dung (P2–P5); đã duyệt 2026-11-22, đang triển khai |
 | `../.delegate/tasks/2026-11-22-engineering-studio/plan.md` | Bộ giao việc T1–T9 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho P1; đang thực hiện |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
@@ -48,6 +49,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/` | App Next.js 16 (lệnh trong `AGENTS.md`) |
 | `app/src/app/` | Route: trang `(app)`, auth và `api/` |
 | `app/src/lib/nav.ts` | Danh sách menu và slug module |
+| `app/src/lib/legacy-redirects.ts` | Chuyển hướng từ đường dẫn cũ của AI Office |
 | `app/src/server/` | Prisma client, cấu hình Better Auth, kiểm phiên |
 | `app/src/modules/access/` | Quyền module, admin duy nhất, promote |
 | `app/src/modules/account/` | Ảnh đại diện |
@@ -55,8 +57,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/prompts/` | Kho prompt: dữ liệu, nhập, job crawl, media, lịch |
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
 | `app/src/modules/roadmap/` | Trang lộ trình |
-| `app/src/modules/runtime-ops/` | Tab Runtime: registry service, lệnh, trạng thái, ops agent |
-| `app/src/modules/jobs-monitor/` | Tab Jobs: adapter đọc job/batch/worker, phát hiện job treo |
+| `app/src/modules/runtime-ops/` | Services trong menu Vận hành: registry service, lệnh, trạng thái, ops agent |
+| `app/src/modules/jobs-monitor/` | Jobs trong menu Vận hành: adapter đọc job/batch/worker, phát hiện job treo |
 | `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |
 | `app/src/modules/tasks/` | Tasks kiểu Jira và API cho `../tools/delegate-tasks.mjs` |
 | `app/src/modules/today/` | Trang Hôm nay |
