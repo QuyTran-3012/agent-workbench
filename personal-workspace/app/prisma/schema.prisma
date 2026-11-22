@@ -45,6 +45,8 @@ model User {
   videoSnapshots        StudioVideoSnapshot[]
   demoRenders           StudioDemoRender[]
   aiOfficeProjects AiOfficeProject[]
+  learnProgress         LearnProgress[]
+  learnBookmarks        LearnBookmark[]
 
   @@map("users")
 }
@@ -523,6 +525,36 @@ model UserModule {
 
   @@id([userId, module])
   @@map("user_modules")
+}
+
+enum LearnProgressStatus {
+  not_started
+  learning
+  completed
+
+  @@map("learn_progress_status")
+}
+
+model LearnProgress {
+  userId    String              @map("user_id") @db.Text
+  lessonId  String              @map("lesson_id") @db.Text
+  status    LearnProgressStatus @default(not_started)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@map("learn_progress")
+}
+
+model LearnBookmark {
+  userId    String   @map("user_id") @db.Text
+  lessonId  String   @map("lesson_id") @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@map("learn_bookmarks")
 }
 
 model Task {
