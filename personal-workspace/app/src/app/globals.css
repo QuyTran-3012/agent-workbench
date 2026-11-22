@@ -232,3 +232,96 @@
     transition: none !important;
   }
 }
+
+/* Engineering Studio Markdown syntax highlighting */
+.es-markdown pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1rem;
+}
+
+.es-markdown .hljs {
+  color: #24292e;
+  background: transparent;
+}
+
+.dark .es-markdown .hljs {
+  color: #c9d1d9;
+  background: transparent;
+}
+
+.es-markdown .hljs-doctag,
+.es-markdown .hljs-keyword,
+.es-markdown .hljs-meta .hljs-keyword,
+.es-markdown .hljs-template-tag,
+.es-markdown .hljs-template-variable,
+.es-markdown .hljs-type,
+.es-markdown .hljs-variable.language_ {
+  color: #d73a49;
+}
+.dark .es-markdown .hljs-doctag,
+.dark .es-markdown .hljs-keyword,
+.dark .es-markdown .hljs-meta .hljs-keyword,
+.dark .es-markdown .hljs-template-tag,
+.dark .es-markdown .hljs-template-variable,
+.dark .es-markdown .hljs-type,
+.dark .es-markdown .hljs-variable.language_ {
+  color: #ff7b72;
+}
+
+.es-markdown .hljs-title,
+.es-markdown .hljs-title.class_,
+.es-markdown .hljs-title.class_.inherited__,
+.es-markdown .hljs-title.function_ {
+  color: #6f42c1;
+}
+.dark .es-markdown .hljs-title,
+.dark .es-markdown .hljs-title.class_,
+.dark .es-markdown .hljs-title.class_.inherited__,
+.dark .es-markdown .hljs-title.function_ {
+  color: #d2a8ff;
+}
+
+.es-markdown .hljs-attr,
+.es-markdown .hljs-attribute,
+.es-markdown .hljs-literal,
+.es-markdown .hljs-meta,
+.es-markdown .hljs-number,
+.es-markdown .hljs-operator,
+.es-markdown .hljs-variable,
+.es-markdown .hljs-selector-attr,
+.es-markdown .hljs-selector-class,
+.es-markdown .hljs-selector-id {
+  color: #005cc5;
+}
+.dark .es-markdown .hljs-attr,
+.dark .es-markdown .hljs-attribute,
+.dark .es-markdown .hljs-literal,
+.dark .es-markdown .hljs-meta,
+.dark .es-markdown .hljs-number,
+.dark .es-markdown .hljs-operator,
+.dark .es-markdown .hljs-variable,
+.dark .es-markdown .hljs-selector-attr,
+.dark .es-markdown .hljs-selector-class,
+.dark .es-markdown .hljs-selector-id {
+  color: #79c0ff;
+}
+
+.es-markdown .hljs-string,
+.es-markdown .hljs-regexp {
+  color: #032f62;
+}
+.dark .es-markdown .hljs-string,
+.dark .es-markdown .hljs-regexp {
+  color: #a5d6ff;
+}
+
+.es-markdown .hljs-comment,
+.es-markdown .hljs-punctuation {
+  color: #6a737d;
+}
+.dark .es-markdown .hljs-comment,
+.dark .es-markdown .hljs-punctuation {
+  color: #8b949e;
+}
+
