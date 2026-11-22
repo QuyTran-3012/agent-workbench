@@ -47,7 +47,8 @@ function ThemeHotkey() {
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      // Autofill and some IME events dispatch keydown without a key.
+      if (typeof event.key !== "string" || event.key.toLowerCase() !== "d") {
         return
       }
 
