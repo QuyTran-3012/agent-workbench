@@ -115,7 +115,7 @@ Job (từng việc giao cho AI Office) cũng tự thử lại: queue `ai-office`
 4. Thiếu `DATABASE_URL`: worker đọc `app/.env` (qua `dotenv`); kiểm biến có trong file, không in giá trị.
 5. Sửa xong: `systemctl --user reset-failed personal-workspace-ai-office` rồi `systemctl --user restart personal-workspace-ai-office`.
 
-### Ops agent (tab Runtime)
+### Ops agent (tab Services, menu Vận hành)
 
 Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-agent` trên máy host (Node 22, `npm run ops-agent`), chịu trách nhiệm đọc hàng đợi lệnh `ops_commands` và thực thi các thao tác điều khiển Docker / systemd cho tab `/ai-office/runtime`. Agent hoàn toàn không dùng LLM và không tốn token.
 
@@ -137,7 +137,7 @@ Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-age
 | Tắt hẳn, không tự chạy nữa | `systemctl --user disable --now personal-workspace-ops-agent` |
 | Nạp lại sau khi sửa file unit | `systemctl --user daemon-reload && systemctl --user restart personal-workspace-ops-agent` |
 
-#### Khi tab Runtime báo agent mất kết nối
+#### Khi tab Services báo agent mất kết nối
 
 1. Kiểm tra trạng thái service: `systemctl --user status personal-workspace-ops-agent`.
 2. Kiểm tra log gần nhất: `journalctl --user -u personal-workspace-ops-agent -n 100 --no-pager`.
@@ -147,7 +147,7 @@ Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-age
 
 #### Nguyên tắc an toàn
 
-- **Quyền hạn:** Chỉ tài khoản admin mới được truy cập `/ai-office/runtime` và gửi lệnh ops.
+- **Quyền hạn:** Chỉ tài khoản admin mới được truy cập `/operations/services` và gửi lệnh ops.
 - **Registry cố định:** Agent chỉ chạy các service và action nằm trong danh sách định sẵn (`src/modules/runtime-ops/registry.ts`). Lệnh được gọi trực tiếp bằng `execFile` (không qua shell), tuyệt đối không nhận lệnh tùy ý từ người dùng hay DB.
 - **Bảo toàn dữ liệu:** Không bao giờ chạy lệnh `down -v` hoặc xóa volume database.
 - **Bao phủ profile:** Lệnh Docker luôn kèm đủ mọi profile (`--profile muse --profile crawl --profile tts --profile prod`).
