@@ -6,9 +6,13 @@ import type {
   JobRow,
   JobsPage,
   JobsSummary,
-  WorkerRow,
 } from "@/modules/jobs-monitor/types"
-import { JobsPanel, setupJobsPolling } from "./jobs-panel"
+import {
+  getJobsTabHref,
+  handleJobsTabChange,
+  JobsPanel,
+  setupJobsPolling,
+} from "./jobs-panel"
 
 const mockRouter = {
   replace: vi.fn(),
@@ -17,7 +21,7 @@ const mockRouter = {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
-  usePathname: () => "/ai-office/jobs",
+  usePathname: () => "/operations/jobs",
 }))
 
 const labels = dictionaries.vi.aiOffice.jobs
@@ -134,39 +138,10 @@ const sampleHistoryJobs: JobRow[] = [
   },
 ]
 
-const sampleWorkers: WorkerRow[] = [
-  {
-    serviceId: "worker-render",
-    kind: "docker",
-    state: "running",
-    detail: null,
-    startedAt: "2026-11-22T06:00:00.000Z",
-    runningJobs: 1,
-    lastHeartbeatAt: "2026-11-22T10:02:00.000Z",
-    lastFinishedAt: "2026-11-22T09:45:00.000Z",
-  },
-  {
-    serviceId: "worker-ai-office",
-    kind: "systemd",
-    state: "stopped",
-    detail: null,
-    startedAt: null,
-    runningJobs: 0,
-    lastHeartbeatAt: null,
-    lastFinishedAt: null,
-  },
-]
-
 describe("JobsPanel Component", () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    global.fetch = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/api/ai-office/jobs/workers")) {
-        return {
-          ok: true,
-          json: async () => ({ ok: true, data: sampleWorkers }),
-        }
-      }
+    global.fetch = vi.fn().mockImplementation(async () => {
       return {
         ok: true,
         json: async () => ({
@@ -190,7 +165,6 @@ describe("JobsPanel Component", () => {
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
         initialView="running"
         locale="vi"
         labels={labels}
@@ -205,6 +179,8 @@ describe("JobsPanel Component", () => {
     expect(html).toContain("Project Alpha")
     expect(html).toContain('href="/studio/videos/v-1"')
     expect(html).toContain("1m 05s")
+    // Workers down card links to /operations/services
+    expect(html).toContain('href="/operations/services"')
   })
 
   it("shows 'Stuck?' badge when a job row has stale set", () => {
@@ -213,7 +189,6 @@ describe("JobsPanel Component", () => {
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
         initialView="running"
         locale="vi"
         labels={labels}
@@ -230,7 +205,6 @@ describe("JobsPanel Component", () => {
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
         initialView="queue"
         locale="vi"
         labels={labels}
@@ -250,7 +224,6 @@ describe("JobsPanel Component", () => {
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
         initialView="history"
         locale="vi"
         labels={labels}
@@ -265,25 +238,47 @@ describe("JobsPanel Component", () => {
     expect(html).toContain("Connection timeout to CIT service")
   })
 
-  it("renders Workers view with service table and runtime link", () => {
+  it("renders only three tabs and does not fetch workers", () => {
     const page: JobsPage = { rows: [], nextCursor: null }
     const html = renderToString(
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
-        initialView="workers"
+        initialView="running"
         locale="vi"
         labels={labels}
       />
     )
 
-    expect(html).toContain("worker-render")
-    expect(html).toContain("worker-ai-office")
-    expect(html).toContain("docker")
-    expect(html).toContain("systemd")
-    expect(html).toContain('href="/ai-office/runtime"')
-    expect(html).toContain(labels.workerColumns.runtimeLink)
+    expect(html).toContain(labels.tabs.running)
+    expect(html).toContain(labels.tabs.queue)
+    expect(html).toContain(labels.tabs.history)
+    expect(html).not.toContain("worker-render")
+    expect(html).not.toContain('href="/ai-office/runtime"')
+    expect(html).toContain('href="/operations/services"')
+    expect(global.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/ai-office/jobs/workers")
+    )
+  })
+
+  it("targets /operations/jobs?view=<tab> on router.replace during tab change", () => {
+    expect(getJobsTabHref("running")).toBe("/operations/jobs?view=running")
+    expect(getJobsTabHref("queue")).toBe("/operations/jobs?view=queue")
+    expect(getJobsTabHref("history")).toBe("/operations/jobs?view=history")
+
+    const setActiveTab = vi.fn()
+    handleJobsTabChange("queue", "running", mockRouter, setActiveTab)
+    expect(mockRouter.replace).toHaveBeenCalledWith("/operations/jobs?view=queue")
+    expect(setActiveTab).toHaveBeenCalledWith("queue")
+
+    handleJobsTabChange("history", "running", mockRouter, setActiveTab)
+    expect(mockRouter.replace).toHaveBeenCalledWith("/operations/jobs?view=history")
+    expect(setActiveTab).toHaveBeenCalledWith("history")
+
+    // Clicking same tab does not trigger replace
+    mockRouter.replace.mockClear()
+    handleJobsTabChange("history", "history", mockRouter, setActiveTab)
+    expect(mockRouter.replace).not.toHaveBeenCalled()
   })
 
   it("renders error alert when error state occurs", async () => {
@@ -298,7 +293,6 @@ describe("JobsPanel Component", () => {
       <JobsPanel
         initialPage={page}
         initialSummary={sampleSummary}
-        initialWorkers={sampleWorkers}
         initialView="running"
         locale="vi"
         labels={labels}
