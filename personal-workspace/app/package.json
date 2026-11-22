@@ -17,6 +17,7 @@
     "db:status": "prisma migrate status --config prisma.config.ts",
     "db:seed": "prisma db seed --config prisma.config.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
+    "engineering-studio:sync": "tsx scripts/engineering-studio/sync-content.ts",
     "worker": "tsx --tsconfig tsconfig.worker.json worker/main.ts",
     "worker:prompts": "tsx --conditions=react-server worker/prompts-main.ts",
     "worker:studio-ai": "tsx --tsconfig tsconfig.worker.json worker/studio-ai.ts",
