@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { LabSplitView } from "@/components/engineering-studio/lab/lab-split-view"
 import { LessonReader } from "@/components/engineering-studio/lesson-reader"
 import { prepareLessonTabs } from "@/components/engineering-studio/lesson-tabs"
 import { StudioTopBar } from "@/components/engineering-studio/studio-top-bar"
@@ -12,6 +13,10 @@ import {
   loadCourse,
   readContentFile,
 } from "@/modules/engineering-studio/catalog"
+import {
+  parseLabManifest,
+  type LabManifest,
+} from "@/modules/engineering-studio/lab/manifest"
 import {
   estimateMinutes,
   splitSections,
@@ -100,6 +105,32 @@ export default async function LessonPage({
   const isBookmarked = bookmarks.includes(lesson.id)
   const status = progressMap[lesson.id] ?? "not_started"
 
+  let labManifest: LabManifest | null = null
+  if (lesson.lab) {
+    try {
+      const labContent = await readContentFile(lesson.lab)
+      labManifest = parseLabManifest(JSON.parse(labContent))
+    } catch (err) {
+      console.error(`Failed to load lab manifest for lesson ${lesson.id}:`, err)
+    }
+  }
+
+  const readerElement = (
+    <LessonReader
+      sections={activeSections}
+      lessonTitle={lesson.title}
+      lessonId={lesson.id}
+      levelTitle={level?.title}
+      groupTitle={group?.title}
+      estimateMinutes={minutes}
+      locale={locale}
+      isBookmarked={isBookmarked}
+      status={status}
+      prevLesson={neighbors.prev}
+      nextLesson={neighbors.next}
+    />
+  )
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <StudioTopBar
@@ -112,21 +143,13 @@ export default async function LessonPage({
         progressPercent={progressPercent}
         locale={locale}
       />
-      <div className="flex-1 overflow-y-auto">
-        <LessonReader
-          sections={activeSections}
-          lessonTitle={lesson.title}
-          lessonId={lesson.id}
-          levelTitle={level?.title}
-          groupTitle={group?.title}
-          estimateMinutes={minutes}
-          locale={locale}
-          isBookmarked={isBookmarked}
-          status={status}
-          prevLesson={neighbors.prev}
-          nextLesson={neighbors.next}
-        />
-      </div>
+      {labManifest ? (
+        <LabSplitView manifest={labManifest} locale={locale}>
+          {readerElement}
+        </LabSplitView>
+      ) : (
+        <div className="flex-1 overflow-y-auto">{readerElement}</div>
+      )}
     </div>
   )
 }
