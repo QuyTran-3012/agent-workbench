@@ -122,3 +122,10 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-22: vnc-gate và ops agent
 - Thêm service vào `runtime-ops/registry.ts` thì phải `systemctl --user restart personal-workspace-ops-agent`; agent nạp registry lúc khởi động, service mới bị báo "not allowed".
 - `read` trong `docker compose run` (TTY container) giữ ký tự xóa lùi trong chuỗi; nhận tham số qua đối số lệnh thay vì hỏi.
+
+## 2026-11-22: job tab Jobs giao agy flash
+- agy dễ hết 30 phút ở task UI lớn (lỗi lint lặp): đặt `--print-timeout 15m` và chạy lại gate ở main khi `result.json` báo `failed` nhưng file đã có. Slot sau mỗi task: `git checkout -- <file>` rồi `--detach`; `rm -rf` thư mục có file đã track thì phải khôi phục lại.
+- Menu mới trong dev: server vẫn render bản cũ gây hydration mismatch, `docker compose restart web` là hết.
+- Brief nên ghi file người dùng đang sửa dở (vd. `runbook.md`) vào danh sách cấm.
+- `pipeline.test.ts` (runner settles after abort) lỗi ổn định từ trước ngày 2026-11-22, không liên quan job này.
+
