@@ -1,0 +1,64 @@
+version: 1
+title: Engineering Master Course Mini
+levels:
+  - id: senior-frontend
+    title: Senior Frontend
+    groups:
+      - id: javascript-browser
+        numeral: I
+        title: "JavaScript & Browser"
+        range: "01-03"
+        lessons:
+          - id: "01"
+            title: JavaScript Deep Fundamentals
+            file: lessons/01-javascript-deep-fundamentals.md
+            format: named
+          - id: "02"
+            title: Advanced JavaScript Patterns
+            file: lessons/02-advanced-javascript-patterns.md
+            format: named
+      - id: frontend-core
+        numeral: II
+        title: Frontend Core
+        range: "04-07"
+        lessons:
+          - id: "04"
+            title: React Internals
+            file: lessons/04-react-internals.md
+            format: named
+  - id: advanced-engineering
+    title: Advanced Engineering
+    groups:
+      - id: advanced-frontend
+        numeral: V
+        title: Advanced Frontend
+        range: "15-18"
+        lessons:
+          - id: "15"
+            title: Event-Driven Architecture
+            file: lessons/15-event-driven-architecture.md
+            format: numbered
+            lab: labs/15-event-driven.json
+          - id: "16"
+            title: Microfrontends at Scale
+            file: lessons/16-microfrontends-at-scale.md
+            format: numbered
+capstones:
+  - id: "01"
+    title: JavaScript Runtime Explorer
+    file: capstones/01-javascript-runtime-explorer.md
+resources:
+  - id: debugging-checklist
+    title: Debugging Checklist
+    file: resources/debugging-checklist.md
+tabRules:
+  numbered:
+    code: [4]
+    practice: [7]
+    quiz: [10]
+    references: [12]
+  named:
+    - { tab: quiz, pattern: "kiểm tra|quiz" }
+    - { tab: code, pattern: "^(\\d+\\.\\s*)?code" }
+    - { tab: practice, pattern: "thực hành|debugging lab|deliverables" }
+    - { tab: references, pattern: "tài liệu tham khảo|further reading|nguồn" }
