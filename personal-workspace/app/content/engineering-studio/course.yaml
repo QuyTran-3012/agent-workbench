@@ -7,34 +7,311 @@ levels:
   - id: senior-frontend
     title: Senior Frontend
     groups:
-      - { id: javascript-browser, numeral: I, title: "JavaScript & Browser", range: "01-03", lessons: [] }
-      - { id: frontend-core, numeral: II, title: Frontend Core, range: "04-07", lessons: [] }
-      - { id: frontend-engineering, numeral: III, title: Frontend Engineering, range: "08-11", lessons: [] }
-      - { id: production-system-design, numeral: IV, title: Production System Design, range: "12-14", lessons: [] }
+      - id: javascript-browser
+        numeral: I
+        title: "JavaScript & Browser"
+        range: "01-03"
+        lessons:
+          - id: "01"
+            title: JavaScript Deep Fundamentals
+            file: lessons/01-javascript-deep-fundamentals.md
+            format: named
+          - id: "02"
+            title: Async JavaScript
+            file: lessons/02-async-javascript.md
+            format: named
+          - id: "03"
+            title: Browser Internals
+            file: lessons/03-browser-internals.md
+            format: named
+      - id: frontend-core
+        numeral: II
+        title: Frontend Core
+        range: "04-07"
+        lessons:
+          - id: "04"
+            title: "HTTP & Web Security"
+            file: lessons/04-http-web-security.md
+            format: named
+          - id: "05"
+            title: CSS Deep Internals
+            file: lessons/05-css-deep-internals.md
+            format: named
+          - id: "06"
+            title: TypeScript Deep Fundamentals
+            file: lessons/06-typescript-deep-fundamentals.md
+            format: named
+          - id: "07"
+            title: React Deep Internals
+            file: lessons/07-react-deep-internals.md
+            format: named
+      - id: frontend-engineering
+        numeral: III
+        title: Frontend Engineering
+        range: "08-11"
+        lessons:
+          - id: "08"
+            title: Frontend Performance Engineering
+            file: lessons/08-frontend-performance-engineering.md
+            format: named
+          - id: "09"
+            title: "API Integration & State Management"
+            file: lessons/09-api-integration-state-management.md
+            format: named
+          - id: "10"
+            title: "Frontend Architecture & Design Patterns"
+            file: lessons/10-frontend-architecture-design-patterns.md
+            format: named
+          - id: "11"
+            title: "Testing & Quality Engineering"
+            file: lessons/11-testing-quality-engineering.md
+            format: named
+      - id: production-system-design
+        numeral: IV
+        title: Production System Design
+        range: "12-14"
+        lessons:
+          - id: "12"
+            title: Advanced Frontend Systems
+            file: lessons/12-advanced-frontend-systems.md
+            format: named
+          - id: "13"
+            title: "Production & DevOps Engineering"
+            file: lessons/13-production-devops-engineering.md
+            format: named
+          - id: "14"
+            title: "Senior Frontend System Design & Engineering Leadership"
+            file: lessons/14-senior-frontend-system-design.md
+            format: named
   - id: advanced-engineering
     title: Advanced Engineering
     groups:
-      - { id: advanced-frontend, numeral: V, title: Advanced Frontend, range: "15-18", lessons: [] }
-      - { id: backend-distributed-systems, numeral: VI, title: "Backend & Distributed Systems", range: "19-22", lessons: [] }
-      - { id: security-reliability, numeral: VII, title: "Security & Reliability", range: "23-26", lessons: [] }
-      - { id: architecture-at-scale, numeral: VIII, title: Architecture at Scale, range: "27-30", lessons: [] }
-      - { id: ai-engineering, numeral: IX, title: AI Engineering, range: "31-34", lessons: [] }
+      - id: advanced-frontend
+        numeral: V
+        title: Advanced Frontend
+        range: "15-18"
+        lessons:
+          - id: "15"
+            title: Browser Performance Internals
+            file: lessons/15-browser-performance-internals.md
+            format: numbered
+          - id: "16"
+            title: React Performance at Scale
+            file: lessons/16-react-performance-at-scale.md
+            format: numbered
+          - id: "17"
+            title: Advanced TypeScript Architecture
+            file: lessons/17-advanced-typescript-architecture.md
+            format: numbered
+          - id: "18"
+            title: Frontend Data Engineering
+            file: lessons/18-frontend-data-engineering.md
+            format: numbered
+      - id: backend-distributed-systems
+        numeral: VI
+        title: "Backend & Distributed Systems"
+        range: "19-22"
+        lessons:
+          - id: "19"
+            title: Node.js Internals
+            file: lessons/19-node-js-internals.md
+            format: numbered
+          - id: "20"
+            title: PostgreSQL Engineering
+            file: lessons/20-postgresql-engineering.md
+            format: numbered
+          - id: "21"
+            title: Distributed Systems Fundamentals
+            file: lessons/21-distributed-systems-fundamentals.md
+            format: numbered
+          - id: "22"
+            title: Event-Driven Architecture
+            file: lessons/22-event-driven-architecture.md
+            format: numbered
+            lab: labs/22-event-driven.json
+      - id: security-reliability
+        numeral: VII
+        title: "Security & Reliability"
+        range: "23-26"
+        lessons:
+          - id: "23"
+            title: Advanced Web Security
+            file: lessons/23-advanced-web-security.md
+            format: numbered
+          - id: "24"
+            title: Reliability & Fault Tolerance
+            file: lessons/24-reliability-fault-tolerance.md
+            format: numbered
+          - id: "25"
+            title: Observability & SRE
+            file: lessons/25-observability-sre.md
+            format: numbered
+          - id: "26"
+            title: Production Infrastructure
+            file: lessons/26-production-infrastructure.md
+            format: numbered
+      - id: architecture-at-scale
+        numeral: VIII
+        title: Architecture at Scale
+        range: "27-30"
+        lessons:
+          - id: "27"
+            title: Clean Architecture & Domain-Driven Design
+            file: lessons/27-clean-architecture-ddd.md
+            format: numbered
+          - id: "28"
+            title: System Design at Scale
+            file: lessons/28-system-design-at-scale.md
+            format: numbered
+          - id: "29"
+            title: Multi-Tenant SaaS Architecture
+            file: lessons/29-multi-tenant-saas-architecture.md
+            format: numbered
+          - id: "30"
+            title: Architecture Trade-offs & Architecture Decision Records
+            file: lessons/30-architecture-trade-offs-adr.md
+            format: numbered
+      - id: ai-engineering
+        numeral: IX
+        title: AI Engineering
+        range: "31-34"
+        lessons:
+          - id: "31"
+            title: AI Agent Architecture
+            file: lessons/31-ai-agent-architecture.md
+            format: numbered
+          - id: "32"
+            title: AI Workflow Execution Engine
+            file: lessons/32-ai-workflow-execution-engine.md
+            format: numbered
+          - id: "33"
+            title: AI System Observability
+            file: lessons/33-ai-system-observability.md
+            format: numbered
+          - id: "34"
+            title: Staff Engineer & Technical Leadership
+            file: lessons/34-staff-engineer-technical-leadership.md
+            format: numbered
   - id: staff-architect
     title: Staff Architect
     groups:
-      - { id: computer-science-systems, numeral: X, title: "Computer Science & Systems", range: "35-38", lessons: [] }
-      - { id: advanced-software-engineering, numeral: XI, title: Advanced Software Engineering, range: "39-42", lessons: [] }
-      - { id: security-ai-leadership, numeral: XII, title: "Security, AI & Leadership", range: "43-46", lessons: [] }
-capstones: []
-resources: []
+      - id: computer-science-systems
+        numeral: X
+        title: "Computer Science & Systems"
+        range: "35-38"
+        lessons:
+          - id: "35"
+            title: Data Structures & Algorithms for Engineers
+            file: lessons/35-data-structures-algorithms.md
+            format: numbered
+          - id: "36"
+            title: Computer Networking Deep Dive
+            file: lessons/36-computer-networking-deep-dive.md
+            format: numbered
+          - id: "37"
+            title: Linux & Operating System Internals
+            file: lessons/37-linux-operating-system-internals.md
+            format: numbered
+          - id: "38"
+            title: Redis, Caching & Database Scaling
+            file: lessons/38-redis-caching-database-scaling.md
+            format: numbered
+      - id: advanced-software-engineering
+        numeral: XI
+        title: Advanced Software Engineering
+        range: "39-42"
+        lessons:
+          - id: "39"
+            title: "Advanced API Design: REST, GraphQL & gRPC"
+            file: lessons/39-advanced-api-engineering.md
+            format: numbered
+          - id: "40"
+            title: SOLID, GoF Design Patterns & Refactoring
+            file: lessons/40-solid-gof-patterns-refactoring.md
+            format: numbered
+          - id: "41"
+            title: Cloud Architecture, Kubernetes & Terraform
+            file: lessons/41-cloud-architecture-kubernetes-terraform.md
+            format: numbered
+          - id: "42"
+            title: Advanced Testing, Load Testing & Chaos Engineering
+            file: lessons/42-advanced-testing-chaos-engineering.md
+            format: numbered
+      - id: security-ai-leadership
+        numeral: XII
+        title: "Security, AI & Leadership"
+        range: "43-46"
+        lessons:
+          - id: "43"
+            title: Threat Modeling & Application Security
+            file: lessons/43-threat-modeling-application-security.md
+            format: numbered
+          - id: "44"
+            title: RAG, Embeddings & Vector Databases
+            file: lessons/44-rag-embeddings-vector-databases.md
+            format: numbered
+          - id: "45"
+            title: AI Agent Security, Sandboxing & Tool Permissions
+            file: lessons/45-ai-agent-security-sandboxing-tool-permissions.md
+            format: numbered
+          - id: "46"
+            title: Staff Engineer Leadership & Architecture Governance
+            file: lessons/46-staff-engineer-leadership-architecture-governance.md
+            format: numbered
+capstones:
+  - id: "01"
+    title: JavaScript Runtime Explorer
+    file: capstones/01-javascript-runtime-explorer.md
+  - id: "02"
+    title: Production React Dashboard
+    file: capstones/02-production-react-dashboard.md
+  - id: "03"
+    title: Realtime Workflow Monitor
+    file: capstones/03-realtime-workflow-monitor.md
+  - id: "04"
+    title: Production Deployment Pipeline
+    file: capstones/04-production-deployment-pipeline.md
+  - id: "05"
+    title: High-Performance Data Explorer
+    file: capstones/05-high-performance-data-explorer.md
+  - id: "06"
+    title: Distributed Job Processing Engine
+    file: capstones/06-distributed-job-processing-engine.md
+  - id: "07"
+    title: Multi-Tenant SaaS Platform
+    file: capstones/07-multi-tenant-saas-platform.md
+  - id: "08"
+    title: Scalable Cloud Infrastructure
+    file: capstones/08-scalable-cloud-infrastructure.md
+  - id: "09"
+    title: AI Agent Orchestration Platform
+    file: capstones/09-ai-agent-orchestration-platform.md
+  - id: "10"
+    title: Secure AI Engineering Platform
+    file: capstones/10-secure-ai-engineering-platform.md
+resources:
+  - id: adr-template
+    title: ADR Template
+    file: resources/adr-template.md
+  - id: architecture-templates
+    title: Architecture Templates
+    file: resources/architecture-templates.md
+  - id: debugging-checklist
+    title: Debugging Checklist
+    file: resources/debugging-checklist.md
+  - id: interview-questions
+    title: Interview Questions
+    file: resources/interview-questions.md
 # How a lesson's `##` sections map to the reader tabs. Sections that match nothing go to `content`.
 tabRules:
-  numbered:            # lessons with the fixed "## 1." … "## 14." outline (15–46)
-    code: [4]
-    practice: [7]
-    quiz: [10]
-    references: [12]
-  named:               # lessons with named sections (01–14); first matching rule wins, case-insensitive
+  numbered:
+    # lessons with the fixed "## 1." … "## 14." outline (15–46)
+    code: [ 4 ]
+    practice: [ 7 ]
+    quiz: [ 10 ]
+    references: [ 12 ]
+  named:
+    # lessons with named sections (01–14); first matching rule wins, case-insensitive
     - { tab: quiz, pattern: "kiểm tra|quiz" }
     - { tab: code, pattern: "^(\\d+\\.\\s*)?code" }
     - { tab: practice, pattern: "thực hành|debugging lab|deliverables" }

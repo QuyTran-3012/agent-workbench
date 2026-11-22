@@ -236,6 +236,8 @@ Cases
 
       // Verify hand-edited title and lab are retained
       const updatedYaml = await fs.readFile(courseYamlPath, "utf8");
+      // Groups and lessons are written in block style, not `{ ... }` flow maps.
+      expect(updatedYaml).not.toMatch(/- \{\s*id:/);
       const updatedDoc = yaml.parseDocument(updatedYaml);
       const parsedLevels = updatedDoc.get("levels") as yaml.YAMLSeq;
       const parsedGroup0 = (parsedLevels.get(0) as yaml.YAMLMap)

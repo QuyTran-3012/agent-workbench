@@ -450,7 +450,9 @@ export async function syncContent(options: SyncOptions): Promise<SyncResult> {
       );
       groupLessons.sort((a, b) => a.id.localeCompare(b.id));
 
-      groupMap.set("lessons", groupLessons);
+      // Block style keeps course.yaml easy to edit by hand.
+      groupMap.flow = false;
+      groupMap.set("lessons", doc.createNode(groupLessons));
     }
   }
 
@@ -461,8 +463,8 @@ export async function syncContent(options: SyncOptions): Promise<SyncResult> {
     const sortedResources = Array.from(resourcesMap.values()).sort((a, b) =>
       a.id.localeCompare(b.id)
     );
-    doc.set("capstones", sortedCapstones);
-    doc.set("resources", sortedResources);
+    doc.set("capstones", doc.createNode(sortedCapstones));
+    doc.set("resources", doc.createNode(sortedResources));
   }
 
   const updatedYamlText = doc.toString();
