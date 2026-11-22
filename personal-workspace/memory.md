@@ -118,3 +118,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-22: Chrome trong noVNC trắng trơn
 - Chrome chạy ở container worker, Xvfb ở container `desktop` (chung socket X qua volume nhưng khác IPC namespace) → MIT-SHM hỏng, cửa sổ hiện trắng (cả thanh địa chỉ). Sửa: Xvfb `-extension MIT-SHM` và x11vnc `-noshm` (thiếu `-noshm` thì x11vnc chết, noVNC báo 404/connection refused).
 - Thử nhanh: mở Chrome tạm với `--user-data-dir=/tmp/...` và trang `data:` nền đỏ trong container worker. Đừng `pkill -f <chuỗi>` trong cùng `sh -c` chứa chuỗi đó: nó tự giết lệnh.
+
+## 2026-11-22: vnc-gate và ops agent
+- Thêm service vào `runtime-ops/registry.ts` thì phải `systemctl --user restart personal-workspace-ops-agent`; agent nạp registry lúc khởi động, service mới bị báo "not allowed".
+- `read` trong `docker compose run` (TTY container) giữ ký tự xóa lùi trong chuỗi; nhận tham số qua đối số lệnh thay vì hỏi.
