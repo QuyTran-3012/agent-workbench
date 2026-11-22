@@ -166,3 +166,18 @@ Ops agent chạy dưới dạng systemd user service `personal-workspace-ops-age
 - API endpoint quản trị: `GET /api/ai-office/telegram/status`
 - Giao diện quản trị: `/ai-office/settings/telegram`
 - Trạng thái phản hồi bao gồm: `enabled`, `configured`, `polling`, `allowlistCount`, `botUsername`, `lastPolledAt`, và `lastError`. Toàn bộ token và secret đều được giấu (`redactSecrets`).
+
+## Planning và workflow của task
+
+Pipeline planning chọn các stage trong `app/src/modules/ai-office/planning.ts`. Mọi request chạy `requirements`, `architecture` và `planning`. Khi request có `requiresUi`, pipeline chạy thêm `ui-design` và `design-validation`. Đổi thứ tự trong YAML workflow không đổi danh sách stage planning này.
+
+Các file `ai-office/config/workflows/*.yaml` định nghĩa stage cho workflow của task. Khi planning, danh sách ID và mô tả workflow được đưa vào prompt để agent chọn workflow cho từng task. Nếu task chọn ID không có trong danh sách đã nạp, hệ thống dùng workflow hợp lệ của request hoặc `full-sdlc` và ghi cảnh báo. Nếu không nạp được danh sách, hệ thống chấp nhận workflow của request và tiếp tục planning.
+
+`requiresUi` của task được ưu tiên khi có giá trị, sau đó đến giá trị của request và mặc định là `false`. Các điều kiện `when` trong workflow quyết định stage tương ứng có được chạy cho task hay không.
+
+## Kiểm tra cấu hình AI Office
+
+Chạy từ thư mục `app/`:
+
+- `npm run ai-office:validate-config` kiểm tra workflow, profile mặc định và skill đang bật, gồm đường dẫn, CLI và SHA-256. Lệnh trả mã lỗi khi phát hiện vấn đề. Skill plugin phải có tại đường dẫn được đăng ký trên máy chạy lệnh.
+- `npm run ai-office:compare-profiles` đọc profile mặc định trong DB và liệt kê các trường khác với `profiles.yaml`. Profile riêng theo project không nằm trong báo cáo. Lệnh chỉ đọc và giữ nguyên dữ liệu.
