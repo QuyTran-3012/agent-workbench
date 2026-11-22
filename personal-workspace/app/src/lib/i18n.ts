@@ -208,6 +208,10 @@ const vi = {
       runtime: "Runtime",
       jobs: "Jobs",
       settings: "Cài đặt",
+      settingsGroups: {
+        agents: "Agents",
+        connections: "Kết nối",
+      },
       projects: "Dự án",
       roles: "Vai trò",
       clis: "CLI",
@@ -1102,6 +1106,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         runtime: "Runtime",
         jobs: "Jobs",
         settings: "Settings",
+        settingsGroups: {
+          agents: "Agents",
+          connections: "Connections",
+        },
         projects: "Projects",
         roles: "Roles",
         clis: "CLIs",
