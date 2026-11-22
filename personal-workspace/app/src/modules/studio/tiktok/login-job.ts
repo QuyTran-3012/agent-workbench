@@ -55,7 +55,7 @@ async function launch(profileDir: string, visible: boolean): Promise<BrowserCont
     headless: false,
     locale: "vi-VN",
     viewport: { width: 1280, height: 800 },
-    args: ["--lang=vi-VN", ...(visible ? ["--window-position=80,60"] : ["--window-position=-32000,-32000"])],
+    args: ["--lang=vi-VN", "--no-first-run", "--disable-session-crashed-bubble", "--hide-crash-restore-bubble", ...(visible ? ["--window-position=80,60"] : ["--window-position=-32000,-32000"])],
   })
 }
 
