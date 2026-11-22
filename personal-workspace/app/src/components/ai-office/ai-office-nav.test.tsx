@@ -33,4 +33,10 @@ describe("AiOfficeNav", () => {
     expect(current(html)).toEqual(["Đợt crawl"])
     expect(html).toContain('href="/ai-office/batches"')
   })
+
+  it("marks Jobs tab when on the jobs page", () => {
+    const html = render("/ai-office/jobs")
+    expect(current(html)).toEqual(["Jobs"])
+    expect(html).toContain('href="/ai-office/jobs"')
+  })
 })
