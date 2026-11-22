@@ -54,6 +54,7 @@ describe("module access", () => {
 
   test("only implemented optional modules can be assigned", () => {
     expect([...TOGGLEABLE].sort()).toEqual([
+      "engineering-studio",
       "resources",
       "roadmap",
       "tasks",

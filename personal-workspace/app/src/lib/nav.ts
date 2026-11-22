@@ -2,6 +2,7 @@ import {
   Activity,
   Clapperboard,
   FolderOpen,
+  GraduationCap,
   ListTodo,
   Map,
   Network,
@@ -17,6 +18,7 @@ import type { NavKey } from "@/lib/i18n"
 export const navItems: { slug: string; key: NavKey; icon: typeof Sun }[] = [
   { slug: "", key: "home", icon: Sun },
   { slug: "roadmap", key: "roadmap", icon: Map },
+  { slug: "engineering-studio", key: "engineeringStudio", icon: GraduationCap },
   { slug: "tasks", key: "tasks", icon: ListTodo },
   { slug: "ai-office", key: "aiOffice", icon: Workflow },
   { slug: "operations", key: "operations", icon: Activity },
