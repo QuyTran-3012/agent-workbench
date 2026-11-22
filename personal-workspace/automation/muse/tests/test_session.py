@@ -404,6 +404,38 @@ class TestRunLogin(unittest.TestCase):
         self.assertFalse(bsession.closed)
         self.assertEqual(page.wait_timeout_calls, 1)
 
+    def test_run_login_closes_window_itself_once_chat_ui_appears(self):
+        page = FakePage(eval_map={pages.CHAT_UI_JS: True})
+        bsession = FakeBrowserSession(page)
+        logs = []
+        with patch(
+            "automation.muse.session.launch_browser_session", return_value=bsession
+        ), patch("automation.muse.session.keep_chat_panel"):
+            run_login(
+                "D:/fake/profile",
+                max_ms=60_000,
+                poll_ms=10,
+                on_log=logs.append,
+                auto_close_after_ms=0,
+            )
+        self.assertTrue(bsession.closed)
+        self.assertEqual(page.wait_timeout_calls, 1)
+        self.assertTrue(any("tự đóng" in m for m in logs))
+
+    def test_run_login_keeps_waiting_when_auto_close_disabled(self):
+        context = FakeContext()
+        page = FakePage(
+            eval_map={pages.CHAT_UI_JS: True}, on_wait_timeout=context.fire_close
+        )
+        context.pages = [page]
+        bsession = FakeBrowserSession(page, context)
+        with patch(
+            "automation.muse.session.launch_browser_session", return_value=bsession
+        ), patch("automation.muse.session.keep_chat_panel"):
+            run_login("D:/fake/profile", max_ms=60_000, poll_ms=10, auto_close_after_ms=None)
+        # Only the user closing the window ends it.
+        self.assertFalse(bsession.closed)
+
     def test_run_login_stops_promptly_when_should_stop_returns_true(self):
         page = FakePage(eval_map={pages.CHAT_UI_JS: False})
         bsession = FakeBrowserSession(page)
