@@ -1,0 +1,41 @@
+# Engineering Studio catalog: the single source of truth for the course tree.
+# Lessons are filled by `npm run engineering-studio:sync`; titles edited by hand are kept on re-sync.
+# Guide: personal-workspace/docs/engineering-studio/content-guide.md
+version: 1
+title: Engineering Master Course
+levels:
+  - id: senior-frontend
+    title: Senior Frontend
+    groups:
+      - { id: javascript-browser, numeral: I, title: "JavaScript & Browser", range: "01-03", lessons: [] }
+      - { id: frontend-core, numeral: II, title: Frontend Core, range: "04-07", lessons: [] }
+      - { id: frontend-engineering, numeral: III, title: Frontend Engineering, range: "08-11", lessons: [] }
+      - { id: production-system-design, numeral: IV, title: Production System Design, range: "12-14", lessons: [] }
+  - id: advanced-engineering
+    title: Advanced Engineering
+    groups:
+      - { id: advanced-frontend, numeral: V, title: Advanced Frontend, range: "15-18", lessons: [] }
+      - { id: backend-distributed-systems, numeral: VI, title: "Backend & Distributed Systems", range: "19-22", lessons: [] }
+      - { id: security-reliability, numeral: VII, title: "Security & Reliability", range: "23-26", lessons: [] }
+      - { id: architecture-at-scale, numeral: VIII, title: Architecture at Scale, range: "27-30", lessons: [] }
+      - { id: ai-engineering, numeral: IX, title: AI Engineering, range: "31-34", lessons: [] }
+  - id: staff-architect
+    title: Staff Architect
+    groups:
+      - { id: computer-science-systems, numeral: X, title: "Computer Science & Systems", range: "35-38", lessons: [] }
+      - { id: advanced-software-engineering, numeral: XI, title: Advanced Software Engineering, range: "39-42", lessons: [] }
+      - { id: security-ai-leadership, numeral: XII, title: "Security, AI & Leadership", range: "43-46", lessons: [] }
+capstones: []
+resources: []
+# How a lesson's `##` sections map to the reader tabs. Sections that match nothing go to `content`.
+tabRules:
+  numbered:            # lessons with the fixed "## 1." … "## 14." outline (15–46)
+    code: [4]
+    practice: [7]
+    quiz: [10]
+    references: [12]
+  named:               # lessons with named sections (01–14); first matching rule wins, case-insensitive
+    - { tab: quiz, pattern: "kiểm tra|quiz" }
+    - { tab: code, pattern: "^(\\d+\\.\\s*)?code" }
+    - { tab: practice, pattern: "thực hành|debugging lab|deliverables" }
+    - { tab: references, pattern: "tài liệu tham khảo|further reading|nguồn" }
