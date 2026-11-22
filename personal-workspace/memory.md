@@ -114,3 +114,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-21: tab Runtime giao agy flash
 - agy `gemini-3.8-flash-medium` làm đạt gate cả 6 task, nhưng cần soi: race khi kiểm busy (phải dùng chung một advisory lock cho mọi lệnh thay đổi, kể cả `all-workers`), lỗi 500 lộ `err.message`, docs đoán sai nội dung cảnh báo. Đối chiếu với registry/code trước khi nhận.
 - `npm run build` trên host không phá dev server trong Docker: container dùng volume `app-next` riêng cho `.next`.
+
+## 2026-11-22: Chrome trong noVNC trắng trơn
+- Chrome chạy ở container worker, Xvfb ở container `desktop` (chung socket X qua volume nhưng khác IPC namespace) → MIT-SHM hỏng, cửa sổ hiện trắng (cả thanh địa chỉ). Sửa: Xvfb `-extension MIT-SHM` và x11vnc `-noshm` (thiếu `-noshm` thì x11vnc chết, noVNC báo 404/connection refused).
+- Thử nhanh: mở Chrome tạm với `--user-data-dir=/tmp/...` và trang `data:` nền đỏ trong container worker. Đừng `pkill -f <chuỗi>` trong cùng `sh -c` chứa chuỗi đó: nó tự giết lệnh.
