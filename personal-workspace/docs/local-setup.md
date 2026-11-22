@@ -62,7 +62,7 @@ Do các profile trình duyệt tạo trên Windows dùng mã hóa DPAPI (Linux k
 
 Từ máy khác hoặc mạng khác: mở `https://vnc.quytran-studio.site`, nhập tên và mật khẩu của `vnc-gate`.
 - Tunnel `quytran-studio` có route `vnc.quytran-studio.site` → `http://localhost:6081`. Không bao giờ trỏ route vào 6080, vì noVNC và x11vnc không có mật khẩu.
-- Đặt hoặc đổi mật khẩu trong terminal: `./scripts/vnc-gate-password.sh` (chạy từ `app/`), rồi `docker compose --profile muse up -d vnc-gate`. Hash bcrypt nằm ở `$CLAUDE_STORAGE_LOCAL/vnc-gate/users`, ngoài git.
+- Đặt hoặc đổi mật khẩu trong terminal: `./scripts/vnc-gate-password.sh <tên>` (chạy từ `app/`), rồi `docker compose --profile muse up -d vnc-gate`. Hash bcrypt nằm ở `$CLAUDE_STORAGE_LOCAL/vnc-gate/users`, ngoài git.
 - Chưa có file đó thì `vnc-gate` không khởi động và link trả 502 (đóng an toàn).
 
 ### Lệnh vận hành thường dùng
