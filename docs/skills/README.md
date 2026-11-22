@@ -35,7 +35,15 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [prisma-orm-setup](personal-workspace/prisma-orm-setup.md) (`personal-workspace`): cài Prisma, nối PostgreSQL
    - [prisma-cli](personal-workspace/prisma-cli.md) (`personal-workspace`): chạy migrate, generate, seed bằng Prisma CLI
    - [shadcn](personal-workspace/shadcn.md) (`personal-workspace`): xây UI bằng các component shadcn/ui
-   - [skill vendor của AI Office](personal-workspace/ai-office-vendor-skills.md) (`personal-workspace`): 10 skill cho agent AI Office, không nằm trong `.claude/skills/`
+   - [spec-driven-development](personal-workspace/spec-driven-development.md) (`personal-workspace`, AI Office): viết spec (mục tiêu, phạm vi, tiêu chí) trước khi code
+   - [documentation-and-adrs](personal-workspace/documentation-and-adrs.md) (`personal-workspace`, AI Office): ghi quyết định kiến trúc (ADR) và phát hiện tài liệu lệch khỏi code
+   - [codebase-design](personal-workspace/codebase-design.md) (`personal-workspace`, AI Office): từ vựng thiết kế module sâu: giao diện nhỏ, ruột lớn, chọn chỗ đặt seam
+   - [incremental-implementation](personal-workspace/incremental-implementation.md) (`personal-workspace`, AI Office): làm từng lát mỏng, kiểm từng lát
+   - [test-driven-development](personal-workspace/test-driven-development.md) (`personal-workspace`, AI Office): viết test lỗi trước, rồi sửa code (đỏ, xanh, refactor)
+   - [code-review-and-quality](personal-workspace/code-review-and-quality.md) (`personal-workspace`, AI Office): review nhiều trục và cổng chất lượng trước khi merge
+   - [debugging-and-error-recovery](personal-workspace/debugging-and-error-recovery.md) (`personal-workspace`, AI Office): gỡ lỗi có hệ thống: tìm nguyên nhân gốc, sửa tối thiểu
+   - [security-and-hardening](personal-workspace/security-and-hardening.md) (`personal-workspace`, AI Office): checklist bảo mật: OWASP Top Ten, đầu vào, phiên đăng nhập, phụ thuộc
+   - [shipping-and-launch](personal-workspace/shipping-and-launch.md) (`personal-workspace`, AI Office): checklist trước khi phát hành: giám sát, rollout theo giai đoạn, rollback
    - [graphify](personal-workspace/graphify.md) (`personal-workspace`): tra cứu quan hệ code/tài liệu; CLI chạy trong môi trường Python riêng
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
@@ -66,4 +74,4 @@ Thường không cần gọi tên skill: mô tả việc cần làm, Claude tự
 
 Skill trong `.claude/skills/` là bản copy. Bản gốc trên máy cập nhật thì repo không tự cập nhật theo.
 
-Mười ba skill web/API/database/graph/agent cài ngày 2026-11-08 có nguồn, commit và phạm vi trong [web-skills-sources.json](web-skills-sources.json). Các bản copy giữ tài liệu/script/dữ liệu cần thiết và license đi kèm; không cài global hoặc thay đổi cấu hình plugin. Graphify có CLI riêng trong dự án; Paperclip cùng dữ liệu chạy ngoài repo. Xem hướng dẫn từng công cụ để cài lại.
+Hai mươi hai skill cài từ nguồn ngoài (13 skill web/API/database/graph/agent cài ngày 2026-11-08, 9 skill vendor của AI Office cài ngày 2026-11-19) có nguồn, commit và phạm vi trong [web-skills-sources.json](web-skills-sources.json). Các bản copy giữ tài liệu/script/dữ liệu cần thiết và license đi kèm; không cài global hoặc thay đổi cấu hình plugin. Graphify có CLI riêng trong dự án; Paperclip cùng dữ liệu chạy ngoài repo. Xem hướng dẫn từng công cụ để cài lại.

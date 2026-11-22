@@ -211,16 +211,6 @@
     "installedOn": "2026-11-19"
   },
   {
-    "name": "git-workflow-and-versioning",
-    "scope": "project",
-    "repository": "https://github.com/addyosmani/agent-skills",
-    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
-    "sourcePath": "skills/git-workflow-and-versioning",
-    "installedPath": "personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning",
-    "sourceFileCount": 1,
-    "installedOn": "2026-11-19"
-  },
-  {
     "name": "shipping-and-launch",
     "scope": "project",
     "repository": "https://github.com/addyosmani/agent-skills",
