@@ -28,6 +28,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/operations-menu-plan.md` | Plan tách menu Vận hành (Services, Jobs) khỏi AI Office, chuyển Batches sang Resources, nhóm Settings; đã làm xong 2026-11-22 |
 | `../.delegate/tasks/2026-11-22-operations-menu/plan.md` | Bộ giao việc T1–T6 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho plan Vận hành; xong 2026-11-22 |
 | `docs/plans/engineering-studio-plan.md` | Plan menu Engineering Studio: nội dung là file trong repo (`app/content/engineering-studio/` + catalog `course.yaml`), reader, lab React Flow bài 22 theo mock (P1), rồi realtime, quiz, playground, quản trị nội dung (P2–P5); đã duyệt 2026-11-22, đang triển khai |
+| `docs/engineering-studio/content-guide.md` | Cách sửa, thêm bài, lab và chạy sync nội dung Engineering Studio |
 | `../.delegate/tasks/2026-11-22-engineering-studio/plan.md` | Bộ giao việc T1–T9 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho P1; đang thực hiện |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
@@ -47,6 +48,8 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | File | Nội dung |
 |---|---|
 | `app/` | App Next.js 16 (lệnh trong `AGENTS.md`) |
+| `app/content/engineering-studio/` | Nội dung Engineering Studio: course.yaml, bài, lab, capstone, tài liệu |
+| `app/src/modules/engineering-studio/` | Catalog, tách mục bài, tiến độ, lab engine |
 | `app/src/app/` | Route: trang `(app)`, auth và `api/` |
 | `app/src/lib/nav.ts` | Danh sách menu và slug module |
 | `app/src/lib/legacy-redirects.ts` | Chuyển hướng từ đường dẫn cũ của AI Office |
