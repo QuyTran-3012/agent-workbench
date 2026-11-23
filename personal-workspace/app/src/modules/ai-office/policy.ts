@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import fsp from "node:fs/promises"
 import path from "node:path"
 
-export type RuleFile = "global" | "architecture" | "coding" | "testing" | "security" | "deployment"
+export type RuleFile = "global" | "architecture" | "coding" | "testing" | "security" | "deployment" | "browser-qa"
 
 /** Rule files per role; `global` always comes first. Roles not listed get global only. */
 export const ROLE_RULES: Record<string, RuleFile[]> = {
@@ -11,6 +11,7 @@ export const ROLE_RULES: Record<string, RuleFile[]> = {
   "qa-engineer": ["global", "testing"],
   auditor: ["global", "security"],
   "release-manager": ["global", "deployment"],
+  "browser-qa-engineer": ["global", "browser-qa"],
 }
 
 export interface PolicyLayer {
@@ -67,7 +68,7 @@ export async function listRuleFiles(
   options?: { includeContent?: boolean }
 ) {
   const out: { file: string; sha256: string; roles: string[]; content?: string }[] = []
-  for (const name of ["global", "architecture", "coding", "testing", "security", "deployment"] as RuleFile[]) {
+  for (const name of ["global", "architecture", "coding", "testing", "security", "deployment", "browser-qa"] as RuleFile[]) {
     const text = await readRule(rulesDir, `${name}.md`)
     const roles = name === "global" ? ["*"] : Object.keys(ROLE_RULES).filter((r) => ROLE_RULES[r].includes(name))
     out.push({

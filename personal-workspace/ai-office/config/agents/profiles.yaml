@@ -167,6 +167,20 @@ profiles:
       deploy: false
     enabled: true
 
+  - stage: browser-qa
+    role: browser-qa-engineer
+    cli: agy
+    model: gemini-3.8-flash-high
+    skills:
+      - playwright-cli
+      - a11y-debugging
+    permissions:
+      fs: read_write
+      git: false
+      network: true
+      deploy: false
+    enabled: true
+
   - stage: final-review
     role: release-reviewer
     cli: claude

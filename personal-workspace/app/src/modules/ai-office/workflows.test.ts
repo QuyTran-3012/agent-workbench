@@ -350,6 +350,7 @@ stages:
       "implementation",
       "verification",
       "security",
+      "browser-qa",
       "git",
       "final-review",
     ])
@@ -394,7 +395,7 @@ stages:
     expect(smallChange).toBeDefined()
     expect(smallChange.version).toBe(1)
 
-    // Stage order: planning -> approval -> implementation -> verification -> security -> git -> final-review
+    // Stage order: planning -> approval -> implementation -> verification -> security -> browser-qa -> git -> final-review
     const stageIds = smallChange.stages.map((s) => s.id)
     expect(stageIds).toEqual([
       "planning",
@@ -402,6 +403,7 @@ stages:
       "implementation",
       "verification",
       "security",
+      "browser-qa",
       "git",
       "final-review",
     ])
@@ -456,14 +458,16 @@ stages:
     expect(bugfixWf).toBeDefined()
     expect(bugfixWf.version).toBe(2)
 
-    // Security stage between verification and git
+    // Security stage between verification and git (with browser-qa in between)
     const stageIds = bugfixWf.stages.map((s) => s.id)
     const verifIdx = stageIds.indexOf("verification")
     const secIdx = stageIds.indexOf("security")
+    const bqaIdx = stageIds.indexOf("browser-qa")
     const gitIdx = stageIds.indexOf("git")
     expect(verifIdx).toBeGreaterThanOrEqual(0)
     expect(secIdx).toBe(verifIdx + 1)
-    expect(gitIdx).toBe(secIdx + 1)
+    expect(bqaIdx).toBe(secIdx + 1)
+    expect(gitIdx).toBe(bqaIdx + 1)
 
     // When requiresUi: true, security is skipped
     const resolvedWithUi = resolveWorkflowStages(bugfixWf, {
@@ -495,5 +499,38 @@ stages:
     expect(reqIdx).toBeGreaterThanOrEqual(0)
     expect(archIdx).toBeGreaterThan(reqIdx)
     expect(planIdx).toBeGreaterThan(archIdx)
+  })
+
+  it("five real workflows contain browser-qa before git with the right when and on_failure, hotfix does not", async () => {
+    const workflows = await loadWorkflows()
+    const fiveWorkflows = ["full-sdlc", "frontend-feature", "backend-feature", "bugfix", "small-change"]
+
+    for (const wfId of fiveWorkflows) {
+      const wf = workflows.get(wfId)!
+      expect(wf, `Workflow '${wfId}' missing`).toBeDefined()
+
+      const stageIds = wf.stages.map((s) => s.id)
+      const bqaIdx = stageIds.indexOf("browser-qa")
+      const gitIdx = stageIds.indexOf("git")
+
+      expect(bqaIdx, `Workflow '${wfId}' must contain browser-qa`).toBeGreaterThanOrEqual(0)
+      expect(gitIdx, `Workflow '${wfId}' must contain git`).toBeGreaterThan(bqaIdx)
+      expect(gitIdx).toBe(bqaIdx + 1)
+
+      const bqaStage = wf.stages[bqaIdx]
+      expect(bqaStage.role).toBe("browser-qa-engineer")
+      expect(bqaStage.when).toEqual({
+        requires_ui: true,
+        browser_qa_requested: true,
+      })
+      expect(bqaStage.on_failure).toEqual({
+        goto: "implementation",
+        max_fix_cycles: 3,
+      })
+    }
+
+    const hotfix = workflows.get("hotfix")!
+    expect(hotfix).toBeDefined()
+    expect(hotfix.stages.map((s) => s.id)).not.toContain("browser-qa")
   })
 })

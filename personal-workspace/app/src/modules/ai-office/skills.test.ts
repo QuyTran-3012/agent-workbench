@@ -7,6 +7,7 @@ import {
   cliReportsSkillLoad,
   groupSkillRowsByRole,
   groupSkillsForDisplay,
+  loadDefaultSkillRegistry,
   loadSkillRegistry,
   rescanSkillRegistry,
   validateStageSkills,
@@ -344,5 +345,43 @@ describe("role priority", () => {
     )
     expect(rows.find((r) => r.skillId === "s2")?.rolePriority).toEqual({ dev: 1 })
     expect(rows.find((r) => r.skillId === "s1")?.rolePriority).toEqual({ dev: 2 })
+  })
+})
+
+describe("real skill registry", () => {
+  it("loads registry.yaml and verifies playwright-cli and a11y-debugging sha256 match", async () => {
+    const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
+    expect(registry.length).toBeGreaterThanOrEqual(18)
+
+    for (const skillId of ["playwright-cli", "a11y-debugging"]) {
+      const e = registry.find((s) => s.id === skillId)
+      expect(e, `Skill '${skillId}' missing from registry`).toBeDefined()
+      expect(e?.version).toBe("1")
+      expect(e?.description).toBeDefined()
+      expect(e?.descriptionVi).toBeDefined()
+      expect(e?.permissions).toEqual({ fs: "read", network: true })
+
+      for (const impl of e!.implementations) {
+        expect(["claude", "agy", "codex"]).toContain(impl.cli)
+        expect(impl.kind).toBe("repo-skill")
+        expect(impl.path).toBe(`personal-workspace/.claude/skills/${skillId}/SKILL.md`)
+
+        const fullPath = path.resolve(repoRoot, impl.path)
+        const content = (await fs.readFile(fullPath)).toString("latin1").replace(/\r\n/g, "\n")
+        const actualSha = createHash("sha256").update(content, "latin1").digest("hex")
+        expect(actualSha).toBe(impl.sha256)
+      }
+
+      for (const cli of ["claude", "agy", "codex"] as const) {
+        const val = await validateStageSkills({
+          skills: [skillId],
+          cli,
+          registry,
+          repoRoot,
+          pluginRoot,
+        })
+        expect(val.ok, `Skill '${skillId}' failed validation for ${cli}`).toBe(true)
+      }
+    }
   })
 })

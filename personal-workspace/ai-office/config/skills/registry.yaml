@@ -262,3 +262,27 @@ skills:
     outputs: []
     dependencies: []
     permissions: { fs: read, network: false }
+  - id: playwright-cli
+    version: "1"
+    description: Automate browser interactions and Playwright tests
+    descriptionVi: "Tự động hóa trình duyệt và kiểm thử Playwright"
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: true }
+  - id: a11y-debugging
+    version: "1"
+    description: Accessibility debugging and audits
+    descriptionVi: "Kiểm tra và sửa lỗi khả năng tiếp cận (a11y)"
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: true }

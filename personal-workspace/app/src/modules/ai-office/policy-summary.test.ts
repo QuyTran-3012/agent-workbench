@@ -46,16 +46,16 @@ describe("Policy Snapshot Summary and Rule Files", () => {
   it("listRuleFiles includes content only when requested via options", async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "rules-test-"))
     try {
-      for (const name of ["global", "architecture", "coding", "testing", "security", "deployment"]) {
+      for (const name of ["global", "architecture", "coding", "testing", "security", "deployment", "browser-qa"]) {
         await fs.writeFile(path.join(dir, `${name}.md`), `# ${name} rule content`)
       }
 
       const filesWithoutContent = await listRuleFiles(dir)
-      expect(filesWithoutContent).toHaveLength(6)
+      expect(filesWithoutContent).toHaveLength(7)
       expect(filesWithoutContent[0].content).toBeUndefined()
 
       const filesWithContent = await listRuleFiles(dir, { includeContent: true })
-      expect(filesWithContent).toHaveLength(6)
+      expect(filesWithContent).toHaveLength(7)
       expect(filesWithContent[0].content).toBe("# global rule content")
     } finally {
       await fs.rm(dir, { recursive: true, force: true })

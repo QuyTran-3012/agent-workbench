@@ -49,4 +49,10 @@ describe("resolvePolicy", () => {
     for (const k of ["-x", "_x", "a/b", "a.b"])
       await expect(resolvePolicy({ rulesDir: dir, projectKey: k, role: "developer" })).rejects.toThrow()
   })
+
+  it("resolves browser-qa-engineer role with global and browser-qa rules", async () => {
+    await fs.writeFile(path.join(dir, "browser-qa.md"), "# browser-qa")
+    const p = await resolvePolicy({ rulesDir: dir, role: "browser-qa-engineer" })
+    expect(p.layers.map((l) => l.source)).toEqual(["global.md", "browser-qa.md"])
+  })
 })

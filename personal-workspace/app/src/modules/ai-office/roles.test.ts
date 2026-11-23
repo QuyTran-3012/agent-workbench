@@ -118,10 +118,25 @@ describe("roles and profiles module", () => {
   })
 
   describe("loadSeedProfilesFromYaml", () => {
-    it("loads and validates all 13 seed profiles from profiles.yaml including ui-design", () => {
+    it("loads and validates all 14 seed profiles from profiles.yaml including ui-design and browser-qa", () => {
       const seedProfiles = loadSeedProfilesFromYaml()
-      expect(seedProfiles.length).toBeGreaterThanOrEqual(13)
+      expect(seedProfiles.length).toBeGreaterThanOrEqual(14)
       expect(seedProfiles.find((p) => p.role === "git-manager")).toBeUndefined()
+
+      const browserQa = seedProfiles.find((p) => p.stage === "browser-qa")
+      expect(browserQa).toBeDefined()
+      expect(browserQa?.role).toBe("browser-qa-engineer")
+      expect(browserQa?.cli).toBe("agy")
+      expect(browserQa?.model).toBe("gemini-3.8-flash-high")
+      expect(browserQa?.effort ?? null).toBeNull()
+      expect(browserQa?.skills).toEqual(["playwright-cli", "a11y-debugging"])
+      expect(browserQa?.permissions).toEqual({
+        fs: "read_write",
+        git: false,
+        network: true,
+        deploy: false,
+      })
+      expect(browserQa?.enabled).toBe(true)
 
       const uiDesign = seedProfiles.find((p) => p.stage === "ui-design")
       expect(uiDesign).toBeDefined()
