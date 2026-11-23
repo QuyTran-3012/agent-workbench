@@ -9,12 +9,6 @@ export interface ProjectOption {
   name: string
 }
 
-export interface WorkflowOption {
-  id: string
-  version?: number
-  stages?: Array<{ id: string; role?: string; gate?: string }>
-}
-
 export interface IntakeRequestData {
   id: string
   title: string
@@ -33,65 +27,40 @@ export interface IntakePlanResult {
 
 export interface IntakeFormProps {
   projects: ProjectOption[]
-  workflows?: WorkflowOption[]
   onRequestCreated?: (request: IntakeRequestData) => void
   onPlanGenerated?: (plan: IntakePlanResult) => void
 }
 
-function formatWorkflowLabel(id: string): string {
-  switch (id) {
-    case "full-sdlc":
-      return "Full SDLC (requirements → plan → arch → dev → verify → review)"
-    case "frontend-feature":
-      return "Frontend Feature (design + dev + verify)"
-    case "backend-feature":
-      return "Backend Feature (arch + dev + security + verify)"
-    case "small-change":
-      return "Small Change (plan → dev → verify, no design)"
-    case "bugfix":
-      return "Bugfix (triage → fix → verify)"
-    case "hotfix":
-      return "Hotfix (quick fix → deploy)"
-    default:
-      return id
+export interface CreateIntakeRequestInput {
+  projectId: string
+  title: string
+  body: string
+  requiresUi: boolean
+}
+
+export async function createIntakeRequest(input: CreateIntakeRequestInput) {
+  const res = await fetch("/api/ai-office/requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  })
+
+  const json = await res.json()
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error || "Failed to create intake request")
   }
+
+  return json.data as IntakeRequestData
 }
 
 export function IntakeForm({
   projects,
-  workflows: initialWorkflows,
   onRequestCreated,
 }: IntakeFormProps) {
   const [projectId, setProjectId] = React.useState(projects[0]?.id ?? "")
   const [title, setTitle] = React.useState("")
   const [body, setBody] = React.useState("")
-  const [workflowId, setWorkflowId] = React.useState("full-sdlc")
   const [requiresUi, setRequiresUi] = React.useState(false)
-  const [availableWorkflows, setAvailableWorkflows] = React.useState<WorkflowOption[]>(
-    initialWorkflows ?? [
-      { id: "full-sdlc" },
-      { id: "frontend-feature" },
-      { id: "backend-feature" },
-      { id: "small-change" },
-      { id: "bugfix" },
-      { id: "hotfix" },
-    ]
-  )
-
-  React.useEffect(() => {
-    let ignore = false
-    fetch("/api/ai-office/workflows")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!ignore && json?.ok && Array.isArray(json.data) && json.data.length > 0) {
-          setAvailableWorkflows(json.data)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      ignore = true
-    }
-  }, [])
 
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
@@ -107,25 +76,15 @@ export function IntakeForm({
     setErrorMessage(null)
 
     try {
-      const res = await fetch("/api/ai-office/requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId,
-          title: title.trim(),
-          body: body.trim(),
-          workflowId,
-          requiresUi,
-        }),
+      const data = await createIntakeRequest({
+        projectId,
+        title: title.trim(),
+        body: body.trim(),
+        requiresUi,
       })
 
-      const json = await res.json()
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Failed to create intake request")
-      }
-
-      setCreatedRequest(json.data)
-      onRequestCreated?.(json.data)
+      setCreatedRequest(data)
+      onRequestCreated?.(data)
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : String(err))
     } finally {
@@ -247,39 +206,19 @@ export function IntakeForm({
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-              Quy trình phát triển (Workflow)
-            </label>
-            <select
-              value={workflowId}
-              onChange={(e) => setWorkflowId(e.target.value)}
+        <div className="flex items-center">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={requiresUi}
+              onChange={(e) => setRequiresUi(e.target.checked)}
               disabled={isSubmitting || !!createdRequest}
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            >
-              {availableWorkflows.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {formatWorkflowLabel(w.id)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center pt-6">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={requiresUi}
-                onChange={(e) => setRequiresUi(e.target.checked)}
-                disabled={isSubmitting || !!createdRequest}
-                className="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
-              />
-              <span className="text-sm text-neutral-700 dark:text-neutral-300">
-                Yêu cầu thiết kế giao diện (Requires UI)
-              </span>
-            </label>
-          </div>
+              className="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+            />
+            <span className="text-sm text-neutral-700 dark:text-neutral-300">
+              Yêu cầu thiết kế giao diện (Requires UI)
+            </span>
+          </label>
         </div>
 
         {!createdRequest && (
