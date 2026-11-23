@@ -1,15 +1,17 @@
 "use client"
 
 import React, { useEffect, useId, useRef, useState } from "react"
-import { Check, Copy } from "lucide-react"
+import Link from "next/link"
+import { Check, Copy, Play } from "lucide-react"
 import { useTheme } from "next-themes"
 import ReactMarkdown from "react-markdown"
 import rehypeHighlight from "rehype-highlight"
 import remarkGfm from "remark-gfm"
 
 import { slugify } from "@/components/engineering-studio/slugify"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { dictionaries, type Locale } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 
 function extractRawText(node: React.ReactNode): string {
@@ -93,11 +95,13 @@ function CodeBlockContainer({
   rawCode,
   language,
   labels,
+  practiceHref,
 }: {
   children: React.ReactNode
   rawCode: string
   language?: string
-  labels: { copy: string; copied: string }
+  labels: { copy: string; copied: string; practice?: string }
+  practiceHref?: string
 }) {
   const [copied, setCopied] = useState(false)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -125,25 +129,39 @@ function CodeBlockContainer({
     <div className="relative my-4 overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border/80 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
         <span className="font-mono">{language || "code"}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleCopy}
-          className="h-6 gap-1 px-2 text-xs"
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-[#22C55E]" />
-              <span className="text-[#22C55E]">{labels.copied}</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>{labels.copy}</span>
-            </>
+        <div className="flex items-center gap-1">
+          {practiceHref && (
+            <Link
+              href={practiceHref}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>{labels.practice ?? "Chạy thử"}</span>
+            </Link>
           )}
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleCopy}
+            className="h-6 gap-1 px-2 text-xs"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[#22C55E]" />
+                <span className="text-[#22C55E]">{labels.copied}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>{labels.copy}</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
       <div className="overflow-x-auto">{children}</div>
     </div>
@@ -154,9 +172,15 @@ export interface MarkdownViewProps {
   content: string
   className?: string
   locale?: Locale
+  practiceHref?: string
 }
 
-export function MarkdownView({ content, className, locale = "vi" }: MarkdownViewProps) {
+export function MarkdownView({
+  content,
+  className,
+  locale = "vi",
+  practiceHref,
+}: MarkdownViewProps) {
   const t = dictionaries[locale].engineeringStudio
   return (
     <div className={`es-markdown space-y-4 text-sm leading-relaxed text-foreground ${className || ""}`}>
@@ -256,7 +280,12 @@ export function MarkdownView({ content, className, locale = "vi" }: MarkdownView
                 <CodeBlockContainer
                   rawCode={rawCode}
                   language={language}
-                  labels={{ copy: t.copyCode, copied: t.copiedCode }}
+                  labels={{
+                    copy: t.copyCode,
+                    copied: t.copiedCode,
+                    practice: t.runPractice,
+                  }}
+                  practiceHref={practiceHref}
                 >
                   <pre
                     className="overflow-x-auto p-4 text-xs font-mono"

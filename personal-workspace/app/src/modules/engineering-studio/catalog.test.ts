@@ -5,6 +5,7 @@ import {
   CONTENT_DIR,
   findLesson,
   getNeighbors,
+  LessonEntrySchema,
   listLessons,
   loadCourse,
   parseCourse,
@@ -32,6 +33,12 @@ describe("catalog", () => {
       expect(course.resources).toHaveLength(1);
       expect(course.tabRules.numbered.code).toEqual([4]);
       expect(course.tabRules.named).toHaveLength(4);
+    });
+
+    it("accepts a lesson entry with and without an optional summary", () => {
+      const base = { id: "01", title: "T", file: "lessons/01.md", format: "named" as const };
+      expect(LessonEntrySchema.parse(base).summary).toBeUndefined();
+      expect(LessonEntrySchema.parse({ ...base, summary: "One line." }).summary).toBe("One line.");
     });
 
     it("throws an error naming bad path when zod schema validation fails", () => {

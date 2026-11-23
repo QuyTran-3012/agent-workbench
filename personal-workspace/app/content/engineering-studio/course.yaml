@@ -129,6 +129,7 @@ levels:
             file: lessons/22-event-driven-architecture.md
             format: numbered
             lab: labs/22-event-driven.json
+            summary: "Thiết kế hệ thống xử lý bất đồng bộ bằng job queue, worker và cập nhật realtime qua SSE."
       - id: security-reliability
         numeral: VII
         title: "Security & Reliability"

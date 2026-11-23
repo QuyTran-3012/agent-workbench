@@ -2,8 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, Clock } from "lucide-react"
 
+import { BookmarkButton } from "@/components/engineering-studio/bookmark-button"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import type { TabId } from "@/modules/engineering-studio/catalog"
 
@@ -12,6 +13,10 @@ export interface StudioTopBarProps {
   groupTitle: string
   lessonTitle: string
   lessonId: string
+  summary?: string
+  estimateMinutes?: number
+  hasLab?: boolean
+  isBookmarked?: boolean
   activeTab?: TabId
   availableTabs?: TabId[]
   progressPercent?: number
@@ -23,6 +28,10 @@ export function StudioTopBar({
   groupTitle,
   lessonTitle,
   lessonId,
+  summary,
+  estimateMinutes,
+  hasLab = false,
+  isBookmarked = false,
   activeTab = "content",
   availableTabs = ["content", "code", "practice", "quiz", "references"],
   progressPercent = 0,
@@ -40,45 +49,79 @@ export function StudioTopBar({
   }
 
   return (
-    <header className="border-b border-border bg-card px-4 py-2.5">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        {/* Left: Breadcrumbs & Title */}
-        <div className="space-y-1">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            <span className="truncate">{levelTitle}</span>
-            <ChevronRight className="h-3 w-3 shrink-0" />
-            <span className="truncate">{groupTitle}</span>
-            <ChevronRight className="h-3 w-3 shrink-0" />
-            <span className="font-medium text-foreground">Bài {lessonId}</span>
-          </nav>
-          <h1 className="text-sm font-semibold text-foreground md:text-base">
-            Bài {lessonId} · {lessonTitle}
-          </h1>
-        </div>
+    <header className="border-b border-border bg-card px-4 py-3 space-y-2 shrink-0">
+      {/* 1. Breadcrumb: Level › Group › <lesson title> (no hardcoded 'Bài') */}
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+      >
+        <span className="truncate">{levelTitle}</span>
+        <ChevronRight className="h-3 w-3 shrink-0" />
+        <span className="truncate">{groupTitle}</span>
+        <ChevronRight className="h-3 w-3 shrink-0" />
+        <span className="truncate font-medium text-foreground">{lessonTitle}</span>
+      </nav>
 
-        {/* Right: Progress bar info if provided */}
-        {progressPercent > 0 && (
-          <div className="hidden items-center gap-2 lg:flex">
-            <span className="text-xs text-muted-foreground">{t.progress}</span>
-            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <span className="font-mono text-xs text-muted-foreground">
-              {progressPercent}%
+      {/* 2. Row with Bookmark button and h1 */}
+      <div className="flex items-center gap-2">
+        <BookmarkButton
+          lessonId={lessonId}
+          initialBookmarked={isBookmarked}
+          locale={locale}
+        />
+        <h1 className="text-base font-bold tracking-tight text-foreground md:text-lg">
+          {t.lessonLabel} {lessonId} · {lessonTitle}
+        </h1>
+      </div>
+
+      {/* 3. One-line description (summary) */}
+      {summary && (
+        <p className="text-xs text-muted-foreground line-clamp-2 md:text-sm">
+          {summary}
+        </p>
+      )}
+
+      {/* 4. Badges: Level title, ~N phút, and 'Lab có sẵn' */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {levelTitle && (
+          <span className="rounded bg-muted px-2 py-0.5 font-medium text-foreground">
+            {levelTitle}
+          </span>
+        )}
+        {estimateMinutes !== undefined && estimateMinutes > 0 && (
+          <span className="flex items-center gap-1 rounded bg-muted/60 px-2 py-0.5 text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            <span>
+              ~{estimateMinutes} {t.minuteRead}
             </span>
-          </div>
+          </span>
+        )}
+        {hasLab && (
+          <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">
+            {t.labAvailable}
+          </span>
         )}
       </div>
 
+      {/* 5. Progress bar and lesson sub-tabs */}
+      {progressPercent > 0 && (
+        <div className="flex items-center gap-2 pt-1">
+          <span className="text-xs text-muted-foreground">{t.progress}</span>
+          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-primary transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            {progressPercent}%
+          </span>
+        </div>
+      )}
+
       {/* Tabs Row */}
       {availableTabs.length > 0 && (
-        <div className="mt-3 flex items-center gap-1 overflow-x-auto border-t border-border/60 pt-2">
+        <div className="mt-2 flex items-center gap-1 overflow-x-auto border-t border-border/60 pt-2">
           {availableTabs.map((tab) => {
             const isActive = activeTab === tab
             const href = `${pathname}?tab=${tab}`

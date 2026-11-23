@@ -115,34 +115,44 @@ export default async function LessonPage({
     }
   }
 
-  const readerElement = (
-    <LessonReader
-      sections={activeSections}
-      lessonTitle={lesson.title}
-      lessonId={lesson.id}
-      levelTitle={level?.title}
-      groupTitle={group?.title}
-      estimateMinutes={minutes}
-      locale={locale}
-      isBookmarked={isBookmarked}
-      status={status}
-      prevLesson={neighbors.prev}
-      nextLesson={neighbors.next}
-    />
-  )
+  const practiceHref =
+    labManifest && availableTabs.includes("practice")
+      ? "?tab=practice"
+      : undefined
 
-  return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+  const readerElement = (
+    <div className="flex flex-col flex-1">
       <StudioTopBar
         levelTitle={level?.title ?? ""}
         groupTitle={group?.title ?? ""}
         lessonTitle={lesson.title}
         lessonId={lesson.id}
+        summary={lesson.summary}
+        estimateMinutes={minutes}
+        hasLab={Boolean(labManifest)}
+        isBookmarked={isBookmarked}
         activeTab={activeTab}
         availableTabs={availableTabs}
         progressPercent={progressPercent}
         locale={locale}
       />
+      <LessonReader
+        sections={activeSections}
+        lessonTitle={lesson.title}
+        lessonId={lesson.id}
+        locale={locale}
+        isBookmarked={isBookmarked}
+        status={status}
+        prevLesson={neighbors.prev}
+        nextLesson={neighbors.next}
+        hasLab={Boolean(labManifest)}
+        practiceHref={practiceHref}
+      />
+    </div>
+  )
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden h-full">
       {labManifest ? (
         <LabSplitView manifest={labManifest} locale={locale}>
           {readerElement}

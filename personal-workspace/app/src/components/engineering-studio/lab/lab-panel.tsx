@@ -1,12 +1,11 @@
 "use client";
 
 import type { LabManifest } from "@/modules/engineering-studio/lab/manifest";
-import { useLabRun } from "./use-lab-run";
+import type { useLabRun } from "./use-lab-run";
 import { LabControls } from "./lab-controls";
 import { LabGraph } from "./lab-graph";
 import { LabChecklist } from "./lab-checklist";
 import { LabMetrics } from "./lab-metrics";
-import { LabDock } from "./lab-dock";
 import type { Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -14,22 +13,25 @@ export interface LabPanelProps {
   manifest: LabManifest;
   locale?: Locale;
   className?: string;
+  state: ReturnType<typeof useLabRun>["state"];
+  dispatch: ReturnType<typeof useLabRun>["dispatch"];
+  stepMode: boolean;
+  setStepMode: (mode: boolean | ((prev: boolean) => boolean)) => void;
+  selectedNodeId: string | null;
+  setSelectedNodeId: (id: string | null) => void;
 }
 
 export function LabPanel({
   manifest,
   locale = "vi",
   className,
+  state,
+  dispatch,
+  stepMode,
+  setStepMode,
+  selectedNodeId,
+  setSelectedNodeId,
 }: LabPanelProps) {
-  const {
-    state,
-    dispatch,
-    stepMode,
-    setStepMode,
-    selectedNodeId,
-    setSelectedNodeId,
-  } = useLabRun(manifest);
-
   return (
     <div
       className={cn(
@@ -73,15 +75,6 @@ export function LabPanel({
           />
         </div>
       </div>
-
-      {/* Collapsible bottom dock */}
-      <LabDock
-        manifest={manifest}
-        state={state}
-        selectedNodeId={selectedNodeId}
-        onSelectNode={setSelectedNodeId}
-        locale={locale}
-      />
     </div>
   );
 }

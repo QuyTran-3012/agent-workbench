@@ -1,5 +1,3 @@
-import { Clock } from "lucide-react"
-
 import {
   LessonActions,
   type NeighborLesson,
@@ -7,6 +5,7 @@ import {
 import { MarkdownView } from "@/components/engineering-studio/markdown-view"
 import { slugify } from "@/components/engineering-studio/slugify"
 import { dictionaries, type Locale } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 import type { LessonSection } from "@/modules/engineering-studio/lesson-sections"
 import type { LessonProgressStatus } from "@/modules/engineering-studio/progress"
 
@@ -22,20 +21,20 @@ export interface LessonReaderProps {
   status: LessonProgressStatus
   prevLesson?: NeighborLesson
   nextLesson?: NeighborLesson
+  hasLab?: boolean
+  practiceHref?: string
 }
 
 export function LessonReader({
   sections,
-  lessonTitle,
   lessonId,
-  levelTitle,
-  groupTitle,
-  estimateMinutes,
   locale = "vi",
   isBookmarked,
   status,
   prevLesson,
   nextLesson,
+  hasLab = false,
+  practiceHref,
 }: LessonReaderProps) {
   const t = dictionaries[locale].engineeringStudio
 
@@ -47,36 +46,15 @@ export function LessonReader({
     }))
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl gap-8 px-4 py-6 md:px-8">
+    <div
+      className={cn(
+        hasLab
+          ? "w-full px-4 py-6"
+          : "mx-auto flex w-full max-w-7xl gap-8 px-4 py-6 md:px-8"
+      )}
+    >
       {/* Main Reading Column */}
       <div className="min-w-0 flex-1 space-y-6">
-        {/* Lesson Header Banner */}
-        <header className="space-y-2 border-b border-border/70 pb-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            {levelTitle && (
-              <span className="rounded bg-muted px-2 py-0.5 font-medium text-foreground">
-                {levelTitle}
-              </span>
-            )}
-            {groupTitle && (
-              <span className="rounded bg-muted/60 px-2 py-0.5">
-                {groupTitle}
-              </span>
-            )}
-            {estimateMinutes !== undefined && estimateMinutes > 0 && (
-              <span className="flex items-center gap-1 rounded bg-muted/60 px-2 py-0.5">
-                <Clock className="h-3 w-3" />
-                <span>
-                  {estimateMinutes} {t.minuteRead}
-                </span>
-              </span>
-            )}
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            {t.lessonLabel} {lessonId} · {lessonTitle}
-          </h1>
-        </header>
-
         {/* Content Sections */}
         {sections.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -86,7 +64,9 @@ export function LessonReader({
           <div className="space-y-8">
             {sections.map((section, idx) => {
               const hasHeading = Boolean(section.heading.trim())
-              const headingId = hasHeading ? slugify(section.heading.trim()) : undefined
+              const headingId = hasHeading
+                ? slugify(section.heading.trim())
+                : undefined
 
               return (
                 <article key={idx} className="space-y-3">
@@ -98,7 +78,11 @@ export function LessonReader({
                       {section.heading}
                     </h2>
                   )}
-                  <MarkdownView content={section.markdown} locale={locale} />
+                  <MarkdownView
+                    content={section.markdown}
+                    locale={locale}
+                    practiceHref={practiceHref}
+                  />
                 </article>
               )
             })}
@@ -116,8 +100,8 @@ export function LessonReader({
         />
       </div>
 
-      {/* Sticky In-Page Outline (TOC) on Wide Screens */}
-      {outlineItems.length > 0 && (
+      {/* Sticky In-Page Outline (TOC) on Wide Screens (only when no lab) */}
+      {!hasLab && outlineItems.length > 0 && (
         <aside className="hidden w-64 shrink-0 xl:block">
           <div className="sticky top-6 rounded-lg border border-border/80 bg-card p-4">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

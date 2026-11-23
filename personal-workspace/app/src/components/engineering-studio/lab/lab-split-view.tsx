@@ -4,8 +4,11 @@ import { useState } from "react";
 import { BookOpen, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LabPanel } from "./lab-panel";
+import { LabDock } from "./lab-dock";
+import { useLabRun } from "./use-lab-run";
 import type { LabManifest } from "@/modules/engineering-studio/lab/manifest";
 import { dictionaries, type Locale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 export interface LabSplitViewProps {
   manifest: LabManifest;
@@ -20,6 +23,15 @@ export function LabSplitView({
 }: LabSplitViewProps) {
   const [mobileTab, setMobileTab] = useState<"reader" | "lab">("reader");
   const t = dictionaries[locale].engineeringStudio;
+
+  const {
+    state,
+    dispatch,
+    stepMode,
+    setStepMode,
+    selectedNodeId,
+    setSelectedNodeId,
+  } = useLabRun(manifest);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden h-full">
@@ -63,8 +75,33 @@ export function LabSplitView({
             mobileTab === "lab" ? "flex flex-col" : "hidden lg:flex lg:flex-col"
           }`}
         >
-          <LabPanel manifest={manifest} locale={locale} />
+          <LabPanel
+            manifest={manifest}
+            locale={locale}
+            state={state}
+            dispatch={dispatch}
+            stepMode={stepMode}
+            setStepMode={setStepMode}
+            selectedNodeId={selectedNodeId}
+            setSelectedNodeId={setSelectedNodeId}
+          />
         </div>
+      </div>
+
+      {/* Dock below two columns: spans full width at lg; on mobile, shows only when mobileTab === 'lab' */}
+      <div
+        className={cn(
+          "w-full shrink-0",
+          mobileTab === "lab" ? "block" : "hidden lg:block"
+        )}
+      >
+        <LabDock
+          manifest={manifest}
+          state={state}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={setSelectedNodeId}
+          locale={locale}
+        />
       </div>
     </div>
   );

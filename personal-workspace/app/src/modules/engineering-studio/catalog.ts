@@ -32,6 +32,7 @@ export const LessonEntrySchema = z.object({
   file: relativePathSchema,
   format: z.enum(["numbered", "named"]),
   lab: relativePathSchema.optional(),
+  summary: z.string().optional(),
 });
 export type LessonEntry = z.infer<typeof LessonEntrySchema>;
 

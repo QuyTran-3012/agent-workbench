@@ -315,6 +315,9 @@ export async function syncContent(options: SyncOptions): Promise<SyncResult> {
       if (existingEntry?.lab) {
         entry.lab = existingEntry.lab;
       }
+      if (existingEntry?.summary) {
+        entry.summary = existingEntry.summary;
+      }
 
       // Ensure this lesson is removed from any other group if previously misplaced
       for (const [key, gMap] of lessonsByGroupKey.entries()) {

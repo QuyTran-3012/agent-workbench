@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 
 import { CommandPalette } from "@/components/engineering-studio/command-palette"
 import { CourseSidebar } from "@/components/engineering-studio/course-sidebar"
+import { CourseTopBar } from "@/components/engineering-studio/course-top-bar"
 import type {
   SidebarGroup,
   SidebarLesson,
@@ -52,7 +53,16 @@ export default async function EngineeringStudioLayout({
     ),
   }))
 
-  const paletteLessons = listLessons(course).map((lesson) => ({
+  const allLessons = listLessons(course)
+  const firstLabLesson = allLessons.find((l) => Boolean(l.lab))
+  const totalLessons = allLessons.length
+  const completedCount = Object.values(progressMap).filter(
+    (s) => s === "completed"
+  ).length
+  const progressPercent =
+    totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0
+
+  const paletteLessons = allLessons.map((lesson) => ({
     id: lesson.id,
     title: lesson.title,
   }))
@@ -66,7 +76,7 @@ export default async function EngineeringStudioLayout({
   }))
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden bg-background md:flex-row">
+    <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col overflow-hidden bg-background">
       <CommandPalette
         lessons={paletteLessons}
         capstones={paletteCapstones}
@@ -74,20 +84,33 @@ export default async function EngineeringStudioLayout({
         locale={locale}
       />
 
-      {/* CourseSidebar renders the full panel on md+ and a Sheet trigger on mobile */}
-      <aside className="shrink-0 border-b border-border px-2 py-1 md:h-full md:w-[280px] md:border-r md:border-b-0 md:p-0">
-        <CourseSidebar
-          levels={levels}
-          capstoneCount={course.capstones.length}
-          resourceCount={course.resources.length}
-          locale={locale}
-        />
-      </aside>
+      {/* Top course bar spanning full width */}
+      <CourseTopBar
+        courseTitle={course.title}
+        firstLabLessonId={firstLabLesson?.id}
+        completedCount={completedCount}
+        totalLessons={totalLessons}
+        progressPercent={progressPercent}
+        locale={locale}
+      />
 
-      {/* Main studio area */}
-      <main className="flex h-full flex-1 flex-col overflow-y-auto">
-        {children}
-      </main>
+      {/* Row containing sidebar and main */}
+      <div className="flex flex-1 flex-col overflow-hidden md:flex-row min-h-0">
+        {/* CourseSidebar renders the full panel on md+ and a Sheet trigger on mobile */}
+        <aside className="shrink-0 border-b border-border px-2 py-1 md:h-full md:w-[280px] md:border-r md:border-b-0 md:p-0">
+          <CourseSidebar
+            levels={levels}
+            capstoneCount={course.capstones.length}
+            resourceCount={course.resources.length}
+            locale={locale}
+          />
+        </aside>
+
+        {/* Main studio area */}
+        <main className="flex h-full flex-1 flex-col overflow-y-auto">
+          {children}
+        </main>
+      </div>
     </div>
   )
 }

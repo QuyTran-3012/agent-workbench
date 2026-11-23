@@ -153,20 +153,31 @@ export function CourseSidebarContent({
   )
 
   // Calculate overall progress across all levels
-  const { totalLessons, completedCount } = useMemo(() => {
+  const { totalLessons, completedCount, learningCount, notStartedCount } = useMemo(() => {
     let total = 0
     let completed = 0
+    let learning = 0
+    let notStarted = 0
     for (const level of levels) {
       for (const group of level.groups) {
         for (const lesson of group.lessons) {
           total++
           if (lesson.status === "completed") {
             completed++
+          } else if (lesson.status === "learning") {
+            learning++
+          } else {
+            notStarted++
           }
         }
       }
     }
-    return { totalLessons: total, completedCount: completed }
+    return {
+      totalLessons: total,
+      completedCount: completed,
+      learningCount: learning,
+      notStartedCount: notStarted,
+    }
   }, [levels])
 
   const progressPercent =
@@ -320,15 +331,29 @@ export function CourseSidebarContent({
         <div className="rounded-lg border border-border bg-card p-2.5 text-card-foreground">
           <div className="flex items-center justify-between text-xs mb-1.5 font-medium">
             <span>{t.progress}</span>
-            <span className="text-muted-foreground">
-              {completedCount}/{totalLessons} {t.completed.toLowerCase()}
+            <span className="font-mono text-xs text-muted-foreground">
+              {progressPercent}%
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted mb-2.5">
             <div
               className="h-full bg-primary transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
+          </div>
+          <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-border/60 text-center text-[11px]">
+            <div className="flex flex-col items-center">
+              <span className="font-semibold text-[#22C55E]">{completedCount}</span>
+              <span className="text-[10px] text-muted-foreground">{t.completed}</span>
+            </div>
+            <div className="flex flex-col items-center">
+              <span className="font-semibold text-[#2DD4BF]">{learningCount}</span>
+              <span className="text-[10px] text-muted-foreground">{t.learning}</span>
+            </div>
+            <div className="flex flex-col items-center">
+              <span className="font-semibold text-muted-foreground">{notStartedCount}</span>
+              <span className="text-[10px] text-muted-foreground">{t.notStarted}</span>
+            </div>
           </div>
         </div>
       </div>
