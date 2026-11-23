@@ -36,6 +36,14 @@ services:
     environment:
       <<: *app-env
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3010}
+      # Settings > Skills checks claude-plugin skills against the host plugin directory.
+      CLAUDE_PLUGINS_DIR: /host-claude-plugins
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - ${HOME}/.claude/plugins:/host-claude-plugins:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
