@@ -30,7 +30,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/engineering-studio-plan.md` | Plan menu Engineering Studio: nội dung là file trong repo (`app/content/engineering-studio/` + catalog `course.yaml`), reader, lab React Flow bài 22 theo mock (P1), rồi realtime, quiz, playground, quản trị nội dung (P2–P5); đã duyệt 2026-11-22, đang triển khai |
 | `docs/engineering-studio/content-guide.md` | Cách sửa, thêm bài, lab và chạy sync nội dung Engineering Studio |
 | `../.delegate/tasks/2026-11-22-engineering-studio/plan.md` | Bộ giao việc T1–T9 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho P1; xong 2026-11-22 |
-| `../.delegate/tasks/2026-11-23-engineering-studio-mock-fix/plan.md` | Bộ giao việc T1–T2 (agy CLI) và O1 sửa màn bài học Engineering Studio cho đúng mock; chờ duyệt |
+| `../.delegate/tasks/2026-11-23-engineering-studio-mock-fix/plan.md` | Bộ giao việc T1–T2 (agy CLI) và O1 sửa màn bài học Engineering Studio cho đúng mock; xong 2026-11-23 |
 | `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
 | `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
