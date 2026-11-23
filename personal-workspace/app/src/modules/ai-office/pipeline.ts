@@ -241,6 +241,19 @@ ${plan.request.body ?? ""}`.trim())
       return { finalState: await failTask(null, "blocked", "workflow has no executable stages") }
     }
 
+    const existingResolvedEvents = await db.aiOfficeEvent.findMany({
+      where: { runId: opts.taskRunId, type: "workflow.resolved" },
+    })
+    if (existingResolvedEvents.length === 0) {
+      await db.$transaction(async (tx) => {
+        await ev(tx, "workflow.resolved", {
+          workflowId: workflowSnapshot.id,
+          workflowVersion: workflowSnapshot.version,
+          stages: activeExecution,
+        })
+      })
+    }
+
     stages = activeExecution
   } else {
     stages = [...EXECUTION_STAGES]

@@ -1,4 +1,4 @@
-import type { EventRecord, TaskState } from "./types"
+import { RELEASE_STATES, type EventRecord, type TaskState } from "./types"
 
 export interface NodeUsage {
   inputTokens: number
@@ -36,13 +36,14 @@ export interface MissionState {
   edges: Record<string, EdgeStatus>
   edgeArtifacts?: Record<string, string[]>
   tasks: Record<string, { key: string; title: string; state: TaskState }>
+  lanes?: Record<string, { planning?: string[]; execution?: string[] }>
   log: EventRecord[]
 }
 
 const LOG_MAX = 500
 
 export function initialMissionState(): MissionState {
-  return { lastEventId: null, latestContext: null, nodes: {}, edges: {}, edgeArtifacts: {}, tasks: {}, log: [] }
+  return { lastEventId: null, latestContext: null, nodes: {}, edges: {}, edgeArtifacts: {}, tasks: {}, lanes: {}, log: [] }
 }
 
 function safeIso(v: unknown): string | undefined {
@@ -95,11 +96,7 @@ const selectorCache = new WeakMap<
   Map<string, Record<string, StageNode>>
 >()
 
-export function selectNodes(
-  projection: MissionState,
-  ctx?: NodeContextFilter
-): Record<string, StageNode> {
-  if (!projection) return {}
+function resolveTargetContext(projection: MissionState, ctx?: NodeContextFilter): string {
   let targetContext = ctx?.taskId ?? ctx?.requestId
   if (!targetContext) {
     if (projection.latestContext) {
@@ -114,7 +111,15 @@ export function selectNodes(
       }
     }
   }
-  if (!targetContext) targetContext = "project"
+  return targetContext ?? "project"
+}
+
+export function selectNodes(
+  projection: MissionState,
+  ctx?: NodeContextFilter
+): Record<string, StageNode> {
+  if (!projection) return {}
+  const targetContext = resolveTargetContext(projection, ctx)
 
   let perContext = selectorCache.get(projection)
   if (!perContext) {
@@ -135,6 +140,31 @@ export function selectNodes(
   return cached
 }
 
+export function selectLanes(
+  state: MissionState,
+  ctx?: NodeContextFilter
+): { planning?: string[]; execution?: string[] } {
+  if (!state) return {}
+  const targetContext = resolveTargetContext(state, ctx)
+  return state.lanes?.[targetContext] ?? {}
+}
+
+function parseStageArray(val: unknown): string[] | undefined {
+  if (!Array.isArray(val)) return undefined
+  for (const item of val) {
+    if (typeof item !== "string" || item.length === 0) return undefined
+  }
+  return [...val]
+}
+
+function releaseStateToNodeStatus(to: string): NodeStatus | undefined {
+  if (!RELEASE_STATES.includes(to as (typeof RELEASE_STATES)[number])) return undefined
+  if (to === "DEPLOYING" || to === "ROLLING_BACK") return "running"
+  if (to === "DEPLOYED") return "completed"
+  if (to === "FAILED" || to === "ROLLED_BACK") return "failed"
+  return undefined
+}
+
 export function projectEvents(state: MissionState, events: EventRecord[]): MissionState {
   let last = state.lastEventId === null ? null : BigInt(state.lastEventId)
   let latestContext = state.latestContext ?? null
@@ -142,6 +172,9 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
   const edges = { ...state.edges }
   const edgeArtifacts = { ...state.edgeArtifacts }
   const tasks = { ...state.tasks }
+  const lanes: Record<string, { planning?: string[]; execution?: string[] }> = {
+    ...(state.lanes ?? {}),
+  }
   const added: EventRecord[] = []
 
   for (const e of events) {
@@ -194,6 +227,36 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
         }
         break
       }
+      case "workflow.resolved": {
+        const stages = parseStageArray(p.stages)
+        if (stages) {
+          lanes[ctx] = { ...lanes[ctx], execution: stages }
+        }
+        break
+      }
+      case "plan.stages_resolved": {
+        const stages = parseStageArray(p.stages)
+        if (stages) {
+          lanes[ctx] = { ...lanes[ctx], planning: stages }
+        }
+        break
+      }
+      case "task.pushed": {
+        const k = nodeKey(ctx, "push")
+        nodes[k] = { ...nodes[k], status: "completed" }
+        break
+      }
+      case "release.state_changed": {
+        const to = str(p.to)
+        if (to) {
+          const status = releaseStateToNodeStatus(to)
+          if (status) {
+            const k = nodeKey(ctx, "deployment")
+            nodes[k] = { ...nodes[k], status }
+          }
+        }
+        break
+      }
     }
     if (e.taskId) {
       const next =
@@ -211,7 +274,7 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
     }
   }
 
-  if (!added.length) return state
+  if (!added.length) return state.lanes ? state : { ...state, lanes: {} }
   return {
     lastEventId: last === null ? null : last.toString(),
     latestContext,
@@ -219,6 +282,7 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
     edges,
     edgeArtifacts,
     tasks,
+    lanes,
     log: [...state.log, ...added].slice(-LOG_MAX),
   }
 }

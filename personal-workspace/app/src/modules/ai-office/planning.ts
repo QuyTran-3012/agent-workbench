@@ -453,6 +453,8 @@ export async function runPlanningPipeline(
       },
     })
 
+  await ev("plan.stages_resolved", { stages })
+
   // The CLI reads the real code from a detached worktree at the default branch; nothing it writes there is kept.
   const wtPath = taskWorktreePath(worktreesRoot, request.project.key, `plan-${request.id}`)
   let wtAdded = false

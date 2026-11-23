@@ -17,6 +17,7 @@ import { killOwnedProcessTree } from "./process"
 import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT, fakeHandoffStep, type FakeStageStep } from "./adapters/fake"
 import type { StageRunner } from "./adapters/types"
 import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
+import { loadWorkflows } from "./workflows"
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -734,6 +735,31 @@ describe("runTaskPipeline", () => {
     // Assert stage.skipped was NOT re-emitted: total count is still 1
     const skippedEvents2 = events.filter((e) => e.type === "stage.skipped" && e.payload?.stage === "security")
     expect(skippedEvents2).toHaveLength(1)
+  })
+
+  it("records workflow.resolved without security stage for frontend-feature workflow", async () => {
+    const workflows = await loadWorkflows()
+    const wf = workflows.get("frontend-feature")!
+    const h = makeDb()
+    h.get().plans[0].request.requiresUi = true
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: wf,
+    }
+
+    events = []
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("COMPLETED")
+    const resolvedEv = events.find((e) => e.type === "workflow.resolved")
+    expect(resolvedEv).toBeDefined()
+    expect(resolvedEv?.payload?.workflowId).toBe("frontend-feature")
+    expect(resolvedEv?.payload?.stages).toEqual(["implementation", "verification", "git", "final-review"])
+    expect(resolvedEv?.payload?.stages).not.toContain("security")
+
+    // Does not re-emit workflow.resolved on pipeline re-run/resume for the same taskRunId
+    h.setTaskState("RUNNING")
+    await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    const resolvedEvents = events.filter((e) => e.type === "workflow.resolved")
+    expect(resolvedEvents).toHaveLength(1)
   })
 
   it("git stage uses commit-message.md when present, falls back to default otherwise, and creates no agent run", async () => {

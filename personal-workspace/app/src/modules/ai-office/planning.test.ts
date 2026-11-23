@@ -214,6 +214,51 @@ describe("ai-office planning pipeline (real runner)", () => {
     expect(compSpec.content).toBe("# Component Spec")
   })
 
+  it("emits plan.stages_resolved with 3 stages when request has no UI and 5 when it has", async () => {
+    // 1. Without UI
+    const nonUi = makeDb()
+    const runnerNonUi = fakeRunner()
+    await runPlanningPipeline("req-1", opts(nonUi.db, runnerNonUi))
+    const nonUiEvent = nonUi.events.find((e) => e.type === "plan.stages_resolved")
+    expect(nonUiEvent).toBeDefined()
+    expect(nonUiEvent?.payload?.stages).toEqual(["requirements", "architecture", "planning"])
+    expect((nonUiEvent?.payload?.stages as unknown[]).length).toBe(3)
+
+    // 2. With UI
+    const withUi = makeDb()
+    withUi.raw.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({
+      id: "req-ui",
+      projectId: "proj-1",
+      title: "Add UI feature",
+      body: "Build UI",
+      requiresUi: true,
+      project: { id: "proj-1", key: "proj", repoRoot: "/repo", defaultBranch: "main" },
+    })
+    const uiFiles = {
+      "ui-design": {
+        "ux-spec.md": "# UX Spec",
+        "design-spec.md": "# Design Spec",
+        "tokens.json": JSON.stringify({ color: "blue" }),
+        "component-spec.md": "# Component Spec",
+      },
+      "design-validation": {
+        "design-validation.md": "Verdict: PASSED",
+      },
+    }
+    const runnerWithUi = fakeRunner(uiFiles)
+    await runPlanningPipeline("req-ui", opts(withUi.db, runnerWithUi))
+    const uiEvent = withUi.events.find((e) => e.type === "plan.stages_resolved")
+    expect(uiEvent).toBeDefined()
+    expect(uiEvent?.payload?.stages).toEqual([
+      "requirements",
+      "architecture",
+      "planning",
+      "ui-design",
+      "design-validation",
+    ])
+    expect((uiEvent?.payload?.stages as unknown[]).length).toBe(5)
+  })
+
   it("fake adapter produces all 4 design files for ui-design", async () => {
     const { createFakeStageRunner, DEFAULT_FAKE_SCRIPT } = await import("./adapters/fake")
     const outDir = path.join(tempBaseDir, "fake-ui-out")

@@ -12,7 +12,7 @@ Số đo là của **dev server** (Turbopack), không phải bản build: dùng 
 | 2 | Canvas | cao | Tên lane (`PLANNING`, `EXECUTION`) là `Panel` với khoảng cách cố định; ở 1440px nhãn `EXECUTION` đè lên mép hàng node Planning | Vẽ tên lane thành node nhãn trong sơ đồ (đã có trong plan) | T2 |
 | 3 | Canvas | cao | Lane Planning hiện 7 node của luồng cũ (UX research, Wireframe, Design system), node Wireframe đang `Failed`; luồng này không còn nằm trong workflow nào | Vẽ theo danh sách stage thật (đã có trong plan); run cũ giữ cách vẽ cũ | T1 + T2 |
 | 4 | Canvas | trung bình | Node nhỏ, chữ trong node (CLI, role, token) rất nhỏ ở 1440px; 7 node trên một hàng | Với lane có nhiều node, cho node rộng hơn, hoặc xuống hàng; chữ tối thiểu 11px | T2 |
-| 5 | Chọn context | trung bình | Ô chọn hiện UUID rút gọn (`dd8f3acc…`) và UUID đầy đủ, không có tên yêu cầu/task | Hiện `key · tiêu đề` (dữ liệu `tasks` trong state đã có `key`, `title`) | T2 |
+| 5 | Chọn context | trung bình | Context của lần lập plan (request) hiện UUID rút gọn (`dd8f3acc…`); task thì đã có `key: tiêu đề` | Hiện "Plan · 8 ký tự đầu" thay cho UUID thô | T2 |
 | 6 | Danh sách handoff | thấp | Mục `Implementation → Implementation: Rejected` trông như lỗi; danh sách handoff dài nằm dưới canvas, không gom | Gom vào panel chi tiết; ghi rõ "lần sửa lại" cho vòng sửa | Để sau |
 | 7 | Console | thấp | `React Flow: ... hiding the attribution` mỗi lần tải | Bỏ `proOptions.hideAttribution` hoặc chấp nhận cảnh báo (chỉ lúc dev) | Để sau |
 | 8 | Chỉ số đầu trang | thấp | Ô "Stages 14" đếm cả node idle của luồng cũ, dễ hiểu nhầm | Đếm theo stage thật của context | Để sau |
