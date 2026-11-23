@@ -137,21 +137,21 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
           handleClick()
         }
       }}
-      className={`flex min-w-[190px] max-w-[210px] cursor-pointer flex-col gap-1 rounded-lg border bg-card p-3 text-card-foreground shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${ring} ${dimmedClass}`}
+      className={`flex min-w-[150px] max-w-[168px] cursor-pointer flex-col gap-0.5 rounded-md border bg-card px-2.5 py-2 text-card-foreground shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${ring} ${dimmedClass}`}
     >
       <Handle
         type="target"
         position={Position.Left}
         id="left"
-        className="!size-2 !bg-muted-foreground opacity-60"
+        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
       <Handle
         type="target"
         position={Position.Top}
         id="top"
-        className="!size-2 !bg-muted-foreground opacity-60"
+        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
-      <span className="truncate text-sm font-semibold">{stageLabel}</span>
+      <span className="truncate text-[13px] font-semibold leading-tight">{stageLabel}</span>
       <StatusIndicator status={status} label={statusLabel} />
       {caption && (
         <span
@@ -162,12 +162,12 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
         </span>
       )}
       {(cli || role) && (
-        <span className="truncate text-xs text-muted-foreground">
+        <span className="truncate text-[11px] text-muted-foreground">
           {[role, cli].filter(Boolean).join(" / ")}
         </span>
       )}
       {usage && (
-        <span data-testid={`usage-${stage}`} className="truncate text-xs text-muted-foreground">
+        <span data-testid={`usage-${stage}`} className="truncate text-[11px] text-muted-foreground">
           {`${usage.inputTokens.toLocaleString("en-US")} in / ${usage.outputTokens.toLocaleString("en-US")} out`}
           {usage.costUsd !== null && ` · $${usage.costUsd.toFixed(4)}`}
         </span>
@@ -176,13 +176,13 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
         type="source"
         position={Position.Right}
         id="right"
-        className="!size-2 !bg-muted-foreground opacity-60"
+        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
       <Handle
         type="source"
         position={Position.Bottom}
         id="bottom"
-        className="!size-2 !bg-muted-foreground opacity-60"
+        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
     </div>
   )
@@ -628,10 +628,10 @@ export function FlowCanvas({
     const listEdges: Edge[] = []
 
     const X_START = 40
-    const X_GAP = 240
+    const X_GAP = 220
     const Y_START = 60
-    const Y_GAP = 170
-    const ROW_GAP = 100
+    const Y_GAP = 190
+    const ROW_GAP = 120
     // Wrap at 4 so fitView keeps the diagram near full size instead of shrinking the text.
     const MAX_PER_ROW = 4
 

@@ -47,6 +47,11 @@ export interface RuntimePanelProps {
   initialJobStats?: WorkerRow[]
 }
 
+function subscribeToClock(onChange: () => void): () => void {
+  const timer = setInterval(onChange, 1000)
+  return () => clearInterval(timer)
+}
+
 export function formatUptime(
   startedAt: string | null | undefined,
   nowMs: number = Date.now()
@@ -133,6 +138,12 @@ export function RuntimePanel({
   const [actionLoadingId, setActionLoadingId] = React.useState<string | null>(null)
   const [confirmTarget, setConfirmTarget] = React.useState<ConfirmTarget | null>(null)
   const [logService, setLogService] = React.useState<ServiceDef | null>(null)
+  // Current time is unknown during SSR (server snapshot is null) so server and client markup match.
+  const nowMs = React.useSyncExternalStore(
+    subscribeToClock,
+    () => Math.floor(Date.now() / 1000) * 1000,
+    () => null
+  )
 
   // Clear transient feedback message after 5 seconds
   React.useEffect(() => {
@@ -508,7 +519,7 @@ export function RuntimePanel({
                   </td>
 
                   <td className="py-3 px-4 font-mono text-muted-foreground whitespace-nowrap">
-                    {formatUptime(item.status?.startedAt)}
+                    {nowMs === null ? "—" : formatUptime(item.status?.startedAt, nowMs)}
                   </td>
 
                   <td className="py-3 px-4 font-mono text-muted-foreground whitespace-nowrap">
@@ -688,7 +699,7 @@ export function RuntimePanel({
                       {labels.columns.uptime}
                     </span>
                     <span className="font-mono text-foreground font-medium">
-                      {formatUptime(item.status?.startedAt)}
+                      {nowMs === null ? "—" : formatUptime(item.status?.startedAt, nowMs)}
                     </span>
                   </div>
                   <div>
