@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
   getLocale: vi.fn(),
   listProjects: vi.fn(),
+  listRequests: vi.fn(),
+  listPlans: vi.fn(),
   getLatestEvents: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
@@ -25,6 +27,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/modules/ai-office/service", () => ({
   listProjectsService: mocks.listProjects,
+  listRequestsService: mocks.listRequests,
+  listPlansService: mocks.listPlans,
 }))
 
 vi.mock("@/modules/ai-office/events", () => ({
@@ -38,6 +42,8 @@ describe("AiOfficePage", () => {
     vi.clearAllMocks()
     mocks.getLocale.mockResolvedValue("vi")
     mocks.listProjects.mockResolvedValue([])
+    mocks.listRequests.mockResolvedValue([])
+    mocks.listPlans.mockResolvedValue([])
   })
 
   test("rejects regular users with notFound (404)", async () => {
@@ -103,6 +109,23 @@ describe("AiOfficePage", () => {
     expect(html).toContain("No projects or sessions yet")
     expect(html).toContain("Create project")
     expect(mocks.notFound).not.toHaveBeenCalled()
+  })
+
+  test("lists imported plans and defaults to their project even without planning run events", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.listProjects.mockResolvedValue([
+      { id: "workspace", name: "Personal Workspace" },
+      { id: "mekong", name: "Nhà Thầu Miền Tây" },
+    ])
+    mocks.listRequests.mockResolvedValue([{ id: "req", projectId: "mekong", title: "P01 · Nền tảng ứng dụng" }])
+    mocks.listPlans.mockResolvedValue([{ id: "plan", requestId: "req", status: "active", planVersion: 1 }])
+    mocks.getLatestEvents.mockResolvedValue([])
+
+    const html = renderToString(await AiOfficePage())
+
+    expect(html).toContain("P01 · Nền tảng ứng dụng")
+    expect(html).toContain("project=mekong&amp;request=req")
+    expect(mocks.getLatestEvents).toHaveBeenCalledWith("mekong", 2000)
   })
 
   test("renders Mission Control for the first project from its events", async () => {

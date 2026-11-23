@@ -150,19 +150,44 @@ export async function runTaskPipeline(
   const detect = deps.detectGraph ?? detectGraph
   const graphInfo = detect(project.repoRoot)
   // Request text, plan file paths and dependency tasks, so a stage works from the plan and not only the title. Best effort: a lookup failure must not block the run.
-  const planContextLines = async (): Promise<string[]> => {
+  async function scopedArtifact(source: string, contextDir: string, target = path.basename(source)) {
+    try {
+      const { content } = await readArtifact(path.dirname(source), path.basename(source))
+      return (await writeArtifactAtomic(contextDir, target, content)).path
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
+      throw error
+    }
+  }
+
+  const planContextLines = async (contextDir?: string): Promise<string[]> => {
     try {
       const plan = await db.aiOfficePlan.findUnique({ where: { id: task0.planId }, include: { request: true } })
       const deps = await db.aiOfficeTaskDependency.findMany({ where: { taskId }, include: { dependsOnTask: true } })
       const lines: string[] = []
       if (plan?.request) lines.push(`Request: ${plan.request.title}
 ${plan.request.body ?? ""}`.trim())
-      if (plan) {
-        const planDir = getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot)
-        lines.push(`Plan: read ${["requirements.md", "plan.md", "architecture.md"].map((f) => path.join(planDir, f)).join(", ")} before you start.`)
-        lines.push(`Brief: ${briefPath(planDir, task0.key)} lists the files you may change and the verification commands; follow it.`)
+      const planDir = plan ? getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot) : null
+      if (planDir) {
+        const names = ["requirements.md", "plan.md", "architecture.md"]
+        if (contextDir) names.push("system-design.md", "ux-spec.md", "component-spec.md", "design-spec.md")
+        const files = (await Promise.all(names.map((name) => {
+          const source = path.join(planDir, name)
+          return contextDir ? scopedArtifact(source, contextDir) : source
+        }))).filter(Boolean)
+        if (files.length) lines.push(`Plan: read ${files.join(", ")} before you start.`)
+        const source = briefPath(planDir, task0.key)
+        const brief = contextDir ? await scopedArtifact(source, contextDir) : source
+        if (brief) lines.push(`Brief: ${brief} lists the files you may change and the verification commands; follow it.`)
       }
-      if (deps.length) lines.push(["Depends on (already done):", ...deps.map((d) => `- ${d.dependsOnTask.key}: ${d.dependsOnTask.title} (report: ${plan ? reportPath(getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot), d.dependsOnTask.key) : "n/a"})`)].join(String.fromCharCode(10)))
+      if (deps.length) {
+        const reports = await Promise.all(deps.map(async ({ dependsOnTask }) => {
+          const source = planDir ? reportPath(planDir, dependsOnTask.key) : null
+          const report = source && contextDir ? await scopedArtifact(source, contextDir) : source
+          return `- ${dependsOnTask.key}: ${dependsOnTask.title}${report ? ` (report: ${report})` : ""}`
+        }))
+        lines.push(["Depends on (already done):", ...reports].join("\n"))
+      }
       return lines
     } catch {
       return []
@@ -432,7 +457,15 @@ ${plan.request.body ?? ""}`.trim())
     const promptFile = path.join(dir, "prompt.md")
 
     const bug = stage === "implementation" ? await bugReportFor() : ""
-    const planContext = await planContextLines()
+    const contextDir = cli === "agy" ? path.join(dir, "context") : undefined
+    if (contextDir) await fsp.mkdir(contextDir, { recursive: true })
+    const planContext = await planContextLines(contextDir)
+    const skillContext = await Promise.all(skillCheck.resolved.map(async (skill, index) => {
+      const source = contextDir
+        ? await scopedArtifact(skill.path, contextDir, `skill-${index + 1}/SKILL.md`)
+        : skill.path
+      return source ? `- ${skill.id} v${skill.version}: ${source}` : null
+    }))
     const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
     const prompt = [
       `Task ${task0.key}: ${task0.title}`,
@@ -448,8 +481,8 @@ ${task0.description}` : "",
       rolePolicy
         ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
         : "",
-      skillCheck.resolved.length
-        ? ["Skills: read each SKILL.md before you start and follow it:", ...skillCheck.resolved.map((sk) => `- ${sk.id} v${sk.version}: ${sk.path}`)].join("\n")
+      skillContext.length
+        ? ["Skills: read each SKILL.md before you start and follow it:", ...skillContext.filter(Boolean)].join("\n")
         : "",
       bug ? `Bug report from the previous attempt (fix this):\n${bug}` : "",
     ]
@@ -500,6 +533,7 @@ ${task0.description}` : "",
             cwd: wt.path,
             promptFile,
             outputDir,
+            contextDir,
             timeoutMs: stageTimeoutMs,
             signal: ac.signal,
             // Record the pid at spawn so killOwnedProcessTree can find the process.

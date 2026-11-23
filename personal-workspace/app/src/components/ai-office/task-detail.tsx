@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   Play,
+  RotateCcw,
   Pause,
   Ban,
   AlertCircle,
@@ -20,6 +21,7 @@ import {
   X,
 } from "lucide-react"
 
+import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
 import { ArtifactViewer, type ArtifactViewerProps } from "./artifact-viewer"
 import { dictionaries, type Locale } from "@/lib/i18n"
 
@@ -355,19 +357,20 @@ export function TaskDetail({
     (d) => d.dependsOnTask.state !== "COMPLETED"
   )
 
-  const handleStart = async () => {
+  const handleStart = async (retry = false) => {
     setIsActionLoading(true)
     setErrorMessage(null)
     setSuccessMessage(null)
 
     try {
-      const idempotencyKey = `start-${taskData.id}-v${taskData.version}-${Date.now()}`
+      const idempotencyKey = `${retry ? "retry" : "start"}-${taskData.id}-v${taskData.version}-${Date.now()}`
       const res = await fetch(`/api/ai-office/tasks/${taskData.id}/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           expectedVersion: taskData.version,
           idempotencyKey,
+          ...(retry ? { retry: true } : {}),
         }),
       })
 
@@ -567,12 +570,24 @@ export function TaskDetail({
             {taskData.state === "APPROVED" && (
               <button
                 type="button"
-                onClick={handleStart}
+                onClick={() => void handleStart()}
                 disabled={isActionLoading}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors shadow-xs disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 Bắt đầu thực thi (Start)
+              </button>
+            )}
+
+            {isRetryableTaskState(taskData.state) && (
+              <button
+                type="button"
+                onClick={() => void handleStart(true)}
+                disabled={isActionLoading}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs transition-colors disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Chạy lại (Retry)
               </button>
             )}
 

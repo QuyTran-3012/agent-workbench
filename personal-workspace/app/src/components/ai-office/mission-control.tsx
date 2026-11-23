@@ -52,6 +52,7 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
+  requestTitles?: Record<string, string>
 }
 
 function determineLatestContext(state: MissionState): string {
@@ -65,8 +66,8 @@ function determineLatestContext(state: MissionState): string {
   return "project"
 }
 
-function getContextOptions(state: MissionState, planLabel: string = "Plan"): Array<{ id: string; label: string }> {
-  const set = new Set<string>()
+function getContextOptions(state: MissionState, planLabel: string, requestTitles?: Record<string, string>): Array<{ id: string; label: string }> {
+  const set = new Set<string>(Object.keys(requestTitles ?? {}))
   for (const k of Object.keys(state.nodes ?? {})) {
     const idx = k.indexOf(":")
     if (idx > 0) {
@@ -101,12 +102,12 @@ function getContextOptions(state: MissionState, planLabel: string = "Plan"): Arr
     }
     return {
       id,
-      label: `${planLabel} · ${id.slice(0, 8)}`,
+      label: requestTitles?.[id] ?? `${planLabel} · ${id.slice(0, 8)}`,
     }
   })
 }
 
-export function MissionControl({ initialState, projectId, labels, live = true, initialContext }: MissionControlProps) {
+export function MissionControl({ initialState, projectId, labels, live = true, initialContext, requestTitles }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
   const [selectedContext, setSelectedContext] = useState<string | null>(initialContext ?? null)
   const [filterErrors, setFilterErrors] = useState(false)
@@ -118,7 +119,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const allNodes = rawState.nodes
 
   const planLabel = labels.plan ?? "Plan"
-  const contextOptions = useMemo(() => getContextOptions(rawState, planLabel), [rawState, planLabel])
+  const contextOptions = useMemo(() => getContextOptions(rawState, planLabel, requestTitles), [rawState, planLabel, requestTitles])
   const latestCtx = useMemo(() => determineLatestContext(rawState), [rawState])
   const currentContext = selectedContext ?? latestCtx
 

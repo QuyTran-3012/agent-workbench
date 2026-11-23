@@ -5,7 +5,7 @@ import path from "node:path"
 import { isRealSandboxIsolationVerified } from "../planning"
 import { runSecureProcess, SandboxUnverifiedError } from "../process"
 import type { ValidCli } from "../roles"
-import { buildAgyArgv, encodeAgyStdin, resolveAgyBinary } from "./agy"
+import { agyFailureDetail, buildAgyArgv, encodeAgyStdin, resolveAgyBinary } from "./agy"
 import { buildClaudeArgv, redactSecrets, resolveClaudeBinary } from "./claude"
 import { buildCodexArgv, resolveCodexBinary } from "./codex"
 import { parseCliUsage } from "./usage"
@@ -42,13 +42,15 @@ export function createRealStageRunner(): StageRunner {
       sanitizeEnv: true,
       onSpawn: req.onSpawn,
     })
+    const stdout = res.stdout.length >= 1_000_000 ? `${res.stdout}\n${res.stdoutEnd ?? ""}` : res.stdout
+    const failureDetail = req.cli === "agy" ? agyFailureDetail(stdout) : undefined
     return {
       exitCode: res.exitCode,
       timedOut: res.timedOut,
       errorKind: res.timedOut ? "timeout" : res.exitCode === 0 ? undefined : "crash",
+      failureDetail,
       stdoutTail: tailOf(redactSecrets(res.stdout)),
-      usage: parseCliUsage(req.cli, res.stdout.length >= 1_000_000 ? `${res.stdout}
-${res.stdoutEnd ?? ""}` : res.stdout),
+      usage: parseCliUsage(req.cli, stdout),
     }
   }
 }

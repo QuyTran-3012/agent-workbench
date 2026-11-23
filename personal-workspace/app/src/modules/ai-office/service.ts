@@ -56,7 +56,7 @@ import {
   type SkillIssue,
   type ValidCli,
 } from "./skills"
-import { assertValidTaskTransition } from "./state-machine"
+import { assertValidTaskTransition, isRetryableTaskState } from "./state-machine"
 import { type TaskState } from "./types"
 import {
   type ApprovalInput,
@@ -578,7 +578,7 @@ async function collectSkillIssues(profiles: unknown[]): Promise<SkillIssue[]> {
   return issues
 }
 
-export async function startTaskService(input: StartTaskInput, client?: DbClient) {
+export async function startTaskService(input: StartTaskInput & { retry?: boolean }, client?: DbClient) {
   const db = (client ?? prisma) as PrismaClient
   const outcome = await db.$transaction(async (tx) => {
     const task = await tx.aiOfficeTask.findUniqueOrThrow({
@@ -592,11 +592,20 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
       },
     })
 
-    // Task must be in APPROVED state
-    if (task.state !== "APPROVED") {
-      throw new Error(
-        `Cannot start task '${task.id}': state must be 'APPROVED' (current: '${task.state}').`
-      )
+    const taskState = task.state as TaskState
+    if (input.retry ? !isRetryableTaskState(taskState) : taskState !== "APPROVED") {
+      throw new Error(`Cannot ${input.retry ? "retry" : "start"} task '${task.id}' in state '${task.state}'.`)
+    }
+    assertValidTaskTransition(taskState, "QUEUED")
+
+    if (input.retry) {
+      // Keep the existing fix-cycle budget across retries.
+      const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId: task.id }, orderBy: { attempt: "desc" } })
+      if (latest) {
+        const used = await fixCyclesUsed(tx, latest.id)
+        if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
+      }
+      if (task.plan.status !== "active") throw new Error("Kế hoạch của task đã hết hiệu lực.")
     }
 
     // Check active approval for this plan
@@ -673,16 +682,18 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
 
     if (incompleteDependencies.length > 0) {
       // Transition task to BLOCKED state
-      await updateTaskStateWithVersion(tx, {
-        taskId: task.id,
-        expectedVersion: input.expectedVersion,
-        nextState: "BLOCKED",
-      })
+      if (!input.retry) {
+        await updateTaskStateWithVersion(tx, {
+          taskId: task.id,
+          expectedVersion: input.expectedVersion,
+          nextState: "BLOCKED",
+        })
+      }
 
       await recordEvent(tx, {
         projectId: task.projectId,
         taskId: task.id,
-        type: "task.blocked",
+        type: input.retry ? "task.retry_rejected" : "task.blocked",
         payload: {
           blockingTasks: incompleteDependencies.map((d) => d.dependsOnTaskId),
         },
@@ -735,14 +746,16 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     const stageProfiles = (profileSnapshot as { profiles?: unknown }).profiles
     const skillIssues = await collectSkillIssues(Array.isArray(stageProfiles) ? stageProfiles : [])
     if (skillIssues.length > 0) {
-      await updateTaskStateWithVersion(tx, {
-        taskId: task.id,
-        expectedVersion: input.expectedVersion,
-        nextState: "BLOCKED",
-      })
+      if (!input.retry) {
+        await updateTaskStateWithVersion(tx, {
+          taskId: task.id,
+          expectedVersion: input.expectedVersion,
+          nextState: "BLOCKED",
+        })
+      }
       const detail = { reason: "skill_validation", issues: skillIssues }
-      await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "task.blocked", payload: detail })
-      await recordAuditLog(tx, { actor: input.actorId, action: "task.blocked", target: task.id, after: detail })
+      await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: input.retry ? "task.retry_rejected" : "task.blocked", payload: detail })
+      await recordAuditLog(tx, { actor: input.actorId, action: input.retry ? "task.retry_rejected" : "task.blocked", target: task.id, after: detail })
       return { kind: "skills_blocked" as const, taskId: task.id, issues: skillIssues }
     }
 
@@ -760,9 +773,8 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
       }
     }
 
-    // Atomic optimistic update from APPROVED -> QUEUED
+    // Atomic optimistic transition to QUEUED
     // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
-    assertValidTaskTransition("APPROVED", "QUEUED")
     const updatedTask = await updateTaskStateWithVersion(tx, {
       taskId: task.id,
       expectedVersion: input.expectedVersion,
@@ -801,7 +813,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
 
     await recordAuditLog(tx, {
       actor: input.actorId,
-      action: "task.start",
+      action: input.retry ? "task.retry" : "task.start",
       target: task.id,
       after: {
         runId: taskRun.id,
@@ -809,6 +821,16 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
         idempotencyKey: input.idempotencyKey,
       },
     })
+
+    if (input.retry) {
+      await recordEvent(tx, {
+        projectId: task.projectId,
+        taskId: task.id,
+        runId: taskRun.id,
+        type: "task.state_changed",
+        payload: { from: taskState, to: "QUEUED", retry: true },
+      })
+    }
 
     await recordEvent(tx, {
       projectId: task.projectId,
@@ -960,50 +982,7 @@ export async function retryTaskService(
   actorId: string,
   idempotencyKey: string
 ) {
-  return prisma.$transaction(async (tx) => {
-    const task = await tx.aiOfficeTask.findUniqueOrThrow({
-      where: { id: taskId },
-    })
-
-    assertValidTaskTransition(task.state as TaskState, "QUEUED")
-
-    // A fresh task run resets the per-run counter, so check the latest run before allowing another attempt.
-    const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId }, orderBy: { attempt: "desc" } })
-    if (latest) {
-      const used = await fixCyclesUsed(tx, latest.id)
-      if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
-    }
-
-    const updated = await updateTaskStateWithVersion(tx, {
-      taskId,
-      expectedVersion,
-      nextState: "QUEUED",
-    })
-
-    const run = await createTaskRun(tx, {
-      taskId,
-      expectedVersion,
-      actorId,
-      idempotencyKey,
-    })
-
-    await recordAuditLog(tx, {
-      actor: actorId,
-      action: "task.retry",
-      target: taskId,
-      after: { runId: run.id, attempt: run.attempt },
-    })
-
-    await recordEvent(tx, {
-      projectId: task.projectId,
-      taskId,
-      runId: run.id,
-      type: "task.started",
-      payload: { attempt: run.attempt, retry: true },
-    })
-
-    return { task: updated, run }
-  })
+  return startTaskService({ taskId, expectedVersion, actorId, idempotencyKey, retry: true })
 }
 
 // -------------------------------------------------------------

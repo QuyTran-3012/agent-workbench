@@ -19,7 +19,7 @@ export const VALID_TASK_TRANSITIONS: Record<TaskState, readonly TaskState[]> = {
   PLANNED: ["WAITING_APPROVAL", "CANCEL_REQUESTED"],
   WAITING_APPROVAL: ["APPROVED", "CANCEL_REQUESTED"],
   APPROVED: ["WAITING_APPROVAL", "QUEUED", "BLOCKED", "CANCEL_REQUESTED"],
-  BLOCKED: ["APPROVED", "CANCEL_REQUESTED"],
+  BLOCKED: ["APPROVED", "QUEUED", "CANCEL_REQUESTED"],
   QUEUED: ["RUNNING", "CANCEL_REQUESTED"],
   RUNNING: [
     "VERIFYING",
@@ -33,9 +33,13 @@ export const VALID_TASK_TRANSITIONS: Record<TaskState, readonly TaskState[]> = {
   PAUSED: ["QUEUED", "CANCEL_REQUESTED"],
   CANCEL_REQUESTED: ["CANCELLED"],
   FAILED: ["QUEUED"], // Retry creates new run attempt and re-queues
-  CANCELLED: [], // Terminal
+  CANCELLED: ["QUEUED"], // Explicit retry creates a new attempt.
   COMPLETED: [], // Terminal
 } as const
+
+export function isRetryableTaskState(state: string): boolean {
+  return state === "FAILED" || state === "BLOCKED" || state === "CANCELLED"
+}
 
 export function canTransitionTask(from: TaskState, to: TaskState): boolean {
   if (from === to) return false

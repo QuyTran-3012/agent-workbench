@@ -16,7 +16,7 @@ import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
 import { initialMissionState, projectEvents } from "@/modules/ai-office/event-projection"
 import { getLatestEvents } from "@/modules/ai-office/events"
-import { listProjectsService } from "@/modules/ai-office/service"
+import { listPlansService, listProjectsService, listRequestsService } from "@/modules/ai-office/service"
 import { requireUser } from "@/server/session"
 
 const EVENT_WINDOW = 2000
@@ -24,7 +24,7 @@ const EVENT_WINDOW = 2000
 export default async function AiOfficePage({
   searchParams,
 }: {
-  searchParams?: Promise<{ project?: string }>
+  searchParams?: Promise<{ project?: string; request?: string }>
 } = {}) {
   const user = await requireUser()
   if (!isAdmin(user)) notFound()
@@ -32,9 +32,23 @@ export default async function AiOfficePage({
   const locale = await getLocale()
   const t = dictionaries[locale]
 
-  const projects = await listProjectsService()
-  const wanted = (await searchParams)?.project
-  const project = projects.find((p) => p.id === wanted) ?? projects[0]
+  const [projects, requests, plans, params] = await Promise.all([
+    listProjectsService(),
+    listRequestsService(),
+    listPlansService(),
+    searchParams,
+  ])
+  const projectById = new Map(projects.map((item) => [item.id, item]))
+  const requestById = new Map(requests.map((request) => [request.id, request]))
+  const activePlans = plans.flatMap((plan) => {
+    const request = requestById.get(plan.requestId)
+    const owner = request && projectById.get(request.projectId)
+    return plan.status === "active" && request && owner ? [{ plan, request, owner }] : []
+  })
+  const project = projectById.get(params?.project ?? "") ?? activePlans[0]?.owner ?? projects[0]
+  const selectedRequest = activePlans.find(({ request }) =>
+    request.id === params?.request && request.projectId === project?.id
+  )?.request.id
   const state = project
     ? projectEvents(initialMissionState(), await getLatestEvents(project.id, EVENT_WINDOW))
     : null
@@ -56,9 +70,52 @@ export default async function AiOfficePage({
         </p>
       </header>
 
+      {projects.length > 0 && (
+        <nav aria-label={locale === "vi" ? "Dự án AI Office" : "AI Office projects"} className="flex flex-wrap gap-2">
+          {projects.map((item) => (
+            <Link
+              key={item.id}
+              href={`/ai-office?project=${encodeURIComponent(item.id)}`}
+              aria-current={item.id === project?.id ? "page" : undefined}
+              className={buttonVariants({ variant: item.id === project?.id ? "default" : "outline", size: "sm" })}
+            >
+              {item.name ?? item.key ?? item.id}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {activePlans.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{locale === "vi" ? "Kế hoạch đang hoạt động" : "Active plans"}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {activePlans.map(({ plan, request, owner }) => (
+                <li key={plan.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <span><strong>{request.title}</strong><span className="ml-2 text-muted-foreground">{owner.name} · v{plan.planVersion}</span></span>
+                  <Link
+                    href={`/ai-office?project=${encodeURIComponent(owner.id)}&request=${encodeURIComponent(request.id)}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    {locale === "vi" ? "Xem luồng chạy" : "View workflow"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       {project && state ? (
         <MissionControl
+          key={`${project.id}:${selectedRequest ?? ""}`}
           initialState={state}
+          initialContext={selectedRequest}
+          requestTitles={Object.fromEntries(activePlans
+            .filter(({ owner }) => owner.id === project.id)
+            .map(({ request }) => [request.id, request.title]))}
           projectId={project.id}
           labels={t.aiOffice.mission}
         />

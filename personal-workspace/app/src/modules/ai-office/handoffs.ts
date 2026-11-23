@@ -22,6 +22,7 @@ export const REQUIRED_ARTIFACTS: Record<ExecutionStage, string[]> & Record<strin
 export type HandoffRejectReason =
   | "exit_nonzero"
   | "timed_out"
+  | "runner_failed"
   | "schema_invalid"
   | "artifact_missing"
   | "hash_mismatch"
@@ -42,6 +43,7 @@ export async function verifyHandoff(p: {
 }): Promise<HandoffVerdict> {
   const { stage, outcome, outputDir } = p
   if (outcome.timedOut) return reject("timed_out", "stage timed out")
+  if (outcome.failureDetail) return reject("runner_failed", outcome.failureDetail)
   if (outcome.exitCode !== 0) return reject("exit_nonzero", `exit code ${outcome.exitCode}`)
 
   let handoff: HandoffFile

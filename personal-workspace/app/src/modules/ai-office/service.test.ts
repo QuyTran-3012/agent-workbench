@@ -1480,6 +1480,35 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
       })
     })
 
+  it.each(["FAILED", "BLOCKED", "CANCELLED"])("retries %s with a fresh workflow snapshot", async (state) => {
+    const digest = "a".repeat(64)
+    mockTx.aiOfficeTask.findUniqueOrThrow
+      .mockResolvedValueOnce({
+        id: "retry-task", projectId: "prj-1", state, version: 4, planId: "plan-1",
+        workflowId: "backend-feature", requiresUi: false,
+        plan: { id: "plan-1", status: "active", planVersion: 1, digest, request: { workflowId: "backend-feature" } },
+      })
+      .mockResolvedValueOnce({ id: "retry-task", state: "QUEUED", version: 5 })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { action: "approve", taskIds: ["retry-task"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue(null)
+    mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "retry-run", attempt: 1 })
+
+    const outcome = await retryTaskService("retry-task", 4, "user-1", "retry-key")
+
+    expect(outcome.task.state).toBe("QUEUED")
+    expect(mockTx.aiOfficeTaskRun.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        policySnapshot: expect.objectContaining({ workflow: expect.objectContaining({ id: "backend-feature" }) }),
+      }),
+    }))
+  })
+
   it("retryTaskService rejects when the latest run used all fix cycles", async () => {
     mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
     mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })

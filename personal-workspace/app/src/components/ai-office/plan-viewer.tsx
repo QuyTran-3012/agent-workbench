@@ -8,6 +8,7 @@ import {
   ListTodo,
   ExternalLink,
   RefreshCw,
+  Play,
 } from "lucide-react"
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
@@ -34,7 +35,7 @@ export interface PlanTaskItem {
   workflowReason?: string | null
   browserQaRequested?: boolean
   dependencies?: Array<{
-    dependsOnTask: { id: string; key: string; title: string; state: string }
+    dependsOnTask: { id: string; key: string; title: string; state: string; merged?: boolean }
   }>
 }
 
@@ -111,6 +112,13 @@ export function PlanViewer({
   const [taskErrors, setTaskErrors] = React.useState<Record<string, string | null>>({})
   const [updatingTaskIds, setUpdatingTaskIds] = React.useState<Record<string, boolean>>({})
 
+  const [runningPlanId, setRunningPlanId] = React.useState<string | null>(null)
+  const [runAllMessage, setRunAllMessage] = React.useState("")
+  const [liveTasks, setLiveTasks] = React.useState<{ planId: string; tasks: PlanTaskItem[] } | null>(null)
+  const runAllController = React.useRef<AbortController | null>(null)
+
+  React.useEffect(() => () => runAllController.current?.abort(), [])
+
   React.useEffect(() => {
     let ignore = false
     fetch("/api/ai-office/workflows")
@@ -184,7 +192,10 @@ export function PlanViewer({
     }
   }
 
-  const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0]
+  const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0]
+  const currentPlan = selectedPlan && liveTasks?.planId === selectedPlan.id
+    ? { ...selectedPlan, tasks: liveTasks.tasks }
+    : selectedPlan
 
   if (!currentPlan) {
     return (
@@ -242,6 +253,99 @@ export function PlanViewer({
     }
   }
 
+  const handleRunAll = async () => {
+    if (runAllController.current) return
+    const planId = currentPlan.id
+    const selectedIds = new Set(currentPlan.tasks?.filter((task) => task.state === "APPROVED").map((task) => task.id))
+    if (!selectedIds.size) return
+
+    const controller = new AbortController()
+    runAllController.current = controller
+    const { signal } = controller
+    const rejected = new Map<string, string>()
+    const started = new Set<string>()
+    const activeStates = new Set(["QUEUED", "RUNNING", "VERIFYING", "REVIEWING", "PAUSE_REQUESTED", "CANCEL_REQUESTED"])
+    setRunningPlanId(planId)
+    setRunAllMessage("Đang chạy plan. Giữ tab này mở để tự khởi động các task tiếp theo.")
+
+    try {
+      while (!signal.aborted) {
+        const response = await fetch(`/api/ai-office/plans/${planId}?runAll=1`, { signal, cache: "no-store" })
+        const result = await response.json()
+        if (!response.ok || !result.ok) throw new Error(result.error || "Không thể tải trạng thái plan.")
+        if (result.data.status !== "active") throw new Error("Plan đang chạy đã được thay thế hoặc không còn hoạt động.")
+
+        const tasks: PlanTaskItem[] = result.data.tasks
+        setLiveTasks({ planId, tasks })
+        const pending = tasks.filter((task) =>
+          selectedIds.has(task.id) && task.state === "APPROVED" && !rejected.has(task.id)
+        )
+        let retry = false
+
+        for (const task of pending) {
+          if (signal.aborted) break
+          if (task.dependencies?.some((dependency) =>
+            dependency.dependsOnTask.state !== "COMPLETED" || !dependency.dependsOnTask.merged
+          )) continue
+
+          const start = await fetch(`/api/ai-office/tasks/${task.id}/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              expectedVersion: task.version,
+              idempotencyKey: `plan-start-${task.id}-v${task.version}`,
+            }),
+            signal,
+          })
+          const payload = await start.json()
+          if (start.ok && payload.ok) {
+            started.add(task.id)
+          } else if (payload.code === "ConcurrencyLimitExceededError") {
+            retry = true
+            break
+          } else if (payload.code === "ConcurrencyVersionError") {
+            retry = true
+          } else {
+            rejected.set(task.id, `${task.key}: ${payload.error || "Không thể Start"}`)
+          }
+        }
+
+        const waiting = pending.filter((task) => !started.has(task.id) && !rejected.has(task.id))
+        const active = tasks.some((task) => activeStates.has(task.state))
+        const canUnblock = waiting.some((task) => task.dependencies?.some(({ dependsOnTask }) =>
+          activeStates.has(dependsOnTask.state) ||
+          (dependsOnTask.state === "COMPLETED" && !dependsOnTask.merged)
+        ))
+        if (!waiting.length || (!active && !retry && !canUnblock && !pending.some((task) => started.has(task.id)))) {
+          const remaining = waiting.map((task) => task.key)
+          setRunAllMessage([
+            `Đã gửi Start cho ${started.size} task.`,
+            remaining.length ? `Task còn chờ phụ thuộc hoàn tất và có trên nhánh nền: ${remaining.join(", ")}.` : "",
+            ...rejected.values(),
+          ].filter(Boolean).join(" "))
+          break
+        }
+
+        setRunAllMessage(`Đã gửi Start cho ${started.size} task. Còn ${waiting.length} task chờ lượt, phụ thuộc hoặc merge. Giữ tab này mở để tiếp tục.`)
+        await new Promise<void>((resolve) => {
+          const finish = () => {
+            clearTimeout(timer)
+            signal.removeEventListener("abort", finish)
+            resolve()
+          }
+          const timer = setTimeout(finish, 3000)
+          signal.addEventListener("abort", finish, { once: true })
+          if (signal.aborted) finish()
+        })
+      }
+    } catch (error) {
+      if (!signal.aborted) setRunAllMessage(error instanceof Error ? error.message : "Không thể chạy plan.")
+    } finally {
+      runAllController.current = null
+      setRunningPlanId(null)
+    }
+  }
+
   const isApproved = currentPlan.tasks?.some((t) => t.state === "APPROVED")
   const canRewrite = (currentPlan.tasks ?? []).every((t) => REWRITABLE_STATES.has(t.state))
 
@@ -253,6 +357,7 @@ export function PlanViewer({
           value={currentPlan.id}
           onChange={(e) => setUserSelectedPlanId(e.target.value)}
           aria-label="Chọn plan"
+          disabled={runningPlanId !== null}
           className="w-full sm:w-80 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 dark:[color-scheme:dark] [color-scheme:light]"
         >
           {plans.map((p) => (
@@ -297,8 +402,26 @@ export function PlanViewer({
             <CheckCircle className="w-4 h-4" />
             {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (runningPlanId) {
+                runAllController.current?.abort()
+                setRunAllMessage("Đã dừng gửi Start. Các task đã vào hàng đợi vẫn tiếp tục.")
+              } else {
+                void handleRunAll()
+              }
+            }}
+            disabled={!runningPlanId && (!isApproved || currentPlan.status !== "active")}
+            className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs"
+          >
+            <Play className="w-4 h-4" />
+            {runningPlanId === currentPlan.id ? "Dừng Run All" : "Run All"}
+          </button>
         </div>
       </div>
+
+      {runAllMessage && <p role="status" className="text-xs text-neutral-600 dark:text-neutral-300">{runAllMessage}</p>}
 
       {rewriteError && (
         <p className="text-xs text-red-600 dark:text-red-400">{rewriteError}</p>

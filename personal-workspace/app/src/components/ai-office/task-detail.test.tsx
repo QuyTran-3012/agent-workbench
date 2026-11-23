@@ -91,6 +91,12 @@ describe("TaskDetail Component", () => {
     ],
   }
 
+  it.each(["FAILED", "BLOCKED", "CANCELLED"])("shows Retry for %s even with no run history", (state) => {
+    const html = renderToString(<TaskDetail task={{ ...sampleTask, state, runs: [] }} />)
+    expect(html).toContain("Chạy lại (Retry)")
+    expect(html).not.toContain("Bắt đầu thực thi (Start)")
+  })
+
   it("renders task key, title, role, state, start button and dependencies", () => {
     const html = renderToString(<TaskDetail task={sampleTask} />)
 

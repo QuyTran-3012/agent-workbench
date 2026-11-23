@@ -70,7 +70,12 @@ describe("AI Office Task State Machine", () => {
     expect(canTransitionTask("DRAFT", "RUNNING")).toBe(false)
     expect(canTransitionTask("WAITING_APPROVAL", "RUNNING")).toBe(false)
     expect(canTransitionTask("COMPLETED", "RUNNING")).toBe(false)
-    expect(canTransitionTask("CANCELLED", "QUEUED")).toBe(false)
+    expect(canTransitionTask("CANCELLED", "RUNNING")).toBe(false)
+  })
+
+  it("allows a new queued attempt after a blocked or cancelled task", () => {
+    expect(canTransitionTask("BLOCKED", "QUEUED")).toBe(true)
+    expect(canTransitionTask("CANCELLED", "QUEUED")).toBe(true)
   })
 
   it("should correctly identify terminal states", () => {

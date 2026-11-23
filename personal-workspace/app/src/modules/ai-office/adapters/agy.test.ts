@@ -3,6 +3,7 @@ import {
   AGY_CLI_NAME,
   AGY_PINNED_VERSION,
   checkAgyHealth,
+  agyFailureDetail,
 } from "./agy"
 import type { ProcessExecutor } from "./claude"
 
@@ -126,4 +127,10 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
     expect(result.status).toBe("ok")
     expect(result.authOk).toBe(true)
   })
+})
+
+
+it("reports a denied Antigravity tool even when the CLI result says SUCCESS", () => {
+  const event = JSON.stringify({ event: "result", result: { status: "SUCCESS", denied_actions: [{ display_name: "Bash" }] } })
+  expect(agyFailureDetail(`partial line\n${event}\n`)).toBe("Antigravity từ chối quyền dùng công cụ: Bash")
 })

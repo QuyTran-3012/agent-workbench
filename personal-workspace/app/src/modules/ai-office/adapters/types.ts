@@ -25,6 +25,8 @@ export interface StageRunRequest {
   /** File holding the prompt; it is piped via stdin, never put in argv. */
   promptFile: string
   outputDir: string
+  /** Private directory of input copies for this agent run. */
+  contextDir?: string
   timeoutMs: number
   signal: AbortSignal
   /** Called once with the child pid right after spawn, so the caller can record it for kill/pause/cancel. */
@@ -37,6 +39,7 @@ export interface StageRunOutcome {
   pid?: number
   sessionId?: string
   errorKind?: ErrorKind
+  failureDetail?: string
   stdoutTail: string
   usage?: CliUsage | null
 }
