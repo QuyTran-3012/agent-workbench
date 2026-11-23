@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
-import { PlanViewer, type PlanData } from "./plan-viewer"
+import { PlanViewer, updateTaskBrowserQa, type PlanData } from "./plan-viewer"
 
 describe("PlanViewer Component", () => {
   const samplePlans: PlanData[] = [
@@ -164,5 +164,61 @@ describe("PlanViewer Component", () => {
     const html = renderToString(<PlanViewer plans={[planWithMixedStates]} />)
     expect(html).toContain('aria-label="Chọn quy trình cho TASK-1"')
     expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-2"')
+  })
+
+  it("renders Browser QA checkbox disabled without requiresUi", () => {
+    // samplePlans[0].tasks[0] has requiresUi: undefined, state: WAITING_APPROVAL
+    const html = renderToString(<PlanViewer plans={[samplePlans[0]]} />)
+    expect(html).toContain('aria-label="Chạy Browser QA cho TASK-1"')
+    const match = html.match(/<input[^>]*aria-label="Chạy Browser QA cho TASK-1"[^>]*>/)
+    expect(match).not.toBeNull()
+    expect(match![0]).toContain("disabled")
+  })
+
+  it("renders Browser QA checkbox enabled with requiresUi: true", () => {
+    const planWithUi: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          ...samplePlans[0].tasks![0],
+          requiresUi: true,
+          state: "WAITING_APPROVAL",
+        },
+      ],
+    }
+    const html = renderToString(<PlanViewer plans={[planWithUi]} />)
+    expect(html).toContain('aria-label="Chạy Browser QA cho TASK-1"')
+    const match = html.match(/<input[^>]*aria-label="Chạy Browser QA cho TASK-1"[^>]*>/)
+    expect(match).not.toBeNull()
+    expect(match![0]).not.toContain("disabled")
+  })
+
+  it("sends PATCH body with browserQaRequested when toggled", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: {
+          id: "task-1",
+          workflowId: null,
+          workflowReason: null,
+          browserQaRequested: true,
+        },
+      }),
+    })
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = mockFetch as unknown as typeof fetch
+
+    try {
+      const data = await updateTaskBrowserQa("task-1", true)
+      expect(mockFetch).toHaveBeenCalledWith("/api/ai-office/tasks/task-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ browserQaRequested: true }),
+      })
+      expect(data.browserQaRequested).toBe(true)
+    } finally {
+      globalThis.fetch = originalFetch
+    }
   })
 })

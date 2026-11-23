@@ -188,6 +188,7 @@ ${plan.request.body ?? ""}`.trim())
     const resolved = resolveWorkflowStages(workflowSnapshot, {
       requiresUi,
       releaseRequested: false,
+      browserQaRequested: Boolean(task0.browserQaRequested),
     })
 
     // Query already recorded stage.skipped events for this taskRunId so resuming does not re-emit them

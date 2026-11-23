@@ -627,6 +627,7 @@ export async function startTaskService(input: StartTaskInput, client?: DbClient)
     const resolvedStages = resolveWorkflowStages(workflowDef, {
       requiresUi,
       releaseRequested: false,
+      browserQaRequested: Boolean(task.browserQaRequested),
     })
 
     const hasActiveDesignStage = resolvedStages.some(

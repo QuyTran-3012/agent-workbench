@@ -1300,6 +1300,7 @@ model AiOfficeTask {
   description    String?                       @db.Text
   workflowId     String?                       @map("workflow_id") @db.Text
   requiresUi     Boolean?                      @map("requires_ui")
+  browserQaRequested Boolean                   @default(false) @map("browser_qa_requested")
   workflowReason String?                       @map("workflow_reason") @db.Text
   phase          String                        @default("planning") @db.Text
   assignedRole   String                        @default("developer") @map("assigned_role") @db.Text

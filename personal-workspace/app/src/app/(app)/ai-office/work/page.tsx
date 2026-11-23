@@ -74,6 +74,10 @@ export default async function AiOfficeWorkPage() {
       priority: t.priority,
       state: t.state,
       version: t.version,
+      workflowId: t.workflowId,
+      requiresUi: t.requiresUi,
+      workflowReason: t.workflowReason,
+      browserQaRequested: t.browserQaRequested,
       dependencies: t.dependencies,
     })),
   }))

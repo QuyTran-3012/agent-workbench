@@ -270,6 +270,7 @@ describe("PATCH /api/ai-office/tasks/[id]", () => {
       id: "task-1",
       workflowId: "bugfix",
       workflowReason: "Đổi bởi người duyệt",
+      browserQaRequested: false,
     } as unknown as Awaited<ReturnType<typeof prisma.aiOfficeTask.update>>)
 
     const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
@@ -286,6 +287,7 @@ describe("PATCH /api/ai-office/tasks/[id]", () => {
         id: "task-1",
         workflowId: "bugfix",
         workflowReason: "Đổi bởi người duyệt",
+        browserQaRequested: false,
       },
     })
     expect(updateSpy).toHaveBeenCalledWith({
@@ -298,7 +300,143 @@ describe("PATCH /api/ai-office/tasks/[id]", () => {
         id: true,
         workflowId: true,
         workflowReason: true,
+        browserQaRequested: true,
       },
     })
+  })
+
+  it("returns 400 VALIDATION_ERROR when neither workflowId nor browserQaRequested is provided", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
+      user: mockUser(),
+    })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1", state: "WAITING_APPROVAL" },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+
+    const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
+      method: "PATCH",
+      body: JSON.stringify({}),
+    })
+    const res = await PATCH(req, context)
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("VALIDATION_ERROR")
+  })
+
+  it("returns 400 VALIDATION_ERROR when browserQaRequested is not a boolean", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
+      user: mockUser(),
+    })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1", state: "WAITING_APPROVAL" },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+
+    const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
+      method: "PATCH",
+      body: JSON.stringify({ browserQaRequested: "yes" }),
+    })
+    const res = await PATCH(req, context)
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("VALIDATION_ERROR")
+  })
+
+  it("returns 400 VALIDATION_ERROR when browserQaRequested is true but task requiresUi is false", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
+      user: mockUser(),
+    })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1", state: "WAITING_APPROVAL", requiresUi: false },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+
+    const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
+      method: "PATCH",
+      body: JSON.stringify({ browserQaRequested: true }),
+    })
+    const res = await PATCH(req, context)
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("VALIDATION_ERROR")
+  })
+
+  it("returns 200 and updates browserQaRequested without overwriting workflowReason", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
+      user: mockUser(),
+    })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1", state: "WAITING_APPROVAL", requiresUi: true },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+
+    const updateSpy = vi.spyOn(prisma.aiOfficeTask, "update").mockResolvedValue({
+      id: "task-1",
+      workflowId: null,
+      workflowReason: null,
+      browserQaRequested: true,
+    } as unknown as Awaited<ReturnType<typeof prisma.aiOfficeTask.update>>)
+
+    const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
+      method: "PATCH",
+      body: JSON.stringify({ browserQaRequested: true }),
+    })
+    const res = await PATCH(req, context)
+    expect(res.status).toBe(200)
+
+    const json = await res.json()
+    expect(json).toEqual({
+      ok: true,
+      data: {
+        id: "task-1",
+        workflowId: null,
+        workflowReason: null,
+        browserQaRequested: true,
+      },
+    })
+    expect(updateSpy).toHaveBeenCalledWith({
+      where: { id: "task-1" },
+      data: {
+        browserQaRequested: true,
+      },
+      select: {
+        id: true,
+        workflowId: true,
+        workflowReason: true,
+        browserQaRequested: true,
+      },
+    })
+  })
+
+  it("returns 200 when browserQaRequested is true and task.requiresUi is null but plan request requiresUi is true", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
+      user: mockUser(),
+    })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1", planId: "plan-1", state: "WAITING_APPROVAL", requiresUi: null },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+
+    vi.spyOn(prisma.aiOfficePlan, "findUnique").mockResolvedValue({
+      request: { requiresUi: true },
+    } as unknown as Awaited<ReturnType<typeof prisma.aiOfficePlan.findUnique>>)
+
+    vi.spyOn(prisma.aiOfficeTask, "update").mockResolvedValue({
+      id: "task-1",
+      workflowId: null,
+      workflowReason: null,
+      browserQaRequested: true,
+    } as unknown as Awaited<ReturnType<typeof prisma.aiOfficeTask.update>>)
+
+    const req = new NextRequest("http://localhost/api/ai-office/tasks/task-1", {
+      method: "PATCH",
+      body: JSON.stringify({ browserQaRequested: true }),
+    })
+    const res = await PATCH(req, context)
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.ok).toBe(true)
+    expect(json.data.browserQaRequested).toBe(true)
   })
 })

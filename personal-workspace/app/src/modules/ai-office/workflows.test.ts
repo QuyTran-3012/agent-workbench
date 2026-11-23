@@ -38,12 +38,62 @@ version: 1
 stages:
   - { id: requirements, role: requirement-analyst, when: { expression: "x > 1" } }
 `
+    // 5. Unknown key in when
+    const invalidYamlUnknownWhenKey = `
+id: custom-wf-5
+version: 1
+stages:
+  - { id: requirements, role: requirement-analyst, when: { unknown_flag: true } }
+`
     const { parseWorkflowYaml } = await import("./workflows")
 
     expect(() => parseWorkflowYaml(invalidYamlUnknownRoot)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlUnknownStageKey)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlExpressionInWhen)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlBadWhenKey)).toThrow(WorkflowValidationError)
+    expect(() => parseWorkflowYaml(invalidYamlUnknownWhenKey)).toThrow(WorkflowValidationError)
+  })
+
+  it("WorkflowWhenSchema accepts browser_qa_requested and rejects unknown keys", async () => {
+    const { WorkflowWhenSchema } = await import("./workflows")
+    expect(WorkflowWhenSchema.safeParse({ browser_qa_requested: true }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ browser_qa_requested: false }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ requires_ui: true, browser_qa_requested: true }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ unknown_key: true }).success).toBe(false)
+  })
+
+  it("skips stage with when.browser_qa_requested when flag is omitted or false, and runs when true", () => {
+    const def: WorkflowDef = {
+      id: "browser-qa-wf",
+      version: 1,
+      stages: [
+        { id: "implementation", role: "developer" },
+        { id: "verification", role: "qa-engineer", when: { browser_qa_requested: true } },
+      ],
+    }
+
+    // Flag omitted: defaults to false -> skipped
+    const resolvedOmitted = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+    })
+    expect(resolvedOmitted[1]).toMatchObject({ id: "verification", skipped: true })
+
+    // Flag explicitly false -> skipped
+    const resolvedFalse = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+      browserQaRequested: false,
+    })
+    expect(resolvedFalse[1]).toMatchObject({ id: "verification", skipped: true })
+
+    // Flag explicitly true -> active (not skipped)
+    const resolvedTrue = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+      browserQaRequested: true,
+    })
+    expect(resolvedTrue[1]).toMatchObject({ id: "verification", skipped: false })
   })
 
   it("rejects goto to a later stage and max_fix_cycles > 3", async () => {

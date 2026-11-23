@@ -49,6 +49,7 @@ export const WorkflowWhenSchema = z
   .object({
     requires_ui: z.boolean().optional(),
     release_requested: z.boolean().optional(),
+    browser_qa_requested: z.boolean().optional(),
     target: z.enum(["staging", "production"]).optional(),
   })
   .strict()
@@ -210,9 +211,11 @@ export function resolveWorkflowStages(
   ctx: {
     requiresUi: boolean
     releaseRequested: boolean
+    browserQaRequested?: boolean
     target?: string
   }
 ): ResolvedWorkflowStage[] {
+  const browserQaRequested = ctx.browserQaRequested ?? false
   return def.stages.map((stage) => {
     let skipped = false
     if (stage.when) {
@@ -222,6 +225,12 @@ export function resolveWorkflowStages(
       if (
         stage.when.release_requested !== undefined &&
         stage.when.release_requested !== ctx.releaseRequested
+      ) {
+        skipped = true
+      }
+      if (
+        stage.when.browser_qa_requested !== undefined &&
+        stage.when.browser_qa_requested !== browserQaRequested
       ) {
         skipped = true
       }

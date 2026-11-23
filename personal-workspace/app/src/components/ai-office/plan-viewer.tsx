@@ -32,6 +32,7 @@ export interface PlanTaskItem {
   workflowId?: string | null
   requiresUi?: boolean | null
   workflowReason?: string | null
+  browserQaRequested?: boolean
   dependencies?: Array<{
     dependsOnTask: { id: string; key: string; title: string; state: string }
   }>
@@ -70,6 +71,24 @@ const FALLBACK_WORKFLOW_IDS = [
   "hotfix",
 ]
 
+export async function updateTaskBrowserQa(taskId: string, checked: boolean) {
+  const res = await fetch(`/api/ai-office/tasks/${taskId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ browserQaRequested: checked }),
+  })
+  const json = await res.json()
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error || "Không thể cập nhật cài đặt Browser QA")
+  }
+  return json.data as {
+    id: string
+    workflowId: string | null
+    workflowReason: string | null
+    browserQaRequested: boolean
+  }
+}
+
 export function PlanViewer({
   plans,
   activePlanId,
@@ -87,7 +106,7 @@ export function PlanViewer({
   const [rewriteError, setRewriteError] = React.useState<string | null>(null)
   const [availableWorkflows, setAvailableWorkflows] = React.useState<string[]>(FALLBACK_WORKFLOW_IDS)
   const [taskWorkflowOverrides, setTaskWorkflowOverrides] = React.useState<
-    Record<string, { workflowId: string; workflowReason: string }>
+    Record<string, { workflowId?: string; workflowReason?: string; browserQaRequested?: boolean }>
   >({})
   const [taskErrors, setTaskErrors] = React.useState<Record<string, string | null>>({})
   const [updatingTaskIds, setUpdatingTaskIds] = React.useState<Record<string, boolean>>({})
@@ -128,8 +147,31 @@ export function PlanViewer({
       setTaskWorkflowOverrides((prev) => ({
         ...prev,
         [taskId]: {
+          ...prev[taskId],
           workflowId: json.data.workflowId,
           workflowReason: json.data.workflowReason,
+        },
+      }))
+    } catch (err) {
+      setTaskErrors((prev) => ({
+        ...prev,
+        [taskId]: err instanceof Error ? err.message : String(err),
+      }))
+    } finally {
+      setUpdatingTaskIds((prev) => ({ ...prev, [taskId]: false }))
+    }
+  }
+
+  const handleBrowserQaChange = async (taskId: string, checked: boolean) => {
+    setTaskErrors((prev) => ({ ...prev, [taskId]: null }))
+    setUpdatingTaskIds((prev) => ({ ...prev, [taskId]: true }))
+    try {
+      const data = await updateTaskBrowserQa(taskId, checked)
+      setTaskWorkflowOverrides((prev) => ({
+        ...prev,
+        [taskId]: {
+          ...prev[taskId],
+          browserQaRequested: data.browserQaRequested,
         },
       }))
     } catch (err) {
@@ -328,28 +370,51 @@ export function PlanViewer({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {task.state === "WAITING_APPROVAL" && (
-                      <select
-                        aria-label={`Chọn quy trình cho ${task.key}`}
-                        value={task.workflowId ?? ""}
-                        disabled={updatingTaskIds[task.id]}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => {
-                          e.stopPropagation()
-                          handleWorkflowChange(task.id, e.target.value)
-                        }}
-                        className="text-xs rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 py-1 text-neutral-800 dark:text-neutral-200 dark:[color-scheme:dark] [color-scheme:light]"
-                      >
-                        {!task.workflowId && (
-                          <option value="" disabled>
-                            theo yêu cầu
-                          </option>
-                        )}
-                        {workflowOptions.map((wId) => (
-                          <option key={wId} value={wId}>
-                            {wId}
-                          </option>
-                        ))}
-                      </select>
+                      <>
+                        <label
+                          className={`inline-flex items-center gap-1.5 text-xs select-none ${
+                            !task.requiresUi || updatingTaskIds[task.id]
+                              ? "opacity-50 cursor-not-allowed text-neutral-400"
+                              : "cursor-pointer text-neutral-700 dark:text-neutral-300"
+                          }`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(task.browserQaRequested)}
+                            disabled={!task.requiresUi || updatingTaskIds[task.id]}
+                            aria-label={`Chạy Browser QA cho ${task.key}`}
+                            onChange={(e) => {
+                              e.stopPropagation()
+                              handleBrowserQaChange(task.id, e.target.checked)
+                            }}
+                            className="rounded border-neutral-300 dark:border-neutral-700 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <span>Chạy Browser QA</span>
+                        </label>
+                        <select
+                          aria-label={`Chọn quy trình cho ${task.key}`}
+                          value={task.workflowId ?? ""}
+                          disabled={updatingTaskIds[task.id]}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            e.stopPropagation()
+                            handleWorkflowChange(task.id, e.target.value)
+                          }}
+                          className="text-xs rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 py-1 text-neutral-800 dark:text-neutral-200 dark:[color-scheme:dark] [color-scheme:light]"
+                        >
+                          {!task.workflowId && (
+                            <option value="" disabled>
+                              theo yêu cầu
+                            </option>
+                          )}
+                          {workflowOptions.map((wId) => (
+                            <option key={wId} value={wId}>
+                              {wId}
+                            </option>
+                          ))}
+                        </select>
+                      </>
                     )}
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded font-medium ${

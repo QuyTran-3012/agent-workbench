@@ -97,46 +97,114 @@ export async function PATCH(
     )
   }
 
-  if (!body || typeof body !== "object" || typeof body.workflowId !== "string") {
+  if (!body || typeof body !== "object") {
     return Response.json(
-      { ok: false, error: "workflowId must be a string", code: "VALIDATION_ERROR" },
+      { ok: false, error: "Invalid JSON body", code: "INVALID_JSON" },
       { status: 400 }
     )
   }
 
-  const workflows = await loadWorkflows()
-  if (!workflows.has(body.workflowId)) {
+  const hasWorkflowId = "workflowId" in body
+  const hasBrowserQaRequested = "browserQaRequested" in body
+
+  if (!hasWorkflowId && !hasBrowserQaRequested) {
     return Response.json(
       {
         ok: false,
-        error: `Unknown workflow id '${body.workflowId}'`,
+        error: "At least one of workflowId or browserQaRequested must be provided",
         code: "VALIDATION_ERROR",
       },
       { status: 400 }
     )
   }
 
+  if (hasWorkflowId && typeof body.workflowId !== "string") {
+    return Response.json(
+      { ok: false, error: "workflowId must be a string", code: "VALIDATION_ERROR" },
+      { status: 400 }
+    )
+  }
+
+  if (hasBrowserQaRequested && typeof body.browserQaRequested !== "boolean") {
+    return Response.json(
+      {
+        ok: false,
+        error: "browserQaRequested must be a boolean",
+        code: "VALIDATION_ERROR",
+      },
+      { status: 400 }
+    )
+  }
+
+  if (hasWorkflowId) {
+    const workflows = await loadWorkflows()
+    if (!workflows.has(body.workflowId as string)) {
+      return Response.json(
+        {
+          ok: false,
+          error: `Unknown workflow id '${body.workflowId}'`,
+          code: "VALIDATION_ERROR",
+        },
+        { status: 400 }
+      )
+    }
+  }
+
+  if (hasBrowserQaRequested && body.browserQaRequested === true) {
+    let effectiveRequiresUi = access.task.requiresUi
+    if (effectiveRequiresUi === null || effectiveRequiresUi === undefined) {
+      const taskPlan = await prisma.aiOfficePlan.findUnique({
+        where: { id: access.task.planId },
+        select: { request: { select: { requiresUi: true } } },
+      })
+      effectiveRequiresUi = taskPlan?.request?.requiresUi ?? false
+    }
+    if (!effectiveRequiresUi) {
+      return Response.json(
+        {
+          ok: false,
+          error: "browserQaRequested cannot be enabled for tasks that do not require UI",
+          code: "VALIDATION_ERROR",
+        },
+        { status: 400 }
+      )
+    }
+  }
+
   if (access.task.state !== "WAITING_APPROVAL") {
     return Response.json(
       {
         ok: false,
-        error: "Task workflow cannot be changed unless state is WAITING_APPROVAL",
+        error: "Task cannot be modified unless state is WAITING_APPROVAL",
         code: "TASK_NOT_EDITABLE",
       },
       { status: 409 }
     )
   }
 
+  const dataToUpdate: {
+    workflowId?: string
+    workflowReason?: string
+    browserQaRequested?: boolean
+  } = {}
+
+  if (hasWorkflowId) {
+    dataToUpdate.workflowId = body.workflowId as string
+    dataToUpdate.workflowReason = "Đổi bởi người duyệt"
+  }
+
+  if (hasBrowserQaRequested) {
+    dataToUpdate.browserQaRequested = body.browserQaRequested as boolean
+  }
+
   const updated = await prisma.aiOfficeTask.update({
     where: { id },
-    data: {
-      workflowId: body.workflowId,
-      workflowReason: "Đổi bởi người duyệt",
-    },
+    data: dataToUpdate,
     select: {
       id: true,
       workflowId: true,
       workflowReason: true,
+      browserQaRequested: true,
     },
   })
 
@@ -146,6 +214,7 @@ export async function PATCH(
       id: updated.id,
       workflowId: updated.workflowId,
       workflowReason: updated.workflowReason,
+      browserQaRequested: updated.browserQaRequested,
     },
   })
 }
