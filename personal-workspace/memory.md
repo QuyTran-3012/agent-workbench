@@ -151,3 +151,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - `next build` chạy chung thư mục với `next dev` vẫn để dev server chạy được, nhưng lần tải đầu sau build chậm vài giây (compile lại).
 - ReactFlow `fitView` thu sơ đồ theo chiều rộng: lane 6 node/hàng cho scale 0.5 (chữ ~5px) khi canvas không zoom được. Xuống hàng sau 4 node và để chiều cao canvas theo nội dung.
 - `agy` flash-high hết `--print-timeout 25m` ở T1 (L3 nhiều file) nhưng đã sửa đủ file; xem `touchedFiles` + chạy lại gate thay vì làm lại. Dùng 40m cho L3 UI. Test `a runner that settles after abort ends CANCELLED` (pipeline.test.ts) fail sẵn trên bản gốc.
+
+## 2026-11-23: stage mới trong pipeline AI Office
+- Thêm stage thực thi cần đủ 4 chỗ: `EXECUTION_STAGES` (adapters/types.ts), `STAGE_STATE` + `DEFAULT_ROLE` (pipeline.ts), `REQUIRED_ARTIFACTS` (handoffs.ts), `KNOWN_STAGE_IDS` (workflows.ts); cộng profile trong `profiles.yaml` và seed vào DB (`POST /api/ai-office/roles/seed` không `force` chỉ thêm profile thiếu). Worker systemd phải restart để nạp code mới.
+- Registry skill: `path` tính từ gốc repo (thư mục chứa `personal-workspace/`), sha256 của SKILL.md với LF; skill nằm trong `personal-workspace/.claude/skills/` thì path bắt đầu bằng `personal-workspace/`.

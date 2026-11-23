@@ -1,6 +1,6 @@
 # Plan: stage Browser QA thật trong pipeline AI Office
 
-Trạng thái: **đã duyệt 2026-11-23**, giao agy (`gemini-3.8-flash-high`) qua `.delegate/tasks/2026-11-23-ai-office-browser-qa/`.
+Trạng thái: **xong phần code và cấu hình 2026-11-23** (chưa chạy thử một task thật, xem Phần 3), giao agy (`gemini-3.8-flash-high`) qua `.delegate/tasks/2026-11-23-ai-office-browser-qa/`.
 
 Nối tiếp `ai-office-canvas-workflow-lanes-plan.md` (đã xong phần vỏ: lane Browser QA trên canvas, ô "Chạy Browser QA" theo task, cột `browser_qa_requested`, điều kiện `when.browser_qa_requested`). Plan này làm phần ruột: stage `browser-qa` chạy thật.
 
@@ -33,29 +33,30 @@ T1 xong trước T2 (T2 cần tên artifact và stage). Cả hai chạy tuần t
 
 ## Phần 1: code (T1)
 
-- [ ] `adapters/types.ts`: thêm `"browser-qa"` vào `EXECUTION_STAGES` (sau `security`, trước `git`).
-- [ ] `pipeline.ts`: `STAGE_STATE["browser-qa"] = "VERIFYING"`, `DEFAULT_ROLE["browser-qa"] = "browser-qa-engineer"`; sau stage `browser-qa`, đọc `browser-report.json` và quyết định như verification (đậu thì tiếp, rớt thì `loopOrFail`); `bugReportFor` đọc `browser-report.json` khi stage vừa chạy là `browser-qa`; ghi `test.failed` cho cả browser-qa; ghi `browser_qa.skipped` khi báo cáo `skipped`.
-- [ ] `verification.ts`: schema và hàm đọc `browser-report.json`, hàm `browserQaPassed`.
-- [ ] `handoffs.ts`: `REQUIRED_ARTIFACTS["browser-qa"] = ["browser-report.json", "browser-qa.md"]`.
-- [ ] `workflows.ts`: thêm `browser-qa` vào `KNOWN_STAGE_IDS`.
-- [ ] `process.ts`: cho `BROWSER_QA_BASE_URL` và `BROWSER_QA_PORT` đi qua bộ lọc môi trường.
-- [ ] Test: đọc báo cáo (đậu, rớt, skipped có/không lý do, file hỏng), pipeline (rớt thì quay về implementation, đậu thì sang git, skipped thì sang git), artifact bắt buộc, biến môi trường.
+- [x] `adapters/types.ts`: thêm `"browser-qa"` vào `EXECUTION_STAGES` (sau `security`, trước `git`).
+- [x] `pipeline.ts`: `STAGE_STATE["browser-qa"] = "VERIFYING"`, `DEFAULT_ROLE["browser-qa"] = "browser-qa-engineer"`; sau stage `browser-qa`, đọc `browser-report.json` và quyết định như verification (đậu thì tiếp, rớt thì `loopOrFail`); `bugReportFor` đọc `browser-report.json` khi stage vừa chạy là `browser-qa`; ghi `test.failed` cho cả browser-qa; ghi `browser_qa.skipped` khi báo cáo `skipped`.
+- [x] `verification.ts`: schema và hàm đọc `browser-report.json`, hàm `browserQaPassed`.
+- [x] `handoffs.ts`: `REQUIRED_ARTIFACTS["browser-qa"] = ["browser-report.json", "browser-qa.md"]`.
+- [x] `workflows.ts`: thêm `browser-qa` vào `KNOWN_STAGE_IDS`.
+- [x] `process.ts`: cho `BROWSER_QA_BASE_URL` và `BROWSER_QA_PORT` đi qua bộ lọc môi trường.
+- [x] Test: đọc báo cáo (đậu, rớt, skipped có/không lý do, file hỏng), pipeline (rớt thì quay về implementation, đậu thì sang git, skipped thì sang git), artifact bắt buộc, biến môi trường.
 
 ## Phần 2: cấu hình (T2)
 
-- [ ] 5 workflow YAML thêm stage `browser-qa` (vị trí và điều kiện như trên).
-- [ ] `profiles.yaml`: profile `browser-qa` / `browser-qa-engineer`.
-- [ ] `registry.yaml`: `playwright-cli` và `a11y-debugging`, đủ 3 implementation, đường dẫn từ gốc repo (`personal-workspace/.claude/skills/<id>/SKILL.md`), sha256 của file với LF.
-- [ ] Hướng dẫn của stage: các bước (đọc brief và plan, mở app, đi các luồng đã đổi, sinh spec e2e, ghi 2 artifact), quy tắc (không đăng nhập bằng thông tin thật, không sửa file nguồn ngoài file spec, ghi `skipped` thay vì đoán khi không chạy được app).
-- [ ] Test: tải toàn bộ workflow và profile thật không lỗi; registry hợp lệ (sha256 khớp).
+- [x] 5 workflow YAML thêm stage `browser-qa` (vị trí và điều kiện như trên).
+- [x] `profiles.yaml`: profile `browser-qa` / `browser-qa-engineer`.
+- [x] `registry.yaml`: `playwright-cli` và `a11y-debugging`, đủ 3 implementation, đường dẫn từ gốc repo (`personal-workspace/.claude/skills/<id>/SKILL.md`), sha256 của file với LF.
+- [x] Hướng dẫn của stage: các bước (đọc brief và plan, mở app, đi các luồng đã đổi, sinh spec e2e, ghi 2 artifact), quy tắc (không đăng nhập bằng thông tin thật, không sửa file nguồn ngoài file spec, ghi `skipped` thay vì đoán khi không chạy được app).
+- [x] Test: tải toàn bộ workflow và profile thật không lỗi; registry hợp lệ (sha256 khớp).
 
 ## Phần 3: hoàn thiện (O1)
 
-- [ ] `npm i -D @playwright/test@1.64.1`; `playwright.config.ts` (thư mục `tests/e2e`, `channel: "chrome"`, `baseURL` từ `BROWSER_QA_BASE_URL`, không tự bật web server); `.gitignore` cho `test-results/` và `playwright-report/`.
-- [ ] `docs/ai-office/browser-qa.md`: cách hoạt động, biến môi trường, khi nào ra `skipped`, cách chạy lại spec bằng tay.
-- [ ] `npm run lint`, `npm test`, `npm run build`, Graphify.
-- [ ] Seed lại profile/role (API `POST /api/ai-office/roles/seed` hoặc script seed), khởi động lại worker AI Office (lệnh `systemctl --user restart personal-workspace-ai-office`).
-- [ ] Chạy thử: tạo task có UI, tích "Chạy Browser QA", Start; ghi kết quả (đậu / skipped / lỗi) vào bảng theo dõi.
+- [x] `npm i -D @playwright/test@1.64.1`; `playwright.config.ts` (thư mục `tests/e2e`, `channel: "chrome"`, `baseURL` từ `BROWSER_QA_BASE_URL`, không tự bật web server); `.gitignore` cho `test-results/` và `playwright-report/`.
+- [x] `docs/ai-office/browser-qa.md`: cách hoạt động, biến môi trường, khi nào ra `skipped`, cách chạy lại spec bằng tay.
+- [x] `npm run lint`, `npm test`, `npm run build`, Graphify.
+- [x] Seed lại profile/role: đã gọi `POST /api/ai-office/roles/seed` (không `force`, chỉ thêm profile `browser-qa`).
+- [ ] Khởi động lại worker AI Office để nạp code mới: `systemctl --user restart personal-workspace-ai-office` (người dùng chạy).
+- [ ] Chạy thử: tạo task có UI, tích "Chạy Browser QA", Start; ghi kết quả (đậu / skipped / lỗi) vào bảng theo dõi. Chưa làm: cần một lần lập plan bằng Claude (tốn quota) và chạy agy thật.
 
 ## Để sau
 
@@ -67,6 +68,6 @@ T1 xong trước T2 (T2 cần tên artifact và stage). Cả hai chạy tuần t
 
 | Phần | Ngày xong | Ghi chú |
 |---|---|---|
-| 1. Code (T1) | | |
-| 2. Cấu hình (T2) | | |
-| 3. Hoàn thiện (O1) | | |
+| 1. Code (T1) | 2026-11-23 | 96 test đạt |
+| 2. Cấu hình (T2) | 2026-11-23 | sha256 2 skill đã kiểm |
+| 3. Hoàn thiện (O1) | 2026-11-23 | gate đạt (lint, 2558 test, build); chưa chạy thử task thật, chưa restart worker |
