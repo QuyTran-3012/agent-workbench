@@ -7,6 +7,7 @@ import { createMissionStore, useMissionStore } from "@/modules/ai-office/client-
 import {
   MISSION_STAGES,
   eventContext,
+  selectLanes,
   selectNodes,
   type EdgeStatus,
   type MissionState,
@@ -15,7 +16,7 @@ import {
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
 import { AgentNode } from "./agent-node"
 import { ExecutionTimeline } from "./execution-timeline"
-import { FlowCanvas, type FlowCanvasLabels } from "./flow-canvas"
+import { FlowCanvas, STAGE_LANE, type FlowCanvasLabels } from "./flow-canvas"
 import { HandoffEdge } from "./handoff-edge"
 import { SummaryMetrics } from "./summary-metrics"
 import { TaskBoard } from "./task-board"
@@ -32,7 +33,15 @@ export interface MissionLabels {
   timeline: string
   empty: string
   contextSelect: string
-  lanes?: { planning: string; execution: string }
+  plan?: string
+  onDemandCaption?: string
+  lanes?: {
+    planning: string
+    execution: string
+    browserQa?: string
+    release?: string
+    caption?: string
+  }
   panel?: FlowCanvasLabels["panel"]
 }
 
@@ -56,7 +65,7 @@ function determineLatestContext(state: MissionState): string {
   return "project"
 }
 
-function getContextOptions(state: MissionState): Array<{ id: string; label: string }> {
+function getContextOptions(state: MissionState, planLabel: string = "Plan"): Array<{ id: string; label: string }> {
   const set = new Set<string>()
   for (const k of Object.keys(state.nodes ?? {})) {
     const idx = k.indexOf(":")
@@ -92,7 +101,7 @@ function getContextOptions(state: MissionState): Array<{ id: string; label: stri
     }
     return {
       id,
-      label: id.length > 8 ? `${id.slice(0, 8)}…` : id,
+      label: `${planLabel} · ${id.slice(0, 8)}`,
     }
   })
 }
@@ -108,12 +117,60 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const log = rawState.log
   const allNodes = rawState.nodes
 
-  const contextOptions = useMemo(() => getContextOptions(rawState), [rawState])
+  const planLabel = labels.plan ?? "Plan"
+  const contextOptions = useMemo(() => getContextOptions(rawState, planLabel), [rawState, planLabel])
   const latestCtx = useMemo(() => determineLatestContext(rawState), [rawState])
   const currentContext = selectedContext ?? latestCtx
 
   const contextFilter = useMemo(() => ({ taskId: currentContext, requestId: currentContext }), [currentContext])
   const nodes = useMemo(() => selectNodes(rawState, contextFilter), [rawState, contextFilter])
+  const lanes = useMemo(() => selectLanes(rawState, contextFilter), [rawState, contextFilter])
+  const hasLanes = Boolean(
+    (lanes.execution && lanes.execution.length > 0) ||
+    (lanes.planning && lanes.planning.length > 0)
+  )
+
+  const mobileGroups = useMemo(() => {
+    if (!hasLanes) return []
+
+    const planningStages = lanes.planning ?? []
+    const isTaskContext = Boolean(lanes.execution)
+    const rawExec = lanes.execution ?? []
+    const executionStages = isTaskContext
+      ? rawExec.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
+      : []
+    const browserQaStages = isTaskContext ? ["browser-qa"] : []
+    const releaseStages = isTaskContext ? ["push", "deployment"] : []
+
+    const groups: Array<{
+      laneId: "planning" | "execution" | "browser-qa" | "release"
+      title: string
+      stages: string[]
+    }> = [
+      {
+        laneId: "planning",
+        title: labels.lanes?.planning ?? "Planning",
+        stages: planningStages,
+      },
+      {
+        laneId: "execution",
+        title: labels.lanes?.execution ?? "Execution",
+        stages: executionStages,
+      },
+      {
+        laneId: "browser-qa",
+        title: labels.lanes?.browserQa ?? "Browser QA",
+        stages: browserQaStages,
+      },
+      {
+        laneId: "release",
+        title: labels.lanes?.release ?? "Release",
+        stages: releaseStages,
+      },
+    ]
+
+    return groups.filter((g) => g.stages.length > 0)
+  }, [hasLanes, lanes, labels.lanes])
 
   useEffect(() => {
     if (!live) return
@@ -232,24 +289,63 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           edges={edges}
           edgeArtifacts={rawState.edgeArtifacts}
           labels={labels}
+          lanes={hasLanes ? lanes : undefined}
         />
       </div>
 
       {/* Mobile view: stage cards list (below md) */}
-      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
-        {MISSION_STAGES.map((s) => (
-          <AgentNode
-            key={s}
-            stage={s}
-            stageLabel={stageLabel(s)}
-            status={statusOf(s)}
-            statusLabel={labels.status[statusOf(s)]}
-            cli={nodes[s]?.cli}
-            role={nodes[s]?.role}
-            usage={nodes[s]?.usage}
-          />
-        ))}
-      </ol>
+      {hasLanes ? (
+        <div className="flex flex-col gap-4 md:hidden" data-testid="mobile-stage-groups">
+          {mobileGroups.map((group) => (
+            <div key={group.laneId} className="flex flex-col gap-2">
+              <h3
+                data-testid={`mobile-lane-title-${group.laneId}`}
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                {group.title}
+              </h3>
+              <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {group.stages.map((s) => {
+                  const isBrowserQaDimmed = s === "browser-qa" && statusOf("browser-qa") === "idle"
+                  const isReleaseDimmed =
+                    (s === "push" || s === "deployment") &&
+                    statusOf("push") === "idle" &&
+                    statusOf("deployment") === "idle"
+                  const isDimmed = isBrowserQaDimmed || isReleaseDimmed
+                  return (
+                    <div key={s} className={isDimmed ? "opacity-50" : ""}>
+                      <AgentNode
+                        stage={s}
+                        stageLabel={stageLabel(s)}
+                        status={statusOf(s)}
+                        statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+                        cli={nodes[s]?.cli}
+                        role={nodes[s]?.role}
+                        usage={nodes[s]?.usage}
+                      />
+                    </div>
+                  )
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
+          {MISSION_STAGES.map((s) => (
+            <AgentNode
+              key={s}
+              stage={s}
+              stageLabel={stageLabel(s)}
+              status={statusOf(s)}
+              statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+              cli={nodes[s]?.cli}
+              role={nodes[s]?.role}
+              usage={nodes[s]?.usage}
+            />
+          ))}
+        </ol>
+      )}
       {edgeKeys.length > 0 && (
         <ul className="flex flex-col gap-1">
           {edgeKeys.map((k) => {

@@ -30,6 +30,8 @@ const labels: FlowCanvasLabels = {
     git: "Git",
     "final-review": "Final Review",
     deployment: "Deployment",
+    push: "Push",
+    "browser-qa": "Browser QA",
   },
   status: {
     idle: "Idle",
@@ -47,7 +49,10 @@ const labels: FlowCanvasLabels = {
   lanes: {
     planning: "Planning Lane",
     execution: "Execution Lane",
+    browserQa: "Browser QA Lane",
+    release: "Release Lane",
   },
+  onDemandCaption: "Chạy khi bạn yêu cầu",
   panel: {
     title: "Stage details",
     handoffTitle: "Handoff summary",
@@ -445,5 +450,129 @@ describe("FlowCanvas component", () => {
     expect(html).toContain("Trạng thái")
     expect(html).toContain("CLI")
     expect(html).toContain("Vai trò")
+  })
+
+  it("draws 4 lanes for a task context with frontend-feature workflow: no security node and no deployment-before-release oddities", () => {
+    const lanes = {
+      execution: ["implementation", "verification", "git", "final-review"],
+    }
+    const html = renderToString(
+      <FlowCanvas lanes={lanes} nodes={{}} labels={labels} />
+    )
+
+    // No security node
+    expect(html).not.toContain('data-testid="node-security"')
+
+    // All execution stages from workflow are rendered
+    expect(html).toContain('data-testid="node-implementation"')
+    expect(html).toContain('data-testid="node-verification"')
+    expect(html).toContain('data-testid="node-git"')
+    expect(html).toContain('data-testid="node-final-review"')
+
+    // Browser QA and Release lanes are added automatically for task context
+    expect(html).toContain('data-testid="node-browser-qa"')
+    expect(html).toContain('data-testid="node-push"')
+    expect(html).toContain('data-testid="node-deployment"')
+
+    // Lane titles for drawn lanes
+    expect(html).toContain('data-testid="lane-title-execution"')
+    expect(html).toContain('data-testid="lane-title-browser-qa"')
+    expect(html).toContain('data-testid="lane-title-release"')
+    // Empty planning lane is not drawn
+    expect(html).not.toContain('data-testid="lane-title-planning"')
+
+    // Deployment is in Release lane after push
+    expect(html).toMatch(/data-testid="edge-push(?:->|-&gt;)deployment"/)
+    expect(html).toMatch(/push.*→.*deployment/)
+  })
+
+  it("dims push and deployment in lane Release when idle with on-demand caption", () => {
+    const lanes = {
+      execution: ["implementation", "verification", "git", "final-review"],
+    }
+    const html = renderToString(
+      <FlowCanvas lanes={lanes} nodes={{}} labels={labels} />
+    )
+
+    // Release nodes are dimmed when idle
+    expect(html).toMatch(/data-testid="node-push"[^>]*data-dimmed="true"/)
+    expect(html).toMatch(/data-testid="node-deployment"[^>]*data-dimmed="true"/)
+    expect(html).toMatch(/data-testid="node-push"[^>]*opacity-50/)
+    expect(html).toMatch(/data-testid="node-deployment"[^>]*opacity-50/)
+
+    // Caption is displayed
+    expect(html).toContain('data-testid="caption-push"')
+    expect(html).toContain('data-testid="caption-deployment"')
+    expect(html).toContain("Chạy khi bạn yêu cầu")
+  })
+
+  it("passing browser-qa in lanes.execution draws Browser QA lane undimmed once the node is running", () => {
+    const lanes = {
+      execution: ["implementation", "verification", "browser-qa", "git", "final-review"],
+    }
+    const nodes: Record<string, StageNode> = {
+      "browser-qa": { status: "running" },
+    }
+    const html = renderToString(
+      <FlowCanvas lanes={lanes} nodes={nodes} labels={labels} />
+    )
+
+    expect(html).toContain('data-testid="node-browser-qa"')
+    expect(html).toMatch(/data-testid="node-browser-qa"[^>]*data-dimmed="false"/)
+    expect(html).not.toMatch(/data-testid="node-browser-qa"[^>]*opacity-50/)
+    expect(html).not.toContain('data-testid="caption-browser-qa"')
+  })
+
+  it("no lanes prop still draws the 6 default execution nodes and default planning nodes", () => {
+    const html = renderToString(<FlowCanvas nodes={{}} labels={labels} />)
+
+    expect(DEFAULT_EXECUTION_STAGES).toHaveLength(6)
+    for (const stage of DEFAULT_EXECUTION_STAGES) {
+      expect(html).toContain(`data-testid="node-${stage}"`)
+    }
+    for (const stage of DEFAULT_PLANNING_STAGES) {
+      expect(html).toContain(`data-testid="node-${stage}"`)
+    }
+  })
+
+  it("clicking a dimmed node still calls onSelect", () => {
+    const onSelectSpy = vi.fn()
+    const nodeEl = FlowStageNode({
+      id: "browser-qa",
+      data: {
+        stage: "browser-qa",
+        stageLabel: "Browser QA",
+        status: "idle",
+        statusLabel: "Idle",
+        isDimmed: true,
+        caption: "Chạy khi bạn yêu cầu",
+        isSelected: false,
+        onSelect: onSelectSpy,
+      },
+      type: "stageNode",
+      selected: false,
+      zIndex: 0,
+      isConnectable: false,
+      positionAbsoluteX: 0,
+      positionAbsoluteY: 0,
+      dragging: false,
+    } as unknown as NodeProps<Node<FlowStageNodeData>>)
+
+    nodeEl.props.onClick()
+    expect(onSelectSpy).toHaveBeenCalledWith("browser-qa")
+  })
+
+  it("configures static canvas and shows skeleton until initialized", () => {
+    const html = renderToString(<FlowCanvas nodes={{}} labels={labels} />)
+
+    // Skeleton is rendered on SSR/initial render
+    expect(html).toContain('data-testid="flow-canvas-skeleton"')
+    expect(html).toContain('aria-hidden="true"')
+    expect(html).toContain("animate-pulse")
+
+    // Canvas container has fixed height and background
+    expect(html).toContain('data-testid="flow-canvas"')
+    expect(html).toContain("h-[390px]")
+    expect(html).toContain("bg-card/40")
   })
 })

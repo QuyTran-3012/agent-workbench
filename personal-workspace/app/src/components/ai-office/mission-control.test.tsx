@@ -15,6 +15,13 @@ const labels: MissionLabels = {
   timeline: "Timeline",
   empty: "No events",
   contextSelect: "Context",
+  plan: "Plan",
+  lanes: {
+    planning: "Planning",
+    execution: "Execution",
+    browserQa: "Browser QA",
+    release: "Release",
+  },
 }
 
 const ev = (id: string, type: string, payload: Record<string, unknown>, taskId: string = "t1"): EventRecord => ({
@@ -109,5 +116,87 @@ describe("MissionControl", () => {
     // t2 stage card for requirements is Completed
     const t2ReqCard = htmlT2.match(/data-testid="node-requirements"[\s\S]*?<\/li>/)?.[0]
     expect(t2ReqCard).toContain("Completed")
+  })
+
+  it("passes lanes from events to FlowCanvas so only workflow stages and release lanes are drawn", () => {
+    const stateWithLanes = projectEvents(initialMissionState(), [
+      ev("1", "task.created", { key: "TASK-101", title: "Setup UI" }, "t1"),
+      ev("2", "workflow.resolved", {
+        workflowId: "frontend-feature",
+        workflowVersion: "1.0",
+        stages: ["implementation", "verification", "git", "final-review"],
+      }, "t1"),
+    ])
+
+    const html = renderToString(
+      <MissionControl initialState={stateWithLanes} projectId="p" labels={labels} live={false} initialContext="t1" />
+    )
+
+    // FlowCanvas receives lanes: execution lane title and nodes are rendered
+    expect(html).toContain('data-testid="lane-title-execution"')
+    expect(html).toContain('data-testid="lane-title-browser-qa"')
+    expect(html).toContain('data-testid="lane-title-release"')
+    expect(html).not.toContain('data-testid="lane-title-planning"')
+
+    // No security node (not in frontend-feature workflow)
+    expect(html).not.toContain('data-testid="node-security"')
+    // Push and deployment are rendered in release lane
+    expect(html).toContain('data-testid="node-push"')
+    expect(html).toContain('data-testid="node-deployment"')
+  })
+
+  it("groups mobile list under lane titles when lanes exist and dims idle on-demand stages", () => {
+    const stateWithLanes = projectEvents(initialMissionState(), [
+      ev("1", "task.created", { key: "TASK-101", title: "Setup UI" }, "t1"),
+      ev("2", "workflow.resolved", {
+        workflowId: "frontend-feature",
+        workflowVersion: "1.0",
+        stages: ["implementation", "verification", "git", "final-review"],
+      }, "t1"),
+    ])
+
+    const html = renderToString(
+      <MissionControl initialState={stateWithLanes} projectId="p" labels={labels} live={false} initialContext="t1" />
+    )
+
+    // Mobile groups container is present
+    expect(html).toContain('data-testid="mobile-stage-groups"')
+    expect(html).toContain('data-testid="mobile-lane-title-execution"')
+    expect(html).toContain('data-testid="mobile-lane-title-browser-qa"')
+    expect(html).toContain('data-testid="mobile-lane-title-release"')
+    expect(html).not.toContain('data-testid="mobile-lane-title-planning"')
+
+    // Browser QA and release cards are dimmed when idle
+    const mobileSection = html.match(/data-testid="mobile-stage-groups"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)?.[0] ?? html
+    expect(mobileSection).toContain("opacity-50")
+  })
+
+  it("keeps flat MISSION_STAGES list for old state without events", () => {
+    const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
+
+    // No mobile groups
+    expect(html).not.toContain('data-testid="mobile-stage-groups"')
+
+    // All 14 MISSION_STAGES cards are rendered in mobile ol
+    for (const stage of MISSION_STAGES) {
+      expect(html).toContain(`data-testid="node-${stage}"`)
+    }
+  })
+
+  it("labels context options as Plan · <first 8 chars> for contexts without a known task", () => {
+    const planState = projectEvents(initialMissionState(), [
+      {
+        id: "1",
+        projectId: "p",
+        requestId: "dd8f3acc-1234-5678-90ab",
+        type: "run.started",
+        payload: { stage: "requirements" },
+        createdAt: new Date(0),
+      },
+    ])
+    const html = renderToString(
+      <MissionControl initialState={planState} projectId="p" labels={labels} live={false} />
+    )
+    expect(html).toContain("Plan · dd8f3acc")
   })
 })
