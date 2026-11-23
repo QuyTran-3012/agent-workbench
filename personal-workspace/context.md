@@ -85,7 +85,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 
 | File | Nội dung |
 |---|---|
-| `.claude/skills/` | 11 skill riêng (bảng trong `AGENTS.md`) |
+| `.claude/skills/` | 17 skill riêng (bảng trong `AGENTS.md`) |
 | `ai-office/config/skills/vendor/` | 9 skill cho agent AI Office (addyosmani, mattpocock), khai báo trong `ai-office/config/skills/registry.yaml` và `agents/profiles.yaml`; xem `../docs/skills/personal-workspace/ai-office-vendor-skills.md` |
 | `tools/graphify.ps1`, `tools/graphify-requirements.txt` | Chạy Graphify bằng môi trường riêng đã chốt phiên bản |
 | `tools/archify.ps1` | Chạy Archify trong phạm vi dự án |

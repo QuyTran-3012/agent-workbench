@@ -44,6 +44,14 @@ Project skills live in `.claude/skills/` under this folder. Read the matching `S
 | `graphify` | Building or querying the code and docs graph for this project; Codex also reads `hosts/codex/guide.md` inside the skill |
 | `archify` | HTML architecture or flow diagrams from a description or code evidence; the design docs stay the source |
 | `paperclip` | Paperclip tasks and heartbeats when assigned; never create teams, post comments or run agents on its own |
+| `playwright-cli` | Driving the running app in a browser: click through flows, snapshots, screenshots, console and network, writing Playwright tests |
+| `chrome-devtools-cli` | Chrome DevTools from the shell (`chrome-devtools <tool>`): performance traces, Lighthouse, heap snapshots, network |
+| `a11y-debugging` | Accessibility check on the running page (Lighthouse, a11y tree, focus, contrast, tap targets); `web-design-guidelines` reviews the code |
+| `debug-optimize-lcp` | Slow page load or LCP: trace, split LCP into its four subparts, fix the slowest one, measure again |
+| `memory-leak-debugging` | Memory growth or OOM: compare heap snapshots and follow retainer paths; needs `--memoryDebugging` |
+| `chrome-devtools-troubleshooting` | Only when `chrome-devtools` itself fails to start or connect |
+
+The four DevTools skills (`a11y-debugging`, `debug-optimize-lcp`, `memory-leak-debugging`, `chrome-devtools-troubleshooting`) are written for the Chrome DevTools MCP server, which this project doesn't install. Run each tool they name through the CLI instead (`take_snapshot` → `chrome-devtools take_snapshot <pageId>`, see `chrome-devtools-cli`). Install the CLIs only after the user agrees (`npm i -g @playwright/cli@latest`, `npm i -g chrome-devtools-mcp@latest`), and test only local or staging pages. Never attach to the user's own browser profile (`playwright-cli attach --extension`/`--cdp`) unless they ask, and never commit `state-save` files, snapshots or traces.
 
 `ui-ux-pro-max` and `frontend-design` don't override each other's standards. Agreed designs and repo rules win over skill suggestions. Load only the skills the task needs, not the whole rule set at once.
 

@@ -47,6 +47,12 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [graphify](personal-workspace/graphify.md) (`personal-workspace`): tra cứu quan hệ code/tài liệu; CLI chạy trong môi trường Python riêng
    - [archify](personal-workspace/archify.md) (`personal-workspace`): vẽ sơ đồ HTML tương tác, có runtime và kiểm tra riêng
    - [paperclip](personal-workspace/paperclip.md) (`personal-workspace`): skill phối hợp tác vụ; kèm ứng dụng quản lý agent cài ngoài repo
+   - [playwright-cli](personal-workspace/playwright-cli.md) (`personal-workspace`): điều khiển trình duyệt bằng lệnh để thử app, chụp màn hình, viết test Playwright
+   - [chrome-devtools-cli](personal-workspace/chrome-devtools-cli.md) (`personal-workspace`): dùng Chrome DevTools từ terminal: trace hiệu năng, Lighthouse, heap snapshot
+   - [a11y-debugging](personal-workspace/a11y-debugging.md) (`personal-workspace`): kiểm accessibility trên trang đang chạy (focus, tương phản, nhãn, vùng bấm)
+   - [debug-optimize-lcp](personal-workspace/debug-optimize-lcp.md) (`personal-workspace`): tìm vì sao trang tải chậm (LCP) và sửa đúng chỗ nghẽn
+   - [memory-leak-debugging](personal-workspace/memory-leak-debugging.md) (`personal-workspace`): tìm rò bộ nhớ bằng so sánh heap snapshot
+   - [chrome-devtools-troubleshooting](personal-workspace/chrome-devtools-troubleshooting.md) (`personal-workspace`): sửa lỗi khi chính `chrome-devtools` không chạy hoặc không kết nối được
    - [architecture-patterns](mekong-contractors/architecture-patterns.md) (`mekong-contractors`): ranh giới module, phân lớp và phụ thuộc phần mềm
    - [senior-architect](mekong-contractors/senior-architect.md) (`mekong-contractors`): System Design, tải, quyết định công nghệ và vận hành
    - [ui-ux-pro-max](mekong-contractors/ui-ux-pro-max.md) (`mekong-contractors`): luồng UX, màn hình và wireframe responsive; bản riêng sao chép từ personal-workspace
