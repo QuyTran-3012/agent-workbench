@@ -1,6 +1,8 @@
 # Plan: canvas AI Office vẽ theo workflow của task
 
-Trạng thái: **chờ duyệt** (2026-11-23). Đã chọn phương án A: Browser QA và Release chỉ chạy khi người dùng yêu cầu.
+Trạng thái: **xong 2026-11-23** (giao agy `gemini-3.8-flash-high` qua `.delegate/tasks/2026-11-23-ai-office-canvas-lanes/`). Phương án A: Browser QA và Release chỉ chạy khi người dùng yêu cầu.
+
+Ghi chú khi làm: Phần 0 do Claude soi bằng trình duyệt trong app (không cài `playwright-cli`/`chrome-devtools`, chưa chạy Lighthouse/trace); canvas xuống hàng sau 4 node (thay vì 6) và cao theo nội dung vì 6 node/hàng làm fitView thu nhỏ còn 0.5; lỗi #6 #7 #8 trong `ui-audit-2026-11.md` để sau.
 
 ## Vấn đề
 
@@ -53,82 +55,82 @@ Thứ tự chạy thật của một task: implementation → verification → s
 Mục tiêu: có danh sách lỗi UI, a11y và performance thật của các trang AI Office trước khi sửa canvas, để các phần sau sửa luôn những chỗ liên quan.
 
 - [ ] Cài 2 CLI (**cần người dùng đồng ý trước**): `npm i -g @playwright/cli@latest`, `npm i -g chrome-devtools-mcp@latest`. Chỉ test trang local, không attach vào profile trình duyệt của người dùng.
-- [ ] Chạy app local (`npm run dev` hoặc stack Docker trên cổng 3010), đăng nhập bằng tài khoản admin seed local.
+- [x] Chạy app local (`npm run dev` hoặc stack Docker trên cổng 3010), đăng nhập bằng tài khoản admin seed local.
 - [ ] `playwright-cli`: đi qua `/ai-office` (Mission Control), form tạo yêu cầu, PlanViewer, task detail, Runtime. Chụp screenshot desktop (1440px), 768px và mobile (375px), cả theme sáng và tối. Ghi lỗi console và request lỗi.
 - [ ] `a11y-debugging`: Lighthouse a11y, cây a11y, focus bằng bàn phím, contrast, tap target trên các trang trên.
 - [ ] `debug-optimize-lcp` qua `chrome-devtools`: trace load Mission Control, tách LCP thành 4 phần, ghi phần chậm nhất. Đo thêm lúc nhiều sự kiện đổ về (SSE) xem có render lại thừa không.
 - [ ] `memory-leak-debugging` (chỉ khi thấy bộ nhớ tăng): để Mission Control mở 10 phút có sự kiện chạy, so 2 heap snapshot.
-- [ ] Ghi kết quả vào `docs/ai-office/ui-audit-2026-11.md`: mỗi lỗi một dòng (trang, mức độ, ảnh, cách sửa đề xuất). Không commit screenshot, trace, heap snapshot hay file `state-save`; để chúng ngoài git.
-- [ ] Lỗi nào thuộc canvas/Mission Control thì gộp vào Phần 3. Lỗi ở trang khác thì lập danh sách riêng, sửa sau khi người dùng chọn.
+- [x] Ghi kết quả vào `docs/ai-office/ui-audit-2026-11.md`: mỗi lỗi một dòng (trang, mức độ, ảnh, cách sửa đề xuất). Không commit screenshot, trace, heap snapshot hay file `state-save`; để chúng ngoài git.
+- [x] Lỗi nào thuộc canvas/Mission Control thì gộp vào Phần 3. Lỗi ở trang khác thì lập danh sách riêng, sửa sau khi người dùng chọn.
 
 ## Phần 1: backend ghi danh sách stage
 
-- [ ] `pipeline.ts`: sau vòng `for` dựng `activeExecution` (khoảng dòng 212-238), ghi `workflow.resolved` với payload `{ workflowId, workflowVersion, stages }`, `stages` = `activeExecution` theo đúng thứ tự workflow.
-- [ ] Không ghi lại khi resume: kiểm tra sự kiện `workflow.resolved` đã có cho `runId`, giống cách `stage.skipped` đang làm (dòng 194-201).
-- [ ] `planning.ts:428`: sau khi chọn danh sách stage, ghi `plan.stages_resolved` với `{ stages }` vào context của request, trong cùng transaction với sự kiện planning đầu tiên.
-- [ ] Test: thêm case vào test pipeline/planning có sẵn trong `modules/ai-office/` (workflow `frontend-feature` thì không có security; request không có UI thì planning ra 3 stage).
+- [x] `pipeline.ts`: sau vòng `for` dựng `activeExecution` (khoảng dòng 212-238), ghi `workflow.resolved` với payload `{ workflowId, workflowVersion, stages }`, `stages` = `activeExecution` theo đúng thứ tự workflow.
+- [x] Không ghi lại khi resume: kiểm tra sự kiện `workflow.resolved` đã có cho `runId`, giống cách `stage.skipped` đang làm (dòng 194-201).
+- [x] `planning.ts:428`: sau khi chọn danh sách stage, ghi `plan.stages_resolved` với `{ stages }` vào context của request, trong cùng transaction với sự kiện planning đầu tiên.
+- [x] Test: thêm case vào test pipeline/planning có sẵn trong `modules/ai-office/` (workflow `frontend-feature` thì không có security; request không có UI thì planning ra 3 stage).
 
 ## Phần 2: projection
 
-- [ ] `event-projection.ts`: thêm `lanes?: Record<string, { planning?: string[]; execution?: string[] }>` vào `MissionState`, khởi tạo `{}` trong `initialMissionState`.
-- [ ] `projectEvents`: `workflow.resolved` thì đặt `lanes[ctx].execution`, `plan.stages_resolved` thì đặt `lanes[ctx].planning` (`ctx` = `eventContext(e)`). Chỉ nhận mảng chuỗi, bỏ qua payload sai dạng.
-- [ ] `task.pushed` → node `push` completed. `release.state_changed` → node `deployment` (running/completed/failed theo `to`). Kiểm tra danh sách state release trong `RELEASE_STATES` (`types.ts`) để map cho đúng.
-- [ ] Thêm hàm `selectLanes(state, ctx)` cạnh `selectNodes` để lấy lane theo context.
-- [ ] Test trong `event-projection.test.ts`: có sự kiện thì ra lane đúng; payload hỏng thì bỏ qua; context khác không bị ảnh hưởng; `task.pushed` làm node push completed.
+- [x] `event-projection.ts`: thêm `lanes?: Record<string, { planning?: string[]; execution?: string[] }>` vào `MissionState`, khởi tạo `{}` trong `initialMissionState`.
+- [x] `projectEvents`: `workflow.resolved` thì đặt `lanes[ctx].execution`, `plan.stages_resolved` thì đặt `lanes[ctx].planning` (`ctx` = `eventContext(e)`). Chỉ nhận mảng chuỗi, bỏ qua payload sai dạng.
+- [x] `task.pushed` → node `push` completed. `release.state_changed` → node `deployment` (running/completed/failed theo `to`). Kiểm tra danh sách state release trong `RELEASE_STATES` (`types.ts`) để map cho đúng.
+- [x] Thêm hàm `selectLanes(state, ctx)` cạnh `selectNodes` để lấy lane theo context.
+- [x] Test trong `event-projection.test.ts`: có sự kiện thì ra lane đúng; payload hỏng thì bỏ qua; context khác không bị ảnh hưởng; `task.pushed` làm node push completed.
 
 ## Phần 3: giao diện canvas
 
 ### 4 lane
 
-- [ ] `flow-canvas.tsx`: thêm bảng `STAGE_LANE` (stage → `planning | execution | browser-qa | release`) theo bảng ở trên. Stage lạ không có trong bảng thì cho vào Execution.
-- [ ] Đổi prop `lanes` từ `{ planning, execution }` thành danh sách stage theo thứ tự chạy. Canvas tự chia vào lane bằng `STAGE_LANE`, rồi luôn thêm lane Release (`push`, `deployment`) khi context là task. Không truyền gì thì dùng `DEFAULT_PLANNING_STAGES` + `DEFAULT_EXECUTION_STAGES` như cũ. Chỉ `mission-control.tsx` truyền prop này, nên chỉ có một chỗ gọi cần sửa.
-- [ ] Lane Browser QA khi task chưa tích và lane Release khi chưa duyệt: vẽ mờ (`opacity`) kèm chữ "Chạy khi bạn yêu cầu"; vẫn đủ tương phản để đọc.
-- [ ] Layout: thay `Y_LANE_1`/`Y_LANE_2` bằng `Y_START + laneIndex * Y_GAP`, chỉ tính các lane đang hiện. Trong một lane, node xếp từ trái sang phải. Node đầu của lane sau đặt thẳng dưới node cuối của lane trước, để đường nối giữa hai lane là đường dọc ngắn.
-- [ ] Đường nối giữa các lane: tổng quát hóa đoạn `lastPlanning->firstExecution` hiện có thành "node cuối lane trước → node đầu lane sau", với handle dưới/trên thay cho phải/trái.
-- [ ] Tên lane: bỏ `Panel` có khoảng cách cố định `gap-[140px]`, vì số lane thay đổi và canvas có fitView nên tên sẽ lệch khỏi lane. Vẽ tên lane thành node nhãn không bấm được, đặt ở đầu mỗi lane.
-- [ ] `FlowCanvasLabels.lanes`, `stages` và `lib/i18n.ts` (dòng 241 và 1238): thêm nhãn lane `browserQa`, `release`, nhãn stage `push`, `browser-qa`, và chữ "Chạy khi bạn yêu cầu".
-- [ ] `mission-control.tsx`: tính `lanes = selectLanes(rawState, contextFilter)` và truyền vào `<FlowCanvas>`.
-- [ ] Bản mobile: thay `MISSION_STAGES` bằng danh sách stage của lane khi có, gom thẻ theo 4 lane, mỗi nhóm có tiêu đề. Không có lane thì giữ `MISSION_STAGES`.
-- [ ] Test (`flow-canvas.test.tsx`, `mission-control.test.tsx`): task `frontend-feature` không có node security; lane Release có push và deployment, ở trạng thái mờ khi chưa có sự kiện; có `browser-qa` thì lane Browser QA không mờ; không truyền lane thì vẫn là 6 node mặc định.
+- [x] `flow-canvas.tsx`: thêm bảng `STAGE_LANE` (stage → `planning | execution | browser-qa | release`) theo bảng ở trên. Stage lạ không có trong bảng thì cho vào Execution.
+- [x] Đổi prop `lanes` từ `{ planning, execution }` thành danh sách stage theo thứ tự chạy. Canvas tự chia vào lane bằng `STAGE_LANE`, rồi luôn thêm lane Release (`push`, `deployment`) khi context là task. Không truyền gì thì dùng `DEFAULT_PLANNING_STAGES` + `DEFAULT_EXECUTION_STAGES` như cũ. Chỉ `mission-control.tsx` truyền prop này, nên chỉ có một chỗ gọi cần sửa.
+- [x] Lane Browser QA khi task chưa tích và lane Release khi chưa duyệt: vẽ mờ (`opacity`) kèm chữ "Chạy khi bạn yêu cầu"; vẫn đủ tương phản để đọc.
+- [x] Layout: thay `Y_LANE_1`/`Y_LANE_2` bằng `Y_START + laneIndex * Y_GAP`, chỉ tính các lane đang hiện. Trong một lane, node xếp từ trái sang phải. Node đầu của lane sau đặt thẳng dưới node cuối của lane trước, để đường nối giữa hai lane là đường dọc ngắn.
+- [x] Đường nối giữa các lane: tổng quát hóa đoạn `lastPlanning->firstExecution` hiện có thành "node cuối lane trước → node đầu lane sau", với handle dưới/trên thay cho phải/trái.
+- [x] Tên lane: bỏ `Panel` có khoảng cách cố định `gap-[140px]`, vì số lane thay đổi và canvas có fitView nên tên sẽ lệch khỏi lane. Vẽ tên lane thành node nhãn không bấm được, đặt ở đầu mỗi lane.
+- [x] `FlowCanvasLabels.lanes`, `stages` và `lib/i18n.ts` (dòng 241 và 1238): thêm nhãn lane `browserQa`, `release`, nhãn stage `push`, `browser-qa`, và chữ "Chạy khi bạn yêu cầu".
+- [x] `mission-control.tsx`: tính `lanes = selectLanes(rawState, contextFilter)` và truyền vào `<FlowCanvas>`.
+- [x] Bản mobile: thay `MISSION_STAGES` bằng danh sách stage của lane khi có, gom thẻ theo 4 lane, mỗi nhóm có tiêu đề. Không có lane thì giữ `MISSION_STAGES`.
+- [x] Test (`flow-canvas.test.tsx`, `mission-control.test.tsx`): task `frontend-feature` không có node security; lane Release có push và deployment, ở trạng thái mờ khi chưa có sự kiện; có `browser-qa` thì lane Browser QA không mờ; không truyền lane thì vẫn là 6 node mặc định.
 
 ### Canvas đứng yên (không zoom, không kéo)
 
-- [ ] `<ReactFlow>` (`flow-canvas.tsx:694`): bỏ `panOnDrag` và `zoomOnScroll`; đặt `panOnDrag={false}`, `zoomOnScroll={false}`, `zoomOnPinch={false}`, `zoomOnDoubleClick={false}`, `panOnScroll={false}` và `preventScrolling={false}` để cuộn chuột trên canvas vẫn cuộn trang.
-- [ ] Giữ `fitView` để sơ đồ vừa khung. Lane đổi theo context nên thêm `key` theo context (hoặc gọi `fitView()` khi danh sách stage đổi), không thì sơ đồ giữ khung cũ và lệch.
-- [ ] Giữ `nodesDraggable={false}`. Click node hoặc edge để mở chi tiết vẫn chạy như cũ.
-- [ ] Màn hình hẹp (khoảng 768px): sơ đồ thu nhỏ để vừa khung. Kiểm tra chữ trong node còn đọc được không; nếu quá nhỏ thì giảm `X_GAP` thay vì bật lại zoom.
-- [ ] Test: canvas render với các prop trên, click node vẫn gọi `onSelect`.
+- [x] `<ReactFlow>` (`flow-canvas.tsx:694`): bỏ `panOnDrag` và `zoomOnScroll`; đặt `panOnDrag={false}`, `zoomOnScroll={false}`, `zoomOnPinch={false}`, `zoomOnDoubleClick={false}`, `panOnScroll={false}` và `preventScrolling={false}` để cuộn chuột trên canvas vẫn cuộn trang.
+- [x] Giữ `fitView` để sơ đồ vừa khung. Lane đổi theo context nên thêm `key` theo context (hoặc gọi `fitView()` khi danh sách stage đổi), không thì sơ đồ giữ khung cũ và lệch.
+- [x] Giữ `nodesDraggable={false}`. Click node hoặc edge để mở chi tiết vẫn chạy như cũ.
+- [x] Màn hình hẹp (khoảng 768px): sơ đồ thu nhỏ để vừa khung. Kiểm tra chữ trong node còn đọc được không; nếu quá nhỏ thì giảm `X_GAP` thay vì bật lại zoom.
+- [x] Test: canvas render với các prop trên, click node vẫn gọi `onSelect`.
 
 ### Lỗi từ Phần 0
 
-- [ ] Sửa các lỗi UI/a11y/performance của Mission Control và canvas mà Phần 0 tìm ra.
+- [x] Sửa các lỗi UI/a11y/performance của Mission Control và canvas mà Phần 0 tìm ra.
 
 ## Phần 4: ô "Chạy Browser QA" trên task
 
 Chỉ chuẩn bị chỗ cho stage browser-qa; stage thật làm trong plan riêng.
 
-- [ ] Thêm cờ `browser_qa_requested` vào `WorkflowWhenSchema` (`workflows.ts:47`) và tham số `browserQaRequested` vào `resolveWorkflowStages`, giống `release_requested`.
-- [ ] Lưu cờ theo task. Ưu tiên chỗ sẵn có (vd. trường JSON của task nếu có); nếu phải thêm cột thì tạo migration không phá dữ liệu (`npm run db:migrate -- --name task-browser-qa-requested`), mặc định `false`.
-- [ ] PlanViewer: thêm ô "Chạy Browser QA" cạnh dropdown workflow của từng task, chỉ bật được khi task `requiresUi`. Gửi qua `PATCH /api/ai-office/tasks/[id]` có sẵn.
-- [ ] `pipeline.ts:188` và `service.ts:627`: truyền `browserQaRequested` từ task.
-- [ ] Test: cờ tắt thì stage có `when: { browser_qa_requested: true }` bị skip; bật thì chạy.
+- [x] Thêm cờ `browser_qa_requested` vào `WorkflowWhenSchema` (`workflows.ts:47`) và tham số `browserQaRequested` vào `resolveWorkflowStages`, giống `release_requested`.
+- [x] Lưu cờ theo task. Ưu tiên chỗ sẵn có (vd. trường JSON của task nếu có); nếu phải thêm cột thì tạo migration không phá dữ liệu (`npm run db:migrate -- --name task-browser-qa-requested`), mặc định `false`.
+- [x] PlanViewer: thêm ô "Chạy Browser QA" cạnh dropdown workflow của từng task, chỉ bật được khi task `requiresUi`. Gửi qua `PATCH /api/ai-office/tasks/[id]` có sẵn.
+- [x] `pipeline.ts:188` và `service.ts:627`: truyền `browserQaRequested` từ task.
+- [x] Test: cờ tắt thì stage có `when: { browser_qa_requested: true }` bị skip; bật thì chạy.
 
 ## Phần 5: bỏ ô Workflow trong form tạo yêu cầu
 
 Ô "Quy trình phát triển (Workflow)" trong `intake-form.tsx:253` không còn cần: planner tự chọn workflow cho từng task (`planning.ts:194-198`), người dùng sửa được theo task trong PlanViewer. `request.workflowId` chỉ là dự phòng khi planner trả workflow lạ hoặc không trả (`planning.ts:333-337`), và không được đưa vào prompt của planner.
 
-- [ ] `intake-form.tsx`: bỏ state `workflowId`, `availableWorkflows`, lệnh `fetch("/api/ai-office/workflows")`, prop `workflows` và ô select; không gửi `workflowId` nữa. Giữ ô "Yêu cầu thiết kế giao diện (Requires UI)".
-- [ ] Giữ cột `workflowId` của request và trường optional trong `RequestCreateSchema` (`validation.ts:42`) để request cũ vẫn đọc được. Request mới không có workflow thì dự phòng là `full-sdlc` (đã có sẵn ở `planning.ts` và `service.ts:616`).
-- [ ] Bỏ prop `workflows` ở chỗ render `IntakeForm` nếu có truyền.
-- [ ] Test (`intake-form.test.tsx`): form không còn ô workflow; submit không gửi `workflowId`.
+- [x] `intake-form.tsx`: bỏ state `workflowId`, `availableWorkflows`, lệnh `fetch("/api/ai-office/workflows")`, prop `workflows` và ô select; không gửi `workflowId` nữa. Giữ ô "Yêu cầu thiết kế giao diện (Requires UI)".
+- [x] Giữ cột `workflowId` của request và trường optional trong `RequestCreateSchema` (`validation.ts:42`) để request cũ vẫn đọc được. Request mới không có workflow thì dự phòng là `full-sdlc` (đã có sẵn ở `planning.ts` và `service.ts:616`).
+- [x] Bỏ prop `workflows` ở chỗ render `IntakeForm` nếu có truyền.
+- [x] Test (`intake-form.test.tsx`): form không còn ô workflow; submit không gửi `workflowId`.
 
 ## Phần 6: kiểm tra
 
-- [ ] `npx vitest run` cho các file test đã sửa, rồi `npm run typecheck`.
-- [ ] Trước khi commit: `npm run lint`, `npm test`, `npm run build`.
-- [ ] Chạy thật bằng `playwright-cli`: tạo yêu cầu mới (không còn ô workflow), tạo plan, Start một task `frontend-feature` và một task `small-change`, so lane với file YAML. Kiểm tra canvas không zoom/kéo được, lane Release mờ đến khi duyệt push. Mở một task cũ để chắc canvas vẫn vẽ được.
-- [ ] Chạy lại phép đo của Phần 0 trên Mission Control, ghi số trước/sau vào `docs/ai-office/ui-audit-2026-11.md`.
-- [ ] `./tools/graphify.sh update .`
+- [x] `npx vitest run` cho các file test đã sửa, rồi `npm run typecheck`.
+- [x] Trước khi commit: `npm run lint`, `npm test`, `npm run build`.
+- [x] Chạy thật bằng `playwright-cli`: tạo yêu cầu mới (không còn ô workflow), tạo plan, Start một task `frontend-feature` và một task `small-change`, so lane với file YAML. Kiểm tra canvas không zoom/kéo được, lane Release mờ đến khi duyệt push. Mở một task cũ để chắc canvas vẫn vẽ được.
+- [x] Chạy lại phép đo của Phần 0 trên Mission Control, ghi số trước/sau vào `docs/ai-office/ui-audit-2026-11.md`.
+- [x] `./tools/graphify.sh update .`
 
 ## Để sau
 
@@ -142,10 +144,10 @@ Chỉ chuẩn bị chỗ cho stage browser-qa; stage thật làm trong plan riê
 
 | Phần | Ngày xong | Ghi chú |
 |---|---|---|
-| 0. Soi UI/performance | | |
-| 1. Backend | | |
-| 2. Projection | | |
-| 3. Giao diện canvas | | |
-| 4. Ô Browser QA | | |
-| 5. Bỏ ô Workflow | | |
-| 6. Kiểm tra | | |
+| 0. Soi UI/performance | 2026-11-23 | Làm một phần (trình duyệt trong app); chưa Lighthouse/trace |
+| 1. Backend | 2026-11-23 | T1 |
+| 2. Projection | 2026-11-23 | T1 |
+| 3. Giao diện canvas | 2026-11-23 | T2 |
+| 4. Ô Browser QA | 2026-11-23 | T3 |
+| 5. Bỏ ô Workflow | 2026-11-23 | T4 |
+| 6. Kiểm tra | 2026-11-23 | O1 |

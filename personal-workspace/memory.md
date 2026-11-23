@@ -145,3 +145,9 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-22: Engineering Studio
 - Server component không được gọi hàm export từ module `"use client"` (lỗi "Attempted to call X() from the server"); hàm dùng chung để trong file thường (vd. `slugify.ts`).
 - Browser pane bị ẩn thì trang chạy nền: transition không xong, screenshot trễ. Kiểm tra hành vi bằng JS/DOM; Ctrl+K thật bị pane chặn, phải dispatch bằng JS.
+
+## 2026-11-23: canvas AI Office, migration, agy
+- Thêm cột vào Prisma: sau `db:deploy` cho DB dev, phải áp migration lên cả `personal_workspace_test`, không thì cả bộ test tích hợp AI Office fail ("Invalid `findMany()`"). Áp bằng script đọc `DATABASE_URL_TEST` từ `.env` rồi chạy `prisma migrate deploy` (kiểm tên DB trước, không in chuỗi kết nối).
+- `next build` chạy chung thư mục với `next dev` vẫn để dev server chạy được, nhưng lần tải đầu sau build chậm vài giây (compile lại).
+- ReactFlow `fitView` thu sơ đồ theo chiều rộng: lane 6 node/hàng cho scale 0.5 (chữ ~5px) khi canvas không zoom được. Xuống hàng sau 4 node và để chiều cao canvas theo nội dung.
+- `agy` flash-high hết `--print-timeout 25m` ở T1 (L3 nhiều file) nhưng đã sửa đủ file; xem `touchedFiles` + chạy lại gate thay vì làm lại. Dùng 40m cho L3 UI. Test `a runner that settles after abort ends CANCELLED` (pipeline.test.ts) fail sẵn trên bản gốc.

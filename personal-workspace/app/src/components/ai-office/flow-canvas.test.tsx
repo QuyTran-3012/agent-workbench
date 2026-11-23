@@ -572,7 +572,7 @@ describe("FlowCanvas component", () => {
 
     // Canvas container has fixed height and background
     expect(html).toContain('data-testid="flow-canvas"')
-    expect(html).toContain("h-[390px]")
+    expect(html).toMatch(/style="height:\s*\d+px/)
     expect(html).toContain("bg-card/40")
   })
 })

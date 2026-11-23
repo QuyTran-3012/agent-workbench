@@ -582,7 +582,7 @@ export function FlowCanvas({
   }, [nodes])
 
   // Precomputed fixed positions layout
-  const { flowNodes, flowEdges } = useMemo(() => {
+  const { flowNodes, flowEdges, canvasHeight } = useMemo(() => {
     const stageLabel = (s: string) => labels.stages[s] ?? s
     const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
     const onDemandCaption = labels.onDemandCaption ?? labels.lanes?.caption ?? "Chạy khi bạn yêu cầu"
@@ -632,6 +632,8 @@ export function FlowCanvas({
     const Y_START = 60
     const Y_GAP = 170
     const ROW_GAP = 100
+    // Wrap at 4 so fitView keeps the diagram near full size instead of shrinking the text.
+    const MAX_PER_ROW = 4
 
     let prevLaneLastStage: string | null = null
     let prevLaneLastX = X_START
@@ -690,8 +692,8 @@ export function FlowCanvas({
         const isSelected =
           currentSelection?.type === "node" && currentSelection.stage === stage
 
-        const row = Math.floor(idx / 6)
-        const col = idx % 6
+        const row = Math.floor(idx / MAX_PER_ROW)
+        const col = idx % MAX_PER_ROW
         if (row > 0) {
           laneRowCount = Math.max(laneRowCount, row + 1)
         }
@@ -762,7 +764,7 @@ export function FlowCanvas({
       currentY += (laneRowCount - 1) * ROW_GAP + Y_GAP
     })
 
-    return { flowNodes: listNodes, flowEdges: listEdges }
+    return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight: Math.max(390, currentY + 40) }
   }, [
     lanes,
     defaultPlanningStages,
@@ -789,7 +791,8 @@ export function FlowCanvas({
           handleSelect(null)
         }
       }}
-      className={`relative h-[390px] w-full rounded-xl border bg-card/40 ${className}`}
+      style={{ height: canvasHeight }}
+      className={`relative w-full rounded-xl border bg-card/40 ${className}`}
     >
       {!isFlowInitialized && (
         <div
