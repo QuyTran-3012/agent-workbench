@@ -6,6 +6,7 @@ export const EXECUTION_STAGES = [
   "implementation",
   "verification",
   "security",
+  "browser-qa",
   "git",
   "final-review",
 ] as const

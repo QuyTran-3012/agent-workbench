@@ -45,6 +45,28 @@ describe("ai-office process wrapper", () => {
     }
   })
 
+  it("passes BROWSER_QA_BASE_URL and BROWSER_QA_PORT, while stripping names containing SECRET", () => {
+    const originalEnv = { ...process.env }
+    process.env.BROWSER_QA_BASE_URL = "http://localhost:3000"
+    process.env.BROWSER_QA_PORT = "3000"
+    process.env.BROWSER_QA_PORT_SECRET = "leak-1"
+
+    try {
+      const sanitized = buildSanitizedEnvironment({
+        BROWSER_QA_BASE_URL: "http://localhost:4000",
+        BROWSER_QA_PORT: "4000",
+        BROWSER_QA_SECRET_TOKEN: "leak-2",
+      })
+
+      expect(sanitized.BROWSER_QA_BASE_URL).toBe("http://localhost:4000")
+      expect(sanitized.BROWSER_QA_PORT).toBe("4000")
+      expect(sanitized.BROWSER_QA_PORT_SECRET).toBeUndefined()
+      expect(sanitized.BROWSER_QA_SECRET_TOKEN).toBeUndefined()
+    } finally {
+      process.env = originalEnv
+    }
+  })
+
   it("requires an explicit cwd", async () => {
     await expect(runSecureProcess({ command: "node", args: ["-v"] })).rejects.toThrow(/cwd/)
   })

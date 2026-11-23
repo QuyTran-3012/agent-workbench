@@ -82,6 +82,8 @@ export function buildSanitizedEnvironment(
     "LC_ALL",
     "NODE_ENV",
     "PUBLIC_URL",
+    "BROWSER_QA_BASE_URL",
+    "BROWSER_QA_PORT",
   ])
 
   const sanitized: NodeJS.ProcessEnv = {

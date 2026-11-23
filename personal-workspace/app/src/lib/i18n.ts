@@ -274,6 +274,7 @@ const vi = {
       colDescription: "Công dụng",
       colSupportedClis: "CLI dùng được",
       colRoles: "Vai trò dùng",
+      colPriority: "Mức ưu tiên",
       colCli: "CLI",
       colKind: "Loại",
       colStatus: "Trạng thái",
@@ -283,6 +284,7 @@ const vi = {
       loadVerified: "đã báo cáo nạp skill",
       loadUnverifiedNote: "* CLI chưa báo cáo nạp skill khi chạy",
       panelTitle: "Skill của giai đoạn",
+      groupUnassigned: "Chưa gán vai trò",
     },
     rules: {
       title: "Quy tắc (rules)",
@@ -1304,6 +1306,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         colDescription: "Purpose",
         colSupportedClis: "Supported CLIs",
         colRoles: "Roles using it",
+        colPriority: "Priority",
         colCli: "CLI",
         colKind: "Kind",
         colStatus: "Status",
@@ -1313,6 +1316,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         loadVerified: "skill load reported",
         loadUnverifiedNote: "* CLI does not report skill load on execution",
         panelTitle: "Stage skills",
+        groupUnassigned: "No role assigned",
       },
       rules: {
         title: "Rules",

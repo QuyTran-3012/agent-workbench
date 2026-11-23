@@ -5,6 +5,7 @@ import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   cliReportsSkillLoad,
+  groupSkillRowsByRole,
   groupSkillsForDisplay,
   loadSkillRegistry,
   rescanSkillRegistry,
@@ -292,5 +293,56 @@ describe("groupSkillsForDisplay", () => {
 describe("cliReportsSkillLoad", () => {
   it("is false for the T0 fixtures (skill load not verified)", () => {
     for (const cli of ["claude", "agy", "codex"] as const) expect(cliReportsSkillLoad(cli)).toBe(false)
+  })
+})
+
+describe("groupSkillRowsByRole", () => {
+  const row = (skillId: string, roles: string[], priority: Record<string, number> = {}) => ({
+    skillId,
+    version: "1",
+    description: "",
+    clis: [],
+    roles,
+    rolePriority: priority,
+    hasIssues: false,
+  })
+
+  it("lists a multi-role skill under each role, sorts roles, and puts unassigned last", () => {
+    const groups = groupSkillRowsByRole([
+      row("a", ["task-planner", "system-architect"]),
+      row("b", []),
+      row("c", ["system-architect"]),
+    ])
+    expect(groups.map((g) => g.role)).toEqual(["system-architect", "task-planner", null])
+    expect(groups[0].rows.map((r) => r.skillId)).toEqual(["a", "c"])
+    expect(groups[1].rows.map((r) => r.skillId)).toEqual(["a"])
+    expect(groups[2].rows.map((r) => r.skillId)).toEqual(["b"])
+  })
+
+  it("returns no groups for no rows", () => {
+    expect(groupSkillRowsByRole([])).toEqual([])
+  })
+})
+
+describe("role priority", () => {
+  it("sorts skills inside a role group by their position in that role's profile", () => {
+    const rows = [
+      { skillId: "z", version: "1", description: "", clis: [], roles: ["dev"], rolePriority: { dev: 1 }, hasIssues: false },
+      { skillId: "a", version: "1", description: "", clis: [], roles: ["dev"], rolePriority: { dev: 2 }, hasIssues: false },
+    ]
+    expect(groupSkillRowsByRole(rows)[0].rows.map((r) => r.skillId)).toEqual(["z", "a"])
+  })
+
+  it("derives priority from the order of skills in each profile", () => {
+    const registryRows = ["s1", "s2"].map((id) => ({
+      skillId: id, version: "1", cli: "claude", status: "ok", sha256: "x", description: "", descriptionVi: "",
+    }))
+    const rows = groupSkillsForDisplay(
+      registryRows as never,
+      [{ role: "dev", skills: ["s2", "s1"], enabled: true }] as never,
+      "en"
+    )
+    expect(rows.find((r) => r.skillId === "s2")?.rolePriority).toEqual({ dev: 1 })
+    expect(rows.find((r) => r.skillId === "s1")?.rolePriority).toEqual({ dev: 2 })
   })
 })

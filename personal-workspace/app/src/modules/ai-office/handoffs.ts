@@ -9,6 +9,7 @@ export const REQUIRED_ARTIFACTS: Record<ExecutionStage, string[]> & Record<strin
   implementation: ["implementation.md", "changed-files.json"],
   verification: ["test-report.json"],
   security: ["security-report.md"],
+  "browser-qa": ["browser-report.json", "browser-qa.md"],
   git: [],
   "final-review": ["final-review.md"],
   "ui-design": ["ux-spec.md", "design-spec.md", "tokens.json", "component-spec.md"],

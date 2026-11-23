@@ -26,7 +26,14 @@ import {
 import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill } from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
-import { fixCyclesUsed, MAX_FIX_CYCLES, readTestReport, verificationPassed } from "./verification"
+import {
+  browserQaPassed,
+  fixCyclesUsed,
+  MAX_FIX_CYCLES,
+  readBrowserReport,
+  readTestReport,
+  verificationPassed,
+} from "./verification"
 import { ensureTaskWorktree } from "./worktrees"
 import { prepareWorktree } from "./worktree-setup"
 import { resolveWorkflowStages, type WorkflowSnapshot } from "./workflows"
@@ -39,6 +46,7 @@ const STAGE_STATE: Record<ExecutionStage, TaskState> = {
   implementation: "RUNNING",
   verification: "VERIFYING",
   security: "VERIFYING",
+  "browser-qa": "VERIFYING",
   git: "VERIFYING",
   "final-review": "REVIEWING",
 }
@@ -46,6 +54,7 @@ export const DEFAULT_ROLE: Record<string, string | undefined> = {
   implementation: "developer",
   verification: "qa-engineer",
   security: "auditor",
+  "browser-qa": "browser-qa-engineer",
   "final-review": "release-reviewer",
   "ui-design": "ui-designer",
   "ux-research": "ux-researcher",
@@ -339,7 +348,14 @@ ${plan.request.body ?? ""}`.trim())
       where: { taskRunId: opts.taskRunId, status: "succeeded" },
       orderBy: { createdAt: "desc" },
     })
-    const file = prev?.stage === "verification" ? "test-report.json" : prev?.stage === "final-review" ? "final-review.md" : null
+    const file =
+      prev?.stage === "verification"
+        ? "test-report.json"
+        : prev?.stage === "browser-qa"
+          ? "browser-report.json"
+          : prev?.stage === "final-review"
+            ? "final-review.md"
+            : null
     if (!prev || !file) return ""
     try {
       const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${prev.id}/out`)
@@ -553,6 +569,7 @@ ${task0.description}` : "",
     const accepted = verdict
     const next = stages[stages.indexOf(stage) + 1]
     let decision: Decision = { kind: "next" }
+    let browserQaSkipped: { stage: "browser-qa"; reason: string } | null = null
 
     if (stage === "verification") {
       let passed = false
@@ -561,6 +578,23 @@ ${task0.description}` : "",
         const report = await readTestReport(outputDir)
         passed = verificationPassed(report, outcome)
         detail = `passed=${report.passed} failed=${report.failed}`
+      } catch {
+        // a malformed report counts as a failed verification
+      }
+      if (!passed) decision = await loopOrFail(detail)
+    } else if (stage === "browser-qa") {
+      let passed = false
+      let detail = "browser-report.json missing or invalid"
+      try {
+        const report = await readBrowserReport(outputDir)
+        passed = browserQaPassed(report, outcome)
+        detail = `passed=${report.passed} failed=${report.failed}`
+        if (report.skipped === true && passed) {
+          browserQaSkipped = {
+            stage: "browser-qa",
+            reason: redactSecrets(report.reason ?? "").slice(0, 500),
+          }
+        }
       } catch {
         // a malformed report counts as a failed verification
       }
@@ -616,9 +650,12 @@ ${task0.description}` : "",
         return "FAILED"
       }
       if (decision.kind === "loop") {
-        if (stage === "verification") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: reason })
+        if (stage === "verification" || stage === "browser-qa") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: reason })
         await hop(tx, "RUNNING", { reason })
         return "RUNNING"
+      }
+      if (browserQaSkipped) {
+        await ev(tx, "browser_qa.skipped", browserQaSkipped)
       }
       if (next) {
         await moveTo(tx, STAGE_STATE[next])

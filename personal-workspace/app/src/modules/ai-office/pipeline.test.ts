@@ -155,18 +155,27 @@ const go = (h: ReturnType<typeof makeDb>, runner: StageRunner, extra?: PipelineD
     deps(extra)
   )
 const stagesRun = (h: ReturnType<typeof makeDb>) => h.get().agentRuns.map((r) => r.stage)
+DEFAULT_FAKE_SCRIPT["browser-qa"] = [
+  fakeHandoffStep(
+    {
+      "browser-report.json": '{"passed":1,"failed":0}',
+      "browser-qa.md": "# Browser QA\n\nPassed.",
+    },
+    { from: "browser-qa-engineer", to: "git-manager" }
+  ),
+]
 const script = (over: Record<string, FakeStageStep[]>) => ({ ...DEFAULT_FAKE_SCRIPT, ...over })
 const failingTests = fakeHandoffStep({ "test-report.json": '{"passed":1,"failed":2}' })
 const changes = fakeHandoffStep({ "final-review.md": "Verdict: changes" })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe("runTaskPipeline", () => {
-  it("fake chain reaches COMPLETED with 4 accepted handoffs in stage order (no git agent run)", async () => {
+  it("fake chain reaches COMPLETED with 5 accepted handoffs in stage order (no git agent run)", async () => {
     const h = makeDb()
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(res.finalState).toBe("COMPLETED")
-    expect(stagesRun(h)).toEqual(["implementation", "verification", "security", "final-review"])
-    expect(h.get().handoffs.map((x) => x.status)).toEqual(Array(4).fill("accepted"))
+    expect(stagesRun(h)).toEqual(["implementation", "verification", "security", "browser-qa", "final-review"])
+    expect(h.get().handoffs.map((x) => x.status)).toEqual(Array(5).fill("accepted"))
     expect(h.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(true)
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ branch: "ai-office/TASK-1" }))
     expect(h.get().taskRuns[0].status).toBe("succeeded")
@@ -244,7 +253,7 @@ describe("runTaskPipeline", () => {
     await go(h, spy)
     const again = await go(h, spy)
     expect(again.finalState).toBe("COMPLETED")
-    expect(spy).toHaveBeenCalledTimes(4)
+    expect(spy).toHaveBeenCalledTimes(5)
   })
 
   it("cancel during implementation kills the tree and ends CANCELLED", async () => {
@@ -307,7 +316,7 @@ describe("runTaskPipeline", () => {
     const layer = (source: string, text: string) => ({ layer: "role", source, sha256: "0".repeat(64), text })
     h.get().taskRuns[0].policySnapshot = {
       rolePolicies: Object.fromEntries(
-        ["developer", "qa-engineer", "auditor", "git-manager", "release-reviewer"].map((r) => [
+        ["developer", "qa-engineer", "auditor", "browser-qa-engineer", "git-manager", "release-reviewer"].map((r) => [
           r,
           { sha256: "0".repeat(64), layers: [layer("global.md", "GLOBAL_RULE"), layer(`${r}.md`, `RULE_OF_${r}`)] },
         ])
@@ -937,5 +946,141 @@ describe("runTaskPipeline", () => {
     expect(res.finalState).toBe("COMPLETED")
     expect(prompts["implementation"]).not.toContain("graphify.ps1")
     expect(prompts["final-review"]).not.toContain("graphify.ps1")
+  })
+
+  describe("browser-qa stage in pipeline", () => {
+    const failingBrowserQa = fakeHandoffStep(
+      {
+        "browser-report.json": '{"passed":1,"failed":2}',
+        "browser-qa.md": "# Browser QA\n\n2 tests failed",
+      },
+      { from: "browser-qa-engineer", to: "developer" }
+    )
+
+    const passingBrowserQa = fakeHandoffStep(
+      {
+        "browser-report.json": '{"passed":3,"failed":0}',
+        "browser-qa.md": "# Browser QA\n\nAll 3 tests passed",
+      },
+      { from: "browser-qa-engineer", to: "git-manager" }
+    )
+
+    const skippedBrowserQa = fakeHandoffStep(
+      {
+        "browser-report.json": '{"passed":0,"failed":0,"skipped":true,"reason":"No dev server running in worktree"}',
+        "browser-qa.md": "# Browser QA\n\nSkipped: No dev server running in worktree",
+      },
+      { from: "browser-qa-engineer", to: "git-manager" }
+    )
+
+    const browserQAWf = {
+      id: "wf-browser-qa",
+      version: 1,
+      sha256: "hash-bqa",
+      stages: [
+        { id: "implementation", role: "developer" },
+        { id: "verification", role: "qa-engineer" },
+        { id: "browser-qa", role: "browser-qa-engineer" },
+        { id: "git", role: "git-manager" },
+        { id: "final-review", role: "release-reviewer" },
+      ],
+    }
+
+    it("failing browser-qa report loops back to implementation and records test.failed", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: browserQAWf }
+      const res = await go(
+        h,
+        createFakeStageRunner(
+          script({
+            "browser-qa": [failingBrowserQa, passingBrowserQa],
+          })
+        )
+      )
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "browser-qa",
+        "implementation",
+        "verification",
+        "browser-qa",
+        "final-review",
+      ])
+      const testFailedEvents = events.filter((e) => e.type === "test.failed")
+      expect(testFailedEvents).toHaveLength(1)
+      expect(testFailedEvents[0].payload).toMatchObject({
+        stage: "browser-qa",
+        role: "browser-qa-engineer",
+        detail: "passed=1 failed=2",
+      })
+    })
+
+    it("passing browser-qa report goes on to git and final-review", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: browserQAWf }
+      const res = await go(
+        h,
+        createFakeStageRunner(
+          script({
+            "browser-qa": [passingBrowserQa],
+          })
+        )
+      )
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "browser-qa",
+        "final-review",
+      ])
+      expect(events.some((e) => e.type === "browser_qa.skipped")).toBe(false)
+      expect(events.some((e) => e.type === "test.failed")).toBe(false)
+    })
+
+    it("skipped browser-qa report goes on to git and records browser_qa.skipped", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: browserQAWf }
+      const res = await go(
+        h,
+        createFakeStageRunner(
+          script({
+            "browser-qa": [skippedBrowserQa],
+          })
+        )
+      )
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "browser-qa",
+        "final-review",
+      ])
+      const skippedEv = events.find((e) => e.type === "browser_qa.skipped")
+      expect(skippedEv).toBeDefined()
+      expect(skippedEv?.payload).toEqual({
+        stage: "browser-qa",
+        reason: "No dev server running in worktree",
+      })
+    })
+
+    it("passes browser-report.json to the next implementation as a bug report", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: browserQAWf }
+      const seen: string[] = []
+      const inner = createFakeStageRunner(
+        script({
+          "browser-qa": [failingBrowserQa, passingBrowserQa],
+        })
+      )
+      const res = await go(h, async (req) => {
+        if (req.stage === "implementation") seen.push(fs.readFileSync(req.promptFile, "utf8"))
+        return inner(req)
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(seen[0]).not.toContain("Bug report")
+      expect(seen[1]).toContain("Bug report")
+      expect(seen[1]).toContain('"failed":2')
+    })
   })
 })

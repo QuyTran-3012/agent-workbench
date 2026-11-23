@@ -150,6 +150,19 @@ stages:
     expect(() => parseWorkflowYaml(duplicateStage)).toThrow(WorkflowValidationError)
   })
 
+  it("accepts browser-qa in stage list", async () => {
+    const { parseWorkflowYaml } = await import("./workflows")
+    const yaml = `
+id: browser-qa-test
+version: 1
+stages:
+  - { id: implementation, role: developer }
+  - { id: browser-qa, role: browser-qa-engineer }
+`
+    const parsed = parseWorkflowYaml(yaml)
+    expect(parsed.stages.map((s) => s.id)).toEqual(["implementation", "browser-qa"])
+  })
+
   it("resolves stages and skips stages when condition is unmet", () => {
     const def: WorkflowDef = {
       id: "test-wf",

@@ -90,6 +90,7 @@ describe("verifyHandoff", () => {
   })
   it("lists required artifacts per stage", () => {
     expect(REQUIRED_ARTIFACTS.verification).toEqual(["test-report.json"])
+    expect(REQUIRED_ARTIFACTS["browser-qa"]).toEqual(["browser-report.json", "browser-qa.md"])
     expect(REQUIRED_ARTIFACTS.git).toEqual([])
     expect(REQUIRED_ARTIFACTS["ui-design"]).toEqual([
       "ux-spec.md",
