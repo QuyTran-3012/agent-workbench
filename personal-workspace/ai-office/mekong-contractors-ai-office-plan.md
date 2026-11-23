@@ -1,6 +1,6 @@
 # Đề xuất đưa Nhà Thầu Miền Tây vào AI Office
 
-Đề xuất **10 plan, 30 task**, chia theo nhóm màn hình và luồng nghiệp vụ. Mỗi plan ghép phần giao diện với API hoặc dữ liệu mà màn hình cần, nhưng tách task frontend và backend khi có thể bàn giao bằng contract rõ ràng. Các mã `Pxx` và tên task trong bảng dùng để rà đề xuất. AI Office sẽ gán key `TASK-n` khi tạo bản ghi.
+Đề xuất **10 plan, 31 task**, chia theo nhóm màn hình và luồng nghiệp vụ. Mỗi plan ghép phần giao diện với API hoặc dữ liệu mà màn hình cần, nhưng tách task frontend và backend khi có thể bàn giao bằng contract rõ ràng. Các mã `Pxx` và tên task trong bảng dùng để rà đề xuất. AI Office sẽ gán key `TASK-n` khi tạo bản ghi.
 
 Dùng Business Flow làm baseline nghiệp vụ. Dùng Architecture, System Design, UI/UX và Design System hiện có làm đầu vào triển khai sau khi duyệt. Chỉ bổ sung contract và tiêu chí kiểm chứng cần cho từng task. `demo/` dùng để xem hành vi và màn hình minh họa. Sản phẩm dự kiến nằm tại `app/` của Mekong và dùng dữ liệu, auth, storage riêng.
 
@@ -30,12 +30,20 @@ Dùng Business Flow làm baseline nghiệp vụ. Dùng Architecture, System Desi
 
 Khi nhập, lưu bộ tham chiếu dạng **repo + commit SHA + đường dẫn tương đối + mục/mã màn hình** trong request hoặc manifest của plan, rồi dẫn lại trong từng brief. Worktree planning đọc bản đã commit ở default branch. Tại thời điểm rà, `docs/ui-ux.md`, `docs/design-system.md` và `docs/README.md` có sửa local, còn hai ảnh trang chủ chưa được track. Chốt snapshot có đủ bản thiết kế muốn dùng trước khi Generate/Import. [Trạng thái hồ sơ](../../mekong-contractors/docs/README.md) · [Planning checkout](../app/src/modules/ai-office/planning.ts)
 
+### Graphify riêng cho Mekong
+
+Mekong chưa có `app/` sản phẩm và chưa có `graphify-out/graph.json`. Trong đợt planning đầu, agent đọc tài liệu nguồn theo bảng trên. Graphify của Personal Workspace dùng để tra mã AI Office. P01-E dựng graph Mekong sau khi P01-A/B có code trên nhánh nền.
+
+- Dùng wrapper riêng `mekong-contractors/tools/graphify.sh` trên Linux, môi trường Python ghim phiên bản và danh sách loại trừ cho `demo/`, skill, tài liệu archive, dependencies, artifacts và secrets. Phạm vi đầu là code ứng dụng Mekong, gồm route, module, schema, worker và test khi có. Lưu `graph.json` và `GRAPH_REPORT.md` dưới `mekong-contractors/graphify-out/` và ghi commit nguồn trong report.
+- AI Office hiện chỉ phát hiện graph khi có cả `graphify-out/graph.json` và wrapper dưới đường dẫn mà nó dùng để tra cứu. Nếu hỗ trợ repo chung, truyền thư mục Mekong đã resolve cho Graphify. Kiểm bằng một lệnh `query` về module/route thật và so commit report với nhánh nền để xác nhận worker đọc graph đúng project.
+- Worker có thể cập nhật graph **đã tồn tại** trước planning khi commit thay đổi. Nếu chưa phát hiện graph, planning tiếp tục với tài liệu và source. P01-E chịu trách nhiệm cho lần dựng đầu và bàn giao cách cập nhật; agent task tra graph ở các stage được hỗ trợ. [Tích hợp Graphify](../app/src/modules/ai-office/graphify.ts) · [Planning](../app/src/modules/ai-office/planning.ts)
+
 ## 2. Workflow theo task và cách dùng lại thiết kế
 
 | Phạm vi task | Workflow / cờ task | Cách chạy |
 |---|---|---|
 | Bảng dữ liệu, API, policy, worker mới | `backend-feature` / `requiresUi=false` | Triển khai → kiểm chứng → security → Git → final review |
-| Màn hình hoặc component mới theo hồ sơ đã duyệt | `frontend-implementation` / `requiresUi=true`, **workflow đề xuất cần thêm** | Triển khai → kiểm chứng responsive/accessibility và hành vi UI → Git → final review. Workflow giữ phân loại UI và cổng duyệt plan, dùng nguồn thiết kế đã duyệt trong brief |
+| Màn hình hoặc component mới theo hồ sơ đã duyệt | `frontend-implementation` / `requiresUi=true`, **workflow đề xuất cần thêm** | Triển khai → Verification → Browser QA → Git → Final review. Giữ cổng duyệt plan và dùng nguồn thiết kế đã duyệt trong brief. Thêm stage `browser-qa` với hai điều kiện `requires_ui: true` và `browser_qa_requested: true` |
 | Thay đổi lớn qua nhiều module, DB/API và UI | `full-sdlc` khi đúng phạm vi | Có security review. Khi cần thiết kế mới, bật thiết kế và duyệt riêng. Tách FE/BE cho các lát trong bảng để giữ mỗi task vừa một lượt agent |
 | Thay đổi nhỏ trên một phần đã tồn tại | `small-change` | Dùng khi đúng tính chất thay đổi |
 
@@ -50,55 +58,70 @@ Khi nhập, lưu bộ tham chiếu dạng **repo + commit SHA + đường dẫn 
 
 API Plans và Tasks hiện công khai thao tác đọc danh sách. Generate Plan là đường hiện có để sinh plan/tasks qua worker. Dán Markdown hoặc dẫn link trong request chỉ cung cấp context cho agent. [Plans API](../app/src/app/api/ai-office/plans/route.ts) · [Tasks API](../app/src/app/api/ai-office/tasks/route.ts) · [Runbook](../docs/ai-office/runbook.md)
 
+### Browser QA và công cụ đã có
+
+| Thành phần | Hiện trạng | Cách dùng cho Mekong |
+|---|---|---|
+| Stage `browser-qa` trong AI Office | Runner, ô **Browser QA** và profile seed `browser-qa-engineer` đã có. Profile seed dùng `agy`, `gemini-3.8-flash-high`, skill `playwright-cli` và `a11y-debugging`. Các workflow hiện có như `frontend-feature` và `full-sdlc` đã khai báo stage sau Verification khi cả hai cờ đúng | Dùng cùng stage trong `frontend-implementation`. Giữ `requiresUi=true` ở task FE và bật Browser QA từ Plans khi task ở `WAITING_APPROVAL`, trước khi duyệt. Kiểm profile thực tế của project/worker vì cấu hình DB có thể khác seed |
+| Playwright CLI | Skill và registry đã có. Lượt rà này `command -v playwright-cli` không trả về executable trong shell hiện tại. Chưa xác nhận CLI chạy được trong môi trường worker | P01-D xác nhận PATH và lệnh help từ môi trường worker. Thiết lập browser, runner `@playwright/test`, fixtures và một smoke spec trên app Mekong. CLI dùng để đi thử UI, test runner dùng để chạy lại spec và chạy CI |
+| Chrome DevTools | Có skill `chrome-devtools-cli` ở Personal Workspace. `chrome-devtools` và `chrome-devtools-mcp` trả phiên bản `1.13.0` trên shell hiện tại. Browser QA seed gắn skill `a11y-debugging` | Xác nhận DevTools kết nối browser test do worker mở. Dùng để xem console, network, accessibility và layout khi cần. Báo cáo ghi rõ tool và check thực sự chạy |
+| Đường dẫn và bằng chứng | Rule Browser QA mặc định trỏ vào `personal-workspace/app/` và thư mục spec của app đó. Runner có thể ghi nhận `browser_qa.skipped` rồi đi tiếp nếu môi trường không chạy được hoặc thiếu login test | Trước khi chạy Mekong, cấu hình working directory và đường dẫn spec theo project. Dùng URL local của worktree hoặc staging test đã cấu hình, fixtures riêng. Lưu `browser-report.json` và `browser-qa.md` cùng đường dẫn ảnh/trace khi cần. Chỉ nghiệm thu UI sau một lượt chạy thật có kết quả pass. Lượt này chưa chạy Browser QA trên app Mekong |
+
+P01-D bàn giao lệnh smoke và E2E cho từng task FE dùng lại. Browser QA diễn ra trên worktree task **trước Git** để đưa spec đã kiểm vào cùng thay đổi. Khi report test fail, pipeline quay lại Implementation trong giới hạn sửa của task. P10-B chạy lại các kịch bản liên vai trò trên bản tích hợp của đợt release. [Workflow frontend](config/workflows/frontend-feature.yaml) · [Profile seed](config/agents/profiles.yaml) · [Rule Browser QA](config/rules/browser-qa.md) · [Pipeline và kết quả QA](../app/src/modules/ai-office/pipeline.ts) · [UI bật Browser QA](../app/src/components/ai-office/plan-viewer.tsx)
+
 ## 3. Bảng plan và task
 
-Trong bảng, **FE** là workflow UI đề xuất, **BE** là `backend-feature`. Các điều kiện về policy hoặc thiết kế là cổng trước khi đưa phần liên quan vào triển khai. Khi ghi brief thật, mỗi task có link nguồn, mục tiêu một lần chạy, danh sách file được sửa, lệnh kiểm chứng cụ thể và tiêu chí đạt.
+Mỗi plan dùng chung luồng **Import/Generate → duyệt version/digest → chạy task theo phụ thuộc**. Workflow thực thi được gán trên từng task. Hai chuỗi dưới đây áp dụng cho mọi dòng trong bảng:
 
-| Plan | Màn hình / phạm vi | Đầu vào và điểm chờ |
-|---|---|---|
-| P01 · Nền tảng ứng dụng | Khung responsive, DB dev/test, component dùng chung và môi trường QA | Duyệt Architecture, TECH-01 và DS-01 tương ứng; từ tài liệu Architecture/System Design/Design System |
-| P02 · Tài khoản, nhà thầu và Admin | C01, C05, T01, A01, A05 · BF-01, FR-001/002/014/018/020 | P01 theo từng task; ma trận quyền |
-| P03 · Trang chủ và danh mục công khai | G00–G03 · BF-03, FR-005/006/017 | Assets/copy G00, contract public read, hồ sơ P02 và phần bài công khai P04 |
-| P04 · Bài công trình nhà thầu | T02–T03 · BF-02, FR-002/003/004 | P02, D-01 cho xuất bản, MEDIA-01 và media P05 |
-| P05 · Media, bình luận khách và duyệt nội dung | G03, A02 · BF-04/07, FR-007–009/012/015/016 | D-01 cho moderation và MEDIA-01 cho upload, hợp đồng post/revision từ P04 |
-| P06 · Yêu thích | Nút ở G02 và C02 · BF-09, FR-018/020–022 | Customer auth P02 và profile public P03 |
-| P07 · Xác thực công trình | T04, C03–C04, trạng thái G03/T02 · BF-08, FR-018–020/023 | D-01, P02 và revision P04 |
-| P08 · Nhu cầu và báo giá nội bộ | A03, T05 · BF-05, FR-010/013 | D-02, role/assignment P02 |
-| P09 · Tiến độ và hoàn thành | A04, T06, G04 · BF-06, FR-011 | Hợp đồng công việc P08. D-03 trước public projection và màn G04 |
-| P10 · Sẵn sàng phát hành | Staging, CI, vận hành/khôi phục và luồng tích hợp | Sau các lát nằm trong đợt phát hành. Release/deploy có phê duyệt riêng |
+- **BE / `backend-feature`** — Approval → Implementation → Verification → Security → Git → Final review. Các task thuần backend/infra giữ `requiresUi=false`; Browser QA theo stage được bỏ qua. P01-D và P10-B chạy Playwright trong Verification để kiểm hạ tầng test và luồng tích hợp.
+- **FE + Browser QA / `frontend-implementation`** — Approval → Implementation → Verification → Browser QA → Git → Final review. Workflow đề xuất dùng snapshot thiết kế hiện có. Mỗi task FE có kịch bản Browser QA riêng ở cột cuối. Các điều kiện về policy hoặc thiết kế là cổng trước khi đưa phần liên quan vào triển khai. Khi ghi brief thật, mỗi task có link nguồn, mục tiêu một lần chạy, danh sách file được sửa, lệnh kiểm chứng cụ thể và tiêu chí đạt.
 
-| Task | Loại | Chờ | Kết quả cần nghiệm thu |
+| Plan | Màn hình / phạm vi | Đầu vào và điểm chờ | Workflow trong plan |
 |---|---|---|---|
-| P01-A · Khởi tạo app và cổng kiểm | BE | Duyệt nền tảng | Tạo web/API skeleton tại `app/` Mekong, lockfile, lint/typecheck/test/build. Build sạch trên worktree |
-| P01-B · Persistence và môi trường dev/test | BE | P01-A, TECH-01 | DB riêng, Prisma generate, migration nền và integration harness. Chạy được từ checkout mới với DB test riêng |
-| P01-C · Tokens, layout và component chung | FE | P01-A, DS-01 | Áp tokens, typography, layout, focus, form/feedback, trạng thái loading/empty/error. Kiểm desktop/mobile theo Design System |
-| P01-D · Bộ kiểm browser và fixtures | BE | P01-A/B | Thiết lập runner E2E và dữ liệu test theo role; smoke chạy lặp lại được. Các task tính năng bổ sung test của mình |
-| P02-A · Auth và kiểm quyền server | BE | P01-B | Customer sign-up/login/reset, role/ownership guards và kiểm trạng thái contractor trên quyền quản lý. Kiểm truy cập sai role và thu hồi quyền |
-| P02-B · Duyệt nhà thầu, hồ sơ và audit API | BE | P02-A | Admin duyệt/từ chối/đình chỉ có audit, contractor tự sửa hồ sơ hợp lệ. Kiểm trạng thái chờ duyệt, khóa và khác owner |
-| P02-C · Màn tài khoản khách | FE | P01-C, P02-A | C01/C05 có lỗi form, reset, session và quay về hành động verify/favorite đúng đích sau đăng nhập |
-| P02-D · Màn nhà thầu và Admin access | FE | P01-C, P02-B | T01/A01/A05 dùng dữ liệu thật, có trạng thái quyết định và lý do. Admin/contractor nhìn thấy đúng thao tác |
-| P03-A · Trang chủ thương hiệu | FE | P01-C, duyệt G00 | G00 có CTA, hero responsive, metadata và liên kết public. Chỉ hiển thị liên hệ chính thức khi đã cấu hình |
-| P03-B · Public read API và projection | BE | P02-B cho profile, P04-B cho bài | Filter theo địa bàn/dịch vụ, phân trang và DTO bài đã xuất bản. Kiểm bài ẩn/nháp và trường riêng tư |
-| P03-C · Danh sách, profile và trang bài | FE | P01-C, P03-B | G01/G02/G03 xem được khi chưa login, trạng thái rỗng/lỗi, gallery và phone/Zalo. P05, P06, P07 gắn bổ sung vào phần giao diện do chúng sở hữu |
-| P04-A · CRUD bài và revision | BE | P02-B | Title/detail, nháp, revision/expectedVersion và kiểm approved/active/owner. Kiểm stale write và sửa bài khác owner |
-| P04-B · Gắn media và trạng thái xuất bản | BE | P04-A, P05-A, D-01 | Giữ giới hạn 10 ảnh/2 video đúng revision khi gửi đồng thời, xuất bản/ẩn theo policy. Public read chỉ lấy phần đủ điều kiện |
-| P04-C · Màn danh sách và editor | FE | P01-C, P04-B | T02/T03 có nháp, preview, publish/hide, quota 10/2 và lỗi upload giữ phần nhập hợp lệ |
-| P05-A · Asset pipeline dùng chung | BE | P01-B, MEDIA-01 | Intent/finalize, quota theo parent, quarantine, xử lý derivative và trạng thái rejected/pending. Kiểm slot đồng thời và media sai parent |
-| P05-B · Guest comment và moderation API | BE | P04-A, P05-A, D-01 | Comment theo bài, guest draft/ticket, trần 5 ảnh/1 video, lý do duyệt/ẩn và audit riêng. Kiểm gửi khi chưa login và media comment tách gallery bài |
-| P05-C · Comment trên trang bài và màn Admin | FE | P03-C, P05-B | Form guest, quota, lỗi giữ draft, danh sách comment và A02 kiểm duyệt bài/comment. Phản hồi theo policy đã duyệt |
-| P06-A · Favorites API | BE | P02-A, P03-B | List/PUT/DELETE riêng từng customer; unique theo cặp, idempotent và đúng quyền sau thay đổi visibility |
-| P06-B · Nút lưu và danh sách yêu thích | FE | P02-C, P03-C, P06-A | G02/C02 lưu/bỏ/xem lại, yêu cầu login đúng lúc, kiểm contractor không còn khả dụng |
-| P07-A · Verification request/response API | BE | P02-A, P04-A, D-01 | Đúng customer/revision và điều kiện eligibility, xác nhận/từ chối có lịch sử. Kiểm replay, người sai và revision thay đổi |
-| P07-B · Màn gửi, nhận và trả lời xác thực | FE | P02-C, P04-C, P07-A | T04 và C03/C04 hiển thị đúng đối tượng, revision và lịch sử. Kiểm login có ngữ cảnh, confirm/decline |
-| P07-C · Hiển thị trạng thái xác thực | FE | P03-C, P04-C, P07-A; xếp sau P05-C nếu sửa cùng file G03 | G03/T02 có trạng thái theo policy đã duyệt, tách nhãn verification khỏi duyệt tài khoản và publication, giữ riêng danh tính người xác nhận theo policy |
-| P08-A · Nhu cầu, mời thầu và báo giá API | BE | P02-B, D-02 | Admin giao nhu cầu, nhà thầu đúng assignment gửi quote có phiên bản. Admin ghi nhận kết quả ngoài website; kiểm truy cập từ customer |
-| P08-B · Màn Admin nhu cầu/báo giá | FE | P02-D, P08-A | A03 nhập nhu cầu, phân phối, xem giá nội bộ và ghi nhận kết quả theo D-02 |
-| P08-C · Màn cơ hội/báo giá nhà thầu | FE | P02-D, P08-A | T05 xem cơ hội được giao, soạn/gửi quote và hiển thị phiên bản, lỗi và quyền đúng role |
-| P09-A · Tiến độ nội bộ và public projection | BE | P08-A, D-03 cho phần public | Project/mốc, cập nhật và yêu cầu hoàn thành; projection chỉ gồm trường và đối tượng xem đã duyệt. Kiểm không rò rỉ giá, địa chỉ riêng và file private |
-| P09-B · Màn tiến độ nội bộ | FE | P01-C, P09-A phần nội bộ | T06/A04 cập nhật, đề nghị hoàn thành và quản lý xuất bản đúng vai trò; thao tác được kiểm ở server |
-| P09-C · Màn tiến độ cho khách | FE | P09-A phần public, D-03 | G04 hiển thị phần được phép theo policy, read-only và có trạng thái không khả dụng |
-| P10-A · CI, staging và vận hành | BE | P01-D và các lát trong đợt release | CI giữ cổng lint/typecheck/build/test; cấu hình staging, giám sát, backup/restore và hướng dẫn rollback có kiểm chứng |
-| P10-B · Luồng tích hợp giữa các vai trò | BE | P10-A và các lát trong đợt release | Bổ sung bộ E2E tích hợp theo BF của đợt release, kiểm truy cập chéo role, media và quyền public. Đây là bộ kiểm liên module dùng khi phát hành, bên cạnh Verification của từng task |
+| P01 · Nền tảng ứng dụng | Khung responsive, DB dev/test, component dùng chung và môi trường QA | Duyệt Architecture, TECH-01 và DS-01 tương ứng; từ tài liệu Architecture/System Design/Design System | `A (BE) → B (BE) → D (BE) → C (FE + Browser QA)`. `E (BE)` chạy khi A/B đã merge |
+| P02 · Tài khoản, nhà thầu và Admin | C01, C05, T01, A01, A05 · BF-01, FR-001/002/014/018/020 | P01 theo từng task; ma trận quyền | `A (BE) → B (BE) → D (FE + Browser QA)`. `C (FE + Browser QA)` mở sau A và nền UI |
+| P03 · Trang chủ và danh mục công khai | G00–G03 · BF-03, FR-005/006/017 | Assets/copy G00, contract public read, hồ sơ P02 và phần bài công khai P04 | `B (BE) → C (FE + Browser QA)`. `A (FE + Browser QA)` đi riêng khi nền UI và G00 đã duyệt |
+| P04 · Bài công trình nhà thầu | T02–T03 · BF-02, FR-002/003/004 | P02, D-01 cho xuất bản, MEDIA-01 và media P05 | `A (BE) → B (BE) → C (FE + Browser QA)` |
+| P05 · Media, bình luận khách và duyệt nội dung | G03, A02 · BF-04/07, FR-007–009/012/015/016 | D-01 cho moderation và MEDIA-01 cho upload, hợp đồng post/revision từ P04 | `A (BE) → B (BE) → C (FE + Browser QA)`; C chờ trang bài P03-C |
+| P06 · Yêu thích | Nút ở G02 và C02 · BF-09, FR-018/020–022 | Customer auth P02 và profile public P03 | `A (BE) → B (FE + Browser QA)` |
+| P07 · Xác thực công trình | T04, C03–C04, trạng thái G03/T02 · BF-08, FR-018–020/023 | D-01, P02 và revision P04 | `A (BE) → B và C (FE + Browser QA)`, xếp theo file thực tế nếu sửa chung |
+| P08 · Nhu cầu và báo giá nội bộ | A03, T05 · BF-05, FR-010/013 | D-02, role/assignment P02 | `A (BE) → B và C (FE + Browser QA)`; hai màn theo vai trò có thể đi riêng |
+| P09 · Tiến độ và hoàn thành | A04, T06, G04 · BF-06, FR-011 | Hợp đồng công việc P08. D-03 trước public projection và màn G04 | `A (BE) → B và C (FE + Browser QA)`; C chờ projection và D-03 |
+| P10 · Sẵn sàng phát hành | Staging, CI, vận hành/khôi phục và luồng tích hợp | Sau các lát nằm trong đợt phát hành. Release/deploy có phê duyệt riêng | `A (BE) → B (BE, Playwright E2E tích hợp) → duyệt release` |
+
+| Task | Workflow thực thi | Chờ | Kết quả cần nghiệm thu | Browser QA / E2E |
+|---|---|---|---|---|
+| P01-A · Khởi tạo app và cổng kiểm | BE | Duyệt nền tảng | Tạo web/API skeleton tại `app/` Mekong, lockfile, lint/typecheck/test/build. Build sạch trên worktree | — |
+| P01-B · Persistence và môi trường dev/test | BE | P01-A, TECH-01 | DB riêng, Prisma generate, migration nền và integration harness. Chạy được từ checkout mới với DB test riêng | — |
+| P01-C · Tokens, layout và component chung | FE + Browser QA | P01-D, DS-01 | Áp tokens, typography, layout, focus, form/feedback, trạng thái loading/empty/error. Kiểm desktop/mobile theo Design System | Smoke layout desktop/mobile, bàn phím và focus form. |
+| P01-D · Bộ kiểm browser và fixtures | BE | P01-A/B | Thiết lập Playwright CLI, runner E2E và fixtures theo role, xác nhận worker chạy đúng thư mục app. Smoke chạy lặp lại được và bàn giao lệnh cho các task UI | Verification chạy smoke trên app thật, kiểm mở browser và nạp fixtures. |
+| P01-E · Dựng Graphify cho app Mekong | BE | P01-A/B đã merge | Wrapper, cấu hình phạm vi và graph riêng cho Mekong. Kiểm query module/route thật, commit nguồn và khả năng AI Office phát hiện graph | — |
+| P02-A · Auth và kiểm quyền server | BE | P01-B | Customer sign-up/login/reset, role/ownership guards và kiểm trạng thái contractor trên quyền quản lý. Kiểm truy cập sai role và thu hồi quyền | — |
+| P02-B · Duyệt nhà thầu, hồ sơ và audit API | BE | P02-A | Admin duyệt/từ chối/đình chỉ có audit, contractor tự sửa hồ sơ hợp lệ. Kiểm trạng thái chờ duyệt, khóa và khác owner | — |
+| P02-C · Màn tài khoản khách | FE + Browser QA | P01-C, P02-A | C01/C05 có lỗi form, reset, session và quay về hành động verify/favorite đúng đích sau đăng nhập | Sign-up/login/reset với fixtures, kiểm quay về URL hợp lệ và lỗi form. |
+| P02-D · Màn nhà thầu và Admin access | FE + Browser QA | P01-C, P02-B | T01/A01/A05 dùng dữ liệu thật, có trạng thái quyết định và lý do. Admin/contractor nhìn thấy đúng thao tác | Admin duyệt/khóa, contractor thấy quyền tương ứng, role khác bị chặn. |
+| P03-A · Trang chủ thương hiệu | FE + Browser QA | P01-C, duyệt G00 | G00 có CTA, hero responsive, metadata và liên kết public. Chỉ hiển thị liên hệ chính thức khi đã cấu hình | G00 desktop/mobile, menu, CTA/liên hệ và metadata. |
+| P03-B · Public read API và projection | BE | P02-B cho profile, P04-B cho bài | Filter theo địa bàn/dịch vụ, phân trang và DTO bài đã xuất bản. Kiểm bài ẩn/nháp và trường riêng tư | — |
+| P03-C · Danh sách, profile và trang bài | FE + Browser QA | P01-C, P03-B | G01/G02/G03 xem được khi chưa login, trạng thái rỗng/lỗi, gallery và phone/Zalo. P05, P06, P07 gắn bổ sung vào phần giao diện do chúng sở hữu | Guest lọc danh sách, mở profile/bài, kiểm empty state và gallery. |
+| P04-A · CRUD bài và revision | BE | P02-B | Title/detail, nháp, revision/expectedVersion và kiểm approved/active/owner. Kiểm stale write và sửa bài khác owner | — |
+| P04-B · Gắn media và trạng thái xuất bản | BE | P04-A, P05-A, D-01 | Giữ giới hạn 10 ảnh/2 video đúng revision khi gửi đồng thời, xuất bản/ẩn theo policy. Public read chỉ lấy phần đủ điều kiện | — |
+| P04-C · Màn danh sách và editor | FE + Browser QA | P01-C, P04-B | T02/T03 có nháp, preview, publish/hide, quota 10/2 và lỗi upload giữ phần nhập hợp lệ | Nháp → xem trước → gửi; quota 10/2, lỗi giữ draft. |
+| P05-A · Asset pipeline dùng chung | BE | P01-B, MEDIA-01 | Intent/finalize, quota theo parent, quarantine, xử lý derivative và trạng thái rejected/pending. Kiểm slot đồng thời và media sai parent | — |
+| P05-B · Guest comment và moderation API | BE | P04-A, P05-A, D-01 | Comment theo bài, guest draft/ticket, trần 5 ảnh/1 video, lý do duyệt/ẩn và audit riêng. Kiểm gửi khi chưa login và media comment tách gallery bài | — |
+| P05-C · Comment trên trang bài và màn Admin | FE + Browser QA | P03-C, P05-B | Form guest, quota, lỗi giữ draft, danh sách comment và A02 kiểm duyệt bài/comment. Phản hồi theo policy đã duyệt | Guest gửi comment 5/1, UI chặn file vượt trần, Admin duyệt/ẩn theo policy. |
+| P06-A · Favorites API | BE | P02-A, P03-B | List/PUT/DELETE riêng từng customer; unique theo cặp, idempotent và đúng quyền sau thay đổi visibility | — |
+| P06-B · Nút lưu và danh sách yêu thích | FE + Browser QA | P02-C, P03-C, P06-A | G02/C02 lưu/bỏ/xem lại, yêu cầu login đúng lúc, kiểm contractor không còn khả dụng | Guest → login đúng đích → lưu/xem/bỏ; đổi customer để kiểm cách ly. |
+| P07-A · Verification request/response API | BE | P02-A, P04-A, D-01 | Đúng customer/revision và điều kiện eligibility, xác nhận/từ chối có lịch sử. Kiểm replay, người sai và revision thay đổi | — |
+| P07-B · Màn gửi, nhận và trả lời xác thực | FE + Browser QA | P02-C, P04-C, P07-A | T04 và C03/C04 hiển thị đúng đối tượng, revision và lịch sử. Kiểm login có ngữ cảnh, confirm/decline | Nhà thầu gửi đúng revision; đúng customer xác nhận/từ chối. |
+| P07-C · Hiển thị trạng thái xác thực | FE + Browser QA | P03-C, P04-C, P07-A; xếp sau P05-C nếu sửa cùng file G03 | G03/T02 có trạng thái theo policy đã duyệt, tách nhãn verification khỏi duyệt tài khoản và publication, giữ riêng danh tính người xác nhận theo policy | So trạng thái G03/T02 với revision, kiểm nhãn và danh tính public. |
+| P08-A · Nhu cầu, mời thầu và báo giá API | BE | P02-B, D-02 | Admin giao nhu cầu, nhà thầu đúng assignment gửi quote có phiên bản. Admin ghi nhận kết quả ngoài website; kiểm truy cập từ customer | — |
+| P08-B · Màn Admin nhu cầu/báo giá | FE + Browser QA | P02-D, P08-A | A03 nhập nhu cầu, phân phối, xem giá nội bộ và ghi nhận kết quả theo D-02 | Admin ghi nhu cầu, phân phối, xem quote và ghi kết quả. |
+| P08-C · Màn cơ hội/báo giá nhà thầu | FE + Browser QA | P02-D, P08-A | T05 xem cơ hội được giao, soạn/gửi quote và hiển thị phiên bản, lỗi và quyền đúng role | Nhà thầu mở cơ hội được giao, gửi quote và xem lỗi ngoài assignment. |
+| P09-A · Tiến độ nội bộ và public projection | BE | P08-A, D-03 cho phần public | Project/mốc, cập nhật và yêu cầu hoàn thành; projection chỉ gồm trường và đối tượng xem đã duyệt. Kiểm không rò rỉ giá, địa chỉ riêng và file private | — |
+| P09-B · Màn tiến độ nội bộ | FE + Browser QA | P01-C, P09-A phần nội bộ | T06/A04 cập nhật, đề nghị hoàn thành và quản lý xuất bản đúng vai trò; thao tác được kiểm ở server | Cập nhật/đề nghị hoàn thành và kiểm quyền xuất bản Admin. |
+| P09-C · Màn tiến độ cho khách | FE + Browser QA | P09-A phần public, D-03 | G04 hiển thị phần được phép theo policy, read-only và có trạng thái không khả dụng | Khách xem read-only; kiểm không lộ trường riêng và đường dẫn không khả dụng. |
+| P10-A · CI, staging và vận hành | BE | P01-D và các lát trong đợt release | CI giữ cổng lint/typecheck/build/test; cấu hình staging, giám sát, backup/restore và hướng dẫn rollback có kiểm chứng | — |
+| P10-B · Luồng tích hợp giữa các vai trò | BE | P10-A và các lát trong đợt release | Bổ sung bộ E2E tích hợp theo BF của đợt release, kiểm truy cập chéo role, media và quyền public. Đây là bộ kiểm liên module dùng khi phát hành, bên cạnh Verification của từng task | Verification chạy suite Playwright trên bản tích hợp và lưu report. |
 
 **Điểm duyệt còn mở.** D-01 cần chốt cùng chủ dự án cho eligibility/bằng chứng, revision/tranh chấp và chính sách hiện bài/comment. D-02 chốt tiếp nhận nhu cầu, quote và ghi nhận kết quả ngoài website. D-03 chốt ai xem, xem gì và tìm tiến độ qua đâu. TECH-01 chốt stack/provider/topology. MEDIA-01 chốt byte/duration/codec, quota tổng, retention và ngân sách video. DS-01 chốt brand/tokens và mức kiểm giao diện render. Trần số lượng **10/2 và 5/1** đã có trong baseline. P04-A giữ phần nháp/revision độc lập với policy xuất bản; P09-A có thể tách task nội bộ và projection nếu D-03 chưa chốt khi lập đợt giao việc. [Quyết định còn mở](../../mekong-contractors/docs/README.md) · [Business Flow](../../mekong-contractors/docs/business-flow.md)
 
@@ -111,20 +134,26 @@ flowchart TD
     C --> D["Soát task, workflow, phạm vi file và dependency"]
     D --> E["Duyệt task theo version và digest của plan"]
     E --> F["Start khi dependency đã COMPLETED và code có trên nhánh nền"]
-    F --> G["Implement → Verification → Security nếu có → Git → Final review"]
+    F --> G["Implementation → Verification → Security/Browser QA theo workflow → Git → Final review"]
     G --> H["Review và merge kết quả để mở task phụ thuộc"]
     H --> I["Duyệt release và deploy riêng khi đến đợt phát hành"]
 ~~~
 
-1. **Nhập từ nền tảng trước.** P01 rồi P02. Khi P01 có tokens và khung công khai, P03-A có thể đi riêng. Chuỗi bài công trình là `P04-A + P05-A → P04-B → P03-B/C → P05-C`. Sau auth và public profile có thể triển khai P06. P07 dùng revision P04. P08 → P09 chạy theo quyết định nội bộ và tiến độ. P10 theo tập tính năng đủ điều kiện phát hành.
+1. **Nhập từ nền tảng trước.** P01 rồi P02. P01 dựng app và môi trường test trước, P01-D mở Browser QA cho các task FE, P01-E dựng graph sau khi code nền đã merge. Khi có tokens và khung công khai, P03-A có thể đi riêng. Chuỗi bài công trình là `P04-A + P05-A → P04-B → P03-B/C → P05-C`. Sau auth và public profile có thể triển khai P06. P07 dùng revision P04. P08 → P09 chạy theo quyết định nội bộ và tiến độ. P10 theo tập tính năng đủ điều kiện phát hành.
 2. **Kiểm dependency theo task.** Một plan có 1–50 item; chọn key `TASK-n` theo thứ tự topo trong `tasks.json`. Tách file của từng task và xếp phụ thuộc cho file sửa chung, gồm schema Prisma, package manifest, layout và phần G03. Dependency trong JSON chỉ tra được giữa các task của plan đó. Với nhiều plan, đường nhập cần tạo dependency giữa task ID trong cùng project qua service, hoặc giữ task chờ cho đến khi prerequisite đã hoàn tất và có trên nhánh nền. Kiểm brief/report theo key thực tế nếu AI Office đổi key do trùng. [Schema](../app/src/modules/ai-office/validation.ts) · [Dependency service](../app/src/modules/ai-office/service.ts) · [Brief](../app/src/modules/ai-office/plan-docs.ts)
 3. **Tách artifact theo request/version trước khi nhập nhiều plan.** `planVersion` hiện bắt đầu từ 1 ở mỗi request, trong khi đường dẫn artifact dùng `projects/<projectKey>/plans/PLAN-001`. Hai request cùng project có thể ghi đè `plan.md`, `tasks.json` và brief của nhau, kể cả khi chạy tuần tự. Đưa request ID vào namespace và để runner đọc theo `artifactDir` của plan thực tế. Phương án xem thử trước khi sửa là **một request, một plan**, dùng các nhóm P01–P10 trong nội dung, tối đa 50 task. Worktree, workflow UI và các điểm duyệt nguồn vẫn áp dụng. [Artifact path](../app/src/modules/ai-office/artifacts.ts) · [Tạo plan](../app/src/modules/ai-office/planning.ts) · [Đọc brief lúc chạy](../app/src/modules/ai-office/pipeline.ts)
 4. **Duyệt và Start.** Sau khi sinh/import, task ở `WAITING_APPROVAL`. Người duyệt kiểm version/digest, workflow, mã BF/FR, nguồn thiết kế, phạm vi file, lệnh kiểm và chọn task để Approve. Start kiểm approval, dependency `COMPLETED`, giới hạn chạy đồng thời và design approval nếu workflow có stage thiết kế. Đường nhánh mới của task lấy từ default branch, nên kiểm prerequisite đã được merge vào nhánh nền trước Start. `COMPLETED` và việc code đã có trên nhánh nền là hai điều kiện cần kiểm riêng. [Approval/Start](../app/src/modules/ai-office/service.ts) · [Worktree](../app/src/modules/ai-office/worktrees.ts) · [Task pipeline](../app/src/modules/ai-office/pipeline.ts)
 5. **Kiểm chứng và bàn giao.** Đưa việc test, security review, commit và final review vào workflow có stage tương ứng. Mỗi task ghi lệnh cụ thể từ app, chẳng hạn `npm run typecheck` và lệnh test theo file/kịch bản sau khi P01 khóa tên scripts. Các task DB dùng DB test riêng, thực hiện dump và ghi đường dẫn theo rule AI Office trước thao tác DB, giữ credential ở môi trường đã cấp. Ghi báo cáo test và commit SHA trước khi mở việc phụ thuộc. [Rule global](config/rules/global.md) · [Workflow backend](config/workflows/backend-feature.yaml)
-6. **Chạy thử trước khi nhập cả bộ.** Sau các thay đổi AI Office và duyệt nguồn, thử một task backend và một task UI. Kiểm cả hai vào đúng checkout, UI mở được bằng hồ sơ đã gắn, workflow không fallback, plan thứ hai giữ được artifact riêng, và task phụ thuộc nhận được code sau merge. Sau đó nhập các plan đủ điều kiện theo bảng.
+6. **Chạy thử trước khi nhập cả bộ.** Sau các thay đổi AI Office và duyệt nguồn, thử một task backend và một task UI. Kiểm cả hai vào đúng checkout, UI mở được bằng hồ sơ đã gắn, workflow không fallback, task FE thật sự chạy Browser QA và có report pass, plan thứ hai giữ được artifact riêng, và task phụ thuộc nhận được code sau merge. Sau đó nhập các plan đủ điều kiện theo bảng.
 
 ### Ví dụ đường đi của P06 · Yêu thích
 
-Request dẫn BF-09, FR-018/020–022, UI/UX G02/C02 và API favorites trong System Design. Planner sinh hai task. `P06-A` dùng `backend-feature` với API riêng theo customer và kiểm unique/idempotent. `P06-B` dùng workflow UI triển khai từ thiết kế có sẵn, sau khi API và UI profile/auth đã có trên nhánh nền. Người duyệt xác nhận bản plan, Start backend, kiểm kết quả và merge. Sau đó Start UI và chạy kịch bản **khách chưa login → login về đúng profile → lưu → xem danh sách → bỏ lưu**, kèm kiểm danh sách thuộc đúng customer. [BF-09](../../mekong-contractors/docs/business-flow.md) · [UI/UX](../../mekong-contractors/docs/ui-ux.md) · [System Design](../../mekong-contractors/docs/system-design.md)
+Request dẫn BF-09, FR-018/020–022, UI/UX G02/C02 và API favorites trong System Design. Planner sinh hai task. `P06-A` dùng `backend-feature` với API riêng theo customer và kiểm unique/idempotent. `P06-B` dùng workflow UI triển khai từ thiết kế có sẵn, sau khi API và UI profile/auth đã có trên nhánh nền. Người duyệt xác nhận bản plan, Start backend, kiểm kết quả và merge. Sau đó Start UI và chạy Browser QA cho kịch bản **khách chưa login → login về đúng profile → lưu → xem danh sách → bỏ lưu**, kèm kiểm danh sách thuộc đúng customer. [BF-09](../../mekong-contractors/docs/business-flow.md) · [UI/UX](../../mekong-contractors/docs/ui-ux.md) · [System Design](../../mekong-contractors/docs/system-design.md)
 
-Bản này là đề xuất để duyệt. Project Settings, bản ghi Plan/Task, workflow, queue và tài liệu nguồn vẫn ở trạng thái hiện có.
+## 5. Kết quả nhập thử P01 ngày 2026-11-23
+
+Project `mekong-contractors` và P01 v1 đã có trong [AI Office → Work → Plans](http://localhost:3010/ai-office/work). Plan ID `22e803ff-e9ea-42bf-bdac-2a294d0de724`. Năm task `TASK-101` đến `TASK-105` đều đang `WAITING_APPROVAL`. Các plan P02–P10 vẫn là đề xuất.
+
+P01 có 12 artifact văn bản/JSON và snapshot 10 bản vẽ trong thư mục `diagrams/` của plan. `design-spec.md` liệt kê đường dẫn bản vẽ. `design-source-manifest.json` ghi nguồn và SHA-256. Snapshot lấy từ bản làm việc hiện tại của Mekong, gồm nội dung thiết kế đang chỉnh local. Tài liệu đã vào plan để duyệt, chưa có quyết định Design Approval.
+
+Lượt nhập thử dùng workflow có sẵn `frontend-feature` cho `TASK-104` (P01-C), kèm cổng Design Approval và cờ Browser QA. Bốn task còn lại dùng `backend-feature`. Việc nhập qua DB giữ nguyên nội dung nguồn và bỏ lượt Generate Plan. Điều kiện worktree và Browser QA ở mục 1–2 vẫn cần xử lý trước khi bấm Start.

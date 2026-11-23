@@ -140,6 +140,7 @@ skills:
     descriptionVi: "Viết plan triển khai từng bước"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/claude-plugins-official/superpowers/7.0.2/skills/writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/superpowers-writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
     inputs: []
     outputs: []
     dependencies: []
@@ -150,6 +151,7 @@ skills:
     descriptionVi: "Review chất lượng một thay đổi"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/ponytail/ponytail/5.3.3/skills/ponytail-review/SKILL.md, sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/ponytail-review/SKILL.md, sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e }
     inputs: []
     outputs: []
     dependencies: []
