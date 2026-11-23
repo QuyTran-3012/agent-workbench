@@ -3,8 +3,9 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { LabManifest } from "@/modules/engineering-studio/lab/manifest";
 import type { LabState } from "@/modules/engineering-studio/lab/engine";
-import { getSimulatedJobRow } from "./lab-derive";
+import { getChecklist, getSimulatedJobRow } from "./lab-derive";
 import { LabMetrics } from "./lab-metrics";
+import { LabChecklist } from "./lab-checklist";
 import { dictionaries, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -13,13 +14,20 @@ import {
   BarChart2,
   FileCode2,
   Database,
+  ListChecks,
   ChevronDown,
   ChevronUp,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export type LabDockTab = "logs" | "events" | "metrics" | "jobDetails" | "database";
+export type LabDockTab =
+  | "logs"
+  | "events"
+  | "metrics"
+  | "jobDetails"
+  | "database"
+  | "checklist";
 
 export interface LabDockProps {
   manifest: LabManifest;
@@ -66,6 +74,12 @@ export function LabDock({
     [state]
   );
 
+  const checklistItems = useMemo(
+    () => getChecklist(manifest, state),
+    [manifest, state]
+  );
+  const passedChecklistCount = checklistItems.filter((i) => i.passed).length;
+
   const tabs: Array<{ id: LabDockTab; label: string; icon: typeof Terminal; badge?: string | number }> = [
     {
       id: "logs",
@@ -78,6 +92,12 @@ export function LabDock({
       label: t.labDockEvents,
       icon: Activity,
       badge: state.events.length,
+    },
+    {
+      id: "checklist",
+      label: t.labDockChecklist,
+      icon: ListChecks,
+      badge: `${passedChecklistCount}/${checklistItems.length}`,
     },
     {
       id: "metrics",
@@ -392,6 +412,24 @@ export function LabDock({
                   </tbody>
                 </table>
               )}
+            </div>
+          )}
+
+          {/* Checklist tab */}
+          {activeTab === "checklist" && (
+            <div
+              id={`${baseId}-panel-checklist`}
+              role="tabpanel"
+              tabIndex={0}
+              aria-labelledby={`${baseId}-tab-checklist`}
+              className="h-full overflow-y-auto p-3 outline-hidden"
+            >
+              <LabChecklist
+                manifest={manifest}
+                state={state}
+                locale={locale}
+                className="max-w-2xl bg-transparent border-0 p-0 shadow-none"
+              />
             </div>
           )}
 

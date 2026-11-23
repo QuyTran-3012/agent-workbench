@@ -130,16 +130,15 @@ export function LabControls({
       </div>
 
       {/* Action buttons */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
-          variant="default"
           onClick={() => onDispatch("start")}
           disabled={!controls.canStart}
-          className="h-7 text-xs"
+          className="h-10 bg-teal-600 hover:bg-teal-500 text-white border-transparent disabled:bg-teal-600/40 disabled:text-white/40 shadow-xs px-3.5 text-xs font-medium"
         >
-          <Play className="size-3.5" />
+          <Play className="size-4" />
           <span>{t.labStart}</span>
         </Button>
 
@@ -149,9 +148,9 @@ export function LabControls({
           variant="outline"
           onClick={() => onDispatch("next")}
           disabled={!controls.canNext}
-          className="h-7 text-xs"
+          className="h-10 border-border/80 hover:bg-muted/60 px-3.5 text-xs font-medium"
         >
-          <StepForward className="size-3.5" />
+          <StepForward className="size-4" />
           <span>{t.labNextStep}</span>
         </Button>
 
@@ -162,9 +161,9 @@ export function LabControls({
             variant="outline"
             onClick={() => onDispatch("resume")}
             disabled={!controls.canResume}
-            className="h-7 text-xs"
+            className="h-10 border-border/80 hover:bg-muted/60 px-3.5 text-xs font-medium"
           >
-            <Play className="size-3.5" />
+            <Play className="size-4" />
             <span>{t.labResume}</span>
           </Button>
         ) : (
@@ -174,9 +173,9 @@ export function LabControls({
             variant="outline"
             onClick={() => onDispatch("pause")}
             disabled={!controls.canPause}
-            className="h-7 text-xs"
+            className="h-10 border-border/80 hover:bg-muted/60 px-3.5 text-xs font-medium"
           >
-            <Pause className="size-3.5" />
+            <Pause className="size-4" />
             <span>{t.labPause}</span>
           </Button>
         )}
@@ -187,47 +186,52 @@ export function LabControls({
           variant="outline"
           onClick={() => onDispatch("retry")}
           disabled={!controls.canRetry}
-          className="h-7 text-xs"
+          className="h-10 border-border/80 hover:bg-muted/60 px-3.5 text-xs font-medium"
         >
-          <RotateCcw className="size-3.5" />
+          <RotateCcw className="size-4" />
           <span>{t.labRetry}</span>
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant={state.failureArmed ? "destructive" : "outline"}
           onClick={() => onDispatch("inject_failure")}
           disabled={!controls.canInjectFailure}
-          className="h-7 text-xs"
+          className={cn(
+            "h-10 text-white shadow-xs border-transparent px-3.5 text-xs font-medium",
+            state.failureArmed
+              ? "bg-red-700 hover:bg-red-600"
+              : "bg-red-600 hover:bg-red-500 disabled:bg-red-600/40 disabled:text-white/40"
+          )}
         >
-          <AlertTriangle className="size-3.5" />
-          <span>{state.failureArmed ? t.labFailureArmed : t.labInjectFailure}</span>
+          <AlertTriangle className="size-4" />
+          <span>
+            {state.failureArmed ? t.labFailureArmed : t.labInjectFailure}
+          </span>
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="ghost"
+          variant="outline"
           onClick={() => onDispatch("reset")}
           disabled={!controls.canReset}
-          className="h-7 text-xs"
+          className="h-10 border-border/80 hover:bg-muted/60 px-3.5 text-xs font-medium"
         >
-          <RotateCw className="size-3.5" />
+          <RotateCw className="size-4" />
           <span>{t.labReset}</span>
         </Button>
 
-        {/* Step mode switch */}
-        <div className="ml-2 flex items-center gap-1.5 border-l border-border/60 pl-2">
+        {/* Step mode toggle */}
+        <div className="flex items-center gap-1.5 pl-2 border-l border-border/40">
           <Switch
-            id="step-mode-toggle"
-            size="sm"
+            id="step-mode-switch"
             checked={stepMode}
             onCheckedChange={onToggleStepMode}
           />
           <label
-            htmlFor="step-mode-toggle"
-            className="cursor-pointer text-xs font-medium select-none text-muted-foreground"
+            htmlFor="step-mode-switch"
+            className="text-xs text-muted-foreground cursor-pointer select-none"
           >
             {t.labStepMode}
           </label>

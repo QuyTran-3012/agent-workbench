@@ -6,6 +6,10 @@ import {
   getSimulatedJobRow,
   getMetrics,
   mapRunStatusToJobStatus,
+  getStepTimeline,
+  getNodeElapsedSeconds,
+  getNodeElapsedTime,
+  formatTimeHHmmss,
 } from "./lab-derive";
 
 const mockManifest: LabManifest = {
@@ -322,4 +326,213 @@ describe("lab-derive: getMetrics", () => {
     expect(metrics.retryCount).toBe(2);
     expect(metrics.stepsDone).toBe(1);
   });
+
+  it("calculates queuedCount and successRate correctly including 0 attempts", () => {
+    // 0 finished attempts (idle state)
+    const idleState = createMockState({
+      status: "idle",
+      attempt: 1,
+      nodes: { api: "idle", queue: "idle", worker: "idle" },
+    });
+    const idleMetrics = getMetrics(mockManifest, idleState);
+    expect(idleMetrics.queuedCount).toBe(1);
+    expect(idleMetrics.successRate).toBeNull();
+
+    // 1 completed attempt
+    const completedState = createMockState({
+      status: "completed",
+      attempt: 1,
+      nodes: { api: "completed", queue: "completed", worker: "completed" },
+    });
+    const completedMetrics = getMetrics(mockManifest, completedState);
+    expect(completedMetrics.queuedCount).toBe(0);
+    expect(completedMetrics.successRate).toBe(100);
+
+    // 1 failed attempt
+    const failedState = createMockState({
+      status: "failed",
+      attempt: 1,
+      nodes: { api: "completed", queue: "idle", worker: "failed" },
+    });
+    const failedMetrics = getMetrics(mockManifest, failedState);
+    expect(failedMetrics.queuedCount).toBe(1);
+    expect(failedMetrics.successRate).toBe(0);
+
+    // 2 attempts: 1 failed, 1 completed (50%)
+    const retryCompletedState = createMockState({
+      status: "completed",
+      attempt: 2,
+      nodes: { api: "completed", queue: "completed", worker: "completed" },
+      events: [
+        { seq: 1, type: "run.started", attempt: 1, at: 1000 },
+        { seq: 2, type: "run.failed", attempt: 1, at: 2000 },
+        { seq: 3, type: "run.retried", attempt: 2, at: 2500 },
+        { seq: 4, type: "run.completed", attempt: 2, at: 4000 },
+      ],
+    });
+    const retryMetrics = getMetrics(mockManifest, retryCompletedState);
+    expect(retryMetrics.queuedCount).toBe(0);
+    expect(retryMetrics.successRate).toBe(50);
+  });
 });
+
+describe("lab-derive: getStepTimeline", () => {
+  it("derives idle state timeline: all steps pending with no timestamp", () => {
+    const state = createMockState({ status: "idle" });
+    const timeline = getStepTimeline(mockManifest, state);
+
+    expect(timeline).toHaveLength(3);
+    expect(timeline[0]).toEqual({
+      seq: 1,
+      nodeId: "api",
+      label: "Accepted",
+      state: "pending",
+      at: undefined,
+    });
+    expect(timeline[1]).toEqual({
+      seq: 2,
+      nodeId: "queue",
+      label: "Enqueued",
+      state: "pending",
+      at: undefined,
+    });
+    expect(timeline[2]).toEqual({
+      seq: 3,
+      nodeId: "worker",
+      label: "Finished",
+      state: "pending",
+      at: undefined,
+    });
+  });
+
+  it("derives mid-run timeline: past steps done, current step running, next pending", () => {
+    const state = createMockState({
+      status: "running",
+      cursor: 1,
+      startedAt: 1000,
+      logs: [
+        { seq: 1, level: "INFO", nodeId: "api", message: "Accepted", attempt: 1, at: 1200 },
+      ],
+      events: [
+        { seq: 1, type: "run.started", attempt: 1, at: 1000 },
+        { seq: 2, type: "node.status.changed", nodeId: "api", status: "completed", attempt: 1, at: 1200 },
+      ],
+    });
+    const timeline = getStepTimeline(mockManifest, state);
+
+    expect(timeline).toHaveLength(3);
+    expect(timeline[0]).toEqual({
+      seq: 1,
+      nodeId: "api",
+      label: "Accepted",
+      state: "done",
+      at: 1200,
+    });
+    expect(timeline[1]).toEqual({
+      seq: 2,
+      nodeId: "queue",
+      label: "Enqueued",
+      state: "running",
+      at: 1200,
+    });
+    expect(timeline[2]).toEqual({
+      seq: 3,
+      nodeId: "worker",
+      label: "Finished",
+      state: "pending",
+      at: undefined,
+    });
+  });
+
+  it("derives completed timeline: all steps done with timestamps", () => {
+    const state = createMockState({
+      status: "completed",
+      cursor: 3,
+      startedAt: 1000,
+      logs: [
+        { seq: 1, level: "INFO", nodeId: "api", message: "Accepted", attempt: 1, at: 1100 },
+        { seq: 2, level: "INFO", nodeId: "queue", message: "Enqueued", attempt: 1, at: 1300 },
+        { seq: 3, level: "INFO", nodeId: "worker", message: "Finished", attempt: 1, at: 1600 },
+      ],
+    });
+    const timeline = getStepTimeline(mockManifest, state);
+
+    expect(timeline).toHaveLength(3);
+    expect(timeline[0].state).toBe("done");
+    expect(timeline[0].at).toBe(1100);
+    expect(timeline[1].state).toBe("done");
+    expect(timeline[1].at).toBe(1300);
+    expect(timeline[2].state).toBe("done");
+    expect(timeline[2].at).toBe(1600);
+  });
+
+  it("derives failed timeline: prior steps done, failing step failed, subsequent pending", () => {
+    const state = createMockState({
+      status: "failed",
+      cursor: 1,
+      failedNodeId: "queue",
+      startedAt: 1000,
+      logs: [
+        { seq: 1, level: "INFO", nodeId: "api", message: "Accepted", attempt: 1, at: 1100 },
+        { seq: 2, level: "ERROR", nodeId: "queue", message: "ERR_QUEUE_FULL", attempt: 1, at: 1400 },
+      ],
+      events: [
+        { seq: 1, type: "run.started", attempt: 1, at: 1000 },
+        { seq: 2, type: "node.status.changed", nodeId: "api", status: "completed", attempt: 1, at: 1100 },
+        { seq: 3, type: "run.failed", nodeId: "queue", attempt: 1, at: 1400 },
+      ],
+    });
+    const timeline = getStepTimeline(mockManifest, state);
+
+    expect(timeline).toHaveLength(3);
+    expect(timeline[0].state).toBe("done");
+    expect(timeline[0].at).toBe(1100);
+    expect(timeline[1].state).toBe("failed");
+    expect(timeline[1].at).toBe(1400);
+    expect(timeline[2].state).toBe("pending");
+    expect(timeline[2].at).toBeUndefined();
+  });
+});
+
+describe("lab-derive: getNodeElapsedSeconds", () => {
+  it("returns null for idle or queued nodes", () => {
+    const state = createMockState({
+      nodes: { api: "idle", queue: "queued", worker: "idle" },
+    });
+    expect(getNodeElapsedSeconds(state, "api")).toBeNull();
+    expect(getNodeElapsedSeconds(state, "queue")).toBeNull();
+    expect(getNodeElapsedTime(state, "worker")).toBeNull();
+  });
+
+  it("returns duration in seconds from stepDurations for completed nodes", () => {
+    const state = createMockState({
+      nodes: { api: "completed", queue: "completed", worker: "idle" },
+      stepDurations: {
+        api: 3400,
+        queue: 12000,
+      },
+    });
+    expect(getNodeElapsedSeconds(state, "api")).toBe(3);
+    expect(getNodeElapsedSeconds(state, "queue")).toBe(12);
+  });
+
+  it("computes elapsed seconds for currently running node", () => {
+    const state = createMockState({
+      status: "running",
+      startedAt: 10000,
+      nodes: { api: "running", queue: "idle", worker: "idle" },
+      events: [{ seq: 1, type: "run.started", attempt: 1, at: 10000 }],
+    });
+    // now = 22000 => 12 seconds elapsed
+    expect(getNodeElapsedSeconds(state, "api", 22000)).toBe(12);
+  });
+
+  it("formats time correctly using formatTimeHHmmss", () => {
+    expect(formatTimeHHmmss(undefined)).toBe("");
+    expect(formatTimeHHmmss(0)).toBe("");
+    // A concrete timestamp
+    const date = new Date(2026, 0, 1, 14, 5, 9);
+    expect(formatTimeHHmmss(date.getTime())).toBe("14:05:09");
+  });
+});
+

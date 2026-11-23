@@ -12,6 +12,8 @@ import {
   AlertTriangle,
   RotateCcw,
   BarChart2,
+  Inbox,
+  Percent,
 } from "lucide-react";
 
 export interface LabMetricsProps {
@@ -39,6 +41,9 @@ export function LabMetrics({
       ? `${(metrics.totalDurationMs / 1000).toFixed(1)}s`
       : `${metrics.totalDurationMs}ms`;
 
+  const successRateFormatted =
+    metrics.successRate === null ? "–" : `${metrics.successRate}%`;
+
   return (
     <div
       className={cn(
@@ -53,13 +58,13 @@ export function LabMetrics({
         </span>
       </div>
 
-      {/* 4 Overview metric cards */}
-      <div className="grid grid-cols-2 gap-2 font-mono">
+      {/* 2x3 Grid of small stat tiles */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono">
         {/* Total Duration */}
         <div className="flex flex-col rounded-md border border-border/40 bg-muted/20 p-2">
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans">
             <Clock className="size-3 text-cyan-400" />
-            <span>{t.labMetricDuration}</span>
+            <span className="truncate">{t.labMetricDuration}</span>
           </div>
           <span className="mt-1 text-sm font-semibold text-foreground">
             {durationFormatted}
@@ -70,7 +75,7 @@ export function LabMetrics({
         <div className="flex flex-col rounded-md border border-border/40 bg-muted/20 p-2">
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans">
             <Layers className="size-3 text-blue-400" />
-            <span>{t.labMetricSteps}</span>
+            <span className="truncate">{t.labMetricSteps}</span>
           </div>
           <span className="mt-1 text-sm font-semibold text-foreground">
             {metrics.stepsDone} / {metrics.totalSteps}
@@ -93,7 +98,7 @@ export function LabMetrics({
                 metrics.failureCount > 0 ? "text-red-400" : "text-muted-foreground"
               )}
             />
-            <span>{t.labMetricFailures}</span>
+            <span className="truncate">{t.labMetricFailures}</span>
           </div>
           <span
             className={cn(
@@ -121,7 +126,7 @@ export function LabMetrics({
                 metrics.retryCount > 0 ? "text-amber-400" : "text-muted-foreground"
               )}
             />
-            <span>{t.labMetricRetries}</span>
+            <span className="truncate">{t.labMetricRetries}</span>
           </div>
           <span
             className={cn(
@@ -132,18 +137,36 @@ export function LabMetrics({
             {metrics.retryCount}
           </span>
         </div>
+
+        {/* Queued Count */}
+        <div className="flex flex-col rounded-md border border-border/40 bg-muted/20 p-2">
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans">
+            <Inbox className="size-3 text-purple-400" />
+            <span className="truncate">{t.labMetricQueued}</span>
+          </div>
+          <span className="mt-1 text-sm font-semibold text-foreground">
+            {metrics.queuedCount}
+          </span>
+        </div>
+
+        {/* Success Rate */}
+        <div className="flex flex-col rounded-md border border-border/40 bg-muted/20 p-2">
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans">
+            <Percent className="size-3 text-emerald-400" />
+            <span className="truncate">{t.labMetricSuccessRate}</span>
+          </div>
+          <span className="mt-1 text-sm font-semibold text-foreground">
+            {successRateFormatted}
+          </span>
+        </div>
       </div>
 
       {/* Per-node Durations */}
-      <div className="flex flex-col gap-1.5 pt-1">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {t.labMetricNodeDurations}
-        </span>
-        {metrics.nodeDurations.length === 0 ? (
-          <span className="text-[11px] italic text-muted-foreground/70">
-            {t.labMetricNoDurations}
+      {metrics.nodeDurations.length > 0 && (
+        <div className="flex flex-col gap-1.5 pt-1">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {t.labMetricNodeDurations}
           </span>
-        ) : (
           <div className="flex flex-col gap-1 font-mono text-[11px]">
             {metrics.nodeDurations.map((item) => (
               <div
@@ -159,8 +182,8 @@ export function LabMetrics({
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

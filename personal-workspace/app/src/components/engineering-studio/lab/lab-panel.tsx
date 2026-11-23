@@ -4,7 +4,7 @@ import type { LabManifest } from "@/modules/engineering-studio/lab/manifest";
 import type { useLabRun } from "./use-lab-run";
 import { LabControls } from "./lab-controls";
 import { LabGraph } from "./lab-graph";
-import { LabChecklist } from "./lab-checklist";
+import { LabStepTimeline } from "./lab-step-timeline";
 import { LabMetrics } from "./lab-metrics";
 import type { Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -48,22 +48,24 @@ export function LabPanel({
         locale={locale}
       />
 
-      {/* Middle section: Graph area + Right column (Checklist & Metrics on wide screens) */}
-      <div className="flex flex-1 min-h-0 flex-col xl:flex-row overflow-hidden">
+      {/* Main section: Graph area above, cards underneath */}
+      <div className="flex flex-1 min-h-0 flex-col overflow-y-auto">
         {/* Graph area */}
-        <div className="relative flex-1 min-h-[300px] overflow-hidden">
+        <div className="relative min-h-[320px] xl:min-h-[380px] flex-1 shrink-0 overflow-hidden border-b border-border/50">
           <LabGraph
             manifest={manifest}
             nodeStatuses={state.nodes}
             activeEdgeId={state.activeEdgeId}
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}
+            state={state}
+            locale={locale}
           />
         </div>
 
-        {/* Right column on wide screens: Checklist & Metrics */}
-        <div className="w-full xl:w-80 shrink-0 border-t xl:border-t-0 xl:border-l border-border/50 bg-background/50 overflow-y-auto p-3.5 flex flex-col gap-3.5">
-          <LabChecklist
+        {/* Two cards side by side at xl, stacked below xl */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 p-3.5 bg-background/50 shrink-0">
+          <LabStepTimeline
             manifest={manifest}
             state={state}
             locale={locale}
