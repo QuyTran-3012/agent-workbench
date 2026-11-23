@@ -1,8 +1,8 @@
 # UI/UX — Nhà Thầu Miền Tây
 
-Phiên bản 0.3 · 2026-11-20 · **Đồng bộ nghiệp vụ đã chốt; bố cục và giải pháp tương tác để duyệt**.
+Phiên bản 0.4 · 2026-11-23 · **Đã chọn phong cách trang chủ; chi tiết bố cục và tương tác tiếp tục được hoàn thiện.**
 
-Skill chính: [ui-ux-pro-max](../.claude/skills/ui-ux-pro-max/SKILL.md). Nguồn chuẩn: [Business Flow](business-flow.md), BF-01–BF-09 và FR-001–FR-023. Wireframe tĩnh, chưa có trang web hoặc prototype tương tác.
+Skill chính: [ui-ux-pro-max](../.claude/skills/ui-ux-pro-max/SKILL.md). Nguồn chuẩn: [Business Flow](business-flow.md), BF-01–BF-09 và FR-001–FR-023. Các bản vẽ trong tài liệu là bản tĩnh để duyệt. Kịch bản tương tác hiện có được mô tả trong [demo](../demo/README.md).
 
 ## 1. Đối tượng và nguyên tắc
 
@@ -19,7 +19,7 @@ Mỗi màn hình một hành động chính. Tên nhà thầu, bài, revision v�
 
 ```mermaid
 flowchart TB
-    PUB[Website công khai] --> LIST[Danh sách nhà thầu]
+    PUB[Trang chủ giới thiệu thương hiệu] --> LIST[Danh sách nhà thầu]
     LIST --> PROFILE[Profile nhà thầu và bài đã đăng]
     PROFILE --> POST[Bài công trình và comment]
     PUB --> PROGRESS[Tiến độ được phép hiển thị]
@@ -47,6 +47,7 @@ Chưa có yêu cầu UI chuyển nhiều vai trò cùng tài khoản. Đăng ký
 
 | ID | Màn hình/route | Mục đích và quyền |
 |---|---|---|
+| G00 | / | Trang chủ giới thiệu Nhà Thầu Miền Tây, có liên hệ người quản lý và đường dẫn đến nhà thầu, bài công trình công khai; không yêu cầu đăng nhập |
 | G01 | /contractors | Public list, lọc địa bàn/dịch vụ, trạng thái rỗng |
 | G02 | /contractors/{id} | Profile, liên hệ điện thoại/Zalo, các bài; nút yêu thích chỉ cần login khi thực hiện |
 | G03 | /contractors/{id}/posts/{postId} | Title/detail, gallery bài, video, comment và form khách5 ảnh/1 video |
@@ -139,6 +140,35 @@ Trong public progress không hiện giá, địa chỉ riêng hoặc liên kết
 ![Wireframe đồng bộ Business Flow](diagrams/ui-wireframes.png)
 
 [Mở SVG](diagrams/ui-wireframes.svg). Gồm public post/comment, editor nhà thầu 10/2, customer verification/favorites và Admin. Dữ liệu là ví dụ; nút trong ảnh không tương tác. Không dùng wireframe v0.1 có màn khách chọn báo giá.
+
+### Trang chủ giới thiệu thương hiệu (G00)
+
+Phối cảnh dưới đây là tham chiếu chính cho phong cách trang chủ và các trang công khai. Màu, chữ và cách dùng ảnh được mô tả trong [Design System](design-system.md#1-nguyên-tắc-và-theme).
+
+Trang `/` là màn hình đầu tiên khi khách vào website. Header hiển thị thương hiệu **Nhà Thầu Miền Tây** và cụm liên hệ người quản lý. Thanh điều hướng công khai gồm Trang chủ, Nhà thầu, Dịch vụ, Công trình và Liên hệ. Trên điện thoại, thu gọn điều hướng vào menu và giữ lối vào phần liên hệ ở đầu trang. Logo và ảnh công trình trong bản phối cảnh là minh họa.
+
+- **Banner đầu trang.** Tiêu đề chính theo đặc tả SEO bên dưới, mô tả ngắn và nút **Khám phá nhà thầu** dẫn đến `/contractors`. Máy tính đặt ảnh bên phải. Điện thoại đặt ảnh dưới nút.
+- **Về Nhà Thầu Miền Tây và liên hệ người quản lý.** Sau phần công trình đã chia sẻ, một đoạn tóm tắt giới thiệu nơi xem hồ sơ nhà thầu và công trình tại Đồng bằng sông Cửu Long. Khách cần hỏi về dịch vụ hoặc cách tìm nhà thầu có thể bấm **Gọi điện** hoặc **Mở Zalo** để liên hệ người quản lý website. Mỗi nút chỉ hiển thị khi có số điện thoại công khai hoặc link Zalo chính thức tương ứng. Bản vẽ minh họa vị trí cả hai nút; thông tin liên hệ chính thức chưa được cung cấp.
+- **Tìm theo dịch vụ.** Các ô Xây nhà, Cải tạo và Hoàn thiện dẫn tới danh sách nhà thầu với bộ lọc tương ứng. Tên nhóm là nội dung mẫu để duyệt.
+- **Công trình đã chia sẻ.** Mỗi thẻ mở một bài công trình đã xuất bản. Hình và tên công trình trong bản vẽ là dữ liệu minh họa. Trên điện thoại, các thẻ xếp dọc.
+
+![Phối cảnh trang chủ Nhà Thầu Miền Tây trên máy tính](diagrams/brand-homepage-concept.png)
+
+[Bản phác bố cục trước đó trên máy tính và điện thoại](diagrams/brand-homepage.png).
+
+#### Nội dung tìm kiếm và SEO trang chủ
+
+| Thành phần | Đề xuất |
+|---|---|
+| Tiêu đề trang (`title`) | Tìm nhà thầu xây dựng tại Miền Tây · Nhà Thầu Miền Tây |
+| Mô tả (`meta description`) | Tìm nhà thầu xây dựng tại Đồng bằng sông Cửu Long. Xem hồ sơ, dịch vụ xây nhà, cải tạo, hoàn thiện và công trình đã chia sẻ theo khu vực. |
+| Tiêu đề chính (`H1`) | Tìm nhà thầu xây dựng tại Miền Tây |
+| Giới thiệu dưới banner | Nhà Thầu Miền Tây giới thiệu nhà thầu xây dựng tại Đồng bằng sông Cửu Long. Bạn có thể tìm theo khu vực và dịch vụ, xem hồ sơ cùng công trình đã chia sẻ, rồi liên hệ nhà thầu qua điện thoại hoặc Zalo. |
+| Đề mục (`H2`) | Về Nhà Thầu Miền Tây, Tìm nhà thầu theo dịch vụ, Tìm nhà thầu theo khu vực, Công trình đã chia sẻ. Mục khu vực xuất hiện khi có hồ sơ công khai và đường dẫn tương ứng. |
+
+Khi triển khai, trang chủ `/` trả về HTML công khai có tiêu đề, phần giới thiệu và các liên kết `<a href>` tới danh sách, hồ sơ và bài công trình đã xuất bản. Nhãn liên kết mô tả đích đến. Dùng URL chính thức của `/` làm canonical và đưa các URL công khai đủ điều kiện vào sitemap. Sau khi xuất bản, kiểm tra URL trang chủ bằng Google Search Console. [Hướng dẫn SEO của Google](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
+
+Bản vẽ phía trên minh họa bố cục; bảng này là nội dung đề xuất cho bản triển khai.
 
 ## 11. Trạng thái chung và accessibility
 

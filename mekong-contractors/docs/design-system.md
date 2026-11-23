@@ -1,6 +1,6 @@
 # Design System — Nhà Thầu Miền Tây
 
-Phiên bản 0.3 · 2026-11-20 · **Đồng bộ Business Flow; token và component là đề xuất thiết kế, chưa triển khai**.
+Phiên bản 0.4 · 2026-11-23 · **Đã chọn định hướng hình ảnh cho trang chủ; token và component chi tiết là đề xuất.**
 
 Skill chính: [design-system-patterns](../.claude/skills/design-system-patterns/SKILL.md). Nguồn nghiệp vụ: [Business Flow](business-flow.md); màn hình và luồng: [UI/UX](ui-ux.md). Tài liệu này là nguồn chuẩn token/component duy nhất, không sinh MASTER.md trùng nội dung.
 
@@ -8,7 +8,22 @@ Skill chính: [design-system-patterns](../.claude/skills/design-system-patterns/
 
 Một website responsive cho public, customer, contractor và Admin. Giao diện sáng, dễ đọc, hạn chế trang trí và dùng ảnh thật có quyền sử dụng. Customer auth chỉ xuất hiện khi verify/favorite hoặc tự mở tài khoản; không đặt login gate lên nội dung công khai/comment.
 
-Giữ palette teal/neutral và system font đã đề xuất. Logo/brand chưa được chốt; không tự thêm dark mode, nhiều thương hiệu hoặc Figma sync. Component thể hiện đúng quyền và trạng thái; việc ẩn nút không thay policy phía server.
+Trang chủ và các trang công khai dùng phong cách website ngành xây dựng theo [phối cảnh trang chủ đã chọn](diagrams/brand-homepage-concept.png). Xanh đậm dùng cho thanh điều hướng và tiêu đề, nền sáng giữ nội dung dễ đọc, vàng hổ phách dành cho hành động chính trên banner. Ảnh kiến trúc và công trình là điểm nhấn. Khu vực quản lý dùng bảng màu teal và trung tính ở mục 3. Logo trong phối cảnh là mẫu minh họa.
+
+### Giao diện công khai
+
+- **Đầu trang.** Nền trắng, tên thương hiệu bên trái, liên hệ người quản lý bên phải và thanh điều hướng xanh đậm bên dưới. Điện thoại dùng menu thu gọn và giữ lối vào liên hệ ở đầu trang.
+- **Banner trang chủ.** Chữ trắng trên nền xanh đậm, nút khám phá nhà thầu màu hổ phách và ảnh kiến trúc lớn. Desktop chia hai cột. Điện thoại xếp tiêu đề và nút trước ảnh.
+- **Khối nội dung.** Dịch vụ dùng biểu tượng nét và tên rõ ràng. Thẻ công trình ưu tiên ảnh, tiêu đề và tên nhà thầu hoặc địa bàn khi có dữ liệu công khai. Desktop dùng lưới, điện thoại xếp dọc.
+- **Chữ và ảnh.** Tiêu đề quảng bá có thể dùng Georgia hoặc serif hỗ trợ tiếng Việt. Nội dung, điều hướng và nút dùng sans-serif. Ảnh minh họa trong phối cảnh được thay bằng ảnh có quyền sử dụng khi xuất bản.
+
+| Token công khai đề xuất | Màu | Áp dụng |
+|---|---|---|
+| public-brand-surface / public-brand-on-surface | #063C2A / #FFFFFF | Điều hướng và banner |
+| public-accent-background / public-accent-text | #F5AB3D / #142219 | Nút chính trên banner |
+| public-editorial-surface / public-editorial-heading | #F7F3EA / #063C2A | Khối giới thiệu và liên hệ |
+
+Các token công khai áp dụng theo vai trò nêu trên. Màu trạng thái và nhãn nghiệp vụ dùng quy tắc chung ở mục 3 và mục 5.
 
 ## 2. Token ba tầng
 

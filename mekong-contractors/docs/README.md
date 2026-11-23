@@ -36,6 +36,7 @@ Business Flow quyết định WHAT/WHY. Bốn tài liệu thiết kế đề xu�
 | Kiến trúc và bốn trạng thái truy cập | [Xem](diagrams/architecture-overview.png) | [Vector](diagrams/architecture-overview.svg) |
 | Sequence khách xác thực đúng bài/revision | [Xem](diagrams/system-verification-sequence.png) | [Vector](diagrams/system-verification-sequence.svg) |
 | Public/comment, editor, customer và Admin | [Xem](diagrams/ui-wireframes.png) | [Vector](diagrams/ui-wireframes.svg) |
+| Trang chủ giới thiệu thương hiệu | [Phối cảnh desktop đã chọn](diagrams/brand-homepage-concept.png) · [Bản phác responsive trước đó](diagrams/brand-homepage.png) | |
 | Token, badge, favorite, verification và media quotas | [Xem](diagrams/design-system-board.png) | [Vector](diagrams/design-system-board.svg) |
 
 Đây là tài liệu tĩnh SVG/PNG và Mermaid, không có form hoạt động. Tên/số liệu trên hình là minh họa. Sequence khách chọn thầu v0.1 chỉ còn trong archive; không dùng làm flow customer hiện tại.
