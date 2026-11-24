@@ -1,10 +1,13 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import HomePage from "@/app/page";
 import RootLayout, { metadata } from "@/app/layout";
 import nextConfig from "../next.config";
-import pkg from "../package.json";
 
 describe("Smoke Test — Mekong Contractors App", () => {
   it("renders HomePage component with title and description", () => {
@@ -51,19 +54,70 @@ describe("Smoke Test — Mekong Contractors App", () => {
     }
   });
 
-  it("enforces fail-closed supply-chain security policy by blocking unshielded install (SEC-A01)", () => {
-    expect(pkg.packageManager).toBe("npm@10.9.9");
-    expect(pkg.scripts["ci:clean"]).toBe("npm ci --ignore-scripts");
-    expect(pkg.scripts["install:clean"]).toBe("npm ci --ignore-scripts");
-    expect(pkg.scripts.preinstall).toBeDefined();
-    expect(pkg.scripts.preinstall).toContain("SEC-A01");
+  it(
+    "enforces fail-closed supply-chain security policy by blocking lifecycle scripts via .npmrc (SEC-A01)",
+    () => {
+      const appDir = fileURLToPath(new URL("..", import.meta.url));
+      const realNpmrcPath = path.join(appDir, ".npmrc");
+      expect(fs.existsSync(realNpmrcPath)).toBe(true);
 
-    // Runtime behavioral verification: executing preinstall actively rejects execution with status 1
-    const result = spawnSync(pkg.scripts.preinstall, {
-      shell: true,
-      encoding: "utf8",
-    });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("SEC-A01");
-  });
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sec-a01-smoke-"));
+      const markerFile = path.join(tmpDir, "marker.txt");
+      const localPkgDir = path.join(tmpDir, "local-pkg");
+
+      try {
+        fs.mkdirSync(localPkgDir, { recursive: true });
+        fs.copyFileSync(realNpmrcPath, path.join(tmpDir, ".npmrc"));
+
+        const nodeMarkerCmd =
+          'node -e "require(\'node:fs\').writeFileSync(process.env.TEST_MARKER_FILE, \'executed\')"';
+        fs.writeFileSync(
+          path.join(localPkgDir, "package.json"),
+          JSON.stringify({
+            name: "local-dep",
+            version: "1.0.0",
+            scripts: {
+              preinstall: nodeMarkerCmd,
+              install: nodeMarkerCmd,
+              postinstall: nodeMarkerCmd,
+            },
+          })
+        );
+
+        fs.writeFileSync(
+          path.join(tmpDir, "package.json"),
+          JSON.stringify({
+            name: "test-harness",
+            version: "1.0.0",
+            dependencies: {
+              "local-dep": "file:./local-pkg",
+            },
+          })
+        );
+
+        const env = { ...process.env, TEST_MARKER_FILE: markerFile };
+
+        // 1. Run npm install without --ignore-scripts flag (relies on copied .npmrc)
+        const installResult = spawnSync("npm", ["install"], {
+          cwd: tmpDir,
+          env,
+          encoding: "utf8",
+        });
+        expect(installResult.status).toBe(0);
+        expect(fs.existsSync(markerFile)).toBe(false);
+
+        // 2. Run npm ci without --ignore-scripts flag (relies on copied .npmrc)
+        const ciResult = spawnSync("npm", ["ci"], {
+          cwd: tmpDir,
+          env,
+          encoding: "utf8",
+        });
+        expect(ciResult.status).toBe(0);
+        expect(fs.existsSync(markerFile)).toBe(false);
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    },
+    30000
+  );
 });
