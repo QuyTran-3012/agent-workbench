@@ -54,10 +54,10 @@ export async function getTaskDecision(
   artifactsRoot = DEFAULT_ARTIFACTS_ROOT
 ): Promise<TaskDecision | null> {
   const task = await db.aiOfficeTask.findUnique({ where: { id: taskId }, include: { plan: true } })
-  if (!task || task.state !== "FAILED") return null
-  const failure = await db.aiOfficeEvent.findFirst({ where: { taskId, type: "task.failed" }, orderBy: { id: "desc" } })
+  if (!task || task.state !== "NEEDS_INPUT") return null
+  const failure = await db.aiOfficeEvent.findFirst({ where: { taskId, type: "task.needs_input" }, orderBy: { id: "desc" } })
   const payload = failure?.payload as { stage?: string; reason?: string; agentRunId?: string } | undefined
-  if (!payload?.agentRunId || !/Owner: human/.test(payload.reason ?? "")) return null
+  if (!payload?.agentRunId) return null
   const execution = await loadTaskExecution(db, task.plan, task)
   const approved = [...(execution?.allowedFiles ?? []), ...(await approvedScopeGrants(db, taskId))]
   let review = ""

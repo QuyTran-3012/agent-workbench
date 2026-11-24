@@ -299,7 +299,7 @@ const PICK_STATES: Record<string, string[] | undefined> = {
   rewrite_plan: ["WAITING_APPROVAL"],
   start: ["APPROVED"],
   pause: ["RUNNING"],
-  retry: ["FAILED"],
+  retry: ["FAILED", "NEEDS_INPUT"],
   cancel: ["WAITING_APPROVAL", "APPROVED", "QUEUED", "RUNNING", "PAUSED", "BLOCKED"],
   deploy: ["COMPLETED"],
 }
@@ -903,7 +903,7 @@ async function handleRetryCommand(ctx: CommandContext, msg: TelegramMessage, key
   const task = await findTaskByKeyOrId(ctx.db ?? defaultDb, keyOrId)
   const reply = (text: string) => ctx.transport.sendMessage({ chat_id: msg.chat.id, text })
   if (!task) return void (await reply(`Không tìm thấy task '${keyOrId}'.`))
-  if (task.state !== "FAILED") return void (await reply(`Task '${task.key}' đang ở \`${task.state}\`, chỉ chạy lại được task FAILED.`))
+  if (task.state !== "FAILED" && task.state !== "NEEDS_INPUT") return void (await reply(`Task '${task.key}' đang ở \`${task.state}\`, chỉ chạy lại được task FAILED hoặc NEEDS_INPUT.`))
   try {
     const { run } = await retryTaskService(task.id, task.version, `telegram:${msg.from!.id}`, `telegram-retry-${task.id}-${Date.now()}`)
     await reply(`🔁 Đã đưa ${task.key} vào hàng đợi lại (attempt ${run.attempt}). Worker sẽ chạy tiếp.`)
@@ -1037,7 +1037,7 @@ async function handleStatusCommand(
           ? [btn("▶ Chạy", `start ${task.key}`)]
           : task.state === "RUNNING"
             ? [btn("⏸ Tạm dừng", `pause ${task.key}`)]
-            : task.state === "FAILED"
+            : task.state === "FAILED" || task.state === "NEEDS_INPUT"
               ? [btn("🔁 Chạy lại", `retry ${task.key}`)]
               : []
 
@@ -1074,7 +1074,8 @@ async function handleStatusCommand(
 • RUNNING: ${counts["RUNNING"] || 0}
 • BLOCKED: ${counts["BLOCKED"] || 0}
 • COMPLETED: ${counts["COMPLETED"] || 0}
-• FAILED: ${counts["FAILED"] || 0}`
+• FAILED: ${counts["FAILED"] || 0}
+• NEEDS_INPUT: ${counts["NEEDS_INPUT"] || 0}`
 
   await ctx.transport.sendMessage({
     chat_id: msg.chat.id,

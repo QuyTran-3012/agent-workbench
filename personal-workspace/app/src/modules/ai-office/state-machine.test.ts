@@ -48,6 +48,10 @@ describe("AI Office Task State Machine", () => {
     expect(canTransitionTask("VERIFYING", "FAILED")).toBe(true)
     expect(canTransitionTask("REVIEWING", "FAILED")).toBe(true)
     expect(canTransitionTask("FAILED", "QUEUED")).toBe(true)
+    expect(canTransitionTask("REVIEWING", "NEEDS_INPUT")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "QUEUED")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "CANCEL_REQUESTED")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "RUNNING")).toBe(false)
   })
 
   it("should allow cancellation flow", () => {

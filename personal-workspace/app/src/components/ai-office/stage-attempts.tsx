@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Loader2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type {
   AgentRunAttempt,
@@ -28,6 +28,10 @@ export interface StageAttemptsLabels {
   errorKind?: string
   reason?: string
   truncatedNotice?: string
+  skills?: string
+  noSkills?: string
+  prev?: string
+  next?: string
   noLogs?: string
   timelineTab?: string
   dialogInputTitle?: string
@@ -87,6 +91,8 @@ export function StageAttempts({
     initialData ?? null
   )
   const [isLoading, setIsLoading] = React.useState(!initialData)
+  // Which attempt is shown; null = the latest one.
+  const [pageIndex, setPageIndex] = React.useState<number | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
   const [activeAttempt, setActiveAttempt] = React.useState<AgentRunAttempt | null>(
@@ -106,6 +112,7 @@ export function StageAttempts({
         .then((res) => {
           if (!cancelled) {
             setData(res)
+            setPageIndex(null)
             setIsLoading(false)
           }
         })
@@ -173,7 +180,43 @@ export function StageAttempts({
 
       {!isLoading && !error && data && data.attempts.length > 0 && (
         <div className="flex flex-col gap-2">
-          {data.attempts.map((attempt, index) => {
+          {(() => {
+            const total = data.attempts.length
+            const current = Math.min(Math.max(pageIndex ?? total - 1, 0), total - 1)
+            return (
+              <div className="flex items-center justify-between">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  aria-label={labels.prev ?? "Lần chạy trước"}
+                  data-testid="attempt-prev"
+                  disabled={current <= 0}
+                  onClick={() => setPageIndex(current - 1)}
+                  className="h-6 px-1.5"
+                >
+                  <ChevronLeft className="size-3.5" />
+                </Button>
+                <span data-testid="attempt-page" className="font-mono text-[11px] text-muted-foreground">
+                  {current + 1}/{total}
+                </span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  aria-label={labels.next ?? "Lần chạy sau"}
+                  data-testid="attempt-next"
+                  disabled={current >= total - 1}
+                  onClick={() => setPageIndex(current + 1)}
+                  className="h-6 px-1.5"
+                >
+                  <ChevronRight className="size-3.5" />
+                </Button>
+              </div>
+            )
+          })()}
+          {[Math.min(Math.max(pageIndex ?? data.attempts.length - 1, 0), data.attempts.length - 1)].map((index) => {
+            const attempt = data.attempts[index]
             const attemptNumber = `#${attempt.attempt ?? index + 1}`
             const tokensText = `${(attempt.inputTokens ?? 0).toLocaleString("en-US")} in / ${(attempt.outputTokens ?? 0).toLocaleString("en-US")} out / ${(attempt.cachedTokens ?? 0).toLocaleString("en-US")} cached`
             const costText = formatCost(attempt.costUsd)
@@ -203,6 +246,16 @@ export function StageAttempts({
                   <span className="font-mono text-muted-foreground">
                     {durationText}
                   </span>
+                </div>
+
+                <div
+                  data-testid={`attempt-skills-${attempt.id}`}
+                  className="text-[11px] text-muted-foreground break-words"
+                >
+                  <span className="font-medium">{labels.skills ?? "Skill"}: </span>
+                  {attempt.skills.length > 0
+                    ? attempt.skills.join(", ")
+                    : (labels.noSkills ?? "chưa ghi nhận")}
                 </div>
 
                 {/* Tokens and Cost */}

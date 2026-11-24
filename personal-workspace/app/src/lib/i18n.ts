@@ -223,7 +223,7 @@ const vi = {
     },
     mission: {
       empty: "Chưa có sự kiện",
-      taskStates: { DRAFT: "Nháp", PLANNED: "Đã lập kế hoạch", WAITING_APPROVAL: "Chờ duyệt", APPROVED: "Đã duyệt", QUEUED: "Trong hàng đợi", RUNNING: "Đang chạy", VERIFYING: "Đang kiểm thử", REVIEWING: "Đang review", COMPLETED: "Hoàn tất", BLOCKED: "Bị chặn", FAILED: "Lỗi", CANCEL_REQUESTED: "Đang yêu cầu hủy", CANCELLED: "Đã hủy", PAUSE_REQUESTED: "Đang yêu cầu tạm dừng", PAUSED: "Đã tạm dừng" },
+      taskStates: { DRAFT: "Nháp", PLANNED: "Đã lập kế hoạch", WAITING_APPROVAL: "Chờ duyệt", APPROVED: "Đã duyệt", QUEUED: "Trong hàng đợi", RUNNING: "Đang chạy", VERIFYING: "Đang kiểm thử", REVIEWING: "Đang review", COMPLETED: "Hoàn tất", BLOCKED: "Bị chặn", FAILED: "Lỗi", NEEDS_INPUT: "Chờ bạn quyết", CANCEL_REQUESTED: "Đang yêu cầu hủy", CANCELLED: "Đã hủy", PAUSE_REQUESTED: "Đang yêu cầu tạm dừng", PAUSED: "Đã tạm dừng" },
       stages: {
         requirements: "Yêu cầu", planning: "Lập kế hoạch", architecture: "Kiến trúc",
         "ui-design": "Thiết kế UI", "ux-research": "Nghiên cứu UX",
@@ -1287,7 +1287,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       mission: {
         empty: "No events yet",
-        taskStates: { DRAFT: "Draft", PLANNED: "Planned", WAITING_APPROVAL: "Waiting approval", APPROVED: "Approved", QUEUED: "Queued", RUNNING: "Running", VERIFYING: "Verifying", REVIEWING: "Reviewing", COMPLETED: "Completed", BLOCKED: "Blocked", FAILED: "Failed", CANCEL_REQUESTED: "Cancel requested", CANCELLED: "Cancelled", PAUSE_REQUESTED: "Pause requested", PAUSED: "Paused" },
+        taskStates: { DRAFT: "Draft", PLANNED: "Planned", WAITING_APPROVAL: "Waiting approval", APPROVED: "Approved", QUEUED: "Queued", RUNNING: "Running", VERIFYING: "Verifying", REVIEWING: "Reviewing", COMPLETED: "Completed", BLOCKED: "Blocked", FAILED: "Failed", NEEDS_INPUT: "Needs input", CANCEL_REQUESTED: "Cancel requested", CANCELLED: "Cancelled", PAUSE_REQUESTED: "Pause requested", PAUSED: "Paused" },
         stages: {
           requirements: "Requirements", planning: "Planning", architecture: "Architecture",
           "ui-design": "UI design", "ux-research": "UX research",

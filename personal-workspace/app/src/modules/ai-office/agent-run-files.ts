@@ -25,6 +25,8 @@ export type AgentRunAttempt = {
   exitCode: number | null
   errorKind: string | null
   reason: string | null
+  /** Skills the stage ran with: from run.started (new runs) or skill.loaded events (older runs). */
+  skills: string[]
   inputTokens: number | null
   outputTokens: number | null
   cachedTokens: number | null
@@ -125,6 +127,7 @@ export async function listStageAttempts(
       rawReason: string | null
     }>
   >()
+  const skillsByRunId = new Map<string, Set<string>>()
 
   for (const run of runs) {
     eventsByRunId.set(run.id, [])
@@ -137,6 +140,12 @@ export async function listStageAttempts(
     const agentRunId =
       typeof payload.agentRunId === "string" ? payload.agentRunId : ev.runId
     if (agentRunId && runIds.has(agentRunId)) {
+      const skillSet = skillsByRunId.get(agentRunId) ?? new Set<string>()
+      if (Array.isArray(payload.skills)) {
+        for (const sk of payload.skills) if (typeof sk === "string") skillSet.add(sk)
+      }
+      if (ev.type === "skill.loaded" && typeof payload.skill === "string") skillSet.add(payload.skill)
+      skillsByRunId.set(agentRunId, skillSet)
       const rawMsg = payload.reason ?? payload.message ?? null
       let message: string | null = null
       if (rawMsg != null) {
@@ -239,6 +248,7 @@ export async function listStageAttempts(
         exitCode: run.exitCode ?? null,
         errorKind: run.errorKind ?? null,
         reason,
+        skills: [...(skillsByRunId.get(run.id) ?? [])].sort(),
         inputTokens: run.inputTokens ?? null,
         outputTokens: run.outputTokens ?? null,
         cachedTokens: run.cachedTokens ?? null,

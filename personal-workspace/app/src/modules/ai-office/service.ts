@@ -609,7 +609,7 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
       const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId: task.id }, orderBy: { attempt: "desc" } })
       if (latest) {
         const failure = await tx.aiOfficeEvent.findFirst({
-          where: { taskId: task.id, runId: latest.id, type: "task.failed" },
+          where: { taskId: task.id, runId: latest.id, type: { in: ["task.failed", "task.needs_input"] } },
           orderBy: { id: "desc" },
         })
         const payload = failure?.payload as { stage?: string } | undefined

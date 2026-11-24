@@ -35,6 +35,7 @@ const sampleData: StageAttemptsResult = {
       exitCode: 0,
       errorKind: null,
       reason: null,
+      skills: [],
       inputTokens: 1200,
       outputTokens: 450,
       cachedTokens: 100,
@@ -70,6 +71,7 @@ const sampleData: StageAttemptsResult = {
       exitCode: 1,
       errorKind: "CLI_ERROR",
       reason: "Unexpected token in generated code",
+      skills: [],
       inputTokens: 500,
       outputTokens: 100,
       cachedTokens: 50,
@@ -146,19 +148,11 @@ describe("StageAttempts", () => {
       />
     )
 
-    // Check row 1 rendered
-    expect(html).toContain("#1")
-    expect(html).toContain("claude")
-    expect(html).toContain("completed")
-    expect(html).toContain("2m 14s")
-    expect(html).toContain("1,200 in / 450 out / 100 cached")
-    expect(html).toContain("$0.0123")
-    expect(html).toContain("Exit 0")
-
-    // Row 1 input button is enabled (has files.prompt: true)
-    const btn1Match = html.match(/<button[^>]*data-testid="btn-input-run-1"[^>]*>/)
-    expect(btn1Match).not.toBeNull()
-    expect(btn1Match![0]).not.toMatch(/\sdisabled(?=[ =>])/)
+    // Only the latest attempt is shown, with a pager
+    expect(html).not.toContain("btn-input-run-1")
+    expect(html).toMatch(/data-testid="attempt-page"[^>]*>2(<!-- -->)?\/(<!-- -->)?2/)
+    expect(html.match(/<button[^>]*data-testid="attempt-next"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
+    expect(html.match(/<button[^>]*data-testid="attempt-prev"[^>]*>/)![0]).not.toMatch(/\sdisabled=""/)
 
     // Check row 2 rendered with errorKind + reason
     expect(html).toContain("#2")
@@ -182,6 +176,49 @@ describe("StageAttempts", () => {
     expect(html).toContain("2 lần chạy")
     expect(html).toContain("1,700 in / 550 out / 150 cached")
     expect(html).toContain("$0.0143")
+  })
+
+  it("shows the first attempt's details and its skills when it is the only one", () => {
+    const first = { ...sampleData.attempts[0], skills: ["superpowers:test-driven-development", "ponytail-review"] }
+    const html = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="implementation"
+        labels={labels}
+        initialData={{ attempts: [first], totals: sampleData.totals }}
+      />
+    )
+    // Check row 1 rendered
+    expect(html).toContain("#1")
+    expect(html).toContain("claude")
+    expect(html).toContain("completed")
+    expect(html).toContain("2m 14s")
+    expect(html).toContain("1,200 in / 450 out / 100 cached")
+    expect(html).toContain("$0.0123")
+    expect(html).toContain("Exit 0")
+
+    // Row 1 input button is enabled (has files.prompt: true)
+    const btn1Match = html.match(/<button[^>]*data-testid="btn-input-run-1"[^>]*>/)
+    expect(btn1Match).not.toBeNull()
+    expect(btn1Match![0]).not.toMatch(/\sdisabled(?=[ =>])/)
+
+    expect(html).toContain("superpowers:test-driven-development, ponytail-review")
+    expect(html.match(/<button[^>]*data-testid="attempt-prev"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
+    expect(html.match(/<button[^>]*data-testid="attempt-next"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
+  })
+
+  it("says skills are not recorded for runs without any", () => {
+    const html = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="implementation"
+        labels={labels}
+        initialData={sampleData}
+      />
+    )
+    expect(html).toContain("chưa ghi nhận")
   })
 
   it("renders single empty line when list is empty", () => {

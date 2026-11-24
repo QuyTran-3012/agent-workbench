@@ -221,7 +221,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
 
   // Tile 3: tasks in state failed/blocked across ALL contexts
   const failedTasksCount = useMemo(
-    () => Object.values(tasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "BLOCKED").length,
+    () => Object.values(tasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "NEEDS_INPUT" || t.state === "BLOCKED").length,
     [tasks]
   )
 
@@ -253,7 +253,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     if (!filterErrors) return tasks
     const res: MissionState["tasks"] = {}
     for (const [id, t] of Object.entries(tasks ?? {})) {
-      if (t.state === "FAILED" || t.state === "BLOCKED") {
+      if (t.state === "FAILED" || t.state === "NEEDS_INPUT" || t.state === "BLOCKED") {
         res[id] = t
       }
     }

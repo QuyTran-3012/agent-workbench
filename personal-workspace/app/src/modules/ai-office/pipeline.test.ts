@@ -264,14 +264,15 @@ describe("runTaskPipeline", () => {
     expect(prompts["final-review"]).not.toContain("requirements.md")
   })
 
-  it("failing verification loops back at most 3 times then FAILED(test_fail)", async () => {
+  it("failing verification loops back at most 3 times then NEEDS_INPUT(test_fail)", async () => {
     const h = makeDb()
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })))
-    expect(res.finalState).toBe("FAILED")
+    expect(res.finalState).toBe("NEEDS_INPUT")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
     expect(stagesRun(h).filter((s) => s === "verification")).toHaveLength(4)
     expect(events.filter((e) => e.type === "test.failed")).toHaveLength(3)
-    expect(events.find((e) => e.type === "task.failed")?.payload.errorKind).toBe("test_fail")
+    expect(events.find((e) => e.type === "task.needs_input")?.payload.errorKind).toBe("test_fail")
+    expect(events.some((e) => e.type === "task.failed")).toBe(false)
   })
 
   it("passes the test report to the next implementation as a bug report", async () => {
@@ -287,20 +288,20 @@ describe("runTaskPipeline", () => {
     expect(seen[1]).toContain('"failed":2')
   })
 
-  it("final-review changes get one automatic fix cycle, then the task stops for a human", async () => {
+  it("final-review changes get two automatic fix cycles, then the task waits for a human", async () => {
     const h = makeDb()
     const res = await go(
       h,
       createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]], "final-review": [changes] }))
     )
-    expect(res.finalState).toBe("FAILED")
-    // 1 verification loop + 1 review loop: 3 implementation runs, and the second review ends the task
-    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(3)
-    expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(2)
+    expect(res.finalState).toBe("NEEDS_INPUT")
+    // 1 verification loop + 2 review loops: 4 implementation runs, and the third review ends the task
+    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
+    expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(3)
     const moves = events.filter((e) => e.type === "task.state_changed").map((e) => `${e.payload.from}>${e.payload.to}`)
     expect(moves).toContain("REVIEWING>RUNNING")
-    expect(moves.at(-1)).toBe("REVIEWING>FAILED")
-    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("needs human input")
+    expect(moves.at(-1)).toBe("REVIEWING>NEEDS_INPUT")
+    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("needs human input")
   })
 
   it("tells the reviewer to give File and Fix for every finding, and the approved file scope", async () => {
@@ -322,9 +323,9 @@ describe("runTaskPipeline", () => {
     const h = makeDb()
     const humanOnly = fakeHandoffStep({ "final-review.md": "Verdict: changes\n- plan.md wording\nOwner: human\n- missing approval\nOwner: human" })
     const res = await go(h, createFakeStageRunner(script({ "final-review": [humanOnly] })))
-    expect(res.finalState).toBe("FAILED")
+    expect(res.finalState).toBe("NEEDS_INPUT")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(1)
-    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("Owner: human")
+    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("Owner: human")
   })
 
   it("final-review still loops when one finding is Owner: developer or untagged", async () => {
@@ -338,11 +339,11 @@ describe("runTaskPipeline", () => {
     const h = makeDb()
     const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "same", stderr: "", durationMs: 1, timedOut: false })
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })), { run })
-    expect(res.finalState).toBe("FAILED")
+    expect(res.finalState).toBe("NEEDS_INPUT")
     expect(stagesRun(h)).toEqual(["implementation", "verification", "implementation"])
-    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("changed nothing")
+    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("changed nothing")
     // a retry resumes after implementation: the code is unchanged and already built
-    expect(events.find((e) => e.type === "task.failed")?.payload.stage).toBe("verification")
+    expect(events.find((e) => e.type === "task.needs_input")?.payload.stage).toBe("verification")
   })
 
   it("a fix run that changes the worktree goes on to verification", async () => {
@@ -359,7 +360,7 @@ describe("runTaskPipeline", () => {
       h,
       createFakeStageRunner(script({ verification: [failingTests, failingTests, failingTests, failingTests] }))
     )
-    expect(res.finalState).toBe("FAILED")
+    expect(res.finalState).toBe("NEEDS_INPUT")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
   })
 
@@ -508,7 +509,7 @@ describe("runTaskPipeline", () => {
     expect((await p).finalState).toBe("PAUSED")
     h.setTaskState("QUEUED")
     const res = await go(h, runner)
-    expect(res.finalState).toBe("FAILED")
+    expect(res.finalState).toBe("NEEDS_INPUT")
     const impl = h.get().agentRuns.filter((r) => r.stage === "implementation")
     expect(impl.filter((r) => r.status !== "paused")).toHaveLength(4) // 1 first run + 3 real fix cycles
   })

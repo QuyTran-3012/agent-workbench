@@ -125,7 +125,7 @@ type Decision =
   | { kind: "next" }
   | { kind: "loop"; reason: string }
   /** retryStage: where a manual retry resumes, when that is not the stage that ended the task. */
-  | { kind: "fail"; errorKind: ErrorKind; reason: string; retryStage?: ExecutionStage }
+  | { kind: "fail"; errorKind: ErrorKind; reason: string; retryStage?: ExecutionStage; needsInput?: true }
 
 type StageStep = { done: true; state: TaskState } | { done: false; next: ExecutionStage | undefined }
 
@@ -466,7 +466,7 @@ ${plan.request.body ?? ""}`.trim())
     // MAX_FIX_CYCLES counts every implementation re-run, whether triggered by tests or by final review.
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
-      : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+      : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}`, needsInput: true }
   }
 
   /** Hash of HEAD + status + diff, so "agent changed nothing" can be told apart from "agent changed something". null = unknown, treated as changed. */
@@ -575,7 +575,7 @@ ${plan.request.body ?? ""}`.trim())
       const row = await tx.aiOfficeAgentRun.create({
         data: { taskRunId: opts.taskRunId, stage, cli, role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
       })
-      await ev(tx, "run.started", { ...ctx, agentRunId: row.id })
+      await ev(tx, "run.started", { ...ctx, agentRunId: row.id, skills: skillCheck.resolved.map((sk) => sk.id) })
       // skill.loaded only when the CLI verifiably reports skill loading (T0 fixture); otherwise unverified.
       if (cliReportsSkillLoad(cli))
         for (const sk of skillCheck.resolved)
@@ -808,7 +808,7 @@ ${execution.verification.join("\n")}` : "",
       }
       if (!passed) decision = await loopOrFail(detail)
     } else if (stage === "implementation" && fingerprintBefore && fingerprintBefore === (await worktreeFingerprint(wt.path))) {
-      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next }
+      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next, needsInput: true }
     } else if (stage === "final-review" && reviewVerdict === "changes") {
       const earlierReviews = await db.aiOfficeAgentRun.count({
         where: { taskRunId: opts.taskRunId, stage: "final-review", status: "succeeded", id: { notIn: [agentRunId] } },
@@ -817,9 +817,9 @@ ${execution.verification.join("\n")}` : "",
       // Untagged findings count as developer work, so a reviewer that ignores the tags keeps the old behaviour.
       const humanOnly = owners.length > 0 && owners.every((o) => o === "human")
       decision = humanOnly
-        ? { kind: "fail", errorKind: "test_fail", reason: "final review: every remaining finding needs a human (Owner: human); the developer agent cannot fix them" }
+        ? { kind: "fail", errorKind: "test_fail", reason: "final review: every remaining finding needs a human (Owner: human); the developer agent cannot fix them", needsInput: true }
         : earlierReviews >= MAX_REVIEW_FIX_CYCLES
-        ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input` }
+        ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input`, needsInput: true }
         : await loopOrFail("final review requested changes")
     }
 
@@ -832,7 +832,7 @@ ${execution.verification.join("\n")}` : "",
       throw e
     }
 
-    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
+    if (state === "FAILED" || state === "NEEDS_INPUT" || state === "COMPLETED") return { done: true, state }
     return { done: false, next: decision.kind === "loop" ? stages[0] : next }
 
     function completeStage() {
@@ -865,10 +865,11 @@ ${execution.verification.join("\n")}` : "",
 
       if (decision.kind === "fail") {
         await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
-        await hop(tx, "FAILED")
+        const to = decision.needsInput ? "NEEDS_INPUT" : "FAILED"
+        await hop(tx, to)
         // Retrying the stage that changed nothing would only repeat it, so a retry resumes at retryStage with the code as it is.
-        await ev(tx, "task.failed", { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason })
-        return "FAILED"
+        await ev(tx, decision.needsInput ? "task.needs_input" : "task.failed", { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason })
+        return to
       }
       if (decision.kind === "loop") {
         if (stage === "verification" || stage === "browser-qa") await ev(tx, "test.failed", { ...ctx, agentRunId, detail: reason })
@@ -1010,7 +1011,7 @@ ${execution.verification.join("\n")}` : "",
 
   try {
     let cur = await readTask()
-    if (["COMPLETED", "CANCELLED", "FAILED"].includes(cur.state)) return { finalState: cur.state as TaskState }
+    if (["COMPLETED", "CANCELLED", "FAILED", "NEEDS_INPUT"].includes(cur.state)) return { finalState: cur.state as TaskState }
     if (isControl(cur.state)) return { finalState: await handleControl(cur.state, null) }
 
     if (cur.state === "QUEUED") {

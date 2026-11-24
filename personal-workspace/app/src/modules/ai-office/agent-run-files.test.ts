@@ -280,6 +280,45 @@ describe("agent-run-files", () => {
       expect(res.totals.cachedTokens).toBe(15)
     })
 
+    it("collects skills from run.started payloads and skill.loaded events", async () => {
+      const run = (id: string, startedAt: string) => ({
+        id,
+        stage: "implementation",
+        status: "completed",
+        cli: "agy",
+        role: "developer",
+        startedAt: new Date(startedAt),
+        endedAt: null,
+        exitCode: 0,
+        errorKind: null,
+        inputTokens: null,
+        outputTokens: null,
+        cachedTokens: null,
+        costUsd: null,
+        taskRun: { taskId: "task-s", attempt: 1 },
+      })
+      const ev = (type: string, payload: Record<string, unknown>) => ({
+        type,
+        createdAt: new Date("2026-11-24T10:00:00.000Z"),
+        payload,
+      })
+      const mockDb = {
+        aiOfficeAgentRun: { findMany: async () => [run("r-new", "2026-11-24T10:00:00.000Z"), run("r-old", "2026-11-24T09:00:00.000Z"), run("r-none", "2026-11-24T08:00:00.000Z")] },
+        aiOfficeEvent: {
+          findMany: async () => [
+            ev("run.started", { agentRunId: "r-new", skills: ["b-skill", "a-skill"] }),
+            ev("skill.loaded", { agentRunId: "r-old", skill: "old-skill" }),
+            ev("run.started", { agentRunId: "r-none" }),
+          ],
+        },
+      }
+      const res = await listStageAttempts(mockDb as never, { taskId: "task-s", stage: "implementation" }, tempDir)
+      const byId = Object.fromEntries(res.attempts.map((a) => [a.id, a.skills]))
+      expect(byId["r-new"]).toEqual(["a-skill", "b-skill"])
+      expect(byId["r-old"]).toEqual(["old-skill"])
+      expect(byId["r-none"]).toEqual([])
+    })
+
     it("calculates costUsd when at least one attempt has non-null costUsd", async () => {
       const mockDb = {
         aiOfficeAgentRun: {

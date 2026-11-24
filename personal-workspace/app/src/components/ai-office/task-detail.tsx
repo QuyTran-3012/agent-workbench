@@ -339,7 +339,7 @@ export function TaskDetail({
     scopeFiles: string[]
   } | null>(null)
   React.useEffect(() => {
-    if (!task?.id || task.state !== "FAILED") return
+    if (!task?.id || task.state !== "NEEDS_INPUT") return
     let active = true
     fetch(`/api/ai-office/tasks/${task.id}/decision`)
       .then((res) => (res.ok ? res.json() : null))
@@ -683,7 +683,7 @@ export function TaskDetail({
         )}
       </div>
 
-      {decision && taskData.state === "FAILED" && (
+      {decision && taskData.state === "NEEDS_INPUT" && (
         <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
           <p className="font-semibold text-amber-800 dark:text-amber-200">Cần bạn quyết định</p>
           {decision.findings.map((f, i) => (

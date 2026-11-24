@@ -93,6 +93,7 @@ describe("GET /api/ai-office/agent-runs", () => {
           exitCode: 0,
           errorKind: null,
           reason: null,
+          skills: [],
           inputTokens: 100,
           outputTokens: 50,
           cachedTokens: 20,
