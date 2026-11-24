@@ -159,3 +159,16 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-24: skill theo phạm vi task (agy flash)
 - Skill của stage thực thi = `profile.skills` lọc theo `appliesTo` (registry) và scope task (`requiresUi`, `touchesBackend` trong tasks.json); hàm chung ở `skill-scope.ts`, khớp task với tasks.json dùng `matchTaskItem` (`task-execution.ts`). Planner không chọn skill nữa.
 - agy viết lại logic khớp task trong page thay vì dùng helper có sẵn; khi review, grep helper cùng việc trước khi nhận.
+
+## 2026-11-24: job pipeline bị giao trùng (pg-boss)
+- Một job pg-boss chạy cả pipeline (tối đa 3 vòng sửa). `expireInSeconds` 900 làm job bị giao lại giữa chừng, hai pipeline chạy chồng nhau và task FAILED. Đã nâng lên 6 giờ (`AI_OFFICE_TASK_JOB_EXPIRE_SECONDS`) và thêm guard theo `taskRunId` trong `worker.ts`.
+- Nút Hủy trên UI chỉ hiện khi task ở RUNNING. Job pg-boss `retry` còn lại phải hủy trước (`pgboss.job` state `cancelled`), rồi mới dừng tiến trình CLI; reaper tự đóng agent run mồ côi thành `timed_out`.
+
+## 2026-11-24: final-review lặp vòng sửa
+- Final-review `changes` chỉ được 1 vòng sửa tự động (`MAX_REVIEW_FIX_CYCLES`); lần thứ hai task FAILED với lý do "needs human input". Vòng thứ 2 và 3 từng chỉ lặp một mục agy không sửa được (bản ghi duyệt trước Start trong `plan.md`, ngoài allowlist), tốn khoảng 600–800k token mỗi vòng.
+- DB giả trong `pipeline.test.ts` chỉ hiểu `in`/`notIn`, không hiểu `not`; dùng `notIn: [x]`.
+- Plan `plan.md` của P01 vẫn ghi "chờ duyệt" dù đã có bản ghi `ai_office_approvals` (web, 2026-11-23); sửa file này cần người dùng tự ghi hoặc tự cho phép.
+- Final-review nhận bản ghi duyệt plan từ `ai_office_approvals` trong prompt, vì `plan.md` giữ chữ "chờ duyệt" từ lúc nhập. Prompt planning cấm ghi điều kiện "chỉ Start sau khi duyệt" vào plan hoặc mô tả task. Plan nhập tay (như P01) vẫn có dòng đó, nhưng reviewer không còn coi là lỗi khi có bản ghi duyệt.
+- Final-review gắn `Owner: developer|human` cho từng mục `changes`; toàn `human` thì task FAILED ngay. Lượt Implementation chạy lại (vòng sửa hoặc retry) mà dấu vân tay worktree (HEAD + status + diff) không đổi thì task FAILED ngay, không chạy tiếp Verification/Security/Review. Lấy dấu vân tay lỗi thì coi như có đổi.
+- Lời chê của final-review phải dẫn dắt được: mỗi mục có `File:`, `Problem:`, `Fix:`; việc ngoài phạm vi file thì `Owner: human`. Retry thủ công tạo task run mới nên `bugReportFor` lấy báo cáo từ `retryCheckpoint.sourceRunId` (chỉ khi review còn `changes` hoặc test còn fail), nếu không agy mò lại từ đầu.
+- Lỗi "fix run changed nothing" ghi `stage` của `task.failed` là stage kế tiếp (`retryStage`), vì Retry đọc stage từ event này; nếu không, retry lặp lại đúng lượt agy vô ích. Task FAILED trước thay đổi này vẫn có event cũ (stage implementation).

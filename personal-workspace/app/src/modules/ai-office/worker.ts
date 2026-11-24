@@ -69,6 +69,7 @@ export async function startAiOfficeWorker(
   let isStopping = false
   let reaperTimer: NodeJS.Timeout | null = null
   let deploying = false
+  const activeTaskRuns = new Set<string>()
 
   // Set once the Telegram transport exists; planning results are reported through it.
   let notify: ((chatIds: number[], text: string) => Promise<void>) | null = null
@@ -121,6 +122,12 @@ export async function startAiOfficeWorker(
       return
     }
 
+    // shortcut: in-memory guard, one worker process only; use a DB lease if the worker is ever scaled out.
+    if (activeTaskRuns.has(data.taskRunId)) {
+      console.warn(`[ai-office:worker] Task run ${data.taskRunId} is already running; skipping redelivered job ${job.id}`)
+      return
+    }
+    activeTaskRuns.add(data.taskRunId)
     try {
       // The real runner only when a verified sandbox exists (never today); fake chain otherwise.
       const runner = isRealSandboxIsolationVerified() ? createRealStageRunner() : createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
@@ -137,6 +144,8 @@ export async function startAiOfficeWorker(
     } catch (err) {
       options.onJobError?.(data.taskId, err)
       throw err
+    } finally {
+      activeTaskRuns.delete(data.taskRunId)
     }
   }
 

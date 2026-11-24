@@ -1,10 +1,10 @@
 import { loadTaskExecution } from "./task-execution"
+import { approvedScopeGrants } from "./human-decision"
 import { resolveTaskScope, filterSkillsByScope } from "./skill-scope"
 import path from "node:path"
 import { loadSeedProfilesFromYaml } from "./roles-seed"
 import { createHash } from "node:crypto"
 import { prisma } from "@/server/db"
-import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verification"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
@@ -604,11 +604,10 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
 
     let retryCheckpoint: { stage: ExecutionStage; sourceRunId: string } | undefined
     if (input.retry) {
-      // Keep the existing fix-cycle budget across retries.
+      // A manual retry is a human decision and starts a fresh fix-cycle budget (the pipeline counts per task run);
+      // final-review, no-change and Owner: human stops bound the waste.
       const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId: task.id }, orderBy: { attempt: "desc" } })
       if (latest) {
-        const used = await fixCyclesUsed(tx, latest.id)
-        if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
         const failure = await tx.aiOfficeEvent.findFirst({
           where: { taskId: task.id, runId: latest.id, type: "task.failed" },
           orderBy: { id: "desc" },
@@ -641,7 +640,10 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     const workflowId = task.workflowId ?? task.plan.request?.workflowId ?? "full-sdlc"
     const requiresUi = task.requiresUi ?? task.plan.request?.requiresUi ?? false
 
-    const execution = await loadTaskExecution(tx, task.plan, task)
+    const planned = await loadTaskExecution(tx, task.plan, task)
+    // Files a person approved for this task after the plan was approved.
+    const grants = planned ? await approvedScopeGrants(tx, task.id) : []
+    const execution = planned && grants.length ? { ...planned, allowedFiles: [...new Set([...planned.allowedFiles, ...grants])] } : planned
     const scope = resolveTaskScope({ requiresUi, execution })
 
     const workflows = await loadWorkflows()

@@ -160,6 +160,13 @@ describe("ai-office planning pipeline (real runner)", () => {
     expect(runner.prompts.planning).toContain("acceptance criteria")
   })
 
+  it("planning prompt keeps approval gates out of plan.md and task descriptions", async () => {
+    const { db } = makeDb()
+    const runner = fakeRunner()
+    await runPlanningPipeline("req-1", opts(db, runner))
+    expect(runner.prompts.planning).toContain("Do not write approval or start gates")
+  })
+
   it("planning prompt instructs on touchesBackend and omits skill registry instructions", async () => {
     const { db } = makeDb()
     const runner = fakeRunner()

@@ -4,6 +4,8 @@ import { readArtifact } from "./artifacts"
 import type { PrismaClient } from "@/generated/prisma/client"
 
 export const MAX_FIX_CYCLES = 3
+/** Automatic fix cycles a final review may trigger. A second `changes` usually needs a decision the developer cannot make (scope, approvals), so stop instead of repeating the whole chain. */
+export const MAX_REVIEW_FIX_CYCLES = 1
 
 const TestReportSchema = z.object({ passed: z.number().int().min(0), failed: z.number().int().min(0) })
 export type TestReport = z.infer<typeof TestReportSchema>

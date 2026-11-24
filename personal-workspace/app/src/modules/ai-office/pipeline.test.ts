@@ -31,6 +31,7 @@ function makeDb() {
     handoffs: [] as Row[],
     artifacts: [] as Row[],
     events: [] as Row[],
+    approvals: [] as Row[],
   }
   let seq = 0
   let eventSeq = 0
@@ -78,6 +79,9 @@ function makeDb() {
       findUniqueOrThrow: async () => ({ id: "p1", key: "proj", repoRoot: "/repo", defaultBranch: "main", protectedBranches: ["main"] }),
     },
     aiOfficeAgentProfile: { findMany: async () => [] },
+    aiOfficeApproval: {
+      findFirst: async ({ where }: Row) => state.approvals.filter((r) => match(r, where)).at(-1) ?? null,
+    },
     aiOfficeAgentRun: {
       create: async ({ data }: Row) => {
         const row = { id: `ar-${++seq}`, seq, pid: null, ...data }
@@ -212,6 +216,35 @@ describe("runTaskPipeline", () => {
     expect(prompts["final-review"]).toContain("Accepted browser-qa evidence:")
   })
 
+  it("gives final review the platform's plan approval record, and only final review", async () => {
+    const h = makeDb()
+    h.get().approvals.push({ scope: "plan", targetId: "plan1", action: "approve", channel: "web", digest: "d".repeat(64), createdAt: new Date("2026-11-23T11:24:46Z") })
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(prompts["final-review"]).toContain("Platform approval record:")
+    expect(prompts["final-review"]).toContain("2026-11-23T11:24:46")
+    expect(prompts["final-review"]).toContain("d".repeat(64))
+    expect(prompts["final-review"]).toContain("not a change request")
+    expect(prompts.implementation).not.toContain("Platform approval record")
+  })
+
+  it("does not claim an approval record when the plan has none", async () => {
+    const h = makeDb()
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(prompts["final-review"]).not.toContain("Platform approval record")
+  })
+
   it("gives final review the plan's acceptance documents when the task has no stage context", async () => {
     const h = makeDb()
     const planDir = path.join(tmp, "plan")
@@ -254,19 +287,80 @@ describe("runTaskPipeline", () => {
     expect(seen[1]).toContain('"failed":2')
   })
 
-  it("final-review changes count toward the same 3-cycle budget", async () => {
+  it("final-review changes get one automatic fix cycle, then the task stops for a human", async () => {
     const h = makeDb()
     const res = await go(
       h,
       createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]], "final-review": [changes] }))
     )
     expect(res.finalState).toBe("FAILED")
-    // 1 verification loop + 2 review loops use the 3 cycles: 4 implementation runs in total
-    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
-    expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(3)
+    // 1 verification loop + 1 review loop: 3 implementation runs, and the second review ends the task
+    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(3)
+    expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(2)
     const moves = events.filter((e) => e.type === "task.state_changed").map((e) => `${e.payload.from}>${e.payload.to}`)
     expect(moves).toContain("REVIEWING>RUNNING")
     expect(moves.at(-1)).toBe("REVIEWING>FAILED")
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("needs human input")
+  })
+
+  it("tells the reviewer to give File and Fix for every finding, and the approved file scope", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: ["src/a.ts"] } }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    await go(h, async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    })
+    expect(prompts["final-review"]).toContain("Approved file scope: src/a.ts")
+    expect(prompts["final-review"]).toContain("`File:`")
+    expect(prompts["final-review"]).toContain("`Fix:`")
+    expect(prompts["final-review"]).toContain("Never criticise without a `Fix:`")
+  })
+
+  it("final-review stops at once when every finding is Owner: human", async () => {
+    const h = makeDb()
+    const humanOnly = fakeHandoffStep({ "final-review.md": "Verdict: changes\n- plan.md wording\nOwner: human\n- missing approval\nOwner: human" })
+    const res = await go(h, createFakeStageRunner(script({ "final-review": [humanOnly] })))
+    expect(res.finalState).toBe("FAILED")
+    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(1)
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("Owner: human")
+  })
+
+  it("final-review still loops when one finding is Owner: developer or untagged", async () => {
+    const h = makeDb()
+    const mixed = fakeHandoffStep({ "final-review.md": "Verdict: changes\nOwner: human\nOwner: developer" })
+    await go(h, createFakeStageRunner(script({ "final-review": [mixed, DEFAULT_FAKE_SCRIPT["final-review"][0]] })))
+    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(2)
+  })
+
+  it("a fix run that leaves the worktree unchanged stops the task before verification", async () => {
+    const h = makeDb()
+    const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "same", stderr: "", durationMs: 1, timedOut: false })
+    const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })), { run })
+    expect(res.finalState).toBe("FAILED")
+    expect(stagesRun(h)).toEqual(["implementation", "verification", "implementation"])
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("changed nothing")
+    // a retry resumes after implementation: the code is unchanged and already built
+    expect(events.find((e) => e.type === "task.failed")?.payload.stage).toBe("verification")
+  })
+
+  it("a fix run that changes the worktree goes on to verification", async () => {
+    const h = makeDb()
+    let n = 0
+    const run = vi.fn().mockImplementation(async () => ({ exitCode: 0, stdout: `v${Math.floor(n++ / 3)}`, stderr: "", durationMs: 1, timedOut: false }))
+    const res = await go(h, createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]] })), { run })
+    expect(res.finalState).toBe("COMPLETED")
+  })
+
+  it("final-review changes still use the shared budget when verification already spent it", async () => {
+    const h = makeDb()
+    const res = await go(
+      h,
+      createFakeStageRunner(script({ verification: [failingTests, failingTests, failingTests, failingTests] }))
+    )
+    expect(res.finalState).toBe("FAILED")
+    expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
   })
 
   it("a rejected handoff never advances state", async () => {
@@ -1255,5 +1349,38 @@ describe("Retry stage checkpoint", () => {
     expect(seen).not.toContain("implementation")
     if (stage !== "git") expect(seen[0]).toBe(stage)
     if (stage === "git") expect(commit).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("Retry feedback carry-over", () => {
+  const seedPrev = (h: ReturnType<typeof makeDb>, stage: string, file: string, body: string) => {
+    h.get().agentRuns.push({ id: "prev-rev", seq: 0, taskRunId: "previous-run", stage, status: "succeeded", createdAt: new Date() })
+    const dir = path.join(tmp, "art", "t1", "prev-rev", "out")
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, file), body)
+    h.get().taskRuns[0].policySnapshot = { retryCheckpoint: { stage: "implementation", sourceRunId: "previous-run" } }
+  }
+  const implPrompt = async (h: ReturnType<typeof makeDb>) => {
+    const fake = createFakeStageRunner(script({}))
+    let prompt = ""
+    await go(h, async (request) => {
+      if (request.stage === "implementation") prompt = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    })
+    return prompt
+  }
+
+  it("gives a retried implementation the standing review findings of the failed run", async () => {
+    const h = makeDb()
+    seedPrev(h, "final-review", "final-review.md", "Verdict: changes\nFile: src/a.ts\nFix: rename x to y\nOwner: developer")
+    const prompt = await implPrompt(h)
+    expect(prompt).toContain("Fix: rename x to y")
+    expect(prompt).toContain("Apply each finding's Fix:")
+  })
+
+  it("does not carry over a review that approved", async () => {
+    const h = makeDb()
+    seedPrev(h, "final-review", "final-review.md", "Verdict: approve")
+    expect(await implPrompt(h)).not.toContain("Bug report")
   })
 })

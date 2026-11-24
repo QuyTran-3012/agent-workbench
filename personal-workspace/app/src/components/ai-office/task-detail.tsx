@@ -334,6 +334,23 @@ export function TaskDetail({
   >(null)
   const [loadingPolicyRunId, setLoadingPolicyRunId] = React.useState<string | null>(null)
 
+  const [decision, setDecision] = React.useState<{
+    findings: { title: string; problem: string; fix: string }[]
+    scopeFiles: string[]
+  } | null>(null)
+  React.useEffect(() => {
+    if (!task?.id || task.state !== "FAILED") return
+    let active = true
+    fetch(`/api/ai-office/tasks/${task.id}/decision`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => active && setDecision(json?.ok ? json.data : null))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [task?.id, task?.state, task?.version])
+
+
   // Fetch full details if handoffs or snapshots are absent
   React.useEffect(() => {
     if (!task?.id) return
@@ -356,6 +373,22 @@ export function TaskDetail({
   const hasIncompleteDependencies = taskData.dependencies?.some(
     (d) => d.dependsOnTask.state !== "COMPLETED"
   )
+
+  const handleApproveDecision = async () => {
+    setIsActionLoading(true)
+    setErrorMessage(null)
+    try {
+      const res = await fetch(`/api/ai-office/tasks/${taskData.id}/decision`, { method: "POST" })
+      const json = await res.json()
+      if (!res.ok || !json.ok) throw new Error(json.error || "Không thể lưu quyết định")
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : String(err))
+      setIsActionLoading(false)
+      return
+    }
+    setIsActionLoading(false)
+    await handleStart(true)
+  }
 
   const handleStart = async (retry = false) => {
     setIsActionLoading(true)
@@ -649,6 +682,34 @@ export function TaskDetail({
           </div>
         )}
       </div>
+
+      {decision && taskData.state === "FAILED" && (
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
+          <p className="font-semibold text-amber-800 dark:text-amber-200">Cần bạn quyết định</p>
+          {decision.findings.map((f, i) => (
+            <div key={i} className="space-y-0.5">
+              <p className="font-medium">{f.title}</p>
+              <p>{f.problem}</p>
+              <p className="text-muted-foreground">Cách sửa: {f.fix}</p>
+            </div>
+          ))}
+          {decision.scopeFiles.length > 0 && (
+            <p>
+              Duyệt nghĩa là cho phép agent sửa thêm: <code>{decision.scopeFiles.join(", ")}</code>, rồi chạy lại.
+            </p>
+          )}
+          {decision.scopeFiles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleApproveDecision()}
+              disabled={isActionLoading}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs disabled:opacity-50"
+            >
+              Duyệt và chạy lại
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Dependencies Section */}
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">

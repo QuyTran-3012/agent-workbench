@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import {
+  AI_OFFICE_TASK_JOB_EXPIRE_SECONDS,
   buildAiOfficeJobPayload,
   enqueueAiOfficeJob,
 } from "./queue"
@@ -64,10 +65,12 @@ describe("AI Office Queue", () => {
       payload,
       expect.objectContaining({
         singletonKey: "idem-singleton-abc",
-        expireInSeconds: 900,
+        expireInSeconds: AI_OFFICE_TASK_JOB_EXPIRE_SECONDS,
         retryLimit: 3,
       })
     )
+    // A pipeline runs up to 3 fix cycles; a short expiry redelivers the job and runs it twice.
+    expect(AI_OFFICE_TASK_JOB_EXPIRE_SECONDS).toBeGreaterThanOrEqual(6 * 3600)
   })
 
   it("catches errors from pg-boss and returns enqueued: false so caller preserves DB state", async () => {

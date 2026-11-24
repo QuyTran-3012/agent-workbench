@@ -94,6 +94,7 @@ const mockTx: MockTransaction = {
   },
   aiOfficeEvent: {
     findFirst: vi.fn().mockResolvedValue(null),
+    findMany: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({
       id: BigInt(100),
       projectId: "prj-1",
@@ -1570,22 +1571,10 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     }))
   })
 
-  it("retryTaskService rejects when the latest run used all fix cycles", async () => {
+  it("retryTaskService starts a fresh fix-cycle budget even when the latest run used all of its own", async () => {
     mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
     mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
-    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(4) // 1 first run + 3 fix cycles
-    await expect(retryTaskService("t1", 4, "user-1", "k")).rejects.toThrow(FixCyclesExhaustedError)
-    expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
-    // interrupted (paused/cancelled) runs are not fix cycles
-    expect(mockTx.aiOfficeAgentRun.count).toHaveBeenCalledWith({
-      where: { taskRunId: "run-1", stage: "implementation", status: { notIn: ["paused", "cancelled"] } },
-    })
-  })
-
-  it("retryTaskService allows a retry while real fix cycles remain", async () => {
-    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
-    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
-    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(3) // 1 first run + 2 fix cycles
+    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(4)
     const err = await retryTaskService("t1", 4, "user-1", "k").catch((e: unknown) => e)
     expect(err).not.toBeInstanceOf(FixCyclesExhaustedError)
   })

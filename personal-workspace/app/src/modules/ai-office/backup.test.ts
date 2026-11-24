@@ -211,7 +211,7 @@ describe("backup module unit tests", () => {
         $transaction: vi.fn(async (callback) => callback(fakeTx)),
       } as unknown as PrismaClient
 
-      await createBackup(mockDb, { outDir })
+      await createBackup(mockDb, { outDir, artifactsRoot: path.join(outDir, "empty-artifacts-root") })
 
       // Tamper with exactly 1 byte in AiOfficeProject.jsonl
       const tableFilePath = path.join(outDir, "tables", "AiOfficeProject.jsonl")
@@ -243,7 +243,10 @@ describe("backup module unit tests", () => {
         const delegate = table.charAt(0).toLowerCase() + table.slice(1)
         fakeTx[delegate] = { findMany: vi.fn().mockResolvedValue([]) }
       }
-      await createBackup({ $transaction: vi.fn(async (cb) => cb(fakeTx)) } as unknown as PrismaClient, { outDir })
+      await createBackup({ $transaction: vi.fn(async (cb) => cb(fakeTx)) } as unknown as PrismaClient, {
+        outDir,
+        artifactsRoot: path.join(outDir, "empty-artifacts-root"),
+      })
 
       const devDb = {
         $queryRaw: vi.fn().mockResolvedValue([{ current_database: "personal_workspace" }]),

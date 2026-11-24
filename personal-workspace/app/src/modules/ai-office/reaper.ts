@@ -149,6 +149,15 @@ export async function reapOrphanedAgentRuns(
         },
       })
 
+      // The event stream drives the Overview graph: without a closing event the stage would spin as "running" forever.
+      await recordEvent(tx, {
+        projectId: task.projectId,
+        taskId: task.id,
+        runId: agentRun.taskRunId,
+        type: "run.failed",
+        payload: { stage: agentRun.stage, cli: agentRun.cli, role: agentRun.role, agentRunId: agentRun.id, errorKind: "timeout", reason: "Agent heartbeat timed out (reaped by supervisor)" },
+      })
+
       // 2. Only mark task run as failed if it is still in an active/incomplete state
       if (agentRun.taskRunId) {
         const currentTaskRun = await tx.aiOfficeTaskRun.findUnique({

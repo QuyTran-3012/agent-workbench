@@ -4,6 +4,7 @@ import { briefPath, reportPath, writePlanProgress } from "./plan-docs"
 import { recordUsage } from "./usage-record"
 import "server-only"
 
+import { createHash } from "node:crypto"
 import fsp from "node:fs/promises"
 import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
@@ -33,6 +34,7 @@ import {
   browserQaPassed,
   fixCyclesUsed,
   MAX_FIX_CYCLES,
+  MAX_REVIEW_FIX_CYCLES,
   readBrowserReport,
   readTestReport,
   verificationPassed,
@@ -122,7 +124,8 @@ export interface PipelineDeps {
 type Decision =
   | { kind: "next" }
   | { kind: "loop"; reason: string }
-  | { kind: "fail"; errorKind: ErrorKind; reason: string }
+  /** retryStage: where a manual retry resumes, when that is not the stage that ended the task. */
+  | { kind: "fail"; errorKind: ErrorKind; reason: string; retryStage?: ExecutionStage }
 
 type StageStep = { done: true; state: TaskState } | { done: false; next: ExecutionStage | undefined }
 
@@ -411,9 +414,28 @@ ${plan.request.body ?? ""}`.trim())
           : prev?.stage === "final-review"
             ? "final-review.md"
             : null
-    if (!prev || !file) return ""
+    if (prev && file) return readReport(prev.id, file)
+    // A manual retry starts a new task run with no accepted stage yet: carry over the feedback that still stands from the failed run.
+    const source = (policySnapshot?.retryCheckpoint as { sourceRunId?: string } | undefined)?.sourceRunId
+    if (!prev && source) {
+      const last = await db.aiOfficeAgentRun.findFirst({
+        where: { taskRunId: source, status: "succeeded", stage: { in: ["verification", "browser-qa", "final-review"] } },
+        orderBy: { createdAt: "desc" },
+      })
+      if (last) {
+        const lastFile = last.stage === "verification" ? "test-report.json" : last.stage === "browser-qa" ? "browser-report.json" : "final-review.md"
+        const text = await readReport(last.id, lastFile)
+        // A passing report is not a bug report.
+        const stands = last.stage === "final-review" ? /^\s*Verdict:\s*changes\s*$/im.test(text) : /"failed"\s*:\s*[1-9]/.test(text)
+        return stands ? text : ""
+      }
+    }
+    return ""
+  }
+
+  async function readReport(agentRunId: string, file: string): Promise<string> {
     try {
-      const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${prev.id}/out`)
+      const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
       return redactSecrets((await readArtifact(dir, file)).content).slice(0, 8000)
     } catch {
       return ""
@@ -445,6 +467,21 @@ ${plan.request.body ?? ""}`.trim())
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
       : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+  }
+
+  /** Hash of HEAD + status + diff, so "agent changed nothing" can be told apart from "agent changed something". null = unknown, treated as changed. */
+  async function worktreeFingerprint(cwd: string): Promise<string | null> {
+    try {
+      const hash = createHash("sha256")
+      for (const args of [["rev-parse", "HEAD"], ["status", "--porcelain", "-uall"], ["diff", "HEAD"]]) {
+        const r = await run("git", args, { cwd, timeoutMs: 60_000 })
+        if (r.exitCode !== 0) return null
+        hash.update(r.stdout).update("\0")
+      }
+      return hash.digest("hex")
+    } catch {
+      return null
+    }
   }
 
   async function stageEvidence(stage: ExecutionStage, contextDir?: string): Promise<string[]> {
@@ -578,12 +615,20 @@ ${plan.request.body ?? ""}`.trim())
       return source ? `- ${skill.id} v${skill.version}: ${source}` : null
     }))
     const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
+    // plan.md keeps the "awaiting approval" wording from import; the real approval lives in the DB, so the reviewer must see it.
+    const approval = stage === "final-review"
+      ? await db.aiOfficeApproval.findFirst({ where: { scope: "plan", targetId: task0.planId, action: "approve" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] })
+      : null
+    const approvalLines = approval
+      ? [`Platform approval record: plan approved via ${approval.channel} at ${approval.createdAt.toISOString()}, digest ${approval.digest}. The platform only starts tasks of an approved plan, so "awaiting approval" wording left in plan.md is out of date and is not a change request.`]
+      : []
     const prompt = [
       `Task ${task0.key}: ${task0.title}`,
       task0.description ? `Task description:
 ${task0.description}` : "",
       ...graphLines,
       ...planContext,
+      ...approvalLines,
       ...evidence,
       browserContext,
       stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
@@ -591,6 +636,7 @@ ${task0.description}` : "",
       !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each):
 ${execution.verification.join("\n")}` : "",
       stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only." : "",
+      stage === "final-review" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
       stage === "final-review" ? "Review the task's acceptance criteria, diff and supplied evidence. Reuse accepted check results when they cover the criterion. Re-run only a missing, stale or inconclusive check, and record why. Write report artifacts only." : "",
       `Stage: ${stage}; role: ${role}`,
       `Write your outputs under ${outputDir}.`,
@@ -599,20 +645,24 @@ ${execution.verification.join("\n")}` : "",
       stage === "verification" ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.' : "",
 
       stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
-      stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`." : "",
+      stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Under `Verdict: changes`, write every finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
       rolePolicy
         ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
         : "",
       skillContext.length
         ? ["Skills: read each SKILL.md before you start and follow it:", ...skillContext.filter(Boolean)].join("\n")
         : "",
-      bug ? `Bug report from the previous attempt (fix this):\n${bug}` : "",
+      bug ? `Bug report from the previous attempt. Apply each finding's Fix: line to its File:; do not guess other changes, and do not re-explain what is already done:\n${bug}` : "",
     ]
       .filter(Boolean)
       .join("\n")
     await fsp.mkdir(outputDir, { recursive: true })
     await fsp.writeFile(promptFile, prompt)
 
+    // A fix re-run that leaves the worktree untouched cannot help; stop instead of re-running the whole chain.
+    // shortcut: untracked file edits that keep the same path list are not seen; fine because fixes edit tracked files.
+    const isFixRerun = stage === "implementation" && ((await fixCyclesUsed(db, opts.taskRunId)) > 0 || !!policySnapshot?.retryCheckpoint)
+    const fingerprintBefore = isFixRerun ? await worktreeFingerprint(wt.path) : null
     // Watch for pause/cancel while the stage runs.
     const ac = new AbortController()
     const onExternalAbort = () => ac.abort()
@@ -702,9 +752,11 @@ ${execution.verification.join("\n")}` : "",
     const { outcome } = settled
     let verdict = await verifyHandoff({ stage, outcome, outputDir })
     let reviewVerdict: string | null = null
+    let reviewText: string | null = null
     if (verdict.ok && stage === "final-review") {
       try {
         const text = (await readArtifact(outputDir, "final-review.md")).content
+        reviewText = text
         const found = new Set([...text.matchAll(/^\s*Verdict:\s*(\S+)\s*$/gim)].map((m) => m[1].toLowerCase()))
         const only = found.size === 1 ? [...found][0] : null
         if (only === "approve" || only === "changes") reviewVerdict = only
@@ -755,8 +807,20 @@ ${execution.verification.join("\n")}` : "",
         // a malformed report counts as a failed verification
       }
       if (!passed) decision = await loopOrFail(detail)
+    } else if (stage === "implementation" && fingerprintBefore && fingerprintBefore === (await worktreeFingerprint(wt.path))) {
+      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next }
     } else if (stage === "final-review" && reviewVerdict === "changes") {
-      decision = await loopOrFail("final review requested changes")
+      const earlierReviews = await db.aiOfficeAgentRun.count({
+        where: { taskRunId: opts.taskRunId, stage: "final-review", status: "succeeded", id: { notIn: [agentRunId] } },
+      })
+      const owners = [...(reviewText ?? "").matchAll(/^\s*Owner:\s*(developer|human)\s*$/gim)].map((m) => m[1].toLowerCase())
+      // Untagged findings count as developer work, so a reviewer that ignores the tags keeps the old behaviour.
+      const humanOnly = owners.length > 0 && owners.every((o) => o === "human")
+      decision = humanOnly
+        ? { kind: "fail", errorKind: "test_fail", reason: "final review: every remaining finding needs a human (Owner: human); the developer agent cannot fix them" }
+        : earlierReviews >= MAX_REVIEW_FIX_CYCLES
+        ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input` }
+        : await loopOrFail("final review requested changes")
     }
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
@@ -802,7 +866,8 @@ ${execution.verification.join("\n")}` : "",
       if (decision.kind === "fail") {
         await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
         await hop(tx, "FAILED")
-        await ev(tx, "task.failed", { ...ctx, agentRunId, errorKind: decision.errorKind, reason })
+        // Retrying the stage that changed nothing would only repeat it, so a retry resumes at retryStage with the code as it is.
+        await ev(tx, "task.failed", { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason })
         return "FAILED"
       }
       if (decision.kind === "loop") {

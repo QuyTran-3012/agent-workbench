@@ -198,6 +198,7 @@ const TASKS_JSON_GUIDE = [
   'For Node projects whose complete verification uses standard npm scripts, set verificationScripts to {"appDir":"repo-relative package directory or .","scripts":["lint","typecheck","test","build"]}. Omit it when verification needs other commands or judgment.',
   'For Browser QA, set browserQa to {"appDir":"repo-relative app directory or .","routes":["/affected-route"]}. Use literal paths for allowedFiles and a trailing slash for approved directories.',
   "Use the workflow to determine which stages run. Do not create separate tasks just to repeat workflow checks, review, or commit.",
+  "Do not write approval or start gates (for example \"only start after the user approves\") into plan.md or task descriptions. The platform records plan approval separately and only starts approved tasks.",
   "Each task must be small enough for one agent run and leave the app building.",
   "Choosing workflow per task:",
   "- several modules touching both DB/API and UI → full-sdlc",
