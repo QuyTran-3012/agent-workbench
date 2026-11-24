@@ -26,13 +26,15 @@ export interface MissionLabels {
   stages: Record<string, string>
   status: Record<NodeStatus, string>
   edge: Record<EdgeStatus, string>
-  metrics: { stages: string; running: string; failed: string; tokensCost: string; events?: string }
+  metrics: { runs: string; running: string; failed: string; tokensCost: string; events?: string }
   board: string
   taskStates: Record<string, string>
   terminal: string
   timeline: string
   empty: string
   contextSelect: string
+  contextPlanning: string
+  contextTasks: string
   plan?: string
   onDemandCaption?: string
   lanes?: {
@@ -66,7 +68,7 @@ function determineLatestContext(state: MissionState): string {
   return "project"
 }
 
-function getContextOptions(state: MissionState, planLabel: string, requestTitles?: Record<string, string>): Array<{ id: string; label: string }> {
+function getContextOptions(state: MissionState, planLabel: string): Array<{ id: string; label: string }> {
   const set = new Set<string>()
   for (const k of Object.keys(state.nodes ?? {})) {
     const idx = k.indexOf(":")
@@ -201,6 +203,16 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
   const edgeKeys = Object.keys(edges)
 
+  // Tile 1: count of run.started events matching current context (all runs if context is "project")
+  const runsCount = useMemo(() => {
+    if (!log || log.length === 0) return 0
+    return log.filter((e) => {
+      if (e.type !== "run.started") return false
+      if (currentContext === "project") return true
+      return eventContext(e) === currentContext
+    }).length
+  }, [log, currentContext])
+
   // Tile 2: running nodes across ALL contexts
   const runningCount = useMemo(
     () => Object.values(allNodes ?? {}).filter((n) => n.status === "running").length,
@@ -252,7 +264,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     <div className="flex flex-col gap-4" data-testid="mission-control">
       <SummaryMetrics
         items={[
-          { label: labels.metrics.stages, value: MISSION_STAGES.length, testId: "metric-stages" },
+          { label: labels.metrics.runs, value: runsCount, testId: "metric-runs" },
           { label: labels.metrics.running, value: runningCount, testId: "metric-running" },
           {
             label: labels.metrics.failed,
@@ -280,14 +292,31 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                 onChange={(e) => setSelectedContext(e.target.value)}
                 className="w-full appearance-none pr-10 bg-background border rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
               >
-                {contextGroups?.map((group) => (
-                  <optgroup key={group.id} label={group.title}>
-                    <option value={group.id}>{group.title}</option>
-                    {group.tasks.map((task) => (
-                      <option key={task.id} value={task.id}>{task.key}: {task.title}</option>
-                    ))}
-                  </optgroup>
-                ))}
+                {contextGroups && (
+                  <>
+                    <optgroup label={labels.contextPlanning}>
+                      {contextGroups.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {group.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {contextGroups
+                      .filter((group) => group.tasks.length > 0)
+                      .map((group) => (
+                        <optgroup
+                          key={group.id}
+                          label={`${labels.contextTasks} · ${group.title}`}
+                        >
+                          {group.tasks.map((task) => (
+                            <option key={task.id} value={task.id}>
+                              {task.key}: {task.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                  </>
+                )}
                 {!contextGroups && contextOptions.map((option) => (
                   <option key={option.id} value={option.id}>{option.label}</option>
                 ))}

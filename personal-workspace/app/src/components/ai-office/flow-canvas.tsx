@@ -60,6 +60,24 @@ export const DEFAULT_EXECUTION_STAGES = [
   "deployment",
 ]
 
+export const NODE_HEIGHT = 100
+export const LANE_GAP = 50
+export const MAX_PER_ROW = 5
+
+export function resolveEdgeStatus(
+  explicit: EdgeStatus | undefined,
+  fromStatus: NodeStatus,
+  toStatus: NodeStatus
+): EdgeStatus {
+  if (explicit && explicit !== "idle") {
+    return explicit
+  }
+  if (fromStatus === "completed" && toStatus === "completed") {
+    return "completed"
+  }
+  return "idle"
+}
+
 export interface FlowStageNodeData extends Record<string, unknown> {
   stage: string
   stageLabel: string
@@ -328,7 +346,11 @@ export function FlowDetailsPanel({
   const status = isNode ? (node?.status ?? "idle") : undefined
   const statusLabel = status ? (labels.status[status] ?? status) : ""
 
-  const edgeStatus = !isNode ? (edges[selection.edgeId] ?? "idle") : undefined
+  const fromStatus = !isNode ? (nodes[selection.from]?.status ?? "idle") : "idle"
+  const toStatus = !isNode ? (nodes[selection.to]?.status ?? "idle") : "idle"
+  const edgeStatus = !isNode
+    ? resolveEdgeStatus(edges[selection.edgeId], fromStatus, toStatus)
+    : undefined
   const edgeStatusLabel = edgeStatus ? (labels.edge[edgeStatus] ?? edgeStatus) : ""
   const fromLabel = !isNode ? (labels.stages[selection.from] ?? selection.from) : ""
   const toLabel = !isNode ? (labels.stages[selection.to] ?? selection.to) : ""
@@ -477,6 +499,218 @@ export function FlowDetailsPanel({
   )
 }
 
+export interface BuildFlowLayoutOptions {
+  lanes?: {
+    planning?: string[]
+    execution?: string[]
+  }
+  nodes: Record<string, StageNode>
+  edges?: Record<string, EdgeStatus>
+  labels: FlowCanvasLabels
+  defaultPlanningStages: string[]
+  currentSelection?: FlowSelection | null
+  onSelect?: (selection: FlowSelection | null) => void
+}
+
+export function buildFlowLayout({
+  lanes,
+  nodes,
+  edges = {},
+  labels,
+  defaultPlanningStages,
+  currentSelection,
+  onSelect,
+}: BuildFlowLayoutOptions): { flowNodes: Node[]; flowEdges: Edge[]; canvasHeight: number } {
+  const stageLabel = (s: string) => labels.stages[s] ?? s
+  const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
+  const onDemandCaption = labels.onDemandCaption ?? labels.lanes?.caption ?? "Chạy khi bạn yêu cầu"
+
+  const isLanesProvided = lanes !== undefined
+  const isTaskContext = Boolean(lanes?.execution)
+
+  const planningStages = isLanesProvided ? (lanes.planning ?? []) : defaultPlanningStages
+  const executionStages = isLanesProvided
+    ? isTaskContext
+      ? (lanes.execution ?? []).filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
+      : (lanes.execution ?? DEFAULT_EXECUTION_STAGES)
+    : DEFAULT_EXECUTION_STAGES
+  const browserQaStages = isTaskContext ? ["browser-qa"] : []
+  const releaseStages = isTaskContext ? ["push", "deployment"] : []
+
+  const candidateLanes = [
+    {
+      laneId: "planning" as const,
+      title: labels.lanes?.planning ?? "Planning",
+      stages: planningStages,
+    },
+    {
+      laneId: "execution" as const,
+      title: labels.lanes?.execution ?? "Execution",
+      stages: executionStages,
+    },
+    {
+      laneId: "browser-qa" as const,
+      title: labels.lanes?.browserQa ?? "Browser QA",
+      stages: browserQaStages,
+    },
+    {
+      laneId: "release" as const,
+      title: labels.lanes?.release ?? "Release",
+      stages: releaseStages,
+    },
+  ]
+
+  const drawnLanes = candidateLanes.filter((l) => l.stages.length > 0)
+
+  const listNodes: Node[] = []
+  const listEdges: Edge[] = []
+
+  const X_START = 40
+  const X_GAP = 220
+  const Y_START = 60
+  const ROW_GAP = 120
+  // Wrap at 5 so the 5-stage execution lane sits on one row while fitView keeps the diagram legible.
+
+  let prevLaneLastStage: string | null = null
+  let prevLaneLastX = X_START
+  let currentY = Y_START
+
+  drawnLanes.forEach((lane, laneIdx) => {
+    let startX = X_START
+    if (isLanesProvided && laneIdx > 0) {
+      startX = prevLaneLastX
+    }
+
+    // Lane title node placed above the lane's first node
+    listNodes.push({
+      id: `lane-title-${lane.laneId}`,
+      type: "laneTitleNode",
+      position: { x: startX, y: currentY - 30 },
+      selectable: false,
+      draggable: false,
+      data: {
+        laneId: lane.laneId,
+        title: lane.title,
+      },
+    })
+
+    // Inter-lane edge from previous lane last node to current lane first node
+    if (prevLaneLastStage && lane.stages.length > 0) {
+      const firstStage = lane.stages[0]
+      const edgeKey = `${prevLaneLastStage}->${firstStage}`
+      const edgeStatus = resolveEdgeStatus(
+        edges[edgeKey],
+        statusOf(prevLaneLastStage),
+        statusOf(firstStage)
+      )
+      const isEdgeSelected =
+        currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
+
+      listEdges.push({
+        id: edgeKey,
+        source: prevLaneLastStage,
+        target: firstStage,
+        sourceHandle: "bottom",
+        targetHandle: "top",
+        type: "handoff-edge",
+        animated: edgeStatus === "transferring",
+        data: {
+          status: edgeStatus,
+          from: prevLaneLastStage,
+          to: firstStage,
+          isSelected: isEdgeSelected,
+          onSelect: (edgeId: string, from: string, to: string) =>
+            onSelect?.({ type: "edge", edgeId, from, to }),
+        },
+      })
+    }
+
+    let lastNodeX = startX
+    let laneRowCount = 1
+
+    lane.stages.forEach((stage, idx) => {
+      const isSelected =
+        currentSelection?.type === "node" && currentSelection.stage === stage
+
+      const row = Math.floor(idx / MAX_PER_ROW)
+      const col = idx % MAX_PER_ROW
+      if (row > 0) {
+        laneRowCount = Math.max(laneRowCount, row + 1)
+      }
+
+      const nodeX = startX + col * X_GAP
+      const nodeY = currentY + row * ROW_GAP
+
+      lastNodeX = nodeX
+
+      const isBrowserQaDimmed = stage === "browser-qa" && statusOf("browser-qa") === "idle"
+      const isReleaseDimmed =
+        (stage === "push" || stage === "deployment") &&
+        statusOf("push") === "idle" &&
+        statusOf("deployment") === "idle"
+      const isDimmed = isBrowserQaDimmed || isReleaseDimmed
+
+      listNodes.push({
+        id: stage,
+        type: "stageNode",
+        position: { x: nodeX, y: nodeY },
+        data: {
+          stage,
+          stageLabel: stageLabel(stage),
+          status: statusOf(stage),
+          statusLabel: labels.status[statusOf(stage)] ?? statusOf(stage),
+          cli: nodes[stage]?.cli,
+          role: nodes[stage]?.role,
+          startedAt: nodes[stage]?.startedAt,
+          usage: nodes[stage]?.usage,
+          isSelected,
+          onSelect: (stg: string) => onSelect?.({ type: "node", stage: stg }),
+          isDimmed,
+          caption: isDimmed ? onDemandCaption : undefined,
+        },
+      })
+
+      if (idx < lane.stages.length - 1) {
+        const nextStage = lane.stages[idx + 1]
+        const nextRow = Math.floor((idx + 1) / MAX_PER_ROW)
+        const edgeKey = `${stage}->${nextStage}`
+        const edgeStatus = resolveEdgeStatus(
+          edges[edgeKey],
+          statusOf(stage),
+          statusOf(nextStage)
+        )
+        const isEdgeSelected =
+          currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
+
+        const isWrapping = nextRow > row
+        listEdges.push({
+          id: edgeKey,
+          source: stage,
+          target: nextStage,
+          sourceHandle: isWrapping ? "bottom" : "right",
+          targetHandle: isWrapping ? "top" : "left",
+          type: "handoff-edge",
+          animated: edgeStatus === "transferring",
+          data: {
+            status: edgeStatus,
+            from: stage,
+            to: nextStage,
+            isSelected: isEdgeSelected,
+            onSelect: (edgeId: string, from: string, to: string) =>
+              onSelect?.({ type: "edge", edgeId, from, to }),
+          },
+        })
+      }
+    })
+
+    prevLaneLastStage = lane.stages[lane.stages.length - 1]
+    prevLaneLastX = lastNodeX
+    currentY += (laneRowCount - 1) * ROW_GAP + NODE_HEIGHT + LANE_GAP
+  })
+
+  return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight: Math.max(390, currentY + 40) }
+}
+
 export interface FlowCanvasProps {
   lanes?: {
     planning?: string[]
@@ -583,188 +817,15 @@ export function FlowCanvas({
 
   // Precomputed fixed positions layout
   const { flowNodes, flowEdges, canvasHeight } = useMemo(() => {
-    const stageLabel = (s: string) => labels.stages[s] ?? s
-    const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
-    const onDemandCaption = labels.onDemandCaption ?? labels.lanes?.caption ?? "Chạy khi bạn yêu cầu"
-
-    const isLanesProvided = lanes !== undefined
-    const isTaskContext = Boolean(lanes?.execution)
-
-    const planningStages = isLanesProvided ? (lanes.planning ?? []) : defaultPlanningStages
-    const executionStages = isLanesProvided
-      ? isTaskContext
-        ? (lanes.execution ?? []).filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
-        : (lanes.execution ?? DEFAULT_EXECUTION_STAGES)
-      : DEFAULT_EXECUTION_STAGES
-    const browserQaStages = isTaskContext ? ["browser-qa"] : []
-    const releaseStages = isTaskContext ? ["push", "deployment"] : []
-
-    const candidateLanes = [
-      {
-        laneId: "planning" as const,
-        title: labels.lanes?.planning ?? "Planning",
-        stages: planningStages,
-      },
-      {
-        laneId: "execution" as const,
-        title: labels.lanes?.execution ?? "Execution",
-        stages: executionStages,
-      },
-      {
-        laneId: "browser-qa" as const,
-        title: labels.lanes?.browserQa ?? "Browser QA",
-        stages: browserQaStages,
-      },
-      {
-        laneId: "release" as const,
-        title: labels.lanes?.release ?? "Release",
-        stages: releaseStages,
-      },
-    ]
-
-    const drawnLanes = candidateLanes.filter((l) => l.stages.length > 0)
-
-    const listNodes: Node[] = []
-    const listEdges: Edge[] = []
-
-    const X_START = 40
-    const X_GAP = 220
-    const Y_START = 60
-    const Y_GAP = 190
-    const ROW_GAP = 120
-    // Wrap at 4 so fitView keeps the diagram near full size instead of shrinking the text.
-    const MAX_PER_ROW = 4
-
-    let prevLaneLastStage: string | null = null
-    let prevLaneLastX = X_START
-    let currentY = Y_START
-
-    drawnLanes.forEach((lane, laneIdx) => {
-      let startX = X_START
-      if (isLanesProvided && laneIdx > 0) {
-        startX = prevLaneLastX
-      }
-
-      // Lane title node placed above the lane's first node
-      listNodes.push({
-        id: `lane-title-${lane.laneId}`,
-        type: "laneTitleNode",
-        position: { x: startX, y: currentY - 30 },
-        selectable: false,
-        draggable: false,
-        data: {
-          laneId: lane.laneId,
-          title: lane.title,
-        },
-      })
-
-      // Inter-lane edge from previous lane last node to current lane first node
-      if (prevLaneLastStage && lane.stages.length > 0) {
-        const firstStage = lane.stages[0]
-        const edgeKey = `${prevLaneLastStage}->${firstStage}`
-        const edgeStatus = edges[edgeKey] ?? "idle"
-        const isEdgeSelected =
-          currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
-
-        listEdges.push({
-          id: edgeKey,
-          source: prevLaneLastStage,
-          target: firstStage,
-          sourceHandle: "bottom",
-          targetHandle: "top",
-          type: "handoff-edge",
-          animated: edgeStatus === "transferring",
-          data: {
-            status: edgeStatus,
-            from: prevLaneLastStage,
-            to: firstStage,
-            isSelected: isEdgeSelected,
-            onSelect: (edgeId: string, from: string, to: string) =>
-              handleSelect({ type: "edge", edgeId, from, to }),
-          },
-        })
-      }
-
-      let lastNodeX = startX
-      let laneRowCount = 1
-
-      lane.stages.forEach((stage, idx) => {
-        const isSelected =
-          currentSelection?.type === "node" && currentSelection.stage === stage
-
-        const row = Math.floor(idx / MAX_PER_ROW)
-        const col = idx % MAX_PER_ROW
-        if (row > 0) {
-          laneRowCount = Math.max(laneRowCount, row + 1)
-        }
-
-        const nodeX = startX + col * X_GAP
-        const nodeY = currentY + row * ROW_GAP
-
-        lastNodeX = nodeX
-
-        const isBrowserQaDimmed = stage === "browser-qa" && statusOf("browser-qa") === "idle"
-        const isReleaseDimmed =
-          (stage === "push" || stage === "deployment") &&
-          statusOf("push") === "idle" &&
-          statusOf("deployment") === "idle"
-        const isDimmed = isBrowserQaDimmed || isReleaseDimmed
-
-        listNodes.push({
-          id: stage,
-          type: "stageNode",
-          position: { x: nodeX, y: nodeY },
-          data: {
-            stage,
-            stageLabel: stageLabel(stage),
-            status: statusOf(stage),
-            statusLabel: labels.status[statusOf(stage)] ?? statusOf(stage),
-            cli: nodes[stage]?.cli,
-            role: nodes[stage]?.role,
-            startedAt: nodes[stage]?.startedAt,
-            usage: nodes[stage]?.usage,
-            isSelected,
-            onSelect: (stg: string) => handleSelect({ type: "node", stage: stg }),
-            isDimmed,
-            caption: isDimmed ? onDemandCaption : undefined,
-          },
-        })
-
-        if (idx < lane.stages.length - 1) {
-          const nextStage = lane.stages[idx + 1]
-          const nextRow = Math.floor((idx + 1) / 6)
-          const edgeKey = `${stage}->${nextStage}`
-          const edgeStatus = edges[edgeKey] ?? "idle"
-          const isEdgeSelected =
-            currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
-
-          const isWrapping = nextRow > row
-          listEdges.push({
-            id: edgeKey,
-            source: stage,
-            target: nextStage,
-            sourceHandle: isWrapping ? "bottom" : "right",
-            targetHandle: isWrapping ? "top" : "left",
-            type: "handoff-edge",
-            animated: edgeStatus === "transferring",
-            data: {
-              status: edgeStatus,
-              from: stage,
-              to: nextStage,
-              isSelected: isEdgeSelected,
-              onSelect: (edgeId: string, from: string, to: string) =>
-                handleSelect({ type: "edge", edgeId, from, to }),
-            },
-          })
-        }
-      })
-
-      prevLaneLastStage = lane.stages[lane.stages.length - 1]
-      prevLaneLastX = lastNodeX
-      currentY += (laneRowCount - 1) * ROW_GAP + Y_GAP
+    return buildFlowLayout({
+      lanes,
+      nodes,
+      edges,
+      labels,
+      defaultPlanningStages,
+      currentSelection,
+      onSelect: handleSelect,
     })
-
-    return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight: Math.max(390, currentY + 40) }
   }, [
     lanes,
     defaultPlanningStages,

@@ -9,6 +9,10 @@ import {
   FlowDetailsPanel,
   FlowStageNode,
   HandoffFlowEdge,
+  NODE_HEIGHT,
+  LANE_GAP,
+  buildFlowLayout,
+  resolveEdgeStatus,
   type FlowCanvasLabels,
   type FlowStageNodeData,
 } from "./flow-canvas"
@@ -574,5 +578,89 @@ describe("FlowCanvas component", () => {
     expect(html).toContain('data-testid="flow-canvas"')
     expect(html).toMatch(/style="height:\s*\d+px/)
     expect(html).toContain("bg-card/40")
+  })
+
+  describe("resolveEdgeStatus", () => {
+    it("resolves (undefined, completed, completed) → completed", () => {
+      expect(resolveEdgeStatus(undefined, "completed", "completed")).toBe("completed")
+    })
+
+    it("resolves (idle, completed, completed) → completed", () => {
+      expect(resolveEdgeStatus("idle", "completed", "completed")).toBe("completed")
+    })
+
+    it("resolves (failed, completed, completed) → failed", () => {
+      expect(resolveEdgeStatus("failed", "completed", "completed")).toBe("failed")
+    })
+
+    it("resolves (undefined, completed, running) → idle", () => {
+      expect(resolveEdgeStatus(undefined, "completed", "running")).toBe("idle")
+    })
+
+    it("resolves (transferring, running, idle) → transferring", () => {
+      expect(resolveEdgeStatus("transferring", "running", "idle")).toBe("transferring")
+    })
+  })
+
+  describe("Layout positions and edge handles", () => {
+    it("with an execution lane of 5 stages, all 5 stage nodes share the same position.y, and every intra-lane edge uses sourceHandle right / targetHandle left", () => {
+      const stages5 = ["implementation", "verification", "security", "git", "final-review"]
+      const layout = buildFlowLayout({
+        lanes: {
+          execution: stages5,
+        },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+      })
+
+      const stageNodes = layout.flowNodes.filter((n) => stages5.includes(n.id))
+      expect(stageNodes).toHaveLength(5)
+      const expectedY = stageNodes[0].position.y
+      for (const node of stageNodes) {
+        expect(node.position.y).toBe(expectedY)
+      }
+
+      const intraLaneEdges = layout.flowEdges.filter((e) =>
+        stages5.slice(0, 4).map((s, idx) => `${s}->${stages5[idx + 1]}`).includes(e.id)
+      )
+      expect(intraLaneEdges).toHaveLength(4)
+      for (const edge of intraLaneEdges) {
+        expect(edge.sourceHandle).toBe("right")
+        expect(edge.targetHandle).toBe("left")
+      }
+    })
+
+    it("places the first node of lane N+1 exactly NODE_HEIGHT + LANE_GAP (150) below the last row of lane N", () => {
+      // Single-row lane N
+      const singleRowLayout = buildFlowLayout({
+        lanes: {
+          planning: ["requirements", "architecture"],
+          execution: ["implementation", "verification"],
+        },
+        nodes: {},
+        labels,
+        defaultPlanningStages: ["requirements", "architecture"],
+      })
+      const singlePlanningLastRowY = singleRowLayout.flowNodes.find((n) => n.id === "architecture")!.position.y
+      const singleExecFirstNodeY = singleRowLayout.flowNodes.find((n) => n.id === "implementation")!.position.y
+      expect(singleExecFirstNodeY - singlePlanningLastRowY).toBe(NODE_HEIGHT + LANE_GAP)
+      expect(singleExecFirstNodeY - singlePlanningLastRowY).toBe(150)
+
+      // Multi-row lane N (6 stages in planning wraps into 2 rows with MAX_PER_ROW = 5)
+      const multiRowLayout = buildFlowLayout({
+        lanes: {
+          planning: ["s1", "s2", "s3", "s4", "s5", "s6"],
+          execution: ["exec1", "exec2"],
+        },
+        nodes: {},
+        labels,
+        defaultPlanningStages: ["s1", "s2", "s3", "s4", "s5", "s6"],
+      })
+      const multiPlanningLastRowY = multiRowLayout.flowNodes.find((n) => n.id === "s6")!.position.y
+      const multiExecFirstNodeY = multiRowLayout.flowNodes.find((n) => n.id === "exec1")!.position.y
+      expect(multiExecFirstNodeY - multiPlanningLastRowY).toBe(NODE_HEIGHT + LANE_GAP)
+      expect(multiExecFirstNodeY - multiPlanningLastRowY).toBe(150)
+    })
   })
 })

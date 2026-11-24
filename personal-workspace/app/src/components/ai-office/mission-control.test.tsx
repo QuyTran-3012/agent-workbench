@@ -8,13 +8,15 @@ const labels: MissionLabels = {
   stages: {},
   status: { idle: "Idle", running: "Running", completed: "Completed", failed: "Failed", blocked: "Blocked" },
   edge: { idle: "Idle", transferring: "Transferring", completed: "Done", failed: "Rejected" },
-  metrics: { stages: "Stages", running: "Running", failed: "Failed", tokensCost: "Tokens / Cost", events: "Events" },
+  metrics: { runs: "Runs", running: "Running", failed: "Failed", tokensCost: "Tokens / Cost", events: "Events" },
   board: "Tasks",
   taskStates: { BLOCKED: "Blocked task", COMPLETED: "Completed task", FAILED: "Failed task" },
   terminal: "Log",
   timeline: "Timeline",
   empty: "No events",
   contextSelect: "Context",
+  contextPlanning: "Planning",
+  contextTasks: "Tasks",
   plan: "Plan",
   lanes: {
     planning: "Planning",
@@ -56,8 +58,9 @@ describe("MissionControl", () => {
 
   it("renders the 4 new metrics and event count in terminal header", () => {
     const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
-    // Stages: MISSION_STAGES.length (14)
-    expect(html).toContain(`>${MISSION_STAGES.length}</dd>`)
+    // Runs: 1 (run.started event in t1 context)
+    expect(html).toContain('data-testid="metric-runs"')
+    expect(html).toContain(">1</dd>")
     // Running across all contexts: 1
     expect(html).toContain(">1</dd>")
     // Failed/blocked tasks: 1 (t1 is BLOCKED)
@@ -214,5 +217,135 @@ describe("MissionControl", () => {
       <MissionControl initialState={planState} projectId="p" labels={labels} live={false} />
     )
     expect(html).toContain("Plan · dd8f3acc")
+  })
+
+  it("organizes context select into a planning optgroup and separate task optgroups per group", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Foundation",
+        tasks: [
+          { id: "task-101", key: "TASK-101", title: "Setup Database" },
+          { id: "task-102", key: "TASK-102", title: "Setup Auth" },
+        ],
+      },
+      {
+        id: "req-2",
+        title: "P02 · Architecture",
+        tasks: [],
+      },
+    ]
+
+    const html = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        contextGroups={contextGroups}
+      />
+    )
+
+    // Planning optgroup contains all group options
+    const planningGroupMatch = html.match(/<optgroup label="Planning">([\s\S]*?)<\/optgroup>/)
+    expect(planningGroupMatch).toBeTruthy()
+    const planningContent = planningGroupMatch![1]
+    expect(planningContent).toContain('value="req-1"')
+    expect(planningContent).toContain("P01 · Foundation")
+    expect(planningContent).toContain('value="req-2"')
+    expect(planningContent).toContain("P02 · Architecture")
+    expect(planningContent).not.toContain("task-101")
+    expect(planningContent).not.toContain("task-102")
+
+    // Tasks optgroup only for groups with at least one task
+    const taskGroupMatch = html.match(/<optgroup label="Tasks · P01 · Foundation">([\s\S]*?)<\/optgroup>/)
+    expect(taskGroupMatch).toBeTruthy()
+    const taskContent = taskGroupMatch![1].replaceAll("<!-- -->", "")
+    expect(taskContent).toContain('value="task-101"')
+    expect(taskContent).toContain("TASK-101: Setup Database")
+    expect(taskContent).toContain('value="task-102"')
+    expect(taskContent).toContain("TASK-102: Setup Auth")
+    expect(taskContent).not.toContain("req-1")
+
+    // No tasks optgroup for req-2 (0 tasks)
+    expect(html).not.toContain('label="Tasks · P02 · Architecture"')
+
+    // Verify no optgroup contains both a request id and a task id
+    const allOptgroups = html.match(/<optgroup[\s\S]*?<\/optgroup>/g) ?? []
+    expect(allOptgroups.length).toBe(2)
+    for (const og of allOptgroups) {
+      const hasReq = og.includes('value="req-')
+      const hasTask = og.includes('value="task-')
+      expect(hasReq && hasTask).toBe(false)
+    }
+  })
+
+  it("counts run.started events for the selected context in the runs tile", () => {
+    const multiRunState = projectEvents(initialMissionState(), [
+      ev("1", "run.started", { stage: "requirements" }, "t1"),
+      ev("2", "run.started", { stage: "planning" }, "t1"),
+      ev("3", "run.started", { stage: "requirements" }, "t2"),
+      {
+        id: "4",
+        projectId: "p",
+        requestId: "req-1",
+        type: "run.started",
+        payload: { stage: "architecture" },
+        createdAt: new Date(0),
+      },
+      {
+        id: "5",
+        projectId: "p",
+        type: "run.started",
+        payload: { stage: "git" },
+        createdAt: new Date(0),
+      },
+    ])
+
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01",
+        tasks: [
+          { id: "t1", key: "TASK-1", title: "Task 1" },
+          { id: "t2", key: "TASK-2", title: "Task 2" },
+        ],
+      },
+    ]
+
+    // Context t1: 2 runs
+    const htmlT1 = renderToString(
+      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="t1" contextGroups={contextGroups} />
+    )
+    const t1Tile = htmlT1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
+    expect(t1Tile).toContain(">2</dd>")
+
+    // Context t2: 1 run
+    const htmlT2 = renderToString(
+      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="t2" contextGroups={contextGroups} />
+    )
+    const t2Tile = htmlT2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
+    expect(t2Tile).toContain(">1</dd>")
+
+    // Context req-1: 1 run
+    const htmlReq1 = renderToString(
+      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="req-1" contextGroups={contextGroups} />
+    )
+    const req1Tile = htmlReq1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
+    expect(req1Tile).toContain(">1</dd>")
+
+    // Project-level context (when currentContext is "project"): counts all 5 run.started events
+    const projectOnlyState = projectEvents(initialMissionState(), [
+      ev("1", "run.started", { stage: "requirements" }, "t1"),
+      ev("2", "run.started", { stage: "planning" }, "t1"),
+      ev("3", "run.started", { stage: "requirements" }, "t2"),
+      { id: "4", projectId: "p", type: "run.started", payload: { stage: "git" }, createdAt: new Date(0) },
+      { id: "5", projectId: "p", type: "run.started", payload: { stage: "final-review" }, createdAt: new Date(0) },
+    ])
+    const htmlProject = renderToString(
+      <MissionControl initialState={projectOnlyState} projectId="p" labels={labels} live={false} initialContext="project" />
+    )
+    const projectTile = htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
+    expect(projectTile).toContain(">5</dd>")
   })
 })
