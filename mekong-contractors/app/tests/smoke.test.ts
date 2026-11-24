@@ -8,6 +8,13 @@ describe("Smoke Test — Mekong Contractors App", () => {
     const page = HomePage();
     expect(page).toBeDefined();
     expect(page.type).toBe("main");
+
+    const children = React.Children.toArray(page.props.children) as Array<
+      React.ReactElement<{ children: React.ReactNode }>
+    >;
+    const [h1, p] = children;
+    expect(h1.props.children).toBe("Nhà Thầu Miền Tây");
+    expect(p.props.children).toContain("Đồng bằng sông Cửu Long");
   });
 
   it("exports root layout metadata with app branding", () => {
