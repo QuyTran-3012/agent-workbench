@@ -21,6 +21,7 @@ import type {
   StageNode,
 } from "@/modules/ai-office/event-projection"
 import { StatusIndicator } from "./status-indicator"
+import { StageAttempts, type StageAttemptsLabels } from "./stage-attempts"
 
 export type LaneId = "planning" | "execution" | "browser-qa" | "release"
 
@@ -316,6 +317,7 @@ export interface FlowCanvasLabels {
     artifacts?: string
     noArtifacts?: string
     close?: string
+    stageAttempts?: StageAttemptsLabels
   }
 }
 
@@ -329,6 +331,8 @@ export interface FlowDetailsPanelProps {
   edges?: Record<string, EdgeStatus>
   edgeArtifacts?: Record<string, string[]>
   labels: FlowCanvasLabels
+  contextId?: string
+  contextKind?: "task" | "request"
   onClose: () => void
 }
 
@@ -338,6 +342,8 @@ export function FlowDetailsPanel({
   edges = {},
   edgeArtifacts = {},
   labels,
+  contextId,
+  contextKind,
   onClose,
 }: FlowDetailsPanelProps) {
   const isNode = selection.type === "node"
@@ -447,6 +453,15 @@ export function FlowDetailsPanel({
             </div>
           )}
         </dl>
+      )}
+
+      {isNode && contextId && (
+        <StageAttempts
+          contextId={contextId}
+          contextKind={contextKind ?? "task"}
+          stage={stage!}
+          labels={panelLabels.stageAttempts}
+        />
       )}
 
       {!isNode && (
@@ -724,6 +739,8 @@ export interface FlowCanvasProps {
   selected?: FlowSelection | null
   onSelect?: (selection: FlowSelection | null) => void
   initialSelected?: FlowSelection | null
+  contextId?: string
+  contextKind?: "task" | "request"
 }
 
 export function FlowCanvas({
@@ -736,6 +753,8 @@ export function FlowCanvas({
   selected: propSelected,
   onSelect: propOnSelect,
   initialSelected,
+  contextId,
+  contextKind,
 }: FlowCanvasProps) {
   const [internalSelected, setInternalSelected] = useState<FlowSelection | null>(
     initialSelected ?? null
@@ -910,6 +929,8 @@ export function FlowCanvas({
           edges={edges}
           edgeArtifacts={edgeArtifacts}
           labels={labels}
+          contextId={contextId}
+          contextKind={contextKind}
           onClose={() => handleSelect(null)}
         />
       )}

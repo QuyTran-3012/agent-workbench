@@ -260,6 +260,17 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return res
   }, [tasks, filterErrors])
 
+  const isProjectContext = currentContext === "project"
+  const isRequestContext = Boolean(
+    !isProjectContext && contextGroups?.some((group) => group.id === currentContext)
+  )
+  const canvasContextKind: "task" | "request" | undefined = isProjectContext
+    ? undefined
+    : isRequestContext
+      ? "request"
+      : "task"
+  const canvasContextId = isProjectContext ? undefined : currentContext
+
   return (
     <div className="flex flex-col gap-4" data-testid="mission-control">
       <SummaryMetrics
@@ -310,7 +321,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                         >
                           {group.tasks.map((task) => (
                             <option key={task.id} value={task.id}>
-                              {task.key}: {task.title}
+                              {`${task.key}: ${task.title}`}
                             </option>
                           ))}
                         </optgroup>
@@ -336,6 +347,8 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           edgeArtifacts={rawState.edgeArtifacts}
           labels={labels}
           lanes={hasLanes ? lanes : undefined}
+          contextId={canvasContextId}
+          contextKind={canvasContextKind}
         />
       </div>
 

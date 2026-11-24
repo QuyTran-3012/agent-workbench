@@ -348,4 +348,38 @@ describe("MissionControl", () => {
     const projectTile = htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
     expect(projectTile).toContain(">5</dd>")
   })
+
+  it("determines contextKind as request for planning group and task for task context", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "Feature Request 1",
+        tasks: [{ id: "task-1", key: "TASK-1", title: "Task One" }],
+      },
+    ]
+
+    const htmlReq = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlReq).toContain("Feature Request 1")
+
+    const htmlTask = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="task-1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlTask).toContain("TASK-1: Task One")
+  })
 })

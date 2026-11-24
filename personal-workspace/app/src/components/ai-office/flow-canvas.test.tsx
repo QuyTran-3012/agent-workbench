@@ -431,6 +431,18 @@ describe("FlowCanvas component", () => {
       />
     )
     expect(openHtml).toContain('data-testid="flow-details-panel"')
+
+    // 5. FlowCanvas with node selection and contextId renders StageAttempts
+    const attemptsHtml = renderToString(
+      <FlowCanvas
+        nodes={{ requirements: { status: "running" } }}
+        labels={labels}
+        selected={{ type: "node", stage: "requirements" }}
+        contextId="task-100"
+        contextKind="task"
+      />
+    )
+    expect(attemptsHtml).toContain('data-testid="stage-attempts"')
   })
 
   it("renders bilingual labels properly in Vietnamese", () => {
