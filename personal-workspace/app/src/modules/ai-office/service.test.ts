@@ -93,6 +93,7 @@ const mockTx: MockTransaction = {
     findMany: vi.fn(),
   },
   aiOfficeEvent: {
+    findFirst: vi.fn().mockResolvedValue(null),
     create: vi.fn().mockResolvedValue({
       id: BigInt(100),
       projectId: "prj-1",
@@ -363,6 +364,61 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     const blocked = mockTx.aiOfficeEvent.create.mock.calls.find((c) => c[0].data.type === "task.blocked")
     expect(blocked?.[0].data.payload.issues).toHaveLength(1)
     expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
+  })
+
+  it("pre-start skill check uses the scope-filtered profile skills", async () => {
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-scope-1",
+      key: "TASK-1",
+      title: "Backend task",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      requiresUi: false,
+      plan: { id: "plan-1", planVersion: 1, digest: activeDigest, artifactDir: null },
+    })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-scope-1"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "run-scope-1", attempt: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "task-scope-1", state: "QUEUED", version: 2 })
+
+    const taskExecModule = await import("./task-execution")
+    const execSpy = vi.spyOn(taskExecModule, "loadTaskExecution").mockResolvedValueOnce({
+      key: "TASK-1",
+      title: "Backend task",
+      touchesBackend: true,
+      requiresUi: false,
+    } as never)
+
+    const skillsModule = await import("./skills")
+    const spy = vi.spyOn(skillsModule, "validateStageSkills").mockImplementation(async (args) => {
+      if (args.skills.includes("shadcn")) {
+        return { ok: false, issues: [{ skill: "shadcn", code: "missing" }] }
+      }
+      return { ok: true, resolved: [] }
+    })
+
+    try {
+      const outcome = await startTaskService({
+        taskId: "task-scope-1",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "key-scope-1",
+        profileSnapshot: {
+          profiles: [
+            { stage: "implementation", role: "developer", cli: "claude", enabled: true, skills: ["shadcn"] },
+          ],
+        },
+      })
+      expect(outcome.task).toBeDefined()
+    } finally {
+      spy.mockRestore()
+      execSpy.mockRestore()
+    }
   })
 
   it("Start stores policySnapshot.policy in the run and keeps existing snapshot keys", async () => {
@@ -1496,7 +1552,9 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
     mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
     mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
-    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue({ id: "previous-run", attempt: 1 })
+    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(1)
+    mockTx.aiOfficeEvent.findFirst.mockResolvedValueOnce({ payload: { stage: "verification" } })
     mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "retry-run", attempt: 1 })
 
     const outcome = await retryTaskService("retry-task", 4, "user-1", "retry-key")
@@ -1504,7 +1562,10 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     expect(outcome.task.state).toBe("QUEUED")
     expect(mockTx.aiOfficeTaskRun.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        policySnapshot: expect.objectContaining({ workflow: expect.objectContaining({ id: "backend-feature" }) }),
+        policySnapshot: expect.objectContaining({
+          workflow: expect.objectContaining({ id: "backend-feature" }),
+          retryCheckpoint: { stage: "verification", sourceRunId: "previous-run" },
+        }),
       }),
     }))
   })

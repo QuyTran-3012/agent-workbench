@@ -49,6 +49,7 @@ export class WorkflowValidationError extends Error {
 export const WorkflowWhenSchema = z
   .object({
     requires_ui: z.boolean().optional(),
+    touches_backend: z.boolean().optional(),
     release_requested: z.boolean().optional(),
     browser_qa_requested: z.boolean().optional(),
     target: z.enum(["staging", "production"]).optional(),
@@ -211,16 +212,21 @@ export function resolveWorkflowStages(
   def: WorkflowDef | WorkflowSnapshot,
   ctx: {
     requiresUi: boolean
+    touchesBackend?: boolean
     releaseRequested: boolean
     browserQaRequested?: boolean
     target?: string
   }
 ): ResolvedWorkflowStage[] {
   const browserQaRequested = ctx.browserQaRequested ?? false
+  const touchesBackend = ctx.touchesBackend ?? true
   return def.stages.map((stage) => {
     let skipped = false
     if (stage.when) {
       if (stage.when.requires_ui !== undefined && stage.when.requires_ui !== ctx.requiresUi) {
+        skipped = true
+      }
+      if (stage.when.touches_backend !== undefined && stage.when.touches_backend !== touchesBackend) {
         skipped = true
       }
       if (

@@ -172,8 +172,11 @@ describe("argv builders and runners", () => {
   it("codex argv uses pinned flags and stdin dash", () => {
     const a = buildCodexArgv(req())
     expect(a.slice(0, 3)).toEqual(["codex", "exec", "--json"])
-    expect(a).toContain("workspace-write")
+    expect(a).toContain("--dangerously-bypass-approvals-and-sandbox")
     expect(a.at(-1)).toBe("-")
+    const plan = buildCodexArgv({ ...req(), stage: "planning" })
+    expect(plan).toContain("workspace-write")
+    expect(plan).not.toContain("--dangerously-bypass-approvals-and-sandbox")
   })
   it("claude argv contains --effort high as adjacent items when req() is used, with --model still present", () => {
     const a = buildClaudeArgv(req())

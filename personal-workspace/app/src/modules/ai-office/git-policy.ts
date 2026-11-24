@@ -36,6 +36,9 @@ export async function commitTaskBranch(opts: {
   worktreePath: string
   branch: string
   message: string
+  allowedFiles?: string[]
+  /** Branch the task branched from; the scope check covers commits made since then. */
+  baseBranch?: string
   protectedBranches: string[]
   run: HostCommandRunner
 }): Promise<{ sha: string }> {
@@ -45,7 +48,7 @@ export async function commitTaskBranch(opts: {
   const git = async (args: string[]) => {
     const r = await run("git", args, { cwd })
     if (r.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr.trim() || r.error || r.exitCode}`)
-    return r.stdout.trim()
+    return args.includes("-z") ? r.stdout : r.stdout.trim()
   }
 
   // Check the real branch of the worktree, not what the caller claims.
@@ -53,6 +56,17 @@ export async function commitTaskBranch(opts: {
   if (current !== opts.branch) throw new Error(`Worktree is on '${current}', expected '${opts.branch}'`)
   assertRuntimeBranch(current, opts.protectedBranches)
 
+  if (opts.allowedFiles?.length) {
+    // Diff from the branch point, not HEAD: an agent may have committed out-of-scope files itself.
+    const from = opts.baseBranch ? await git(["merge-base", "HEAD", opts.baseBranch]) : "HEAD"
+    const changed = await git(["diff", "--name-only", "-z", "--no-renames", from])
+    const untracked = await git(["ls-files", "--others", "--exclude-standard", "-z"])
+    const outside = [...new Set((changed + untracked).split("\0").filter(Boolean))]
+      .filter((file) => !opts.allowedFiles!.some((allowed) =>
+        file === allowed || (allowed.endsWith("/") && file.startsWith(allowed))
+      ))
+    if (outside.length) throw new Error(`Changes outside approved task files: ${outside.slice(0, 10).join(", ")}`)
+  }
   await git(["add", "-A"])
   // Nothing staged (e.g. redelivery after a crash post-commit): report the existing HEAD.
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd })

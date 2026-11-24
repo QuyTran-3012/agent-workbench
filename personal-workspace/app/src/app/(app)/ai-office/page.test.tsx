@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   listProjects: vi.fn(),
   listRequests: vi.fn(),
   listPlans: vi.fn(),
+  listTasks: vi.fn(),
   getLatestEvents: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
@@ -29,6 +30,7 @@ vi.mock("@/modules/ai-office/service", () => ({
   listProjectsService: mocks.listProjects,
   listRequestsService: mocks.listRequests,
   listPlansService: mocks.listPlans,
+  listTasksService: mocks.listTasks,
 }))
 
 vi.mock("@/modules/ai-office/events", () => ({
@@ -44,6 +46,7 @@ describe("AiOfficePage", () => {
     mocks.listProjects.mockResolvedValue([])
     mocks.listRequests.mockResolvedValue([])
     mocks.listPlans.mockResolvedValue([])
+    mocks.listTasks.mockResolvedValue([])
   })
 
   test("rejects regular users with notFound (404)", async () => {

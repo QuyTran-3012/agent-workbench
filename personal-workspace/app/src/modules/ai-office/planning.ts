@@ -191,9 +191,13 @@ const TASKS_JSON_GUIDE = [
   '{ "key": "TASK-1", "title": "<= 250 chars", "description": "what to change, which files, how to check it; enough for a developer who has not read the request",',
   '  "phase": "implementation", "assignedRole": "developer", "priority": "low|medium|high|urgent", "dependencies": ["TASK-n"],',
   '  "allowedFiles": ["paths the task may change"], "verification": ["exact commands that prove it works"],',
-  '  "workflow": "<id from the list>", "requiresUi": true|false, "workflowReason": "<one sentence>" }',
+  '  "workflow": "<id from the list>", "requiresUi": true|false, "touchesBackend": true|false, "workflowReason": "<one sentence>" }',
+  "requiresUi: the task changes UI code; touchesBackend: the task changes server code, API, database or workers. Both can be true.",
   "Keys are TASK-1, TASK-2, ... in order; dependencies only point to earlier keys (no cycles).",
-  "Every task automatically goes through implementation, verification, security, git and final-review, so do not add separate test, review or commit tasks.",
+  'Set stageContext to an object keyed by stage ID. Each entry selects documents from this plan by filename. Include only material relevant to that stage.',
+  'For Node projects whose complete verification uses standard npm scripts, set verificationScripts to {"appDir":"repo-relative package directory or .","scripts":["lint","typecheck","test","build"]}. Omit it when verification needs other commands or judgment.',
+  'For Browser QA, set browserQa to {"appDir":"repo-relative app directory or .","routes":["/affected-route"]}. Use literal paths for allowedFiles and a trailing slash for approved directories.',
+  "Use the workflow to determine which stages run. Do not create separate tasks just to repeat workflow checks, review, or commit.",
   "Each task must be small enough for one agent run and leave the app building.",
   "Choosing workflow per task:",
   "- several modules touching both DB/API and UI → full-sdlc",
@@ -414,7 +418,8 @@ export async function runPlanningPipeline(
     select: { planVersion: true },
   })
   const nextPlanVersion = (latestPlan?.planVersion ?? 0) + 1
-  const planDir = getPlanArtifactDir(request.project.key, nextPlanVersion, artifactsRoot)
+  const legacyDir = getPlanArtifactDir(request.project.key, nextPlanVersion, artifactsRoot)
+  const planDir = path.join(path.dirname(legacyDir), request.id, path.basename(legacyDir))
 
   let workflowDefs: Map<string, WorkflowDef> | null = null
   try {
@@ -424,9 +429,10 @@ export async function runPlanningPipeline(
   }
   const loadedWorkflowIds = new Set(workflowDefs?.keys() ?? [])
 
+  const compact = !request.requiresUi && ["small-change", "hotfix"].includes(request.workflowId ?? "")
   const stages: PlanningStage[] = request.requiresUi
     ? [...PLANNING_STAGES]
-    : ["requirements", "architecture", "planning"]
+    : compact ? ["planning"] : ["requirements", "architecture", "planning"]
 
   const cliFor = (stage: PlanningStage): ValidCli => {
     const c = profileMap.get(`${stage}::${STAGE_DEFS[stage].role}`)?.cli
@@ -528,7 +534,9 @@ export async function runPlanningPipeline(
         earlier.length ? ["", "Read the earlier stage outputs first:", ...earlier].join("\n") : "",
         "",
         "## Your job",
-        def.task,
+        compact && stage === "planning"
+          ? "Summarize requirements, acceptance criteria, and any affected architecture directly in plan.md and each task description. Write plan.md and tasks.json."
+          : def.task,
         stage === "planning" ? `\n${planningGuideLines}` : "",
         "",
         `Write exactly these files into ${outputDir}: ${def.files.join(", ")}. Write in the language of the request.`,
@@ -587,6 +595,14 @@ export async function runPlanningPipeline(
         if (name === "tasks.json") {
           try {
             tasksJsonItems = parseAndValidateTasksJson(content)
+            const available = new Set(stages.flatMap((id) => STAGE_DEFS[id].files))
+            for (const task of tasksJsonItems) {
+              for (const context of Object.values(task.stageContext ?? {})) {
+                for (const filename of context.documents) {
+                  if (!available.has(filename)) throw new Error(`${task.key} references missing plan document ${filename}`)
+                }
+              }
+            }
           } catch (err) {
             return await fail(`tasks.json invalid: ${err instanceof Error ? err.message : String(err)}`)
           }
@@ -673,10 +689,12 @@ export async function runPlanningPipeline(
     for (const item of tasksJsonItems) {
       const resolved = resolveTaskWorkflow(item, request, loadedWorkflowIds)
 
+      const key = taken.has(item.key.toUpperCase()) ? freshKey() : item.key
+      taken.add(key.toUpperCase())
       const task = await createTask(tx, {
         projectId: request.projectId,
         planId: submittedPlan.id,
-        key: taken.has(item.key.toUpperCase()) ? freshKey() : item.key,
+        key,
         title: item.title,
         description: item.description ?? null,
         workflowId: resolved.workflowId,

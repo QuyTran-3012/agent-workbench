@@ -59,6 +59,28 @@ describe("git policy", () => {
     )
   })
 
+  it("rejects changes outside the approved scope before staging them", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.mkdirSync(path.join(repo, "src"))
+    fs.writeFileSync(path.join(repo, "src", "ok.txt"), "ok")
+    fs.writeFileSync(path.join(repo, "outside.txt"), "outside")
+    const options = { ...base(), branch: "ai-office/TASK-1", message: "scope", allowedFiles: ["src/"] }
+    await expect(commitTaskBranch(options)).rejects.toThrow("outside.txt")
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+    fs.unlinkSync(path.join(repo, "outside.txt"))
+    await commitTaskBranch(options)
+    expect(git("show", "--format=", "--name-only", "HEAD")).toBe("src/ok.txt")
+  })
+
+  it("rejects out-of-scope files the agent already committed itself", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.writeFileSync(path.join(repo, "outside.txt"), "outside")
+    git("add", ".")
+    git("commit", "-m", "agent commit")
+    const options = { ...base(), branch: "ai-office/TASK-1", message: "scope", allowedFiles: ["src/"], baseBranch: "main" }
+    await expect(commitTaskBranch(options)).rejects.toThrow("outside.txt")
+  })
+
   it("commits on ai-office/TASK-1 and returns the HEAD sha", async () => {
     git("checkout", "-b", "ai-office/TASK-1")
     fs.writeFileSync(path.join(repo, "b.txt"), "b")

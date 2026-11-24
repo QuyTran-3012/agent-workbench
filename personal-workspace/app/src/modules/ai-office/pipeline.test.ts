@@ -35,7 +35,12 @@ function makeDb() {
   let seq = 0
   let eventSeq = 0
   const match = (row: Row, where: Row) =>
-    Object.entries(where).every(([k, v]) => (v && typeof v === "object" && "notIn" in v ? !v.notIn.includes(row[k]) : row[k] === v))
+    Object.entries(where).every(([k, v]) => {
+      if (k === "OR") return v.some((clause: Row) => match(row, clause))
+      if (v && typeof v === "object" && "notIn" in v) return !v.notIn.includes(row[k])
+      if (v && typeof v === "object" && "in" in v) return v.in.includes(row[k])
+      return row[k] === v
+    })
   const one = (rows: Row[], where: Row) => rows.find((r) => match(r, where)) ?? null
   const must = (rows: Row[], where: Row) => {
     const r = one(rows, where)
@@ -83,6 +88,7 @@ function makeDb() {
       findUnique: async ({ where }: Row) => one(state.agentRuns, where),
       findFirst: async ({ where }: Row) => [...state.agentRuns].filter((r) => match(r, where)).sort((a, b) => b.seq - a.seq)[0] ?? null,
       count: async ({ where }: Row) => state.agentRuns.filter((r) => match(r, where)).length,
+      findMany: async ({ where }: Row) => state.agentRuns.filter((r) => match(r, where)).sort((a, b) => b.seq - a.seq),
     },
     aiOfficeHandoff: {
       create: async ({ data }: Row) => {
@@ -100,7 +106,10 @@ function makeDb() {
         return state.events.filter((e) => match(e, where))
       },
     },
-    aiOfficeArtifact: { create: async ({ data }: Row) => void state.artifacts.push(data) },
+    aiOfficeArtifact: {
+      create: async ({ data }: Row) => void state.artifacts.push(data),
+      findMany: async ({ where }: Row) => state.artifacts.filter((row) => match(row, where)),
+    },
     $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
       const snap = structuredClone(state)
       try {
@@ -184,6 +193,42 @@ describe("runTaskPipeline", () => {
     const started = events.filter((e) => e.type === "run.started")
     expect(started[0].payload).toMatchObject({ stage: "implementation", role: "developer", cli: "claude" })
     expect(started[0].payload.agentRunId).toBeTruthy()
+  })
+
+  it("hands approved checks and accepted evidence to their downstream stages", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: ["src/"], verification: ["npm run lint"] } }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(prompts.implementation).toContain("Approved file scope: src/")
+    expect(prompts.verification).toContain("npm run lint")
+    expect(prompts.security).toContain("Accepted verification evidence:")
+    expect(prompts["final-review"]).toContain("Accepted security evidence:")
+    expect(prompts["final-review"]).toContain("Accepted browser-qa evidence:")
+  })
+
+  it("gives final review the plan's acceptance documents when the task has no stage context", async () => {
+    const h = makeDb()
+    const planDir = path.join(tmp, "plan")
+    fs.mkdirSync(planDir, { recursive: true })
+    fs.writeFileSync(path.join(planDir, "acceptance.md"), "criteria")
+    fs.writeFileSync(path.join(planDir, "plan.md"), "plan")
+    h.get().plans[0].artifactDir = planDir
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile!, "utf8")
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(prompts["final-review"]).toContain(path.join(planDir, "acceptance.md"))
+    expect(prompts["final-review"]).toContain(path.join(planDir, "plan.md"))
+    expect(prompts["final-review"]).not.toContain("requirements.md")
   })
 
   it("failing verification loops back at most 3 times then FAILED(test_fail)", async () => {
@@ -480,6 +525,112 @@ describe("runTaskPipeline", () => {
     const resNonUi = await go(hNonUi, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(resNonUi.finalState).toBe("COMPLETED")
     expect(stagesRun(hNonUi)).toEqual(["implementation", "security"])
+  })
+
+  it("filters stage skills by task scope and evaluates security when condition (4 cases)", async () => {
+    const defaultSkills = [
+      "vercel-react-best-practices",
+      "shadcn",
+      "prisma-client-api",
+      "incremental-implementation",
+      "test-driven-development",
+    ]
+
+    const cases = [
+      {
+        name: "chỉ UI",
+        requiresUi: true,
+        execution: { touchesBackend: false },
+        expectedSkills: [
+          "vercel-react-best-practices",
+          "shadcn",
+          "incremental-implementation",
+          "test-driven-development",
+        ],
+        securityRan: false,
+      },
+      {
+        name: "chỉ backend",
+        requiresUi: false,
+        execution: { touchesBackend: true },
+        expectedSkills: [
+          "prisma-client-api",
+          "incremental-implementation",
+          "test-driven-development",
+        ],
+        securityRan: true,
+      },
+      {
+        name: "cả hai",
+        requiresUi: true,
+        execution: { touchesBackend: true },
+        expectedSkills: defaultSkills,
+        securityRan: true,
+      },
+      {
+        name: "task cũ",
+        requiresUi: true,
+        execution: undefined,
+        expectedSkills: [
+          "vercel-react-best-practices",
+          "shadcn",
+          "incremental-implementation",
+          "test-driven-development",
+        ],
+        securityRan: false,
+      },
+    ]
+
+    for (const c of cases) {
+      events = []
+      const h = makeDb()
+      h.get().plans[0].request.requiresUi = c.requiresUi
+      h.get().tasks[0].requiresUi = c.requiresUi
+      h.get().taskRuns[0].profileSnapshot = {
+        profiles: [
+          {
+            stage: "implementation",
+            role: "developer",
+            cli: "claude",
+            enabled: true,
+            skills: defaultSkills,
+          },
+          {
+            stage: "security",
+            role: "auditor",
+            cli: "claude",
+            enabled: true,
+            skills: [],
+          },
+        ],
+      }
+      h.get().taskRuns[0].policySnapshot = {
+        workflow: {
+          id: "small-change",
+          version: 1,
+          sha256: "hash-sc",
+          stages: [
+            { id: "implementation", role: "developer" },
+            { id: "security", role: "auditor", when: { touches_backend: true } },
+          ],
+        },
+        execution: c.execution,
+      }
+
+      let capturedImplementationSkills: string[] | undefined
+      const validateSkills = vi.fn().mockImplementation(async (input: { stage: string; skills: string[] }) => {
+        if (input.stage === "implementation") {
+          capturedImplementationSkills = input.skills
+        }
+        return { ok: true, resolved: [] }
+      })
+
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { validateSkills })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(capturedImplementationSkills).toEqual(c.expectedSkills)
+      const securitySkipped = events.some((e) => e.type === "stage.skipped" && e.payload?.stage === "security")
+      expect(!securitySkipped).toBe(c.securityRan)
+    }
   })
 
   it("task.requiresUi false overrides request true in pipeline stage resolution", async () => {
@@ -1082,5 +1233,27 @@ describe("runTaskPipeline", () => {
       expect(seen[1]).toContain("Bug report")
       expect(seen[1]).toContain('"failed":2')
     })
+  })
+})
+
+describe("Retry stage checkpoint", () => {
+  it.each(["verification", "security", "browser-qa", "git", "final-review"])("starts retry at %s without rerunning implementation", async (stage) => {
+    const h = makeDb()
+    const wt = path.join(tmp, "wt")
+    fs.mkdirSync(wt, { recursive: true })
+    fs.writeFileSync(path.join(wt, ".git"), "gitdir: test")
+    h.get().tasks[0].worktreePath = wt
+    h.get().tasks[0].branch = "ai-office/TASK-1"
+    h.get().taskRuns[0].policySnapshot = { retryCheckpoint: { stage, sourceRunId: "previous-run" } }
+    const seen: string[] = []
+    const fake = createFakeStageRunner(script({}))
+    const outcome = await go(h, async (request) => {
+      seen.push(request.stage)
+      return fake(request)
+    })
+    expect(outcome.finalState).toBe("COMPLETED")
+    expect(seen).not.toContain("implementation")
+    if (stage !== "git") expect(seen[0]).toBe(stage)
+    if (stage === "git") expect(commit).toHaveBeenCalledTimes(1)
   })
 })

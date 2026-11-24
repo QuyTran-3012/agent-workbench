@@ -2,7 +2,7 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
-import type { StageRunRequest } from "./types"
+import { EXECUTION_STAGES, type StageRunRequest } from "./types"
 import {
   type CliKind,
   type CliStatus,
@@ -199,11 +199,14 @@ export function buildCodexArgv(req: StageRunRequest): string[] {
     "--json",
     "-o",
     path.join(req.outputDir, "final-message.txt"),
-    "-s",
-    "workspace-write",
     "-C",
     req.cwd,
   ]
+  if (EXECUTION_STAGES.some((stage) => stage === req.stage)) {
+    argv.push("--dangerously-bypass-approvals-and-sandbox")
+  } else {
+    argv.push("-s", "workspace-write", "--add-dir", req.outputDir)
+  }
   if (req.model) argv.push("-m", req.model)
   if (req.effort) argv.push("-c", `model_reasoning_effort=${req.effort}`)
   argv.push("-")

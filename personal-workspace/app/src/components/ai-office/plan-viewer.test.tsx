@@ -110,6 +110,55 @@ describe("PlanViewer Component", () => {
     expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-1"')
   })
 
+  it("renders scope badges: UI, Backend, or UI + Backend", () => {
+    const plan: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          id: "task-1",
+          key: "TASK-1",
+          title: "Both UI and Backend",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: true,
+          touchesBackend: true,
+        },
+        {
+          id: "task-2",
+          key: "TASK-2",
+          title: "Backend only",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: false,
+          touchesBackend: true,
+        },
+        {
+          id: "task-3",
+          key: "TASK-3",
+          title: "UI only",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: true,
+          touchesBackend: false,
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[plan]} />)
+    expect(html).toContain("UI + Backend")
+    expect(html).toContain("Backend")
+    expect(html).toContain("UI")
+  })
+
   it("renders fallback text 'theo yêu cầu' when workflowId is null", () => {
     const planWithNullWorkflow: PlanData = {
       ...samplePlans[0],

@@ -1,3 +1,5 @@
+import type { TaskPlanItem } from "./validation"
+import { resolveTaskDirectory } from "./task-execution"
 import { briefPath, reportPath, writePlanProgress } from "./plan-docs"
 import { recordUsage } from "./usage-record"
 import "server-only"
@@ -23,7 +25,8 @@ import {
   type GraphFs,
   type GraphInfo,
 } from "./graphify"
-import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill } from "./skills"
+import { resolveTaskScope, filterSkillsByScope } from "./skill-scope"
+import { cliReportsSkillLoad, loadDefaultSkillRegistry, validateStageSkills, type SkillIssue, type ResolvedSkill, type SkillRegistryEntry } from "./skills"
 import { assertValidTaskTransition } from "./state-machine"
 import { type ErrorKind, type TaskState } from "./types"
 import {
@@ -112,6 +115,7 @@ export interface PipelineDeps {
     cli: "claude" | "agy" | "codex"
     skills: string[]
   }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
+  skillRegistry?: Pick<SkillRegistryEntry, "id" | "appliesTo">[]
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
 }
 
@@ -142,6 +146,14 @@ export async function runTaskPipeline(
       return validateStageSkills({ skills, cli, registry, repoRoot, pluginRoot })
     })
 
+  let cachedRegistry = deps.skillRegistry
+  const getSkillRegistry = async () => {
+    if (!cachedRegistry) {
+      cachedRegistry = (await loadDefaultSkillRegistry()).registry
+    }
+    return cachedRegistry
+  }
+
   const taskRun = await db.aiOfficeTaskRun.findUniqueOrThrow({ where: { id: opts.taskRunId } })
   const taskId = taskRun.taskId
   const task0 = await db.aiOfficeTask.findUniqueOrThrow({ where: { id: taskId } })
@@ -160,27 +172,40 @@ export async function runTaskPipeline(
     }
   }
 
-  const planContextLines = async (contextDir?: string): Promise<string[]> => {
+  const planContextLines = async (stage: ExecutionStage, contextDir?: string): Promise<string[]> => {
+    const stageContext = execution?.stageContext?.[stage]
     try {
       const plan = await db.aiOfficePlan.findUnique({ where: { id: task0.planId }, include: { request: true } })
-      const deps = await db.aiOfficeTaskDependency.findMany({ where: { taskId }, include: { dependsOnTask: true } })
+      const deps = stage === "implementation" ? await db.aiOfficeTaskDependency.findMany({ where: { taskId }, include: { dependsOnTask: true } }) : []
       const lines: string[] = []
-      if (plan?.request) lines.push(`Request: ${plan.request.title}
+      if (plan?.request && stage === "implementation" && !stageContext) lines.push(`Request: ${plan.request.title}
 ${plan.request.body ?? ""}`.trim())
-      const planDir = plan ? getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot) : null
+      const planDir = plan ? plan.artifactDir ?? getPlanArtifactDir(project.key, plan.planVersion, opts.artifactsRoot) : null
       if (planDir) {
-        const names = ["requirements.md", "plan.md", "architecture.md"]
-        if (contextDir) names.push("system-design.md", "ux-spec.md", "component-spec.md", "design-spec.md")
-        const files = (await Promise.all(names.map((name) => {
+        const names = stageContext?.documents ?? (stage === "implementation"
+          ? ["requirements.md", "plan.md", "architecture.md", ...(task0.requiresUi ?? plan?.request?.requiresUi
+            ? ["system-design.md", "ux-spec.md", "component-spec.md", "design-spec.md"] : [])]
+          // The reviewer needs the acceptance criteria; missing files are filtered out below.
+          : stage === "final-review" ? ["requirements.md", "acceptance.md", "plan.md"] : [])
+        const files = (await Promise.all(names.map(async (name) => {
           const source = path.join(planDir, name)
-          return contextDir ? scopedArtifact(source, contextDir) : source
+          if (stageContext) {
+            const artifact = await db.aiOfficeArtifact.findFirst({
+              where: { planId: task0.planId, path: source }, select: { sha256: true },
+            })
+            if (!artifact) throw new Error(`Plan document is not registered: ${name}`)
+            const document = await readArtifact(planDir, name, artifact.sha256)
+            return contextDir ? (await writeArtifactAtomic(contextDir, name, document.content)).path : source
+          }
+          if (contextDir) return scopedArtifact(source, contextDir)
+          return fsp.access(source).then(() => source, () => null)
         }))).filter(Boolean)
         if (files.length) lines.push(`Plan: read ${files.join(", ")} before you start.`)
         const source = briefPath(planDir, task0.key)
         const brief = contextDir ? await scopedArtifact(source, contextDir) : source
-        if (brief) lines.push(`Brief: ${brief} lists the files you may change and the verification commands; follow it.`)
+        if (brief && (contextDir || await fsp.access(brief).then(() => true, () => false))) lines.push(`Task brief: ${brief}`)
       }
-      if (deps.length) {
+      if (stage === "implementation" && deps.length) {
         const reports = await Promise.all(deps.map(async ({ dependsOnTask }) => {
           const source = planDir ? reportPath(planDir, dependsOnTask.key) : null
           const report = source && contextDir ? await scopedArtifact(source, contextDir) : source
@@ -189,7 +214,8 @@ ${plan.request.body ?? ""}`.trim())
         lines.push(["Depends on (already done):", ...reports].join("\n"))
       }
       return lines
-    } catch {
+    } catch (error) {
+      if (stageContext) throw error
       return []
     }
   }
@@ -200,9 +226,17 @@ ${plan.request.body ?? ""}`.trim())
   const profiles = snapshot.profiles
 
   const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
+  const execution = policySnapshot?.execution as TaskPlanItem | undefined
   const workflowSnapshot = policySnapshot?.workflow as WorkflowSnapshot | undefined
   // Absent on runs started before per-role rules existed; those run without rule text as before.
   const rolePolicies = policySnapshot?.rolePolicies as Record<string, PolicySnapshot> | undefined
+
+  const taskPlan = await db.aiOfficePlan.findUnique({
+    where: { id: task0.planId },
+    include: { request: true },
+  })
+  const requiresUi = Boolean(task0.requiresUi ?? taskPlan?.request?.requiresUi)
+  const scope = resolveTaskScope({ requiresUi, execution })
 
   const ev = (tx: PrismaTransactionClient, type: string, payload: Record<string, unknown>) =>
     recordEvent(tx, { projectId, taskId, runId: opts.taskRunId, type, payload })
@@ -211,16 +245,12 @@ ${plan.request.body ?? ""}`.trim())
   if (opts.resolveStages) {
     stages = opts.resolveStages(snapshot)
   } else if (workflowSnapshot?.stages) {
-    const taskPlan = await db.aiOfficePlan.findUnique({
-      where: { id: task0.planId },
-      include: { request: true },
-    })
     if (!taskPlan || !taskPlan.request) {
       return { finalState: await failTask(null, "blocked", `plan or request not found for task '${taskId}'`) }
     }
-    const requiresUi = Boolean(task0.requiresUi ?? taskPlan.request.requiresUi)
     const resolved = resolveWorkflowStages(workflowSnapshot, {
-      requiresUi,
+      requiresUi: scope.requiresUi,
+      touchesBackend: scope.touchesBackend,
       releaseRequested: false,
       browserQaRequested: Boolean(task0.browserQaRequested),
     })
@@ -397,7 +427,15 @@ ${plan.request.body ?? ""}`.trim())
       orderBy: { createdAt: "desc" },
     })
     // RUNNING after a completed stage only happens through a fix loop (or a resumed implementation).
-    if (!last || state === "RUNNING") return stages[0]
+    if (!last) {
+      const checkpoint = policySnapshot?.retryCheckpoint as { stage?: ExecutionStage } | undefined
+      if (checkpoint?.stage) {
+        if (!stages.includes(checkpoint.stage)) throw new Error("Retry stage is absent from the current workflow")
+        return checkpoint.stage
+      }
+      return stages[0]
+    }
+    if (state === "RUNNING") return stages[0]
     if (state === "REVIEWING" && stages.includes("final-review")) return "final-review"
     return stages[stages.indexOf(last.stage as ExecutionStage) + 1]
   }
@@ -407,6 +445,60 @@ ${plan.request.body ?? ""}`.trim())
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
       : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+  }
+
+  async function stageEvidence(stage: ExecutionStage, contextDir?: string): Promise<string[]> {
+    const wanted: ExecutionStage[] = stage === "final-review"
+      ? ["verification", "security", "browser-qa"]
+      : stage === "security" ? ["verification"] : []
+    if (wanted.length === 0) return []
+    const files: string[] = []
+    let runId: string | undefined = opts.taskRunId
+    let checkpoint = policySnapshot?.retryCheckpoint as { sourceRunId?: string } | undefined
+    const visited = new Set<string>()
+    while (runId && !visited.has(runId) && wanted.length) {
+      visited.add(runId)
+      const runs = await db.aiOfficeAgentRun.findMany({
+        where: { taskRunId: runId, status: "succeeded", stage: { in: ["implementation", ...wanted] } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, stage: true },
+      })
+      for (const run of runs) {
+        if (run.stage === "implementation") return files
+        const upstream = run.stage as ExecutionStage
+        const index = wanted.indexOf(upstream)
+        if (index < 0) continue
+        wanted.splice(index, 1)
+        const artifacts = await db.aiOfficeArtifact.findMany({
+          where: { taskId, producedByRunId: run.id,
+            OR: REQUIRED_ARTIFACTS[upstream].map((file) => ({ path: `${taskId}/${run.id}/out/${file}` })),
+          },
+          select: { path: true, sha256: true },
+        })
+        for (const artifact of artifacts) {
+          try {
+            const report = await readArtifact(opts.artifactsRoot, artifact.path, artifact.sha256)
+            const local = contextDir
+              ? (await writeArtifactAtomic(contextDir, `evidence/${path.basename(artifact.path)}`, report.content)).path
+              : assertSafeArtifactPath(opts.artifactsRoot, artifact.path)
+            files.push(`Accepted ${upstream} evidence: ${local}`)
+          } catch (error) {
+            if (!(error instanceof Error)) throw error
+            // Missing or changed evidence cannot be used to approve a check.
+          }
+        }
+      }
+      runId = checkpoint?.sourceRunId
+      if (runId && wanted.length) {
+        const source = await db.aiOfficeTaskRun.findUnique({
+          where: { id: runId, taskId },
+          select: { policySnapshot: true },
+        })
+        checkpoint = (source?.policySnapshot as { retryCheckpoint?: typeof checkpoint } | undefined)?.retryCheckpoint
+        if (!source) break
+      }
+    }
+    return files
   }
 
   let wt: { path: string; branch: string } = { path: "", branch: "" }
@@ -434,7 +526,9 @@ ${plan.request.body ?? ""}`.trim())
       return { done: true, state: await failTask(null, "blocked", `no frozen rules for role '${role}' in this run`, ctx) }
     }
 
-    const skillCheck = await validateSkills({ stage, cli, skills: profile?.skills ?? [] })
+    const rawSkills = profile?.skills ?? []
+    const registry = rawSkills.length > 0 ? await getSkillRegistry() : []
+    const skillCheck = await validateSkills({ stage, cli, skills: filterSkillsByScope(rawSkills, registry, scope) })
     if (!skillCheck.ok) {
       const reason = "skills: " + skillCheck.issues.map((i) => i.skill + ":" + i.code).join(", ")
       return { done: true, state: await failTask(null, "blocked", reason, ctx) }
@@ -459,7 +553,24 @@ ${plan.request.body ?? ""}`.trim())
     const bug = stage === "implementation" ? await bugReportFor() : ""
     const contextDir = cli === "agy" ? path.join(dir, "context") : undefined
     if (contextDir) await fsp.mkdir(contextDir, { recursive: true })
-    const planContext = await planContextLines(contextDir)
+    const verification = stage === "verification" ? execution?.verificationScripts : undefined
+    const configuredBrowser = stage === "browser-qa" ? execution?.browserQa : undefined
+    let planContext: string[]
+    let evidence: string[]
+    let verificationDir: string | undefined
+    let browserContext = ""
+    try {
+      planContext = await planContextLines(stage, contextDir)
+      evidence = execution ? await stageEvidence(stage, contextDir) : []
+      if (verification) verificationDir = await resolveTaskDirectory(wt.path, verification.appDir)
+      if (configuredBrowser) {
+        const appDir = await resolveTaskDirectory(wt.path, configuredBrowser.appDir)
+        browserContext = `Browser QA app directory: ${appDir}. Routes: ${configuredBrowser.routes.join(", ")}.`
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      return { done: true, state: await failTask(agentRunId, "blocked", `stage context: ${reason}`, ctx) }
+    }
     const skillContext = await Promise.all(skillCheck.resolved.map(async (skill, index) => {
       const source = contextDir
         ? await scopedArtifact(skill.path, contextDir, `skill-${index + 1}/SKILL.md`)
@@ -473,10 +584,21 @@ ${plan.request.body ?? ""}`.trim())
 ${task0.description}` : "",
       ...graphLines,
       ...planContext,
+      ...evidence,
+      browserContext,
+      stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
+      verification ? `Verification directory: ${verificationDir}. Run each check once: ${verification.scripts.map((script) => `npm run ${script}`).join(", ")}.` : "",
+      !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each):
+${execution.verification.join("\n")}` : "",
+      stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only." : "",
+      stage === "final-review" ? "Review the task's acceptance criteria, diff and supplied evidence. Reuse accepted check results when they cover the criterion. Re-run only a missing, stale or inconclusive check, and record why. Write report artifacts only." : "",
       `Stage: ${stage}; role: ${role}`,
       `Write your outputs under ${outputDir}.`,
       `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
-      stage === "implementation" ? "Optional: write `commit-message.md` with a one-line summary of the change." : "",
+      'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
+      stage === "verification" ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.' : "",
+
+      stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
       stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`." : "",
       rolePolicy
         ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
@@ -755,6 +877,8 @@ ${task0.description}` : "",
         worktreePath: wt.path,
         branch: wt.branch,
         message: commitMessage,
+        allowedFiles: execution?.stageContext ? execution.allowedFiles : undefined,
+        baseBranch: project.defaultBranch,
         protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
         run,
       })
@@ -835,6 +959,11 @@ ${task0.description}` : "",
     if (!["RUNNING", "VERIFYING", "REVIEWING"].includes(cur.state)) return { finalState: cur.state as TaskState }
 
     try {
+      const checkpoint = policySnapshot?.retryCheckpoint as { stage?: string } | undefined
+      if (checkpoint?.stage && checkpoint.stage !== "implementation") {
+        if (!cur.worktreePath || !cur.branch) throw new Error("Missing worktree for the failed stage")
+        await fsp.access(path.join(cur.worktreePath, ".git"))
+      }
       wt = await ensureWorktree({
         repoRoot: project.repoRoot,
         worktreesRoot: opts.worktreesRoot,

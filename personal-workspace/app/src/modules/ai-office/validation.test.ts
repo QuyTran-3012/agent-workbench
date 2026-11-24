@@ -7,6 +7,7 @@ import {
   StartTaskInputSchema,
   parseAndValidateTasksJson,
   TasksJsonValidationError,
+  TaskPlanItemSchema,
 } from "./validation"
 
 describe("AI Office Contracts & Validation", () => {
@@ -190,6 +191,40 @@ describe("AI Office Contracts & Validation", () => {
       expect(parsed[0].workflowReason).toBe("Touches page component")
     })
 
+    it("accepts touchesBackend and keeps it", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Implement backend feature",
+          touchesBackend: true,
+        },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].touchesBackend).toBe(true)
+    })
+
+    it("ignores legacy stageContext skills", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Implement feature",
+          stageContext: {
+            implementation: {
+              documents: ["plan.md"],
+              skills: ["shadcn"],
+            },
+          },
+        },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0].stageContext?.implementation).toEqual({
+        documents: ["plan.md"],
+      })
+      expect((parsed[0].stageContext?.implementation as Record<string, unknown> | undefined)?.skills).toBeUndefined()
+    })
+
     it("parses tasks.json without workflow, requiresUi, and workflowReason", () => {
       const payload = [
         {
@@ -273,5 +308,10 @@ describe("AI Office Contracts & Validation", () => {
         parseAndValidateTasksJson('[{"key":"TASK-1","title":"T1"}]', { maxSizeBytes: 10 })
       ).toThrowError(/exceeds limit/)
     })
+  })
+  it("accepts stageContext only for real execution stage IDs", () => {
+    const item = (key: string) => ({ key: "TASK-1", title: "T1", stageContext: { [key]: { documents: ["plan.md"] } } })
+    expect(TaskPlanItemSchema.safeParse(item("final-review")).success).toBe(true)
+    expect(TaskPlanItemSchema.safeParse(item("Implementation")).success).toBe(false)
   })
 })

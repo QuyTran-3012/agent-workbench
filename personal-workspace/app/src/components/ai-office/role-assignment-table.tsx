@@ -55,11 +55,12 @@ export interface EditableProfile {
   version: number
 }
 
-interface RoleAssignmentTableProps {
+export interface RoleAssignmentTableProps {
   initialProfiles: EditableProfile[]
   initialWarning?: string | null
   projects: ProjectOption[]
   locale: string
+  skillScopes?: Record<string, "ui" | "backend">
 }
 
 const AVAILABLE_CLIS = [
@@ -73,6 +74,7 @@ export function RoleAssignmentTable({
   initialWarning = null,
   projects,
   locale,
+  skillScopes,
 }: RoleAssignmentTableProps) {
   const t = dictionaries[(locale as Locale) ?? "vi"]
 
@@ -518,9 +520,14 @@ export function RoleAssignmentTable({
                           p.skills.map((s) => (
                             <span
                               key={s}
-                              className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground"
+                              className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex items-center gap-1"
                             >
-                              {s}
+                              <span>{s}</span>
+                              {skillScopes?.[s] && (
+                                <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase">
+                                  {skillScopes[s] === "ui" ? "UI" : "Backend"}
+                                </span>
+                              )}
                             </span>
                           ))
                         ) : (

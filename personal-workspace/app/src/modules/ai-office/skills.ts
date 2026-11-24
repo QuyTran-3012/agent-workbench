@@ -30,6 +30,7 @@ const EntrySchema = z
     version: z.string().min(1),
     description: z.string(),
     descriptionVi: z.string().optional(),
+    appliesTo: z.enum(["ui", "backend"]).optional(),
     implementations: z.array(ImplementationSchema).min(1),
     inputs: z.array(z.string()).default([]),
     outputs: z.array(z.string()).default([]),

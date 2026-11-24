@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { EXECUTION_STAGES } from "./adapters/types"
 import {
   APPROVAL_ACTIONS,
   APPROVAL_SCOPES,
@@ -202,8 +203,21 @@ export const TaskPlanItemSchema = z.object({
   description: z.string().optional().nullable(),
   allowedFiles: z.array(z.string()).default([]),
   verification: z.array(z.string()).default([]),
+  // Keys must be real stage IDs: a typo like "Implementation" would otherwise be ignored silently.
+  stageContext: z.partialRecord(z.enum(EXECUTION_STAGES), z.object({
+    documents: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.(md|json)$/)).max(8).default([]),
+  })).optional(),
+  verificationScripts: z.object({
+    appDir: z.string().min(1).max(240),
+    scripts: z.array(z.enum(["lint", "typecheck", "test", "build"])).min(1).max(4),
+  }).optional(),
+  browserQa: z.object({
+    appDir: z.string().min(1).max(240),
+    routes: z.array(z.string().regex(/^\/(?!\/)[^\s\\]*$/)).min(1).max(8),
+  }).optional(),
   workflow: z.string().min(1).optional(),
   requiresUi: z.boolean().optional(),
+  touchesBackend: z.boolean().optional(),
   workflowReason: z.string().max(500).optional(),
 })
 

@@ -62,6 +62,41 @@ stages:
     expect(WorkflowWhenSchema.safeParse({ unknown_key: true }).success).toBe(false)
   })
 
+  it("skips security only when the task does not touch backend", async () => {
+    const workflows = await loadWorkflows()
+    const def = workflows.get("small-change")
+    expect(def).toBeDefined()
+
+    // 1. { requiresUi: true, touchesBackend: true } -> security NOT skipped
+    const r1 = resolveWorkflowStages(def!, {
+      requiresUi: true,
+      touchesBackend: true,
+      releaseRequested: false,
+    })
+    const sec1 = r1.find((s) => s.id === "security")
+    expect(sec1).toBeDefined()
+    expect(sec1?.skipped).toBe(false)
+
+    // 2. { requiresUi: true, touchesBackend: false } -> security skipped
+    const r2 = resolveWorkflowStages(def!, {
+      requiresUi: true,
+      touchesBackend: false,
+      releaseRequested: false,
+    })
+    const sec2 = r2.find((s) => s.id === "security")
+    expect(sec2).toBeDefined()
+    expect(sec2?.skipped).toBe(true)
+
+    // 3. { requiresUi: false } without touchesBackend -> security NOT skipped (defaults to true)
+    const r3 = resolveWorkflowStages(def!, {
+      requiresUi: false,
+      releaseRequested: false,
+    })
+    const sec3 = r3.find((s) => s.id === "security")
+    expect(sec3).toBeDefined()
+    expect(sec3?.skipped).toBe(false)
+  })
+
   it("skips stage with when.browser_qa_requested when flag is omitted or false, and runs when true", () => {
     const def: WorkflowDef = {
       id: "browser-qa-wf",
@@ -389,7 +424,7 @@ stages:
     }
   })
 
-  it("small-change resolves to stages without security when requires_ui is true and with security when false", async () => {
+  it("small-change resolves to stages without security when touchesBackend is false and with security when true", async () => {
     const workflows = await loadWorkflows()
     const smallChange = workflows.get("small-change")!
     expect(smallChange).toBeDefined()
@@ -408,18 +443,20 @@ stages:
       "final-review",
     ])
 
-    // When requiresUi: true, security is skipped
+    // When touchesBackend: false, security is skipped
     const resolvedWithUi = resolveWorkflowStages(smallChange, {
       requiresUi: true,
+      touchesBackend: false,
       releaseRequested: false,
     })
     const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
     expect(activeWithUi).not.toContain("security")
     expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
 
-    // When requiresUi: false, security is active
+    // When touchesBackend: true, security is active
     const resolvedWithoutUi = resolveWorkflowStages(smallChange, {
       requiresUi: false,
+      touchesBackend: true,
       releaseRequested: false,
     })
     const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)
@@ -452,7 +489,7 @@ stages:
     }
   })
 
-  it("bugfix includes security only when requires_ui is false", async () => {
+  it("bugfix includes security only when touchesBackend is true", async () => {
     const workflows = await loadWorkflows()
     const bugfixWf = workflows.get("bugfix")!
     expect(bugfixWf).toBeDefined()
@@ -469,18 +506,20 @@ stages:
     expect(bqaIdx).toBe(secIdx + 1)
     expect(gitIdx).toBe(bqaIdx + 1)
 
-    // When requiresUi: true, security is skipped
+    // When touchesBackend: false, security is skipped
     const resolvedWithUi = resolveWorkflowStages(bugfixWf, {
       requiresUi: true,
+      touchesBackend: false,
       releaseRequested: false,
     })
     const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
     expect(activeWithUi).not.toContain("security")
     expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
 
-    // When requiresUi: false, security is active
+    // When touchesBackend: true, security is active
     const resolvedWithoutUi = resolveWorkflowStages(bugfixWf, {
       requiresUi: false,
+      touchesBackend: true,
       releaseRequested: false,
     })
     const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)

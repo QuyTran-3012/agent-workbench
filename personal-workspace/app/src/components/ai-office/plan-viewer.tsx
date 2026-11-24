@@ -32,6 +32,7 @@ export interface PlanTaskItem {
   version: number
   workflowId?: string | null
   requiresUi?: boolean | null
+  touchesBackend?: boolean | null
   workflowReason?: string | null
   browserQaRequested?: boolean
   dependencies?: Array<{
@@ -464,11 +465,21 @@ export function PlanViewer({
                         <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
                           {task.title}
                         </p>
-                        {task.requiresUi && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium shrink-0">
-                            UI
-                          </span>
-                        )}
+                        {(() => {
+                          const scopeLabel =
+                            task.requiresUi && task.touchesBackend
+                              ? "UI + Backend"
+                              : task.requiresUi
+                                ? "UI"
+                                : task.touchesBackend
+                                  ? "Backend"
+                                  : null
+                          return scopeLabel ? (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium shrink-0">
+                              {scopeLabel}
+                            </span>
+                          ) : null
+                        })()}
                       </div>
                       <p className="text-[10px] text-neutral-500">
                         {`Vai trò: ${task.assignedRole} • Giai đoạn: ${task.phase} • Ưu tiên: ${task.priority} • Quy trình: ${task.workflowId ?? "theo yêu cầu"}`}

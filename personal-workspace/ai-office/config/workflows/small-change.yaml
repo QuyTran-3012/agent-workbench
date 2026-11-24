@@ -16,7 +16,7 @@ stages:
   - id: security
     role: auditor
     when:
-      requires_ui: false
+      touches_backend: true
   - id: browser-qa
     role: browser-qa-engineer
     when:

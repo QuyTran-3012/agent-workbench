@@ -52,7 +52,7 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
-  requestTitles?: Record<string, string>
+  contextGroups?: Array<{ id: string; title: string; tasks: Array<{ id: string; key: string; title: string }> }>
 }
 
 function determineLatestContext(state: MissionState): string {
@@ -67,7 +67,7 @@ function determineLatestContext(state: MissionState): string {
 }
 
 function getContextOptions(state: MissionState, planLabel: string, requestTitles?: Record<string, string>): Array<{ id: string; label: string }> {
-  const set = new Set<string>(Object.keys(requestTitles ?? {}))
+  const set = new Set<string>()
   for (const k of Object.keys(state.nodes ?? {})) {
     const idx = k.indexOf(":")
     if (idx > 0) {
@@ -102,12 +102,12 @@ function getContextOptions(state: MissionState, planLabel: string, requestTitles
     }
     return {
       id,
-      label: requestTitles?.[id] ?? `${planLabel} · ${id.slice(0, 8)}`,
+      label: `${planLabel} · ${id.slice(0, 8)}`,
     }
   })
 }
 
-export function MissionControl({ initialState, projectId, labels, live = true, initialContext, requestTitles }: MissionControlProps) {
+export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
   const [selectedContext, setSelectedContext] = useState<string | null>(initialContext ?? null)
   const [filterErrors, setFilterErrors] = useState(false)
@@ -119,9 +119,16 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const allNodes = rawState.nodes
 
   const planLabel = labels.plan ?? "Plan"
-  const contextOptions = useMemo(() => getContextOptions(rawState, planLabel, requestTitles), [rawState, planLabel, requestTitles])
-  const latestCtx = useMemo(() => determineLatestContext(rawState), [rawState])
-  const currentContext = selectedContext ?? latestCtx
+  const contextOptions = useMemo(() => contextGroups
+    ? contextGroups.flatMap(({ id, title, tasks }) => [
+        { id, label: title },
+        ...tasks.map((task) => ({ id: task.id, label: `${task.key}: ${task.title}` })),
+      ])
+    : getContextOptions(rawState, planLabel), [contextGroups, rawState, planLabel])
+  const latestCtx = determineLatestContext(rawState)
+  const currentContext = [selectedContext, latestCtx].find((id) =>
+    contextOptions.some((option) => option.id === id)
+  ) ?? contextOptions[0]?.id ?? "project"
 
   const contextFilter = useMemo(() => ({ taskId: currentContext, requestId: currentContext }), [currentContext])
   const nodes = useMemo(() => selectNodes(rawState, contextFilter), [rawState, contextFilter])
@@ -258,30 +265,39 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         ]}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor="mission-context-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {labels.contextSelect}
-          </label>
-          <div className="relative min-w-[220px]">
-            <select
-              id="mission-context-select"
-              data-testid="context-selector"
-              aria-label={labels.contextSelect}
-              value={currentContext}
-              onChange={(e) => setSelectedContext(e.target.value)}
-              className="w-full appearance-none pr-10 bg-background border rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
-            >
-              {contextOptions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+      {contextOptions.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="mission-context-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              {labels.contextSelect}
+            </label>
+            <div className="relative min-w-[220px]">
+              <select
+                id="mission-context-select"
+                data-testid="context-selector"
+                aria-label={labels.contextSelect}
+                value={currentContext}
+                onChange={(e) => setSelectedContext(e.target.value)}
+                className="w-full appearance-none pr-10 bg-background border rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+              >
+                {contextGroups?.map((group) => (
+                  <optgroup key={group.id} label={group.title}>
+                    <option value={group.id}>{group.title}</option>
+                    {group.tasks.map((task) => (
+                      <option key={task.id} value={task.id}>{task.key}: {task.title}</option>
+                    ))}
+                  </optgroup>
+                ))}
+                {!contextGroups && contextOptions.map((option) => (
+                  <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            </div>
           </div>
         </div>
-      </div>
+
+      )}
 
       {/* Desktop view: ReactFlow canvas (md and up) */}
       <div className="hidden md:block">

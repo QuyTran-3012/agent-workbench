@@ -1,3 +1,5 @@
+import { loadTaskExecution } from "./task-execution"
+import { resolveTaskScope, filterSkillsByScope } from "./skill-scope"
 import path from "node:path"
 import { loadSeedProfilesFromYaml } from "./roles-seed"
 import { createHash } from "node:crypto"
@@ -6,6 +8,8 @@ import { FixCyclesExhaustedError, MAX_FIX_CYCLES, fixCyclesUsed } from "./verifi
 import type { PrismaClient } from "@/generated/prisma/client"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
+
+import { EXECUTION_STAGES, type ExecutionStage } from "./adapters/types"
 
 type DbClient = PrismaClient | PrismaTransactionClient
 import { type ProjectUpdateInput } from "./projects"
@@ -598,12 +602,24 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     }
     assertValidTaskTransition(taskState, "QUEUED")
 
+    let retryCheckpoint: { stage: ExecutionStage; sourceRunId: string } | undefined
     if (input.retry) {
       // Keep the existing fix-cycle budget across retries.
       const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId: task.id }, orderBy: { attempt: "desc" } })
       if (latest) {
         const used = await fixCyclesUsed(tx, latest.id)
         if (used >= MAX_FIX_CYCLES) throw new FixCyclesExhaustedError(used)
+        const failure = await tx.aiOfficeEvent.findFirst({
+          where: { taskId: task.id, runId: latest.id, type: "task.failed" },
+          orderBy: { id: "desc" },
+        })
+        const payload = failure?.payload as { stage?: string } | undefined
+        const previousPolicy = latest.policySnapshot as { retryCheckpoint?: { stage?: string } } | null
+        const stage = payload?.stage ?? previousPolicy?.retryCheckpoint?.stage
+        if (stage && EXECUTION_STAGES.some((id) => id === stage)) {
+          retryCheckpoint = { stage: stage as ExecutionStage, sourceRunId: latest.id }
+        }
+
       }
       if (task.plan.status !== "active") throw new Error("Kế hoạch của task đã hết hiệu lực.")
     }
@@ -625,6 +641,9 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     const workflowId = task.workflowId ?? task.plan.request?.workflowId ?? "full-sdlc"
     const requiresUi = task.requiresUi ?? task.plan.request?.requiresUi ?? false
 
+    const execution = await loadTaskExecution(tx, task.plan, task)
+    const scope = resolveTaskScope({ requiresUi, execution })
+
     const workflows = await loadWorkflows()
     const workflowDef = workflows.get(workflowId)
     if (!workflowDef) {
@@ -634,7 +653,8 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     const wfSnapshot = workflowSnapshot(workflowDef)
 
     const resolvedStages = resolveWorkflowStages(workflowDef, {
-      requiresUi,
+      requiresUi: scope.requiresUi,
+      touchesBackend: scope.touchesBackend,
       releaseRequested: false,
       browserQaRequested: Boolean(task.browserQaRequested),
     })
@@ -742,9 +762,20 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
       input.profileSnapshot ??
       (await captureProfileSnapshot(tx, task.projectId))
 
-    // Validate the skills of every enabled stage profile; a missing or tampered skill blocks the task
-    const stageProfiles = (profileSnapshot as { profiles?: unknown }).profiles
-    const skillIssues = await collectSkillIssues(Array.isArray(stageProfiles) ? stageProfiles : [])
+    const snapshotProfiles = (profileSnapshot as { profiles?: unknown }).profiles
+    const stageProfiles = Array.isArray(snapshotProfiles)
+      ? snapshotProfiles as { stage: string; role: string; enabled?: boolean; cli?: string; skills?: string[] }[]
+      : []
+    const checkpointIndex = resolvedStages.findIndex(({ id }) => id === retryCheckpoint?.stage)
+    const executableStages = resolvedStages.slice(Math.max(0, checkpointIndex)).filter(({ id, skipped }) =>
+      !skipped && id !== "git" && EXECUTION_STAGES.some((stage) => stage === id)
+    )
+    const hasAnySkills = stageProfiles.some((p) => p && p.enabled !== false && p.skills?.length)
+    const registry = hasAnySkills ? (await loadDefaultSkillRegistry()).registry : []
+    const skillIssues = await collectSkillIssues(executableStages.map(({ id }) => {
+      const profile = stageProfiles.find((profile) => profile?.stage === id && profile.enabled !== false)
+      return { ...profile, skills: filterSkillsByScope(profile?.skills ?? [], registry, scope) }
+    }))
     if (skillIssues.length > 0) {
       if (!input.retry) {
         await updateTaskStateWithVersion(tx, {
@@ -790,8 +821,8 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     })
     // Each stage runs under its own role, so freeze the rules of every role this run can reach.
     const stageRoles = new Set<string>(Object.values(DEFAULT_ROLE).filter((r): r is string => !!r))
-    for (const p of Array.isArray(stageProfiles) ? stageProfiles : [])
-      if (typeof (p as { role?: unknown }).role === "string") stageRoles.add((p as { role: string }).role)
+    for (const p of stageProfiles)
+      if (typeof p?.role === "string") stageRoles.add(p.role)
     for (const st of wfSnapshot?.stages ?? []) if (st.role) stageRoles.add(st.role)
     const rolePolicies: Record<string, unknown> = {}
     for (const r of stageRoles)
@@ -808,6 +839,8 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
         ...(input.policySnapshot ?? {}),
         policy,
         rolePolicies,
+        ...(execution ? { execution } : {}),
+        ...(retryCheckpoint ? { retryCheckpoint } : {}),
       },
     })
 

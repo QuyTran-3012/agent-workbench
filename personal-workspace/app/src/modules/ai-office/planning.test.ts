@@ -143,11 +143,29 @@ describe("ai-office planning pipeline (real runner)", () => {
     expect(raw.aiOfficeAgentRun.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ requestId: "req-1" }) })
     )
-    const plan = await readArtifact(tempBaseDir, "projects/proj/plans/PLAN-001/plan.md")
+    const plan = await readArtifact(tempBaseDir, "projects/proj/plans/req-1/PLAN-001/plan.md")
     expect(plan.content).toBe("# Plan")
     const gitCalls = git.mock.calls.map((c) => JSON.stringify(c))
     expect(gitCalls.some((c) => c.includes("--detach"))).toBe(true)
     expect(gitCalls.some((c) => c.includes('"remove"'))).toBe(true)
+  })
+
+  it("uses a single planning stage for a small change without UI", async () => {
+    const { db, raw } = makeDb()
+    const request = await raw.aiOfficeRequest.findUniqueOrThrow()
+    raw.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({ ...request, workflowId: "small-change" })
+    const runner = fakeRunner()
+    await runPlanningPipeline("req-1", opts(db, runner))
+    expect(runner.calls).toEqual(["planning"])
+    expect(runner.prompts.planning).toContain("acceptance criteria")
+  })
+
+  it("planning prompt instructs on touchesBackend and omits skill registry instructions", async () => {
+    const { db } = makeDb()
+    const runner = fakeRunner()
+    await runPlanningPipeline("req-1", opts(db, runner))
+    expect(runner.prompts.planning).toContain("touchesBackend")
+    expect(runner.prompts.planning).not.toContain("registry ID")
   })
 
   it("asserts planning stage order for requiresUi is requirements, architecture, planning, ui-design", () => {
@@ -204,13 +222,13 @@ describe("ai-office planning pipeline (real runner)", () => {
       "ui-design",
       "design-validation",
     ])
-    const uxSpec = await readArtifact(tempBaseDir, "projects/proj/plans/PLAN-001/ux-spec.md")
+    const uxSpec = await readArtifact(tempBaseDir, "projects/proj/plans/req-ui/PLAN-001/ux-spec.md")
     expect(uxSpec.content).toBe("# UX Spec")
-    const designSpec = await readArtifact(tempBaseDir, "projects/proj/plans/PLAN-001/design-spec.md")
+    const designSpec = await readArtifact(tempBaseDir, "projects/proj/plans/req-ui/PLAN-001/design-spec.md")
     expect(designSpec.content).toBe("# Design Spec")
-    const tokens = await readArtifact(tempBaseDir, "projects/proj/plans/PLAN-001/tokens.json")
+    const tokens = await readArtifact(tempBaseDir, "projects/proj/plans/req-ui/PLAN-001/tokens.json")
     expect(tokens.content).toBe(JSON.stringify({ color: "blue" }))
-    const compSpec = await readArtifact(tempBaseDir, "projects/proj/plans/PLAN-001/component-spec.md")
+    const compSpec = await readArtifact(tempBaseDir, "projects/proj/plans/req-ui/PLAN-001/component-spec.md")
     expect(compSpec.content).toBe("# Component Spec")
   })
 

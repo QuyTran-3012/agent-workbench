@@ -183,6 +183,22 @@ describe("MissionControl", () => {
     }
   })
 
+  it("only lists real plan and task contexts supplied by Overview", () => {
+    const stateWithNoise = projectEvents(state, [
+      ev("5", "task.created", { key: "TASK-900", title: "Other plan task" }, "other-task"),
+      { id: "6", projectId: "p", requestId: "unknown-request", type: "run.started", payload: { stage: "planning" }, createdAt: new Date(0) },
+    ])
+    const html = renderToString(
+      <MissionControl initialState={stateWithNoise} projectId="p" labels={labels} live={false}
+        contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database" }] }]} />
+    )
+    const select = html.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0]
+    expect(select).toContain("P01 · Foundation")
+    expect(select?.replaceAll("<!-- -->", "")).toContain("TASK-101: Setup Database")
+    expect(select).not.toContain("unknown-request")
+    expect(select).not.toContain("other-task")
+  })
+
   it("labels context options as Plan · <first 8 chars> for contexts without a known task", () => {
     const planState = projectEvents(initialMissionState(), [
       {

@@ -139,6 +139,19 @@ describe("loadSkillRegistry", () => {
     expect(result).toHaveLength(1)
     expect(result[0].descriptionVi).toBe("Vietnamese desc")
   })
+  it("rejects invalid appliesTo values in registry.yaml", async () => {
+    const f = await write(
+      `skills:\n  - id: a\n    version: "1"\n    description: d\n    appliesTo: frontend\n    implementations:\n      - { cli: claude, kind: repo-skill, path: s/a/SKILL.md, sha256: ${sha("alpha")} }\n`
+    )
+    await expect(loadSkillRegistry(f, root)).rejects.toThrow()
+  })
+  it("accepts valid appliesTo: ui in registry.yaml", async () => {
+    const f = await write(
+      `skills:\n  - id: a\n    version: "1"\n    description: d\n    appliesTo: ui\n    implementations:\n      - { cli: claude, kind: repo-skill, path: s/a/SKILL.md, sha256: ${sha("alpha")} }\n`
+    )
+    const result = await loadSkillRegistry(f, root)
+    expect(result[0].appliesTo).toBe("ui")
+  })
 })
 
 describe("rescanSkillRegistry", () => {

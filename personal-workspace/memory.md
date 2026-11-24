@@ -48,7 +48,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-15: Khôi phục server action trong dev
 - Nếu action mới có trong manifest nhưng POST lỗi `undefined.apply`, kiểm tra bằng cookie giả không rỗng: proxy cho qua, action đúng phải chuyển sang đăng nhập. Có thể khôi phục bằng restart web và đổi tên cache `.next/dev`; sau tạo cache mới cần tải lại trang để nhận action ID mới.
-- Khi khởi động Next bằng đường dẫn tuyệt đối tới Node 22, vẫn phải thêm Node 22 vào PATH cho tiến trình con PostCSS; chỉ chọn executable của tiến trình cha chưa đủ. Dùng `NEXT_BUILD_DIR` riêng khi QA build để tránh đụng output của dev đang chạy.
+- Khi khởi động Next bằng đường dẫn tuyệt đối tới Node 22, vẫn phải thêm Node 22 vào PATH cho tiến trình con PostCSS; chỉ chọn executable của tiến trình cha chưa đủ. QA build phải chạy từ thư mục checkout riêng khi web dev dùng bind mount: `NEXT_BUILD_DIR` chỉ tách output, Next vẫn ghi file dùng chung `next-env.d.ts` và `tsconfig.json`. Nếu dev lặp Fast Refresh sau build, chuyển output QA ra khỏi cây được theo dõi, hoàn tác thay đổi cấu hình do build và restart riêng web để Next tạo lại type cho dev.
 - CIT cần cả dịch vụ Python ở cổng 8001 và worker `studio-tts`; chỉ chạy worker vẫn nhận `CIT_UNAVAILABLE`. Python trong `.venv` đã cài chạy được trực tiếp, không cần `uv` trong PATH; sandbox có thể chặn Python nền của uv dù môi trường không hỏng.
 
 
@@ -97,7 +97,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - `agy --input-format stream-json` cần mỗi dòng stdin là `{"event":"user","message":{"content":"<prompt>"}}`; text thô làm agy thoát mã 1 ("failed to decode stream input"). `--print` trần không đọc stdin. Đã kiểm thật, agy ghi file được trong print mode.
 
 ## 2026-11-19: Skill vendor và quy tắc agent AI Office
-- 10 skill cài vào `ai-office/config/skills/vendor/` (không phải `.claude/skills/`); thêm skill mới = copy thư mục, tính sha256 của `SKILL.md` sau khi đổi CRLF thành LF, thêm vào `registry.yaml` (file này dùng CRLF) và `profiles.yaml`. `profiles.yaml` chỉ là seed: DB đã có profile thì phải seed lại (force) hoặc sửa trong UI.
+- 10 skill cài vào `ai-office/config/skills/vendor/` (không phải `.claude/skills/`); thêm skill mới = copy thư mục, tính sha256 của `SKILL.md` sau khi đổi CRLF thành LF, thêm vào `registry.yaml` (LF trên Ubuntu, kiểm 2026-11-24) và `profiles.yaml`. `profiles.yaml` chỉ là seed: DB đã có profile thì phải seed lại (force) hoặc sửa trong UI.
 - `global.md` cấm agent đụng `.env*` và bắt dump DB trước khi làm việc với DB. `prepareWorktree` (`worktree-setup.ts`) chạy `npm ci` và `prisma generate` cho worktree mới, nhưng chỉ tìm `package-lock.json` ở `.` và `app`, nên repo mà app nằm ở thư mục con khác (ví dụ `personal-workspace/app`) chưa được cài.
 
 ## 2026-11-19: Lập plan thật bằng claude
@@ -155,3 +155,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-23: stage mới trong pipeline AI Office
 - Thêm stage thực thi cần đủ 4 chỗ: `EXECUTION_STAGES` (adapters/types.ts), `STAGE_STATE` + `DEFAULT_ROLE` (pipeline.ts), `REQUIRED_ARTIFACTS` (handoffs.ts), `KNOWN_STAGE_IDS` (workflows.ts); cộng profile trong `profiles.yaml` và seed vào DB (`POST /api/ai-office/roles/seed` không `force` chỉ thêm profile thiếu). Worker systemd phải restart để nạp code mới.
 - Registry skill: `path` tính từ gốc repo (thư mục chứa `personal-workspace/`), sha256 của SKILL.md với LF; skill nằm trong `personal-workspace/.claude/skills/` thì path bắt đầu bằng `personal-workspace/`.
+
+## 2026-11-24: skill theo phạm vi task (agy flash)
+- Skill của stage thực thi = `profile.skills` lọc theo `appliesTo` (registry) và scope task (`requiresUi`, `touchesBackend` trong tasks.json); hàm chung ở `skill-scope.ts`, khớp task với tasks.json dùng `matchTaskItem` (`task-execution.ts`). Planner không chọn skill nữa.
+- agy viết lại logic khớp task trong page thay vì dùng helper có sẵn; khi review, grep helper cùng việc trước khi nhận.

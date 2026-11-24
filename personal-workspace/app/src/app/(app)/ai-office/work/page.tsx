@@ -14,6 +14,10 @@ import {
   getPlanService,
   listTasksService,
 } from "@/modules/ai-office/service"
+import { readArtifact } from "@/modules/ai-office/artifacts"
+import { parseAndValidateTasksJson, type TaskPlanItem } from "@/modules/ai-office/validation"
+import { resolveTaskScope } from "@/modules/ai-office/skill-scope"
+import { matchTaskItem } from "@/modules/ai-office/task-execution"
 import { requireUser } from "@/server/session"
 import { WorkTabs } from "./work-tabs"
 
@@ -49,38 +53,65 @@ export default async function AiOfficeWorkPage() {
   const current = rawPlans.filter((p) => p.status !== "superseded")
   const detailed = await Promise.all(current.map((p) => getPlanService(p.id)))
   const titles = new Map(rawRequests.map((r) => [r.id, r.title]))
-  const initialPlans = current.map((p, i) => ({
-    id: p.id,
-    requestId: p.requestId,
-    requestTitle: titles.get(p.requestId),
-    planVersion: p.planVersion,
-    digest: p.digest,
-    status: p.status as "draft" | "active" | "superseded",
-    artifactDir: p.artifactDir,
-    createdAt: p.createdAt.toISOString(),
-    artifacts: (detailed[i]?.artifacts ?? []).map((a) => ({
-      id: a.id,
-      path: a.path,
-      type: a.type,
-      sha256: a.sha256,
-      version: a.version,
-    })),
-    tasks: (detailed[i]?.tasks ?? []).map((t) => ({
-      id: t.id,
-      key: t.key,
-      title: t.title,
-      phase: t.phase,
-      assignedRole: t.assignedRole,
-      priority: t.priority,
-      state: t.state,
-      version: t.version,
-      workflowId: t.workflowId,
-      requiresUi: t.requiresUi,
-      workflowReason: t.workflowReason,
-      browserQaRequested: t.browserQaRequested,
-      dependencies: t.dependencies,
-    })),
-  }))
+  const initialPlans = await Promise.all(
+    current.map(async (p, i) => {
+      const planDetail = detailed[i]
+      const artifacts = (planDetail?.artifacts ?? []).map((a) => ({
+        id: a.id,
+        path: a.path,
+        type: a.type,
+        sha256: a.sha256,
+        version: a.version,
+      }))
+
+      let tasksJsonItems: TaskPlanItem[] = []
+      if (p.artifactDir) {
+        try {
+          const art = artifacts.find((a) => a.path.endsWith("tasks.json"))
+          if (art) {
+            const { content } = await readArtifact(p.artifactDir, "tasks.json", art.sha256)
+            tasksJsonItems = parseAndValidateTasksJson(content)
+          }
+        } catch {
+          // ignore read/parse errors for display
+        }
+      }
+
+      return {
+        id: p.id,
+        requestId: p.requestId,
+        requestTitle: titles.get(p.requestId),
+        planVersion: p.planVersion,
+        digest: p.digest,
+        status: p.status as "draft" | "active" | "superseded",
+        artifactDir: p.artifactDir,
+        createdAt: p.createdAt.toISOString(),
+        artifacts,
+        tasks: (planDetail?.tasks ?? []).map((t) => {
+          const scope = resolveTaskScope({
+            requiresUi: Boolean(t.requiresUi),
+            execution: matchTaskItem(tasksJsonItems, t),
+          })
+          return {
+            id: t.id,
+            key: t.key,
+            title: t.title,
+            phase: t.phase,
+            assignedRole: t.assignedRole,
+            priority: t.priority,
+            state: t.state,
+            version: t.version,
+            workflowId: t.workflowId,
+            requiresUi: t.requiresUi,
+            touchesBackend: scope.touchesBackend,
+            workflowReason: t.workflowReason,
+            browserQaRequested: t.browserQaRequested,
+            dependencies: t.dependencies,
+          }
+        }),
+      }
+    })
+  )
 
   const rawTasks = await listTasksService()
   // tasks of replaced (superseded) plans are history, not work

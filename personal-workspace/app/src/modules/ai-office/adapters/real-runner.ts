@@ -43,7 +43,12 @@ export function createRealStageRunner(): StageRunner {
       onSpawn: req.onSpawn,
     })
     const stdout = res.stdout.length >= 1_000_000 ? `${res.stdout}\n${res.stdoutEnd ?? ""}` : res.stdout
-    const failureDetail = req.cli === "agy" ? agyFailureDetail(stdout) : undefined
+    await fs.writeFile(path.join(req.outputDir, "stdout.log"), redactSecrets(stdout))
+    await fs.writeFile(path.join(req.outputDir, "stderr.log"), redactSecrets(res.stderr))
+    const codexSandboxFailure = req.cli === "codex" && /bwrap: loopback: Failed RTM_NEWADDR/.test(stdout + res.stderr)
+      ? "Codex sandbox không tạo được loopback: bwrap RTM_NEWADDR Operation not permitted"
+      : undefined
+    const failureDetail = req.cli === "agy" ? agyFailureDetail(stdout) : codexSandboxFailure
     return {
       exitCode: res.exitCode,
       timedOut: res.timedOut,

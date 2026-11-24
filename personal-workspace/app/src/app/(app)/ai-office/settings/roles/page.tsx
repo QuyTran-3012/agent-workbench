@@ -16,6 +16,7 @@ import {
   listProjectsService,
   seedProfilesService,
 } from "@/modules/ai-office/service"
+import { loadDefaultSkillRegistry } from "@/modules/ai-office/skills"
 import { requireUser } from "@/server/session"
 
 export default async function AiOfficeRolesPage() {
@@ -42,6 +43,18 @@ export default async function AiOfficeRolesPage() {
     } catch {
       // Continue with empty list if seed file not yet accessible
     }
+  }
+
+  const skillScopes: Record<string, "ui" | "backend"> = {}
+  try {
+    const { registry } = await loadDefaultSkillRegistry()
+    for (const entry of registry) {
+      if (entry.appliesTo) {
+        skillScopes[entry.id] = entry.appliesTo
+      }
+    }
+  } catch {
+    // Continue with empty skillScopes if registry file not accessible
   }
 
   return (
@@ -84,6 +97,7 @@ export default async function AiOfficeRolesPage() {
         initialWarning={effectiveData.warning}
         projects={projects}
         locale={locale}
+        skillScopes={skillScopes}
       />
     </section>
   )

@@ -16,7 +16,7 @@ import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
 import { initialMissionState, projectEvents } from "@/modules/ai-office/event-projection"
 import { getLatestEvents } from "@/modules/ai-office/events"
-import { listPlansService, listProjectsService, listRequestsService } from "@/modules/ai-office/service"
+import { listPlansService, listProjectsService, listRequestsService, listTasksService } from "@/modules/ai-office/service"
 import { requireUser } from "@/server/session"
 
 const EVENT_WINDOW = 2000
@@ -49,9 +49,18 @@ export default async function AiOfficePage({
   const selectedRequest = activePlans.find(({ request }) =>
     request.id === params?.request && request.projectId === project?.id
   )?.request.id
-  const state = project
-    ? projectEvents(initialMissionState(), await getLatestEvents(project.id, EVENT_WINDOW))
-    : null
+  const [events, tasks] = project ? await Promise.all([
+    getLatestEvents(project.id, EVENT_WINDOW),
+    listTasksService({ projectId: project.id }),
+  ]) : [[], []]
+  const state = project ? projectEvents(initialMissionState(), events) : null
+  const contextGroups = activePlans
+    .filter(({ owner, request }) => owner.id === project?.id && (!selectedRequest || request.id === selectedRequest))
+    .map(({ plan, request }) => ({
+      id: request.id,
+      title: request.title,
+      tasks: tasks.filter((task) => task.planId === plan.id).map(({ id, key, title }) => ({ id, key, title })),
+    }))
 
   return (
     <section className="flex min-w-0 max-w-full flex-1 flex-col gap-6 p-4 md:p-6 overflow-auto">
@@ -113,9 +122,7 @@ export default async function AiOfficePage({
           key={`${project.id}:${selectedRequest ?? ""}`}
           initialState={state}
           initialContext={selectedRequest}
-          requestTitles={Object.fromEntries(activePlans
-            .filter(({ owner }) => owner.id === project.id)
-            .map(({ request }) => [request.id, request.title]))}
+          contextGroups={contextGroups}
           projectId={project.id}
           labels={t.aiOffice.mission}
         />

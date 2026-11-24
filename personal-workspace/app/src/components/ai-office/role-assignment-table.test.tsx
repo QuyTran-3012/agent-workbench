@@ -116,6 +116,19 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).not.toContain("Cảnh báo tính độc lập kiểm thử")
   })
 
+  it("renders scope badge next to skill name when skillScopes is provided", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+        skillScopes={{ shadcn: "ui" }}
+      />
+    )
+    expect(html).toContain("shadcn")
+    expect(html).toContain("UI")
+  })
+
   it("renders English locale correctly", () => {
     const html = renderToString(
       <RoleAssignmentTable
