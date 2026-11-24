@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import HomePage from "@/app/page";
@@ -50,9 +51,19 @@ describe("Smoke Test — Mekong Contractors App", () => {
     }
   });
 
-  it("enforces supply-chain security policy and pinned packageManager (SEC-A01)", () => {
+  it("enforces fail-closed supply-chain security policy by blocking unshielded install (SEC-A01)", () => {
     expect(pkg.packageManager).toBe("npm@10.9.9");
     expect(pkg.scripts["ci:clean"]).toBe("npm ci --ignore-scripts");
     expect(pkg.scripts["install:clean"]).toBe("npm ci --ignore-scripts");
+    expect(pkg.scripts.preinstall).toBeDefined();
+    expect(pkg.scripts.preinstall).toContain("SEC-A01");
+
+    // Runtime behavioral verification: executing preinstall actively rejects execution with status 1
+    const result = spawnSync(pkg.scripts.preinstall, {
+      shell: true,
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SEC-A01");
   });
 });

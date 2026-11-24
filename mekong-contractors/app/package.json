@@ -5,6 +5,7 @@
   "private": true,
   "packageManager": "npm@10.9.9",
   "scripts": {
+    "preinstall": "node -e \"console.error('[SEC-A01] Direct npm install/ci without --ignore-scripts is forbidden. Use npm run ci:clean or npm ci --ignore-scripts'); process.exit(1)\"",
     "ci:clean": "npm ci --ignore-scripts",
     "install:clean": "npm ci --ignore-scripts",
     "dev": "next dev",
