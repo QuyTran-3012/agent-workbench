@@ -19,6 +19,7 @@ import { parseAndValidateTasksJson, type TaskPlanItem } from "@/modules/ai-offic
 import { resolveTaskScope } from "@/modules/ai-office/skill-scope"
 import { matchTaskItem } from "@/modules/ai-office/task-execution"
 import { requireUser } from "@/server/session"
+import { prisma } from "@/server/db"
 import { WorkTabs } from "./work-tabs"
 
 export default async function AiOfficeWorkPage() {
@@ -116,7 +117,62 @@ export default async function AiOfficeWorkPage() {
   const rawTasks = await listTasksService()
   // tasks of replaced (superseded) plans are history, not work
   const currentPlanIds = new Set(current.map((p) => p.id))
-  const initialTasks = rawTasks.filter((t) => currentPlanIds.has(t.planId)).map((t) => ({
+  const activeTasks = rawTasks.filter((t) => currentPlanIds.has(t.planId))
+  const taskIds = activeTasks.map((t) => t.id)
+
+  const taskRunStatsMap = new Map<string, { runCount: number; maxStartedAt: Date | null }>()
+  const lastFailedStageMap = new Map<string, string>()
+
+  if (taskIds.length > 0) {
+    const runStats = await prisma.aiOfficeTaskRun.groupBy({
+      by: ["taskId"],
+      where: { taskId: { in: taskIds } },
+      _count: { _all: true },
+      _max: { startedAt: true },
+    })
+
+    for (const stat of runStats) {
+      taskRunStatsMap.set(stat.taskId, {
+        runCount: stat._count._all,
+        maxStartedAt: stat._max.startedAt,
+      })
+    }
+
+    const failedAgentRuns = await prisma.aiOfficeAgentRun.findMany({
+      where: {
+        taskRun: { taskId: { in: taskIds } },
+        status: "failed",
+      },
+      select: {
+        stage: true,
+        startedAt: true,
+        taskRun: {
+          select: {
+            taskId: true,
+            startedAt: true,
+          },
+        },
+      },
+      orderBy: { startedAt: "desc" },
+    })
+
+    for (const row of failedAgentRuns) {
+      const taskId = row.taskRun?.taskId
+      if (!taskId) continue
+      const maxStartedAt = taskRunStatsMap.get(taskId)?.maxStartedAt
+      if (
+        maxStartedAt &&
+        row.taskRun?.startedAt &&
+        row.taskRun.startedAt.getTime() === maxStartedAt.getTime()
+      ) {
+        if (!lastFailedStageMap.has(taskId)) {
+          lastFailedStageMap.set(taskId, row.stage)
+        }
+      }
+    }
+  }
+
+  const initialTasks = activeTasks.map((t) => ({
     id: t.id,
     key: t.key,
     title: t.title,
@@ -127,6 +183,8 @@ export default async function AiOfficeWorkPage() {
     version: t.version,
     projectId: t.projectId,
     planId: t.planId,
+    runCount: taskRunStatsMap.get(t.id)?.runCount ?? 0,
+    lastFailedStage: lastFailedStageMap.get(t.id) ?? null,
   }))
 
   return (

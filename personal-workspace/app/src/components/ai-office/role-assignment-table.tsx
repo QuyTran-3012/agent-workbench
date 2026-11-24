@@ -272,7 +272,7 @@ export function RoleAssignmentTable({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 w-full max-w-full min-w-0">
       {/* Scope Selector Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border bg-card text-card-foreground">
         <div className="flex items-center gap-3">
@@ -378,13 +378,13 @@ export function RoleAssignmentTable({
       )}
 
       {/* Roles Table Card */}
-      <Card>
+      <Card className="w-full max-w-full overflow-hidden">
         <CardHeader>
           <CardTitle>{t.aiOffice.roles.title}</CardTitle>
           <CardDescription>{t.aiOffice.roles.description}</CardDescription>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+        <CardContent className="p-0 w-full max-w-full overflow-x-auto">
+          <table className="w-full min-w-[850px] text-left text-sm border-collapse">
             <thead>
               <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider">
                 <th className="p-3 pl-4">{t.aiOffice.roles.stage}</th>

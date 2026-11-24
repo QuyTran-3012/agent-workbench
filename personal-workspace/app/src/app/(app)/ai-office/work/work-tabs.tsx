@@ -15,13 +15,17 @@ export interface WorkRequestItem {
   createdAt?: string
 }
 
-export type WorkTaskItem = NonNullable<TaskDetailProps["task"]>
+export type WorkTaskItem = NonNullable<TaskDetailProps["task"]> & {
+  runCount?: number
+  lastFailedStage?: string | null
+}
 
 export interface WorkTabsProps {
   projects: Array<{ id: string; key: string; name: string }>
   initialRequests: WorkRequestItem[]
   initialPlans: PlanData[]
   initialTasks: WorkTaskItem[]
+  initialTab?: "requests" | "plans" | "tasks"
 }
 
 export function WorkTabs({
@@ -29,8 +33,9 @@ export function WorkTabs({
   initialRequests,
   initialPlans,
   initialTasks,
+  initialTab = "requests",
 }: WorkTabsProps) {
-  const [activeTab, setActiveTab] = React.useState<"requests" | "plans" | "tasks">("requests")
+  const [activeTab, setActiveTab] = React.useState<"requests" | "plans" | "tasks">(initialTab)
   const [showIntakeForm, setShowIntakeForm] = React.useState(false)
 
   const [requests, setRequests] = React.useState(initialRequests)
@@ -110,7 +115,7 @@ export function WorkTabs({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            Draft chờ lập plan
+            Bản nháp chờ lập plan
             <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10">
               {requests.length}
             </span>
@@ -129,7 +134,7 @@ export function WorkTabs({
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            Kế hoạch (Plans)
+            Kế hoạch
             <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10">
               {plans.length}
             </span>
@@ -148,7 +153,7 @@ export function WorkTabs({
             }`}
           >
             <ListTodo className="w-3.5 h-3.5" />
-            Tác vụ (Tasks)
+            Tác vụ
             <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10">
               {tasks.length}
             </span>
@@ -180,7 +185,7 @@ export function WorkTabs({
 
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
-              Draft chờ lập plan
+              Bản nháp chờ lập plan
             </h3>
 
             {requests.length > 0 ? (
@@ -307,7 +312,10 @@ export function WorkTabs({
                             {task.title}
                           </p>
                           <p className="text-[10px] text-neutral-500">
-                            Vai trò: {task.assignedRole} • Phiên bản: v{task.version}
+                            Vai trò: {task.assignedRole} •{" "}
+                            {(task.runCount ?? 0) > 0
+                              ? `Đã chạy ${task.runCount} lần${task.lastFailedStage ? ` · lỗi ở ${task.lastFailedStage}` : ""}`
+                              : "Chưa chạy"}
                           </p>
                         </div>
                       </div>
