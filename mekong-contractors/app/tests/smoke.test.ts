@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import HomePage from "@/app/page";
 import RootLayout, { metadata } from "@/app/layout";
+import nextConfig from "../next.config";
 
 describe("Smoke Test — Mekong Contractors App", () => {
   it("renders HomePage component with title and description", () => {
@@ -29,5 +30,22 @@ describe("Smoke Test — Mekong Contractors App", () => {
     expect(layout).toBeDefined();
     expect(layout.type).toBe("html");
     expect(layout.props.lang).toBe("vi");
+  });
+
+  it("configures security headers in next.config.ts (SEC-03)", async () => {
+    expect(nextConfig.headers).toBeDefined();
+    if (nextConfig.headers) {
+      const headerRules = await nextConfig.headers();
+      expect(headerRules.length).toBeGreaterThan(0);
+      const rootRule = headerRules.find((r) => r.source === "/:path*");
+      expect(rootRule).toBeDefined();
+      const headersMap = new Map(
+        rootRule?.headers.map((h: { key: string; value: string }) => [h.key, h.value])
+      );
+      expect(headersMap.get("X-Frame-Options")).toBe("DENY");
+      expect(headersMap.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(headersMap.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+      expect(headersMap.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    }
   });
 });
