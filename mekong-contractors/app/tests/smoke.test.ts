@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import HomePage from "@/app/page";
 import RootLayout, { metadata } from "@/app/layout";
 import nextConfig from "../next.config";
+import pkg from "../package.json";
 
 describe("Smoke Test — Mekong Contractors App", () => {
   it("renders HomePage component with title and description", () => {
@@ -47,5 +48,11 @@ describe("Smoke Test — Mekong Contractors App", () => {
       expect(headersMap.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
       expect(headersMap.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
     }
+  });
+
+  it("enforces supply-chain security policy and pinned packageManager (SEC-A01)", () => {
+    expect(pkg.packageManager).toBe("npm@10.9.9");
+    expect(pkg.scripts["ci:clean"]).toBe("npm ci --ignore-scripts");
+    expect(pkg.scripts["install:clean"]).toBe("npm ci --ignore-scripts");
   });
 });
