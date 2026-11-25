@@ -1,0 +1,61 @@
+{
+  "labId": "fixture-sequence-auth",
+  "lessonId": "92",
+  "title": "OAuth 2.0 Authorization Code",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Luồng xác thực người dùng giữa Trình duyệt, API Gateway và Auth Server.",
+  "actors": [
+    { "id": "browser", "label": "Trình duyệt" },
+    { "id": "api", "label": "API Gateway" },
+    { "id": "auth", "label": "Auth Server" },
+    { "id": "db", "label": "User DB" }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Gửi yêu cầu đăng nhập",
+      "console": ["POST /auth/login - 302 Redirect"],
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "POST /auth/login",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Xác thực token tại Auth Server",
+      "console": ["RPC VerifyToken"],
+      "message": {
+        "from": "api",
+        "to": "auth",
+        "label": "RPC VerifyToken()",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Tra cứu người dùng trong database",
+      "console": ["SELECT user_id, roles FROM users WHERE id = $1"],
+      "message": {
+        "from": "auth",
+        "to": "db",
+        "label": "SELECT user",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Trả về thông tin phiên làm việc",
+      "console": ["Session issued: sess_abc123"],
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "200 Set-Cookie: session",
+        "kind": "response"
+      }
+    }
+  ],
+  "assertions": ["Tokens verified and cookie delivered"]
+}

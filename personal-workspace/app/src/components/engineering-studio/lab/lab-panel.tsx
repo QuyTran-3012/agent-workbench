@@ -6,6 +6,8 @@ import { LabControls } from "./lab-controls";
 import { LabGraph } from "./lab-graph";
 import { LabStepTimeline } from "./lab-step-timeline";
 import { LabMetrics } from "./lab-metrics";
+import { StepperLab as StepperLabView } from "./stepper/stepper-lab";
+import type { StepperLab } from "@/modules/engineering-studio/lab/manifest";
 import type { Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -13,12 +15,12 @@ export interface LabPanelProps {
   manifest: LabManifest;
   locale?: Locale;
   className?: string;
-  state: ReturnType<typeof useLabRun>["state"];
-  dispatch: ReturnType<typeof useLabRun>["dispatch"];
-  stepMode: boolean;
-  setStepMode: (mode: boolean | ((prev: boolean) => boolean)) => void;
-  selectedNodeId: string | null;
-  setSelectedNodeId: (id: string | null) => void;
+  state?: ReturnType<typeof useLabRun>["state"];
+  dispatch?: ReturnType<typeof useLabRun>["dispatch"];
+  stepMode?: boolean;
+  setStepMode?: (mode: boolean | ((prev: boolean) => boolean)) => void;
+  selectedNodeId?: string | null;
+  setSelectedNodeId?: (id: string | null) => void;
 }
 
 export function LabPanel({
@@ -27,11 +29,26 @@ export function LabPanel({
   className,
   state,
   dispatch,
-  stepMode,
-  setStepMode,
-  selectedNodeId,
-  setSelectedNodeId,
+  stepMode = false,
+  setStepMode = () => {},
+  selectedNodeId = null,
+  setSelectedNodeId = () => {},
 }: LabPanelProps) {
+  if (manifest.mode === "stepper") {
+    return (
+      <StepperLabView
+        lab={manifest as unknown as StepperLab}
+        locale={locale}
+        className={className}
+      />
+    );
+  }
+
+  // If simulation mode without state (defensive fallback)
+  if (!state || !dispatch) {
+    return null;
+  }
+
   return (
     <div
       className={cn(
