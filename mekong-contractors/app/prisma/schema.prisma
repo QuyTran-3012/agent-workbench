@@ -1,0 +1,376 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -------------------------------------------------------------
+// Better Auth Core Models
+// -------------------------------------------------------------
+
+model User {
+  id                    String                 @id @db.Text
+  email                 String                 @unique @db.Text
+  name                  String                 @db.Text
+  emailVerified         Boolean                @default(false) @map("email_verified")
+  image                 String?                @db.Text
+  role                  String                 @default("customer") @db.Text // customer, contractor, admin
+  banned                Boolean?               @default(false)
+  banReason             String?                @map("ban_reason") @db.Text
+  banExpires            DateTime?              @map("ban_expires") @db.Timestamptz(6)
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions              Session[]
+  accounts              Account[]
+  contractorMemberships ContractorMember[]
+  favorites             Favorite[]
+  assignedVerifications VerificationRequest[]  @relation("AssignedCustomerVerifications")
+  verificationResponses VerificationResponse[]
+  auditLogs             AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id             String    @id @db.Text
+  userId         String    @map("user_id") @db.Text
+  token          String    @unique @db.Text
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  ipAddress      String?   @map("ip_address") @db.Text
+  userAgent      String?   @map("user_agent") @db.Text
+  impersonatedBy String?   @map("impersonated_by") @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @db.Text
+  userId                String    @map("user_id") @db.Text
+  providerId            String    @map("provider_id") @db.Text
+  accountId             String    @map("account_id") @db.Text
+  password              String?   @db.Text
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id @db.Text
+  identifier String    @db.Text
+  value      String    @db.Text
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// -------------------------------------------------------------
+// Contractor Domain Models
+// -------------------------------------------------------------
+
+model Contractor {
+  id                    String                 @id @default(cuid()) @db.Text
+  name                  String                 @db.Text
+  slug                  String                 @unique @db.Text
+  phone                 String?                @db.Text
+  zaloUrl               String?                @map("zalo_url") @db.Text
+  address               String?                @db.Text
+  province              String?                @db.Text
+  status                String                 @default("pending") @db.Text // pending, approved, rejected, suspended
+  reviewedBy            String?                @map("reviewed_by") @db.Text
+  reviewedAt            DateTime?              @map("reviewed_at") @db.Timestamptz(6)
+  reviewNotes           String?                @map("review_notes") @db.Text
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  members               ContractorMember[]
+  showcasePosts         ShowcasePost[]
+  verificationRequests  VerificationRequest[]
+  favorites             Favorite[]
+  quotations            Quotation[]
+  projects              Project[]
+
+  @@index([status, createdAt])
+  @@map("contractors")
+}
+
+model ContractorMember {
+  id           String     @id @default(cuid()) @db.Text
+  contractorId String     @map("contractor_id") @db.Text
+  userId       String     @map("user_id") @db.Text
+  role         String     @default("owner") @db.Text // owner, member
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contractor   Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([contractorId, userId])
+  @@index([userId])
+  @@map("contractor_members")
+}
+
+// -------------------------------------------------------------
+// Showcase & Media Models (BF-02, BF-04)
+// -------------------------------------------------------------
+
+model ShowcasePost {
+  id                    String                 @id @default(cuid()) @db.Text
+  contractorId          String                 @map("contractor_id") @db.Text
+  title                 String                 @db.Text
+  detail                String                 @db.Text
+  status                String                 @default("draft") @db.Text // draft, published, archived, hidden
+  currentRevisionId     String?                @map("current_revision_id") @db.Text
+  publishedAt           DateTime?              @map("published_at") @db.Timestamptz(6)
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contractor            Contractor             @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  revisions             PostRevision[]
+  comments              Comment[]
+  verificationRequests  VerificationRequest[]
+
+  @@index([contractorId, publishedAt])
+  @@index([status, publishedAt])
+  @@map("showcase_posts")
+}
+
+model PostRevision {
+  id                    String                 @id @default(cuid()) @db.Text
+  postId                String                 @map("post_id") @db.Text
+  versionNo             Int                    @default(1) @map("version_no")
+  title                 String                 @db.Text
+  detail                String                 @db.Text
+  status                String                 @default("draft") @db.Text
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post                  ShowcasePost           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media                 PostMedia[]
+  verificationRequests  VerificationRequest[]
+
+  @@unique([postId, versionNo])
+  @@map("post_revisions")
+}
+
+model PostMedia {
+  id           String       @id @default(cuid()) @db.Text
+  revisionId   String       @map("revision_id") @db.Text
+  mediaType    String       @map("media_type") @db.Text // image (max 10), video (max 2)
+  url          String       @db.Text
+  thumbnailUrl String?      @map("thumbnail_url") @db.Text
+  sortOrder    Int          @default(0) @map("sort_order")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  revision     PostRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, sortOrder])
+  @@map("post_media")
+}
+
+model Comment {
+  id          String         @id @default(cuid()) @db.Text
+  postId      String         @map("post_id") @db.Text
+  userId      String?        @map("user_id") @db.Text // nullable for guest comments
+  authorName  String         @default("Khách vãng lai") @map("author_name") @db.Text
+  content     String         @db.Text
+  status      String         @default("approved") @db.Text // pending, approved, hidden, rejected
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  post        ShowcasePost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media       CommentMedia[]
+
+  @@index([postId, status, createdAt])
+  @@map("comments")
+}
+
+model CommentMedia {
+  id        String   @id @default(cuid()) @db.Text
+  commentId String   @map("comment_id") @db.Text
+  mediaType String   @map("media_type") @db.Text // image (max 5), video (max 1)
+  url       String   @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([commentId, sortOrder])
+  @@map("comment_media")
+}
+
+// -------------------------------------------------------------
+// Customer Verification & Favorites (BF-08, BF-09)
+// -------------------------------------------------------------
+
+model VerificationRequest {
+  id               String                @id @default(cuid()) @db.Text
+  postId           String                @map("post_id") @db.Text
+  revisionId       String                @map("revision_id") @db.Text
+  contractorId     String                @map("contractor_id") @db.Text
+  targetCustomerId String?               @map("target_customer_id") @db.Text
+  status           String                @default("pending") @db.Text // pending, confirmed, declined, expired, revoked
+  expiresAt        DateTime?             @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  post             ShowcasePost          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  revision         PostRevision          @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  contractor       Contractor            @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  targetCustomer   User?                 @relation("AssignedCustomerVerifications", fields: [targetCustomerId], references: [id], onDelete: SetNull)
+  response         VerificationResponse?
+
+  @@index([targetCustomerId, status, createdAt])
+  @@index([postId, revisionId])
+  @@map("verification_requests")
+}
+
+model VerificationResponse {
+  id          String              @id @default(cuid()) @db.Text
+  requestId   String              @unique @map("request_id") @db.Text
+  customerId  String              @map("customer_id") @db.Text
+  decision    String              @db.Text // confirmed, declined
+  notes       String?             @db.Text
+  respondedAt DateTime            @default(now()) @map("responded_at") @db.Timestamptz(6)
+
+  request     VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  customer    User                @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, respondedAt])
+  @@map("verification_responses")
+}
+
+model Favorite {
+  id           String     @id @default(cuid()) @db.Text
+  customerId   String     @map("customer_id") @db.Text
+  contractorId String     @map("contractor_id") @db.Text
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer     User       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  contractor   Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, contractorId])
+  @@index([customerId, createdAt])
+  @@map("favorites")
+}
+
+// -------------------------------------------------------------
+// Internal Work, Quotations & Construction Progress (BF-05, BF-06)
+// -------------------------------------------------------------
+
+model ConstructionRequest {
+  id              String      @id @default(cuid()) @db.Text
+  customerContact String      @map("customer_contact") @db.Text
+  title           String      @db.Text
+  description     String      @db.Text
+  location        String?     @db.Text
+  status          String      @default("new") @db.Text // new, assigned, quoted, awarded, closed
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  quotations      Quotation[]
+  project         Project?
+
+  @@map("construction_requests")
+}
+
+model Quotation {
+  id           String              @id @default(cuid()) @db.Text
+  requestId    String              @map("request_id") @db.Text
+  contractorId String              @map("contractor_id") @db.Text
+  versionNo    Int                 @default(1) @map("version_no")
+  amount       Decimal             @db.Decimal(15, 2)
+  details      String?             @db.Text
+  status       String              @default("submitted") @db.Text // submitted, accepted, rejected
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  request      ConstructionRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  contractor   Contractor          @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, contractorId, versionNo])
+  @@map("quotations")
+}
+
+model Project {
+  id              String               @id @default(cuid()) @db.Text
+  requestId       String?              @unique @map("request_id") @db.Text
+  contractorId    String               @map("contractor_id") @db.Text
+  title           String               @db.Text
+  status          String               @default("pending_start") @db.Text // pending_start, active, completion_requested, completed, paused, cancelled
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request         ConstructionRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  contractor      Contractor           @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  progressUpdates ProgressUpdate[]
+  publicProgress  PublicProgress?
+
+  @@map("projects")
+}
+
+model ProgressUpdate {
+  id          String   @id @default(cuid()) @db.Text
+  projectId   String   @map("project_id") @db.Text
+  title       String   @db.Text
+  description String   @db.Text
+  milestone   String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("progress_updates")
+}
+
+model PublicProgress {
+  id          String   @id @default(cuid()) @db.Text
+  projectId   String   @unique @map("project_id") @db.Text
+  publicSlug  String   @unique @map("public_slug") @db.Text
+  summary     String   @db.Text
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("public_progress")
+}
+
+// -------------------------------------------------------------
+// Governance & Audit Logs
+// -------------------------------------------------------------
+
+model AuditLog {
+  id           String   @id @default(cuid()) @db.Text
+  actorId      String?  @map("actor_id") @db.Text
+  action       String   @db.Text
+  resourceType String   @map("resource_type") @db.Text
+  resourceId   String   @map("resource_id") @db.Text
+  reason       String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([resourceType, resourceId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
