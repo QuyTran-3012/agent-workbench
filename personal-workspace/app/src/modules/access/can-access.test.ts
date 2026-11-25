@@ -56,7 +56,6 @@ describe("module access", () => {
     expect([...TOGGLEABLE].sort()).toEqual([
       "engineering-studio",
       "resources",
-      "roadmap",
       "tasks",
       "youtube",
     ])
@@ -72,16 +71,17 @@ describe("module access", () => {
       "ai-engineer",
       "ai-studio",
       "calendar",
+      "roadmap",
       "unknown",
     ]) {
       expect(isToggleable(slug)).toBe(false)
     }
   })
 
-  test("roadmap module obeys user module assignment and admin override", () => {
-    expect(canAccess({ role: "user", modules: [] }, "roadmap")).toBe(false)
-    expect(canAccess({ role: "user", modules: ["roadmap"] }, "roadmap")).toBe(true)
-    expect(canAccess({ role: "admin", modules: [] }, "roadmap")).toBe(true)
+  test("roadmap is no longer a toggleable module", () => {
+    expect(isToggleable("roadmap")).toBe(false)
+    expect(TOGGLEABLE).not.toContain("roadmap")
+    expect(canAccess({ role: "user", modules: ["roadmap"] }, "roadmap")).toBe(false)
   })
 
   test("tasks module obeys user module assignment and admin override", () => {

@@ -18,7 +18,19 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "22mb" } },
   serverExternalPackages: ["pg", "@remotion/renderer", "@remotion/bundler"],
   async redirects() {
-    return legacyRedirects
+    return [
+      ...legacyRedirects,
+      {
+        source: "/roadmap",
+        destination: "/engineering-studio",
+        permanent: true,
+      },
+      {
+        source: "/roadmap/:path*",
+        destination: "/engineering-studio",
+        permanent: true,
+      },
+    ]
   },
 }
 

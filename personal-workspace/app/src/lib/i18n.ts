@@ -11,7 +11,6 @@ export function toLocale(value: string | undefined): Locale {
 const vi = {
   nav: {
     home: "Hôm nay",
-    roadmap: "Lộ trình",
     engineeringStudio: "Engineering Studio",
     tasks: "Công việc",
     aiOffice: "AI Office",
@@ -1164,7 +1163,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
   en: {
     nav: {
       home: "Today",
-      roadmap: "Roadmap",
       engineeringStudio: "Engineering Studio",
       tasks: "Tasks",
       aiOffice: "AI Office",

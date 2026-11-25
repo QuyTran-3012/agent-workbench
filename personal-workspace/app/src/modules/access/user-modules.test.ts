@@ -19,6 +19,7 @@ describe("module persistence boundary", () => {
     "user-management",
     "knowledge-graph",
     "operations",
+    "roadmap",
     "unknown",
   ])("rejects %s without writing", async (slug) => {
     await expect(setModule("u1", slug, true)).rejects.toThrow("INVALID_MODULE")

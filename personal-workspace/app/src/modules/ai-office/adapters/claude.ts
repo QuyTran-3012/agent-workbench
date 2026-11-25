@@ -2,7 +2,7 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
-import type { StageRunRequest } from "./types"
+import { EXECUTION_STAGES, type StageRunRequest } from "./types"
 import { spawn } from "node:child_process"
 
 export const CLAUDE_CLI_NAME = "claude" as const
@@ -306,14 +306,19 @@ export async function checkClaudeHealth(
 
 /**
  * Prompt is piped via stdin, never argv. Verified live 2026-11-19: `-p` + stream-json exits
- * without `--verbose`, and without a permission mode every Write is denied. acceptEdits allows
- * edits in cwd and outputDir only; Bash stays denied.
+ * without `--verbose`, and without a permission mode every Write is denied. Planning stages use
+ * acceptEdits (edits in cwd and outputDir only; Bash stays denied). Execution stages get the same
+ * full access as agy and codex (user decision 2026-11-19: worker runs on the host without an OS
+ * sandbox): without it claude cannot run npm/tests or read the brief and skills in contextDir.
  */
 export function buildClaudeArgv(req: StageRunRequest): string[] {
-  const argv = [
-    "claude", "-p", "--output-format", "stream-json", "--verbose",
-    "--permission-mode", "acceptEdits", "--add-dir", req.outputDir,
-  ]
+  const argv = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--add-dir", req.outputDir]
+  if (req.contextDir) argv.push("--add-dir", req.contextDir)
+  if (EXECUTION_STAGES.some((stage) => stage === req.stage)) {
+    argv.push("--dangerously-skip-permissions")
+  } else {
+    argv.push("--permission-mode", "acceptEdits")
+  }
   if (req.model) argv.push("--model", req.model)
   if (req.effort) argv.push("--effort", req.effort)
   return argv

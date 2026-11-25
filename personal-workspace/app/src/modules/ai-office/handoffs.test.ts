@@ -178,6 +178,15 @@ describe("argv builders and runners", () => {
     expect(plan).toContain("workspace-write")
     expect(plan).not.toContain("--dangerously-bypass-approvals-and-sandbox")
   })
+  it("claude argv: execution stages get full access and the context dir; planning stays on acceptEdits", () => {
+    const exec = buildClaudeArgv({ ...req(), contextDir: path.join(dir, "ctx") })
+    expect(exec).toContain("--dangerously-skip-permissions")
+    expect(exec).not.toContain("acceptEdits")
+    expect(exec.filter((a, i) => exec[i - 1] === "--add-dir")).toEqual([path.join(dir, "out"), path.join(dir, "ctx")])
+    const plan = buildClaudeArgv({ ...req(), stage: "planning" })
+    expect(plan).toContain("acceptEdits")
+    expect(plan).not.toContain("--dangerously-skip-permissions")
+  })
   it("claude argv contains --effort high as adjacent items when req() is used, with --model still present", () => {
     const a = buildClaudeArgv(req())
     const idx = a.indexOf("--effort")
