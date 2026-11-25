@@ -1,0 +1,260 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+
+export interface DatabaseEndpoint {
+  host: string
+  port?: number | string
+  database: string
+  role?: string
+}
+
+export interface TargetWithAliases extends DatabaseEndpoint {
+  aliases?: DatabaseEndpoint[]
+}
+
+export interface DatabaseProvisionMetadata {
+  confirmed: boolean
+  testTarget: TargetWithAliases
+  devTarget: TargetWithAliases
+  environment?: string
+}
+
+export interface DumpEvidence {
+  status: "success" | "failed" | string
+  dumpPath: string
+  target?: DatabaseEndpoint
+  timestamp?: string
+}
+
+export interface ParsedEndpoint {
+  host: string
+  port: number
+  database: string
+  role?: string
+}
+
+let activeMetadata: DatabaseProvisionMetadata | null = null
+let activeDumpEvidence: DumpEvidence | null = null
+
+export function setTestDatabaseMetadata(metadata: DatabaseProvisionMetadata | null): void {
+  activeMetadata = metadata
+}
+
+export function getTestDatabaseMetadata(): DatabaseProvisionMetadata | null {
+  if (activeMetadata) {
+    return activeMetadata
+  }
+  const envMeta = process.env.DATABASE_PROVISION_METADATA || process.env.TEST_DB_METADATA
+  if (!envMeta) {
+    return null
+  }
+  try {
+    return JSON.parse(envMeta) as DatabaseProvisionMetadata
+  } catch {
+    return null
+  }
+}
+
+export function setDumpEvidence(evidence: DumpEvidence | null): void {
+  activeDumpEvidence = evidence
+}
+
+export function getDumpEvidence(): DumpEvidence | null {
+  if (activeDumpEvidence) {
+    return activeDumpEvidence
+  }
+  const envProof = process.env.DATABASE_DUMP_PROOF || process.env.DATABASE_DUMP_EVIDENCE
+  if (envProof) {
+    try {
+      if (fs.existsSync(envProof)) {
+        return JSON.parse(fs.readFileSync(envProof, "utf-8")) as DumpEvidence
+      }
+      return JSON.parse(envProof) as DumpEvidence
+    } catch {
+      return null
+    }
+  }
+  const dumpPath = process.env.DATABASE_DUMP_PATH
+  if (dumpPath) {
+    return {
+      status: "success",
+      dumpPath,
+    }
+  }
+  return null
+}
+
+export function resetTargetStateForTest(): void {
+  activeMetadata = null
+  activeDumpEvidence = null
+}
+
+export function parseDatabaseUrl(url: string): ParsedEndpoint {
+  try {
+    const parsed = new URL(url)
+    const host = parsed.hostname.toLowerCase()
+    const port = parsed.port ? parseInt(parsed.port, 10) : 5432
+    const database = parsed.pathname.replace(/^\//, "").split("?")[0]
+    const role = parsed.username ? decodeURIComponent(parsed.username) : undefined
+    return { host, port, database, role }
+  } catch (err) {
+    throw new Error(`Định dạng URL cơ sở dữ liệu không hợp lệ: ${(err as Error).message}`)
+  }
+}
+
+function normalizeHost(host: string): string {
+  const lower = host.toLowerCase()
+  if (lower === "127.0.0.1" || lower === "::1" || lower === "0.0.0.0") {
+    return "localhost"
+  }
+  return lower
+}
+
+export function isEndpointMatch(actual: ParsedEndpoint, expected: DatabaseEndpoint): boolean {
+  const expectedPort = expected.port ? Number(expected.port) : 5432
+  if (actual.port !== expectedPort) {
+    return false
+  }
+  if (actual.database !== expected.database) {
+    return false
+  }
+  const normActual = normalizeHost(actual.host)
+  const normExpected = normalizeHost(expected.host)
+  if (normActual !== normExpected) {
+    return false
+  }
+  if (expected.role && actual.role && actual.role !== expected.role) {
+    return false
+  }
+  return true
+}
+
+export function matchesTargetOrAliases(actual: ParsedEndpoint, target: TargetWithAliases): boolean {
+  if (isEndpointMatch(actual, target)) {
+    return true
+  }
+  if (target.aliases && Array.isArray(target.aliases)) {
+    for (const alias of target.aliases) {
+      if (isEndpointMatch(actual, alias)) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+export function validateTestDatabaseTarget(): { valid: boolean; url: string; endpoint: ParsedEndpoint } {
+  const url = process.env.DATABASE_URL_TEST
+  if (!url || !url.trim()) {
+    throw new Error(
+      "Dừng: DB test riêng chưa được cấp (DATABASE_URL_TEST chưa được cấu hình). " +
+      "Không được tự động fallback về DB dev theo quy tắc an toàn dữ liệu và cách ly persistence (TASK-102)."
+    )
+  }
+
+  const metadata = getTestDatabaseMetadata()
+  if (!metadata) {
+    throw new Error(
+      "Dừng: Thiếu metadata cấp DB test. Yêu cầu metadata cấp DB test đã được xác nhận trước khi kết nối."
+    )
+  }
+
+  if (!metadata.confirmed) {
+    throw new Error(
+      "Dừng: Metadata cấp DB test chưa được xác nhận (confirmed !== true). Chặn kết nối."
+    )
+  }
+
+  const testEndpoint = parseDatabaseUrl(url)
+
+  // 1. Kiểm tra từ chối đích dev và alias dev
+  if (metadata.devTarget && matchesTargetOrAliases(testEndpoint, metadata.devTarget)) {
+    throw new Error(
+      "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với đích development hoặc alias của development được ghi nhận trong metadata!"
+    )
+  }
+
+  // Đối chiếu trực tiếp với DATABASE_URL nếu có
+  const devUrl = process.env.DATABASE_URL
+  if (devUrl && devUrl.trim()) {
+    try {
+      const devEndpoint = parseDatabaseUrl(devUrl)
+      if (isEndpointMatch(testEndpoint, devEndpoint)) {
+        throw new Error(
+          "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!"
+        )
+      }
+    } catch {
+      // ignore parse error of dev url if unconfigured
+    }
+  }
+
+  // 2. Kiểm tra endpoint/database/role theo danh sách đích test cho phép
+  if (!metadata.testTarget || !matchesTargetOrAliases(testEndpoint, metadata.testTarget)) {
+    throw new Error(
+      "Từ chối kết nối: Đích DATABASE_URL_TEST không khớp với đích test cho phép hoặc alias hợp lệ trong metadata!"
+    )
+  }
+
+  return {
+    valid: true,
+    url,
+    endpoint: testEndpoint,
+  }
+}
+
+export function requireDatabaseDump(targetUrl: string, expectedTarget?: DatabaseEndpoint): DumpEvidence {
+  const evidence = getDumpEvidence()
+  if (!evidence) {
+    throw new Error(
+      "Dừng: Chưa có bằng chứng dump database thành công trước thao tác DB. " +
+      "Quy tắc an toàn yêu cầu dump database trước khi kết nối hoặc thao tác DB."
+    )
+  }
+
+  if (evidence.status !== "success") {
+    throw new Error(
+      `Dừng: Bằng chứng dump ghi nhận trạng thái không thành công (${evidence.status}). Chặn thao tác DB.`
+    )
+  }
+
+  if (!evidence.dumpPath || !fs.existsSync(evidence.dumpPath)) {
+    throw new Error(
+      `Dừng: Tệp dump không tồn tại trên hệ thống tệp tại đường dẫn: ${evidence.dumpPath}`
+    )
+  }
+
+  const targetToMatch = expectedTarget || evidence.target
+  if (targetToMatch) {
+    const targetEndpoint = parseDatabaseUrl(targetUrl)
+    if (!isEndpointMatch(targetEndpoint, targetToMatch)) {
+      throw new Error(
+        "Dừng: Bằng chứng dump không khớp với đích database hiện tại. Dump sai đích!"
+      )
+    }
+  }
+
+  return evidence
+}
+
+const LOCAL_CONFIG_KEYS = ["DATABASE_URL_TEST", "DATABASE_PROVISION_METADATA", "DATABASE_DUMP_PATH"] as const
+
+/**
+ * AI Office strips every DATABASE* variable from agent processes, so the runner also reads the test-DB
+ * settings from ~/.config/mekong-contractors/test-db.json (outside git, mode 600). Variables already set win.
+ * shortcut: one fixed path, no per-project lookup; upgrade when the worker hands test-DB settings to stages itself.
+ */
+export function loadLocalTestDbConfig(home: string = os.homedir()): string[] {
+  const file = path.join(home, ".config", "mekong-contractors", "test-db.json")
+  if (!fs.existsSync(file)) return []
+  const config = JSON.parse(fs.readFileSync(file, "utf-8")) as Record<string, unknown>
+  const loaded: string[] = []
+  for (const key of LOCAL_CONFIG_KEYS) {
+    const value = config[key]
+    if (value === undefined || process.env[key]) continue
+    process.env[key] = typeof value === "string" ? value : JSON.stringify(value)
+    loaded.push(key)
+  }
+  return loaded
+}

@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest"
-import { Prisma } from "@/generated/prisma/client"
-import { createDatabaseClient, getDatabaseUrl, prisma } from "@/server/db"
+import { describe, expect, it, vi } from "vitest"
+import { Prisma, PrismaClient } from "@/generated/prisma/client"
+import {
+  createDatabaseClient,
+  getDatabaseUrl,
+  prisma,
+  resetPrismaClientForTest,
+  setClientFactoryForTest,
+} from "@/server/db"
 
 describe("Database Persistence & Schema Integrity (TASK-102)", () => {
   it("defines all core domain models in Prisma schema", () => {
@@ -70,6 +76,55 @@ describe("Database Persistence & Schema Integrity (TASK-102)", () => {
         "DATABASE_URL is required to initialize database client"
       )
     } finally {
+      if (originalUrl !== undefined) {
+        process.env.DATABASE_URL = originalUrl
+      } else {
+        delete process.env.DATABASE_URL
+      }
+    }
+  })
+
+  it("reuses module-level client in production: mock factory called only once across multiple proxy accesses", () => {
+    const originalEnv = process.env.NODE_ENV
+    const originalUrl = process.env.DATABASE_URL
+
+    try {
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production"
+      process.env.DATABASE_URL = "postgresql://mock_prod:secret@localhost:5432/mock_prod_db"
+      resetPrismaClientForTest()
+
+      // Fake client object without real DB connection
+      const mockClient = {
+        user: { findMany: vi.fn() },
+        contractor: { findUnique: vi.fn() },
+        $connect: vi.fn(),
+        $disconnect: vi.fn(),
+      } as unknown as PrismaClient
+
+      const mockFactory = vi.fn().mockReturnValue(mockClient)
+      setClientFactoryForTest(mockFactory)
+
+      // First property access through proxy
+      const firstUser = (prisma as unknown as Record<string, unknown>).user
+      expect(firstUser).toBeDefined()
+      expect(mockFactory).toHaveBeenCalledTimes(1)
+
+      // Second property access through proxy
+      const secondContractor = (prisma as unknown as Record<string, unknown>).contractor
+      expect(secondContractor).toBeDefined()
+      expect(mockFactory).toHaveBeenCalledTimes(1)
+
+      // Third access on same property
+      const thirdUser = (prisma as unknown as Record<string, unknown>).user
+      expect(thirdUser).toBeDefined()
+      expect(mockFactory).toHaveBeenCalledTimes(1)
+    } finally {
+      resetPrismaClientForTest()
+      if (originalEnv !== undefined) {
+        (process.env as Record<string, string | undefined>).NODE_ENV = originalEnv
+      } else {
+        delete (process.env as Record<string, string | undefined>).NODE_ENV
+      }
       if (originalUrl !== undefined) {
         process.env.DATABASE_URL = originalUrl
       } else {

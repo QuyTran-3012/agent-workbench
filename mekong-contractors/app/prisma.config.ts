@@ -1,11 +1,19 @@
 import { defineConfig } from "prisma/config"
 
+const isGenerate = process.argv.some(arg => arg.includes("generate"))
+const databaseUrl = process.env.DATABASE_URL
+
+if (!databaseUrl && !isGenerate) {
+  throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
+}
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env.DATABASE_URL || "postgresql://placeholder:placeholder@localhost:5432/placeholder",
+    url: databaseUrl || "",
   },
 })
+

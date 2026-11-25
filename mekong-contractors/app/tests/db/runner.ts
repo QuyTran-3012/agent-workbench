@@ -1,0 +1,138 @@
+import { spawn } from "node:child_process"
+import {
+  loadLocalTestDbConfig,
+  requireDatabaseDump,
+  validateTestDatabaseTarget,
+} from "./target"
+
+const FORBIDDEN_TOKENS = ["reset", "drop", "--accept-data-loss"]
+
+export function assertNoForbiddenFlags(args: string[]): void {
+  for (const arg of args) {
+    const lower = arg.toLowerCase()
+    for (const token of FORBIDDEN_TOKENS) {
+      if (lower.includes(token)) {
+        throw new Error(
+          `Từ chối thao tác DB: Lệnh chứa tham số bị cấm '${token}'. ` +
+          "Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm theo quy tắc an toàn cơ sở dữ liệu."
+        )
+      }
+    }
+  }
+}
+
+export interface RunnerPreconditionResult {
+  command: string
+  subcommand: string
+  args: string[]
+  dumpPath: string
+}
+
+export function checkPreconditions(command: string, extraArgs: string[] = []): RunnerPreconditionResult {
+  assertNoForbiddenFlags(extraArgs)
+
+  switch (command) {
+    case "migrate": {
+      const devUrl = process.env.DATABASE_URL
+      if (!devUrl || !devUrl.trim()) {
+        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
+      }
+      const dumpEvidence = requireDatabaseDump(devUrl)
+      return {
+        command,
+        subcommand: "npx",
+        args: ["prisma", "migrate", "dev", "--config", "prisma.config.ts", ...extraArgs],
+        dumpPath: dumpEvidence.dumpPath,
+      }
+    }
+
+    case "deploy": {
+      const devUrl = process.env.DATABASE_URL
+      if (!devUrl || !devUrl.trim()) {
+        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
+      }
+      const dumpEvidence = requireDatabaseDump(devUrl)
+      return {
+        command,
+        subcommand: "npx",
+        args: ["prisma", "migrate", "deploy", "--config", "prisma.config.ts", ...extraArgs],
+        dumpPath: dumpEvidence.dumpPath,
+      }
+    }
+
+    case "status": {
+      const devUrl = process.env.DATABASE_URL
+      if (!devUrl || !devUrl.trim()) {
+        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
+      }
+      const dumpEvidence = requireDatabaseDump(devUrl)
+      return {
+        command,
+        subcommand: "npx",
+        args: ["prisma", "migrate", "status", "--config", "prisma.config.ts", ...extraArgs],
+        dumpPath: dumpEvidence.dumpPath,
+      }
+    }
+
+    case "integration": {
+      // Validates target isolation, confirmed metadata, and rejects dev target
+      const { url } = validateTestDatabaseTarget()
+      // Validates dump exists and matches test target
+      const dumpEvidence = requireDatabaseDump(url)
+      return {
+        command,
+        subcommand: "npx",
+        args: ["vitest", "run", "tests/db/integration.test.ts", ...extraArgs],
+        dumpPath: dumpEvidence.dumpPath,
+      }
+    }
+
+    default:
+      throw new Error(`Lệnh runner không hợp lệ: '${command}'. Cho phép: migrate, deploy, status, integration.`)
+  }
+}
+
+export async function runCommand(subcommand: string, args: string[]): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(subcommand, args, {
+      stdio: "inherit",
+      shell: false,
+    })
+
+    child.on("error", (err) => {
+      reject(err)
+    })
+
+    child.on("close", (code) => {
+      resolve(code ?? 0)
+    })
+  })
+}
+
+export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const [command, ...extraArgs] = argv
+
+  if (!command) {
+    console.error("[DB RUNNER] Lỗi: Cần cung cấp lệnh cần thực thi (migrate | deploy | status | integration).")
+    process.exit(1)
+  }
+
+  try {
+    if (command === "integration") loadLocalTestDbConfig()
+    const result = checkPreconditions(command, extraArgs)
+    console.log(`[DB RUNNER] Bằng chứng dump hợp lệ: ${result.dumpPath} (không ghi URL/credential)`)
+    console.log(`[DB RUNNER] Khởi chạy subprocess: ${result.subcommand} ${result.args.join(" ")}`)
+
+    const exitCode = await runCommand(result.subcommand, result.args)
+    if (exitCode !== 0) {
+      process.exit(exitCode)
+    }
+  } catch (err) {
+    console.error(`[DB RUNNER] Chặn thao tác DB: ${(err as Error).message}`)
+    process.exit(1)
+  }
+}
+
+if (process.argv[1] && process.argv[1].endsWith("runner.ts")) {
+  main()
+}

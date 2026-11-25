@@ -1,28 +1,34 @@
 import { createDatabaseClient } from "@/server/db"
-import { PrismaClient } from "@/generated/prisma/client"
+import type { PrismaClient } from "@/generated/prisma/client"
+import {
+  requireDatabaseDump,
+  resetTargetStateForTest,
+  validateTestDatabaseTarget,
+} from "./target"
+
+export * from "./target"
 
 export interface TestDatabaseConfig {
   url: string | null
   isConfigured: boolean
 }
 
-/**
- * Integration Test Harness (TASK-102)
- *
- * Rules and Safety Guarantees:
- * - "Dừng nếu DB test riêng chưa được cấp": requireTestDatabase() halts immediately when
- *   DATABASE_URL_TEST is not configured, strictly preventing any fallback to development DB.
- * - Non-destructive / Zero-mutation verification: When DATABASE_URL_TEST is unset, this harness
- *   runs purely in memory. No database connections are made, no schema operations occur,
- *   and no tables are mutated or deleted. No database dump is required because no database is accessed.
- * - Live queries are strictly guarded under describe.skipIf(!isTestDbConfigured()).
- */
+export type TestClientFactory = (url: string, maxConnections?: number) => PrismaClient
+let testClientFactory: TestClientFactory = createDatabaseClient
 
-/**
- * Reads test database configuration from environment.
- * Strict isolation rule: Tests must ONLY run against a dedicated test database (DATABASE_URL_TEST).
- * Never fall back to the development database.
- */
+export function setTestClientFactoryForTest(factory: TestClientFactory): void {
+  testClientFactory = factory
+}
+
+export function restoreTestClientFactoryForTest(): void {
+  testClientFactory = createDatabaseClient
+}
+
+export function resetHarnessForTest(): void {
+  resetTargetStateForTest()
+  testClientFactory = createDatabaseClient
+}
+
 export function getTestDatabaseConfig(): TestDatabaseConfig {
   const url = process.env.DATABASE_URL_TEST || null
   return {
@@ -35,25 +41,16 @@ export function isTestDbConfigured(): boolean {
   return getTestDatabaseConfig().isConfigured
 }
 
-/**
- * Halts if dedicated test DB is not provided.
- * Enforces rule: "Dừng nếu DB test riêng chưa được cấp. Không được fallback về DB dev."
- */
 export function requireTestDatabase(): string {
-  const { url, isConfigured } = getTestDatabaseConfig()
-  if (!isConfigured || !url) {
-    throw new Error(
-      "Dừng: DB test riêng chưa được cấp (DATABASE_URL_TEST chưa được cấu hình). " +
-      "Không được tự động fallback về DB dev theo quy tắc an toàn dữ liệu và cách ly persistence (TASK-102)."
-    )
-  }
-  return url
+  const result = validateTestDatabaseTarget()
+  return result.url
 }
 
-/**
- * Creates an isolated PrismaClient connected to the dedicated test database.
- */
 export function createTestPrismaClient(): PrismaClient {
-  const url = requireTestDatabase()
-  return createDatabaseClient(url, 5)
+  // 1. Validate target isolation & confirmation first
+  const { url } = validateTestDatabaseTarget()
+  // 2. Validate dump proof exists and points to real file for target
+  requireDatabaseDump(url)
+
+  return testClientFactory(url, 5)
 }
