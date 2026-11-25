@@ -220,10 +220,12 @@ levels:
             title: AI System Observability
             file: lessons/33-ai-system-observability.md
             format: numbered
+            lab: labs/33-agent-quality-cost-ledger.json
           - id: "34"
             title: Staff Engineer & Technical Leadership
             file: lessons/34-staff-engineer-technical-leadership.md
             format: numbered
+            lab: labs/34-cross-team-event-contract.json
   - id: staff-architect
     title: Staff Architect
     groups:
@@ -236,18 +238,22 @@ levels:
             title: Data Structures & Algorithms for Engineers
             file: lessons/35-data-structures-algorithms.md
             format: numbered
+            lab: labs/35-bfs-visited-frontier.json
           - id: "36"
             title: Computer Networking Deep Dive
             file: lessons/36-computer-networking-deep-dive.md
             format: numbered
+            lab: labs/36-tls-hostname-diagnosis.json
           - id: "37"
             title: Linux & Operating System Internals
             file: lessons/37-linux-operating-system-internals.md
             format: numbered
+            lab: labs/37-cgroup-cpu-throttling.json
           - id: "38"
             title: Redis, Caching & Database Scaling
             file: lessons/38-redis-caching-database-scaling.md
             format: numbered
+            lab: labs/38-cache-invalidation-commit-race.json
       - id: advanced-software-engineering
         numeral: XI
         title: Advanced Software Engineering
@@ -257,18 +263,22 @@ levels:
             title: "Advanced API Design: REST, GraphQL & gRPC"
             file: lessons/39-advanced-api-engineering.md
             format: numbered
+            lab: labs/39-concurrent-idempotent-post.json
           - id: "40"
             title: SOLID, GoF Design Patterns & Refactoring
             file: lessons/40-solid-gof-patterns-refactoring.md
             format: numbered
+            lab: labs/40-provider-adapter-characterization.json
           - id: "41"
             title: Cloud Architecture, Kubernetes & Terraform
             file: lessons/41-cloud-architecture-kubernetes-terraform.md
             format: numbered
+            lab: labs/41-readiness-rollout-rollback.json
           - id: "42"
             title: Advanced Testing, Load Testing & Chaos Engineering
             file: lessons/42-advanced-testing-chaos-engineering.md
             format: numbered
+            lab: labs/42-chaos-recovery-window.json
       - id: security-ai-leadership
         numeral: XII
         title: "Security, AI & Leadership"
@@ -278,18 +288,22 @@ levels:
             title: Threat Modeling & Application Security
             file: lessons/43-threat-modeling-application-security.md
             format: numbered
+            lab: labs/43-ssrf-redirect-boundary.json
           - id: "44"
             title: RAG, Embeddings & Vector Databases
             file: lessons/44-rag-embeddings-vector-databases.md
             format: numbered
+            lab: labs/44-rag-grounded-retrieval.json
           - id: "45"
             title: AI Agent Security, Sandboxing & Tool Permissions
             file: lessons/45-ai-agent-security-sandboxing-tool-permissions.md
             format: numbered
+            lab: labs/45-agent-tool-policy-boundary.json
           - id: "46"
             title: Staff Engineer Leadership & Architecture Governance
             file: lessons/46-staff-engineer-leadership-architecture-governance.md
             format: numbered
+            lab: labs/46-error-budget-release-governance.json
 capstones:
   - id: "01"
     title: JavaScript Runtime Explorer

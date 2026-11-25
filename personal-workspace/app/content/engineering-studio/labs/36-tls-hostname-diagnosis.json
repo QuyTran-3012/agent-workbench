@@ -1,0 +1,186 @@
+{
+  "labId": "lesson-36-tls-hostname-diagnosis",
+  "lessonId": "36",
+  "title": "Tách lỗi TLS hostname khỏi DNS và TCP",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Dựa trên case TLS certificate mismatch của bài 36. Địa chỉ, hostname và log đều là fixture; không mở mạng. Handshake được rút gọn thành thông điệp logic, không phải packet capture. Certificate phải đồng thời qua kiểm tra chain, thời hạn và hostname; lab chỉ tiêm lỗi hostname.",
+  "actors": [
+    {
+      "id": "client",
+      "label": "Máy khách Windows"
+    },
+    {
+      "id": "dns",
+      "label": "DNS nội bộ"
+    },
+    {
+      "id": "server",
+      "label": "Proxy TLS trên Ubuntu"
+    },
+    {
+      "id": "operator",
+      "label": "Người vận hành"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Máy Windows hỏi địa chỉ studio.test trong DNS fixture. Tên này là hostname cần xác thực khi mở HTTPS.",
+      "message": {
+        "to": "dns",
+        "label": "Tra địa chỉ studio.test",
+        "kind": "request",
+        "from": "client"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "DNS trả IP tài liệu 192.0.2.36. Kết quả phân giải thành công chỉ xác nhận địa chỉ, chưa xác nhận máy chủ đúng danh tính.",
+      "message": {
+        "to": "client",
+        "label": "studio.test → 192.0.2.36",
+        "kind": "response",
+        "from": "dns"
+      },
+      "console": [
+        "resolver host=studio.test address=192.0.2.36"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Máy khách gửi SYN đến cổng 443. Firewall fixture cho phép TCP; kịch bản không có timeout tầng kết nối.",
+      "message": {
+        "to": "server",
+        "label": "TCP SYN :443",
+        "kind": "request",
+        "from": "client"
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "Máy chủ trả SYN-ACK; client sẽ ACK trước khi gửi TLS ClientHello. Đây là mô hình gộp handshake để nhìn ranh giới TCP/TLS.",
+      "message": {
+        "to": "client",
+        "label": "TCP SYN-ACK",
+        "kind": "response",
+        "from": "server"
+      },
+      "console": [
+        "tcp peer=192.0.2.36:443 connected=true"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Sau ACK, client gửi TLS ClientHello với SNI studio.test. SNI cho proxy biết cần chọn virtual host nào.",
+      "message": {
+        "to": "server",
+        "label": "ACK; ClientHello SNI=studio.test",
+        "kind": "request",
+        "from": "client"
+      },
+      "console": []
+    },
+    {
+      "seq": 6,
+      "note": "Proxy cấu hình sai trả certificate có SAN old-studio.test. Trong TLS 1.3, certificate nằm trong phần handshake đã mã hóa; sơ đồ biểu diễn thông điệp logic.",
+      "message": {
+        "to": "client",
+        "label": "Certificate SAN=old-studio.test",
+        "kind": "response",
+        "from": "server"
+      },
+      "console": [],
+      "predict": {
+        "question": "TCP đã thành công nhưng SAN không khớp studio.test. Client nên làm gì?",
+        "choices": [
+          "Gửi GET vì IP đã đúng",
+          "Từ chối xác thực TLS trước HTTP",
+          "Thử CORS preflight để xác thực certificate"
+        ],
+        "answer": 1,
+        "explanation": "Hostname cần khớp SAN của certificate tin cậy. TCP chỉ thiết lập transport; CORS thuộc HTTP và không chữa lỗi danh tính TLS."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Client dừng TLS do hostname mismatch, không gửi GET. Không tắt xác minh certificate để vượt lỗi.",
+      "message": {
+        "to": "server",
+        "label": "Dừng TLS: tên máy chủ không khớp",
+        "kind": "error",
+        "from": "client"
+      },
+      "console": [
+        "tls host=studio.test verification=failed reason=hostname_mismatch",
+        "http request_sent=false"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Người vận hành sửa virtual host studio.test để trả certificate có SAN studio.test và chain fixture đáng tin cậy; không đổi hostname yêu cầu.",
+      "message": {
+        "to": "server",
+        "label": "Sửa ánh xạ SNI và certificate",
+        "kind": "request",
+        "from": "operator"
+      },
+      "console": []
+    },
+    {
+      "seq": 9,
+      "note": "Một kết nối TCP mới được thiết lập; client thử TLS lại với SNI như cũ.",
+      "message": {
+        "to": "server",
+        "label": "Kết nối mới; ClientHello SNI=studio.test",
+        "kind": "request",
+        "from": "client"
+      },
+      "console": []
+    },
+    {
+      "seq": 10,
+      "note": "Proxy trả certificate đúng SAN, chain hợp lệ và handshake hoàn tất hai chiều.",
+      "message": {
+        "to": "client",
+        "label": "TLS hoàn tất; SAN=studio.test",
+        "kind": "response",
+        "from": "server"
+      },
+      "console": [
+        "tls host=studio.test verification=passed protocol=TLSv1.3"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "Chỉ sau TLS thành công client mới gửi HTTP request tới cùng hostname.",
+      "message": {
+        "to": "server",
+        "label": "GET /health Host: studio.test",
+        "kind": "request",
+        "from": "client"
+      },
+      "console": []
+    },
+    {
+      "seq": 12,
+      "note": "Endpoint trả HTTP 200. Kết quả cô lập nguyên nhân ở certificate/vhost, không ở DNS, firewall hoặc logic endpoint.",
+      "message": {
+        "to": "client",
+        "label": "HTTP 200",
+        "kind": "response",
+        "from": "server"
+      },
+      "console": [
+        "http method=GET path=/health status=200"
+      ]
+    }
+  ],
+  "assertions": [
+    "DNS và TCP thành công không chứng minh TLS đã xác thực đúng máy chủ.",
+    "Certificate SAN old-studio.test làm client từ chối trước khi gửi HTTP GET.",
+    "Sửa ánh xạ SNI/certificate rồi thử kết nối mới cho phép TLS xác thực và endpoint trả 200."
+  ]
+}

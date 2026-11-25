@@ -1,0 +1,274 @@
+{
+  "labId": "lesson-37-cgroup-cpu-throttling",
+  "lessonId": "37",
+  "title": "Nhìn thấy CPU quota làm worker bị throttle",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Theo bài thực hành cgroup CPU và case CPU throttling của bài 37. Mô hình lý tưởng bắt đầu đúng biên chu kỳ: quota 50 ms CPU/100 ms, không burst, hai thread luôn runnable trên hai core, không tính overhead hoặc chia sẻ với tiến trình khác. Đây là số liệu tính minh họa, không phải phép đo scheduler Linux thực tế; /sys/fs/cgroup/cpu.stat có thể dùng để đối chiếu nr_throttled và throttled_usec khi kiểm tra môi trường thật.",
+  "tracks": [
+    {
+      "id": "a",
+      "label": "Thread A"
+    },
+    {
+      "id": "b",
+      "label": "Thread B"
+    },
+    {
+      "id": "quota",
+      "label": "Cgroup chờ bổ sung quota"
+    },
+    {
+      "id": "baseline",
+      "label": "Đối chứng không giới hạn"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Đọc cấu hình giả lập: cpu.max = 50000 100000, nghĩa là quota 50 ms CPU cho mỗi chu kỳ 100 ms. Hai thread worker chia sẻ cùng quota; đơn vị timeline là ms thời gian thực.",
+      "bars": [],
+      "console": [
+        "fixture cpu.max=\"50000 100000\" runnable_threads=2 required_cpu_ms=100"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Mốc 0 bắt đầu một chu kỳ mới với quota 50 ms CPU. Hai thread chạy đồng thời trên hai CPU riêng trong mô hình lý tưởng. Máy chủ còn nhiều CPU không làm quota tăng.",
+      "bars": [],
+      "console": [
+        "fixture period_start_ms=0 remaining_cpu_ms=50"
+      ],
+      "predict": {
+        "question": "Hai thread chạy đủ tốc độ trong 25 ms thực sẽ dùng bao nhiêu quota CPU?",
+        "choices": [
+          "25 ms vì chỉ qua 25 ms thực",
+          "50 ms vì cộng thời gian CPU của cả hai thread",
+          "100 ms vì period dài 100 ms"
+        ],
+        "answer": 1,
+        "explanation": "Quota tính tổng thời gian chạy CPU của mọi thread trong cgroup: 2 × 25 = 50 ms. Period là lịch bổ sung ngân sách, không phải lượng CPU đã dùng."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Hai thread mỗi thread chạy 25 ms, tổng cộng dùng hết quota 50 ms. Công việc mới tiêu thụ một nửa nhu cầu 100 ms CPU.",
+      "bars": [
+        {
+          "track": "a",
+          "start": 0,
+          "end": 25,
+          "label": "Thread A chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 0,
+          "end": 25,
+          "label": "Thread B chạy",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "fixture at_ms=25 consumed_cpu_ms=50 remaining_work_cpu_ms=50"
+      ],
+      "predict": {
+        "question": "Còn CPU host rảnh nhưng quota hết ở t=25. Hai thread trong cgroup được chạy tiếp ngay không?",
+        "choices": [
+          "Có, vì host chưa bận",
+          "Không, chờ ngân sách chu kỳ tiếp theo",
+          "Chỉ thread A được chạy vì tạo trước"
+        ],
+        "answer": 1,
+        "explanation": "Giới hạn cgroup áp lên tổng CPU của nhóm; host rảnh không bỏ giới hạn. Trong mô hình không có burst, cả hai phải đợi chu kỳ ở t=100."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Từ 25 đến 100 ms cgroup bị throttle 75 ms thực. Thread vẫn có việc chạy nhưng không được cấp CPU; đây không phải chờ đọc disk hoặc một I/O span.",
+      "bars": [
+        {
+          "track": "a",
+          "start": 0,
+          "end": 25,
+          "label": "Thread A chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 0,
+          "end": 25,
+          "label": "Thread B chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "quota",
+          "start": 25,
+          "end": 100,
+          "label": "Hết quota: chờ chu kỳ mới",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "fixture throttled=true interval_ms=75"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Tại 100 ms bắt đầu chu kỳ mới, quota được bổ sung 50 ms CPU. Công việc chưa xong được tiếp tục, không khởi động lại tiến trình.",
+      "bars": [
+        {
+          "track": "a",
+          "start": 0,
+          "end": 25,
+          "label": "Thread A chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 0,
+          "end": 25,
+          "label": "Thread B chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "quota",
+          "start": 25,
+          "end": 100,
+          "label": "Hết quota: chờ chu kỳ mới",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "fixture period_start_ms=100 remaining_cpu_ms=50"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Hai thread chạy thêm 25 ms thực từ 100 đến 125, tổng thêm 50 ms CPU. Công việc hoàn tất: 100 ms CPU nhưng mất 125 ms thực trong fixture.",
+      "bars": [
+        {
+          "track": "a",
+          "start": 0,
+          "end": 25,
+          "label": "Thread A chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 0,
+          "end": 25,
+          "label": "Thread B chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "quota",
+          "start": 25,
+          "end": 100,
+          "label": "Hết quota: chờ chu kỳ mới",
+          "tone": "warn"
+        },
+        {
+          "track": "a",
+          "start": 100,
+          "end": 125,
+          "label": "Thread A chạy tiếp",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 100,
+          "end": 125,
+          "label": "Thread B chạy tiếp",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "fixture completed=true wall_ms=125 cpu_ms=100"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Đối chiếu giả lập không giới hạn: hai thread xử lý 100 ms CPU trong 50 ms thực nếu luôn có hai core. Chênh lệch 75 ms đúng khoảng throttle; tăng số thread trong cùng quota không tự tăng ngân sách.",
+      "bars": [
+        {
+          "track": "a",
+          "start": 0,
+          "end": 25,
+          "label": "Thread A chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 0,
+          "end": 25,
+          "label": "Thread B chạy",
+          "tone": "ok"
+        },
+        {
+          "track": "quota",
+          "start": 25,
+          "end": 100,
+          "label": "Hết quota: chờ chu kỳ mới",
+          "tone": "warn"
+        },
+        {
+          "track": "a",
+          "start": 100,
+          "end": 125,
+          "label": "Thread A chạy tiếp",
+          "tone": "ok"
+        },
+        {
+          "track": "b",
+          "start": 100,
+          "end": 125,
+          "label": "Thread B chạy tiếp",
+          "tone": "ok"
+        },
+        {
+          "track": "baseline",
+          "start": 0,
+          "end": 50,
+          "label": "Đối chứng không giới hạn",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "fixture baseline_wall_ms=50 quota_wall_ms=125 added_wait_ms=75"
+      ]
+    }
+  ],
+  "assertions": [
+    "Quota CPU cộng thời gian chạy của cả hai thread: 25 ms thực trên hai core tiêu thụ 50 ms CPU.",
+    "Hết quota ở t=25 gây throttle đến t=100 dù host còn CPU rảnh.",
+    "Fixture mất 125 ms thực cho 100 ms CPU; đối chứng lý tưởng mất 50 ms, chênh 75 ms do throttle."
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "quotaCpuMs = 50; periodWallMs = 100; threads = 2\nat wall=0: remainingCpuMs = quotaCpuMs\nrunBothThreads(wallMs=25); remainingCpuMs -= 2 * 25\nif remainingCpuMs == 0: throttleUntil(wall=100)\nat wall=100: remainingCpuMs = quotaCpuMs\nrunBothThreads(wallMs=25); completeAt(wall=125)\ncompareWithoutQuota(cpuWorkMs=100, threads=2)  # 50 ms thực lý tưởng",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        6
+      ],
+      "7": [
+        7
+      ]
+    }
+  }
+}

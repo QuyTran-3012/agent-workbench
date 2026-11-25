@@ -1,0 +1,243 @@
+{
+  "labId": "lesson-46-error-budget-release-governance",
+  "lessonId": "46",
+  "title": "Dùng error budget để quyết định dừng phát hành",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Từ case 09 của bài 46: có SLO nhưng thiếu policy sử dụng error budget. Nhóm bổ sung quy tắc quản trị cho độ tin cậy luồng job, tách quyết định phát hành khỏi trạng thái ADR đã được chấp nhận. Số liệu và cửa sổ 30 ngày là fixture; ngưỡng 99,9%, cảnh báo 80% và điều kiện mở lại là policy minh họa đã thống nhất trong kịch bản, không phải chuẩn bắt buộc cho mọi hệ thống.",
+  "states": [
+    {
+      "id": "policy",
+      "label": "Thống nhất policy"
+    },
+    {
+      "id": "allowed",
+      "label": "Cho phép phát hành",
+      "tone": "ok"
+    },
+    {
+      "id": "risk",
+      "label": "Cảnh báo ngân sách",
+      "tone": "warn"
+    },
+    {
+      "id": "frozen",
+      "label": "Dừng thay đổi tính năng",
+      "tone": "error"
+    },
+    {
+      "id": "repair",
+      "label": "Ưu tiên khôi phục độ tin cậy",
+      "tone": "warn"
+    },
+    {
+      "id": "observe",
+      "label": "Theo dõi điều kiện mở lại",
+      "tone": "warn"
+    },
+    {
+      "id": "review",
+      "label": "Review bằng chứng phục hồi"
+    },
+    {
+      "id": "resumed",
+      "label": "Mở lại phát hành có kiểm soát",
+      "tone": "ok"
+    }
+  ],
+  "initialState": "policy",
+  "transitions": [
+    {
+      "from": "policy",
+      "to": "allowed",
+      "event": "Duyệt policy với product và vận hành"
+    },
+    {
+      "from": "allowed",
+      "to": "risk",
+      "event": "Tiêu hao đạt ngưỡng cảnh báo"
+    },
+    {
+      "from": "risk",
+      "to": "frozen",
+      "event": "Lỗi vượt error budget"
+    },
+    {
+      "from": "frozen",
+      "to": "repair",
+      "event": "Duyệt hotfix giảm rủi ro"
+    },
+    {
+      "from": "repair",
+      "to": "observe",
+      "event": "Hotfix qua kiểm chứng"
+    },
+    {
+      "from": "observe",
+      "to": "observe",
+      "event": "Ngân sách chưa phục hồi"
+    },
+    {
+      "from": "observe",
+      "to": "review",
+      "event": "Đạt điều kiện phục hồi"
+    },
+    {
+      "from": "review",
+      "to": "resumed",
+      "event": "Duyệt mở lại phát hành"
+    }
+  ],
+  "code": {
+    "language": "markdown",
+    "source": "# Policy minh họa: độ tin cậy luồng job\nCửa sổ: rolling 30 ngày; SLO thành công >= 99,9%.\nNgân sách lỗi = tổng lượt hợp lệ × 0,001.\nTiêu hao >= 80%: cảnh báo và giảm phạm vi thay đổi.\nLỗi > ngân sách: dừng phát hành tính năng mới.\nNgoại lệ: hotfix giảm rủi ro có owner, review và rollback.\nKhông reset số liệu khi deploy hoặc sau hotfix.\nMở lại: còn >= 50% ngân sách, burn rate 24h < 1, không incident đang mở.\nReview bằng chứng với product + vận hành trước khi mở lại.\nTheo dõi canary; policy vẫn áp dụng sau khi tiếp tục phát hành.",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        2,
+        3,
+        4
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        5
+      ],
+      "5": [
+        6
+      ],
+      "6": [
+        7,
+        8
+      ],
+      "7": [
+        7
+      ],
+      "8": [
+        8,
+        9
+      ],
+      "9": [
+        9,
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "ADR đã được chấp nhận nhưng SLO chưa quy định khi nào dừng feature. Product và vận hành thống nhất cửa sổ, mẫu số, ngoại lệ và điều kiện mở lại.",
+      "state": "policy",
+      "console": [
+        "governance run=gov-46 policy=draft slo_success=0.999 window=rolling_30d"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Trong fixture có 10.000 lượt hợp lệ và 2 lỗi: budget 10 lỗi, còn 8. Policy được duyệt; release thông thường được phép.",
+      "state": "allowed",
+      "console": [
+        "budget run=gov-46 eligible=10000 errors=2 allowed_errors=10 remaining=8",
+        "release run=gov-46 decision=allow"
+      ],
+      "event": "Duyệt policy với product và vận hành"
+    },
+    {
+      "seq": 3,
+      "note": "Cửa sổ kế tiếp vẫn 10.000 lượt nhưng 8 lỗi, tiêu hao 80%. Nhóm giảm phạm vi thay đổi và điều tra, chưa đợi số lỗi vượt SLO mới chú ý.",
+      "state": "risk",
+      "console": [
+        "budget run=gov-46 eligible=10000 errors=8 consumed_ratio=0.8 decision=warn"
+      ],
+      "event": "Tiêu hao đạt ngưỡng cảnh báo",
+      "predict": {
+        "question": "Nếu cửa sổ có 12 lỗi trên 10.000 lượt, policy yêu cầu gì?",
+        "choices": [
+          "Tiếp tục feature vì ADR accepted",
+          "Dừng feature release vì vượt budget 10 lỗi",
+          "Đổi SLO thành 99% ngay để còn budget"
+        ],
+        "answer": 1,
+        "explanation": "Với SLO99,9%, 10.000 lượt chỉ cho phép 10 lỗi. 12 lỗi tiêu hết và vượt budget; ADR accepted không vô hiệu policy, đổi mục tiêu để che lỗi không phục hồi dịch vụ."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Có 12 lỗi trên 10.000 lượt: thành công 99,88%, thấp hơn 99,9%; vượt budget 10. Policy chặn feature release thay vì bỏ qua vì ADR vẫn accepted.",
+      "state": "frozen",
+      "console": [
+        "budget run=gov-46 eligible=10000 errors=12 allowed_errors=10 remaining=-2",
+        "release run=gov-46 decision=freeze_features"
+      ],
+      "event": "Lỗi vượt error budget"
+    },
+    {
+      "seq": 5,
+      "note": "Nhóm duyệt một hotfix giảm lỗi, có owner và rollback. Freeze feature không chặn mọi hành động khắc phục; ngoại lệ phải có review và bằng chứng rủi ro.",
+      "state": "repair",
+      "console": [
+        "release run=gov-46 change=hotfix review=approved rollback=ready"
+      ],
+      "event": "Duyệt hotfix giảm rủi ro"
+    },
+    {
+      "seq": 6,
+      "note": "Hotfix qua kiểm chứng và canary không lỗi mới. Rolling 30 ngày vẫn có 12 lỗi; không xóa chúng để làm đẹp dashboard.",
+      "state": "observe",
+      "console": [
+        "hotfix run=gov-46 canary=passed",
+        "budget run=gov-46 errors=12 reset=false"
+      ],
+      "event": "Hotfix qua kiểm chứng",
+      "predict": {
+        "question": "Hotfix không còn lỗi mới trong một giờ; có nên reset error budget rồi mở feature không?",
+        "choices": [
+          "Có, deploy mới bắt đầu cửa sổ mới",
+          "Không; rolling window vẫn giữ lỗi cũ và cần đủ điều kiện phục hồi",
+          "Chỉ cần thêm máy chủ là budget tự tăng"
+        ],
+        "answer": 1,
+        "explanation": "Rolling 30 ngày độc lập với deploy. Lỗi cũ chỉ hết khi ra khỏi cửa sổ; phải xem ngân sách còn lại, burn rate, incident và review thay vì reset hoặc giả định thêm máy là đủ."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Một giờ không lỗi chưa làm 12 lỗi cũ biến mất khỏi cửa sổ. Nhóm tiếp tục theo dõi, kiểm incident và burn rate; feature vẫn bị dừng.",
+      "state": "observe",
+      "console": [
+        "release run=gov-46 decision=keep_frozen reason=budget_not_recovered"
+      ],
+      "event": "Ngân sách chưa phục hồi"
+    },
+    {
+      "seq": 8,
+      "note": "Thời gian trôi, các lỗi cũ hết cửa sổ tự nhiên. Fixture rolling 30 ngày mới có 10.000 lượt, 3 lỗi: còn 7/10 budget; burn rate 24h=0,2 và không incident mở. Nhóm nộp bằng chứng để review, không tự mở chỉ vì deploy xong.",
+      "state": "review",
+      "console": [
+        "budget run=gov-46 eligible=10000 errors=3 remaining=7 burn_rate_24h=0.2 open_incidents=0",
+        "governance run=gov-46 recovery_evidence=ready"
+      ],
+      "event": "Đạt điều kiện phục hồi"
+    },
+    {
+      "seq": 9,
+      "note": "Product và vận hành xác nhận đủ điều kiện, cho mở lại feature bằng canary có theo dõi. SLO và policy tiếp tục chi phối các lần phát hành sau.",
+      "state": "resumed",
+      "console": [
+        "governance run=gov-46 recovery_review=approved",
+        "release run=gov-46 decision=resume canary=enabled"
+      ],
+      "event": "Duyệt mở lại phát hành"
+    }
+  ],
+  "assertions": [
+    "SLO99,9% với 10.000 lượt hợp lệ cho budget 10 lỗi; 12 lỗi kích hoạt freeze tính năng.",
+    "Freeze có ngoại lệ hotfix giảm rủi ro được review, có owner và rollback.",
+    "Deploy không reset rolling error budget; mở lại cần đạt điều kiện phục hồi và review bằng chứng."
+  ]
+}

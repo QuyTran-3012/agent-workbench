@@ -1,0 +1,246 @@
+{
+  "labId": "lesson-38-cache-invalidation-commit-race",
+  "lessonId": "38",
+  "title": "Cache-aside: xóa cache trước commit làm dữ liệu cũ quay lại",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Mô hình case 10 của bài 38: một worker ghi trạng thái job và reader dashboard đọc xen kẽ. Code là lịch thao tác giả lập để so sánh invalidation sai và đường sửa; không kết nối Redis hay DB thật.",
+  "panels": [
+    {
+      "id": "db",
+      "label": "DB đã commit",
+      "kind": "kv"
+    },
+    {
+      "id": "cache",
+      "label": "Redis và TTL",
+      "kind": "kv"
+    },
+    {
+      "id": "tx",
+      "label": "Giao dịch worker",
+      "kind": "value"
+    },
+    {
+      "id": "reader",
+      "label": "Reader dashboard",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "authorize(session, tenant=A, job=38)\nkey = \"tenant:A:job:38\"\nwriter.begin(); writer.update(status=completed)\ncache.delete(key) // BUG: before commit\nreader1: hit = cache.get(key)\nreader1: if miss: value = db.readCommitted(key); cache.set(key,value,30s)\nwriter.commit()\nreader2: return cache.get(key) // stale hit\n// FIX in this schedule: invalidate after commit\ncache.delete(key)\nreader3: if miss: value = db.readCommitted(key); cache.set(key,value,30s)\nreader4: return cache.get(key)",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        5,
+        6
+      ],
+      "5": [
+        7
+      ],
+      "6": [
+        8
+      ],
+      "7": [
+        9,
+        10
+      ],
+      "8": [
+        11
+      ],
+      "9": [
+        12
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Dashboard đã được phân quyền theo tenant A. Cache-aside dùng khóa tenant:A:job:38; PostgreSQL là nguồn sự thật, TTL còn 20 giây.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "running"
+        },
+        "cache": {
+          "tenant:A:job:38": "running; TTL=20s"
+        },
+        "tx": "Chưa có giao dịch",
+        "reader": "Chưa đọc"
+      },
+      "console": [
+        "fixture job=38 tenant=A db=running cache=running"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Worker bắt đầu giao dịch đổi job sang completed. Reader khác chỉ thấy bản running đã commit; thay đổi của worker chưa được công bố.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "running"
+        },
+        "cache": {
+          "tenant:A:job:38": "running; TTL=20s"
+        },
+        "tx": "Đã ghi completed nhưng chưa commit",
+        "reader": "Chưa đọc"
+      },
+      "console": [
+        "tx=writer state=uncommitted next_status=completed"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Nhánh lỗi xóa cache trước commit. Một reader tới ngay sau thao tác xóa; cache miss không đồng nghĩa giao dịch của worker đã hoàn tất.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "running"
+        },
+        "cache": {},
+        "tx": "Đã ghi completed nhưng chưa commit",
+        "reader": "Sắp đọc khi cache miss"
+      },
+      "console": [
+        "cache DEL tenant:A:job:38 timing=before_commit"
+      ],
+      "predict": {
+        "question": "Reader đọc DB lúc này sẽ lấy trạng thái nào?",
+        "choices": [
+          "completed vì worker đã ghi",
+          "running vì completed chưa commit",
+          "Không có job vì cache đã bị xóa"
+        ],
+        "answer": 1,
+        "explanation": "Reader độc lập chỉ thấy running đã commit. DEL chỉ xóa cache, không commit hoặc xóa bản ghi trong PostgreSQL."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Reader thấy cache miss, đọc running từ DB rồi nạp lại cache với TTL 30 giây. Đây là cửa sổ race do invalidation sớm.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "running"
+        },
+        "cache": {
+          "tenant:A:job:38": "running; TTL=30s"
+        },
+        "tx": "Đã ghi completed nhưng chưa commit",
+        "reader": "Trả running"
+      },
+      "console": [
+        "cache MISS key=tenant:A:job:38",
+        "db READ status=running",
+        "cache SET status=running ttl=30s"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Giao dịch của worker commit. DB đã completed nhưng cache vẫn là running do reader vừa nạp lại; commit không tự đồng bộ Redis.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "completed"
+        },
+        "cache": {
+          "tenant:A:job:38": "running; TTL=30s"
+        },
+        "tx": "Đã commit",
+        "reader": "Lần đọc tiếp sắp bắt đầu"
+      },
+      "console": [
+        "tx=writer COMMIT status=completed"
+      ],
+      "predict": {
+        "question": "Lần GET tiếp theo trước khi TTL hết sẽ trả gì nếu không invalidation thêm?",
+        "choices": [
+          "completed tự động từ Redis",
+          "running từ cache",
+          "Luôn lỗi 500"
+        ],
+        "answer": 1,
+        "explanation": "Cache-aside trả ngay khi hit nên vẫn trả running. Redis không tự biết DB vừa commit; TTL chỉ giới hạn thời gian giữ dữ liệu, không bảo đảm đồng bộ tức thì."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Dashboard đọc lại và nhận running dù DB đã completed. Log hit cùng trạng thái DB đối chiếu giúp nhận ra dữ liệu cũ thay vì đổ lỗi SSE.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "completed"
+        },
+        "cache": {
+          "tenant:A:job:38": "running; TTL=29s"
+        },
+        "tx": "Đã commit",
+        "reader": "Trả running cũ"
+      },
+      "console": [
+        "cache HIT status=running stale=true"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Đường sửa phát invalidation sau commit; trong fixture này không còn reader cũ đang đọc DB. DEL loại bỏ bản running bị nạp lại.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "completed"
+        },
+        "cache": {},
+        "tx": "Đã commit; xử lý invalidation",
+        "reader": "Chưa đọc lại"
+      },
+      "console": [
+        "cache DEL key=tenant:A:job:38 timing=after_commit"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Lần đọc kế tiếp miss và đọc completed đã commit rồi nạp lại cache. Mỗi khóa chứa tenant và authorization được kiểm tra trước cả hit lẫn miss.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "completed"
+        },
+        "cache": {
+          "tenant:A:job:38": "completed; TTL=30s"
+        },
+        "tx": "Đã commit",
+        "reader": "Trả completed"
+      },
+      "console": [
+        "cache MISS key=tenant:A:job:38",
+        "db READ status=completed",
+        "cache SET status=completed ttl=30s"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Lần đọc sau hit completed, giảm một lượt DB. Đã sửa đúng race trong lịch chạy này; reader cũ kéo dài, mất invalidation và stampede cần cơ chế version/outbox hoặc coalescing riêng.",
+      "panels": {
+        "db": {
+          "tenant:A:job:38": "completed"
+        },
+        "cache": {
+          "tenant:A:job:38": "completed; TTL=29s"
+        },
+        "tx": "Đã hoàn tất",
+        "reader": "Trả completed từ cache"
+      },
+      "console": [
+        "cache HIT status=completed db_reads_added=0"
+      ]
+    }
+  ],
+  "assertions": [
+    "Xóa cache trước commit cho phép reader nạp lại running trong khi completed chưa được commit.",
+    "Sau commit, cache hit vẫn trả running cho đến invalidation hoặc TTL hết.",
+    "Trong lịch chạy đã mô hình hóa, DEL sau commit rồi cache miss nạp completed; hit kế tiếp không đọc DB."
+  ]
+}

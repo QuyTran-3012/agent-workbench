@@ -1,0 +1,266 @@
+{
+  "labId": "lesson-35-bfs-visited-frontier",
+  "lessonId": "35",
+  "title": "Theo dấu BFS trên nhánh hội tụ và cycle",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Thu nhỏ graph 50.000 nodes của bài 35 thành bốn đỉnh để nhìn rõ adjacency, con trỏ hàng đợi và visited. Đây là cơ chế reachability và case BFS giữ visited sai. Với Map/Set lookup trung bình hằng số, cách dựng adjacency bằng push và BFS có thời gian O(V+E), bộ nhớ O(V+E). Không coi việc duyệt được cycle là xác nhận DAG hợp lệ.",
+  "panels": [
+    {
+      "id": "adj",
+      "label": "Danh sách kề",
+      "kind": "kv"
+    },
+    {
+      "id": "cursor",
+      "label": "Con trỏ mảng queue",
+      "kind": "value"
+    },
+    {
+      "id": "queue",
+      "label": "Các đỉnh chưa xử lý",
+      "kind": "queue"
+    },
+    {
+      "id": "visited",
+      "label": "Đỉnh đã được đánh dấu",
+      "kind": "list"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Dựng adjacency bằng push vào danh sách của từng đỉnh, tránh copy mảng hàng xóm mỗi lần thêm cạnh. Cạnh D → A cố ý tạo cycle để kiểm tra visited.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "Chưa duyệt",
+        "queue": [],
+        "visited": []
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Khởi tạo visited chứa A trước khi enqueue. Panel hàng đợi chỉ hiển thị phần chưa xử lý; mảng queue trong code vẫn giữ cả phần đã duyệt.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 0",
+        "queue": [
+          "A"
+        ],
+        "visited": [
+          "A"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 3,
+      "note": "Lấy A, ghi visit A, rồi đánh dấu và enqueue B, C theo đúng thứ tự adjacency.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 0",
+        "queue": [
+          "B",
+          "C"
+        ],
+        "visited": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "console": [
+        "visit A",
+        "enqueue B",
+        "enqueue C"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Lấy B, phát hiện D lần đầu nên đánh dấu ngay và enqueue D sau C.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 1",
+        "queue": [
+          "C",
+          "D"
+        ],
+        "visited": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "console": [
+        "visit B",
+        "enqueue D"
+      ],
+      "predict": {
+        "question": "Khi duyệt cạnh C → D, D sẽ được thêm lần nữa không?",
+        "choices": [
+          "Có, vì D chưa được lấy ra xử lý",
+          "Không, D đã được đánh dấu khi enqueue từ B",
+          "Có, vì mỗi cạnh phải tạo một bản sao D"
+        ],
+        "answer": 1,
+        "explanation": "Đánh dấu ngay lúc enqueue giúp hai nhánh hội tụ không đưa D vào queue hai lần. Chờ đến lúc dequeue mới đánh dấu có thể tạo bản sao."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Lấy C; D đã ở visited nên bỏ qua cạnh C → D. Hàng đợi chỉ còn D.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 2",
+        "queue": [
+          "D"
+        ],
+        "visited": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "console": [
+        "visit C",
+        "skip D"
+      ],
+      "predict": {
+        "question": "Khi duyệt D → A, điều gì ngăn vòng lặp vô hạn?",
+        "choices": [
+          "Giới hạn độ sâu đệ quy",
+          "Visited đã chứa A từ khởi tạo",
+          "Xóa toàn bộ cạnh D trước khi duyệt"
+        ],
+        "answer": 1,
+        "explanation": "A được đánh dấu trước vòng lặp nên cạnh quay về bị bỏ qua. BFS lặp không cần giới hạn recursion và cũng không cần xóa cạnh."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Lấy D, gặp A đã thăm nên skip; cycle không làm thuật toán lặp vô hạn. Đây là reachability, chưa phải phép kiểm graph có cycle hay không.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 3",
+        "queue": [],
+        "visited": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "console": [
+        "visit D",
+        "skip A"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "i tăng lên 4 bằng queue.length, kết thúc vòng lặp. Cả bốn đỉnh được thăm một lần, mỗi cạnh xét một lần.",
+      "panels": {
+        "adj": {
+          "A": "B, C",
+          "B": "D",
+          "C": "D",
+          "D": "A"
+        },
+        "cursor": "i = 4",
+        "queue": [],
+        "visited": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "console": [
+        "reachable A,B,C,D"
+      ]
+    }
+  ],
+  "assertions": [
+    "Mỗi đỉnh được đánh dấu trước khi enqueue nên D không bị thêm hai lần từ B và C.",
+    "Cạnh D → A bị skip vì A đã được thăm; BFS kết thúc với A,B,C,D.",
+    "Reachability không thay thế kiểm tra cycle cho dependency scheduler."
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "const edges = [[\"A\",\"B\"],[\"A\",\"C\"],[\"B\",\"D\"],[\"C\",\"D\"],[\"D\",\"A\"]];\nconst adj = new Map();\nfor (const [a,b] of edges) {\n  if (!adj.has(a)) adj.set(a, []);\n  adj.get(a).push(b);\n}\nconst visited = new Set([\"A\"]), queue = [\"A\"];\nfor (let i = 0; i < queue.length; i++) {\n  const node = queue[i];\n  console.log(`visit ${node}`);\n  for (const next of adj.get(node) ?? []) {\n    if (visited.has(next)) { console.log(`skip ${next}`); continue; }\n    visited.add(next); queue.push(next);\n    console.log(`enqueue ${next}`);\n  }\n}\nconsole.log(`reachable ${[...visited].join(\",\")}`);",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "2": [
+        7
+      ],
+      "3": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "4": [
+        9,
+        10,
+        13,
+        14
+      ],
+      "5": [
+        9,
+        10,
+        12
+      ],
+      "6": [
+        9,
+        10,
+        12
+      ],
+      "7": [
+        8,
+        17
+      ]
+    }
+  }
+}

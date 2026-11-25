@@ -1,0 +1,258 @@
+{
+  "labId": "lesson-39-concurrent-idempotent-post",
+  "lessonId": "39",
+  "title": "Hai POST đồng thời và response bị mất sau commit",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Mô hình case POST /jobs bị gửi trùng của bài 39. Hai client đại diện hai lần gửi cùng ý định, không phải hai tenant. Pseudocode giả định transaction nguyên tử, unique key theo tenant, thời gian lưu key còn hiệu lực và conflict được đọc lại bằng snapshot mới; không gọi DB thật.",
+  "actors": [
+    {
+      "id": "client-a",
+      "label": "Client A"
+    },
+    {
+      "id": "client-b",
+      "label": "Client B"
+    },
+    {
+      "id": "api",
+      "label": "API có hợp đồng v1"
+    },
+    {
+      "id": "db",
+      "label": "Kho job và khóa idempotency"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "POST /v1/jobs: validate(body); tenant = authorize(session)\nkey = (tenant, header.IdempotencyKey); fingerprint = hash(canonical(body))\nbegin transaction\nreserve UNIQUE key; concurrent conflict waits for winner\nif reservation won: create job; store fingerprint and response; commit\nif conflict: end transaction; read committed record in a new transaction\nif stored.fingerprint != fingerprint: return 409 IDEMPOTENCY_PAYLOAD_MISMATCH\nif matching record: return stored.response without creating a job\n// response delivery can fail after commit; retry uses the same key\n// reservation, job and response are atomic in this teaching model",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3,
+        4
+      ],
+      "3": [
+        1,
+        2
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        9
+      ],
+      "7": [
+        6,
+        8
+      ],
+      "8": [
+        8
+      ],
+      "9": [
+        1,
+        2,
+        9
+      ],
+      "10": [
+        8
+      ],
+      "11": [
+        2,
+        7
+      ],
+      "12": [
+        7
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Client A gửi POST /v1/jobs với khóa request-39 và payload p1. API lấy tenant A từ session, phân quyền và kiểm tra schema trước giao dịch.",
+      "message": {
+        "to": "api",
+        "label": "Tạo job: khóa request-39, payload p1",
+        "kind": "request",
+        "from": "client-a"
+      },
+      "console": [
+        "request=A tenant=A schema=v1 idempotency_key=request-39"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Giao dịch A giữ chỗ khóa (tenant A, request-39). Ràng buộc duy nhất và việc tạo job nằm cùng giao dịch; chưa có job bền vững.",
+      "message": {
+        "to": "db",
+        "label": "Giao dịch A: giữ chỗ khóa duy nhất",
+        "kind": "request",
+        "from": "api"
+      },
+      "console": [
+        "tx=A key=A:request-39 reserved=true committed=false"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Client B gửi cùng khóa và cùng payload khi A chưa commit. Đây là hai yêu cầu đồng thời, không phải kiểm tra tuần tự bằng map trong process.",
+      "message": {
+        "to": "api",
+        "label": "Tạo job trùng: cùng khóa và payload",
+        "kind": "request",
+        "from": "client-b"
+      },
+      "console": [
+        "request=B tenant=A idempotency_key=request-39 payload_hash=p1"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Giao dịch B thử giữ cùng khóa và phải chờ quyết định commit/rollback của A ở ràng buộc duy nhất. Không tạo job thứ hai trong khi chờ.",
+      "message": {
+        "to": "db",
+        "label": "Giao dịch B: chờ khóa đang được A giữ",
+        "kind": "request",
+        "from": "api"
+      },
+      "console": [
+        "tx=B conflict=unique_key action=wait"
+      ],
+      "predict": {
+        "question": "Nếu A commit thành công, B nên làm gì tiếp theo?",
+        "choices": [
+          "Tạo job khác vì đây là kết nối khác",
+          "Đọc kết quả đã lưu của cùng khóa và trả lại",
+          "Xóa job A để ghi job B"
+        ],
+        "answer": 1,
+        "explanation": "Sau khi A commit, khóa đã có kết quả bền vững nên B replay cùng job. Kết nối khác không làm mất phạm vi idempotency và không cho phép xóa kết quả của yêu cầu thắng."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "A tạo job-39 và lưu response 201 cùng fingerprint p1 rồi commit tất cả. Khóa và job không bị tách thành hai lần commit có thể tạo bản ghi mồ côi.",
+      "message": {
+        "to": "api",
+        "label": "A commit: job-39 và response 201",
+        "kind": "response",
+        "from": "db"
+      },
+      "console": [
+        "tx=A COMMIT job_id=job-39 response_status=201 jobs_created=1"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Response của A bị mất trên đường về; client chỉ biết timeout. Timeout mạng không đảo commit đã hoàn tất trong DB.",
+      "message": {
+        "to": "client-a",
+        "label": "Mất response sau commit",
+        "kind": "error",
+        "from": "api"
+      },
+      "console": [
+        "request=A response_delivery=timeout committed=true"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "B hết chờ, đọc bản ghi đã commit trong giao dịch mới theo chính sách xử lý conflict của mô hình. Fingerprint p1 khớp nên lấy response đã lưu.",
+      "message": {
+        "to": "api",
+        "label": "B đọc response của job-39",
+        "kind": "response",
+        "from": "db"
+      },
+      "console": [
+        "request=B replay=true job_id=job-39 payload_match=true"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "API trả cho B response 201 của cùng job-39; không gọi lại logic tạo job hoặc khởi chạy side effect.",
+      "message": {
+        "to": "client-b",
+        "label": "201: job-39, kết quả được phát lại",
+        "kind": "response",
+        "from": "api"
+      },
+      "console": [
+        "request=B status=201 job_id=job-39 replay=true jobs_created=1"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Client A retry do timeout, giữ nguyên khóa và payload. Nếu tự sinh khóa mới thì server không thể biết đây là cùng ý định tạo job.",
+      "message": {
+        "to": "api",
+        "label": "Retry cùng khóa request-39, payload p1",
+        "kind": "request",
+        "from": "client-a"
+      },
+      "console": [
+        "request=A-retry idempotency_key=request-39 payload_hash=p1"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Server đọc kết quả đã lưu và trả job-39 cho A. Cả hai client cùng thấy một ID dù lần phản hồi đầu bị mất.",
+      "message": {
+        "to": "client-a",
+        "label": "201: job-39 được phát lại",
+        "kind": "response",
+        "from": "api"
+      },
+      "console": [
+        "request=A-retry status=201 job_id=job-39 replay=true jobs_created=1"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "Một yêu cầu khác tái sử dụng khóa request-39 nhưng đổi payload thành p2. API đối chiếu fingerprint trước khi quyết định response.",
+      "message": {
+        "to": "api",
+        "label": "Cùng khóa nhưng đổi payload p2",
+        "kind": "request",
+        "from": "client-b"
+      },
+      "console": [
+        "request=B-changed idempotency_key=request-39 payload_hash=p2"
+      ],
+      "predict": {
+        "question": "Server nên xử lý khóa cũ với payload khác ra sao?",
+        "choices": [
+          "Trả job-39 như thể payload không đổi",
+          "Tạo job mới và ghi đè khóa",
+          "Từ chối bằng lỗi conflict có hợp đồng rõ ràng"
+        ],
+        "answer": 2,
+        "explanation": "Một khóa đại diện một ý định với payload đã ghi nhận. Trả job cũ che giấu việc đổi input, còn tạo job mới phá idempotency; mô hình chọn 409 với mã lỗi ổn định."
+      }
+    },
+    {
+      "seq": 12,
+      "note": "API trả 409 IDEMPOTENCY_PAYLOAD_MISMATCH. Job-39 và response đã lưu không đổi; client cần khóa mới nếu thực sự muốn tạo công việc khác.",
+      "message": {
+        "to": "client-b",
+        "label": "409: payload không khớp khóa",
+        "kind": "error",
+        "from": "api"
+      },
+      "console": [
+        "request=B-changed status=409 code=IDEMPOTENCY_PAYLOAD_MISMATCH jobs_created=1"
+      ]
+    }
+  ],
+  "assertions": [
+    "Hai yêu cầu cùng tenant, key và payload chỉ tạo đúng một job-39 nhờ ràng buộc duy nhất và transaction nguyên tử.",
+    "Mất response sau commit không làm mất job; retry cùng khóa trả lại response đã lưu.",
+    "Cùng key nhưng payload khác bị từ chối bằng 409 và không tạo thêm job."
+  ]
+}
