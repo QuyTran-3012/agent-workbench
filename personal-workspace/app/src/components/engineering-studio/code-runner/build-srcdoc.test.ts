@@ -5,7 +5,7 @@ describe("buildSrcdoc", () => {
   it("includes strict Content-Security-Policy with default-src 'none'", () => {
     const html = buildSrcdoc("console.log(1)", "test-run-1")
     expect(html).toContain(
-      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'">'
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'">'
     )
   })
 
