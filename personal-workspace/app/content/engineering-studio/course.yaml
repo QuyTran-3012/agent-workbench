@@ -150,7 +150,8 @@ levels:
             file: lessons/22-event-driven-architecture.md
             format: numbered
             lab: labs/22-event-driven.json
-            summary: "Thiết kế hệ thống xử lý bất đồng bộ bằng job queue, worker và cập nhật realtime qua SSE."
+            summary: "Thiết kế hệ thống xử lý bất đồng bộ bằng job queue, worker và cập nhật
+              realtime qua SSE."
       - id: security-reliability
         numeral: VII
         title: "Security & Reliability"
@@ -304,6 +305,87 @@ levels:
             file: lessons/46-staff-engineer-leadership-architecture-governance.md
             format: numbered
             lab: labs/46-error-budget-release-governance.json
+  - id: system-architecture
+    title: System & Design System Architecture
+    groups:
+      - id: system-design
+        numeral: XIII
+        title: System Design
+        range: 47-57
+        lessons:
+          - id: "47"
+            title: Web End-to-End
+            file: lessons/47-web-end-to-end.md
+            format: named
+          - id: "48"
+            title: Requirements, Estimation & Trade-offs
+            file: lessons/48-requirements-estimation-trade-offs.md
+            format: named
+          - id: "49"
+            title: API Design & Frontend-Backend Contracts
+            file: lessons/49-api-design-frontend-backend-contracts.md
+            format: named
+          - id: "50"
+            title: Data Architecture & Storage
+            file: lessons/50-data-architecture-storage.md
+            format: named
+          - id: "51"
+            title: Caching, Message Queues & Events
+            file: lessons/51-caching-message-queues-events.md
+            format: named
+          - id: "52"
+            title: Authentication, Authorization & Security
+            file: lessons/52-authentication-authorization-security.md
+            format: named
+          - id: "53"
+            title: Scalability, Reliability & Operations
+            file: lessons/53-scalability-reliability-operations.md
+            format: named
+          - id: "54"
+            title: Full-Stack Performance Engineering
+            file: lessons/54-full-stack-performance-engineering.md
+            format: named
+          - id: "55"
+            title: System Design for AI Applications
+            file: lessons/55-system-design-ai-applications.md
+            format: named
+          - id: "56"
+            title: Technical Leadership & Architecture Decisions
+            file: lessons/56-technical-leadership-architecture-decisions.md
+            format: named
+          - id: "57"
+            title: System Design Interview Preparation
+            file: lessons/57-system-design-interview-preparation.md
+            format: named
+      - id: design-system
+        numeral: XIV
+        title: Design System
+        range: 58-63
+        lessons:
+          - id: "58"
+            title: Design System UI Foundations
+            file: lessons/58-design-system-ui-foundations.md
+            format: named
+          - id: "59"
+            title: Design Tokens & Multi-Theme Architecture
+            file: lessons/59-design-tokens-themes.md
+            format: named
+          - id: "60"
+            title: Component Engineering & Composition
+            file: lessons/60-component-engineering-composition.md
+            format: named
+          - id: "61"
+            title: Design System Accessibility & Testing
+            file: lessons/61-accessibility-testing.md
+            format: named
+          - id: "62"
+            title: Design System Architecture & Performance
+            file: lessons/62-architecture-performance.md
+            format: named
+          - id: "63"
+            title: Senior Design System Governance & Adoption
+            file: lessons/63-governance-adoption.md
+            format: named
 capstones:
   - id: "01"
     title: JavaScript Runtime Explorer
@@ -335,6 +417,12 @@ capstones:
   - id: "10"
     title: Secure AI Engineering Platform
     file: capstones/10-secure-ai-engineering-platform.md
+  - id: "11"
+    title: Personal Workspace SaaS Scale
+    file: capstones/11-personal-workspace-saas-scale.md
+  - id: "12"
+    title: Shared Design System
+    file: capstones/12-shared-design-system.md
 resources:
   - id: adr-template
     title: ADR Template
@@ -348,6 +436,18 @@ resources:
   - id: interview-questions
     title: Interview Questions
     file: resources/interview-questions.md
+  - id: system-design-classic-problems
+    title: System Design Classic Problems
+    file: resources/system-design-classic-problems.md
+  - id: design-system-deep-dives
+    title: Design System Deep Dives
+    file: resources/design-system-deep-dives.md
+  - id: design-system-dos-donts
+    title: Design System Dos and Don'ts
+    file: resources/design-system-dos-donts.md
+  - id: glossary
+    title: Glossary
+    file: resources/glossary.md
 # How a lesson's `##` sections map to the reader tabs. Sections that match nothing go to `content`.
 tabRules:
   numbered:
