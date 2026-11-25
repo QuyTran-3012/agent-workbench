@@ -1143,14 +1143,22 @@ export async function getEffectiveProfilesService(projectId?: string | null) {
     const effective = resolveEffectiveProfiles(globalProfiles, projectProfiles)
     const warning = checkDeveloperQaCliConflict(effective)
 
-    // Rows that come from a project override carry that profile's id, so the editor updates it
-    // (PUT) instead of trying to create it again (POST -> 409 DUPLICATE_PROFILE).
-    const projectIds = new Map(projectProfiles.map((p) => [`${p.stage}::${p.role}`, p.id]))
-    const profiles = effective.map((item) =>
-      item.source === "project" && projectIds.get(`${item.stage}::${item.role}`)
-        ? { ...item, id: projectIds.get(`${item.stage}::${item.role}`), projectId: projectId ?? null }
-        : item
-    )
+    // Rows the editor can update in place carry their profile id, so it PUTs instead of POSTing a
+    // duplicate (409 DUPLICATE_PROFILE): project override rows, and global rows when the global
+    // list itself is being edited (no projectId). Inherited global rows in a project view stay id-less
+    // on purpose: saving them creates the project override.
+    const toKey = (p: { stage: string; role: string }) => `${p.stage}::${p.role}`
+    const projectIds = new Map(projectProfiles.map((p) => [toKey(p), p.id]))
+    const globalIds = new Map(globalProfiles.map((p) => [toKey(p), p.id]))
+    const profiles = effective.map((item) => {
+      if (item.source === "project" && projectIds.has(toKey(item))) {
+        return { ...item, id: projectIds.get(toKey(item)), projectId: projectId ?? null }
+      }
+      if (!projectId && item.source === "global" && globalIds.has(toKey(item))) {
+        return { ...item, id: globalIds.get(toKey(item)), projectId: null }
+      }
+      return item
+    })
 
     return {
       profiles,

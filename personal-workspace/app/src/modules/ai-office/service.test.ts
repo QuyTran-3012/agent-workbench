@@ -1322,6 +1322,19 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         expect((byRole["developer"] as { id?: string }).id).toBeUndefined()
       })
 
+      it("getEffectiveProfilesService without a project gives global rows their id (global editor must PUT, not POST)", async () => {
+        const { getEffectiveProfilesService } = await import("./service")
+        const row = (id: string, role: string) => ({
+          id, projectId: null, stage: "planning", role, cli: "claude", model: null, effort: null,
+          skills: [], permissions: {}, enabled: true, version: 4,
+        })
+        mockTx.aiOfficeAgentProfile.findMany.mockResolvedValueOnce([row("g-1", "system-architect"), row("g-2", "developer")])
+
+        const res = await getEffectiveProfilesService(null)
+        expect(res.profiles.map((p) => (p as { id?: string }).id).sort()).toEqual(["g-1", "g-2"])
+        expect(res.profiles.every((p) => (p as { projectId?: string | null }).projectId === null)).toBe(true)
+      })
+
       it("Hai tab lưu cùng version trên project: tab sau bị 409 ConcurrencyVersionError", async () => {
         const { updateProjectService } = await import("./service")
 
