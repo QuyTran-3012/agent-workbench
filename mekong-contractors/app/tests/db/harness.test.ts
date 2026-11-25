@@ -13,6 +13,7 @@ import {
   setTestClientFactoryForTest,
   setTestDatabaseMetadata,
   validateTestDatabaseTarget,
+  parseDatabaseUrl,
   type DatabaseProvisionMetadata,
   type TargetWithAliases,
 } from "./harness"
@@ -152,10 +153,8 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
     }
   })
 
-  it("strictly rejects when DATABASE_URL_TEST matches DATABASE_URL even if metadata has no devTarget (Finding 1)", () => {
+  it("strictly rejects when metadata is missing devTarget (Finding 2)", () => {
     const originalTestUrl = process.env.DATABASE_URL_TEST
-    const originalDevUrl = process.env.DATABASE_URL
-
     const metadataWithoutDevTarget: DatabaseProvisionMetadata = {
       confirmed: true,
       testTarget: {
@@ -168,9 +167,164 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
     }
 
     try {
-      process.env.DATABASE_URL = "postgresql://test_user:pass@localhost:5433/mekong_test"
       process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
       setTestDatabaseMetadata(metadataWithoutDevTarget)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /Thiếu cấu hình devTarget trong metadata/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when test database name does not end with _test (Finding 2)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_dev"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /Tên cơ sở dữ liệu test.*không hợp lệ.*kết thúc bằng '_test'/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL_TEST has no role specified (Finding 2)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://localhost:5433/mekong_test"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /Thiếu thông tin role/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when test database role matches development role (Finding 2)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      // test URL has role dev_user which is identical to metadata.devTarget.role
+      process.env.DATABASE_URL_TEST = "postgresql://dev_user:pass@localhost:5433/mekong_test"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /Role của DB test.*không được trùng với role của DB dev/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL_TEST contains query parameter overriding port (Finding 1)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test?port=5434"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /tham số truy vấn nguy hiểm.*port/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL_TEST contains query parameter overriding user (Finding 1)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test?user=mekong"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /tham số truy vấn nguy hiểm.*user/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects all dangerous query parameters in parseDatabaseUrl (Finding 1)", () => {
+    const dangerousKeys = [
+      "host",
+      "hostaddr",
+      "port",
+      "user",
+      "dbname",
+      "database",
+      "options",
+      "service",
+      "password",
+    ]
+    for (const key of dangerousKeys) {
+      expect(() =>
+        parseDatabaseUrl(`postgresql://test_user:pass@localhost:5433/mekong_test?${key}=malicious`)
+      ).toThrowError(new RegExp(`tham số truy vấn nguy hiểm.*${key}`, "i"))
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL contains dangerous query parameter overriding endpoint (Finding 1)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    const originalDevUrl = process.env.DATABASE_URL
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      process.env.DATABASE_URL = "postgresql://dev_user:pass@localhost:5432/mekong_dev?port=5434"
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /tham số truy vấn nguy hiểm.*port/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+      if (originalDevUrl !== undefined) {
+        process.env.DATABASE_URL = originalDevUrl
+      } else {
+        delete process.env.DATABASE_URL
+      }
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL_TEST matches DATABASE_URL development endpoint", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    const originalDevUrl = process.env.DATABASE_URL
+
+    try {
+      process.env.DATABASE_URL = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      setTestDatabaseMetadata(sampleMetadata)
 
       expect(() => validateTestDatabaseTarget()).toThrowError(
         /Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!/
@@ -218,8 +372,8 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
     setTestClientFactoryForTest(mockFactory as unknown as (url: string) => PrismaClient)
 
     try {
-      // Different port/database not allowed
-      process.env.DATABASE_URL_TEST = "postgresql://other_user:pass@localhost:5434/other_db"
+      // Different port/database not allowed (even with valid _test suffix)
+      process.env.DATABASE_URL_TEST = "postgresql://other_user:pass@localhost:5434/other_test"
       setTestDatabaseMetadata(sampleMetadata)
 
       expect(() => createTestPrismaClient()).toThrowError(

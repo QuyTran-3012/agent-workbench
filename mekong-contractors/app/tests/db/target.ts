@@ -91,16 +91,26 @@ export function resetTargetStateForTest(): void {
 }
 
 export function parseDatabaseUrl(url: string): ParsedEndpoint {
+  let parsed: URL
   try {
-    const parsed = new URL(url)
-    const host = parsed.hostname.toLowerCase()
-    const port = parsed.port ? parseInt(parsed.port, 10) : 5432
-    const database = parsed.pathname.replace(/^\//, "").split("?")[0]
-    const role = parsed.username ? decodeURIComponent(parsed.username) : undefined
-    return { host, port, database, role }
+    parsed = new URL(url)
   } catch (err) {
     throw new Error(`Định dạng URL cơ sở dữ liệu không hợp lệ: ${(err as Error).message}`)
   }
+
+  for (const key of parsed.searchParams.keys()) {
+    if (/^(host|hostaddr|port|user|dbname|database|options|service|password)$/i.test(key)) {
+      throw new Error(
+        `URL cơ sở dữ liệu chứa tham số truy vấn nguy hiểm có thể ghi đè endpoint: ${key}`
+      )
+    }
+  }
+
+  const host = parsed.hostname.toLowerCase()
+  const port = parsed.port ? parseInt(parsed.port, 10) : 5432
+  const database = parsed.pathname.replace(/^\//, "").split("?")[0]
+  const role = parsed.username ? decodeURIComponent(parsed.username) : undefined
+  return { host, port, database, role }
 }
 
 function normalizeHost(host: string): string {
@@ -166,10 +176,16 @@ export function validateTestDatabaseTarget(): { valid: boolean; url: string; end
     )
   }
 
+  if (!metadata.devTarget) {
+    throw new Error(
+      "Dừng: Thiếu cấu hình devTarget trong metadata cấp DB test. Yêu cầu đầy đủ devTarget để xác minh cách ly."
+    )
+  }
+
   const testEndpoint = parseDatabaseUrl(url)
 
   // 1. Kiểm tra từ chối đích dev và alias dev
-  if (metadata.devTarget && matchesTargetOrAliases(testEndpoint, metadata.devTarget)) {
+  if (matchesTargetOrAliases(testEndpoint, metadata.devTarget)) {
     throw new Error(
       "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với đích development hoặc alias của development được ghi nhận trong metadata!"
     )
@@ -178,20 +194,35 @@ export function validateTestDatabaseTarget(): { valid: boolean; url: string; end
   // Đối chiếu trực tiếp với DATABASE_URL nếu có
   const devUrl = process.env.DATABASE_URL
   if (devUrl && devUrl.trim()) {
-    let devEndpoint: ParsedEndpoint | undefined
-    try {
-      devEndpoint = parseDatabaseUrl(devUrl)
-    } catch {
-      devEndpoint = undefined
-    }
-    if (devEndpoint && isEndpointMatch(testEndpoint, devEndpoint)) {
+    const devEndpoint = parseDatabaseUrl(devUrl)
+    if (isEndpointMatch(testEndpoint, devEndpoint)) {
       throw new Error(
         "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!"
       )
     }
   }
 
-  // 2. Kiểm tra endpoint/database/role theo danh sách đích test cho phép
+  // 2. Kiểm tra quy ước an toàn độc lập: tên test DB phải kết thúc bằng _test
+  if (!/_test$/.test(testEndpoint.database)) {
+    throw new Error(
+      `Từ chối kết nối: Tên cơ sở dữ liệu test '${testEndpoint.database}' không hợp lệ. Yêu cầu tên cơ sở dữ liệu test phải kết thúc bằng '_test'.`
+    )
+  }
+
+  // 3. Kiểm tra role riêng biệt cho DB test
+  if (!testEndpoint.role) {
+    throw new Error(
+      "Từ chối kết nối: Thiếu thông tin role (user) trong DATABASE_URL_TEST. Yêu cầu chỉ định role rõ ràng cho DB test."
+    )
+  }
+
+  if (metadata.devTarget.role && testEndpoint.role === metadata.devTarget.role) {
+    throw new Error(
+      `Từ chối kết nối: Role của DB test '${testEndpoint.role}' không được trùng với role của DB dev '${metadata.devTarget.role}'.`
+    )
+  }
+
+  // 4. Kiểm tra endpoint/database/role theo danh sách đích test cho phép
   if (!metadata.testTarget || !matchesTargetOrAliases(testEndpoint, metadata.testTarget)) {
     throw new Error(
       "Từ chối kết nối: Đích DATABASE_URL_TEST không khớp với đích test cho phép hoặc alias hợp lệ trong metadata!"
