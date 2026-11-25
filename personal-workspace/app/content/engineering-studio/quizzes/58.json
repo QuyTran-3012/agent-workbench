@@ -1,0 +1,251 @@
+{
+  "lessonId": "58",
+  "title": "Ôn tập: UI Foundations",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Không gian màu OKLCH so với HSL",
+      "accepted": [
+        "OKLCH vs HSL Color Space",
+        "OKLCH versus HSL color space",
+        "OKLCH vs HSL"
+      ],
+      "explanation": "OKLCH gần đồng nhất tri giác hơn HSL, nhưng không tự bảo đảm tương phản đạt WCAG; không coi Lightness là tỷ lệ tương phản."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Tỷ lệ tương phản màu theo WCAG 2.2",
+      "accepted": [
+        "WCAG 2.2 Color Contrast Ratios",
+        "WCAG 2.2 color contrast ratio"
+      ],
+      "explanation": "Tỷ lệ này so độ chói tương đối của chữ và nền. Không dùng riêng độ sáng cảm nhận của một màu để kết luận đạt chuẩn."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Thang tỷ lệ chữ hình học và chiều cao dòng",
+      "accepted": [
+        "Modular Typography Scale & Line-height",
+        "Modular Typography Scale and Line-height",
+        "Modular Typography Scale and Line Height"
+      ],
+      "explanation": "Typography scale tổ chức kích thước chữ, còn line-height kiểm soát khoảng cách dòng; hai thông số không thay thế nhau."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Lưới khoảng cách chuẩn 4px và 8px",
+      "accepted": [
+        "4px / 8px Spacing Grid",
+        "4px/8px spacing grid",
+        "4px and 8px spacing grid"
+      ],
+      "explanation": "Spacing grid dùng các bước khoảng cách nhất quán; không phải quy tắc cấm mọi border 1px."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Thông số hình học của phông chữ",
+      "accepted": [
+        "font metrics"
+      ],
+      "explanation": "Font metrics gồm các thông số như ascent, descent và line gap. Không đồng nhất nó với font-size CSS."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "Giữ nguyên Lightness OKLCH khi đổi Hue có bảo đảm WCAG không?",
+      "choices": [
+        "Có cho mọi màu",
+        "Không; phải đo lại từng cặp chữ và nền",
+        "Chỉ cần kiểm tra HSL",
+        "Có nếu dùng dark mode"
+      ],
+      "answer": 1,
+      "explanation": "Các màu gần nhau về độ sáng cảm nhận vẫn có tỷ lệ tương phản khác nhau. Nhầm Lightness với độ chói tương đối sẽ bỏ sót lỗi."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "Văn bản thường cần tỷ lệ tương phản AA tối thiểu bao nhiêu?",
+      "choices": [
+        "3:1",
+        "2:1",
+        "4.5:1",
+        "1:1"
+      ],
+      "answer": 2,
+      "explanation": "Mốc 4.5:1 dành cho văn bản thông thường. 3:1 áp dụng cho chữ lớn đủ điều kiện, không phải mọi đoạn body."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "Chữ 18pt hoặc 14pt in đậm đủ điều kiện chữ lớn cần tối thiểu bao nhiêu?",
+      "choices": [
+        "2:1",
+        "1:1",
+        "Không cần đo",
+        "3:1"
+      ],
+      "answer": 3,
+      "explanation": "Chữ lớn đủ điều kiện có ngưỡng AA 3:1. Không suy ra mọi tiêu đề đều là chữ lớn nếu chưa xét kích thước thực."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Trạng thái lỗi chỉ có màu đỏ nên bổ sung gì?",
+      "choices": [
+        "Nhãn lỗi hoặc biểu tượng có ý nghĩa đi kèm",
+        "Đổi sang xanh",
+        "Giảm độ sáng",
+        "Thêm nhiều sắc đỏ"
+      ],
+      "answer": 0,
+      "explanation": "Nhãn hoặc biểu tượng giúp nhận biết trạng thái khi không phân biệt màu. Tăng độ rực không giải quyết việc dùng màu làm dấu hiệu duy nhất."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Vì sao flex child chứa chuỗi dài có thể cần min-width: 0?",
+      "choices": [
+        "Tăng font-size",
+        "Cho phép nó co nhỏ hơn kích thước nội dung tối thiểu mặc định",
+        "Ẩn toàn bộ nội dung",
+        "Buộc cha rộng hơn viewport"
+      ],
+      "answer": 1,
+      "explanation": "Giới hạn min-width mặc định có thể giữ kích thước theo nội dung và gây tràn. Chỉ đặt flex-shrink chưa chắc vượt qua giới hạn này."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "Cách kiểm tra UI với ngôn ngữ có từ dài là gì?",
+      "choices": [
+        "Chỉ dùng Lorem ipsum ngắn",
+        "Chỉ chụp desktop",
+        "Dùng văn bản dài thực tế và kiểm tra wrap, min-width ở nhiều viewport",
+        "Cắt hết nhãn dài"
+      ],
+      "answer": 2,
+      "explanation": "Nội dung thực tế phơi bày giới hạn của layout và cơ chế xuống dòng. Nhãn ngắn giả lập thường che lỗi tràn ngang."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "clamp(min, preferred, max) phục vụ điều gì?",
+      "choices": [
+        "Chỉ cho giá trị cố định",
+        "Tự tạo mọi breakpoint",
+        "Tự kiểm tra accessibility",
+        "Giá trị co giãn trong giới hạn tối thiểu và tối đa"
+      ],
+      "answer": 3,
+      "explanation": "clamp chọn giá trị ưu tiên trong hai giới hạn. Nó không tự bảo đảm zoom hay nội dung dài hoạt động đúng nên vẫn cần thử nghiệm."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "Thang typography tỷ lệ 1.25 tính bậc kế tiếp từ 16px thế nào?",
+      "choices": [
+        "16 × 1.25 = 20px",
+        "16 + 1.25 = 17.25px",
+        "16 ÷ 1.25 = 12.8px",
+        "Luôn là 24px"
+      ],
+      "answer": 0,
+      "explanation": "Thang modular nhân kích thước với một tỷ số cố định. Cộng tỷ số như số pixel làm sai nguyên tắc tỷ lệ."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Văn bản dài nên ưu tiên line-height nào trong bài?",
+      "choices": [
+        "Luôn 1",
+        "Khoảng 1.5–1.6",
+        "Luôn 0.5",
+        "Bằng 1px"
+      ],
+      "answer": 1,
+      "explanation": "Khoảng dòng thoáng giúp theo dõi nhiều dòng body text. Áp line-height chặt của heading cho body có thể gây khó đọc."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Khi zoom 200%, nghiệm thu dashboard cần kiểm tra gì?",
+      "choices": [
+        "Chỉ màu nền",
+        "Chỉ số cột ban đầu",
+        "Nội dung còn đọc và thao tác được, không bị cắt hoặc tràn bất hợp lý",
+        "Cấm người dùng zoom"
+      ],
+      "answer": 2,
+      "explanation": "Zoom làm thay đổi không gian khả dụng, cần đánh giá reflow thực tế. Dùng rem hoặc clamp không miễn cho bước kiểm tra này."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Theo câu hỏi phỏng vấn, Design System rộng hơn component library ở đâu?",
+      "choices": [
+        "Chỉ thêm nhiều icon",
+        "Chỉ đổi tên package",
+        "Chỉ lưu JSX",
+        "Có foundations, tokens, patterns, a11y và governance"
+      ],
+      "answer": 3,
+      "explanation": "Design System gồm quy tắc và cách duy trì ngoài phần code component. Đếm số component không chứng minh đầy đủ hệ thống."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Nếu nút lệch tâm dù padding bằng nhau trên hai máy thì nên kiểm tra gì?",
+      "choices": [
+        "Font đã tải, font fallback và font metrics",
+        "Chỉ thêm margin ngẫu nhiên",
+        "Xóa line-height toàn bộ",
+        "Đổi API backend"
+      ],
+      "answer": 0,
+      "explanation": "Các font và hệ điều hành có metrics khác nhau nên cùng font-size vẫn có thể lệch. Vá pixel tùy hứng dễ tạo lỗi ở nền tảng khác."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The spacing grid keep the layout consistent.",
+        "The spacing grid keeps the layout consistent.",
+        "The spacing grid keeping the layout consistent."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít spacing grid dùng động từ keeps ở hiện tại đơn. Keep thiếu s, còn keeping đứng một mình không tạo vị ngữ hoàn chỉnh."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "We should measures color contrast in both themes.",
+        "We should measuring color contrast in both themes.",
+        "We should measure color contrast in both themes."
+      ],
+      "answer": 2,
+      "explanation": "Sau modal should dùng động từ nguyên mẫu measure. Không thêm s hay dùng V-ing ngay sau should."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "If the text is long, the flex child can shrink.",
+        "If the text are long, the flex child can shrink.",
+        "If the text is long, the flex child can shrinks."
+      ],
+      "answer": 0,
+      "explanation": "Text ở đây là danh từ không đếm được nên dùng is, và sau can là shrink. Are và shrinks vi phạm hai quy tắc này."
+    }
+  ]
+}

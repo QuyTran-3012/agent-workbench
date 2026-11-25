@@ -19,7 +19,7 @@ Governance, mô hình đóng góp, tương thích ngược, RFC/ADR, Codemod, đ
 
 > **Thời lượng:** 4 giờ
 
-Thách thức lớn nhất của một Design System không phải là code, mà là Con người và Sự đón nhận (Adoption). Một hệ thống thiết kế dù đẹp đến đâu nhưng các team sản phẩm từ chối dùng hoặc liên tục 'vượt rào' tự viết CSS riêng thì hệ thống đó coi như thất bại. Senior Design System Engineer phải đóng vai trò là người lắng nghe, thiết lập quy trình đóng góp minh bạch (RFC), hỗ trợ các team migrate bằng Codemod tự động và đo lường chỉ số đón nhận định kỳ.
+Design System cần cả chất lượng code, sự phối hợp giữa con người và mức độ áp dụng (Adoption) của các team sản phẩm. Một hệ thống thiết kế dù đẹp đến đâu nhưng các team sản phẩm từ chối dùng hoặc liên tục 'vượt rào' tự viết CSS riêng thì cần tìm hiểu nhu cầu chưa được đáp ứng, chi phí tích hợp và lý do các team không dùng hệ thống. Senior Design System Engineer phải đóng vai trò là người lắng nghe, thiết lập quy trình đóng góp minh bạch (RFC), hỗ trợ các team migrate bằng Codemod tự động và đo lường chỉ số đón nhận định kỳ.
 
 ### Danh mục trọng tâm
 - [ ] Governance và mô hình đóng góp
@@ -30,11 +30,11 @@ Thách thức lớn nhất của một Design System không phải là code, mà
 
 ### Ví dụ thực tế: Quy tắc Cấm Tạo Bản Sao MASTER trong Personal Workspace
 
-Trong Personal Workspace (`AGENTS.md` & `design-system.md`): Quy định chặt chẽ: 'Hai thiết kế nguồn là design-system.md cho UI/UX và design-architecture.md cho kỹ thuật. Không tạo MASTER.md lặp lại nội dung'. Khi thêm component mới, phải cập nhật trực tiếp nguồn chuẩn, không tạo các tài liệu rác làm phân mảnh kiến trúc.
+Trong Personal Workspace (`AGENTS.md` & `design-system.md`): Quy định chặt chẽ: 'Hai thiết kế nguồn là design-system.md cho UI/UX và design-architecture.md cho kỹ thuật. Không tạo MASTER.md lặp lại nội dung'. Khi thêm component mới, phải cập nhật trực tiếp nguồn chuẩn, tránh tạo bản sao tài liệu làm phân mảnh nguồn thông tin kiến trúc.
 
 ### Điểm cốt lõi
 - Design System là một Sản phẩm phục vụ Khách hàng nội bộ (các developer và designer khác). Hãy đối xử với họ như khách hàng thực thụ.
-- Khi thay đổi breaking change, luôn cung cấp Codemod tự động chuyển đổi mã nguồn thay vì bắt các team sửa tay.
+- Khi có breaking change, cung cấp hướng dẫn migration và Codemod cho những phép đổi có thể tự động hóa an toàn. Những trường hợp cần hiểu nghiệp vụ phải được ghi rõ để các team kiểm tra và sửa tay.
 
 ### Cạm bẫy & Đánh đổi
 - Quản lý độc tài (Dictatorial Governance): Cấm đoán mọi sự tùy biến khiến các team bị tắc nghẽn tiến độ ra mắt tính năng và tìm cách lách luật.
@@ -46,7 +46,7 @@ Trong Personal Workspace (`AGENTS.md` & `design-system.md`): Quy định chặt 
 Bộ tài liệu hoàn chỉnh thể hiện tư duy chiến lược và năng lực dẫn dắt của một Design System Lead: Phân tích tác động, kế hoạch rollout từng đợt, cơ chế cảnh báo deprecation và chỉ số đo lường thành công.
 
 ### Điểm cốt lõi
-- Một migration plan thành công là plan mà các team sản phẩm có thể thực hiện dần dần từng trang mà không làm gián đoạn việc phát triển tính năng mới.
+- Một migration plan khả thi giúp các team sản phẩm di chuyển dần từng trang mà không làm gián đoạn việc phát triển tính năng mới.
 
 ## Thực hành
 
@@ -56,8 +56,12 @@ Bộ tài liệu quản trị và di chuyển hệ thống thiết kế quy mô 
 ## Kiểm tra tự đánh giá
 
 1. Viết một Codemod đơn giản bằng jscodeshift đổi tên prop `isPrimary={true}` thành `variant='primary'` trên toàn bộ file `.tsx`.
-2. Làm thế nào để đồng bộ giữa bản thiết kế trên Figma và các token/component trong code để không bao giờ bị lệch nhau?
+2. Làm thế nào để đồng bộ giữa bản thiết kế trên Figma và các token/component trong code để phát hiện và xử lý sai lệch kịp thời?
 
 ## Tài liệu tham khảo
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 6: Senior Design System Engineering (tuần 14–16))
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 6: Senior Design System Engineering (tuần 14–16) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 10: Frontend Architecture & Design Patterns](/engineering-studio/lessons/10): ADR, conventions và đánh đổi khi chuẩn hóa kiến trúc.

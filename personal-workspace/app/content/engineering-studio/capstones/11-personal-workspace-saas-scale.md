@@ -22,7 +22,15 @@ Bản thiết kế toàn diện nâng cấp Personal Workspace thành nền tả
 
 ## Tổng quan kiến trúc
 
-Bản thiết kế Capstone là minh chứng tối thượng cho năng lực Senior Full-stack: 1. Yêu cầu FR, NFR và cam kết SLO (99.9% uptime, p95 < 200ms). 2. Bảng ước lượng tài nguyên: 2000 QPS Peak, 5TB storage/năm. 3. Hợp đồng API REST/gRPC. 4. Data Model multi-tenant với PostgreSQL RLS. 5. Sơ đồ kiến trúc tổng thể kèm Redis Cache, RabbitMQ/Kafka, và worker pool. 6. Threat Model và RBAC. 7. Kế hoạch Deploy Canary, Observability và Disaster Recovery.
+Bản thiết kế Capstone cần thể hiện các phần sau. Các con số là giả định bài tập để kiểm chứng, không phải số đo của Personal Workspace hiện tại.
+
+1. Yêu cầu FR, NFR và mục tiêu SLO (ví dụ 99.9% uptime, p95 < 200ms).
+2. Bảng ước lượng tài nguyên: ví dụ 2000 QPS peak, 5TB storage/năm, kèm cách tính.
+3. Hợp đồng API REST/gRPC.
+4. Data model multi-tenant với PostgreSQL RLS.
+5. Sơ đồ kiến trúc tổng thể kèm Redis Cache, RabbitMQ/Kafka và worker pool; giải thích lý do chọn từng thành phần.
+6. Threat model và RBAC.
+7. Kế hoạch deploy canary, observability và disaster recovery.
 
 ## Điểm cốt lõi
 

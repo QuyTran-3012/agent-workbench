@@ -1,0 +1,272 @@
+{
+  "lessonId": "55",
+  "title": "Thiết kế hệ thống AI, streaming và ngân sách",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Luồng RAG khi trả lời có nguồn hợp lý là gì?",
+      "choices": [
+        "Embed câu hỏi, truy xuất có kiểm soát quyền, rerank, đưa ngữ cảnh vào model rồi gắn trích dẫn",
+        "Sinh đáp án trước rồi chọn nguồn ngẫu nhiên",
+        "Chỉ huấn luyện model mỗi câu hỏi",
+        "Bỏ truy xuất khi có vector DB"
+      ],
+      "answer": 0,
+      "explanation": "Truy xuất và grounding phải đi trước câu trả lời để trích dẫn có căn cứ; gắn nguồn sau tùy ý không chứng minh nội dung được hỗ trợ.",
+      "id": "55-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: sinh câu trả lời có bổ sung ngữ cảnh truy xuất.",
+      "accepted": [
+        "Retrieval-Augmented Generation",
+        "retrieval augmented generation",
+        "RAG"
+      ],
+      "explanation": "RAG truy xuất tài liệu làm ngữ cảnh trước khi sinh; không đồng nghĩa huấn luyện lại model.",
+      "id": "55-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Fallback sang provider khác cần chú ý điều gì?",
+      "choices": [
+        "Luôn nối kết quả hai provider thành một đáp án",
+        "Chuyển message/tool schema, giới hạn context và xác thực output theo adapter",
+        "Gửi nguyên mọi payload vì mọi API giống nhau",
+        "Bỏ kiểm tra quyền để nhanh hơn"
+      ],
+      "answer": 1,
+      "explanation": "Các provider có hợp đồng khác nhau; adapter và validation tránh payload lỗi hoặc kết quả sai cấu trúc khi đổi model.",
+      "id": "55-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: xếp hạng lại các kết quả truy xuất.",
+      "accepted": [
+        "Reranking"
+      ],
+      "explanation": "Reranking đánh giá lại độ liên quan của ứng viên; không phải bước chia nhỏ tài liệu.",
+      "id": "55-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "SSE cải thiện trải nghiệm LLM theo cách nào?",
+      "choices": [
+        "Loại bỏ mọi timeout",
+        "Tự tăng chất lượng suy luận",
+        "Cho UI nhận kết quả từng phần trong khi model còn sinh",
+        "Bảo đảm thời gian hoàn tất luôn giảm 80%"
+      ],
+      "answer": 2,
+      "explanation": "Streaming giảm thời gian chờ thấy nội dung, không bảo đảm giảm tổng thời gian hoặc tăng chất lượng câu trả lời.",
+      "id": "55-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: bộ nhớ đệm theo ý nghĩa câu hỏi.",
+      "accepted": [
+        "Semantic cache"
+      ],
+      "explanation": "Semantic cache có thể dùng độ tương đồng ngữ nghĩa; không được bỏ qua quyền truy cập hoặc độ mới dữ liệu.",
+      "id": "55-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao agent cần step limit?",
+      "choices": [
+        "Để mọi công cụ chạy vô hạn",
+        "Để bỏ lưu trạng thái",
+        "Để thay mọi permission check",
+        "Ngắt vòng lặp công cụ khi vượt ngân sách bước"
+      ],
+      "answer": 3,
+      "explanation": "Step limit chặn vòng lặp không kết thúc và kiểm soát chi phí; quyền công cụ vẫn phải được kiểm tra riêng.",
+      "id": "55-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: giới hạn số bước thực thi của agent.",
+      "accepted": [
+        "Step limit"
+      ],
+      "explanation": "Step limit đặt trần vòng lặp; timeout giới hạn thời gian nên không phải cùng khái niệm.",
+      "id": "55-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Kiểm soát hóa đơn API nên gồm gì?",
+      "choices": [
+        "Rate limit, hạn mức token/chi phí và cảnh báo theo người dùng hoặc tenant",
+        "Chỉ làm ngắn tên biến",
+        "Chỉ ẩn nút gửi ở frontend",
+        "Chờ cuối tháng mới đọc hóa đơn"
+      ],
+      "answer": 0,
+      "explanation": "Giới hạn ở server và cảnh báo chặn lạm dụng; ẩn nút UI không ngăn gọi API trực tiếp.",
+      "id": "55-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: định tuyến yêu cầu đến model phù hợp.",
+      "accepted": [
+        "Model routing"
+      ],
+      "explanation": "Model routing chọn model theo độ khó, chi phí và chất lượng; không có nghĩa mọi việc đều dùng model lớn nhất.",
+      "id": "55-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Prompt caching khác semantic caching ở điểm nào?",
+      "choices": [
+        "Prompt caching luôn bỏ qua provider",
+        "Prompt caching tái dùng phần đầu vào phù hợp, semantic cache tái dùng kết quả theo nghĩa câu hỏi",
+        "Cả hai luôn lưu cùng dữ liệu và cùng điều kiện",
+        "Semantic cache chỉ nén ảnh"
+      ],
+      "answer": 1,
+      "explanation": "Hai cơ chế cache có đối tượng và điều kiện hit khác nhau; gộp chúng dễ dẫn đến ước tính chi phí và tính đúng sai.",
+      "id": "55-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trước khi dùng câu trả lời từ semantic cache cần kiểm tra gì?",
+      "choices": [
+        "Chỉ model có cùng tên",
+        "Không cần kiểm tra vì vector giống nhau",
+        "Quyền, tenant, phiên bản nguồn và ngưỡng tương đồng phù hợp",
+        "Chỉ độ dài câu trả lời"
+      ],
+      "answer": 2,
+      "explanation": "Nghĩa gần nhau không bảo đảm người dùng được thấy cùng dữ liệu hoặc nguồn còn mới; cache cần ranh giới quyền rõ ràng.",
+      "id": "55-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "JSON Schema output đã hợp lệ có chứng minh câu trả lời đúng không?",
+      "choices": [
+        "Có, schema xác nhận mọi sự thật",
+        "Có, nếu JSON ngắn",
+        "Có, vì model không còn bất định",
+        "Không, cần kiểm tra nội dung và quy tắc nghiệp vụ"
+      ],
+      "answer": 3,
+      "explanation": "Schema xác nhận cấu trúc, không chứng minh nội dung chính xác; nhầm hai lớp kiểm tra bỏ sót lỗi ngữ nghĩa.",
+      "id": "55-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Provider trả 429, worker nên làm gì?",
+      "choices": [
+        "Retry có backoff, jitter, giới hạn và cân nhắc fallback theo chính sách",
+        "Retry ngay mãi mãi",
+        "Gửi thêm nhiều request song song",
+        "Xóa log lỗi"
+      ],
+      "answer": 0,
+      "explanation": "429 báo giới hạn tải; retry dồn dập làm vấn đề nặng hơn và có thể tăng chi phí.",
+      "id": "55-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bộ eval nên giúp quyết định gì?",
+      "choices": [
+        "Chỉ kiểm tra API có trả 200",
+        "So sánh chất lượng trên bộ dữ liệu chuẩn khi đổi prompt/model/retrieval",
+        "Chỉ đo số dòng JSON",
+        "Tự thay thế mọi review con người"
+      ],
+      "answer": 1,
+      "explanation": "Eval đo chất lượng theo tình huống đại diện; HTTP thành công không đồng nghĩa câu trả lời đạt yêu cầu.",
+      "id": "55-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "LLM-as-a-judge nên được dùng thế nào?",
+      "choices": [
+        "Bỏ mọi ví dụ chuẩn",
+        "Chỉ hỏi model có thích câu trả lời không",
+        "Kèm tiêu chí, hiệu chuẩn bằng dữ liệu chuẩn và kiểm tra sai lệch",
+        "Coi là chân lý tuyệt đối"
+      ],
+      "answer": 2,
+      "explanation": "Judge cũng có sai lệch và bất định; rubric và kiểm chứng bằng nhãn chuẩn giúp diễn giải kết quả đúng.",
+      "id": "55-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao cần lưu trạng thái agent bền vững?",
+      "choices": [
+        "Để tránh mọi xác thực",
+        "Để mọi tool chạy lại vô điều kiện",
+        "Vì RAM tồn tại sau mọi restart",
+        "Khôi phục tiến độ và kiểm soát replay sau crash"
+      ],
+      "answer": 3,
+      "explanation": "State persistence cho phép tiếp tục có kiểm soát; replay vẫn cần idempotency để tránh tác dụng phụ lặp.",
+      "id": "55-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dự toán chi phí AI nên xét gì ngoài người dùng trung bình?",
+      "choices": [
+        "Phân phối token đầu vào/đầu ra, lượt tool, cache hit và kịch bản p50/p95",
+        "Chỉ số user đăng ký",
+        "Chỉ giá gói hosting",
+        "Chỉ số request thành công đầu tiên"
+      ],
+      "answer": 0,
+      "explanation": "Workload đuôi dài và vòng lặp agent có thể đội chi phí; chỉ trung bình user dễ bỏ sót các lượt tốn kém.",
+      "id": "55-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "Thiết kế nền tảng agent an toàn nên cấp quyền thế nào?",
+      "choices": [
+        "Cho model tự bỏ guardrail",
+        "Sandbox và công cụ có quyền tối thiểu, được kiểm tra theo tác vụ",
+        "Quyền admin DB production mặc định",
+        "Chia sẻ mọi secret với model"
+      ],
+      "answer": 1,
+      "explanation": "Cô lập và quyền tối thiểu giảm phạm vi tác động; sandbox không phải lý do để cấp quyền quản trị rộng rãi.",
+      "id": "55-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: A semantic cache ___ similar queries.",
+      "choices": [
+        "matching",
+        "matches",
+        "match"
+      ],
+      "answer": 1,
+      "explanation": "A semantic cache là số ít nên động từ hiện tại đơn cần matches; match thiếu es.",
+      "id": "55-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: The agent must ___ a step limit.",
+      "choices": [
+        "respects",
+        "respected",
+        "respect"
+      ],
+      "answer": 2,
+      "explanation": "Must đi với nguyên mẫu respect; respects hoặc respected không theo cấu trúc modal.",
+      "id": "55-q21"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: Retrieved documents ___ checked for access permissions.",
+      "choices": [
+        "are",
+        "is",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "Documents là số nhiều, bị động hiện tại đơn cần are checked; is không hòa hợp số nhiều.",
+      "id": "55-q22"
+    }
+  ]
+}

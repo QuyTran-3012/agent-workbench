@@ -19,7 +19,7 @@ Mô hình hóa dữ liệu quan hệ và NoSQL, indexing, transaction isolation,
 
 > **Thời lượng:** 5 giờ
 
-Database là trái tim của hệ thống và là thành phần khó mở rộng ngang nhất (stateful). Một index sai có thể biến một truy vấn vài mili-giây thành Full Table Scan làm nghẽn toàn bộ I/O ổ đĩa. Khi hệ thống lớn, ta tách đọc ra các Read Replicas, nhưng phải đối mặt với Replication Lag (người dùng vừa cập nhật xong nhưng F5 lại thấy dữ liệu cũ). Khi một bảng đạt hàng chục triệu bản ghi, ta phải partition hoặc shard theo khóa phân tán.
+Database giữ trạng thái bền vững và thường khó mở rộng ngang hơn tầng ứng dụng stateless. Một index sai có thể biến một truy vấn vài mili-giây thành Full Table Scan làm nghẽn toàn bộ I/O ổ đĩa. Khi hệ thống lớn, ta tách đọc ra các Read Replicas, nhưng phải đối mặt với Replication Lag (người dùng vừa cập nhật xong nhưng F5 lại thấy dữ liệu cũ). Khi một bảng đạt hàng chục triệu bản ghi, cần đánh giá index, workload và khả năng vận hành trước khi quyết định partition hoặc shard theo khóa phân tán.
 
 ### Danh mục trọng tâm
 - [ ] Mô hình hóa dữ liệu SQL: chuẩn hóa, khi nào phi chuẩn hóa
@@ -34,11 +34,11 @@ Database là trái tim của hệ thống và là thành phần khó mở rộng
 
 ### Ví dụ thực tế: Transaction & Khóa Advisory trong Personal Workspace
 
-Trong YouTube Studio của Personal Workspace (`src/modules/studio/video-lock.ts`): Khi gửi job tạo clip hoặc render sang Muse AI, hệ thống sử dụng khóa transaction cấp ứng dụng `pg_advisory_xact_lock(hashtext(videoId))` trong PostgreSQL để đảm bảo không bao giờ có 2 worker xử lý trùng lặp trên cùng một video.
+Trong YouTube Studio của Personal Workspace (`src/modules/studio/video-lock.ts`): Khi gửi job tạo clip hoặc render sang Muse AI, hệ thống sử dụng khóa transaction cấp ứng dụng `pg_advisory_xact_lock(hashtext(videoId))` trong PostgreSQL để tuần tự hóa đoạn thao tác được bảo vệ trên cùng một video trong transaction. Khóa transaction được nhả khi transaction kết thúc; worker chạy ngoài transaction vẫn cần claim/lease và idempotency để tránh tác dụng trùng.
 
 ### Điểm cốt lõi
 - Thêm Index làm tăng tốc độ đọc nhưng làm chậm tốc độ ghi (INSERT/UPDATE/DELETE) do phải bảo trì cây B-Tree.
-- Để giải quyết Replication Lag cho người vừa thao tác, hãy định tuyến đọc từ Primary DB trong vòng 5-10 giây sau khi có thao tác ghi (Read-Your-Writes consistency).
+- Để giải quyết Replication Lag cho người vừa thao tác, có thể định tuyến đọc từ Primary DB trong một cửa sổ minh họa 5–10 giây sau thao tác ghi; nếu cần bảo đảm chắc chắn phải theo dõi replica đã phát lại tới vị trí ghi hoặc tiếp tục đọc primary (Read-Your-Writes consistency).
 
 ### Cạm bẫy & Đánh đổi
 - Chạy `ALTER TABLE ADD COLUMN ... DEFAULT 'val'` trên bảng hàng triệu dòng ở các bản PostgreSQL cũ gây khóa toàn bảng (AccessExclusiveLock) dẫn đến downtime hệ thống.
@@ -50,13 +50,13 @@ Trong YouTube Studio của Personal Workspace (`src/modules/studio/video-lock.ts
 Thiết kế schema cho trường hợp dữ liệu tăng gấp 100 lần: thiết kế lại index, phân vùng partition bảng theo thời gian (`created_at`) hoặc theo tổ chức (`tenant_id`), và viết kịch bản migration không gián đoạn.
 
 ### Điểm cốt lõi
-- Không bao giờ đổi tên cột trực tiếp trong production; luôn áp dụng Expand & Contract.
+- Khi có nhiều phiên bản ứng dụng cùng chạy, dùng Expand & Contract để đổi tên cột mà vẫn tương thích. Chỉ đổi tên trực tiếp nếu đã chứng minh không còn consumer dùng tên cũ và chấp nhận được thời gian khóa.
 
 ## Từ vựng kỹ thuật
 
 | Thuật ngữ | Tiếng Việt | Định nghĩa |
 |---|---|---|
-| **Expand & Contract Migration (Parallel Run)** | Nâng cấp cơ sở dữ liệu không gián đoạn dịch vụ | Kỹ thuật 4 bước để sửa hoặc đổi tên cột/bảng lớn: 1. Expand: Thêm cột mới nullable. 2. Dual Write: Ứng dụng ghi song song cả cột cũ và mới. 3. Backfill: Chạy worker chạy ngầm copy dữ liệu cũ sang mới. 4. Contract: Chuyển code đọc sang cột mới, sau đó xóa an toàn cột cũ. |
+| **Expand & Contract Migration (Parallel Run)** | Nâng cấp cơ sở dữ liệu không gián đoạn dịch vụ | Kỹ thuật 4 bước để sửa hoặc đổi tên cột/bảng lớn: 1. Expand: Thêm cột mới nullable. 2. Dual Write: Ứng dụng ghi song song cả cột cũ và mới. 3. Backfill: Chạy worker nền sao chép dữ liệu cũ sang mới theo lô, có checkpoint và kiểm tra đối soát. 4. Contract: Chuyển code đọc sang cột mới, sau đó xóa an toàn cột cũ. |
 
 ## Thực hành
 
@@ -71,3 +71,10 @@ Tài liệu kỹ thuật bao gồm cấu trúc bảng mới, phân vùng partiti
 ## Tài liệu tham khảo
 - Nguồn: system-design-study-plan.md (## Phần 4: Dữ liệu (tuần 6–8))
 - Nguồn: system-design-study-plan.md (## Phần 4: Dữ liệu (tuần 6–8) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 20: PostgreSQL Engineering](/engineering-studio/lessons/20)
+- [Bài 21: Distributed Systems Fundamentals](/engineering-studio/lessons/21)
+- [Bài 28: System Design at Scale](/engineering-studio/lessons/28)
+- [Bài 38: Redis, Caching & Database Scaling](/engineering-studio/lessons/38)

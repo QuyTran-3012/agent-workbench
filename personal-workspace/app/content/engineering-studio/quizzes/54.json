@@ -1,0 +1,271 @@
+{
+  "lessonId": "54",
+  "title": "Hiệu năng full-stack từ đo lường đến tối ưu",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Cấu hình k6 nào mô phỏng 100 VUs trong 1 phút?",
+      "choices": [
+        "options với vus: 100 và duration: \"1m\"",
+        "vus: 1 và duration: \"100m\"",
+        "Chỉ đặt iterations: 100 và bỏ thời lượng",
+        "100 request tổng cộng luôn tương đương 100 VUs"
+      ],
+      "answer": 0,
+      "explanation": "vus và duration mô tả lượng người dùng ảo đồng thời trong thời gian chạy; tổng request không đồng nghĩa số VUs.",
+      "id": "54-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: tái sử dụng một nhóm kết nối cơ sở dữ liệu.",
+      "accepted": [
+        "Connection pooling"
+      ],
+      "explanation": "Connection pooling giới hạn và tái sử dụng kết nối; không phải mở kết nối mới cho mọi truy vấn.",
+      "id": "54-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cách điều tra memory leak Node.js có căn cứ?",
+      "choices": [
+        "Gọi mọi tăng heap là leak",
+        "So sánh heap qua nhiều chu kỳ và xem retaining paths",
+        "Kết luận ngay từ một lần CPU cao",
+        "Chỉ tăng RAM và bỏ theo dõi"
+      ],
+      "answer": 1,
+      "explanation": "Heap tăng bền vững và retaining paths giúp tìm reference giữ dữ liệu; CPU cao hoặc heap tăng tạm chưa chứng minh rò rỉ.",
+      "id": "54-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: thời gian từ yêu cầu đến byte phản hồi đầu tiên.",
+      "accepted": [
+        "Time to First Byte",
+        "TTFB"
+      ],
+      "explanation": "TTFB bao gồm thời gian trước byte đầu; không phải toàn bộ thời gian tải trang.",
+      "id": "54-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "TTFB tăng mạnh sau deploy, nên bắt đầu từ đâu?",
+      "choices": [
+        "Chỉ thay màu loading",
+        "Xóa toàn bộ cache ngay không đo",
+        "So sánh RUM, trace và thời gian network/server/DB theo bản triển khai",
+        "Bọc mọi component bằng useMemo"
+      ],
+      "answer": 2,
+      "explanation": "Phân tách latency xác định tầng bị chậm; tối ưu React khi nút thắt ở DB có thể không cải thiện TTFB.",
+      "id": "54-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: kiểm thử hệ thống dưới tải.",
+      "accepted": [
+        "Load testing"
+      ],
+      "explanation": "Load testing tạo tải đại diện để tìm giới hạn; unit test riêng lẻ không đo năng lực dưới tải.",
+      "id": "54-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Truy vấn users rồi truy vấn modules cho từng user là lỗi gì?",
+      "choices": [
+        "Cache stampede",
+        "Hydration mismatch",
+        "Blue-green deployment",
+        "N+1 query"
+      ],
+      "answer": 3,
+      "explanation": "Một truy vấn danh sách cộng N truy vấn con tạo N+1; số lượng request DB tăng theo số user.",
+      "id": "54-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: rò rỉ bộ nhớ do giữ dữ liệu không còn cần.",
+      "accepted": [
+        "Memory leak"
+      ],
+      "explanation": "Memory leak có thể do reference còn reachable; không phải mọi tăng heap tạm thời đều là rò rỉ.",
+      "id": "54-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cách giảm N+1 ở danh sách users/modules?",
+      "choices": [
+        "Truy vấn theo lô bằng tập ID hoặc cơ chế join phù hợp",
+        "Tạo thêm Prisma Client cho từng user",
+        "Chạy tuần tự từng truy vấn để chắc chắn",
+        "Tăng kích thước JSON trả về"
+      ],
+      "answer": 0,
+      "explanation": "Batch/join giảm lượt round trip; thêm client không làm giảm số truy vấn logic.",
+      "id": "54-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: chuỗi yêu cầu chờ nối tiếp nhau.",
+      "accepted": [
+        "Request waterfall"
+      ],
+      "explanation": "Request waterfall tăng đường găng khi các request chờ nhau; nhiều request độc lập chạy song song không nhất thiết là waterfall.",
+      "id": "54-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Nhiều instance serverless có thể làm cạn DB connections vì sao?",
+      "choices": [
+        "Chỉ có một kết nối trên mọi máy",
+        "Tổng kết nối của các instance vượt giới hạn DB",
+        "Mỗi instance tự chia sẻ một socket toàn cầu",
+        "Database không có giới hạn kết nối"
+      ],
+      "answer": 1,
+      "explanation": "Pool cục bộ nhân theo instance có thể vượt max_connections; không có biến toàn cục chia sẻ giữa các máy.",
+      "id": "54-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Tái sử dụng Prisma Client qua globalThis trong dev giải quyết gì?",
+      "choices": [
+        "Xóa nhu cầu truy vấn theo lô",
+        "Thay thế mọi connection pooler",
+        "Tránh HMR tạo nhiều client và pool thừa trong cùng process",
+        "Đảm bảo chỉ có một connection trên toàn hệ thống"
+      ],
+      "answer": 2,
+      "explanation": "globalThis hữu ích trong process dev bị nạp lại module; không điều phối tất cả process hay instance.",
+      "id": "54-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Streaming SSR giúp gì khi một phần dữ liệu còn đang chờ?",
+      "choices": [
+        "Bảo đảm mọi truy vấn DB nhanh hơn",
+        "Loại bỏ hoàn toàn JavaScript",
+        "Tự sửa mọi CLS",
+        "Gửi shell sớm để trình duyệt bắt đầu tải tài nguyên"
+      ],
+      "answer": 3,
+      "explanation": "Streaming thay đổi thời điểm gửi phần sẵn sàng; nó không tự tối ưu truy vấn hay mọi chỉ số Web Vitals.",
+      "id": "54-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trước khi thêm useMemo hàng loạt nên làm gì?",
+      "choices": [
+        "Profile và xác định nút thắt, rồi đo lại sau thay đổi",
+        "Thêm vào mọi hàm vì luôn nhanh hơn",
+        "Tắt profiler để tránh số đo",
+        "Đổi mọi request thành đồng bộ"
+      ],
+      "answer": 0,
+      "explanation": "Memoization có chi phí và chỉ hữu ích với nút thắt phù hợp; áp dụng mù quáng là tối ưu sớm.",
+      "id": "54-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Báo cáo tối ưu có sức thuyết phục cần gì?",
+      "choices": [
+        "Chỉ số dòng code đã giảm",
+        "Baseline và số đo sau trên cùng workload, kèm p95, RPS và tài nguyên",
+        "Chỉ câu trang nhanh hơn",
+        "Chỉ một ảnh UI"
+      ],
+      "answer": 1,
+      "explanation": "Giữ workload giúp so sánh có ý nghĩa; cảm nhận hoặc dòng code không chứng minh latency được cải thiện.",
+      "id": "54-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "p95 latency biểu thị gì?",
+      "choices": [
+        "Request nhanh nhất",
+        "Số user đồng thời",
+        "Khoảng 95% mẫu có độ trễ không vượt giá trị đó",
+        "Độ trễ trung bình của mọi request"
+      ],
+      "answer": 2,
+      "explanation": "Percentile mô tả phân phối latency; trung bình có thể che giấu phần đuôi chậm nên không thay thế p95.",
+      "id": "54-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Hai request dữ liệu độc lập đang chạy nối tiếp nên cân nhắc gì?",
+      "choices": [
+        "Ép request thứ hai chờ lâu hơn",
+        "Luôn gộp toàn bộ dữ liệu hệ thống",
+        "Chỉ tăng timeout",
+        "Chạy song song với giới hạn phù hợp và đo lại đường găng"
+      ],
+      "answer": 3,
+      "explanation": "Request độc lập có thể chồng thời gian để giảm waterfall; vẫn cần giới hạn tải thay vì song song vô hạn.",
+      "id": "54-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Kịch bản ramp-up trong load test giúp thấy gì?",
+      "choices": [
+        "Hành vi hệ thống khi tải tăng dần và điểm vượt ngưỡng",
+        "Chỉ thời gian khởi động trình duyệt",
+        "Mọi lỗi bảo mật",
+        "Tất cả truy vấn đều dùng index"
+      ],
+      "answer": 0,
+      "explanation": "Ramp-up cho thấy latency, throughput và lỗi thay đổi theo tải; không tự chứng minh bảo mật hoặc kế hoạch truy vấn.",
+      "id": "54-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "pg_stat_statements giúp điều tra phần nào?",
+      "choices": [
+        "Thứ tự React hooks",
+        "Thống kê truy vấn PostgreSQL tốn thời gian/tài nguyên",
+        "Layout shift của DOM",
+        "Màu theme sai"
+      ],
+      "answer": 1,
+      "explanation": "Thống kê DB hỗ trợ chọn truy vấn cần tối ưu; các vấn đề UI cần công cụ frontend tương ứng.",
+      "id": "54-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: Connection pooling ___ database connections.",
+      "choices": [
+        "reusing",
+        "reuses",
+        "reuse"
+      ],
+      "answer": 1,
+      "explanation": "Connection pooling là chủ ngữ số ít nên dùng reuses; reuse thiếu s và reusing chưa tạo câu hoàn chỉnh.",
+      "id": "54-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: We should ___ the p95 latency.",
+      "choices": [
+        "measures",
+        "measured",
+        "measure"
+      ],
+      "answer": 2,
+      "explanation": "Should đi với động từ nguyên mẫu measure; measures và measured sai dạng sau modal.",
+      "id": "54-q21"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: The queries ___ running in parallel.",
+      "choices": [
+        "are",
+        "is",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "Queries là số nhiều, cấu trúc hiện tại tiếp diễn cần are running; is không hòa hợp chủ ngữ.",
+      "id": "54-q22"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "lessonId": "52",
+  "title": "Ôn tập: Phần 6: Xác thực, phân quyền và bảo mật",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: bảo mật phân lập dữ liệu đa tenant ở cấp dòng",
+      "accepted": [
+        "multi-tenant row-level security",
+        "multi-tenant row level security",
+        "multi-tenant row-level security (RLS)",
+        "row-level security",
+        "RLS"
+      ],
+      "explanation": "RLS áp dụng policy theo từng dòng để hạn chế truy cập dữ liệu tenant. Không nên coi nó tự bảo vệ mọi đường rò dữ liệu nếu role bypass hoặc tenant context không đáng tin.",
+      "id": "52-q01"
+    },
+    {
+      "kind": "single",
+      "prompt": "Rủi ro trọng tâm khi chia sẻ API token cho agent là gì?",
+      "choices": [
+        "Mã hóa token khiến nó không cần quyền hạn",
+        "Token bị lộ hoặc bị dùng vượt phạm vi công việc",
+        "Token chỉ có thể dùng từ một màn hình",
+        "Agent luôn đáng tin hơn người dùng"
+      ],
+      "answer": 1,
+      "explanation": "Bearer token bị lộ có thể cho phép kẻ khác hành động theo quyền token. Cần scope tối thiểu và thu hồi độc lập, không mặc định tin mọi hành động của agent.",
+      "id": "52-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Token agent bị lộ, cần thu hồi mà giữ phiên web người dùng. Thiết kế nào phù hợp?",
+      "choices": [
+        "Xóa mọi session của toàn bộ người dùng",
+        "Chỉ chờ JWT dài hạn tự hết hạn",
+        "Lưu định danh/trạng thái token riêng và kiểm tra thu hồi trên mỗi request",
+        "Chỉ đổi CSS của trang login"
+      ],
+      "answer": 2,
+      "explanation": "Token riêng với cơ chế kiểm tra trạng thái cho phép vô hiệu hóa đúng credential. Chờ hết hạn không phải thu hồi ngay, còn xóa toàn bộ session vượt mục tiêu cô lập.",
+      "id": "52-q03"
+    },
+    {
+      "kind": "single",
+      "prompt": "JWT chỉ kiểm chữ ký và hạn dùng có thu hồi tức thì được không?",
+      "choices": [
+        "Có; xóa ở browser là đủ cho mọi bản sao",
+        "Có; JWT tự nhận biết DB đã đổi",
+        "Có; chỉ đổi tên token",
+        "Không; cần thêm trạng thái như denylist/version hoặc introspection"
+      ],
+      "answer": 3,
+      "explanation": "Bản JWT còn hợp lệ có thể tiếp tục được chấp nhận nếu server không tra trạng thái thu hồi. Xóa bản ở client không vô hiệu hóa bản mà kẻ khác đã sao chép.",
+      "id": "52-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Access token ngắn hạn mang lại gì?",
+      "choices": [
+        "Giới hạn thời gian rủi ro nhưng không thay thu hồi tức thì",
+        "Tự thu hồi ngay mọi token đã cấp",
+        "Loại bỏ xác minh chữ ký",
+        "Cho phép bỏ scope"
+      ],
+      "answer": 0,
+      "explanation": "Hạn dùng ngắn giảm cửa sổ sử dụng token bị lộ. Trong thời gian còn hạn nó vẫn hợp lệ nếu không có kiểm tra thu hồi bổ sung.",
+      "id": "52-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Session stateful có ưu điểm nào khi cần logout ngay?",
+      "choices": [
+        "Không cần bảo vệ cookie",
+        "Server có thể vô hiệu bản ghi phiên và kiểm tra nó ở request sau",
+        "Không cần lưu bất kỳ trạng thái nào",
+        "Chỉ cần ẩn nút đăng nhập"
+      ],
+      "answer": 1,
+      "explanation": "Session server-side thuận lợi cho thu hồi tập trung. Vẫn cần kiểm tra phiên và bảo vệ credential, không thể dựa vào thay đổi giao diện.",
+      "id": "52-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao ẩn nút quản trị chưa đủ bảo mật?",
+      "choices": [
+        "Vì server không cần xác thực khi có UI",
+        "Vì chỉ admin biết URL",
+        "Client vẫn có thể gọi endpoint nên server phải kiểm tra quyền",
+        "Vì mọi browser đều bỏ qua CSS"
+      ],
+      "answer": 2,
+      "explanation": "UI chỉ hỗ trợ UX; server action/API là ranh giới thực thi quyền. URL không bí mật và request có thể được tạo ngoài giao diện.",
+      "id": "52-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "ID khó đoán có tự khắc phục IDOR không?",
+      "choices": [
+        "Có; UUID là policy phân quyền",
+        "Có; nếu URL đủ dài",
+        "Có; chỉ cần HTTPS",
+        "Không; vẫn cần kiểm tra quyền trên từng đối tượng"
+      ],
+      "answer": 3,
+      "explanation": "IDOR do thiếu object-level authorization. UUID giảm khả năng liệt kê nhưng người dùng biết ID vẫn không được phép đọc đối tượng ngoài quyền.",
+      "id": "52-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "RLS dựa tenant context cần điều kiện nào để an toàn hơn với pool?",
+      "choices": [
+        "Context tin cậy theo transaction và role không có BYPASSRLS",
+        "Client gửi tenant bất kỳ là DB phải tin",
+        "Dùng role chủ bảng mà không xét bypass",
+        "Đặt context một lần rồi tái dùng cho mọi tenant"
+      ],
+      "answer": 0,
+      "explanation": "Kết nối pool được tái sử dụng nên context cần gắn phạm vi giao dịch và tránh rò giữa tenant. Role bypass có thể vô hiệu lớp bảo vệ policy.",
+      "id": "52-q09"
+    },
+    {
+      "kind": "single",
+      "prompt": "WITH CHECK trong RLS giúp kiểm soát điều gì?",
+      "choices": [
+        "Thay thế mọi unique constraint",
+        "Giá trị dòng được INSERT/UPDATE phải đáp ứng policy ghi",
+        "Chỉ ẩn tên bảng trong UI",
+        "Mã hóa mọi cột tự động"
+      ],
+      "answer": 1,
+      "explanation": "WITH CHECK kiểm tra dòng mới sau thao tác ghi theo policy. Chỉ hạn chế đọc không đủ ngăn ghi dữ liệu sang tenant khác.",
+      "id": "52-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cookie HttpOnly giúp gì trước XSS?",
+      "choices": [
+        "Thay thế CSP và encoding",
+        "Ngăn server đọc session",
+        "Hạn chế JavaScript đọc cookie nhưng XSS vẫn có thể gửi hành động trong phiên",
+        "Chặn mọi hành động XSS tuyệt đối"
+      ],
+      "answer": 2,
+      "explanation": "HttpOnly bảo vệ việc đọc token bằng JavaScript, không vô hiệu mã độc đang chạy cùng origin. Vì vậy vẫn phải phòng XSS và kiểm tra quyền.",
+      "id": "52-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao cần xem xét CSRF khi dùng session cookie?",
+      "choices": [
+        "HttpOnly tự chặn mọi request giả mạo",
+        "TLS tự biết ý định người dùng",
+        "Chỉ localStorage mới có CSRF",
+        "Browser có thể tự đính cookie theo request; cần SameSite/token theo ngữ cảnh"
+      ],
+      "answer": 3,
+      "explanation": "Cookie được trình duyệt gửi tự động nên phải thiết kế chống CSRF phù hợp. HttpOnly chỉ hạn chế script đọc giá trị, không thay xác minh nguồn/hành động.",
+      "id": "52-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "RBAC và ABAC khác nhau chủ yếu ở đâu?",
+      "choices": [
+        "RBAC dựa vai trò; ABAC xét thuộc tính người dùng/tài nguyên/ngữ cảnh",
+        "RBAC là mã hóa còn ABAC là nén",
+        "ABAC bỏ mọi rule server",
+        "RBAC chỉ chạy ở CSS"
+      ],
+      "answer": 0,
+      "explanation": "Hai mô hình khác nguồn tiêu chí quyết định quyền; có thể kết hợp theo nghiệp vụ. Cả hai đều cần thực thi tại server thay vì chỉ điều khiển UI.",
+      "id": "52-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "OAuth2 và OIDC nên được hiểu thế nào?",
+      "choices": [
+        "OAuth2 buộc dùng mật khẩu người dùng ở client",
+        "OAuth2 phục vụ ủy quyền; OIDC thêm lớp danh tính/xác thực",
+        "Hai tên hoàn toàn đồng nghĩa",
+        "OIDC chỉ là một kiểu CSS"
+      ],
+      "answer": 1,
+      "explanation": "OIDC xây trên OAuth2 để cung cấp thông tin danh tính theo giao thức. Không nên xem mọi access token OAuth2 là bằng chứng đăng nhập mà bỏ kiểm tra OIDC.",
+      "id": "52-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trong Authorization Code flow, PKCE giúp giảm rủi ro gì?",
+      "choices": [
+        "Không cần kiểm tra redirect URI nữa",
+        "Token không bao giờ hết hạn",
+        "Kẻ lấy được code khó đổi token nếu thiếu code verifier",
+        "Mọi rủi ro XSS được loại bỏ"
+      ],
+      "answer": 2,
+      "explanation": "PKCE ràng buộc việc đổi code với verifier của bên khởi tạo. Nó bổ sung bảo vệ flow, không thay các kiểm tra redirect, state hoặc an toàn client.",
+      "id": "52-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Nguyên tắc least privilege áp dụng cho agent thế nào?",
+      "choices": [
+        "Cấp admin trước cho tiện rồi quên thu hồi",
+        "Dùng chung token mọi tenant",
+        "Cho agent quyền thay cấu hình auth bất kể nhiệm vụ",
+        "Chỉ cấp đúng scope, tài nguyên và thời gian cần làm việc"
+      ],
+      "answer": 3,
+      "explanation": "Quyền tối thiểu giới hạn hậu quả khi token lộ hoặc agent bị điều khiển. Cấp admin rộng không cần thiết làm tăng phạm vi thiệt hại.",
+      "id": "52-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "AES-256-GCM và TLS bảo vệ các trạng thái dữ liệu nào theo bài?",
+      "choices": [
+        "AES-GCM cho dữ liệu lưu, TLS cho dữ liệu trên đường truyền",
+        "TLS tự mã hóa mọi file đã lưu",
+        "AES-GCM thay mọi authorization",
+        "Hai cơ chế chỉ dùng cho ảnh"
+      ],
+      "answer": 0,
+      "explanation": "Mã hóa at-rest và in-transit xử lý hai bề mặt khác nhau. Mã hóa dữ liệu không thay kiểm tra ai có quyền sử dụng dữ liệu sau giải mã.",
+      "id": "52-q17"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The server are check permissions.",
+        "The server checks permissions.",
+        "The server check permissions.",
+        "The server checking permissions."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít The server cần động từ checks ở hiện tại đơn. Dùng check không có s hoặc V-ing đứng một mình là sai.",
+      "id": "52-q18"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "API tokens should checked.",
+        "API tokens should be checks.",
+        "API tokens should be checked.",
+        "API tokens should are checked."
+      ],
+      "answer": 2,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "52-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + must + động từ nguyên mẫu.",
+      "choices": [
+        "If a token expires, we must reject the request.",
+        "If a token expires, we must rejects the request.",
+        "If a token expires, we must to reject the request.",
+        "If a token expires, we must rejecting the request."
+      ],
+      "answer": 0,
+      "explanation": "Sau must phải dùng động từ nguyên mẫu không to: reject. Rejects, to reject và rejecting đều sai ở vị trí này; token hết hạn cần bị từ chối thay vì retry nguyên credential hết hạn.",
+      "id": "52-q20"
+    }
+  ]
+}

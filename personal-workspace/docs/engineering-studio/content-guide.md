@@ -11,15 +11,23 @@ Toàn bộ dữ liệu nội dung của Engineering Studio nằm tại `personal
 ```
 personal-workspace/app/content/engineering-studio/
 ├── course.yaml          # Nguồn chuẩn duy nhất (catalog) định nghĩa cấp độ, nhóm, bài học, capstone, tài liệu và luật chia tab
-├── lessons/             # Markdown của 46 bài học (01-*.md đến 46-*.md)
+├── lessons/             # Markdown của 63 bài học (01-*.md đến 63-*.md)
 ├── quizzes/             # Quiz theo ID bài: 01.json, 02.json, ...
 ├── examples/            # Ví dụ JavaScript chạy được theo ID bài
 ├── labs/                # Manifest simulation hoặc stepper
-├── capstones/           # Markdown các bài tập lớn/dự án tổng hợp (01-*.md đến 10-*.md)
+├── capstones/           # Markdown các bài tập lớn/dự án tổng hợp (01-*.md đến 12-*.md)
 └── resources/           # Tài liệu tham khảo, mẫu tài liệu (debugging-checklist.md, adr-template.md, ...)
 ```
 
 ---
+
+## Nguồn nội dung và phạm vi đồng bộ
+
+Bài 47–63 được chuyển từ menu Roadmap cũ sang Engineering Studio trong T7: bài 47–57 về System Design, bài 58–63 về Design System. Capstone 11–12 và glossary cũng được nhập trong đợt này. Menu Roadmap đã được gộp vào Engineering Studio; các file Markdown đã chuyển là nguồn nội dung để biên tập trực tiếp, không chạy lại bước chuyển đổi để ghi đè bản đã sửa.
+
+Bài 01–46 vẫn được script sync ghi đè từ nguồn ngoài. Khi cần cập nhật nội dung các bài này lâu dài, sửa ở nguồn rồi đồng bộ; không chèn liên kết ngược bằng tay vào bản trong app. Với bài 47–63, sửa Markdown trong app và giới hạn phạm vi sync ở 01–46 để bảo vệ nội dung đã biên tập.
+
+Resource `learning-map` (`resources/learning-map.md`) chứa bảng **bài cũ → bài mới liên quan**, giúp tìm phần mở rộng mà không sửa bài 01–46. Mỗi bài 47–63 có mục `## Liên quan` ở cuối với liên kết đến bài nền tảng. Dùng route `/engineering-studio/lessons/NN` cho liên kết bài học và cập nhật learning-map khi đổi quan hệ giữa các bài. Resource được khai báo trong `resources` của `course.yaml`.
 
 ## Sửa một bài
 
@@ -34,11 +42,11 @@ personal-workspace/app/content/engineering-studio/
 Khi có đợt bài mới hoặc bản sửa từ thư mục nguồn bên ngoài, sử dụng script CLI `sync-content.ts` thông qua npm script trong `personal-workspace/app`.
 
 ### 1. Luôn chạy thử với `--dry-run` trước
-Kiểm tra danh sách bài thêm mới, cập nhật, giữ nguyên hoặc bỏ qua trước khi ghi đè vào đĩa (với đợt 1, thêm `--from 1 --to 14` vào cả lệnh dry-run lẫn lệnh thật, xem mục 3):
+Kiểm tra danh sách bài thêm mới, cập nhật, giữ nguyên hoặc bỏ qua trước khi ghi đè vào đĩa. Với nội dung hiện có, luôn giới hạn `--from 1 --to 46` để giữ bản Markdown 47–63 đã biên tập (riêng đợt 1 dùng `--from 1 --to 14`, xem mục 3):
 
 ```bash
 cd personal-workspace/app
-npm run engineering-studio:sync -- --source /path/to/source-folder --dry-run
+npm run engineering-studio:sync -- --source /path/to/source-folder --from 1 --to 46 --dry-run
 ```
 
 ### 2. Chạy đồng bộ thật
@@ -46,7 +54,7 @@ Sau khi kiểm tra kết quả dry run chính xác, bỏ cờ `--dry-run`:
 
 ```bash
 cd personal-workspace/app
-npm run engineering-studio:sync -- --source /path/to/source-folder
+npm run engineering-studio:sync -- --source /path/to/source-folder --from 1 --to 46
 ```
 
 ### 3. Lưu ý với Đợt 1 (Batch 1)
@@ -58,11 +66,11 @@ npm run engineering-studio:sync -- --source /path/to/source-folder --from 1 --to
 ```
 
 ### 4. Đồng bộ cả Capstone và Resources
-Nếu thư mục nguồn chứa cả Capstone (`Capstone-NN-*.md`) và tài liệu tham khảo (trong thư mục `RESOURCES/*.md`), truyền thêm cờ `--include-extras`:
+Nếu thư mục nguồn chứa cả Capstone (`Capstone-NN-*.md`) và tài liệu tham khảo (trong thư mục `RESOURCES/*.md`), cờ `--include-extras` sẽ nhập cả các nội dung đó. Chỉ dùng khi đã kiểm tra dry-run và bảo đảm không ghi đè capstone 11–12, glossary hoặc learning-map đã biên tập; `--from`/`--to` chỉ giới hạn bài học:
 
 ```bash
 cd personal-workspace/app
-npm run engineering-studio:sync -- --source /path/to/source-folder --include-extras
+npm run engineering-studio:sync -- --source /path/to/source-folder --from 1 --to 46 --include-extras
 ```
 
 > **Cơ chế hoạt động của script:**
@@ -76,20 +84,20 @@ npm run engineering-studio:sync -- --source /path/to/source-folder --include-ext
 
 ## Thêm bài mới
 
-Để thêm một bài mới (ví dụ bài 47):
+Để thêm một bài mới sau 63 (ví dụ bài 64):
 
 - **Cách 1: Qua script sync**
-  1. Đặt file `Bai-47-ten-bai-hoc.md` vào thư mục nguồn.
-  2. Đảm bảo nhóm chứa bài 47 đã có sẵn trong `course.yaml` với `range` bao gồm số 47 (ví dụ `range: "43-47"`).
-  3. Chạy lệnh `npm run engineering-studio:sync -- --source <thư_mục_nguồn>`.
+  1. Đặt file `Bai-64-ten-bai-hoc.md` vào thư mục nguồn.
+  2. Đảm bảo nhóm chứa bài 64 đã có sẵn trong `course.yaml` với `range` bao gồm số 64 (ví dụ `range: "64-67"`).
+  3. Chạy lệnh `npm run engineering-studio:sync -- --source <thư_mục_nguồn> --from 64 --to 64`.
 
 - **Cách 2: Thêm thủ công**
-  1. Tạo file Markdown mới trong `personal-workspace/app/content/engineering-studio/lessons/47-ten-bai-hoc.md`.
+  1. Tạo file Markdown mới trong `personal-workspace/app/content/engineering-studio/lessons/64-ten-bai-hoc.md`.
   2. Mở `personal-workspace/app/content/engineering-studio/course.yaml`, tìm đến nhóm phù hợp và thêm mục:
      ```yaml
-     - id: "47"
+     - id: "64"
        title: Tên Bài Học
-       file: lessons/47-ten-bai-hoc.md
+       file: lessons/64-ten-bai-hoc.md
        format: numbered # hoặc "named" tùy theo cách tổ chức tiêu đề ##
      ```
   3. Điều chỉnh lại trường `range` của nhóm đó trong `course.yaml` nếu bài mới vượt khoảng hiện tại.
@@ -128,7 +136,7 @@ Tạo `app/content/engineering-studio/quizzes/NN.json`, với `lessonId` trùng 
 
 Mỗi `id` phải duy nhất trong quiz. `passScore` nằm trong 0–1 (mặc định 0.8). Mỗi `explanation` dài 1–3 câu: giải thích đáp án đúng và phân biệt với nhầm lẫn dễ mắc; câu ngữ pháp phải gọi tên quy tắc.
 
-Ví dụ tối thiểu minh họa cả ba loại (quiz pilot thực tế cần 20–30 câu, đủ mọi hàng từ vựng và 4–6 câu ngữ pháp):
+Ví dụ tối thiểu minh họa cả ba loại (quiz thực tế cần 20–30 câu, đủ mọi hàng từ vựng; bài 47–63 dùng 2–4 câu ngữ pháp, còn pilot T5 có thể dùng 4–6 câu):
 
 ```json
 {
@@ -284,6 +292,8 @@ Với timeline, dùng cùng một đơn vị thời gian (thường là ms); `en
 
 ## Đổi cách chia tab (`tabRules`)
 
+Giữ nguyên văn bản các tiêu đề `##` đã có khi biên tập bài: đổi tiêu đề có thể làm mục chuyển sang tab khác. Mục `## Liên quan` không khớp luật hiện tại nên hiển thị ở tab nội dung; tài liệu liên kết ngược nằm trong resource learning-map.
+
 Cấu hình `tabRules` ở cuối file `course.yaml` xác định cách các đề mục cấp 2 (`##`) trong bài học được phân phối vào các tab hiển thị (`Nội dung bài học`, `Code mẫu`, `Bài thực hành`, `Quiz`, `Tài liệu tham khảo`):
 
 - **Định dạng `numbered`** (dành cho bài 15–46 có cấu trúc 14 mục chuẩn cố định):
@@ -298,7 +308,7 @@ Cấu hình `tabRules` ở cuối file `course.yaml` xác định cách các đ�
   ```
   Tất cả các mục còn lại tự động thuộc về tab `Nội dung bài học` (`content`).
 
-- **Định dạng `named`** (dành cho bài 01–14 với tiêu đề chữ tự do):
+- **Định dạng `named`** (dành cho bài 01–14 và 47–63 với tiêu đề chữ tự do):
   Danh sách luật biểu thức chính quy (regex), kiểm tra theo thứ tự từ trên xuống dưới (khớp luật nào đầu tiên sẽ gán vào tab đó, không phân biệt hoa thường):
   ```yaml
   tabRules:

@@ -1,0 +1,273 @@
+{
+  "lessonId": "53",
+  "title": "Mở rộng, độ tin cậy và vận hành",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Circuit breaker từ Half-Open về Closed khi nào?",
+      "choices": [
+        "Các lần thăm dò có giới hạn đạt điều kiện thành công đã cấu hình",
+        "Ngay khi hết timeout dù thăm dò thất bại",
+        "Khi mọi client cùng retry",
+        "Khi bỏ toàn bộ metric"
+      ],
+      "answer": 0,
+      "explanation": "Half-Open kiểm tra sự phục hồi bằng một lượng yêu cầu giới hạn; chỉ hết thời gian chờ chưa chứng minh downstream đã khỏe.",
+      "id": "53-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: mẫu thay thế dần hệ thống cũ.",
+      "accepted": [
+        "Strangler Fig Pattern",
+        "strangler fig"
+      ],
+      "explanation": "Thay thế từng endpoint qua proxy giúp di chuyển theo đợt; không phải thay toàn bộ trong một lần.",
+      "id": "53-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "RTO 15 phút, RPO 5 phút được hiểu thế nào?",
+      "choices": [
+        "Cam kết không có downtime",
+        "Khôi phục dịch vụ trong 15 phút, có thể mất tối đa 5 phút dữ liệu theo mục tiêu",
+        "Khôi phục trong 5 phút, mất 15 phút dữ liệu",
+        "Chỉ cần backup mỗi 15 phút"
+      ],
+      "answer": 1,
+      "explanation": "RTO là mục tiêu thời gian khôi phục; RPO là khoảng dữ liệu có thể mất. Đảo hai chỉ số dẫn đến kế hoạch backup sai.",
+      "id": "53-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: cầu dao ngắt lời gọi đến dịch vụ lỗi.",
+      "accepted": [
+        "Circuit Breaker"
+      ],
+      "explanation": "Circuit breaker ngắt lời gọi khi đạt ngưỡng lỗi; không phải cơ chế retry vô hạn.",
+      "id": "53-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Retry đồng loạt khi downstream vừa phục hồi nên được giảm thế nào?",
+      "choices": [
+        "Đồng bộ mọi client về cùng lịch retry",
+        "Xóa timeout để chờ mãi",
+        "Backoff tăng dần, jitter và giới hạn số lần thử",
+        "Retry ngay không giới hạn"
+      ],
+      "answer": 2,
+      "explanation": "Backoff giảm tần suất, jitter phân tán thời điểm retry và giới hạn giúp chặn retry storm; tăng retry đồng loạt làm tải nặng thêm.",
+      "id": "53-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: cơ chế điều tiết tải ngược về phía gửi.",
+      "accepted": [
+        "Backpressure"
+      ],
+      "explanation": "Backpressure giới hạn tốc độ nhận theo năng lực xử lý; không phải chỉ mở rộng hàng đợi vô hạn.",
+      "id": "53-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi nào cân nhắc tách microservice?",
+      "choices": [
+        "Ngay khi có hai module",
+        "Khi muốn tránh mọi lỗi mạng",
+        "Chỉ vì vượt một ngưỡng số kỹ sư cố định",
+        "Có ranh giới nghiệp vụ, nhu cầu triển khai độc lập và đủ năng lực vận hành"
+      ],
+      "answer": 3,
+      "explanation": "Cần cân nhắc ranh giới và lợi ích cùng chi phí phân tán; số lượng người không tự chứng minh việc tách là đúng.",
+      "id": "53-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: mục tiêu thời gian khôi phục dịch vụ.",
+      "accepted": [
+        "Recovery Time Objective",
+        "RTO"
+      ],
+      "explanation": "RTO đo thời gian gián đoạn chấp nhận được; RPO đo mức mất dữ liệu theo thời gian.",
+      "id": "53-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Triển khai mới làm tăng lỗi production rõ rệt, ưu tiên gì?",
+      "choices": [
+        "Rollback an toàn để khôi phục rồi điều tra và postmortem",
+        "Giữ nguyên để tìm thủ phạm trước",
+        "Tắt toàn bộ giám sát",
+        "Đợi hết ngày mới đánh giá"
+      ],
+      "answer": 0,
+      "explanation": "Khôi phục dịch vụ giảm ảnh hưởng người dùng; điều tra nguyên nhân trước rollback có thể kéo dài sự cố.",
+      "id": "53-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: mục tiêu điểm khôi phục dữ liệu.",
+      "accepted": [
+        "Recovery Point Objective",
+        "RPO"
+      ],
+      "explanation": "RPO xác định lượng dữ liệu có thể mất tính theo thời gian; không đồng nghĩa thời gian sửa dịch vụ.",
+      "id": "53-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Blameless postmortem tập trung vào đâu?",
+      "choices": [
+        "Chỉ viết kết luận mọi người cẩn thận hơn",
+        "Điều kiện hệ thống, quy trình và hành động phòng ngừa",
+        "Tên người phải chịu lỗi",
+        "Che giấu timeline"
+      ],
+      "answer": 1,
+      "explanation": "Phân tích cơ chế và quy trình tạo hành động cải thiện cụ thể; quy trách nhiệm cá nhân dễ bỏ sót lỗ hổng hệ thống.",
+      "id": "53-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Ba trụ cột observability trong bài là gì?",
+      "choices": [
+        "CPU, RAM, SSD",
+        "Docker, Git, npm",
+        "Logs, metrics, distributed traces",
+        "Backup, restore, replication"
+      ],
+      "answer": 2,
+      "explanation": "Logs ghi sự kiện, metrics theo dõi xu hướng và traces nối luồng gọi; tài nguyên máy chỉ là một phần metric.",
+      "id": "53-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Tăng RAM và CPU của cùng một máy là kiểu mở rộng nào?",
+      "choices": [
+        "Scale out",
+        "Canary release",
+        "Bulkhead",
+        "Scale up"
+      ],
+      "answer": 3,
+      "explanation": "Scale up tăng tài nguyên của một node; scale out tăng số node nên không thể dùng thay tên cho nhau.",
+      "id": "53-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dịch vụ stateless hỗ trợ scale ngang nhờ đâu?",
+      "choices": [
+        "Trạng thái bền vững được quản lý ngoài instance web",
+        "Mỗi instance giữ session duy nhất trong RAM",
+        "Xóa mọi dữ liệu người dùng",
+        "Bỏ kiểm tra quyền"
+      ],
+      "answer": 0,
+      "explanation": "Tách trạng thái cho phép request đến các instance khác nhau; session chỉ nằm trong RAM cục bộ có thể mất khi đổi instance.",
+      "id": "53-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Canary release giảm rủi ro bằng cách nào?",
+      "choices": [
+        "Sao chép dữ liệu mà không triển khai code",
+        "Đưa bản mới tới một phần lưu lượng rồi theo dõi trước khi tăng dần",
+        "Thay tất cả instance cùng lúc và bỏ health check",
+        "Chỉ đổi tên phiên bản"
+      ],
+      "answer": 1,
+      "explanation": "Canary giới hạn phạm vi ảnh hưởng để so sánh metric; đổi toàn bộ ngay không tạo giai đoạn quan sát nhỏ.",
+      "id": "53-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Runbook nên chứa gì để ứng cứu hiệu quả?",
+      "choices": [
+        "Mật khẩu production viết thẳng trong tài liệu",
+        "Chỉ danh sách người đã sửa lỗi",
+        "Triệu chứng, bước chẩn đoán, lệnh phục hồi và điều kiện escalation",
+        "Chỉ một sơ đồ đẹp"
+      ],
+      "answer": 2,
+      "explanation": "Runbook cần hành động có thể làm theo và tiêu chí quyết định; sơ đồ đơn lẻ chưa hướng dẫn cách phục hồi.",
+      "id": "53-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "SPOF của một VPS chạy cả app và DB được xử lý chỉ bằng thêm instance app không?",
+      "choices": [
+        "Có, hai process app luôn chống mọi sự cố",
+        "Có, nếu tăng timeout",
+        "Có, vì Docker tự tạo nhiều vùng",
+        "Không, máy chủ và DB vẫn có thể làm cả dịch vụ gián đoạn"
+      ],
+      "answer": 3,
+      "explanation": "Nhân bản app trên cùng điểm lỗi không loại bỏ điểm lỗi máy chủ hoặc DB; cần đánh giá dự phòng theo từng thành phần.",
+      "id": "53-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bulkhead phục vụ mục tiêu nào?",
+      "choices": [
+        "Cô lập pool tài nguyên để lỗi một nhóm không chiếm hết năng lực nhóm khác",
+        "Gộp mọi request vào cùng pool không giới hạn",
+        "Thay thế hoàn toàn backup",
+        "Tắt mọi circuit breaker"
+      ],
+      "answer": 0,
+      "explanation": "Bulkhead chia giới hạn tài nguyên nhằm khoanh vùng ảnh hưởng; pool dùng chung không giới hạn tạo đường lan truyền lỗi.",
+      "id": "53-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "Rollback tự động nên được kích hoạt dựa trên gì?",
+      "choices": [
+        "Số commit của lập trình viên",
+        "Health check và ngưỡng lỗi/SLO đã định nghĩa",
+        "Chỉ tên branch",
+        "Cảm giác giao diện hơi khác"
+      ],
+      "answer": 1,
+      "explanation": "Tín hiệu sức khỏe và tiêu chí cụ thể giúp rollback có căn cứ; tên branch không phản ánh trạng thái dịch vụ.",
+      "id": "53-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: A circuit breaker ___ failing requests.",
+      "choices": [
+        "blocking",
+        "blocks",
+        "block"
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít A circuit breaker cần blocks trong hiện tại đơn; block thiếu s và blocking thiếu trợ động từ.",
+      "id": "53-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: Retries should ___ exponential backoff.",
+      "choices": [
+        "uses",
+        "using",
+        "use"
+      ],
+      "answer": 2,
+      "explanation": "Sau động từ khuyết thiếu should dùng động từ nguyên mẫu use; uses và using sai dạng.",
+      "id": "53-q21"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: The services ___ stateless.",
+      "choices": [
+        "are",
+        "is",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "The services là chủ ngữ số nhiều nên dùng are; is chỉ hòa hợp với chủ ngữ số ít.",
+      "id": "53-q22"
+    }
+  ]
+}

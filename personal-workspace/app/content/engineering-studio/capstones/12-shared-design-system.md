@@ -23,7 +23,7 @@ Xây dựng hệ thống thiết kế hoàn chỉnh dùng chung cho AI Video Das
 
 ## Tổng quan kiến trúc
 
-Dự án Capstone là kết tinh toàn bộ kỹ năng của một Senior Frontend Engineer về kiến trúc giao diện, đóng gói phần mềm và khả năng mở rộng. Nó chứng minh bạn hoàn toàn có thể lãnh đạo và chịu trách nhiệm cho một nền tảng giao diện phục vụ hàng chục kỹ sư và hàng triệu người dùng cuối.
+Dự án Capstone kết hợp kỹ năng kiến trúc giao diện, đóng gói phần mềm và thiết kế khả năng mở rộng của một Senior Frontend Engineer. Bài tập yêu cầu bạn giải thích cách lãnh đạo và vận hành một nền tảng giao diện khi hướng tới quy mô hàng chục kỹ sư và hàng triệu người dùng cuối; việc hoàn thành bài tập chưa phải bằng chứng hệ thống đã phục vụ quy mô đó.
 
 ## Điểm cốt lõi
 

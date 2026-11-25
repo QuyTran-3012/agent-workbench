@@ -6,9 +6,9 @@ Core Web Vitals gắn với TTFB, Connection Pooling, Request Waterfall, Load Te
 
 ## Mục tiêu
 
-- Mối quan hệ mật thiết giữa TTFB (Time to First Byte) ở backend với Core Web Vitals (LCP, INP, CLS) ở frontend.
-- Triệt tiêu hoàn toàn lỗi N+1 Query và tối ưu Connection Pooling (PgBouncer).
-- Xóa bỏ Waterfall dữ liệu ở cả client và server thông qua Prefetching và Streaming.
+- Giải thích mối quan hệ giữa TTFB (Time to First Byte) ở backend với Core Web Vitals (LCP, INP, CLS) ở frontend.
+- Phát hiện và loại bỏ truy vấn N+1 trên các luồng đã đo và tối ưu Connection Pooling (PgBouncer).
+- Giảm chuỗi chờ dữ liệu nối tiếp (waterfall) ở cả client và server thông qua Prefetching và Streaming.
 - Quy trình Load Testing thực tế bằng k6: kịch bản ramp-up, tìm điểm gãy (breaking point) và nút thắt cổ chai.
 - Công cụ đo lường chuyên sâu: React Profiler, Chrome Performance Tab, Node.js Clinic.js, và PostgreSQL pg_stat_statements.
 - Thực hiện đo lường tải và profiling một luồng chính.
@@ -18,7 +18,7 @@ Core Web Vitals gắn với TTFB, Connection Pooling, Request Waterfall, Load Te
 
 > **Thời lượng:** 4 giờ
 
-Tối ưu hiệu năng là công việc mang tính khoa học: 'Không phỏng đoán, hãy đo lường'. Một trang web có JavaScript siêu nhẹ vẫn có thể đạt điểm LCP tồi tệ nếu TTFB của server mất 2 giây để hoàn thành truy vấn database. Khi chạy serverless hoặc scale nhiều instances, nếu không có Connection Pooler (như PgBouncer), mỗi instance sẽ mở một kết nối vật lý mới đến PostgreSQL, nhanh chóng làm cạn kiệt max_connections của database.
+Tối ưu hiệu năng là công việc mang tính khoa học: 'Không phỏng đoán, hãy đo lường'. Một trang web có JavaScript siêu nhẹ vẫn có thể có LCP cao nếu TTFB của server mất 2 giây để hoàn thành truy vấn database. Khi chạy serverless hoặc scale nhiều instances, nếu không có Connection Pooler (như PgBouncer), mỗi instance sẽ mở một kết nối vật lý mới đến PostgreSQL, nhanh chóng làm cạn kiệt max_connections của database.
 
 ### Danh mục trọng tâm
 - [ ] Core Web Vitals (LCP, INP, CLS) và liên hệ với backend (TTFB)
@@ -29,10 +29,10 @@ Tối ưu hiệu năng là công việc mang tính khoa học: 'Không phỏng �
 
 ### Ví dụ thực tế: Khắc phục Trì hoãn Kết nối Database trong Personal Workspace
 
-Trong Personal Workspace: Prisma Client được tái sử dụng qua biến toàn cục `globalThis.prisma` trong môi trường dev để tránh tạo hàng chục instance mới khi Hot Module Replacement (HMR) chạy lại. Khi truy vấn danh sách người dùng kèm modules, hệ thống dùng một câu lệnh `findMany` kèm `in` thay vì lặp từng user để tránh N+1.
+Trong ví dụ Personal Workspace, Prisma Client được tái sử dụng qua biến toàn cục `globalThis.prisma` trong môi trường dev để tránh tạo hàng chục instance mới khi Hot Module Replacement (HMR) chạy lại. Khi truy vấn danh sách người dùng kèm modules, hệ thống dùng truy vấn theo lô bằng `findMany` kèm điều kiện `in` thay vì lặp từng user để tránh N+1.
 
 ### Điểm cốt lõi
-- Tối ưu index và cấu trúc truy vấn database luôn mang lại ROI (hiệu quả trên chi phí) cao nhất trong toàn bộ chuỗi tối ưu.
+- Tối ưu index và cấu trúc truy vấn database thường có ROI (hiệu quả trên chi phí) cao khi truy vấn là nút thắt đã được xác nhận; so sánh bằng số đo trước và sau thay đổi.
 - Streaming SSR cho phép trình duyệt nhận ngay phần đầu trang (Header, Shell) và bắt đầu tải trước font/css trong lúc backend vẫn đang chờ truy vấn database phức tạp.
 
 ### Cạm bẫy & Đánh đổi
@@ -60,3 +60,10 @@ Báo cáo so sánh định lượng có biểu đồ k6 và Lighthouse audit tr�
 ## Tài liệu tham khảo
 - Nguồn: system-design-study-plan.md (## Phần 8: Performance end-to-end (tuần 15))
 - Nguồn: system-design-study-plan.md (## Phần 8: Performance end-to-end (tuần 15) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 14: Senior Frontend System Design](/engineering-studio/lessons/14)
+- [Bài 25: Observability & SRE](/engineering-studio/lessons/25)
+- [Bài 38: Redis, Caching & Database Scaling](/engineering-studio/lessons/38)
+- [Bài 39: Advanced API Engineering](/engineering-studio/lessons/39)

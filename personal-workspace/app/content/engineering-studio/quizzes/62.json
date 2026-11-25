@@ -1,0 +1,247 @@
+{
+  "lessonId": "62",
+  "title": "Ôn tập: Kiến trúc và Performance",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Loại bỏ mã không dùng và cờ khai báo tác dụng phụ",
+      "accepted": [
+        "Tree Shaking & SideEffects Flag",
+        "Tree Shaking and SideEffects Flag",
+        "Tree-shaking and sideEffects flag"
+      ],
+      "explanation": "Tree shaking dựa vào phân tích module tĩnh; sideEffects phải phản ánh tác dụng phụ thật. Không khai false cho CSS hoặc polyfill cần chạy."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Ngân sách kích thước gói mã đầu ra",
+      "accepted": [
+        "bundle budget"
+      ],
+      "explanation": "Bundle budget là ngưỡng kích thước được đo và theo dõi, thường chặn trong CI. Không chỉ nhìn số file để suy ra dung lượng."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Phụ thuộc do ứng dụng tiêu thụ cung cấp",
+      "accepted": [
+        "peer dependencies"
+      ],
+      "explanation": "Peer dependencies khai báo quan hệ tương thích với thư viện như React do consumer cung cấp. Không đóng gói thêm bản React riêng tùy tiện."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Quản lý phiên bản theo ý nghĩa của thay đổi",
+      "accepted": [
+        "semantic versioning",
+        "SemVer"
+      ],
+      "explanation": "Semantic versioning phân biệt major, minor, patch theo hợp đồng API. Không quyết định phiên bản chỉ dựa số dòng sửa."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Kho mã chung chứa nhiều gói có ranh giới rõ",
+      "accepted": [
+        "monorepo"
+      ],
+      "explanation": "Monorepo đặt nhiều package trong một kho với công cụ phối hợp build. Không có nghĩa gom mọi code vào một package không ranh giới."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "Theo phỏng vấn, tree shaking hỏng cần kiểm tra gì đầu tiên?",
+      "choices": [
+        "Chỉ đổi tên Button",
+        "ESM exports, sideEffects, chuỗi re-export và cấu hình bundler",
+        "Chỉ xóa lockfile",
+        "Chỉ giảm độ phân giải màn hình"
+      ],
+      "answer": 1,
+      "explanation": "Bundler cần module phân tích được và metadata đúng. Đổi tên export không xử lý nguyên nhân dependency bị kéo theo."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "export default có tự vô hiệu hóa tree shaking không?",
+      "choices": [
+        "Có trong mọi trường hợp",
+        "Chỉ named export có thể dùng",
+        "Không; còn phụ thuộc dạng module, side effect và bundler",
+        "Mọi default export bị cấm bởi JavaScript"
+      ],
+      "answer": 2,
+      "explanation": "ES Modules có thể phân tích cả default export. Không dùng quy tắc tuyệt đối thay cho đo và xem đồ thị import."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "sideEffects:false sai với file CSS cần nạp có rủi ro gì?",
+      "choices": [
+        "CSS tự chuyển thành TypeScript",
+        "CSS luôn được giữ bất chấp cấu hình",
+        "React được nhân đôi",
+        "Bundler có thể bỏ CSS vì cho rằng không có tác dụng phụ"
+      ],
+      "answer": 3,
+      "explanation": "CSS import có thể cần giữ chỉ vì tác dụng phụ. Khai báo sai khiến bundler loại nó dù giao diện cần style đó."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Vì sao React thường được khai báo là peer dependency của UI library?",
+      "choices": [
+        "Để dùng bản React tương thích do consumer cung cấp",
+        "Để luôn đóng gói hai bản React",
+        "Để bỏ type definitions",
+        "Để không cần package manager"
+      ],
+      "answer": 0,
+      "explanation": "Dùng chung React giảm nguy cơ nhiều instance gây invalid hook call. Peer dependency vẫn cần phạm vi phiên bản đúng."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Bundle budget trong CI mang lại gì?",
+      "choices": [
+        "Tự sửa mọi thuật toán chậm",
+        "Phát hiện tăng kích thước ngoài ngưỡng trước phát hành",
+        "Thay mọi integration test",
+        "Đảm bảo không có lỗi UI"
+      ],
+      "answer": 1,
+      "explanation": "Budget biến mục tiêu dung lượng thành kiểm tra có thể lặp lại. Nó không đo mọi khía cạnh hiệu năng và tính đúng đắn."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "Trường exports nên mô tả điều gì cho gói hỗ trợ ESM/CJS?",
+      "choices": [
+        "Chỉ đường dẫn ảnh logo",
+        "Chỉ license",
+        "Điểm nhập import, require và type definitions phù hợp",
+        "Mọi file nội bộ không chọn lọc"
+      ],
+      "answer": 2,
+      "explanation": "Exports công khai hợp đồng điểm nhập theo môi trường. Không nên buộc consumer dựa vào đường dẫn nội bộ không ổn định."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "Cách phân phối CSS của package nên chọn theo yếu tố nào?",
+      "choices": [
+        "Luôn gộp tất cả CSS không xét app",
+        "Luôn bỏ CSS",
+        "Chỉ số lượng contributor",
+        "Cách consumer nạp style, SSR, side effects và nhu cầu chia nhỏ"
+      ],
+      "answer": 3,
+      "explanation": "CSS riêng hoặc đi kèm component đều có đánh đổi về tích hợp và tải. Không có một lựa chọn đúng cho mọi consumer."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "Barrel file có luôn làm bundle chứa mọi component không?",
+      "choices": [
+        "Không; phải xét ESM, side effects và kết quả phân tích dependency",
+        "Có trong mọi bundler",
+        "Không bao giờ ảnh hưởng",
+        "Chỉ khi tên file viết hoa"
+      ],
+      "answer": 0,
+      "explanation": "Barrel có thể mở rộng đồ thị import nhưng không tự làm hỏng tree shaking. Kết luận phải dựa phân tích và phép đo."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Ranh giới RSC cần kiểm tra gì cho component có tương tác?",
+      "choices": [
+        "Đưa mọi module server vào client",
+        "Phần cần state hoặc API client phải được đặt ở ranh giới client phù hợp",
+        "Dùng window trong mọi render server",
+        "Bỏ hydration hoàn toàn"
+      ],
+      "answer": 1,
+      "explanation": "Code tương tác cần client runtime và không được kéo dependency server vào đó. Chuyển cả cây sang client tùy tiện làm tăng chi phí."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Changesets hỗ trợ nhóm phát triển ở việc gì?",
+      "choices": [
+        "Thay toàn bộ test",
+        "Tự chọn API sản phẩm",
+        "Ghi thay đổi phiên bản và changelog có phối hợp",
+        "Tự loại bỏ mọi breaking change"
+      ],
+      "answer": 2,
+      "explanation": "Changesets tổ chức thông tin release từ nhiều thay đổi. Nó không chứng minh tính tương thích của API nếu reviewer phân loại sai."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Theo SemVer, loại bỏ prop công khai đang dùng thường cần gì?",
+      "choices": [
+        "Luôn patch",
+        "Chỉ sửa README không đổi version",
+        "Luôn minor vì ít dòng",
+        "Major release khi phá tương thích hợp đồng hiện hữu"
+      ],
+      "answer": 3,
+      "explanation": "Mức phiên bản phụ thuộc tác động tới hợp đồng API. Một thay đổi một dòng vẫn có thể là breaking change."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Monorepo nên chia tokens, primitives và components nhằm mục đích gì?",
+      "choices": [
+        "Giữ ranh giới trách nhiệm và dependency rõ",
+        "Buộc mọi app cài tất cả gói",
+        "Tăng số package bằng mọi giá",
+        "Thay thế code review"
+      ],
+      "answer": 0,
+      "explanation": "Ranh giới giúp tiêu thụ và phát triển đúng phần cần thiết. Chia package không có lý do chỉ tạo thêm chi phí vận hành."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The bundler remove unused exports.",
+        "The bundler removes unused exports.",
+        "The bundler removing unused exports."
+      ],
+      "answer": 1,
+      "explanation": "Bundler là số ít nên dùng removes. Remove thiếu s còn removing đứng một mình thiếu trợ động từ."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "CSS files must listed as side effects when required.",
+        "CSS files must be list as side effects when required.",
+        "CSS files must be listed as side effects when required."
+      ],
+      "answer": 2,
+      "explanation": "Bị động với must dùng must be + listed. Không bỏ be hoặc dùng list nguyên mẫu sau be."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "If the bundle exceeds the budget, the check fails.",
+        "If the bundle exceed the budget, the check fails.",
+        "If the bundle exceeds the budget, the check fail."
+      ],
+      "answer": 0,
+      "explanation": "Hai chủ ngữ bundle và check đều số ít nên hiện tại đơn dùng exceeds và fails. Không bỏ s vì có nhiều mệnh đề."
+    }
+  ]
+}

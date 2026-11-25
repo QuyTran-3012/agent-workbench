@@ -1,0 +1,274 @@
+{
+  "lessonId": "56",
+  "title": "Dẫn dắt kỹ thuật và quyết định kiến trúc",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Mẫu ADR 5 phần trong bài gồm gì?",
+      "choices": [
+        "Title, Status, Context, Decision, Consequences",
+        "Title, Password, Owner, Salary, Notes",
+        "Code, Screenshot, Colors, Font, Logo",
+        "Chỉ Title và Decision"
+      ],
+      "answer": 0,
+      "explanation": "Năm phần làm rõ quyết định đang ở trạng thái nào, vì sao chọn và hệ quả; bỏ context/consequences làm người đọc khó đánh giá.",
+      "id": "56-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: mẫu thay thế dần hệ thống cũ.",
+      "accepted": [
+        "Strangler Fig Pattern",
+        "strangler fig"
+      ],
+      "explanation": "Strangler Fig chuyển dần lưu lượng sang phần mới; Big Bang Rewrite thay mới toàn bộ nên có ranh giới rủi ro khác.",
+      "id": "56-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Hai team muốn behavior trái ngược nên làm gì trước?",
+      "choices": [
+        "Cấm phản biện để kết thúc nhanh",
+        "Làm rõ use case, ràng buộc và điểm mở rộng rồi ghi nhận đánh đổi",
+        "Chọn team đông người hơn",
+        "Thêm mọi boolean prop ngay lập tức"
+      ],
+      "answer": 1,
+      "explanation": "Xung đột có thể do nhu cầu khác nhau; hiểu use case giúp chọn extension point hoặc ranh giới thay vì API hỗn loạn.",
+      "id": "56-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: bản ghi quyết định kiến trúc.",
+      "accepted": [
+        "Architecture Decision Record",
+        "ADR"
+      ],
+      "explanation": "ADR lưu bối cảnh, lựa chọn và hệ quả của quyết định; không chỉ là danh sách công nghệ.",
+      "id": "56-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Thuyết phục trả nợ kỹ thuật nên dựa vào gì?",
+      "choices": [
+        "Tuổi của framework",
+        "Số dòng code khiến người viết không thích",
+        "Số liệu tác động tới downtime, thời gian giao hàng và chi phí",
+        "Sở thích công nghệ mới"
+      ],
+      "answer": 2,
+      "explanation": "Gắn nợ kỹ thuật với kết quả kinh doanh giúp ưu tiên; sở thích cá nhân chưa chứng minh giá trị đầu tư.",
+      "id": "56-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: đề xuất xin ý kiến phản biện.",
+      "accepted": [
+        "Request for Comments",
+        "RFC"
+      ],
+      "explanation": "RFC thu thập phản hồi trước thay đổi lớn; ADR ghi lại quyết định nên không phải hai tài liệu hoàn toàn đồng nhất.",
+      "id": "56-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Build vs Buy cần so sánh gì?",
+      "choices": [
+        "Chỉ giá license tháng đầu",
+        "Chỉ số sao GitHub",
+        "Chỉ tốc độ viết prototype",
+        "TCO, độ phù hợp, rủi ro khóa nhà cung cấp và khả năng vận hành"
+      ],
+      "answer": 3,
+      "explanation": "Chi phí và rủi ro kéo dài qua vòng đời sản phẩm; prototype nhanh có thể che chi phí bảo trì lớn.",
+      "id": "56-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: tổng chi phí sở hữu.",
+      "accepted": [
+        "Total Cost of Ownership",
+        "TCO"
+      ],
+      "explanation": "TCO gồm xây dựng, vận hành, bảo trì và di chuyển; chỉ giá mua ban đầu là thiếu.",
+      "id": "56-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Strangler Fig định tuyến thay đổi theo cách nào?",
+      "choices": [
+        "Chuyển từng endpoint hoặc luồng sang phần mới qua proxy/gateway",
+        "Đổi mọi hệ thống ngay một lần",
+        "Buộc mọi database bị xóa trước",
+        "Ngừng phục vụ đến khi code mới xong"
+      ],
+      "answer": 0,
+      "explanation": "Di chuyển dần giới hạn phạm vi thay đổi và hỗ trợ rollback; xóa hệ cũ ngay làm mất đặc tính chuyển tiếp.",
+      "id": "56-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: nợ kỹ thuật.",
+      "accepted": [
+        "Technical debt"
+      ],
+      "explanation": "Technical debt tạo chi phí hoặc rủi ro về sau; không phải mọi code cũ đều cần viết lại.",
+      "id": "56-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Rủi ro đặc biệt của dual write là gì?",
+      "choices": [
+        "Không cần reconciliation",
+        "Một bên ghi thành công, bên kia thất bại gây lệch dữ liệu",
+        "Luôn bảo đảm atomicity giữa mọi DB",
+        "Tự loại bỏ mọi race condition"
+      ],
+      "answer": 1,
+      "explanation": "Hai nơi ghi có thể gặp partial failure; cần xác định nguồn sự thật và cơ chế đối soát thay vì giả định atomic.",
+      "id": "56-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Shadow traffic dùng để làm gì?",
+      "choices": [
+        "Thay thế mọi test bảo mật",
+        "Tắt quan sát trên hệ cũ",
+        "So sánh hành vi hệ mới bằng lưu lượng sao chép có kiểm soát tác dụng phụ",
+        "Cho hệ mới thu tiền thật lần thứ hai"
+      ],
+      "answer": 2,
+      "explanation": "Shadow traffic hữu ích để đối chiếu mà không tác động người dùng; phải ngăn side effect lặp lại.",
+      "id": "56-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Kế hoạch migration cần gì để review được?",
+      "choices": [
+        "Chỉ ngày kết thúc",
+        "Chỉ danh sách công nghệ mới",
+        "Cam kết sẽ không có lỗi",
+        "Các đợt chuyển, điều kiện đo thành công, đối soát và rollback"
+      ],
+      "answer": 3,
+      "explanation": "Kế hoạch theo đợt và tiêu chí cụ thể giúp kiểm soát rủi ro; ngày hoàn thành không mô tả cách phục hồi.",
+      "id": "56-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "FinOps hướng tới điều gì?",
+      "choices": [
+        "Gắn chi phí hạ tầng với giá trị sử dụng và loại bỏ lãng phí",
+        "Chỉ chọn máy rẻ nhất bất kể SLO",
+        "Xóa tất cả backup",
+        "Cấm mọi metric chi phí"
+      ],
+      "answer": 0,
+      "explanation": "FinOps cân bằng chi phí với mục tiêu dịch vụ; giảm giá bằng cách phá khả năng phục hồi có thể tăng tổng tổn thất.",
+      "id": "56-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Hội chứng Not Invented Here trong ví dụ là gì?",
+      "choices": [
+        "Dùng thư viện sau khi đánh giá bảo mật",
+        "Tự xây lại auth/message broker khi giải pháp sẵn có đã phù hợp",
+        "Review giải pháp có sẵn trước khi chọn",
+        "So sánh TCO và ràng buộc"
+      ],
+      "answer": 1,
+      "explanation": "NIH ưu tiên tự xây vì không do mình làm; đánh giá khách quan vẫn có thể dẫn đến build khi có nhu cầu thực sự.",
+      "id": "56-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "ADR chỉ ghi tên công nghệ thiếu gì quan trọng?",
+      "choices": [
+        "Mã nhân viên người viết",
+        "Mọi commit lịch sử",
+        "Bối cảnh, phương án khác và hệ quả đánh đổi",
+        "Màu chữ trang tiêu đề"
+      ],
+      "answer": 2,
+      "explanation": "Bối cảnh và alternatives giúp hiểu vì sao quyết định hợp lý tại thời điểm đó; tên công nghệ riêng lẻ không đủ.",
+      "id": "56-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi giả định chính của ADR không còn đúng nên làm gì?",
+      "choices": [
+        "Xóa sạch ADR cũ để che dấu",
+        "Giữ mãi vì đã accepted",
+        "Đổi Status mà không giải thích",
+        "Đánh giá lại bằng số đo và ghi quyết định thay thế/liên kết lịch sử"
+      ],
+      "answer": 3,
+      "explanation": "ADR cần giữ dấu vết lý do và liên hệ quyết định mới; accepted không có nghĩa đúng vĩnh viễn.",
+      "id": "56-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Chia việc cho team nên xác định gì?",
+      "choices": [
+        "Ranh giới, đầu ra, tiêu chí hoàn tất và phụ thuộc",
+        "Chỉ tên người và hạn chót",
+        "Càng nhiều người sửa cùng file càng tốt",
+        "Bỏ review vì đã giao việc"
+      ],
+      "answer": 0,
+      "explanation": "Đầu ra và phụ thuộc rõ giúp phối hợp và review; giao tên việc chung chung dễ tạo xung đột và bỏ sót.",
+      "id": "56-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "Tiêu chí chọn giữa hai kiến trúc nên được thống nhất ở đâu?",
+      "choices": [
+        "Theo số mũi tên trong sơ đồ",
+        "Trong yêu cầu, SLO, chi phí và các decision drivers",
+        "Theo công nghệ đang nổi",
+        "Theo người nói tự tin nhất"
+      ],
+      "answer": 1,
+      "explanation": "Decision drivers gắn lựa chọn với mục tiêu thực tế; độ phổ biến không thể tự thay thế phân tích bối cảnh.",
+      "id": "56-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: An ADR ___ the decision and its consequences.",
+      "choices": [
+        "recording",
+        "records",
+        "record"
+      ],
+      "answer": 1,
+      "explanation": "An ADR là số ít nên hiện tại đơn dùng records; record thiếu s và recording cần trợ động từ.",
+      "id": "56-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: We should ___ the total cost of ownership.",
+      "choices": [
+        "compares",
+        "compared",
+        "compare"
+      ],
+      "answer": 2,
+      "explanation": "Sau should dùng nguyên mẫu compare; compares hoặc compared không phù hợp cấu trúc modal.",
+      "id": "56-q21"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: The migration steps ___ reversible.",
+      "choices": [
+        "are",
+        "is",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "Steps là số nhiều nên cần are; is dành cho chủ ngữ số ít.",
+      "id": "56-q22"
+    }
+  ]
+}

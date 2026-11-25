@@ -7,19 +7,19 @@ Nền tảng giao diện thị giác: lý thuyết màu, OKLCH, typography scale
 ## Mục tiêu
 
 - Hiểu sâu không gian màu OKLCH đồng nhất tri giác và cách tính tỷ lệ tương phản WCAG 2.2 AA (4.5:1 text thường, 3:1 text lớn).
-- Xây dựng thang Typography scale chuẩn mực (tỷ lệ 1.25 Major Third), line-height và thông số font metrics.
+- Xây dựng thang kích thước chữ (Typography scale) (tỷ lệ 1.25 Major Third), line-height và thông số font metrics.
 - Lưới Spacing 4px/8px: tạo nhịp điệu thị giác nhất quán trên toàn bộ ứng dụng.
 - Kỹ thuật Responsive và Fluid Sizing bằng CSS `clamp()`.
 - Tạo palette màu và thang typography hoàn chỉnh bằng biến CSS.
 - Xây dựng một dashboard responsive trên 3 breakpoint (mobile 375px, tablet 768px, desktop 1440px) mà không phụ thuộc vào bất kỳ thư viện UI nào.
-- Giải quyết triệt để 3 lỗi kinh điển: Font metrics làm lệch nút bấm; Zoom 200% vỡ UI; Text dài đa ngôn ngữ gây tràn layout.
+- Xử lý 3 lỗi thường gặp: Font metrics làm lệch nút bấm; Zoom 200% vỡ UI; Text dài đa ngôn ngữ gây tràn layout.
 - Bàn giao bộ foundations (màu, chữ, khoảng cách) hoàn chỉnh.
 
 ## UI Foundations: Màu sắc, OKLCH, Typography & Lưới Spacing 4px/8px
 
 > **Thời lượng:** 3–4 giờ
 
-Foundations là nền móng của toàn bộ hệ thống thiết kế. HSL truyền thống không đồng nhất về mặt cảm nhận thị giác (màu vàng trông sáng hơn nhiều so với màu xanh ở cùng độ sáng 50%), khiến việc đảo màu Light/Dark dễ bị sai lệch tương phản. OKLCH giải quyết triệt để điều này. Thang Typography tăng tiến theo tỷ lệ toán học giúp phân cấp thị giác rõ ràng, kết hợp lưới khoảng cách bội số 4px/8px giúp lập trình viên không phải đoán số pixel lẻ.
+Foundations là nền móng của toàn bộ hệ thống thiết kế. HSL truyền thống không đồng nhất về mặt cảm nhận thị giác (màu vàng trông sáng hơn nhiều so với màu xanh ở cùng độ sáng 50%), khiến việc đảo màu Light/Dark dễ bị sai lệch tương phản. OKLCH có độ đồng nhất tri giác tốt hơn, giúp chọn màu theo độ sáng cảm nhận nhất quán hơn. Vẫn phải đo tỷ lệ tương phản của từng cặp màu chữ và nền sau khi chọn màu. Thang Typography tăng tiến theo tỷ lệ toán học giúp phân cấp thị giác rõ ràng, kết hợp lưới khoảng cách bội số 4px/8px giúp lập trình viên không phải đoán số pixel lẻ.
 
 ### Sơ đồ Phân tầng Kiến trúc Design Tokens & UI Foundations
 
@@ -54,7 +54,7 @@ flowchart LR
 Trong Personal Workspace (`design-system.md` mục 4–5): Hệ thống sử dụng font 'Geist Sans', màu sắc và khoảng cách tuân thủ semantic CSS variables trong `globals.css`. Toàn bộ nút bấm, hộp thoại và tabs đều có touch target >= 44px và hỗ trợ đầy đủ Dark/Light mode.
 
 ```css
-// src/app/globals.css (Trích xuất từ Personal Workspace)
+/* src/app/globals.css (Trích xuất từ Personal Workspace) */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -94,10 +94,10 @@ Thực hành rèn luyện cảm giác về không gian và tỷ lệ. Tự tay v
 
 | Thuật ngữ | Tiếng Việt | Định nghĩa |
 |---|---|---|
-| **OKLCH vs HSL Color Space** | Không gian màu đồng nhất tri giác OKLCH và HSL | HSL không đồng nhất về độ sáng cảm nhận (vàng trông sáng chói hơn xanh ở cùng Lightness 50%). OKLCH (Lightness, Chroma, Hue) đồng nhất tri giác người nhìn, cho phép tính toán độ tương phản và xây dựng theme Light/Dark với màu sắc hài hòa tuyệt đối. |
-| **WCAG 2.2 Color Contrast Ratios** | Tỷ lệ tương phản màu sắc theo chuẩn tiếp cận quốc tế | Tỷ lệ chênh lệch độ sáng tương đối giữa màu chữ và màu nền. Chuẩn WCAG 2.2 AA quy định tối thiểu 4.5:1 cho văn bản thông thường và 3:1 cho văn bản kích thước lớn (>=18pt hoặc >=14pt bold) và các viền điều khiển tương tác (input border, focus ring). |
+| **OKLCH vs HSL Color Space** | Không gian màu đồng nhất tri giác OKLCH và HSL | HSL không đồng nhất về độ sáng cảm nhận (vàng trông sáng chói hơn xanh ở cùng Lightness 50%). OKLCH (Lightness, Chroma, Hue) gần đồng nhất về tri giác, thuận tiện khi xây dựng palette Light/Dark. Tỷ lệ tương phản cần được tính từ độ chói tương đối của màu chữ và nền; Lightness trong OKLCH không thay thế phép kiểm tra WCAG. |
+| **WCAG 2.2 Color Contrast Ratios** | Tỷ lệ tương phản màu sắc theo chuẩn tiếp cận quốc tế | Tỷ lệ chênh lệch độ sáng tương đối giữa màu chữ và màu nền. Chuẩn WCAG 2.2 AA quy định tối thiểu 4.5:1 cho văn bản thông thường và 3:1 cho văn bản kích thước lớn (>=18pt hoặc >=14pt bold) và tỷ lệ 3:1 cho các chi tiết giao diện cần thiết để nhận biết điều khiển hoặc trạng thái (chẳng hạn input border, focus ring) so với màu liền kề. Cần xét riêng yêu cầu tương phản văn bản và tương phản phi văn bản. |
 | **Modular Typography Scale & Line-height** | Thang tỷ lệ chữ hình học và Chiều cao dòng chuẩn UX | Tập hợp kích thước chữ tăng tiến theo một tỉ số nhân toán học cố định (như Major Second 1.125 hoặc Minor Third 1.2). Đi kèm quy tắc line-height: Tiêu đề dùng line-height ngắn (1.1 - 1.25) để không rời rạc, văn bản dài dùng line-height thoáng (1.5 - 1.6) để mắt không nhảy nhầm dòng. |
-| **4px / 8px Spacing Grid** | Lưới khoảng cách chuẩn 4px và 8px | Toàn bộ padding, margin, gap đều là bội số của 4 hoặc 8 (4, 8, 12, 16, 24, 32, 48px). Tạo nhịp điệu thị giác nhất quán trên toàn bộ ứng dụng và loại bỏ hoàn toàn các con số pixel lẻ ngẫu hứng. |
+| **4px / 8px Spacing Grid** | Lưới khoảng cách chuẩn 4px và 8px | Toàn bộ padding, margin, gap đều là bội số của 4 hoặc 8 (4, 8, 12, 16, 24, 32, 48px). Tạo nhịp điệu thị giác nhất quán trên toàn bộ ứng dụng và hạn chế các giá trị pixel chọn tùy hứng; vẫn có thể dùng ngoại lệ có lý do như border 1px. |
 
 ## Code mẫu
 
@@ -125,7 +125,7 @@ Thực hành rèn luyện cảm giác về không gian và tỷ lệ. Tự tay v
 }
 ```
 
-Hệ màu OKLCH giữ nguyên độ sáng (Lightness) khi đổi màu sắc (Hue), giúp tỷ lệ tương phản WCAG luôn đạt chuẩn.
+OKLCH cho phép giữ Lightness khi đổi Hue, thuận tiện khi tạo các màu có độ sáng cảm nhận gần nhau. Thao tác đó không tự bảo đảm đạt WCAG: cần đo lại độ tương phản của từng cặp màu ở cả Light và Dark mode.
 
 ### Tổ hợp Headless Primitive với CVA (Class Variance Authority)
 
@@ -172,15 +172,19 @@ CVA quản lý biến thể button (default, outline, ghost) mà không lặp l�
 - [ ] Thiết kế palette Light/Dark
 
 ### Sản phẩm bàn giao: Bộ foundations (màu, chữ, spacing) và một dashboard responsive dùng chúng
-Thư viện biến CSS tokens cơ sở kèm trang demo hiển thị dashboard mượt mà trên mọi thiết bị.
+Thư viện biến CSS tokens cơ sở kèm trang demo dashboard. Kiểm tra ở ba breakpoint đã nêu, khi zoom 200% và với văn bản dài để xác nhận layout thích ứng.
 
 ## Kiểm tra tự đánh giá
 
 1. Tại sao khi zoom màn hình lên 200%, layout dùng `px` cố định dễ bị vỡ hơn layout dùng đơn vị tương đối `rem` và `clamp()`?
 2. Kiểm tra dashboard với văn bản tiếng Đức hoặc tiếng Việt dài xem có bị tràn ngang không.
-3. Tại sao thẻ flex container cần có `min-w-0` để ngăn chặn phần tử con gây tràn màn hình?
+3. Tại sao flex child thích hợp cần có `min-w-0` để có thể co lại và tránh gây tràn màn hình?
 
 ## Tài liệu tham khảo
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 1: UI Foundations (tuần 1–2))
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 1: UI Foundations (tuần 1–2) - Thực hành)
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 1: UI Foundations (tuần 1–2) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 05: CSS Deep Internals](/engineering-studio/lessons/05): nền tảng cascade, responsive, flex item và font metrics.

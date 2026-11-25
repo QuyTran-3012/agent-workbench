@@ -9,7 +9,7 @@ Files, lessons and skills follow "Per-project rules" and "Picking skills" in the
 - The roadmap is `build-roadmap.md`. Tick items as they are really finished; don't rewrite the plan, and don't mark something done just because code for it exists.
 - Two design sources: `design-system.md` for UI/UX and `design-architecture.md` for the technical side. Read the matching part before building, and say clearly what is proposed versus what exists. Diagrams and graphs are derived from these files, never the source. Don't create a MASTER.md that repeats `design-system.md`.
 - Build one product that grows: no separate app per phase.
-- All modules share one platform with clearly separated business logic. The menu is `app/src/lib/nav.ts`; the per-user modules are `TOGGLEABLE` in `app/src/modules/access/modules.ts`.
+- All modules share one platform with clearly separated business logic. The menu is `app/src/lib/nav.ts`; the per-user modules are `TOGGLEABLE` in `app/src/modules/access/modules.ts`. The former Roadmap menu was merged into Engineering Studio; its lessons 47–63 now use Markdown as their content source.
 - Stack: Next.js, TypeScript, PostgreSQL, Prisma, Docker Compose. GitHub Actions and GHCR are planned but not set up (no `.github/` yet). Pick supported versions when adding a dependency, then pin them.
 - When importing data from the source projects, don't change their progress or content unless asked. Personal data, heavy files and secrets stay out of git.
 - Follow the YouTube project's limits: prepare drafts only; never upload, publish, schedule or comment for the user.

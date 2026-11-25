@@ -60,7 +60,7 @@ src/
   app/                  route, layout và handler mỏng
   modules/
     workspace/          thành viên và quyền
-    learning/           lộ trình, tiến độ, bài tập, nhật ký
+    engineering-studio/ bài học, tiến độ, bài tập; đã gộp menu Roadmap cũ
     youtube/            kênh, ý tưởng, video, kịch bản
     content-links/      liên kết bài học với ý tưởng video
     assets/             metadata và cấp quyền file

@@ -18,7 +18,7 @@ WCAG 2.2 AA, tương tác bàn phím, Roving Tabindex, Focus Trap, Unit/Interact
 
 > **Thời lượng:** 4 giờ
 
-Accessibility (a11y) không phải là việc gắn bừa các thuộc tính `aria-*` vào code. Quy tắc đầu tiên của ARIA: 'Đừng dùng ARIA nếu có thể dùng thẻ HTML có sẵn đúng ngữ nghĩa' (Semantic HTML). Một Dialog dùng được trên production bắt buộc phải nhốt focus bên trong modal (Focus Trap), ngăn screen reader đọc các phần tử nền bị che khuất (`aria-hidden='true'`), và quan trọng nhất là phải trả focus về chính xác nút đã mở modal khi người dùng bấm Escape.
+Accessibility (a11y) cần ngữ nghĩa, nhãn và tương tác bàn phím đúng; thêm các thuộc tính `aria-*` riêng lẻ chưa đủ. Quy tắc đầu tiên của ARIA: 'Đừng dùng ARIA nếu có thể dùng thẻ HTML có sẵn đúng ngữ nghĩa' (Semantic HTML). Một Dialog dùng được trên production bắt buộc phải giữ focus bên trong modal (Focus Trap), ngăn tương tác và truy cập nội dung nền (ví dụ bằng `inert`, kết hợp kỹ thuật ARIA phù hợp), rồi trả focus về nút đã mở modal khi người dùng bấm Escape. Nếu nút đó không còn tồn tại, chuyển focus tới vị trí hợp lý trong luồng công việc. Không đặt `aria-hidden='true'` lên phần tử đang chứa focus.
 
 ### Danh mục trọng tâm
 - [ ] WCAG 2.2, semantic HTML, ARIA
@@ -32,11 +32,11 @@ Accessibility (a11y) không phải là việc gắn bừa các thuộc tính `ar
 Personal Workspace (`design-system.md` mục 9): Quy định target tương tác tối thiểu 44×44px cho mobile, mọi nút bấm icon phải có `aria-label` hoặc `<span className='sr-only'>`. Dialog xác nhận xóa và quản lý module có cơ chế focus trap tự động của Base UI, đóng bằng Escape và trả focus nguyên vẹn.
 
 ### Điểm cốt lõi
-- Snapshot markup (`toMatchSnapshot`) rất dễ giòn và vô nghĩa; hãy kiểm tra hành vi tương tác thật (Interaction Testing) của người dùng.
+- Snapshot markup (`toMatchSnapshot`) có thể dễ vỡ khi cấu trúc HTML thay đổi và không chứng minh được hành vi bàn phím. Kết hợp chúng với kiểm thử hành vi tương tác thật (Interaction Testing) của người dùng.
 - Mất focus sau khi đóng Dialog là một trong những lỗi a11y phổ biến và gây ức chế nhất cho người dùng khiếm thị.
 
 ### Cạm bẫy & Đánh đổi
-- Lạm dụng `tabindex='1'` hoặc số dương phá vỡ thứ tự tab tự nhiên của trình duyệt; chỉ dùng `tabindex='0'` hoặc `tabindex='-1'`.
+- Lạm dụng `tabindex='1'` hoặc số dương phá vỡ thứ tự tab tự nhiên của trình duyệt; ưu tiên thứ tự tự nhiên; dùng `tabindex='0'` để tham gia thứ tự Tab hoặc `tabindex='-1'` cho phần tử cần nhận focus bằng chương trình mà không nằm trong thứ tự Tab.
 
 ## Bộ Kiểm thử Playwright & Checklist WCAG
 
@@ -45,7 +45,7 @@ Personal Workspace (`design-system.md` mục 9): Quy định target tương tác
 Hoàn thành bộ test tự động kiểm tra tương tác bàn phím, kiểm tra tỷ lệ tương phản màu và xuất bản tài liệu Checklist Accessibility chuẩn WCAG 2.2 AA.
 
 ### Điểm cốt lõi
-- Kiểm thử tự động chỉ phát hiện được khoảng 30–40% lỗi a11y; 60% còn lại bắt buộc phải kiểm tra thủ công bằng bàn phím và screen reader.
+- Kiểm thử tự động chỉ phát hiện được một phần lỗi a11y; các ước lượng như 30–40% phụ thuộc công cụ, tiêu chí và sản phẩm, không phải tỷ lệ bảo đảm. Phần còn lại cần kiểm tra thủ công bằng bàn phím và screen reader, cùng đánh giá ngữ cảnh sử dụng.
 
 ## Từ vựng kỹ thuật
 
@@ -66,3 +66,8 @@ Mã nguồn kiểm thử tự động, cấu hình Playwright a11y audit và che
 ## Tài liệu tham khảo
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 4: Accessibility và Testing (tuần 8–10))
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 4: Accessibility và Testing (tuần 8–10) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 05: CSS Deep Internals](/engineering-studio/lessons/05): portal, stacking context và scroll locking.
+- [Bài 10: Frontend Architecture & Design Patterns](/engineering-studio/lessons/10): ranh giới trách nhiệm và kiểm thử hành vi component.

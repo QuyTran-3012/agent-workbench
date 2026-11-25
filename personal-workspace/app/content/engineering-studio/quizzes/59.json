@@ -1,0 +1,249 @@
+{
+  "lessonId": "59",
+  "title": "Ôn tập: Design Tokens và Themes",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Kiến trúc ba tầng token nguyên thủy, ngữ nghĩa và thành phần",
+      "accepted": [
+        "Primitive vs Semantic vs Component Tokens",
+        "Primitive, Semantic and Component Tokens",
+        "Primitive vs Semantic vs Component Design Tokens"
+      ],
+      "explanation": "Ba tầng tách giá trị vật lý, vai trò sử dụng và hợp đồng component. Không đặt màu vật lý trực tiếp vào mọi component."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Xung đột hydration theme SSR và hiện tượng nháy sai theme",
+      "accepted": [
+        "SSR Theme Hydration Mismatch & Flash",
+        "SSR Theme Hydration Mismatch and Flash"
+      ],
+      "explanation": "Mismatch là initial render khác HTML server, còn flash là hiển thị sai theme lúc đầu. Hai hiện tượng liên quan nhưng không đồng nhất."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Thuộc tính CSS tùy chỉnh",
+      "accepted": [
+        "CSS Custom Properties",
+        "CSS custom property"
+      ],
+      "explanation": "CSS Custom Properties là các biến như --background tham gia cascade. Không nhầm chúng với hằng JavaScript chỉ được tính trong mã."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Tham chiếu một token tới token khác",
+      "accepted": [
+        "token alias",
+        "design token alias"
+      ],
+      "explanation": "Token alias nối token ngữ nghĩa với giá trị nền tảng. Không tạo bản sao giá trị rời rạc vì chúng dễ lệch nhau."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Tạo giao diện cho nhiều thương hiệu từ chung hệ thống",
+      "accepted": [
+        "multi-brand theming"
+      ],
+      "explanation": "Multi-brand theming thay ánh xạ token theo brand dùng chung component. Không yêu cầu sao chép toàn bộ thư viện cho từng brand."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "blue.500 thuộc tầng token nào?",
+      "choices": [
+        "Semantic token",
+        "Primitive token",
+        "Component token",
+        "Route token"
+      ],
+      "answer": 1,
+      "explanation": "blue.500 mô tả giá trị vật lý màu nền tảng. Semantic token phải mô tả vai trò sử dụng như action.primary."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "color.action.primary thể hiện điều gì?",
+      "choices": [
+        "Vị trí góc trái",
+        "Mã hex cố định",
+        "Vai trò ngữ nghĩa của màu hành động chính",
+        "Tên một React hook"
+      ],
+      "answer": 2,
+      "explanation": "Tên theo vai trò cho phép đổi palette mà giữ ý nghĩa sử dụng. Đặt theo vị trí hoặc màu vật lý làm mất lợi ích này."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "Khi nào cần component token riêng?",
+      "choices": [
+        "Mọi thuộc tính CSS đều bắt buộc",
+        "Không bao giờ được dùng",
+        "Chỉ khi có lỗi mạng",
+        "Khi component cần hợp đồng tùy biến riêng ngoài semantic token"
+      ],
+      "answer": 3,
+      "explanation": "Component token hữu ích cho nhu cầu tùy biến cụ thể. Tạo nó cho mọi giá trị làm tăng chi phí quản lý không cần thiết."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Tên nào phù hợp cho semantic token?",
+      "choices": [
+        "color.action.primary",
+        "dark-blue-card",
+        "button-top-left-color",
+        "hex-eab308"
+      ],
+      "answer": 0,
+      "explanation": "Tên vai trò giữ ý nghĩa qua theme và layout. Tên dựa màu hoặc tọa độ dễ sai khi đổi thiết kế."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Server render Light, client initial render Dark có rủi ro gì?",
+      "choices": [
+        "Tự động đồng bộ không lỗi",
+        "Hydration mismatch do nội dung ban đầu khác nhau",
+        "SQL deadlock",
+        "HTTP retry bị lặp"
+      ],
+      "answer": 1,
+      "explanation": "Hydration yêu cầu cấu trúc ban đầu nhất quán với server. Đọc localStorage chỉ có trên client không tự giải quyết sự khác biệt."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "Inline script thiết lập theme trước paint nhằm giảm gì?",
+      "choices": [
+        "Dung lượng PostgreSQL",
+        "Mọi lỗi React",
+        "Nháy sai theme khi tải trang",
+        "Mọi request CSS"
+      ],
+      "answer": 2,
+      "explanation": "Thiết lập class sớm giúp trình duyệt vẽ đúng theme đầu tiên. Nó không tự sửa UI phụ thuộc theme có initial render khác server."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "UI hiển thị biểu tượng theo theme nên tránh mismatch thế nào?",
+      "choices": [
+        "Đọc localStorage trong server",
+        "Render ngẫu nhiên mỗi lần",
+        "Chỉ thêm aria-label",
+        "Giữ initial render nhất quán hoặc đợi client mount"
+      ],
+      "answer": 3,
+      "explanation": "Client mount hoặc nội dung ban đầu thống nhất tránh lệch HTML. Chỉ thay thuộc tính accessibility không sửa nguyên nhân hydration."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "Đổi primary sang vàng chanh cần quyết định màu chữ thế nào?",
+      "choices": [
+        "Đo tương phản chữ–nền rồi chọn token foreground đạt ngưỡng",
+        "Luôn dùng trắng",
+        "Luôn giữ foreground cũ",
+        "Chỉ nhìn bằng mắt"
+      ],
+      "answer": 0,
+      "explanation": "Màu sáng có thể cần chữ tối để đạt 4.5:1. Giữ chữ trắng theo thói quen có thể làm tương phản thiếu."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Theo phỏng vấn, triển khai theme cho 10 ứng dụng nên làm gì?",
+      "choices": [
+        "Fork 10 bộ component",
+        "Phân tầng token, chia sẻ theme package và kiểm tra hồi quy thị giác",
+        "Hardcode brand trong JSX",
+        "Bỏ kiểm tra theme"
+      ],
+      "answer": 1,
+      "explanation": "Theme package giúp dùng chung hợp đồng và kiểm thử phát hiện sai lệch. Fork code tạo nhiều nguồn cần đồng bộ."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Output của hệ thống token theo bài gồm gì?",
+      "choices": [
+        "Chỉ ảnh Figma",
+        "Chỉ thư mục node_modules",
+        "JSON token, CSS output và quy ước đặt tên",
+        "Chỉ danh sách màu trên chat"
+      ],
+      "answer": 2,
+      "explanation": "Nguồn token có cấu trúc, đầu ra CSS và quy ước giúp truy vết đồng bộ. Ảnh thiết kế không đủ làm hợp đồng triển khai."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Token alias cần tránh lỗi cấu trúc nào?",
+      "choices": [
+        "Tên theo vai trò",
+        "Tham chiếu primitive",
+        "Có tài liệu ý nghĩa",
+        "Tham chiếu vòng hoặc trỏ tới token không tồn tại"
+      ],
+      "answer": 3,
+      "explanation": "Alias phải phân giải được thành giá trị xác định. Vòng lặp hoặc tham chiếu mất đích làm hệ thống không tạo được giá trị đúng."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Chuyển theme xong nên kiểm tra những trạng thái nào?",
+      "choices": [
+        "Default, hover, focus, disabled và các cặp chữ–nền",
+        "Chỉ logo trang chủ",
+        "Chỉ header sáng",
+        "Chỉ token primitive"
+      ],
+      "answer": 0,
+      "explanation": "Token có thể xuất hiện trong nhiều trạng thái với nền khác nhau. Kiểm tra mỗi trạng thái tránh kết luận đạt từ một mẫu mặc định."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "Semantic tokens describes how colors are used.",
+        "Semantic tokens describe how colors are used.",
+        "Semantic tokens describing how colors are used."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số nhiều semantic tokens đi với describe. Describes là dạng số ít; describing thiếu trợ động từ."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The theme class is apply before the page is painted.",
+        "The theme class are applied before the page is painted.",
+        "The theme class is applied before the page is painted."
+      ],
+      "answer": 2,
+      "explanation": "Bị động hiện tại dùng is + quá khứ phân từ applied cho chủ ngữ số ít. Apply không phải phân từ, còn are sai hòa hợp chủ vị."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "We can change the brand without rewriting every component.",
+        "We can changes the brand without rewriting every component.",
+        "We can change the brand without rewrite every component."
+      ],
+      "answer": 0,
+      "explanation": "Sau can dùng change nguyên mẫu; sau giới từ without dùng V-ing rewriting. Không dùng changes hoặc rewrite ở hai vị trí này."
+    }
+  ]
+}

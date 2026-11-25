@@ -18,7 +18,7 @@ Chiến lược caching đa tầng, message queue, kiến trúc hướng sự ki
 
 > **Thời lượng:** 4 giờ
 
-Cache là con dao hai lưỡi: nó tăng tốc độ phản hồi gấp hàng trăm lần nhưng có thể dẫn đến hiển thị dữ liệu sai lệch. 'Có hai thứ khó nhất trong khoa học máy tính: Đặt tên biến và Hủy bộ nhớ đệm (Cache Invalidation)'. Message Queue giúp tách rời các dịch vụ: server web nhận việc và trả về ngay 202 Accepted, đẩy tác vụ nặng (render video, gửi email, gọi AI) cho worker nền xử lý bất đồng bộ.
+Cache giảm thời gian truy cập khi có cache hit nhưng có thể trả dữ liệu cũ. Hiệu quả phụ thuộc hit ratio, độ trễ nguồn dữ liệu và chính sách invalidation; mức tăng hàng trăm lần chỉ có thể được kết luận sau khi đo. Message Queue giúp tách rời các dịch vụ: server web nhận việc và trả về ngay 202 Accepted, đẩy tác vụ nặng (render video, gửi email, gọi AI) cho worker nền xử lý bất đồng bộ.
 
 ### Danh mục trọng tâm
 - [ ] Cache ở các tầng: trình duyệt, CDN, ứng dụng, database
@@ -29,13 +29,13 @@ Cache là con dao hai lưỡi: nó tăng tốc độ phản hồi gấp hàng tr
 - [ ] Job nền, cron, retry có backoff
 - [ ] Outbox pattern, saga, event-driven và cái giá của nó
 
-### Ví dụ thực tế: Hàng đợi Worker Hai Làn trong Personal Workspace
+### Ví dụ thực tế: Hàng đợi Worker trong Personal Workspace
 
-Trong Personal Workspace (`app/worker/main.ts`): Tiến trình worker được chia 2 làn độc lập (`main` cho việc viết kịch bản AI, tạo clip; `login` cho việc tự động hóa đăng nhập). Bảng `studio_jobs` đóng vai trò hàng đợi tác vụ, có cơ chế heartbeat thu hồi các job bị mồ côi (orphaned jobs) khi máy chủ bị khởi động lại đột ngột.
+Trong Personal Workspace (`app/worker/main.ts`): Ví dụ tập trung vào hai làn `main` (viết kịch bản AI, tạo clip) và `login` (tự động hóa đăng nhập); kiến trúc còn có làn `render` cho render video. Không xem hai làn minh họa là toàn bộ worker platform. Bảng `studio_jobs` đóng vai trò hàng đợi tác vụ, có cơ chế heartbeat thu hồi các job bị mồ côi (orphaned jobs) khi máy chủ bị khởi động lại đột ngột.
 
 ### Điểm cốt lõi
 - Hầu hết các Message Queue chỉ đảm bảo `At-least-once` (ít nhất một lần), không phải `Exactly-once`. Do đó mọi Consumer bắt buộc phải được thiết kế Idempotent.
-- Chống Cache Stampede bằng cách thêm độ trễ ngẫu nhiên vào TTL (Jitter) hoặc dùng Distributed Mutex Lock (Redlock).
+- Giảm cache stampede bằng jitter để phân tán thời điểm hết hạn giữa các khóa; với một hot key, dùng single-flight/mutex để giới hạn số tiến trình nạp lại. Nếu chọn khóa phân tán như Redlock, phải phân tích giả định thời gian, TTL và failure mode; tên thuật toán không tự bảo đảm tính đúng đắn.
 
 ### Cạm bẫy & Đánh đổi
 - Gửi message sang Kafka trước khi commit transaction database: nếu transaction rollback, consumer vẫn đọc được message và xử lý dữ liệu ma (Phantom Event).
@@ -47,7 +47,7 @@ Trong Personal Workspace (`app/worker/main.ts`): Tiến trình worker được c
 Bản thiết kế hoàn chỉnh: Client gửi yêu cầu -> API lưu bảng Jobs & Outbox -> Worker nhận job, cập nhật heartbeat mỗi 10s, có cơ chế tự động thử lại (Retry with Exponential Backoff + Jitter) tối đa 3 lần trước khi đánh dấu Failed và gửi thông báo cho người dùng.
 
 ### Điểm cốt lõi
-- Không bao giờ giữ kết nối HTTP chờ xử lý một tác vụ kéo dài quá 10 giây.
+- Với tác vụ dài như render video, ưu tiên trả 202 Accepted cùng job ID và theo dõi tiến độ riêng. Mốc 10 giây là quy ước thiết kế cần cân nhắc timeout proxy và UX; không phải giới hạn cố định của HTTP.
 
 ## Từ vựng kỹ thuật
 
@@ -70,3 +70,10 @@ Sơ đồ kiến trúc xử lý background job, cấu trúc bảng dữ liệu v
 ## Tài liệu tham khảo
 - Nguồn: system-design-study-plan.md (## Phần 5: Cache, hàng đợi và sự kiện (tuần 9–10))
 - Nguồn: system-design-study-plan.md (## Phần 5: Cache, hàng đợi và sự kiện (tuần 9–10) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 21: Distributed Systems Fundamentals](/engineering-studio/lessons/21)
+- [Bài 22: Event-Driven Architecture](/engineering-studio/lessons/22)
+- [Bài 24: Reliability & Fault Tolerance](/engineering-studio/lessons/24)
+- [Bài 38: Redis, Caching & Database Scaling](/engineering-studio/lessons/38)

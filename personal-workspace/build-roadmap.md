@@ -87,7 +87,7 @@ File nặng nằm trong kho file; database lưu metadata và khóa truy cập đ
 
 ## 4. Giai đoạn 1 — Thiết kế trải nghiệm và dữ liệu (3–5 buổi)
 
-- [ ] Vẽ màn hình Hôm nay, bảng video, chi tiết video, lộ trình và chi tiết bài học.
+- [ ] Vẽ màn hình Hôm nay, bảng video, chi tiết video, Engineering Studio (đã gộp menu Roadmap cũ) và chi tiết bài học.
 - [ ] Chốt giao diện tiếng Việt, dùng được trên máy tính và điện thoại; có trạng thái tải, lỗi và trống.
 - [ ] Định nghĩa trạng thái video và các bước chuyển hợp lệ; phân biệt ngày dự kiến đăng với thao tác lên lịch trên YouTube.
 - [ ] Vẽ quan hệ dữ liệu, ràng buộc khóa ngoại, workspace và các chỉ mục truy vấn chính.

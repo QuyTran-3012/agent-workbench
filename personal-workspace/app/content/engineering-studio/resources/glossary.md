@@ -44,9 +44,9 @@ curl -Iv --tlsv1.3 https://api.workspace.local
 
 - **Tiếng Việt:** Ghép kênh truyền dữ liệu và Giao thức QUIC trên nền UDP
 
-- **Định nghĩa:** HTTP/2 cho phép truyền đồng thời hàng trăm request/response dạng frame nhị phân trên 1 kết nối TCP duy nhất (Multiplexing). HTTP/3 thay thế TCP bằng QUIC trên nền UDP, loại bỏ hoàn toàn hiện tượng nghẽn đầu hàng (Head-of-Line Blocking) khi rớt gói tin.
+- **Định nghĩa:** HTTP/2 cho phép truyền đồng thời hàng trăm request/response dạng frame nhị phân trên 1 kết nối TCP duy nhất (Multiplexing). HTTP/3 thay thế TCP bằng QUIC trên nền UDP, tránh nghẽn đầu hàng (Head-of-Line Blocking) giữa các stream do mất gói ở tầng TCP; dữ liệu trong cùng một stream vẫn phải được giao đúng thứ tự.
 
-- **Đánh đổi (Trade-offs):** HTTP/2 vẫn bị HoL blocking ở tầng TCP nếu mạng chập chờn. HTTP/3 giải quyết triệt để nhưng tiêu tốn thêm tài nguyên CPU của server cho mã hóa packet UDP.
+- **Đánh đổi (Trade-offs):** HTTP/2 vẫn bị HoL blocking ở tầng TCP nếu mạng chập chờn. HTTP/3 giảm nghẽn giữa các stream nhưng chi phí CPU còn phụ thuộc triển khai QUIC, mã hóa và đặc điểm tải.
 
 **Code mẫu:**
 
@@ -113,21 +113,22 @@ ETag: W/"123456789"
 
 - **Đánh đổi (Trade-offs):** SLO càng nhiều số 9 (99.99% so với 99.9%) chi phí hạ tầng và vận hành tăng theo cấp số nhân.
 
-### Idempotency (Tính bất biến khi thực thi lặp lại)
+### Idempotency (Tính lũy đẳng)
 
-- **Tiếng Việt:** Tính chất lũy kế bảo vệ dữ liệu chống trùng lặp
+- **Tiếng Việt:** Tính lũy đẳng: lặp cùng thao tác không tạo thêm hiệu ứng lên trạng thái
 
-- **Định nghĩa:** Đặc tính cho phép một yêu cầu mạng được gửi nhiều lần mà không làm thay đổi trạng thái hệ thống sau lần thành công đầu tiên. Rất quan trọng khi xử lý thanh toán, trừ tiền hoặc tạo bản ghi khi mạng chập chờn.
+- **Định nghĩa:** Đặc tính mà việc lặp lại cùng một thao tác có hiệu ứng lên trạng thái tương đương thực hiện một lần. Phản hồi hoặc log của từng lần gọi vẫn có thể khác nhau. Rất quan trọng khi xử lý thanh toán, trừ tiền hoặc tạo bản ghi khi mạng chập chờn.
 
 **Code mẫu:**
 
 *Gửi yêu cầu an toàn kèm Idempotency-Key*
 
 ```typescript
-// Sử dụng Idempotency-Key trong Header
+// Tạo idempotencyKey một lần cho thao tác logic và tái sử dụng khi retry.
+// Server phải lưu key, đối chiếu payload và kết quả để chống tạo trùng.
 const res = await fetch("/api/tasks", {
   method: "POST",
-  headers: { "Idempotency-Key": crypto.randomUUID() },
+  headers: { "Idempotency-Key": idempotencyKey },
   body: JSON.stringify(taskData)
 })
 ```
@@ -192,7 +193,7 @@ async function getCachedTask(id: string) {
 
 - **Tiếng Việt:** Bảo mật phân lập dữ liệu đa tổ chức ở cấp độ dòng
 
-- **Định nghĩa:** Tính năng của PostgreSQL cho phép áp đặt chính sách bảo mật tự động: mọi câu lệnh SELECT/UPDATE/DELETE đều tự động bị giới hạn WHERE organization_id = current_setting('app.current_org_id'), ngăn chặn tuyệt đối lỗi rò rỉ dữ liệu chéo tổ chức.
+- **Định nghĩa:** Tính năng của PostgreSQL cho phép áp đặt chính sách bảo mật tự động: mọi câu lệnh SELECT/UPDATE/DELETE đều tự động bị giới hạn WHERE organization_id = current_setting('app.current_org_id'), giúp cách ly dữ liệu giữa các tổ chức khi policy, vai trò kết nối và tenant context được thiết lập đúng. Superuser, vai trò BYPASSRLS và chủ bảng trong một số cấu hình có thể bỏ qua RLS; không coi RLS là thay thế cho kiểm tra quyền ở ứng dụng.
 
 ### Strangler Fig Pattern
 
@@ -206,7 +207,7 @@ async function getCachedTask(id: string) {
 
 - **Tiếng Việt:** Không gian màu đồng nhất tri giác OKLCH và HSL
 
-- **Định nghĩa:** HSL không đồng nhất về độ sáng cảm nhận (vàng trông sáng chói hơn xanh ở cùng Lightness 50%). OKLCH (Lightness, Chroma, Hue) đồng nhất tri giác người nhìn, cho phép tính toán độ tương phản và xây dựng theme Light/Dark với màu sắc hài hòa tuyệt đối.
+- **Định nghĩa:** HSL không đồng nhất về độ sáng cảm nhận (vàng trông sáng chói hơn xanh ở cùng Lightness 50%). OKLCH (Lightness, Chroma, Hue) đồng nhất tri giác người nhìn, cho phép tính toán độ tương phản và xây dựng theme Light/Dark với độ sáng cảm nhận nhất quán hơn. Vẫn cần đo tỷ lệ tương phản của từng cặp màu và kiểm tra gamut; chỉ dùng OKLCH không tự bảo đảm WCAG.
 
 **Code mẫu:**
 
@@ -295,4 +296,4 @@ async function getCachedTask(id: string) {
 
 - **Tiếng Việt:** Kỹ thuật loại bỏ mã nguồn thừa khi đóng gói
 
-- **Định nghĩa:** Cơ chế bundler dựa trên cấu trúc tĩnh của ES Modules (import/export) để loại bỏ các hàm, component không được sử dụng khỏi bundle cuối cùng. Yêu cầu tránh dùng export default bừa bãi và khai báo `sideEffects: false` trong package.json.
+- **Định nghĩa:** Cơ chế bundler dựa trên cấu trúc tĩnh của ES Modules (import/export) để loại bỏ các hàm, component không được sử dụng khỏi bundle cuối cùng. Named export lẫn default export đều có thể được tree shake nếu bundler phân tích được phụ thuộc tĩnh. Chỉ khai báo `sideEffects: false` khi các file thực sự không có side effect; cần giữ ngoại lệ cho CSS hoặc file đăng ký toàn cục để tránh bị loại nhầm.

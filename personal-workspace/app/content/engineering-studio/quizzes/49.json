@@ -1,0 +1,260 @@
+{
+  "lessonId": "49",
+  "title": "Ôn tập: Phần 3: API và hợp đồng frontend–backend",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: tính lũy đẳng khi thực hiện lặp lại",
+      "accepted": [
+        "idempotency"
+      ],
+      "explanation": "Idempotency bảo đảm retry cùng thao tác không tạo thêm tác dụng nghiệp vụ sau lần thành công. Không nhầm với OCC, vốn xử lý xung đột phiên bản giữa các lần sửa.",
+      "id": "49-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: kiểm soát đồng thời lạc quan",
+      "accepted": [
+        "optimistic concurrency control",
+        "OCC"
+      ],
+      "explanation": "OCC kiểm tra phiên bản trước khi cập nhật và phát hiện dữ liệu đã đổi. Nó không có nghĩa khóa hàng từ khi người dùng mở màn hình.",
+      "id": "49-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bảng idempotency bền vững nên lưu thông tin nào?",
+      "choices": [
+        "Mật khẩu người dùng dạng rõ",
+        "Chỉ một cờ ở browser",
+        "Key theo tenant/endpoint, hash payload, trạng thái và kết quả replay",
+        "Chỉ một timestamp toàn cục"
+      ],
+      "answer": 2,
+      "explanation": "Cần phân biệt phạm vi key, xác minh payload và khôi phục kết quả đã xử lý. Chỉ cờ client không ngăn request trùng ở server sau crash.",
+      "id": "49-q03"
+    },
+    {
+      "kind": "single",
+      "prompt": "TTL của bản ghi idempotency nên chọn thế nào?",
+      "choices": [
+        "Luôn đúng 60 giây cho mọi API",
+        "Xóa ngay trước commit",
+        "Không liên quan đến khả năng client gửi lại",
+        "Theo cửa sổ retry và yêu cầu nghiệp vụ đã công bố"
+      ],
+      "answer": 3,
+      "explanation": "TTL phải bao phủ khoảng retry hợp lệ; xóa quá sớm có thể cho phép tác dụng lặp. 60 giây của lock minh họa không phải thời gian lưu kết quả bắt buộc.",
+      "id": "49-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Client gửi lại cùng key nhưng payload khác, server nên làm gì?",
+      "choices": [
+        "Từ chối theo hợp đồng vì key đã gắn với payload khác",
+        "Thực thi payload mới dưới key cũ",
+        "Replay kết quả khác tenant",
+        "Bỏ hash payload để giảm CPU"
+      ],
+      "answer": 0,
+      "explanation": "Key phải liên kết với một thao tác xác định; thay payload cần key mới hoặc phản hồi lỗi rõ ràng. Replay mù theo key có thể che giấu lỗi client hoặc lộ dữ liệu.",
+      "id": "49-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "DB commit xong nhưng tiến trình chết trước khi ghi kết quả vào Redis: rủi ro là gì?",
+      "choices": [
+        "OCC tự lưu mọi response",
+        "Retry có thể tạo tác dụng lần hai nếu chỉ dựa vào Redis",
+        "Redis tự rollback DB",
+        "Client chắc chắn nhận response cũ"
+      ],
+      "answer": 1,
+      "explanation": "Commit DB và ghi Redis là hai thao tác tách rời nên có khoảng trống khi crash. Lưu idempotency cùng transaction nghiệp vụ giúp xử lý khoảng trống này.",
+      "id": "49-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao khóa Redis cần token sở hữu khi xóa?",
+      "choices": [
+        "Để thay toàn bộ kiểm tra quyền",
+        "Vì DEL tự kiểm tra chủ khóa",
+        "Tránh xóa khóa mới của request khác sau khi khóa cũ hết hạn",
+        "Để tăng TTL vô hạn"
+      ],
+      "answer": 2,
+      "explanation": "Compare-and-delete chỉ nhả khóa nếu token còn thuộc request hiện tại. DEL vô điều kiện có thể xóa khóa người khác vừa lấy sau timeout.",
+      "id": "49-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "UPDATE có WHERE version=3 và tăng version trả về 0 hàng. Nên hiểu thế nào?",
+      "choices": [
+        "Đã cập nhật thành công nhưng không có dữ liệu",
+        "Nên ghi đè vô điều kiện",
+        "Có thể bỏ kiểm tra version lần sau",
+        "Không cập nhật được theo tiền điều kiện; cần xử lý xung đột hoặc bản ghi không tồn tại"
+      ],
+      "answer": 3,
+      "explanation": "Số hàng 0 cho biết không có bản ghi thỏa điều kiện, thường là version đã đổi hoặc bản ghi không tồn tại. Đừng coi 0 là thành công rồi ghi đè mất thay đổi.",
+      "id": "49-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trong cập nhật theo If-Match/ETag, mã nào thể hiện tiền điều kiện không thỏa?",
+      "choices": [
+        "412 Precondition Failed",
+        "200 OK",
+        "202 Accepted",
+        "301 Moved Permanently"
+      ],
+      "answer": 0,
+      "explanation": "412 diễn đạt tiền điều kiện không còn đúng; hợp đồng có thể dùng 409 cho loại xung đột khác. Không trả 200 khi server từ chối cập nhật.",
+      "id": "49-q09"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cursor dựa trên createdAt nên xử lý các hàng cùng thời gian ra sao?",
+      "choices": [
+        "Chỉ đổi sang UUIDv7 là khỏi ORDER BY",
+        "Thêm khóa duy nhất như id vào ORDER BY và cursor",
+        "Bỏ các hàng trùng createdAt",
+        "Dùng OFFSET ngẫu nhiên"
+      ],
+      "answer": 1,
+      "explanation": "Cursor ghép tạo thứ tự ổn định khi nhiều hàng có cùng createdAt. UUIDv7 có tính thời gian nhưng không thay yêu cầu sắp xếp rõ và tie-breaker.",
+      "id": "49-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "UUIDv7 có ưu điểm gì so với UUIDv4 khi dùng index?",
+      "choices": [
+        "Luôn thay thế createdAt trong mọi nghiệp vụ",
+        "Loại bỏ hoàn toàn mọi xung đột thứ tự",
+        "Tính gần theo thời gian có thể tăng locality của index",
+        "Bảo đảm phân quyền cho mọi đối tượng"
+      ],
+      "answer": 2,
+      "explanation": "UUIDv7 có phần thời gian nên thường có locality tốt hơn UUIDv4 ngẫu nhiên. Điều đó không biến ID thành chính sách quyền hoặc quy tắc thứ tự nghiệp vụ đầy đủ.",
+      "id": "49-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Điểm bất lợi của OFFSET rất lớn là gì?",
+      "choices": [
+        "Không thể dùng SQL",
+        "Tự làm client idempotent",
+        "Bảo đảm snapshot nhất quán",
+        "Database có thể phải duyệt và bỏ qua nhiều hàng"
+      ],
+      "answer": 3,
+      "explanation": "OFFSET sâu thường tăng lượng hàng phải đi qua trước khi lấy trang cần thiết. Chuyển cursor vẫn cần index và thứ tự phù hợp.",
+      "id": "49-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trong các phản hồi sau, lỗi nào thường có thể retry với backoff và jitter?",
+      "choices": [
+        "503 do phụ thuộc tạm thời không sẵn sàng",
+        "403 do thiếu quyền chưa được thay đổi",
+        "422 do payload không hợp lệ chưa sửa",
+        "400 do định dạng sai chưa sửa"
+      ],
+      "answer": 0,
+      "explanation": "Lỗi tạm thời có thể hết sau thời gian chờ nên retry có giới hạn là hợp lý. Lặp nguyên request sai quyền hoặc sai payload thường không giải quyết nguyên nhân.",
+      "id": "49-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Contract-first giúp frontend và backend làm song song bằng cách nào?",
+      "choices": [
+        "Đợi backend xong mới viết giao diện",
+        "Chốt schema/hợp đồng và dùng mock theo hợp đồng",
+        "Chỉ trao đổi bằng tên hàm miệng",
+        "Bỏ validate vì đã có TypeScript"
+      ],
+      "answer": 1,
+      "explanation": "OpenAPI/schema cho phép sinh type và mock từ ranh giới đã thống nhất. TypeScript ở client không thay validate dữ liệu ở runtime.",
+      "id": "49-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Phát biểu nào đúng về GraphQL và cache HTTP?",
+      "choices": [
+        "POST mặc định luôn được CDN cache an toàn",
+        "Query người dùng nào cũng có thể dùng một cache public",
+        "GET/persisted queries có thể hỗ trợ cache nếu key và quyền phù hợp",
+        "GraphQL luôn không thể cache"
+      ],
+      "answer": 2,
+      "explanation": "GraphQL không cấm cache; cách dùng phương thức, persisted query và cache policy quyết định khả năng cache. Đừng chia sẻ kết quả cá nhân hóa qua key thiếu danh tính.",
+      "id": "49-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cần luồng sự kiện chủ yếu từ server về trình duyệt, lựa chọn nào phù hợp để đánh giá?",
+      "choices": [
+        "Bắt buộc gRPC trực tiếp trên mọi browser",
+        "Chỉ polling vô hạn không đo chi phí",
+        "Bỏ kết nối mạng và dựa vào cache",
+        "SSE, cùng yêu cầu reconnect và xác thực"
+      ],
+      "answer": 3,
+      "explanation": "SSE phù hợp cho luồng sự kiện một chiều server→client. Nếu cần hai chiều liên tục thì WebSocket là phương án khác cần so theo bối cảnh.",
+      "id": "49-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Hai người cùng sửa một bản ghi, giải pháp nào giúp tránh lost update?",
+      "choices": [
+        "OCC với version/ETag và UI xử lý xung đột",
+        "Chỉ thêm nút Save disabled phía client",
+        "Luôn ghi bản đến sau đè bản trước",
+        "Chỉ tạo Idempotency-Key khác nhau"
+      ],
+      "answer": 0,
+      "explanation": "OCC kiểm tra người sửa dựa trên phiên bản nào và báo xung đột khi đã đổi. Idempotency chống lặp một thao tác, không tự ngăn hai thao tác khác nhau ghi đè.",
+      "id": "49-q17"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The client are send a version.",
+        "The client sends a version.",
+        "The client send a version.",
+        "The client sending a version."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít The client cần động từ sends ở hiện tại đơn. Dùng send không có s hoặc V-ing đứng một mình là sai.",
+      "id": "49-q18"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "Idempotency keys should checked.",
+        "Idempotency keys should be checks.",
+        "Idempotency keys should be checked.",
+        "Idempotency keys should are checked."
+      ],
+      "answer": 2,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "49-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + can + động từ nguyên mẫu.",
+      "choices": [
+        "If a temporary failure occurs, we can retries the request.",
+        "If a temporary failure occurs, we can to retry the request.",
+        "If a temporary failure occurs, we can retrying the request.",
+        "If a temporary failure occurs, we can retry the request."
+      ],
+      "answer": 3,
+      "explanation": "Sau can phải dùng động từ nguyên mẫu không to: retry. Retries, to retry và retrying đều sai trong vị trí này.",
+      "id": "49-q20"
+    }
+  ]
+}

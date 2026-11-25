@@ -60,7 +60,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/api-keys/` | Provider AI, model, mã hóa API key |
 | `app/src/modules/prompts/` | Kho prompt: dữ liệu, nhập, job crawl, media, lịch |
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
-| `app/src/modules/roadmap/` | Trang lộ trình |
+| `app/src/modules/roadmap/` | Module Roadmap cũ; nội dung đã gộp vào Engineering Studio (bài 47–63), code cũ chờ T9 loại bỏ |
 | `app/src/modules/runtime-ops/` | Services trong menu Vận hành: registry service, lệnh, trạng thái, ops agent |
 | `app/src/modules/jobs-monitor/` | Jobs trong menu Vận hành: adapter đọc job/batch/worker, phát hiện job treo |
 | `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |

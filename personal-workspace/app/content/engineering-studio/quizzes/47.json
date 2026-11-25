@@ -1,0 +1,286 @@
+{
+  "lessonId": "47",
+  "title": "Ôn tập: Phần 1: Web end-to-end",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: hệ thống phân giải tên miền",
+      "accepted": [
+        "DNS",
+        "Domain Name System"
+      ],
+      "explanation": "DNS ánh xạ tên miền sang địa chỉ mạng. CDN phân phối nội dung, không thay thế quá trình phân giải tên miền.",
+      "id": "47-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: bắt tay TCP ba bước",
+      "accepted": [
+        "TCP 3-Way Handshake",
+        "TCP three-way handshake"
+      ],
+      "explanation": "TCP three-way handshake gồm SYN, SYN-ACK, ACK để thiết lập kết nối. Không gộp bước mã hóa TLS thành một trong ba bước này.",
+      "id": "47-q02"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: bảo mật tầng vận chuyển phiên bản 1.3",
+      "accepted": [
+        "TLS 1.3",
+        "Transport Layer Security 1.3"
+      ],
+      "explanation": "TLS 1.3 bảo vệ dữ liệu trên đường truyền. TCP cung cấp vận chuyển tin cậy nhưng tự nó không mã hóa dữ liệu.",
+      "id": "47-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: ghép kênh HTTP/2",
+      "accepted": [
+        "HTTP/2 multiplexing"
+      ],
+      "explanation": "HTTP/2 multiplexing ghép nhiều stream trên một kết nối TCP. Mất gói TCP vẫn có thể làm nhiều stream phải chờ, không nên gọi đây là hết mọi nghẽn đầu hàng.",
+      "id": "47-q04"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: giao thức vận chuyển dựa trên UDP mà HTTP/3 sử dụng",
+      "accepted": [
+        "QUIC",
+        "HTTP/3 QUIC"
+      ],
+      "explanation": "QUIC cung cấp stream tin cậy trên UDP cho HTTP/3. HTTP/3 không dùng TCP; UDP ở nền không có nghĩa ứng dụng bỏ truyền lại dữ liệu.",
+      "id": "47-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: chiến lược kết xuất giao diện",
+      "accepted": [
+        "rendering strategies",
+        "rendering strategy"
+      ],
+      "explanation": "Rendering strategies là lựa chọn nơi và thời điểm sinh giao diện. Đừng nhầm mọi chiến lược kết xuất với hydration ở trình duyệt.",
+      "id": "47-q06"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: kết xuất tại trình duyệt",
+      "accepted": [
+        "CSR",
+        "client-side rendering"
+      ],
+      "explanation": "CSR chạy logic kết xuất phía client. SSR sinh HTML tại server nên không đồng nghĩa CSR.",
+      "id": "47-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: kết xuất phía máy chủ theo yêu cầu",
+      "accepted": [
+        "SSR",
+        "server-side rendering"
+      ],
+      "explanation": "SSR sinh HTML động theo request. SSG tạo trang trước ở thời điểm build, không cần render lại cho từng request.",
+      "id": "47-q08"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: tạo trang tĩnh khi build",
+      "accepted": [
+        "SSG",
+        "static site generation"
+      ],
+      "explanation": "SSG tạo sẵn HTML cho nội dung phù hợp. Nội dung riêng tư thay đổi theo từng người không thể đưa nguyên vào một bản HTML công khai dùng chung.",
+      "id": "47-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: tái tạo trang tĩnh tăng dần",
+      "accepted": [
+        "ISR",
+        "incremental static regeneration"
+      ],
+      "explanation": "ISR cho phép tái tạo trang tĩnh sau build theo chính sách cập nhật. Đừng nhầm đây là SSR cho mọi request.",
+      "id": "47-q10"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: thành phần React chạy phía máy chủ",
+      "accepted": [
+        "RSC",
+        "React Server Components",
+        "React Server Component"
+      ],
+      "explanation": "RSC chạy logic component ở server và gửi payload phục vụ giao diện. Không phải toàn bộ mã component server đều được gửi xuống làm JavaScript client.",
+      "id": "47-q11"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: mạng phân phối nội dung",
+      "accepted": [
+        "CDN",
+        "content delivery network"
+      ],
+      "explanation": "CDN lưu và phân phối nội dung từ các điểm gần người dùng. Cache hit chỉ nhanh khi dữ liệu có sẵn và chính sách cache cho phép.",
+      "id": "47-q12"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: hàm thực thi ở biên mạng",
+      "accepted": [
+        "edge functions",
+        "edge function"
+      ],
+      "explanation": "Edge functions thực thi logic tại điểm biên. Vị trí gần người dùng không tự bảo đảm mọi lần chạy đều dưới 20ms.",
+      "id": "47-q13"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: header HTTP điều khiển chính sách bộ nhớ đệm",
+      "accepted": [
+        "Cache-Control",
+        "HTTP Cache-Control"
+      ],
+      "explanation": "Cache-Control quy định cách cache xử lý phản hồi. Không nên cache công khai HTML cá nhân hóa chỉ vì muốn giảm TTFB.",
+      "id": "47-q14"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: cơ chế trả dữ liệu cache cũ và cập nhật ngầm",
+      "accepted": [
+        "stale-while-revalidate"
+      ],
+      "explanation": "Stale-while-revalidate cho phép phục vụ bản cũ trong cửa sổ cho phép và revalidate nền. Không dùng nó để bỏ qua yêu cầu dữ liệu phải mới hoặc phân quyền.",
+      "id": "47-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trang tài liệu công khai chỉ đổi khi xuất bản phù hợp nhất với lựa chọn nào?",
+      "choices": [
+        "SSR bắt buộc cho mọi lượt xem",
+        "Cache công khai HTML chứa session",
+        "Chỉ CSR mới hỗ trợ SEO",
+        "SSG, kèm chính sách cập nhật khi xuất bản"
+      ],
+      "answer": 3,
+      "explanation": "SSG tận dụng nội dung được tạo trước và cache khi không cần cá nhân hóa từng request. Đừng chọn SSR cho mọi trang chỉ vì ứng dụng dùng React.",
+      "id": "47-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trang hiển thị số dư riêng theo session cần cân nhắc điều gì?",
+      "choices": [
+        "Render dữ liệu theo danh tính và tránh cache công khai kết quả riêng tư",
+        "Dùng chung HTML cache cho mọi tài khoản",
+        "Bỏ kiểm tra quyền vì đã SSR",
+        "Đưa session vào URL CDN công khai"
+      ],
+      "answer": 0,
+      "explanation": "SSR phù hợp khi cần dữ liệu theo request nhưng vẫn phải kiểm tra quyền và cache đúng phạm vi. SSR tự nó không ngăn CDN phát nhầm dữ liệu.",
+      "id": "47-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Network Timing cho thấy TTFB cao sau khi DNS và TCP/TLS đã xong. Nên điều tra gì tiếp?",
+      "choices": [
+        "Kết luận file CSS tải chậm là nguyên nhân duy nhất",
+        "Trace app server, truy vấn DB và waterfall",
+        "Chỉ đổi DNS mà không đo server",
+        "Tăng kích thước bundle client"
+      ],
+      "answer": 1,
+      "explanation": "TTFB bao gồm thời gian chờ server chuẩn bị phản hồi cùng độ trễ mạng. Đừng quy mọi TTFB cao cho DNS khi pha đó đã kết thúc nhanh.",
+      "id": "47-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dữ liệu bán động dùng stale-while-revalidate an toàn khi nào?",
+      "choices": [
+        "Khi không có cơ chế revalidate",
+        "Khi yêu cầu luôn đọc phiên bản mới nhất",
+        "Có giới hạn thời gian cũ chấp nhận được và phạm vi cache phù hợp",
+        "Khi đó là dữ liệu riêng tư nhưng cache public"
+      ],
+      "answer": 2,
+      "explanation": "SWR đánh đổi độ mới lấy phản hồi nhanh nên cần cửa sổ stale và cache key đúng. Dữ liệu đòi hỏi luôn mới không thể chấp nhận bản cũ chỉ vì cache nhanh.",
+      "id": "47-q19"
+    },
+    {
+      "kind": "single",
+      "prompt": "HTTP/2 multiplexing còn hạn chế nào?",
+      "choices": [
+        "Mỗi stream bắt buộc có một kết nối TCP riêng",
+        "Mọi mất gói được bỏ qua vĩnh viễn",
+        "Chỉ tải được một request trong cả kết nối",
+        "Mất gói TCP có thể khiến nhiều stream cùng chờ"
+      ],
+      "answer": 3,
+      "explanation": "HTTP/2 ghép stream nhưng vẫn dựa trên TCP có thứ tự. Đừng cho rằng multiplexing loại bỏ nghẽn đầu hàng ở tầng vận chuyển.",
+      "id": "47-q20"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một sơ đồ request phục vụ vận hành cần có gì ngoài đường đi thành công?",
+      "choices": [
+        "Nhánh lỗi DB/worker và phản hồi hoặc cơ chế khôi phục",
+        "Chỉ biểu tượng client và server",
+        "Bỏ trust boundary để bớt chi tiết",
+        "Khẳng định mọi cache hit luôn dưới 20ms"
+      ],
+      "answer": 0,
+      "explanation": "Nhánh lỗi giúp xác định hệ thống phản ứng thế nào khi phụ thuộc hỏng. Sơ đồ chỉ có happy path không đủ để đánh giá độ tin cậy.",
+      "id": "47-q21"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao SSR có truy vấn DB thường có TTFB cao hơn file tĩnh ở CDN?",
+      "choices": [
+        "Vì mọi Server Component đều chạy ở browser",
+        "Có thêm công việc xử lý và truy vấn ở đường phản hồi",
+        "Vì TLS chỉ tồn tại với SSR",
+        "Vì CDN không dùng HTTP"
+      ],
+      "answer": 1,
+      "explanation": "SSR thường thêm xử lý động trước phản hồi trong khi CDN có thể trả bản đã có. Đây là xu hướng cần đo, không phải bất đẳng thức đúng cho mọi mạng và mọi cache state.",
+      "id": "47-q22"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The server rendering HTML.",
+        "The server are render HTML.",
+        "The server renders HTML.",
+        "The server render HTML."
+      ],
+      "answer": 2,
+      "explanation": "Chủ ngữ số ít The server cần động từ renders ở hiện tại đơn. Dùng render không có s hoặc V-ing đứng một mình là sai.",
+      "id": "47-q23"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "Cache headers should are checked.",
+        "Cache headers should checked.",
+        "Cache headers should be checks.",
+        "Cache headers should be checked."
+      ],
+      "answer": 3,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "47-q24"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + can + động từ nguyên mẫu.",
+      "choices": [
+        "If a request fails, we can retry the request.",
+        "If a request fails, we can retries the request.",
+        "If a request fails, we can to retry the request.",
+        "If a request fails, we can retrying the request."
+      ],
+      "answer": 0,
+      "explanation": "Sau can phải dùng động từ nguyên mẫu không to: retry. Retries, to retry và retrying đều sai trong vị trí này.",
+      "id": "47-q25"
+    }
+  ]
+}

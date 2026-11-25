@@ -1,6 +1,6 @@
 # Phần 11: Luyện phỏng vấn
 
-Khung phỏng vấn System Design 45–60 phút, kỹ năng Think-Out-Loud, Mock Interview và 3 câu chuyện STAR.
+Khung phỏng vấn System Design 45–60 phút, kỹ năng trình bày suy nghĩ (think out loud), phỏng vấn thử (mock interview) và 3 câu chuyện STAR.
 
 > **Thời gian:** Tuần 20
 
@@ -25,13 +25,13 @@ Phỏng vấn System Design không phải là một bài kiểm tra trắc nghi�
 
 ### Ví dụ thực tế: Câu chuyện STAR từ Personal Workspace
 
-Ví dụ câu chuyện STAR: Sự cố rò rỉ bộ nhớ khi render clip Remotion trên worker máy chủ cá nhân -> Hành động: Cách ly tiến trình con, gắn memory limit và timeout cho ffmpeg -> Kết quả: Hệ thống chạy liên tục 30 ngày không crash, giảm 60% thời gian xử lý video.
+Ví dụ giả định để luyện STAR (cần thay bằng trải nghiệm và số đo thật khi phỏng vấn): Sự cố rò rỉ bộ nhớ khi render clip Remotion trên worker máy chủ cá nhân -> Hành động: Cách ly tiến trình con, gắn memory limit và timeout cho ffmpeg -> Kết quả: Hệ thống chạy liên tục 30 ngày không crash, giảm 60% thời gian xử lý video.
 
 ### Điểm cốt lõi
-- Tuyệt đối không lao vào vẽ chi tiết ngay ở phút đầu tiên; luôn dành ít nhất 5 phút để làm rõ phạm vi và yêu cầu.
+- Dành khoảng 5 phút đầu để làm rõ phạm vi và yêu cầu trước khi vẽ chi tiết; điều chỉnh theo thời lượng và hướng dẫn của người phỏng vấn.
 
 ### Cạm bẫy & Đánh đổi
-- Bảo thủ, cố chấp bảo vệ thiết kế của mình khi người phỏng vấn đã đưa ra gợi ý gợi mở hoặc chỉ ra lỗ hổng hiển nhiên.
+- Bảo vệ thiết kế thiếu căn cứ khi người phỏng vấn đã gợi ý hoặc chỉ ra lỗ hổng; cần kiểm tra giả định, ghi nhận đánh đổi và điều chỉnh khi có bằng chứng.
 
 ## Kiểm tra tự đánh giá
 
@@ -39,3 +39,9 @@ Ví dụ câu chuyện STAR: Sự cố rò rỉ bộ nhớ khi render clip Remot
 
 ## Tài liệu tham khảo
 - Nguồn: system-design-study-plan.md (## Phần 11: Luyện phỏng vấn (tuần 20))
+
+## Liên quan
+
+- [Bài 14: Senior Frontend System Design & Engineering Leadership](/engineering-studio/lessons/14)
+- [Bài 28: System Design at Scale](/engineering-studio/lessons/28)
+- [Bài 30: Architecture Trade-offs & ADR](/engineering-studio/lessons/30)

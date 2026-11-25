@@ -448,6 +448,9 @@ resources:
   - id: glossary
     title: Glossary
     file: resources/glossary.md
+  - id: learning-map
+    title: Bản đồ liên kết bài học
+    file: resources/learning-map.md
 # How a lesson's `##` sections map to the reader tabs. Sections that match nothing go to `content`.
 tabRules:
   numbered:

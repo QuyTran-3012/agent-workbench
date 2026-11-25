@@ -1,0 +1,279 @@
+{
+  "lessonId": "50",
+  "title": "Ôn tập: Phần 4: Dữ liệu",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: migration mở rộng rồi thu gọn tương thích song song",
+      "accepted": [
+        "expand and contract migration",
+        "expand & contract migration",
+        "expand/contract migration",
+        "expand & contract migration (parallel run)"
+      ],
+      "explanation": "Expand/contract thêm cấu trúc mới, chuyển dữ liệu và consumer rồi mới bỏ cấu trúc cũ. Đổi tên trực tiếp khi consumer cũ còn chạy có thể làm ứng dụng lỗi.",
+      "id": "50-q01"
+    },
+    {
+      "kind": "single",
+      "prompt": "Index Only Scan có điều kiện quan trọng nào ngoài việc có index?",
+      "choices": [
+        "Chỉ cần tên bảng có hậu tố index",
+        "Index có dữ liệu cần đọc và visibility map cho phép tránh truy cập heap ở các trang tương ứng",
+        "Bất kỳ index nào cũng đủ cho mọi SELECT",
+        "Không cần quan tâm tính hiển thị của tuple"
+      ],
+      "answer": 1,
+      "explanation": "Index phải cung cấp cột cần thiết và PostgreSQL vẫn phải kiểm tra tính hiển thị, có thể cần heap fetch. Đừng hiểu Index Only Scan là luôn không đọc heap trong mọi tình huống.",
+      "id": "50-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khác biệt chính giữa Index Scan và Index Only Scan là gì?",
+      "choices": [
+        "Index Only Scan luôn quét toàn bộ bảng",
+        "Hai tên chỉ khác cách viết",
+        "Index Scan thường lấy dữ liệu từ heap sau khi tìm vị trí qua index",
+        "Index Scan không dùng index"
+      ],
+      "answer": 2,
+      "explanation": "Index Scan dùng index để tìm tuple rồi đọc heap khi cần. Index Only Scan có khả năng trả dữ liệu từ index nếu đáp ứng điều kiện, không phải tên khác của full scan.",
+      "id": "50-q03"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao backfill 10 triệu hàng nên chia batch?",
+      "choices": [
+        "Để bảo đảm không có WAL nào",
+        "Để bỏ đối soát dữ liệu",
+        "Vì PostgreSQL không hỗ trợ UPDATE nhiều hàng",
+        "Giảm transaction dài, khóa và áp lực tài nguyên; dễ checkpoint"
+      ],
+      "answer": 3,
+      "explanation": "Batch giúp kiểm soát tải và tiếp tục sau lỗi. Nó vẫn tạo WAL và vẫn cần kiểm tra dữ liệu, không tự miễn mọi chi phí ghi.",
+      "id": "50-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Checkpoint trong backfill giúp gì?",
+      "choices": [
+        "Tiếp tục từ vị trí đã xử lý sau khi job gián đoạn",
+        "Mã hóa mọi hàng tự động",
+        "Thay thế backup",
+        "Loại bỏ nhu cầu xác minh dữ liệu"
+      ],
+      "answer": 0,
+      "explanation": "Checkpoint ghi tiến độ giúp tránh làm lại toàn bộ khi crash. Nó không chứng minh dữ liệu đã đúng nếu thiếu đối soát và thiết kế lặp an toàn.",
+      "id": "50-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bước Expand trong kế hoạch đổi cột là gì?",
+      "choices": [
+        "Đổi khóa phân quyền của người dùng",
+        "Thêm cột mới tương thích với consumer đang chạy",
+        "Xóa cột cũ ngay",
+        "Dừng mọi app vô thời hạn"
+      ],
+      "answer": 1,
+      "explanation": "Expand mở cấu trúc mới mà phiên bản cũ vẫn chạy được. Xóa cột cũ thuộc giai đoạn thu gọn sau khi consumer đã chuyển.",
+      "id": "50-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dual Write nhằm mục đích gì trong quá trình chuyển cột?",
+      "choices": [
+        "Bỏ qua lỗi ghi một bên",
+        "Bảo đảm không còn cần backfill",
+        "Giữ cột cũ và mới được cập nhật trong giai đoạn chuyển tiếp",
+        "Nhân đôi mọi dữ liệu mãi mãi"
+      ],
+      "answer": 2,
+      "explanation": "Dual write hỗ trợ các phiên bản ứng dụng đọc hai cấu trúc trong thời gian chuyển. Dữ liệu lịch sử vẫn cần backfill và hai đường ghi cần xử lý nhất quán.",
+      "id": "50-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi nào mới nên Contract và xóa cột cũ?",
+      "choices": [
+        "Ngay khi vừa thêm cột mới",
+        "Trước khi backfill",
+        "Chỉ cần một request đọc cột mới thành công",
+        "Sau khi chuyển consumer, đối soát và xác nhận không còn phụ thuộc cột cũ"
+      ],
+      "answer": 3,
+      "explanation": "Contract loại bỏ cấu trúc cũ sau chuyển đổi an toàn. Một request mới chạy được không chứng minh mọi phiên bản app và job nền đã ngừng dùng cột cũ.",
+      "id": "50-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cái giá của việc thêm nhiều index là gì?",
+      "choices": [
+        "Tăng dung lượng và công việc bảo trì khi ghi",
+        "Chỉ tăng tốc mọi thao tác miễn phí",
+        "Giảm WAL về 0",
+        "Thay thế mọi constraint nghiệp vụ"
+      ],
+      "answer": 0,
+      "explanation": "Mỗi index cần được cập nhật khi dữ liệu liên quan thay đổi. Chỉ thêm index có workload chứng minh lợi ích, không xem đây là tối ưu miễn phí.",
+      "id": "50-q09"
+    },
+    {
+      "kind": "single",
+      "prompt": "Công cụ nào giúp quan sát plan và I/O truy vấn theo bài học?",
+      "choices": [
+        "Tắt mọi index trước khi đo",
+        "EXPLAIN (ANALYZE, BUFFERS)",
+        "Chỉ nhìn số dòng của file SQL",
+        "Chỉ tăng timeout client"
+      ],
+      "answer": 1,
+      "explanation": "EXPLAIN ANALYZE cùng BUFFERS giúp so plan, số hàng và truy cập bộ đệm. Tăng timeout không xác định được nguyên nhân truy vấn chậm.",
+      "id": "50-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Người dùng vừa ghi rồi đọc replica thấy giá trị cũ: nguyên nhân hợp lý là gì?",
+      "choices": [
+        "Do HTTP không hỗ trợ dữ liệu mới",
+        "Do mọi transaction đã rollback",
+        "Replication lag",
+        "Do ID phải là số nguyên"
+      ],
+      "answer": 2,
+      "explanation": "Replica có thể chưa phát lại bản ghi mới từ primary. Không nên kết luận dữ liệu mất chỉ từ một lần đọc replica chậm đồng bộ.",
+      "id": "50-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Muốn bảo đảm read-your-writes khi replica còn chậm nên làm gì?",
+      "choices": [
+        "Luôn đợi đúng 5 giây là bảo đảm",
+        "Đọc replica ngẫu nhiên",
+        "Bỏ qua phiên bản dữ liệu",
+        "Đọc primary hoặc chờ replica phát lại đến vị trí ghi"
+      ],
+      "answer": 3,
+      "explanation": "Theo dõi vị trí phát lại hoặc đọc primary cung cấp cơ sở bảo đảm. Cửa sổ 5–10 giây chỉ là heuristic và có thể thiếu khi lag lớn.",
+      "id": "50-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bảng đạt hàng chục triệu hàng có bắt buộc sharding ngay không?",
+      "choices": [
+        "Không; đánh giá index, workload và khả năng vận hành trước",
+        "Có; số hàng là tiêu chí duy nhất",
+        "Có; bỏ mọi transaction ngay",
+        "Không bao giờ cần xem khả năng mở rộng"
+      ],
+      "answer": 0,
+      "explanation": "Quy mô hàng là một tín hiệu nhưng chưa xác định nút nghẽn. Sharding thêm chi phí phân tán, cần chứng minh lợi ích so với tối ưu và partition.",
+      "id": "50-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khóa pg_advisory_xact_lock được nhả khi nào?",
+      "choices": [
+        "Chỉ sau khi khởi động lại DB",
+        "Khi transaction kết thúc",
+        "Khi video render xong dù transaction đã kết thúc trước",
+        "Khi người dùng đóng browser"
+      ],
+      "answer": 1,
+      "explanation": "Khóa advisory dạng transaction chỉ tồn tại trong transaction đó. Không thể dựa vào nó một mình để khóa worker chạy ngoài transaction trong nhiều phút.",
+      "id": "50-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Worker ngoài transaction cần thêm cơ chế gì để tránh xử lý trùng?",
+      "choices": [
+        "Chỉ đổi tên job",
+        "Không cần vì có PostgreSQL",
+        "Claim/lease và idempotency theo vòng đời job",
+        "Chỉ advisory lock đã được nhả"
+      ],
+      "answer": 2,
+      "explanation": "Lease quản lý quyền xử lý theo thời gian và idempotency bảo vệ tác dụng khi retry. Sự hiện diện của DB không tự cung cấp hai cơ chế này.",
+      "id": "50-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Cần lưu file ảnh/video lớn, hướng thiết kế nào được nêu trong bài?",
+      "choices": [
+        "Đưa mọi byte vào mọi B-Tree index",
+        "Chỉ lưu vào DNS",
+        "Dùng cache Redis làm kho bền vững duy nhất",
+        "Object storage cùng URL ký sẵn phù hợp"
+      ],
+      "answer": 3,
+      "explanation": "Object storage phù hợp cho file lớn và signed URL kiểm soát quyền truy cập tạm thời. Cache không thay kho lưu trữ bền vững chỉ vì truy cập nhanh.",
+      "id": "50-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi đổi schema bảng lớn mà nhiều phiên bản app còn chạy, cách trả lời phỏng vấn phù hợp là gì?",
+      "choices": [
+        "Mô tả Expand → Dual Write → Backfill → chuyển đọc và Contract",
+        "RENAME rồi hy vọng consumer tự đổi",
+        "Xóa bảng cũ trước để dễ đối soát",
+        "Chỉ nói dùng NoSQL"
+      ],
+      "answer": 0,
+      "explanation": "Kế hoạch cần giữ tương thích trong suốt giai đoạn chuyển và chỉ xóa sau kiểm chứng. Chọn công nghệ khác không thay thế trình tự migration an toàn.",
+      "id": "50-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một UPDATE khổng lồ có thể gây vấn đề vận hành nào?",
+      "choices": [
+        "Luôn nhanh hơn batch ở mọi workload",
+        "Transaction dài, nhiều WAL và tăng lag/áp lực tài nguyên",
+        "Tự động giảm mọi lock",
+        "Không cần rollback hay retry"
+      ],
+      "answer": 1,
+      "explanation": "Ghi quá lớn một lần có thể giữ tài nguyên lâu và làm replica trễ. Chia batch cần đo và điều tiết tải, không phải cứ thêm sleep là bảo đảm an toàn.",
+      "id": "50-q18"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The index storeing keys.",
+        "The index are store keys.",
+        "The index stores keys.",
+        "The index store keys."
+      ],
+      "answer": 2,
+      "explanation": "Chủ ngữ số ít The index cần động từ stores ở hiện tại đơn. Dùng store không có s hoặc V-ing đứng một mình là sai.",
+      "id": "50-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "Migration batches should are checked.",
+        "Migration batches should checked.",
+        "Migration batches should be checks.",
+        "Migration batches should be checked."
+      ],
+      "answer": 3,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "50-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + can + động từ nguyên mẫu.",
+      "choices": [
+        "If a backfill job fails, we can retry the request.",
+        "If a backfill job fails, we can retries the request.",
+        "If a backfill job fails, we can to retry the request.",
+        "If a backfill job fails, we can retrying the request."
+      ],
+      "answer": 0,
+      "explanation": "Sau can phải dùng động từ nguyên mẫu không to: retry. Retries, to retry và retrying đều sai trong vị trí này.",
+      "id": "50-q21"
+    }
+  ]
+}

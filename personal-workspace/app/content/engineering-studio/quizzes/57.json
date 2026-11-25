@@ -1,0 +1,270 @@
+{
+  "lessonId": "57",
+  "title": "Luyện phỏng vấn System Design và STAR",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Trong 5 phút đầu bài phỏng vấn nên ưu tiên gì?",
+      "choices": [
+        "Làm rõ phạm vi, người dùng và yêu cầu phi chức năng",
+        "Vẽ ngay mọi microservice",
+        "Viết code endpoint đầu tiên",
+        "Chọn database theo thói quen"
+      ],
+      "answer": 0,
+      "explanation": "Làm rõ yêu cầu định hướng thiết kế và ước lượng; chọn công nghệ trước dễ giải sai bài toán.",
+      "id": "57-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: buổi phỏng vấn thử.",
+      "accepted": [
+        "Mock interview"
+      ],
+      "explanation": "Mock interview mô phỏng buổi trao đổi để nhận phản hồi; không phải buổi phỏng vấn tuyển dụng thật.",
+      "id": "57-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khung 4 bước trong bài theo thứ tự nào?",
+      "choices": [
+        "Đi sâu DB trước mọi yêu cầu",
+        "Làm rõ, ước lượng, thiết kế tổng thể, đi sâu và đánh đổi",
+        "Code, deploy, tuyển người, viết tài liệu",
+        "Chọn cloud, chọn màu, code, test"
+      ],
+      "answer": 1,
+      "explanation": "Khung đi từ bài toán tới quy mô và kiến trúc rồi mới chi tiết; đảo thứ tự dễ lãng phí thời gian vào phần ngoài phạm vi.",
+      "id": "57-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: trình bày thành lời quá trình suy nghĩ.",
+      "accepted": [
+        "Think out loud"
+      ],
+      "explanation": "Think out loud cho người nghe hiểu giả định và lý do; không phải nói liên tục mà thiếu cấu trúc.",
+      "id": "57-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "STAR viết đầy đủ là gì?",
+      "choices": [
+        "Scale, Trace, Auth, Retry",
+        "Server, Token, Agent, RAG",
+        "Situation, Task, Action, Result",
+        "System, Technology, API, Release"
+      ],
+      "answer": 2,
+      "explanation": "STAR tổ chức câu chuyện theo bối cảnh, nhiệm vụ, hành động và kết quả; không phải tên các tầng kiến trúc.",
+      "id": "57-q05"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: sự đánh đổi giữa các mục tiêu.",
+      "accepted": [
+        "Trade-off"
+      ],
+      "explanation": "Trade-off nêu lợi ích và cái giá; không phải lời khẳng định giải pháp tốt tuyệt đối.",
+      "id": "57-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Ba câu chuyện nên chuẩn bị theo bài thuộc chủ đề nào?",
+      "choices": [
+        "Chỉ ba framework yêu thích",
+        "Chỉ ba dự án thành công không khó khăn",
+        "Chỉ thành tích của cả công ty",
+        "Quyết định kiến trúc, sự cố production và dẫn dắt qua xung đột"
+      ],
+      "answer": 3,
+      "explanation": "Ba chủ đề thể hiện quyết định, vận hành và lãnh đạo; kể chung thành tích công ty có thể không cho thấy vai trò cá nhân.",
+      "id": "57-q07"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: thiết kế tổng thể ở mức khái quát.",
+      "accepted": [
+        "High-level design"
+      ],
+      "explanation": "High-level design mô tả thành phần và luồng chính; chưa phải triển khai mọi chi tiết code.",
+      "id": "57-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Người phỏng vấn chỉ ra một lỗ hổng đúng, nên làm gì?",
+      "choices": [
+        "Xác nhận giả định, phân tích tác động và điều chỉnh thiết kế",
+        "Bảo vệ đến cùng dù không có bằng chứng",
+        "Im lặng chuyển sang đề tài khác",
+        "Xóa toàn bộ thiết kế ngay không phân tích"
+      ],
+      "answer": 0,
+      "explanation": "Phản hồi có căn cứ thể hiện khả năng hợp tác và thích nghi; bảo thủ hoặc đổi toàn bộ vô lý đều không làm rõ tư duy.",
+      "id": "57-q09"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: mô hình kể chuyện Situation, Task, Action, Result.",
+      "accepted": [
+        "STAR"
+      ],
+      "explanation": "STAR nối bối cảnh, nhiệm vụ, hành động và kết quả; bỏ Action dễ làm mờ đóng góp của bản thân.",
+      "id": "57-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Think out loud hiệu quả cần gì?",
+      "choices": [
+        "Che giấu điều chưa chắc chắn",
+        "Nói rõ giả định, lựa chọn và lý do theo cấu trúc",
+        "Đọc mọi dòng code thật nhanh",
+        "Chỉ nói tên công nghệ"
+      ],
+      "answer": 1,
+      "explanation": "Giải thích lý do giúp người nghe đánh giá suy nghĩ; liệt kê tên công nghệ không cho thấy cách ra quyết định.",
+      "id": "57-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Ghi âm mock interview nên dùng để đánh giá gì?",
+      "choices": [
+        "Chỉ tốc độ nói",
+        "Chỉ số lần nhắc tên cloud",
+        "Cấu trúc trả lời, thuật ngữ, thời gian và chỗ bị hỏi vặn",
+        "Chỉ chất lượng micro"
+      ],
+      "answer": 2,
+      "explanation": "Nghe lại giúp sửa nội dung và phân bổ thời gian; tốc độ nói riêng lẻ không phản ánh chất lượng lập luận.",
+      "id": "57-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Kết quả trong câu chuyện STAR nên được trình bày thế nào?",
+      "choices": [
+        "Dùng số giả định trong bài như thành tích của mình",
+        "Chỉ nói mọi người rất vui",
+        "Phóng đại số liệu để gây ấn tượng",
+        "Số đo đã xác minh cùng bối cảnh và phần đóng góp thực tế"
+      ],
+      "answer": 3,
+      "explanation": "Số đo thật làm kết quả kiểm chứng được; ví dụ giả định là tài liệu luyện tập, không phải bằng chứng kinh nghiệm cá nhân.",
+      "id": "57-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Câu hỏi tách microservice nên trả lời ra sao?",
+      "choices": [
+        "Nêu ranh giới, nhu cầu độc lập và chi phí vận hành theo bối cảnh",
+        "Luôn tách ngay từ đầu",
+        "Luôn cấm microservice",
+        "Chỉ dựa vào số ngôn ngữ lập trình"
+      ],
+      "answer": 0,
+      "explanation": "Người phỏng vấn cần thấy điều kiện và đánh đổi; đáp án tuyệt đối bỏ qua yêu cầu và năng lực vận hành.",
+      "id": "57-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Được hỏi cách retry API an toàn, ý nào nên đưa ra?",
+      "choices": [
+        "Bỏ timeout để không bị lỗi",
+        "Idempotency key, phân loại lỗi và retry có backoff/jitter",
+        "Retry mọi lỗi không giới hạn",
+        "Chỉ tăng số kết nối"
+      ],
+      "answer": 1,
+      "explanation": "Idempotency kiểm soát tác dụng phụ và backoff/jitter tránh tải dồn; retry mọi lỗi có thể lặp giao dịch hoặc gây storm.",
+      "id": "57-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Với câu hỏi trang chậm production, cách mở đầu tốt là gì?",
+      "choices": [
+        "Thêm useMemo toàn bộ",
+        "Kết luận chắc chắn do mạng",
+        "Xác định triệu chứng và dùng RUM/trace tách network, server, DB",
+        "Đổi framework ngay"
+      ],
+      "answer": 2,
+      "explanation": "Phân tách và bằng chứng thu hẹp nguyên nhân; kết luận sớm từ một triệu chứng dễ dẫn tới thay đổi không hiệu quả.",
+      "id": "57-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi được hỏi xử lý deploy hỏng nên nói rõ gì?",
+      "choices": [
+        "Tìm người mắc lỗi trước",
+        "Tắt cảnh báo để giảm ồn",
+        "Đợi người dùng tự báo hết lỗi",
+        "Khôi phục bằng rollback có kiểm soát, rồi điều tra và postmortem"
+      ],
+      "answer": 3,
+      "explanation": "Ưu tiên phục hồi giảm thiệt hại rồi mới phân tích; tắt cảnh báo không sửa được dịch vụ.",
+      "id": "57-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao cần ước lượng quy mô trước high-level design?",
+      "choices": [
+        "Để lượng hóa tải, lưu trữ và bottleneck theo giả định",
+        "Để chứng minh luôn cần sharding",
+        "Để thay mọi câu hỏi yêu cầu",
+        "Để có số đẹp dù không nêu đơn vị"
+      ],
+      "answer": 0,
+      "explanation": "Ước lượng định hướng lựa chọn kiến trúc; số không kèm giả định hoặc đơn vị dễ gây hiểu sai và overengineering.",
+      "id": "57-q18"
+    },
+    {
+      "kind": "single",
+      "prompt": "Sau ba buổi mock interview nên làm gì?",
+      "choices": [
+        "Bỏ những câu bị hỏi khó",
+        "Ghi chỗ yếu, chỉnh cách trả lời và luyện lại có mục tiêu",
+        "Chỉ đánh dấu đã hoàn thành",
+        "Học thuộc một sơ đồ cho mọi bài"
+      ],
+      "answer": 1,
+      "explanation": "Vòng phản hồi giúp cải thiện kỹ năng cụ thể; đếm số buổi mà không sửa điểm yếu không bảo đảm tiến bộ.",
+      "id": "57-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: A mock interview ___ communication gaps.",
+      "choices": [
+        "revealing",
+        "reveals",
+        "reveal"
+      ],
+      "answer": 1,
+      "explanation": "A mock interview là chủ ngữ số ít nên cần reveals; reveal thiếu s và revealing thiếu trợ động từ.",
+      "id": "57-q20"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: We should ___ the trade-offs clearly.",
+      "choices": [
+        "explains",
+        "explained",
+        "explain"
+      ],
+      "answer": 2,
+      "explanation": "Should đi với nguyên mẫu explain; explains và explained không theo cấu trúc modal.",
+      "id": "57-q21"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn từ đúng để hoàn thành câu: The requirements ___ clarified before the design.",
+      "choices": [
+        "are",
+        "is",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "Requirements là số nhiều nên bị động hiện tại đơn dùng are clarified; is không hòa hợp chủ ngữ.",
+      "id": "57-q22"
+    }
+  ]
+}

@@ -20,7 +20,7 @@ Viết ADR/RFC, giải quyết nợ kỹ thuật, kiến trúc di chuyển Stran
 
 > **Thời lượng:** 4 giờ
 
-Sự khác biệt lớn nhất giữa một Middle Developer giỏi và một Senior / Staff Engineer không nằm ở tốc độ gõ code, mà nằm ở năng lực ra quyết định, khả năng giao tiếp và dẫn dắt team. Một quyết định kiến trúc sai lầm có thể khiến toàn bộ công ty trả giá bằng hàng tháng trời đập đi xây lại. Mọi quyết định kỹ thuật lớn đều phải được ghi lại bằng ADR: nêu rõ bối cảnh, các phương án đã xem xét, lý do chọn phương án này và cái giá phải đánh đổi.
+Một Senior / Staff Engineer cần bổ sung cho kỹ năng triển khai năng lực ra quyết định, giao tiếp và dẫn dắt nhóm. Một quyết định kiến trúc sai lầm có thể khiến toàn bộ công ty trả giá bằng hàng tháng làm lại hệ thống. Mọi quyết định kỹ thuật lớn đều phải được ghi lại bằng ADR: nêu rõ bối cảnh, các phương án đã xem xét, lý do chọn phương án này và cái giá phải đánh đổi.
 
 ### Danh mục trọng tâm
 - [ ] ADR và RFC: khi nào cần, viết thế nào cho người khác review được
@@ -33,11 +33,11 @@ Sự khác biệt lớn nhất giữa một Middle Developer giỏi và một Se
 
 ### Ví dụ thực tế: ADR Chọn Better Auth & Prisma trong Personal Workspace
 
-Trong Personal Workspace: Quyết định sử dụng Better Auth và Prisma ORM được lưu trong `design-architecture.md`. ADR nêu rõ: Chọn Better Auth vì hỗ trợ email/password native, session quản lý an toàn trong PostgreSQL, adapter Prisma chính thức và kiểm tra quyền tập trung; đánh đổi là phải pin Prisma 7.10.1 do Better Auth chưa hỗ trợ Prisma 8.
+Trong ví dụ ADR của Personal Workspace, quyết định sử dụng Better Auth và Prisma ORM được lưu trong `design-architecture.md`. ADR nêu rõ: Chọn Better Auth vì hỗ trợ email/password native, session quản lý an toàn trong PostgreSQL, adapter Prisma chính thức và kiểm tra quyền tập trung; đánh đổi là phải pin Prisma 7.10.1 do Better Auth chưa hỗ trợ Prisma 8.
 
 ### Điểm cốt lõi
-- Nếu bạn không thể thuyết phục ban lãnh đạo trả nợ kỹ thuật bằng ngôn ngữ kinh doanh (rủi ro downtime, tốc độ ra mắt tính năng mới, chi phí vận hành), bạn sẽ không bao giờ được cấp thời gian để refactor.
-- Strangler Fig luôn an toàn hơn Big Bang Rewrite gấp nhiều lần.
+- Nếu bạn không thể thuyết phục ban lãnh đạo trả nợ kỹ thuật bằng ngôn ngữ kinh doanh (rủi ro downtime, tốc độ ra mắt tính năng mới, chi phí vận hành), việc xin thời gian refactor sẽ khó có cơ sở để được ưu tiên.
+- Strangler Fig giảm phạm vi rủi ro bằng cách thay thế từng phần và cho phép kiểm chứng, rollback theo đợt. Mức an toàn còn phụ thuộc định tuyến, đồng bộ dữ liệu và khả năng vận hành song song; Big Bang Rewrite vẫn cần được so sánh theo bối cảnh.
 
 ### Cạm bẫy & Đánh đổi
 - Hội chứng 'Not Invented Here' (NIH): Cố gắng tự code lại thư viện auth hoặc message broker thay vì dùng các giải pháp mã nguồn mở đã được kiểm chứng qua hàng triệu người dùng.
@@ -49,13 +49,13 @@ Trong Personal Workspace: Quyết định sử dụng Better Auth và Prisma ORM
 Bộ tài liệu mẫu mực thể hiện năng lực lãnh đạo kỹ thuật của Senior Engineer: Lập luận chặt chẽ, số liệu rõ ràng, kế hoạch phân kỳ từng đợt và cơ chế kiểm soát rủi ro.
 
 ### Điểm cốt lõi
-- Tài liệu kỹ thuật tốt giúp tiết kiệm hàng trăm giờ họp tranh luận vô bổ.
+- Tài liệu kỹ thuật tốt giúp tiết kiệm thời gian họp tranh luận lặp lại.
 
 ## Từ vựng kỹ thuật
 
 | Thuật ngữ | Tiếng Việt | Định nghĩa |
 |---|---|---|
-| **Strangler Fig Pattern** | Mô hình Cây đa bóp cổ trong Tái cấu trúc Hệ thống | Chiến lược thay thế từng phần một hệ thống cũ (Monolith) bằng hệ thống mới (Modular/Microservices) thông qua một Reverse Proxy/API Gateway định tuyến từng endpoint, thay vì đập đi xây lại toàn bộ (Big Bang Rewrite). |
+| **Strangler Fig Pattern** | Mẫu thay thế dần hệ thống cũ | Chiến lược thay thế từng phần một hệ thống cũ (Monolith) bằng hệ thống mới (Modular/Microservices) thông qua một Reverse Proxy/API Gateway định tuyến từng endpoint, thay vì thay mới toàn bộ trong một lần (Big Bang Rewrite). |
 
 ## Thực hành
 
@@ -70,3 +70,8 @@ Minh chứng kỹ năng giao tiếp kiến trúc và ra quyết định kỹ thu
 ## Tài liệu tham khảo
 - Nguồn: system-design-study-plan.md (## Phần 10: Senior: ra quyết định và dẫn dắt (tuần 18–19))
 - Nguồn: system-design-study-plan.md (## Phần 10: Senior: ra quyết định và dẫn dắt (tuần 18–19) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 14: Senior Frontend System Design & Engineering Leadership](/engineering-studio/lessons/14)
+- [Bài 30: Architecture Trade-offs & ADR](/engineering-studio/lessons/30)

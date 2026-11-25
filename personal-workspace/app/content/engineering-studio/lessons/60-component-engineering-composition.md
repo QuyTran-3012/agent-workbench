@@ -18,7 +18,7 @@ Atomic design, thiết kế API Props an toàn kiểu, Composition, Compound com
 
 > **Thời lượng:** 5 giờ
 
-Một component tồi có hàng chục boolean flags xung đột nhau: `<Button primary secondary outline danger />`. Một Senior Engineer thiết kế API thanh lịch: `<Button variant='solid' tone='danger' />`. Headless UI (như Base UI, Radix UI) tách biệt hoàn toàn hành vi tương tác và a11y khỏi phần giao diện, cho phép lập trình viên tái sử dụng 100% logic phức tạp mà vẫn toàn quyền tự do tạo hình phong cách.
+API component với nhiều boolean flags có thể cho phép các tổ hợp xung đột: `<Button primary secondary outline danger />`. Có thể biểu diễn biến thể rõ ràng hơn bằng: `<Button variant='solid' tone='danger' />`. Headless UI (như Base UI, Radix UI) tách biệt hoàn toàn hành vi tương tác và a11y khỏi phần giao diện, cho phép lập trình viên tái sử dụng logic tương tác đã có và tùy chỉnh phần trình bày. Người tích hợp vẫn phải kiểm tra ngữ nghĩa HTML, accessible name và hành vi của component sau khi tùy biến.
 
 ### Danh mục trọng tâm
 - [ ] Atomic Design và ranh giới component
@@ -33,7 +33,7 @@ Trong Personal Workspace: Các component nền tảng (`Button`, `Card`, `Dialog
 
 ### Điểm cốt lõi
 - Ưu tiên Composition hơn Configuration: Ghép nối các component nhỏ linh hoạt hơn nhiều so với việc tạo một siêu component có 50 props.
-- Luôn dùng `forwardRef` để thành phần có thể tương thích với các thư viện hoạt ảnh và quản lý focus.
+- Truyền ref tới đúng phần tử DOM để tương thích với thư viện hoạt ảnh và quản lý focus. Với API React yêu cầu wrapper, dùng `forwardRef`; trong React 19 có thể nhận `ref` như một prop. Chọn cách phù hợp với phiên bản React mà thư viện hỗ trợ.
 
 ### Cạm bẫy & Đánh đổi
 - Compound components sử dụng Context mà không kiểm tra giá trị null: khi người dùng quên bọc trong thẻ cha, ứng dụng crash không có thông báo lỗi rõ ràng.
@@ -42,17 +42,17 @@ Trong Personal Workspace: Các component nền tảng (`Button`, `Card`, `Dialog
 
 > **Thời lượng:** 5 giờ
 
-Hoàn thành gói component có tính tái sử dụng cao, không rò rỉ chi tiết cài đặt nội bộ, xử lý hoàn hảo các trường hợp biên (edge cases) như loading state, disabled state và focus restoration.
+Hoàn thành gói component có tính tái sử dụng cao, không rò rỉ chi tiết cài đặt nội bộ, kiểm tra đầy đủ các trường hợp biên (edge cases) như loading state, disabled state và focus restoration.
 
 ### Điểm cốt lõi
-- Tập trung hoàn thiện sâu 10 component cốt lõi có chất lượng đỉnh cao hơn là làm 50 component sơ sài.
+- Tập trung hoàn thiện sâu 10 component cốt lõi có API và hành vi được kiểm thử kỹ hơn là làm 50 component sơ sài.
 
 ## Từ vựng kỹ thuật
 
 | Thuật ngữ | Tiếng Việt | Định nghĩa |
 |---|---|---|
 | **Atomic Design Methodology** | Phương pháp phân cấp nguyên tử trong thiết kế giao diện | Mô hình phân tầng UI theo 5 cấp độ: Atoms (Nút, Input, Icon) -> Molecules (Thanh tìm kiếm gồm Input + Nút) -> Organisms (Header, Sidebar) -> Templates (Khung trang) -> Pages (Trang hoàn chỉnh với dữ liệu thật). |
-| **Headless UI & Polymorphism (asChild)** | Thành phần không giao diện và Tính đa hình | Headless UI (như Radix UI, Base UI) cung cấp 100% logic tương tác, trạng thái ARIA và bàn phím mà không ép buộc bất kỳ style CSS nào. Thuộc tính 'asChild' cho phép gán toàn bộ hành vi lên một thẻ HTML con tùy ý mà không tạo thêm thẻ div bao bọc thừa. |
+| **Headless UI & Polymorphism (asChild)** | Thành phần không giao diện và Tính đa hình | Headless UI (như Radix UI, Base UI) cung cấp logic tương tác, trạng thái ARIA và điều hướng bàn phím để người dùng thư viện tùy chỉnh giao diện. Việc tích hợp vẫn phải giữ đúng ngữ nghĩa và kiểm thử accessibility. Radix dùng 'asChild' để ghép hành vi vào phần tử con; Base UI dùng API 'render'. Phần tử đích cần hỗ trợ props và ref cần thiết, đồng thời giữ đúng ngữ nghĩa tương tác; không phải thẻ HTML bất kỳ nào cũng thay thế được nhau. |
 
 ## Thực hành
 
@@ -67,3 +67,8 @@ Thư viện component hoàn chỉnh có tài liệu props, ví dụ sử dụng 
 ## Tài liệu tham khảo
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 3: Component Engineering (tuần 5–7))
 - Nguồn: design-system-senior-frontend-roadmap.md (## Phần 3: Component Engineering (tuần 5–7) - Việc cần xong)
+
+## Liên quan
+
+- [Bài 10: Frontend Architecture & Design Patterns](/engineering-studio/lessons/10): composition, interface và state machine.
+- [Bài 12: Advanced Frontend Systems](/engineering-studio/lessons/12): hủy request và chặn kết quả autocomplete lỗi thời.
