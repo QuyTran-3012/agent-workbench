@@ -5,18 +5,26 @@ import {
   validateTestDatabaseTarget,
 } from "./target"
 
-const FORBIDDEN_TOKENS = ["reset", "drop", "--accept-data-loss"]
+const DISALLOWED_ARG_PREFIXES = ["--config", "--schema", "--url", "--root", "-c"]
 
 export function assertNoForbiddenFlags(args: string[]): void {
   for (const arg of args) {
     const lower = arg.toLowerCase()
-    for (const token of FORBIDDEN_TOKENS) {
-      if (lower.includes(token)) {
-        throw new Error(
-          `Từ chối thao tác DB: Lệnh chứa tham số bị cấm '${token}'. ` +
-          "Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm theo quy tắc an toàn cơ sở dữ liệu."
-        )
-      }
+    let forbiddenToken: string | null = null
+
+    if (lower === "--accept-data-loss" || lower.startsWith("--accept-data-loss=")) {
+      forbiddenToken = "--accept-data-loss"
+    } else if (/\breset\b/.test(lower)) {
+      forbiddenToken = "reset"
+    } else if (/\bdrop\b/.test(lower)) {
+      forbiddenToken = "drop"
+    }
+
+    if (forbiddenToken) {
+      throw new Error(
+        `Từ chối thao tác DB: Lệnh chứa tham số bị cấm '${forbiddenToken}'. ` +
+        "Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm theo quy tắc an toàn cơ sở dữ liệu."
+      )
     }
   }
 }
@@ -30,6 +38,26 @@ export interface RunnerPreconditionResult {
 
 export function checkPreconditions(command: string, extraArgs: string[] = []): RunnerPreconditionResult {
   assertNoForbiddenFlags(extraArgs)
+
+  for (const arg of extraArgs) {
+    for (const prefix of DISALLOWED_ARG_PREFIXES) {
+      if (arg.startsWith(prefix)) {
+        throw new Error(
+          `Từ chối tham số không hợp lệ '${arg}': không được phép ghi đè cấu hình, schema, url hoặc root.`
+        )
+      }
+    }
+  }
+
+  if (command === "integration") {
+    for (const arg of extraArgs) {
+      if (!arg.startsWith("-")) {
+        throw new Error(
+          `Từ chối tham số vị trí '${arg}' cho lệnh integration: không được thay đổi tệp kiểm thử tích hợp đã định sẵn.`
+        )
+      }
+    }
+  }
 
   switch (command) {
     case "migrate": {

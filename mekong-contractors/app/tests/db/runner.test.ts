@@ -69,8 +69,10 @@ describe("Database Operation Runner — Precondition & Safety Gates (TASK-102 Fi
     expect(() => assertNoForbiddenFlags(["--accept-data-loss"])).toThrowError(
       /Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm/
     )
-    // Safe arguments pass
+    // Safe arguments pass without false positives on substrings like drop_x or reset_schema
     expect(() => assertNoForbiddenFlags(["--name", "add_field"])).not.toThrow()
+    expect(() => assertNoForbiddenFlags(["--name", "drop_x"])).not.toThrow()
+    expect(() => assertNoForbiddenFlags(["--name", "reset_schema"])).not.toThrow()
   })
 
   it("blocks migrate when DATABASE_URL is missing", () => {
@@ -262,6 +264,54 @@ describe("Database Operation Runner — Precondition & Safety Gates (TASK-102 Fi
       expect(result.subcommand).toBe("npx")
       expect(result.args).toEqual(["vitest", "run", "tests/db/integration.test.ts"])
       expect(result.dumpPath).toBe(dummyTestDump)
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("blocks dangerous extra arguments starting with --config, --schema, --url, --root, or -c (Finding 2)", () => {
+    expect(() => checkPreconditions("migrate", ["--config", "malicious.config.ts"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+    expect(() => checkPreconditions("migrate", ["--config=malicious.config.ts"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+    expect(() => checkPreconditions("migrate", ["--schema", "other.prisma"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+    expect(() => checkPreconditions("migrate", ["--url", "postgresql://bad"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+    expect(() => checkPreconditions("migrate", ["--root", "/tmp"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+    expect(() => checkPreconditions("migrate", ["-c", "other.ts"])).toThrowError(
+      /Từ chối tham số không hợp lệ/
+    )
+  })
+
+  it("blocks positional arguments for integration command to prevent swapping test files (Finding 2)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      setTestDatabaseMetadata(sampleMetadata)
+      setDumpEvidence({
+        status: "success",
+        dumpPath: dummyTestDump,
+        target: {
+          host: "localhost",
+          port: 5433,
+          database: "mekong_test",
+        },
+      })
+
+      expect(() => checkPreconditions("integration", ["tests/db/other.test.ts"])).toThrowError(
+        /Từ chối tham số vị trí/
+      )
     } finally {
       if (originalTestUrl !== undefined) {
         process.env.DATABASE_URL_TEST = originalTestUrl

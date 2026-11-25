@@ -104,7 +104,7 @@ export function parseDatabaseUrl(url: string): ParsedEndpoint {
 }
 
 function normalizeHost(host: string): string {
-  const lower = host.toLowerCase()
+  const lower = host.toLowerCase().replace(/^\[|\]$/g, "")
   if (lower === "127.0.0.1" || lower === "::1" || lower === "0.0.0.0") {
     return "localhost"
   }
@@ -178,15 +178,16 @@ export function validateTestDatabaseTarget(): { valid: boolean; url: string; end
   // Đối chiếu trực tiếp với DATABASE_URL nếu có
   const devUrl = process.env.DATABASE_URL
   if (devUrl && devUrl.trim()) {
+    let devEndpoint: ParsedEndpoint | undefined
     try {
-      const devEndpoint = parseDatabaseUrl(devUrl)
-      if (isEndpointMatch(testEndpoint, devEndpoint)) {
-        throw new Error(
-          "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!"
-        )
-      }
+      devEndpoint = parseDatabaseUrl(devUrl)
     } catch {
-      // ignore parse error of dev url if unconfigured
+      devEndpoint = undefined
+    }
+    if (devEndpoint && isEndpointMatch(testEndpoint, devEndpoint)) {
+      throw new Error(
+        "Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!"
+      )
     }
   }
 
@@ -225,13 +226,55 @@ export function requireDatabaseDump(targetUrl: string, expectedTarget?: Database
     )
   }
 
+  const stat = fs.statSync(evidence.dumpPath)
+  if (!stat.isFile()) {
+    throw new Error(
+      `Dừng: Đường dẫn dump không phải là một tệp hợp lệ: ${evidence.dumpPath}`
+    )
+  }
+  if (stat.size === 0) {
+    throw new Error(
+      `Dừng: Tệp dump rỗng (size === 0). Cần bản dump hợp lệ trước khi thao tác DB: ${evidence.dumpPath}`
+    )
+  }
+
+  const targetEndpoint = parseDatabaseUrl(targetUrl)
   const targetToMatch = expectedTarget || evidence.target
   if (targetToMatch) {
-    const targetEndpoint = parseDatabaseUrl(targetUrl)
     if (!isEndpointMatch(targetEndpoint, targetToMatch)) {
       throw new Error(
         "Dừng: Bằng chứng dump không khớp với đích database hiện tại. Dump sai đích!"
       )
+    }
+  } else {
+    // Đối với dạng DATABASE_DUMP_PATH (không có trường target đi kèm):
+    // Chỉ chấp nhận khi tệp metadata kế bên có chỉ định target hoặc tên tệp dump chứa tên database đích
+    let matchedSibling = false
+    const dumpFile = evidence.dumpPath
+    const siblingJson = `${dumpFile}.json`
+    const siblingAltJson = path.join(path.dirname(dumpFile), `${path.parse(dumpFile).name}.json`)
+    for (const sibling of [siblingJson, siblingAltJson]) {
+      if (fs.existsSync(sibling)) {
+        try {
+          const siblingMeta = JSON.parse(fs.readFileSync(sibling, "utf-8"))
+          const sTarget = siblingMeta.target || siblingMeta
+          if (sTarget && isEndpointMatch(targetEndpoint, sTarget)) {
+            matchedSibling = true
+            break
+          }
+        } catch {}
+      }
+    }
+
+    if (!matchedSibling) {
+      const baseName = path.basename(dumpFile).toLowerCase()
+      if (!baseName.includes(targetEndpoint.database.toLowerCase())) {
+        throw new Error(
+          `Dừng: Bằng chứng dump từ DATABASE_DUMP_PATH (${dumpFile}) không xác định được đích ` +
+          `hoặc không khớp với cơ sở dữ liệu mục tiêu '${targetEndpoint.database}'. ` +
+          "Yêu cầu tên tệp dump phải chứa tên database hoặc có tệp metadata kế bên xác định target."
+        )
+      }
     }
   }
 

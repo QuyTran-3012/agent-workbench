@@ -14,6 +14,7 @@ import {
   setTestDatabaseMetadata,
   validateTestDatabaseTarget,
   type DatabaseProvisionMetadata,
+  type TargetWithAliases,
 } from "./harness"
 
 describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () => {
@@ -147,6 +148,43 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
         process.env.DATABASE_URL_TEST = originalTestUrl
       } else {
         delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly rejects when DATABASE_URL_TEST matches DATABASE_URL even if metadata has no devTarget (Finding 1)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    const originalDevUrl = process.env.DATABASE_URL
+
+    const metadataWithoutDevTarget: DatabaseProvisionMetadata = {
+      confirmed: true,
+      testTarget: {
+        host: "localhost",
+        port: 5433,
+        database: "mekong_test",
+        role: "test_user",
+      },
+      devTarget: undefined as unknown as TargetWithAliases,
+    }
+
+    try {
+      process.env.DATABASE_URL = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      setTestDatabaseMetadata(metadataWithoutDevTarget)
+
+      expect(() => validateTestDatabaseTarget()).toThrowError(
+        /Từ chối kết nối: Đích DATABASE_URL_TEST trùng với DATABASE_URL development hiện tại!/
+      )
+    } finally {
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+      if (originalDevUrl !== undefined) {
+        process.env.DATABASE_URL = originalDevUrl
+      } else {
+        delete process.env.DATABASE_URL
       }
     }
   })
@@ -312,6 +350,66 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
         process.env.DATABASE_URL_TEST = originalTestUrl
       } else {
         delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly halts before connection if dump file exists but is empty (0 bytes) (Finding 3)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    const emptyDumpFile = path.join(dummyDumpDir, "empty_dump.sql")
+    fs.writeFileSync(emptyDumpFile, "")
+
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      setTestDatabaseMetadata(sampleMetadata)
+      setDumpEvidence({
+        status: "success",
+        dumpPath: emptyDumpFile,
+        target: {
+          host: "localhost",
+          port: 5433,
+          database: "mekong_test",
+        },
+      })
+
+      expect(() => createTestPrismaClient()).toThrowError(
+        /Tệp dump rỗng/
+      )
+    } finally {
+      if (fs.existsSync(emptyDumpFile)) fs.unlinkSync(emptyDumpFile)
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+    }
+  })
+
+  it("strictly halts when DATABASE_DUMP_PATH points to an unrelated file without matching database name or metadata (Finding 3)", () => {
+    const originalTestUrl = process.env.DATABASE_URL_TEST
+    const originalDumpPath = process.env.DATABASE_DUMP_PATH
+    const unrelatedDump = path.join(dummyDumpDir, "other_service_backup.sql")
+    fs.writeFileSync(unrelatedDump, "-- some dump\n")
+
+    try {
+      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
+      process.env.DATABASE_DUMP_PATH = unrelatedDump
+      setTestDatabaseMetadata(sampleMetadata)
+
+      expect(() => createTestPrismaClient()).toThrowError(
+        /không xác định được đích hoặc không khớp với cơ sở dữ liệu mục tiêu/
+      )
+    } finally {
+      if (fs.existsSync(unrelatedDump)) fs.unlinkSync(unrelatedDump)
+      if (originalTestUrl !== undefined) {
+        process.env.DATABASE_URL_TEST = originalTestUrl
+      } else {
+        delete process.env.DATABASE_URL_TEST
+      }
+      if (originalDumpPath !== undefined) {
+        process.env.DATABASE_DUMP_PATH = originalDumpPath
+      } else {
+        delete process.env.DATABASE_DUMP_PATH
       }
     }
   })
