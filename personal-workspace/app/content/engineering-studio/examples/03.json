@@ -1,0 +1,99 @@
+{
+  "lessonId": "03",
+  "examples": [
+    {
+      "id": "render-pipeline-model",
+      "title": "Mô hình pipeline kết xuất qua log",
+      "description": "Đây là mô phỏng các giai đoạn bằng hàm JavaScript, không đo trình duyệt và không truy cập DOM hay requestAnimationFrame.",
+      "language": "javascript",
+      "code": "const pipeline = [\n  [\"DOM\", \"Tạo cây tài liệu\"],\n  [\"CSSOM\", \"Tạo mô hình kiểu\"],\n  [\"Style\", \"Tính kiểu áp dụng\"],\n  [\"Layout\", \"Tính vị trí và kích thước\"],\n  [\"Paint\", \"Tạo lệnh vẽ\"],\n  [\"Composite\", \"Ghép các lớp\"]\n];\nfor (const [stage, action] of pipeline) {\n  console.log(stage + \": \" + action);\n}",
+      "expectedOutput": [
+        "DOM: Tạo cây tài liệu",
+        "CSSOM: Tạo mô hình kiểu",
+        "Style: Tính kiểu áp dụng",
+        "Layout: Tính vị trí và kích thước",
+        "Paint: Tạo lệnh vẽ",
+        "Composite: Ghép các lớp"
+      ],
+      "flow": [
+        {
+          "line": 1,
+          "note": "Tạo danh sách giai đoạn theo mô hình giản lược; quá trình parse thực tế có thể xen kẽ nhiều công việc."
+        },
+        {
+          "line": 10,
+          "output": "DOM: Tạo cây tài liệu",
+          "note": "Lượt đầu biểu diễn tài liệu được chuyển thành DOM."
+        },
+        {
+          "line": 10,
+          "output": "CSSOM: Tạo mô hình kiểu",
+          "note": "Lượt hai biểu diễn mô hình kiểu CSS; đây chưa phải bước tính hình học."
+        },
+        {
+          "line": 10,
+          "output": "Style: Tính kiểu áp dụng",
+          "note": "Xác định kiểu áp dụng trước khi tính vị trí và kích thước."
+        },
+        {
+          "line": 10,
+          "output": "Layout: Tính vị trí và kích thước",
+          "note": "Layout tính hình học; không đồng nghĩa với vẽ pixel."
+        },
+        {
+          "line": 10,
+          "output": "Paint: Tạo lệnh vẽ",
+          "note": "Paint tạo lệnh vẽ cho nội dung sau khi hình học được tính."
+        },
+        {
+          "line": 10,
+          "output": "Composite: Ghép các lớp",
+          "note": "Composite ghép các lớp thành hình cuối theo mô hình; không phải mọi thay đổi đều cần chạy lại toàn bộ pipeline."
+        }
+      ]
+    },
+    {
+      "id": "batch-layout-model",
+      "title": "Mô phỏng ghi và đọc gây tính lại layout",
+      "description": "Biến dirty và layoutCount chỉ là mô hình để đếm lần tính lại. So sánh đọc sau mỗi lần ghi với gom tất cả lần ghi trước một lần đọc.",
+      "language": "javascript",
+      "code": "function simulate(batched) {\n  let dirty = false;\n  let layoutCount = 0;\n  function write() {\n    dirty = true;\n  }\n  function read() {\n    if (dirty) {\n      layoutCount += 1;\n      dirty = false;\n    }\n  }\n  for (let index = 0; index < 3; index += 1) {\n    write();\n    if (!batched) read();\n  }\n  if (batched) read();\n  return layoutCount;\n}\nconsole.log(\"Ghi/đọc xen kẽ: \" + simulate(false));\nconsole.log(\"Gom ghi rồi đọc: \" + simulate(true));",
+      "expectedOutput": [
+        "Ghi/đọc xen kẽ: 3",
+        "Gom ghi rồi đọc: 1"
+      ],
+      "flow": [
+        {
+          "line": 20,
+          "note": "simulate(false) bắt đầu một mô hình mới với dirty = false và bộ đếm bằng 0."
+        },
+        {
+          "line": 14,
+          "note": "Mỗi lần ghi đánh dấu dữ liệu hình học đã cũ."
+        },
+        {
+          "line": 15,
+          "note": "Ở nhánh không gom, mỗi lần đọc ngay sau ghi đều gặp dirty nên tăng bộ đếm; ba lượt cho ba lần tính lại."
+        },
+        {
+          "line": 20,
+          "output": "Ghi/đọc xen kẽ: 3",
+          "note": "Lần mô phỏng đầu trả về 3 và in kết quả."
+        },
+        {
+          "line": 21,
+          "note": "simulate(true) tạo trạng thái mới độc lập; ba lần ghi chỉ giữ dirty = true."
+        },
+        {
+          "line": 17,
+          "note": "Một lần đọc sau vòng lặp chỉ cần tính lại một lần trong mô hình này."
+        },
+        {
+          "line": 21,
+          "output": "Gom ghi rồi đọc: 1",
+          "note": "Gom thao tác giảm số lần tính lại ở mô hình; khi áp dụng thật phải giữ đúng phụ thuộc dữ liệu và đo bằng profiler."
+        }
+      ]
+    }
+  ]
+}

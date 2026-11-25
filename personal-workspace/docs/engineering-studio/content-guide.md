@@ -12,7 +12,9 @@ Toàn bộ dữ liệu nội dung của Engineering Studio nằm tại `personal
 personal-workspace/app/content/engineering-studio/
 ├── course.yaml          # Nguồn chuẩn duy nhất (catalog) định nghĩa cấp độ, nhóm, bài học, capstone, tài liệu và luật chia tab
 ├── lessons/             # Markdown của 46 bài học (01-*.md đến 46-*.md)
-├── labs/                # File JSON manifest mô phỏng lab (ví dụ: 22-event-driven.json)
+├── quizzes/             # Quiz theo ID bài: 01.json, 02.json, ...
+├── examples/            # Ví dụ JavaScript chạy được theo ID bài
+├── labs/                # Manifest simulation hoặc stepper
 ├── capstones/           # Markdown các bài tập lớn/dự án tổng hợp (01-*.md đến 10-*.md)
 └── resources/           # Tài liệu tham khảo, mẫu tài liệu (debugging-checklist.md, adr-template.md, ...)
 ```
@@ -116,87 +118,167 @@ Nếu bài mới thuộc nhóm hoặc cấp độ mới:
 
 ---
 
-## Thêm lab cho một bài
+## Thêm quiz
 
-Mỗi lab tương tác là một file JSON manifest nằm trong `personal-workspace/app/content/engineering-studio/labs/`.
+Tạo `app/content/engineering-studio/quizzes/NN.json`, với `lessonId` trùng ID hai chữ số của bài. Hợp đồng nằm ở `app/src/modules/engineering-studio/quiz/schema.ts`; không cần thêm trường quiz vào catalog. Người học làm **toàn bộ câu theo thứ tự trong file**, nên sắp từ dễ đến khó và xen kẽ ba loại:
 
-### 1. Các trường của Lab Manifest (`manifest.ts`)
+- `single`: câu lý thuyết độc lập, bốn đáp án với một đáp án đúng; `answer` là chỉ số bắt đầu từ **0**.
+- `translate`: `promptVi` là nghĩa tiếng Việt, `accepted` chứa thuật ngữ tiếng Anh và các biến thể thực sự được dùng. Bộ chấm chuẩn hóa chữ hoa, khoảng trắng và mạo từ đầu câu; cần khai báo riêng biến thể dấu gạch nối nếu chấp nhận chúng. `hint` là gợi ý tùy chọn.
+- `grammar`: các lựa chọn là câu tiếng Anh, chỉ một câu đúng ngữ pháp theo mẫu của bài; `answer` cũng bắt đầu từ 0.
 
-- `labId` (`string`, tối thiểu 1 ký tự): Định danh duy nhất của lab (ví dụ: `lesson-22-event-driven`).
-- `lessonId` (`string`, đúng định dạng 2 chữ số `/^\d{2}$/`): ID bài học liên kết (ví dụ: `"22"`).
-- `title` (`string`, tối thiểu 1 ký tự): Tên hiển thị của lab.
-- `mode` (`"simulation"`): Chế độ chạy lab (hiện tại hỗ trợ mô phỏng `"simulation"`).
-- `nodes` (`Array<Node>`): Danh sách các node trong graph React Flow. Mỗi node gồm:
-  - `id` (`string`, duy nhất trong lab)
-  - `type` (`"api"` | `"database"` | `"queue"` | `"worker"` | `"sse"` | `"ui"` | `"decision"`)
-  - `label` (`string`)
-  - `x`, `y` (`number`, tùy chọn): Tọa độ hiển thị trên canvas
-- `edges` (`Array<Edge>`): Danh sách liên kết giữa các node:
-  - `id` (`string`, duy nhất trong lab)
-  - `source` (`string`): ID của node nguồn (phải tồn tại trong `nodes`)
-  - `target` (`string`): ID của node đích (phải tồn tại trong `nodes`)
-- `allowedActions` (`string[]`): Các hành động người dùng được phép bấm (`"start"`, `"next"`, `"pause"`, `"resume"`, `"retry"`, `"inject_failure"`, `"reset"`).
-- `failurePoints` (`Array<{ nodeId: string, errorCode: string }>`): Điểm mô phỏng sự cố (nodeId phải có trong `nodes`).
-- `steps` (`Array<Step>`): Kịch bản các bước chạy mô phỏng:
-  - `seq` (`number`, số nguyên dương bắt đầu từ 1 và tăng ngặt `1, 2, 3...`)
-  - `nodeId` (`string`, phải tồn tại trong `nodes`)
-  - `type` (`"node.status.changed"`)
-  - `status` (`string`, ví dụ `"completed"`, `"failed"`)
-  - `log` (`string`): Dòng thông điệp log hiển thị
-- `assertions` (`string[]`): Tiêu chí nghiệm thu của kịch bản lab.
+Mỗi `id` phải duy nhất trong quiz. `passScore` nằm trong 0–1 (mặc định 0.8). Mỗi `explanation` dài 1–3 câu: giải thích đáp án đúng và phân biệt với nhầm lẫn dễ mắc; câu ngữ pháp phải gọi tên quy tắc.
 
-### 2. Ví dụ tối thiểu (Minimal Example)
-
-Tạo file `personal-workspace/app/content/engineering-studio/labs/02-async-flow.json`:
+Ví dụ tối thiểu minh họa cả ba loại (quiz pilot thực tế cần 20–30 câu, đủ mọi hàng từ vựng và 4–6 câu ngữ pháp):
 
 ```json
 {
-  "labId": "lesson-02-async-flow",
   "lessonId": "02",
-  "title": "Async Event Loop Simulation",
-  "mode": "simulation",
-  "nodes": [
-    { "id": "callstack", "type": "api", "label": "Call Stack", "x": 100, "y": 100 },
-    { "id": "eventloop", "type": "queue", "label": "Event Loop", "x": 300, "y": 100 }
-  ],
-  "edges": [
-    { "id": "e1", "source": "callstack", "target": "eventloop" }
-  ],
-  "allowedActions": ["start", "next", "reset"],
-  "failurePoints": [],
-  "steps": [
+  "title": "Ôn tập bất đồng bộ",
+  "passScore": 0.8,
+  "questions": [
     {
-      "seq": 1,
-      "nodeId": "callstack",
-      "type": "node.status.changed",
-      "status": "completed",
-      "log": "Push async function to call stack"
+      "id": "async-return",
+      "kind": "single",
+      "prompt": "Hàm async trả về loại giá trị nào khi return 1?",
+      "choices": ["Promise fulfilled với giá trị 1", "Số 1 trực tiếp", "Luôn undefined", "Callback"],
+      "answer": 0,
+      "explanation": "Hàm async luôn trả về Promise, ở đây được fulfilled với giá trị 1. return 1 không làm bên gọi nhận số 1 trực tiếp."
     },
     {
-      "seq": 2,
-      "nodeId": "eventloop",
-      "type": "node.status.changed",
-      "status": "completed",
-      "log": "Event loop dequeues callback"
+      "id": "event-loop-term",
+      "kind": "translate",
+      "promptVi": "Vòng lặp sự kiện",
+      "accepted": ["event loop", "event-loop"],
+      "explanation": "Event loop điều phối việc thực thi công việc theo quy tắc của host. Callback là hàm được gọi lại, không phải tên của cơ chế điều phối."
+    },
+    {
+      "id": "conditional-modal",
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + should + động từ nguyên mẫu.",
+      "choices": ["If a request fails, we should retry it.", "If a request fail, we should retry it.", "If a request fails, we should retries it."],
+      "answer": 0,
+      "explanation": "Câu điều kiện với modal dùng hiện tại đơn ở mệnh đề if và should + động từ nguyên mẫu ở mệnh đề chính. Request là số ít nên dùng fails; sau should phải là retry, không phải retries."
     }
-  ],
-  "assertions": [
-    "run ends completed on success path"
   ]
 }
 ```
 
-### 3. Gắn lab vào bài học trong `course.yaml`
+Pilot bài 22 có 20 thuật ngữ: dùng 20 câu dịch, 6 câu lý thuyết và 4 câu ngữ pháp để giữ tổng 30 câu. Các bài 01–03 có thể dành khoảng 10 câu cho lý thuyết.
 
-Thêm trường `lab:` chỉ tới file manifest tương đối từ thư mục content:
+## Thêm ví dụ chạy được
+
+Tạo `app/content/engineering-studio/examples/NN.json` theo `app/src/modules/engineering-studio/examples/schema.ts`. Mỗi bài có 2–3 ví dụ độc lập, `id` duy nhất và `language: "javascript"`. `code` dài tối đa 8.000 ký tự; chỉ dùng API có trong sandbox, không truy cập mạng hoặc DOM. Dùng chuỗi hoặc giá trị đơn giản trong console để tránh khác biệt cách in object giữa các môi trường.
+
+`expectedOutput` là mảng **đúng từng dòng** chương trình in, không thêm dấu nhắc console. Chạy từng đoạn bằng Node 22 trước khi lưu và chọn API có thứ tự giống trình duyệt: tránh `process.nextTick`, `setImmediate` và giả định về thời điểm paint. `flow` giải thích các bước theo thứ tự thực thi; `line` tùy chọn đếm từ 1, `output` tùy chọn là dòng in tại bước đó.
+
+```json
+{
+  "lessonId": "02",
+  "examples": [
+    {
+      "id": "microtask-after-script",
+      "title": "Microtask đợi script",
+      "description": "Microtask chỉ chạy sau phần đồng bộ hiện tại.",
+      "language": "javascript",
+      "code": "queueMicrotask(() => console.log(\"sau\"));\nconsole.log(\"trước\");",
+      "expectedOutput": ["trước", "sau"],
+      "flow": [
+        {"line": 1, "note": "Đăng ký callback; chưa in dòng nào."},
+        {"line": 2, "output": "trước", "note": "Lệnh đồng bộ chạy trước."},
+        {"line": 1, "output": "sau", "note": "Stack trống, microtask được chạy."}
+      ]
+    }
+  ]
+}
+```
+
+## Các dạng lab
+
+Mỗi lab là `app/content/engineering-studio/labs/NN-english-kebab-case.json`, theo `app/src/modules/engineering-studio/lab/manifest.ts`. `labId` không rỗng, `lessonId` là ID hai chữ số, `title` là tên hiển thị và `assertions` liệt kê tiêu chí kiểm chứng. Gắn lab vào đúng bài trong `course.yaml` bằng một dòng:
 
 ```yaml
-          - id: "02"
-            title: Async JavaScript
-            file: lessons/02-async-javascript.md
-            format: named
             lab: labs/02-async-flow.json
 ```
+
+| Dạng | Khi dùng | Khai báo và dữ liệu mỗi bước |
+|---|---|---|
+| `simulation` | Luồng qua API, database, queue, worker; thực hành lỗi và retry | `nodes`, `edges`, `allowedActions`, `failurePoints`; bước dùng `nodeId`, `type: "node.status.changed"`, `status`, `log` |
+| `stepper` + `state` | Soi stack, queue, bộ nhớ hoặc giá trị biến | Khai báo `panels`; bước dùng `panels` là ảnh chụp trạng thái theo ID panel |
+| `stepper` + `sequence` | Theo dõi thông điệp giữa các thành phần | Khai báo `actors`; bước dùng `message: {from, to, label, kind?}` |
+| `stepper` + `state-machine` | Vòng đời, trạng thái hợp lệ, chuyển trạng thái theo sự kiện | Khai báo `states`, tùy chọn `initialState`, `transitions`; bước dùng `state`, `event` |
+| `stepper` + `timeline` | So sánh thời gian công việc, phần chồng lấp, ngân sách frame | Khai báo `tracks`, tùy chọn `frameBudgetMs`; bước dùng `bars: [{track, start, end, label, tone?}]` |
+
+Mọi `seq` bắt đầu từ 1 và tăng ngặt. Stepper có 1–30 bước với `note` bắt buộc. Các định nghĩa panel, actor, state và track có `id` duy nhất, mọi tham chiếu phải tồn tại. Chỉ khai báo các trường thuộc view đang dùng: ví dụ `state` không khai báo `actors`, `states`, `tracks`, `message` hoặc `bars`.
+
+Panel `stack`, `queue`, `list` nhận mảng chuỗi; `kv` nhận object ánh xạ chuỗi sang chuỗi; `value` nhận một chuỗi. Mỗi bước nên có ảnh chụp đầy đủ các panel để tránh hiểu nhầm việc giữ trạng thái bước trước. Trong pilot event loop, stack ghi từ đáy tới đỉnh, queue ghi theo thứ tự sẽ lấy ra.
+
+Cả hai mode hỗ trợ `code: {language, source, highlight?}`; `highlight` ánh xạ **chuỗi seq** sang danh sách số dòng đếm từ 1 trong source. Đây là mã minh họa cho kịch bản, lab không tự thực thi mã. `console` trong mỗi bước chỉ chứa các dòng **mới** (tối đa 20 dòng, mỗi dòng tối đa 500 ký tự); giao diện tích lũy chúng theo tiến trình, không chép lại toàn bộ lịch sử ở mỗi bước.
+
+Ví dụ simulation tối thiểu; xem `labs/22-event-driven.json` cho luồng đầy đủ có lỗi và retry:
+
+```json
+{
+  "labId": "queue-demo", "lessonId": "22", "title": "Đưa công việc vào hàng đợi",
+  "mode": "simulation",
+  "nodes": [{"id": "queue", "type": "queue", "label": "Hàng đợi"}],
+  "edges": [], "allowedActions": ["start", "next", "reset"], "failurePoints": [],
+  "steps": [{"seq": 1, "nodeId": "queue", "type": "node.status.changed", "status": "completed", "log": "Đã xếp công việc", "console": ["Công việc đang chờ"]}],
+  "assertions": ["Công việc đã vào hàng đợi."]
+}
+```
+
+Ví dụ `state` tối thiểu, kèm `predict` để hỏi dự đoán từ trạng thái hiện tại trước khi sang bước tiếp:
+
+```json
+{
+  "labId": "queue-state", "lessonId": "02", "title": "Dự đoán microtask",
+  "mode": "stepper", "view": "state",
+  "panels": [{"id": "micro", "label": "Hàng đợi microtask", "kind": "queue"}],
+  "steps": [
+    {"seq": 1, "note": "Script đã kết thúc, một microtask đang chờ.", "panels": {"micro": ["in xong"]}, "predict": {"question": "Dòng nào in tiếp?", "choices": ["xong", "bắt đầu"], "answer": 0, "explanation": "Callback microtask sẽ in xong. Bắt đầu đã được in trước đó trong script."}},
+    {"seq": 2, "note": "Microtask đã chạy xong.", "panels": {"micro": []}, "console": ["xong"]}
+  ],
+  "assertions": ["Microtask được lấy khỏi hàng đợi."]
+}
+```
+
+`predict` dùng được trong cả bốn stepper view: `question`, 2–4 `choices`, `answer` là chỉ số từ 0 và `explanation` giải thích lựa chọn. Đặt câu hỏi ở bước ngay trước kết quả cần đoán, không để console của chính bước đó lộ đáp án.
+
+Các view còn lại, mỗi ví dụ dưới đây là một manifest tối thiểu độc lập:
+
+```json
+{
+  "labId": "request-sequence", "lessonId": "22", "title": "Yêu cầu tạo việc",
+  "mode": "stepper", "view": "sequence",
+  "actors": [{"id": "ui", "label": "Giao diện"}, {"id": "api", "label": "Máy chủ"}],
+  "steps": [{"seq": 1, "note": "Giao diện gửi yêu cầu.", "message": {"from": "ui", "to": "api", "label": "Tạo công việc", "kind": "request"}}],
+  "assertions": ["Máy chủ nhận yêu cầu từ giao diện."]
+}
+```
+
+```json
+{
+  "labId": "job-state-machine", "lessonId": "22", "title": "Vòng đời công việc",
+  "mode": "stepper", "view": "state-machine",
+  "states": [{"id": "queued", "label": "Đang chờ"}, {"id": "running", "label": "Đang chạy", "tone": "ok"}],
+  "initialState": "queued",
+  "transitions": [{"from": "queued", "to": "running", "event": "Nhận việc"}],
+  "steps": [{"seq": 1, "note": "Worker nhận công việc từ hàng đợi.", "event": "Nhận việc", "state": "running"}],
+  "assertions": ["Nhận việc chuyển queued sang running."]
+}
+```
+
+```json
+{
+  "labId": "render-timeline", "lessonId": "03", "title": "Thời gian dựng khung hình",
+  "mode": "stepper", "view": "timeline", "frameBudgetMs": 16.7,
+  "tracks": [{"id": "main", "label": "Luồng chính"}],
+  "steps": [{"seq": 1, "note": "Đoạn script giả lập chiếm 8 ms.", "bars": [{"track": "main", "start": 0, "end": 8, "label": "Chạy script", "tone": "ok"}]}],
+  "assertions": ["Đoạn script nằm trong ngân sách khung hình giả định."]
+}
+```
+
+Với timeline, dùng cùng một đơn vị thời gian (thường là ms); `end >= start`. `tone` ở state hoặc bar chỉ nhận `ok`, `warn`, `error`. Mô phỏng render bằng log phải nói rõ đây là mô hình, không phải phép đo paint thật.
 
 ---
 
@@ -235,10 +317,13 @@ Sau khi sửa file nội dung, thêm bài mới, cập nhật `course.yaml` ho�
 
 ```bash
 cd personal-workspace/app
-npx vitest run src/modules/engineering-studio/content.test.ts
+npx vitest run src/modules/engineering-studio/content-pilot.test.ts src/modules/engineering-studio/catalog.test.ts
+npm run typecheck
 ```
 
-Suite kiểm thử sẽ tự động kiểm tra:
+Gate pilot kiểm tra mọi JSON trong `quizzes/`, `examples/`, `labs/` bằng schema tương ứng, đối chiếu `lessonId` với tên file và kiểm tra các đường dẫn lab trong catalog. Typecheck kiểm tra kiểu của ứng dụng. Gate này không thực thi `code` của ví dụ hoặc lab: phải tự chạy từng đoạn bằng Node 22 và đối chiếu output.
+
+Các kiểm tra catalog/nội dung liên quan gồm:
 1. `course.yaml` đúng định dạng catalog schema.
 2. Mọi file bài học, capstone và tài liệu được tham chiếu đều có mặt trên ổ đĩa.
 3. Số lượng dấu mở/đóng khối mã (code fence ` ``` `) trong mỗi file Markdown là số chẵn.

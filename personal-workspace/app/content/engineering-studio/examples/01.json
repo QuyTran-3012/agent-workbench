@@ -1,0 +1,140 @@
+{
+  "lessonId": "01",
+  "examples": [
+    {
+      "id": "hoisting-and-tdz",
+      "title": "Hoisting và vùng chết tạm thời",
+      "description": "Quan sát var, function declaration và let trước khi khởi tạo; chỉ in tên lỗi để kết quả ổn định giữa các môi trường.",
+      "language": "javascript",
+      "code": "console.log(\"var trước gán: \" + value);\nvar value = 7;\nconsole.log(\"hàm trước khai báo: \" + double(3));\nfunction double(number) {\n  return number * 2;\n}\ntry {\n  console.log(label);\n} catch (error) {\n  console.log(\"let trước khởi tạo: \" + error.name);\n}\nlet label = \"sẵn sàng\";\nconsole.log(\"sau khởi tạo: \" + label);",
+      "expectedOutput": [
+        "var trước gán: undefined",
+        "hàm trước khai báo: 6",
+        "let trước khởi tạo: ReferenceError",
+        "sau khởi tạo: sẵn sàng"
+      ],
+      "flow": [
+        {
+          "line": 1,
+          "output": "var trước gán: undefined",
+          "note": "Binding của var đã được khởi tạo bằng undefined; phép gán 7 ở dòng 2 chưa chạy."
+        },
+        {
+          "line": 3,
+          "note": "Function declaration đã sẵn sàng trong scope nên có thể gọi double trước dòng khai báo."
+        },
+        {
+          "line": 5,
+          "note": "Hàm trả về 3 × 2 rồi nhường điều khiển cho lời gọi console.log ở dòng 3."
+        },
+        {
+          "line": 3,
+          "output": "hàm trước khai báo: 6",
+          "note": "Giá trị trả về được ghép vào thông điệp và in ra."
+        },
+        {
+          "line": 8,
+          "note": "Binding label tồn tại nhưng còn trong Temporal Dead Zone, nên việc đọc phát sinh ReferenceError."
+        },
+        {
+          "line": 10,
+          "output": "let trước khởi tạo: ReferenceError",
+          "note": "catch bắt lỗi để chương trình tiếp tục; hoisting không làm let đọc được trước khởi tạo."
+        },
+        {
+          "line": 13,
+          "output": "sau khởi tạo: sẵn sàng",
+          "note": "Sau dòng 12, label đã được khởi tạo và có thể sử dụng."
+        }
+      ]
+    },
+    {
+      "id": "independent-closures",
+      "title": "Hai closure giữ hai bộ đếm",
+      "description": "Mỗi lần gọi makeCounter tạo một binding count riêng; closure tiếp tục truy cập binding đó sau khi hàm ngoài trả về.",
+      "language": "javascript",
+      "code": "function makeCounter() {\n  let count = 0;\n  return function next() {\n    count += 1;\n    return count;\n  };\n}\nconst first = makeCounter();\nconst second = makeCounter();\nconsole.log(\"Bộ đếm A: \" + first());\nconsole.log(\"Bộ đếm A: \" + first());\nconsole.log(\"Bộ đếm B: \" + second());\nconsole.log(\"Bộ đếm A: \" + first());",
+      "expectedOutput": [
+        "Bộ đếm A: 1",
+        "Bộ đếm A: 2",
+        "Bộ đếm B: 1",
+        "Bộ đếm A: 3"
+      ],
+      "flow": [
+        {
+          "line": 8,
+          "note": "Lần gọi đầu tạo count = 0 và trả về closure first; stack frame của makeCounter kết thúc."
+        },
+        {
+          "line": 9,
+          "note": "Lần gọi thứ hai tạo binding count độc lập cho second."
+        },
+        {
+          "line": 10,
+          "output": "Bộ đếm A: 1",
+          "note": "first tăng binding count của riêng nó từ 0 lên 1."
+        },
+        {
+          "line": 11,
+          "output": "Bộ đếm A: 2",
+          "note": "Closure giữ quyền truy cập binding, không chỉ một bản sao giá trị ban đầu."
+        },
+        {
+          "line": 12,
+          "output": "Bộ đếm B: 1",
+          "note": "second bắt đầu từ 0 nên trả về 1; hai bộ đếm không chia sẻ binding."
+        },
+        {
+          "line": 13,
+          "output": "Bộ đếm A: 3",
+          "note": "first vẫn truy cập count của lần tạo đầu và tăng từ 2 lên 3."
+        }
+      ]
+    },
+    {
+      "id": "this-call-bind-arrow",
+      "title": "Receiver, bind và this của arrow",
+      "description": "Đổi receiver của regular function bằng call, rồi so sánh với hàm đã bind và arrow được tạo bên trong method.",
+      "language": "javascript",
+      "code": "const counter = {\n  count: 2,\n  read() {\n    return this.count;\n  },\n  makeReader() {\n    return () => this.count;\n  }\n};\nconst other = { count: 9 };\nconst detached = counter.read;\nconsole.log(\"call: \" + detached.call(other));\nconst bound = detached.bind(counter);\nconsole.log(\"bind rồi call: \" + bound.call(other));\nconst arrow = counter.makeReader();\ncounter.count = 3;\nconsole.log(\"arrow rồi call: \" + arrow.call(other));",
+      "expectedOutput": [
+        "call: 9",
+        "bind rồi call: 2",
+        "arrow rồi call: 3"
+      ],
+      "flow": [
+        {
+          "line": 11,
+          "note": "Tách read khỏi counter chỉ giữ function; receiver không được gắn cố định."
+        },
+        {
+          "line": 12,
+          "output": "call: 9",
+          "note": "call đặt this của regular function thành other, nên read đọc được 9."
+        },
+        {
+          "line": 13,
+          "note": "bind tạo hàm mới có this cố định là counter."
+        },
+        {
+          "line": 14,
+          "output": "bind rồi call: 2",
+          "note": "call không thay được this đã bind; hàm vẫn đọc counter.count."
+        },
+        {
+          "line": 15,
+          "note": "makeReader được gọi qua counter nên arrow giữ this từ lần gọi method này."
+        },
+        {
+          "line": 16,
+          "note": "Cập nhật property count của counter; arrow không chụp bản sao số 2."
+        },
+        {
+          "line": 17,
+          "output": "arrow rồi call: 3",
+          "note": "Arrow dùng this theo lexical environment nên call(other) không đổi receiver; giá trị hiện tại là 3."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "lessonId": "02",
+  "title": "JavaScript bất đồng bộ: thứ tự chạy và xử lý lỗi",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Một hàm khai báo bằng async luôn trả về loại giá trị nào?",
+      "choices": [
+        "Promise",
+        "Giá trị của return trực tiếp nếu trong hàm không có await",
+        "Undefined nếu trong thân hàm không có return",
+        "Giá trị fulfilled trực tiếp nếu Promise đã hoàn thành"
+      ],
+      "answer": 0,
+      "explanation": "Async function luôn trả Promise, kể cả khi không có await hoặc chỉ return một số. Giá trị return được dùng để hoàn thành Promise chứ không được trả trực tiếp như ở hàm đồng bộ.",
+      "id": "02-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: bất đồng bộ.",
+      "accepted": [
+        "asynchronous"
+      ],
+      "explanation": "Asynchronous là tính từ mô tả công việc không buộc luồng hiện tại chờ hoàn tất ngay tại lời gọi. Synchronous mô tả đồng bộ nên mang nghĩa ngược lại.",
+      "id": "02-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Bộ ba nào là các trạng thái của một Promise?",
+      "choices": [
+        "pending, resolved, cancelled",
+        "pending, fulfilled, rejected",
+        "pending, fulfilled, aborted",
+        "pending, rejected, retrying"
+      ],
+      "answer": 1,
+      "explanation": "Promise có ba trạng thái pending, fulfilled và rejected. Resolved không phải một trạng thái thay cho fulfilled: Promise có thể đã được resolve theo một Promise khác nhưng vẫn còn pending.",
+      "id": "02-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: lời hứa, tức đối tượng biểu diễn kết quả bất đồng bộ.",
+      "accepted": [
+        "promise"
+      ],
+      "explanation": "Promise biểu diễn kết quả cuối cùng có thể fulfilled hoặc rejected. Callback là hàm được gọi lại, không phải đối tượng kết quả này.",
+      "id": "02-q04"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + Present Simple, Subject + should + động từ nguyên mẫu.",
+      "choices": [
+        "If a request fails, the app should shows an error.",
+        "If a request fail, the app should show an error.",
+        "If a request fails, the app should show an error.",
+        "If a request fails, the app should showing an error."
+      ],
+      "answer": 2,
+      "explanation": "Mẫu Conditional + modal dùng Present Simple ở mệnh đề if và should + động từ nguyên mẫu ở mệnh đề chính. A request cần fails; sau should phải là show, không dùng shows hoặc showing.",
+      "id": "02-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Await một Promise đang pending bên trong async function tác động thế nào?",
+      "choices": [
+        "Chặn toàn bộ main thread cho đến khi Promise xong",
+        "Tạo một thread mới để chạy phần còn lại",
+        "Tạm ngừng phần còn lại của async function đó",
+        "Đưa phần tiếp tục vào task queue của timer thay vì tiếp tục qua Promise"
+      ],
+      "answer": 2,
+      "explanation": "Await tạm ngừng phần tiếp tục của async function chứ không chặn toàn bộ main thread. Nó cũng không tự tạo thread cho JavaScript chạy song song.",
+      "id": "02-q06"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: vi tác vụ.",
+      "accepted": [
+        "microtask",
+        "micro-task",
+        "micro task"
+      ],
+      "explanation": "Microtask là vi tác vụ như reaction của Promise. Task của timer thuộc hàng đợi task và không phải cùng loại vi tác vụ.",
+      "id": "02-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trong một script thông thường, `console.log(\"A\"); setTimeout(() => console.log(\"D\"), 0); Promise.resolve().then(() => console.log(\"C\")); console.log(\"B\");` in thứ tự nào?",
+      "choices": [
+        "A, D, C, B",
+        "A, C, B, D",
+        "A, B, D, C",
+        "A, B, C, D"
+      ],
+      "answer": 3,
+      "explanation": "A và B là code đồng bộ, sau đó reaction của Promise chạy ở microtask checkpoint trước task timer. Timeout bằng 0 không cho phép D chen vào trước B hoặc C.",
+      "id": "02-q08"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: vòng lặp sự kiện.",
+      "accepted": [
+        "event loop",
+        "event-loop"
+      ],
+      "explanation": "Event loop phối hợp thực thi công việc theo quy tắc host. Call stack chỉ giữ các frame đang chạy nên không phải bản dịch của vòng lặp sự kiện.",
+      "id": "02-q09"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + Present Simple, Subject + should + động từ nguyên mẫu.",
+      "choices": [
+        "If a promise rejects, the caller should catch the error.",
+        "If a promise reject, the caller should catch the error.",
+        "If a promise rejects, the caller should catches the error.",
+        "If a promise rejecting, the caller should catch the error."
+      ],
+      "answer": 0,
+      "explanation": "Theo mẫu If + Present Simple, should + V, chủ ngữ số ít a promise cần rejects và sau should dùng catch. Catches không được đứng sau should, còn rejecting không tạo mệnh đề if hoàn chỉnh ở đây.",
+      "id": "02-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Concurrency khác parallelism ở điểm nào?",
+      "choices": [
+        "Concurrency cho phép các công việc tiến triển xen kẽ; parallelism thực thi cùng thời điểm trên nhiều đơn vị tính toán",
+        "Concurrency luôn cần nhiều CPU core, còn parallelism chỉ cần một thread",
+        "Nhiều Promise pending đồng nghĩa JavaScript đang thực thi song song",
+        "Concurrency yêu cầu mọi công việc bắt đầu và kết thúc cùng thời điểm"
+      ],
+      "answer": 0,
+      "explanation": "Concurrency nói về nhiều công việc cùng có tiến độ, có thể xen kẽ trên một thread. Nhiều Promise pending không chứng minh parallelism, vì công việc JavaScript vẫn có thể chỉ chạy lần lượt trên một thread.",
+      "id": "02-q11"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: tính đồng thời.",
+      "accepted": [
+        "concurrency"
+      ],
+      "explanation": "Concurrency cho phép nhiều công việc tiến triển xen kẽ hoặc chồng lấp. Parallelism yêu cầu thực thi cùng thời điểm nên không đồng nghĩa với tính đồng thời.",
+      "id": "02-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Promise.all gặp một Promise đầu vào reject thì hành vi nào đúng?",
+      "choices": [
+        "Chờ tất cả Promise settled rồi mới reject",
+        "Reject sớm nhưng không tự hủy các công việc còn lại",
+        "Tự abort tất cả request còn lại",
+        "Luôn fulfill với danh sách cả giá trị lẫn lỗi"
+      ],
+      "answer": 1,
+      "explanation": "Promise.all fail-fast khi một đầu vào reject nhưng không có cơ chế tự hủy công việc khác. Chờ toàn bộ settled rồi mới cung cấp kết quả từng phần là hành vi của allSettled, không phải all.",
+      "id": "02-q13"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: tính song song.",
+      "accepted": [
+        "parallelism"
+      ],
+      "explanation": "Parallelism là việc thực thi cùng thời điểm trên nhiều đơn vị tính toán. Concurrency có thể chỉ xen kẽ trên một thread nên chưa đủ để gọi là song song.",
+      "id": "02-q14"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + Present Simple, Subject + should + động từ nguyên mẫu.",
+      "choices": [
+        "If the signal is aborted, the callback should not updates the result.",
+        "If the signal are aborted, the callback should not update the result.",
+        "If the signal is aborted, the callback should not updating the result.",
+        "If the signal is aborted, the callback should not update the result."
+      ],
+      "answer": 3,
+      "explanation": "Mệnh đề if dùng Present Simple bị động is aborted; mệnh đề chính dùng should not + động từ nguyên mẫu update. Updates sau should sai dạng, và signal số ít không đi với are.",
+      "id": "02-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dashboard có các widget độc lập và cần giữ dữ liệu của widget thành công khi một API lỗi. Lựa chọn nào phù hợp?",
+      "choices": [
+        "Promise.all rồi dùng một catch chung để thay cả dashboard bằng thông báo lỗi",
+        "Promise.race để giữ kết quả widget hoàn thành sớm nhất và bỏ qua các widget còn lại",
+        "Promise.allSettled rồi xử lý kết quả từng widget",
+        "Promise.all với catch chung trả mảng rỗng thay vì giữ kết quả thành công"
+      ],
+      "answer": 2,
+      "explanation": "Promise.allSettled chờ mọi đầu vào settled và cung cấp trạng thái riêng để dựng partial success. Promise.all reject sớm nên không trực tiếp trả danh sách kết quả thành công và thất bại theo cách đó.",
+      "id": "02-q16"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: sự từ chối trong vòng đời Promise.",
+      "accepted": [
+        "rejection"
+      ],
+      "explanation": "Rejection là danh từ chỉ việc Promise bị từ chối. Rejected là dạng mô tả trạng thái, không phải danh từ được yêu cầu ở đây.",
+      "id": "02-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Gõ search `rea` rồi `react`, nhưng kết quả request `rea` về sau và ghi đè kết quả mới. Cách xử lý phù hợp là gì?",
+      "choices": [
+        "Chỉ debounce thao tác gõ; các request đã gửi không cần kiểm tra nữa",
+        "Luôn commit kết quả hoàn thành cuối vì đó chắc chắn là request mới nhất",
+        "Chỉ đặt cùng một timeout cho mọi request để bảo đảm thứ tự hoàn thành",
+        "Hủy request cũ nếu API hỗ trợ và chỉ commit kết quả request hiện hành"
+      ],
+      "answer": 3,
+      "explanation": "Đây là race condition do thứ tự hoàn thành khác thứ tự gửi; kiểm tra request hiện hành ngăn dữ liệu cũ ghi đè. Debounce giảm số lần gửi nhưng không tự ngăn request cũ đã gửi hoàn thành muộn.",
+      "id": "02-q18"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: sự hủy bỏ.",
+      "accepted": [
+        "cancellation",
+        "cancelation"
+      ],
+      "explanation": "Cancellation là danh từ chỉ sự hủy bỏ; cancelation cũng là biến thể chính tả. Rejection nói về kết quả thất bại của Promise và không luôn có nghĩa công việc đã được hủy.",
+      "id": "02-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + Present Simple, Subject + should + động từ nguyên mẫu.",
+      "choices": [
+        "If widgets is independent, the app should handle each result separately.",
+        "If widgets are independent, the app should handle each result separately.",
+        "If widgets are independent, the app should handles each result separately.",
+        "If widgets are independent, the app should to handle each result separately."
+      ],
+      "answer": 1,
+      "explanation": "Mẫu Conditional + modal yêu cầu widgets số nhiều đi với are và should + handle. Sau should không thêm s hoặc to, dù chủ ngữ của mệnh đề chính là the app.",
+      "id": "02-q20"
+    },
+    {
+      "kind": "single",
+      "prompt": "Sau khi gọi AbortController.abort() cho fetch, kết luận nào đúng về phía backend?",
+      "choices": [
+        "Client phát tín hiệu hủy nhưng backend có thể vẫn tiếp tục xử lý",
+        "Backend chắc chắn rollback mọi thay đổi đã thực hiện cho request",
+        "Signal hủy sẽ lan tới mọi fetch, kể cả fetch dùng controller khác",
+        "Fetch bị abort chứng minh backend chưa nhận request"
+      ],
+      "answer": 0,
+      "explanation": "AbortController báo hủy cho API hỗ trợ signal ở phía client. Nó không bảo đảm backend đã dừng hoặc rollback công việc mà server đã nhận.",
+      "id": "02-q21"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: điều kiện tranh chấp.",
+      "accepted": [
+        "race condition",
+        "race-condition"
+      ],
+      "explanation": "Race condition là lỗi phụ thuộc thứ tự hoặc thời điểm hoàn thành các công việc. Parallelism chỉ mô tả thực thi đồng thời, không tự hàm ý có lỗi tranh chấp.",
+      "id": "02-q22"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một callback liên tục gọi queueMicrotask để tự lên lịch lại, khiến UI khó có cơ hội paint. Hướng sửa nào phù hợp?",
+      "choices": [
+        "Đổi queueMicrotask thành chuỗi Promise.then tự lặp để chắc chắn nhường cho paint",
+        "Giới hạn công việc, yield sang task mới khi phù hợp hoặc chuyển việc nặng sang worker",
+        "Chia cùng lượng công việc thành nhiều microtask hơn trong checkpoint hiện tại để chắc chắn có paint xen giữa",
+        "Dùng await Promise.resolve() liên tục để chắc chắn nhường cho paint"
+      ],
+      "answer": 1,
+      "explanation": "Microtask checkpoint có thể tiếp tục bị kéo dài khi microtask tự tạo thêm việc; giới hạn việc và yield phù hợp giúp host có cơ hội xử lý bước khác. Await Promise.resolve() vẫn tiếp tục qua microtask nên không bảo đảm nhường cho paint.",
+      "id": "02-q23"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: hàm gọi lại.",
+      "accepted": [
+        "callback",
+        "call-back"
+      ],
+      "explanation": "Callback là hàm được truyền để gọi lại khi phù hợp. Promise là đối tượng theo dõi kết quả, không phải tên của hàm gọi lại.",
+      "id": "02-q24"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + Present Simple, Subject + should + động từ nguyên mẫu.",
+      "choices": [
+        "If microtasks keep growing, the scheduler should yields to another task.",
+        "If microtasks keeps growing, the scheduler should yield to another task.",
+        "If microtasks keep growing, the scheduler should yield to another task.",
+        "If microtasks keep growing, the scheduler should yielding to another task."
+      ],
+      "answer": 2,
+      "explanation": "Theo If + Present Simple, Subject + should + V, microtasks số nhiều đi với keep và sau should dùng yield. Yields là lỗi dễ mắc vì nhầm áp quy tắc thêm s của chủ ngữ số ít sau động từ khuyết thiếu.",
+      "id": "02-q25"
+    }
+  ]
+}

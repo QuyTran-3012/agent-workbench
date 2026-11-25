@@ -20,6 +20,7 @@ levels:
             title: Async JavaScript
             file: lessons/02-async-javascript.md
             format: named
+            lab: labs/02-async-flow.json
           - id: "03"
             title: Browser Internals
             file: lessons/03-browser-internals.md
