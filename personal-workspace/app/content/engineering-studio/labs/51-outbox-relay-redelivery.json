@@ -1,0 +1,268 @@
+{
+  "labId": "lesson-51-outbox-relay-redelivery",
+  "lessonId": "51",
+  "title": "Outbox: publish thành công rồi relay chết",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo thiết kế Jobs & Outbox của bài 51. Transaction tạo job render và outbox event nguyên tử. Relay có thể publish lại sau crash; consumer ở lab chỉ cập nhật projection tiến độ trong cùng transaction với inbox dedup, không gọi renderer bên ngoài. Đây là mô hình thiết kế, không khẳng định hệ thống hiện tại đã dùng outbox này.",
+  "code": {
+    "language": "pseudocode",
+    "source": "begin; insert job render51; insert outbox event e51; commit\nrelay reads committed outbox rows where sent=false\nbroker.publish(event); await durable acknowledgement\n// crash can occur after broker acknowledgement, before marking sent\nrelay marks outbox.sent=true\non consumer(event): begin transaction\nif inbox contains event.id: commit; ack; return\ninsert inbox event.id; update progress_projection; commit; ack\n// unique inbox key and projection write are atomic; external rendering needs separate idempotency",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        1
+      ],
+      "3": [
+        2
+      ],
+      "4": [
+        3
+      ],
+      "5": [
+        4
+      ],
+      "6": [
+        6,
+        8
+      ],
+      "7": [
+        2,
+        3
+      ],
+      "8": [
+        5
+      ],
+      "9": [
+        6,
+        7
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Chưa nhận yêu cầu render: cả job lẫn sự kiện đều chưa tồn tại. Không publish sự kiện trước transaction nghiệp vụ.",
+      "panels": {
+        "db": {
+          "Job": "Chưa có",
+          "Outbox e51": "Chưa có",
+          "Relay": "Đang chạy"
+        },
+        "queue": [],
+        "consumer": {
+          "Inbox": "Rỗng",
+          "Số lần cập nhật projection": "0"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "API commit job render51 và outbox e51 trong một transaction rồi có thể trả 202. Nếu transaction rollback thì cả hai đều không tồn tại.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Đang chạy"
+        },
+        "queue": [],
+        "consumer": {
+          "Inbox": "Rỗng",
+          "Số lần cập nhật projection": "0"
+        }
+      },
+      "console": [
+        "tx COMMIT job=render51 outbox=e51",
+        "api status=202 job_id=render51"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Relay đọc e51 chưa gửi. Nó chỉ lấy dữ liệu đã commit; chưa đánh dấu sent trước khi broker xác nhận.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Đang chạy"
+        },
+        "queue": [],
+        "consumer": {
+          "Inbox": "Rỗng",
+          "Số lần cập nhật projection": "0"
+        }
+      },
+      "console": [
+        "relay selected event_id=e51 sent=false"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Broker xác nhận đã lưu message e51. Outbox vẫn sent=false vì relay chưa ghi trạng thái gửi về DB.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Đang chạy"
+        },
+        "queue": [
+          "e51: lần phát 1"
+        ],
+        "consumer": {
+          "Inbox": "Rỗng",
+          "Số lần cập nhật projection": "0"
+        }
+      },
+      "console": [
+        "broker publish event_id=e51 durable_ack=true"
+      ],
+      "predict": {
+        "question": "Nếu relay chết ngay lúc này, lần chạy lại nên làm gì?",
+        "choices": [
+          "Bỏ e51 vì đoán broker đã nhận",
+          "Gửi lại e51 chưa được đánh dấu sent",
+          "Xóa job render51 để cân bằng"
+        ],
+        "answer": 1,
+        "explanation": "DB vẫn ghi sent=false nên gửi lại để tránh mất tin. Broker có thể đã nhận, vì vậy consumer phải chịu message trùng; đoán đã gửi hoặc xóa job đều phá khả năng khôi phục."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Relay crash giữa acknowledgement và cập nhật outbox. Job và message vẫn bền vững ở hai kho, nhưng không có commit chung xuyên broker và DB.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Đã crash; chưa đánh dấu sent"
+        },
+        "queue": [
+          "e51: lần phát 1"
+        ],
+        "consumer": {
+          "Inbox": "Rỗng",
+          "Số lần cập nhật projection": "0"
+        }
+      },
+      "console": [
+        "relay crash point=after_publish_before_mark_sent"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Consumer nhận lần đầu, ghi inbox e51 và cập nhật projection nguyên tử rồi ack message. Chỉ tác dụng trong transaction này được bảo vệ.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Đã crash; chưa đánh dấu sent"
+        },
+        "queue": [],
+        "consumer": {
+          "Inbox": "e51",
+          "Số lần cập nhật projection": "1"
+        }
+      },
+      "console": [
+        "consumer event_id=e51 dedup=false projection_updates=1",
+        "consumer tx COMMIT ack=true"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Relay khởi động lại, thấy sent=false và publish lại cùng event ID. Broker xác nhận lần hai; outbox vẫn chờ đánh dấu.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=false",
+          "Relay": "Khởi động lại"
+        },
+        "queue": [
+          "e51: lần phát 2"
+        ],
+        "consumer": {
+          "Inbox": "e51",
+          "Số lần cập nhật projection": "1"
+        }
+      },
+      "console": [
+        "relay restarted event_id=e51",
+        "broker publish event_id=e51 durable_ack=true duplicate_delivery_possible=true"
+      ],
+      "predict": {
+        "question": "Consumer đã có inbox e51; lần phát thứ hai sẽ làm projection ra sao?",
+        "choices": [
+          "Cập nhật lần hai vì broker đã ack",
+          "Bỏ qua cập nhật và ack message trùng",
+          "Rollback job render51"
+        ],
+        "answer": 1,
+        "explanation": "Inbox e51 cho biết tác dụng trong DB đã commit cùng lần ghi dedup. Consumer skip cập nhật rồi ack; broker ack không đồng nghĩa một nghiệp vụ mới và không cần rollback job."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Relay ghi sent=true sau acknowledgement thành công, nên lần quét sau không cần publish e51 nữa.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=true",
+          "Relay": "Khởi động lại"
+        },
+        "queue": [
+          "e51: lần phát 2"
+        ],
+        "consumer": {
+          "Inbox": "e51",
+          "Số lần cập nhật projection": "1"
+        }
+      },
+      "console": [
+        "relay mark_sent event_id=e51"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Consumer gặp khóa inbox e51 đã tồn tại, không tăng số lần cập nhật projection; ack giải phóng message trùng.",
+      "panels": {
+        "db": {
+          "Job": "render51: queued",
+          "Outbox e51": "Đã commit; sent=true",
+          "Relay": "Khởi động lại"
+        },
+        "queue": [],
+        "consumer": {
+          "Inbox": "e51",
+          "Số lần cập nhật projection": "1"
+        }
+      },
+      "console": [
+        "consumer event_id=e51 dedup=true projection_updates=1 ack=true"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "db",
+      "label": "Kho bền vững",
+      "kind": "kv"
+    },
+    {
+      "id": "queue",
+      "label": "Message đang chờ nhận",
+      "kind": "queue"
+    },
+    {
+      "id": "consumer",
+      "label": "Inbox và projection",
+      "kind": "kv"
+    }
+  ],
+  "assertions": [
+    "Job và outbox được commit cùng nhau; relay không phát event của một nghiệp vụ chưa commit.",
+    "Crash sau broker ack trước mark_sent tạo redelivery e51, không mất event.",
+    "Inbox dedup và cập nhật projection nguyên tử giữ projection_updates=1; không suy rộng bảo đảm này sang renderer bên ngoài."
+  ]
+}

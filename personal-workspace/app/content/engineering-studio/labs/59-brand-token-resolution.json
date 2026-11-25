@@ -1,0 +1,179 @@
+{
+  "labId": "lesson-59-brand-token-resolution",
+  "lessonId": "59",
+  "title": "Phân giải token qua hai thương hiệu",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Từ kiến trúc token ba tầng của bài 59. Code là resolver JavaScript cho dữ liệu fixture hợp lệ, không mô phỏng đầy đủ CSS cascade hay chuẩn DTCG. Màu minh họa cố ý chọn cặp chữ/nền khác nhau giữa hai brand; theme thật cần kiểm cả trạng thái tương tác.",
+  "panels": [
+    {
+      "id": "resolution",
+      "label": "Chuỗi phân giải token",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "const primitive = { \"blue.700\": \"#1d4ed8\", \"yellow.500\": \"#eab308\", \"white\": \"#ffffff\", \"black\": \"#000000\" };\nconst themes = {\n  workspace: { \"action.bg\": \"blue.700\", \"action.fg\": \"white\" },\n  citrus: { \"action.bg\": \"yellow.500\", \"action.fg\": \"black\" }\n};\nconst component = { \"button.bg\": \"action.bg\", \"button.fg\": \"action.fg\" };\nfunction resolve(brand, name) {\n  const semanticName = component[name];\n  const primitiveName = themes[brand][semanticName];\n  return primitive[primitiveName];\n}\nconsole.log(\"workspace bg=\" + resolve(\"workspace\", \"button.bg\"));\nconsole.log(\"workspace fg=\" + resolve(\"workspace\", \"button.fg\"));\nconsole.log(\"citrus bg=\" + resolve(\"citrus\", \"button.bg\"));\nconsole.log(\"citrus fg=\" + resolve(\"citrus\", \"button.fg\"));",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "2": [
+        7,
+        8,
+        9
+      ],
+      "3": [
+        10,
+        12
+      ],
+      "4": [
+        13
+      ],
+      "5": [
+        7,
+        8,
+        9
+      ],
+      "6": [
+        10,
+        14
+      ],
+      "7": [
+        15
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Nạp primitive vật lý và hai ánh xạ semantic. Component chưa chứa mã màu; resolver mô hình chỉ xử lý hai tầng alias đã định nghĩa.",
+      "panels": {
+        "resolution": {
+          "brand": "workspace",
+          "component": "button.bg → action.bg",
+          "semantic": "chưa tra",
+          "result": "chưa có"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Bắt đầu resolve nền nút: tra component token trước, chưa đọc primitive.",
+      "panels": {
+        "resolution": {
+          "brand": "workspace",
+          "component": "button.bg → action.bg",
+          "semantic": "action.bg → blue.700",
+          "result": "chưa có"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Giá trị cuối của button.bg ở brand workspace là gì?",
+        "choices": [
+          "#1d4ed8",
+          "Chuỗi action.bg",
+          "#eab308"
+        ],
+        "answer": 0,
+        "explanation": "button.bg trỏ action.bg, semantic workspace trỏ blue.700 và primitive blue.700 là #1d4ed8. action.bg là alias trung gian; vàng thuộc brand citrus."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Resolver đọc blue.700, trả về màu nền của thương hiệu workspace.",
+      "panels": {
+        "resolution": {
+          "brand": "workspace",
+          "component": "button.bg → action.bg",
+          "semantic": "action.bg → blue.700",
+          "result": "#1d4ed8"
+        }
+      },
+      "console": [
+        "workspace bg=#1d4ed8"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Màu chữ đi qua action.fg → white, tách riêng khỏi màu nền để mỗi brand điều chỉnh cặp tương phản.",
+      "panels": {
+        "resolution": {
+          "brand": "workspace",
+          "component": "button.fg → action.fg",
+          "semantic": "action.fg → white",
+          "result": "#ffffff"
+        }
+      },
+      "console": [
+        "workspace fg=#ffffff"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Đổi brand sang citrus, giữ nguyên tên button.bg. Đã đọc semantic mới nhưng chưa đọc giá trị primitive.",
+      "panels": {
+        "resolution": {
+          "brand": "citrus",
+          "component": "button.bg → action.bg",
+          "semantic": "action.bg → yellow.500",
+          "result": "chưa có"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Resolver sẽ in màu nền nào ở bước tiếp theo?",
+        "choices": [
+          "#1d4ed8 vì component giữ nguyên",
+          "#eab308 theo semantic của citrus",
+          "#000000 là màu chữ"
+        ],
+        "answer": 1,
+        "explanation": "Tên component giữ nguyên nhưng semantic được chọn theo brand citrus nên tra yellow.500. Đen dành cho action.fg, không phải nền."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Cùng component token nay phân giải thành vàng. Không cần sửa định nghĩa component.",
+      "panels": {
+        "resolution": {
+          "brand": "citrus",
+          "component": "button.bg → action.bg",
+          "semantic": "action.bg → yellow.500",
+          "result": "#eab308"
+        }
+      },
+      "console": [
+        "citrus bg=#eab308"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Màu chữ của citrus phân giải thành đen. Cặp #000000 trên #eab308 có tương phản xấp xỉ 10.95:1; trắng trên vàng này chỉ khoảng 1.92:1.",
+      "panels": {
+        "resolution": {
+          "brand": "citrus",
+          "component": "button.fg → action.fg",
+          "semantic": "action.fg → black",
+          "result": "#000000"
+        }
+      },
+      "console": [
+        "citrus fg=#000000"
+      ]
+    }
+  ],
+  "assertions": [
+    "button.bg luôn trỏ action.bg; đổi brand chỉ thay ánh xạ semantic.",
+    "workspace dùng #1d4ed8 với chữ #ffffff; citrus dùng #eab308 với chữ #000000.",
+    "Cặp chữ/nền citrus đạt ngưỡng 4.5:1 cho chữ thường; giữ chữ trắng sẽ không đạt."
+  ]
+}

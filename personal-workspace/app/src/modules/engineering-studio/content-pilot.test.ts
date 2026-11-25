@@ -104,5 +104,13 @@ describe("content pilot validation", () => {
         expect(manifest.lessonId).toBe(lesson.id);
       }
     });
+
+    it("every lesson in course.yaml has a lab", async () => {
+      const course = await loadCourse(CONTENT_DIR);
+      const missing = listLessons(course)
+        .filter((l) => !l.lab)
+        .map((l) => l.id);
+      expect(missing, `Lessons without lab: ${missing.join(", ")}`).toEqual([]);
+    });
   });
 });

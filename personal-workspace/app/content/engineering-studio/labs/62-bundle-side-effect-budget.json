@@ -1,0 +1,169 @@
+{
+  "labId": "lesson-62-bundle-side-effect-budget",
+  "lessonId": "62",
+  "title": "Giảm bundle mà vẫn giữ CSS của thư viện",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Từ case import Button kéo 500 KB icon của bài 62. Số KB và quy tắc bundler là fixture JS để soi reachability/metadata, không phải kết quả build thật. Barrel ESM có thể tree-shake; CJS cũng không luôn bị giữ toàn bộ. Lab cố định baseline không phân tích được CJS để cô lập cơ chế, cần analyzer xác nhận trên toolchain thực.",
+  "panels": [
+    {
+      "id": "modules",
+      "label": "Module còn trong bundle",
+      "kind": "list"
+    },
+    {
+      "id": "size",
+      "label": "Tổng kích thước fixture",
+      "kind": "value"
+    },
+    {
+      "id": "gate",
+      "label": "Kết quả kiểm tra",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "const size = { button: 8, icons: 500, styles: 4 };\nfunction bundle(esm, sideEffects) {\n  const kept = new Set([\"button\"]);\n  if (!esm) kept.add(\"icons\");\n  if (sideEffects.includes(\"styles\")) kept.add(\"styles\");\n  return { modules: [...kept], kb: [...kept].reduce((n, key) => n + size[key], 0) };\n}\nconst budget = 20;\nconst baseline = bundle(false, [\"styles\"]);\nconsole.log(`baseline=${baseline.kb}KB pass=${baseline.kb <= budget}`);\nconst unsafe = bundle(true, []);\nconsole.log(`unsafe=${unsafe.kb}KB css=${unsafe.modules.includes(\"styles\")}`);\nconst fixed = bundle(true, [\"styles\"]);\nconsole.log(`fixed=${fixed.kb}KB pass=${fixed.kb <= budget} css=${fixed.modules.includes(\"styles\")}`);",
+    "highlight": {
+      "1": [
+        1,
+        8
+      ],
+      "2": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        9
+      ],
+      "3": [
+        10
+      ],
+      "4": [
+        11,
+        12
+      ],
+      "5": [
+        2,
+        3,
+        5,
+        6,
+        13
+      ],
+      "6": [
+        14
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Consumer chỉ dùng Button. Fixture có Button 8 KB, icon aggregate 500 KB và stylesheet 4 KB; budget là 20 KB, cùng một đơn vị giả định.",
+      "panels": {
+        "modules": [],
+        "size": "chưa đóng gói",
+        "gate": "chưa đánh giá"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Baseline xuất CJS được fixture coi như không phân tích được từng export. Icon aggregate nằm lại cùng Button và CSS. Đây là giả định của mô hình bundler đơn giản.",
+      "panels": {
+        "modules": [
+          "button: 8 KB",
+          "icons: 500 KB",
+          "styles: 4 KB"
+        ],
+        "size": "512 KB",
+        "gate": "chưa đánh giá"
+      },
+      "console": [],
+      "predict": {
+        "question": "Budget 20 KB sẽ xử lý baseline 512 KB thế nào?",
+        "choices": [
+          "Cho qua vì consumer chỉ import Button",
+          "Chặn vì output vượt 20 KB",
+          "Tự loại 500 KB icon sau khi đo"
+        ],
+        "answer": 1,
+        "explanation": "Gate đo output thực của fixture là 512 KB, không dựa vào ý định import. Nó báo lỗi budget và không tự viết lại đồ thị dependency."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "CI so 512 với budget 20 và chặn baseline. Không kết luận mọi barrel đều phá tree-shaking.",
+      "panels": {
+        "modules": [
+          "button: 8 KB",
+          "icons: 500 KB",
+          "styles: 4 KB"
+        ],
+        "size": "512 KB",
+        "gate": "không đạt"
+      },
+      "console": [
+        "baseline=512KB pass=false"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Thử ESM nhưng khai báo mọi module không có side effect. Fixture loại icon không dùng và cả CSS import chỉ để tạo tác dụng phụ.",
+      "panels": {
+        "modules": [
+          "button: 8 KB"
+        ],
+        "size": "8 KB",
+        "gate": "đạt kích thước, mất CSS"
+      },
+      "console": [
+        "unsafe=8KB css=false"
+      ],
+      "predict": {
+        "question": "Giữ ESM và đánh dấu styles có side effect sẽ cho kết quả nào?",
+        "choices": [
+          "512 KB vì giữ CSS kéo lại mọi icon",
+          "8 KB và không có CSS",
+          "12 KB gồm Button và CSS"
+        ],
+        "answer": 2,
+        "explanation": "Chỉ styles được giữ vì side effect; icon không được dùng vẫn bị loại. CSS cộng 4 KB vào Button 8 KB, không kéo toàn bộ icon trở lại."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Sửa metadata: ESM cho phép loại icon không dùng, styles được đánh dấu side effect nên còn trong output.",
+      "panels": {
+        "modules": [
+          "button: 8 KB",
+          "styles: 4 KB"
+        ],
+        "size": "12 KB",
+        "gate": "chưa đánh giá"
+      },
+      "console": []
+    },
+    {
+      "seq": 6,
+      "note": "CI kiểm cả budget và CSS cần thiết. Bundle 12 KB đạt ngưỡng và giữ style; ứng dụng tiêu thụ vẫn cần smoke test SSR/CSR.",
+      "panels": {
+        "modules": [
+          "button: 8 KB",
+          "styles: 4 KB"
+        ],
+        "size": "12 KB",
+        "gate": "đạt cả hai kiểm tra"
+      },
+      "console": [
+        "fixed=12KB pass=true css=true"
+      ]
+    }
+  ],
+  "assertions": [
+    "Baseline 512 KB bị budget 20 KB chặn.",
+    "Đạt budget nhưng làm mất stylesheet chưa phải bundle hợp lệ.",
+    "ESM cùng metadata side effect đúng giữ Button + CSS ở 12 KB và loại icon không dùng."
+  ]
+}

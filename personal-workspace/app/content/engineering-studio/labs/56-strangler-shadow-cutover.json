@@ -1,0 +1,219 @@
+{
+  "labId": "lesson-56-strangler-shadow-cutover",
+  "lessonId": "56",
+  "title": "Strangler Fig: chuyển một endpoint sau shadow traffic",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Bài 56 yêu cầu kế hoạch Strangler Fig theo đợt. Mô hình chuyển riêng GET /modules từ monolith sang module mới sau gateway, cùng nguồn dữ liệu và chỉ đọc. Shadow không tạo side effect; đường ghi và các endpoint khác vẫn dùng bản cũ. Số đo và log là fixture, không đổi định tuyến thật.",
+  "actors": [
+    {
+      "id": "client",
+      "label": "Client"
+    },
+    {
+      "id": "gateway",
+      "label": "Gateway định tuyến"
+    },
+    {
+      "id": "legacy",
+      "label": "Monolith cũ"
+    },
+    {
+      "id": "new",
+      "label": "Module thay thế"
+    },
+    {
+      "id": "compare",
+      "label": "Đối chiếu kết quả"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "on GET /modules(request):\n  if routeFlag == \"legacy\":\n    old = legacy.read(request)\n    if shadowEnabled: compareAsync(old, replacement.readOnly(request))\n    return old\n  fresh = replacement.readOnly(request)\n  recordReadMetrics(fresh)\n  return fresh\n// Operator policy: mismatch blocks cutover; error rate > 1% restores legacy flag.\n// Shared read-only data keeps routing rollback independent from data migration.",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "2": [
+        4
+      ],
+      "3": [
+        4,
+        9
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        4,
+        9
+      ],
+      "6": [
+        6,
+        7,
+        8
+      ],
+      "7": [
+        7,
+        9
+      ],
+      "8": [
+        2,
+        3,
+        5,
+        9
+      ],
+      "9": [
+        9,
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Gateway nhận GET /modules và định tuyến bản cũ; client vẫn nhận kết quả cũ. Phạm vi migration chỉ là một endpoint đọc, tránh thay toàn bộ hệ thống cùng lúc.",
+      "message": {
+        "from": "gateway",
+        "to": "legacy",
+        "label": "GET /modules; nguồn trả lời chính",
+        "kind": "request"
+      },
+      "console": [
+        "routing endpoint=/modules primary=legacy shadow=false"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Bật shadow cho bản thay thế: cùng request đọc được gửi thêm sang module mới. Kết quả shadow chỉ dùng so sánh, không trả client và không tạo bản ghi hay gửi thông báo.",
+      "message": {
+        "from": "gateway",
+        "to": "new",
+        "label": "Bản sao chỉ đọc để đối chiếu",
+        "kind": "request"
+      },
+      "console": [
+        "shadow enabled=true endpoint=/modules side_effects=false response_to_client=legacy"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Bộ so sánh phát hiện module mới trả cả module bị vô hiệu hóa do thiếu filter enabled. Chênh lệch nghiệp vụ chặn cutover dù latency bản mới thấp hơn.",
+      "message": {
+        "from": "new",
+        "to": "compare",
+        "label": "Sai khác: module bị vô hiệu hóa lọt vào kết quả",
+        "kind": "error"
+      },
+      "console": [
+        "shadow compared=100 mismatches=12 reason=DISABLED_MODULE_INCLUDED"
+      ],
+      "predict": {
+        "question": "Shadow có 12/100 kết quả sai nhưng bản mới nhanh hơn; nên làm gì?",
+        "choices": [
+          "Chuyển 100% vì nhanh hơn",
+          "Chặn cutover và sửa khác biệt nghiệp vụ",
+          "Trả xen kẽ hai kết quả để client tự chọn"
+        ],
+        "answer": 1,
+        "explanation": "Strangler cần giữ contract đúng trước khi chuyển traffic. Tốc độ không bù được module bị vô hiệu hóa lọt ra; client không có trách nhiệm chọn phiên bản đúng."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Sau khi sửa filter, tiếp tục shadow cùng tập request gồm user có/không có quyền và module bị vô hiệu hóa. Nguồn dữ liệu chung giúp đối chiếu mà không cần dual write.",
+      "message": {
+        "from": "gateway",
+        "to": "new",
+        "label": "Chạy lại shadow với filter đã sửa",
+        "kind": "request"
+      },
+      "console": [
+        "shadow revision=new-2 comparisons=1000 mismatches=0"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Reviewer trong kịch bản chấp nhận gate: 1000 so sánh không lệch, tải đã thử đáp ứng và đường rollback đã diễn tập. Kết quả fixture này chỉ cho phép đợt chuyển nhỏ, không chứng minh mọi traffic tương lai.",
+      "message": {
+        "from": "compare",
+        "to": "gateway",
+        "label": "Gate đạt: cho phép chuyển 10% GET /modules",
+        "kind": "response"
+      },
+      "console": [
+        "migration gate=passed rollout_percent=10 rollback_flag=ready"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Gateway chuyển 10% request đọc thật tới module mới; request còn lại vẫn tới monolith. Client của cohort mới nhận phản hồi trực tiếp từ bản thay thế.",
+      "message": {
+        "from": "gateway",
+        "to": "new",
+        "label": "GET /modules; cohort 10%",
+        "kind": "request"
+      },
+      "console": [
+        "routing endpoint=/modules primary=new cohort_percent=10"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Sau cutover, bộ đo thấy lỗi 3% vượt ngưỡng rollback 1% trong cửa sổ đã quy định; shadow đúng dữ liệu không bảo đảm hành vi dưới tải production.",
+      "message": {
+        "from": "new",
+        "to": "gateway",
+        "label": "503 ở cohort mới; tỷ lệ lỗi 3%",
+        "kind": "error"
+      },
+      "console": [
+        "metrics new_error_rate=0.03 rollback_threshold=0.01 window=5m"
+      ],
+      "predict": {
+        "question": "Lỗi cohort mới vượt ngưỡng; rollback nào phù hợp với endpoint chỉ đọc chung nguồn dữ liệu?",
+        "choices": [
+          "Trả flag định tuyến về legacy rồi xác minh",
+          "Xóa dữ liệu của module mới",
+          "Dừng cả monolith và module mới"
+        ],
+        "answer": 0,
+        "explanation": "Cả hai đường chỉ đọc nên trả định tuyến là đường lui độc lập với dữ liệu. Xóa dữ liệu hoặc dừng cả hai làm tăng phạm vi sự cố và không cần thiết cho rollback này."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Theo ngưỡng đã duyệt, người vận hành trả flag về legacy. Request đọc tiếp theo dùng bản cũ; không cần đảo dữ liệu vì cả hai phiên bản chỉ đọc cùng nguồn.",
+      "message": {
+        "from": "gateway",
+        "to": "legacy",
+        "label": "GET /modules sau khi trả flag về legacy",
+        "kind": "request"
+      },
+      "console": [
+        "routing endpoint=/modules primary=legacy new_percent=0 rollback=completed"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Client nhận lại kết quả bản cũ; ghi sự kiện rollback và giữ module mới để điều tra dưới tải. Các endpoint khác chưa được chuyển, và chưa gỡ bản cũ trước khi hết nhu cầu rollback.",
+      "message": {
+        "from": "legacy",
+        "to": "client",
+        "label": "200; hợp đồng GET /modules giữ nguyên",
+        "kind": "response"
+      },
+      "console": [
+        "migration status=paused legacy_retained=true next_action=investigate_new_errors"
+      ]
+    }
+  ],
+  "assertions": [
+    "Shadow chỉ đọc, không trả client và không tạo side effect; sai filter nghiệp vụ chặn cutover.",
+    "Chỉ GET /modules được chuyển 10% sau gate; các endpoint khác và đường ghi giữ ở legacy.",
+    "Lỗi 3% vượt ngưỡng 1% dẫn đến trả flag về legacy, xác minh kết quả và giữ bản cũ cho rollback."
+  ]
+}

@@ -316,46 +316,57 @@ levels:
           - id: "47"
             title: Web End-to-End
             file: lessons/47-web-end-to-end.md
+            lab: labs/47-personalized-request-lifecycle.json
             format: named
           - id: "48"
             title: Requirements, Estimation & Trade-offs
             file: lessons/48-requirements-estimation-trade-offs.md
+            lab: labs/48-capacity-assumption-ledger.json
             format: named
           - id: "49"
             title: API Design & Frontend-Backend Contracts
             file: lessons/49-api-design-frontend-backend-contracts.md
+            lab: labs/49-agent-ticket-claim-occ.json
             format: named
           - id: "50"
             title: Data Architecture & Storage
             file: lessons/50-data-architecture-storage.md
+            lab: labs/50-video-advisory-transaction-lock.json
             format: named
           - id: "51"
             title: Caching, Message Queues & Events
             file: lessons/51-caching-message-queues-events.md
+            lab: labs/51-outbox-relay-redelivery.json
             format: named
           - id: "52"
             title: Authentication, Authorization & Security
             file: lessons/52-authentication-authorization-security.md
+            lab: labs/52-session-revocation-module-gate.json
             format: named
           - id: "53"
             title: Scalability, Reliability & Operations
             file: lessons/53-scalability-reliability-operations.md
+            lab: labs/53-spof-backup-recovery-window.json
             format: named
           - id: "54"
             title: Full-Stack Performance Engineering
             file: lessons/54-full-stack-performance-engineering.md
+            lab: labs/54-batched-query-latency.json
             format: named
           - id: "55"
             title: System Design for AI Applications
             file: lessons/55-system-design-ai-applications.md
+            lab: labs/55-script-schema-provider-fallback.json
             format: named
           - id: "56"
             title: Technical Leadership & Architecture Decisions
             file: lessons/56-technical-leadership-architecture-decisions.md
+            lab: labs/56-strangler-shadow-cutover.json
             format: named
           - id: "57"
             title: System Design Interview Preparation
             file: lessons/57-system-design-interview-preparation.md
+            lab: labs/57-mock-interview-time-allocation.json
             format: named
       - id: design-system
         numeral: XIV
@@ -365,26 +376,32 @@ levels:
           - id: "58"
             title: Design System UI Foundations
             file: lessons/58-design-system-ui-foundations.md
+            lab: labs/58-zoom-long-text-reflow.json
             format: named
           - id: "59"
             title: Design Tokens & Multi-Theme Architecture
             file: lessons/59-design-tokens-themes.md
+            lab: labs/59-brand-token-resolution.json
             format: named
           - id: "60"
             title: Component Engineering & Composition
             file: lessons/60-component-engineering-composition.md
+            lab: labs/60-controlled-compound-tabs.json
             format: named
           - id: "61"
             title: Design System Accessibility & Testing
             file: lessons/61-accessibility-testing.md
+            lab: labs/61-dialog-keyboard-focus.json
             format: named
           - id: "62"
             title: Design System Architecture & Performance
             file: lessons/62-architecture-performance.md
+            lab: labs/62-bundle-side-effect-budget.json
             format: named
           - id: "63"
             title: Senior Design System Governance & Adoption
             file: lessons/63-governance-adoption.md
+            lab: labs/63-button-api-migration-governance.json
             format: named
 capstones:
   - id: "01"

@@ -1,0 +1,379 @@
+{
+  "labId": "lesson-48-capacity-assumption-ledger",
+  "lessonId": "48",
+  "title": "Từ 10 triệu MAU đến dự toán tài nguyên",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo bảng ước lượng của bài 48. Tất cả là giả định thiết kế, dùng đơn vị thập phân: 1 KB = 1000 byte, 1 GB = 10^9 byte, 1 TB = 10^12 byte; 5 năm = 1825 ngày. Không suy RAM cache từ QPS hay tùy tiện lấy 20% toàn bộ dữ liệu.",
+  "code": {
+    "language": "pseudocode",
+    "source": "dau = 10_000_000 * 0.20\nreadsPerDay = dau * 20; writesPerDay = dau * 5\nreadQps = readsPerDay / 86400; writeQps = writesPerDay / 86400\npeakReadQps = readQps * 3\negressBytesPerSecond = readQps * 2000\ndailyStorageBytes = writesPerDay * 1000\nrawFiveYearTB = dailyStorageBytes * 1825 / 1e12\nprovisionedTB = rawFiveYearTB * 1.20 * 3\ncacheBytes = measuredHotKeys * measuredValueBytes + measuredOverhead",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        6
+      ],
+      "7": [
+        7
+      ],
+      "8": [
+        8
+      ],
+      "9": [
+        9
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Giả định 20% MAU hoạt động mỗi ngày, nên đầu vào lưu lượng là 2 triệu DAU.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate dau=2000000"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Mỗi DAU có 20 lượt đọc và 5 lượt ghi trong ngày; chưa chia cho số giây.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate daily_reads=40000000 daily_writes=10000000"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Chia số lượt cho 86.400 giây để có QPS trung bình; giữ phần thập phân cho các phép tính sau.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate read_qps=462.96 write_qps=115.74"
+      ],
+      "predict": {
+        "question": "Với hệ số peak x3, tải đọc thiết kế gần bằng bao nhiêu?",
+        "choices": [
+          "463 QPS",
+          "1.389 QPS",
+          "6.000.000 QPS"
+        ],
+        "answer": 1,
+        "explanation": "Peak được nhân từ QPS đọc trung bình: 462,96 × 3 ≈ 1.389. DAU là số người/ngày nên không thể lấy DAU × 3 làm QPS."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Hệ số x3 là giả định đỉnh tải cần kiểm chứng bằng lưu lượng thực; không lấy số MAU nhân trực tiếp.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate peak_read_qps=1388.89"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Payload phản hồi đọc 2 KB tạo egress, không phải ingress. Đây là băng thông trung bình, chưa tính ảnh/video và overhead.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89",
+          "Egress đọc trung bình": "0,926 MB/s"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate read_egress_MBps=0.926 direction=egress"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "10 triệu thao tác ghi tạo mới 1 KB mỗi lần cho 10 GB/ngày; giả định mỗi ghi thêm dữ liệu, không chỉ sửa tại chỗ.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89",
+          "Egress đọc trung bình": "0,926 MB/s",
+          "Dữ liệu mới/ngày": "10 GB"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate daily_new_data_GB=10"
+      ],
+      "predict": {
+        "question": "Dung lượng raw sau 5 năm trước index và replication là bao nhiêu?",
+        "choices": [
+          "18,25 TB",
+          "65,70 TB",
+          "18,25 GB"
+        ],
+        "answer": 0,
+        "explanation": "10 GB/ngày × 1825 ngày = 18.250 GB = 18,25 TB. 65,70 TB là sau khi nhân index và replication; GB sẽ sai ba bậc đơn vị."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Dữ liệu raw 5 năm là 18,25 TB; bước này chưa nhân dự phòng index và số bản sao.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89",
+          "Egress đọc trung bình": "0,926 MB/s",
+          "Dữ liệu mới/ngày": "10 GB",
+          "Raw 5 năm": "18,25 TB"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate raw_five_year_TB=18.25"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Thêm 20% index rồi nhân 3 bản tổng cộng: 18,25 × 1,2 × 3 = 65,70 TB. Đây chưa gồm backup và headroom vận hành.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89",
+          "Egress đọc trung bình": "0,926 MB/s",
+          "Dữ liệu mới/ngày": "10 GB",
+          "Raw 5 năm": "18,25 TB",
+          "Dự toán có index và replication": "65,70 TB"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate provisioned_TB=65.70 backups_included=false"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Dừng ở các biến cache chưa đo; quy tắc 80/20 không chứng minh lượng RAM cần mua. Giữ riêng unknown để tránh biến heuristic thành cam kết.",
+      "panels": {
+        "assumptions": {
+          "MAU": "10.000.000",
+          "Tỷ lệ DAU": "20%",
+          "Đọc/người/ngày": "20",
+          "Ghi/người/ngày": "5",
+          "Payload đọc": "2 KB",
+          "Bản ghi mới": "1 KB",
+          "Peak": "x3",
+          "Index": "20%",
+          "Replication": "3 bản tổng cộng"
+        },
+        "results": {
+          "DAU": "2.000.000",
+          "Lượt đọc/ngày": "40.000.000",
+          "Lượt ghi/ngày": "10.000.000",
+          "QPS đọc trung bình": "462,96",
+          "QPS ghi trung bình": "115,74",
+          "QPS đọc peak": "1.388,89",
+          "Egress đọc trung bình": "0,926 MB/s",
+          "Dữ liệu mới/ngày": "10 GB",
+          "Raw 5 năm": "18,25 TB",
+          "Dự toán có index và replication": "65,70 TB",
+          "RAM cache": "Chưa đủ dữ liệu để quyết định"
+        },
+        "unknowns": [
+          "Working set nóng, TTL và overhead cache",
+          "Ingress, ảnh/video và chi phí cloud tính riêng"
+        ]
+      },
+      "console": [
+        "estimate cache_ram=unknown reason=working_set_not_measured"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "assumptions",
+      "label": "Giả định đầu vào",
+      "kind": "kv"
+    },
+    {
+      "id": "results",
+      "label": "Kết quả tích lũy",
+      "kind": "kv"
+    },
+    {
+      "id": "unknowns",
+      "label": "Cần đo thêm",
+      "kind": "list"
+    }
+  ],
+  "assertions": [
+    "Từ 10M MAU và tỷ lệ 20% suy ra 2M DAU; QPS đọc trung bình 462,96 và peak 1.388,89.",
+    "Dùng nhất quán đơn vị thập phân: raw 18,25 TB/5 năm; có index và 3 bản là 65,70 TB.",
+    "Payload phản hồi tạo egress; RAM cache vẫn cần working set, TTL và overhead được đo."
+  ]
+}

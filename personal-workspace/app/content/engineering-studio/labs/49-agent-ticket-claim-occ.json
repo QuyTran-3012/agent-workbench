@@ -1,0 +1,209 @@
+{
+  "labId": "lesson-49-agent-ticket-claim-occ",
+  "lessonId": "49",
+  "title": "Hai agent tranh nhận một ticket sẵn sàng",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo production case claim Tasks của bài 49. Hai agent đều được gán quyền hợp lệ trong fixture; server vẫn kiểm assignment và quyền theo caller. Câu UPDATE nguyên tử kiểm cả expectedVersion và status=ready, nên fresh version không cho phép claim lại một ticket đang chạy. Mã giả và access log không gọi DB thật.",
+  "code": {
+    "language": "pseudocode",
+    "source": "GET ticket: authorize caller; return status, version\nPOST claim: authorize caller and assignment; validate expectedVersion\nUPDATE tasks SET status=in_progress, claimedBy=caller, version=version+1\nWHERE id=ticketId AND version=expectedVersion AND status=ready\nif rows == 1: return 200 with committed version\nif rows == 0: return 412 CLAIM_PRECONDITION_FAILED\nclient on 412: reload authoritative ticket; do not start work\nclient only starts work after successful claim",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        1
+      ],
+      "3": [
+        2
+      ],
+      "4": [
+        3,
+        4
+      ],
+      "5": [
+        5,
+        8
+      ],
+      "6": [
+        2
+      ],
+      "7": [
+        3,
+        4
+      ],
+      "8": [
+        6,
+        7
+      ],
+      "9": [
+        7
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Agent A đọc ticket ready, version 3 qua API có kiểm quyền. Cùng snapshot này cũng được trả cho B ở bước sau.",
+      "message": {
+        "from": "api",
+        "to": "a",
+        "label": "Ticket ready, version 3",
+        "kind": "response"
+      },
+      "console": [
+        "ticket read caller=A status=ready version=3"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "B đọc trước khi có claim nào commit nên cũng giữ version 3; đọc được ticket không có nghĩa đã sở hữu việc.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "Ticket ready, version 3",
+        "kind": "response"
+      },
+      "console": [
+        "ticket read caller=B status=ready version=3"
+      ],
+      "predict": {
+        "question": "Khi A và B cùng gửi expectedVersion=3, điều gì quyết định quyền bắt đầu?",
+        "choices": [
+          "Ai đọc ticket trước",
+          "Kết quả claim nguyên tử thành công ở server",
+          "Cả hai đều có version 3 nên cùng chạy"
+        ],
+        "answer": 1,
+        "explanation": "Snapshot chỉ cho biết trạng thái lúc đọc. Chỉ claim được commit mới cho phép chạy; thứ tự đọc không khóa ticket và hai snapshot giống nhau không cấp hai quyền thực thi."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "A gửi claim với expectedVersion 3. API kiểm caller, assignment và schema trước khi ghi.",
+      "message": {
+        "from": "a",
+        "to": "api",
+        "label": "Claim ticket với expectedVersion 3",
+        "kind": "request"
+      },
+      "console": [
+        "claim request caller=A expected_version=3"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "DB thực hiện điều kiện version=3 AND status=ready trong cùng UPDATE. A thắng, ticket chuyển in_progress, owner A, version 4.",
+      "message": {
+        "from": "api",
+        "to": "db",
+        "label": "UPDATE có điều kiện của A",
+        "kind": "request"
+      },
+      "console": [
+        "claim update caller=A rows=1 status=in_progress version=4"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "A nhận 200 cùng version mới và bắt đầu công việc. Không cần suy luận thành công từ trạng thái nút trên UI.",
+      "message": {
+        "from": "api",
+        "to": "a",
+        "label": "200: claim thành công, version 4",
+        "kind": "response"
+      },
+      "console": [
+        "claim response caller=A status=200",
+        "agent=A work_started=true"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "B vẫn gửi snapshot cũ version 3; mạng request khác không cho phép bỏ kiểm tra version.",
+      "message": {
+        "from": "b",
+        "to": "api",
+        "label": "Claim ticket với expectedVersion 3",
+        "kind": "request"
+      },
+      "console": [
+        "claim request caller=B expected_version=3"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Điều kiện ghi của B không còn khớp; DB trả rows=0, không đổi owner hoặc version.",
+      "message": {
+        "from": "db",
+        "to": "api",
+        "label": "Không có hàng khớp điều kiện",
+        "kind": "response"
+      },
+      "console": [
+        "claim update caller=B rows=0 current_version=4"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "API trả 412 theo hợp đồng của lab. B chưa có quyền chạy ticket và cần nạp lại trạng thái.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "412: điều kiện claim không còn đúng",
+        "kind": "error"
+      },
+      "console": [
+        "claim response caller=B status=412 code=CLAIM_PRECONDITION_FAILED"
+      ],
+      "predict": {
+        "question": "Nếu B nạp lại và thấy version 4, B có được claim bằng version 4 ngay không?",
+        "choices": [
+          "Có vì version đã mới",
+          "Có nếu đổi Idempotency-Key",
+          "Không vì status đã là in_progress"
+        ],
+        "answer": 2,
+        "explanation": "WHERE còn yêu cầu status=ready và server kiểm quyền/assignment. Fresh version không tạo quyền chiếm ticket đang chạy; đổi idempotency key cũng không thay điều kiện trạng thái."
+      }
+    },
+    {
+      "seq": 9,
+      "note": "B nạp lại và thấy owner A, in_progress, version 4. B dừng; không có claim mới và không chạy tác vụ trùng.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "Trạng thái có thẩm quyền: A đang thực thi",
+        "kind": "response"
+      },
+      "console": [
+        "ticket reload caller=B owner=A status=in_progress version=4",
+        "agent=B work_started=false"
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "a",
+      "label": "Agent A"
+    },
+    {
+      "id": "b",
+      "label": "Agent B"
+    },
+    {
+      "id": "api",
+      "label": "API Tasks"
+    },
+    {
+      "id": "db",
+      "label": "Kho ticket"
+    }
+  ],
+  "assertions": [
+    "Hai snapshot version 3 chỉ có một UPDATE claim thành công; owner cuối là A, version 4.",
+    "B nhận 412 rồi tải lại ticket và không bắt đầu công việc.",
+    "Guard status=ready cùng kiểm quyền ngăn claim lại bằng một version mới khi ticket đang chạy."
+  ]
+}

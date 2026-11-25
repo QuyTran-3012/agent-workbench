@@ -1,0 +1,277 @@
+{
+  "labId": "lesson-53-spof-backup-recovery-window",
+  "lessonId": "53",
+  "title": "VPS mất dữ liệu: đo cửa sổ RPO và RTO",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Diễn tập SPOF PostgreSQL trên VPS của bài 53. Mốc 0 ms là 09:55; mọi thanh dùng ms. Số liệu là fixture: backup ngoài VPS đã kiểm tra, không có WAL archive hay replica. Mục tiêu RPO ≤ 5 phút, RTO ≤ 5 phút; không phải thao tác khôi phục thật.",
+  "tracks": [
+    {
+      "id": "durable",
+      "label": "Dữ liệu có thể khôi phục"
+    },
+    {
+      "id": "gap",
+      "label": "Khoảng dữ liệu mất"
+    },
+    {
+      "id": "outage",
+      "label": "Dịch vụ gián đoạn"
+    },
+    {
+      "id": "runbook",
+      "label": "Các bước runbook"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Backup ngoài VPS hoàn tất tại 09:55. Đây là điểm dữ liệu mới nhất khôi phục được trong mô hình; backup trên cùng VPS không bảo vệ được khi mất ổ đĩa.",
+      "bars": [
+        {
+          "track": "durable",
+          "start": 0,
+          "end": 0,
+          "label": "Backup 09:55",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "backup completed destination=off-host restore_check=passed latest_recoverable=09:55"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Từ 09:55 đến 10:00, ứng dụng tiếp tục nhận ghi. Chưa có bản backup mới và không lưu WAL ngoài máy nên các ghi này chưa có bản dự phòng.",
+      "bars": [
+        {
+          "track": "durable",
+          "start": 0,
+          "end": 0,
+          "label": "Backup 09:55",
+          "tone": "ok"
+        },
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "Ghi sau backup",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "writes accepted interval=09:55..10:00 external_wal=false"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "10:00: ổ đĩa VPS hỏng, PostgreSQL local và web cùng ngừng. Cửa sổ dữ liệu có nguy cơ mất tính từ backup đến sự cố; đồng hồ RTO bắt đầu tại sự cố.",
+      "bars": [
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "Dữ liệu không khôi phục được",
+          "tone": "error"
+        },
+        {
+          "track": "outage",
+          "start": 300000,
+          "end": 300000,
+          "label": "Bắt đầu gián đoạn",
+          "tone": "error"
+        }
+      ],
+      "console": [
+        "incident started_at=10:00 cause=VPS_DISK_FAILURE latest_recoverable=09:55"
+      ],
+      "predict": {
+        "question": "Khi restore đúng bản backup 09:55 sau sự cố 10:00, mất bao nhiêu dữ liệu đã ghi?",
+        "choices": [
+          "Tối đa 5 phút ghi cuối",
+          "4 phút vì đó là thời gian khôi phục",
+          "Không mất vì backup nằm ngoài VPS"
+        ],
+        "answer": 0,
+        "explanation": "Không có WAL hay replica nên điểm khôi phục vẫn là 09:55; 5 phút ghi sau đó bị mất. Thời gian gián đoạn RTO là đại lượng khác; vị trí backup bảo vệ bản backup, không làm nó mới hơn."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Cảnh báo tới on-call sau 30 giây. Người vận hành chọn runbook dựng máy thay thế và restore; restart container trên ổ đĩa đã mất không phục hồi được dữ liệu.",
+      "bars": [
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "Mất 5 phút dữ liệu",
+          "tone": "error"
+        },
+        {
+          "track": "outage",
+          "start": 300000,
+          "end": 330000,
+          "label": "Gián đoạn",
+          "tone": "error"
+        },
+        {
+          "track": "runbook",
+          "start": 300000,
+          "end": 330000,
+          "label": "Phát hiện và xác nhận",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "alert received_at=10:00:30 runbook=restore-off-host-backup"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Máy thay thế sẵn sàng lúc 10:01:30. Việc tách media ra object storage có thể giảm dữ liệu cần khôi phục, nhưng không thay thế backup database.",
+      "bars": [
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "Mất 5 phút dữ liệu",
+          "tone": "error"
+        },
+        {
+          "track": "outage",
+          "start": 300000,
+          "end": 390000,
+          "label": "Gián đoạn",
+          "tone": "error"
+        },
+        {
+          "track": "runbook",
+          "start": 330000,
+          "end": 390000,
+          "label": "Dựng máy thay thế",
+          "tone": "ok"
+        },
+        {
+          "track": "runbook",
+          "start": 300000,
+          "end": 330000,
+          "label": "Phát hiện và xác nhận",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "replacement ready_at=10:01:30 database=empty"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Khôi phục backup mất 2 phút, tới 10:03:30. Database chạy lại chưa đủ kết thúc sự cố: cần kiểm dữ liệu và đường đọc/ghi ứng dụng.",
+      "bars": [
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "Mất 5 phút dữ liệu",
+          "tone": "error"
+        },
+        {
+          "track": "outage",
+          "start": 300000,
+          "end": 510000,
+          "label": "Gián đoạn",
+          "tone": "error"
+        },
+        {
+          "track": "runbook",
+          "start": 390000,
+          "end": 510000,
+          "label": "Khôi phục backup",
+          "tone": "ok"
+        },
+        {
+          "track": "runbook",
+          "start": 300000,
+          "end": 330000,
+          "label": "Phát hiện và xác nhận",
+          "tone": "warn"
+        },
+        {
+          "track": "runbook",
+          "start": 330000,
+          "end": 390000,
+          "label": "Dựng máy thay thế",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "restore completed_at=10:03:30 recovered_through=09:55 traffic=disabled"
+      ],
+      "predict": {
+        "question": "Nếu traffic được xác minh và mở lại lúc 10:04, RTO thực tế là bao nhiêu?",
+        "choices": [
+          "2 phút restore",
+          "3 phút 30 giây từ cảnh báo",
+          "4 phút từ sự cố"
+        ],
+        "answer": 2,
+        "explanation": "RTO đo từ lúc dịch vụ gián đoạn 10:00 đến khi hoạt động được xác minh 10:04. Phát hiện, dựng máy và kiểm tra đều nằm trong cửa sổ này."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Kiểm tra tính toàn vẹn và smoke test mất 30 giây; mở traffic lúc 10:04. RTO thực tế là 4 phút từ sự cố, không phải 3 phút 30 giây từ cảnh báo.",
+      "bars": [
+        {
+          "track": "gap",
+          "start": 0,
+          "end": 300000,
+          "label": "RPO thực tế: 5 phút",
+          "tone": "error"
+        },
+        {
+          "track": "outage",
+          "start": 300000,
+          "end": 540000,
+          "label": "RTO thực tế: 4 phút",
+          "tone": "warn"
+        },
+        {
+          "track": "runbook",
+          "start": 510000,
+          "end": 540000,
+          "label": "Xác minh và mở traffic",
+          "tone": "ok"
+        },
+        {
+          "track": "runbook",
+          "start": 300000,
+          "end": 330000,
+          "label": "Phát hiện và xác nhận",
+          "tone": "warn"
+        },
+        {
+          "track": "runbook",
+          "start": 330000,
+          "end": 390000,
+          "label": "Dựng máy thay thế",
+          "tone": "ok"
+        },
+        {
+          "track": "runbook",
+          "start": 390000,
+          "end": 510000,
+          "label": "Khôi phục backup",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "service restored_at=10:04 rpo_seconds=300 rto_seconds=240 targets=met"
+      ]
+    }
+  ],
+  "assertions": [
+    "Backup ngoài VPS giữ được điểm dữ liệu 09:55 khi ổ đĩa VPS hỏng; backup cùng máy không loại bỏ SPOF.",
+    "Không có WAL/replica nên mất 5 phút dữ liệu; thời gian restore nhanh không tự giảm RPO.",
+    "Khôi phục hoàn tất lúc 10:03:30 nhưng chỉ kết thúc gián đoạn lúc xác minh và mở traffic 10:04: RTO 4 phút."
+  ]
+}

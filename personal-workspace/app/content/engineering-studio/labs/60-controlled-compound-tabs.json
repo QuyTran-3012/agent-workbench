@@ -1,0 +1,156 @@
+{
+  "labId": "lesson-60-controlled-compound-tabs",
+  "lessonId": "60",
+  "title": "Compound Tabs với giá trị do cha quản lý",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo composition, compound components, controlled API và guard Context của bài 60. JavaScript thu nhỏ mô hình truyền value/onValueChange; React thật lập lịch render khác và không dùng biến provider toàn cục như fixture này. Thư viện headless vẫn phải bổ sung ngữ nghĩa Tabs, focus và bàn phím.",
+  "panels": [
+    {
+      "id": "owner",
+      "label": "Giá trị ở cha",
+      "kind": "value"
+    },
+    {
+      "id": "context",
+      "label": "Snapshot Context",
+      "kind": "value"
+    },
+    {
+      "id": "rendered",
+      "label": "UI từ render hiện tại",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "let ownerValue = \"overview\";\nlet provider = null;\nfunction useTabs() {\n  if (!provider) throw new Error(\"TabsTrigger must be inside TabsRoot\");\n  return provider;\n}\nfunction renderRoot(value, onValueChange) {\n  provider = { value, onValueChange };\n}\nfunction clickTrigger(next) {\n  const context = useTabs();\n  context.onValueChange(next);\n}\ntry { clickTrigger(\"settings\"); } catch (error) { console.log(error.message); }\nrenderRoot(ownerValue, next => { ownerValue = next; console.log(\"owner value=\" + next); });\nconsole.log(\"rendered value=\" + provider.value);\nclickTrigger(\"settings\");\nconsole.log(\"before rerender=\" + provider.value);\nrenderRoot(ownerValue, provider.onValueChange);\nconsole.log(\"after rerender=\" + provider.value);",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3,
+        4,
+        14
+      ],
+      "3": [
+        7,
+        8,
+        15,
+        16
+      ],
+      "4": [
+        10,
+        11
+      ],
+      "5": [
+        12,
+        15,
+        17,
+        18
+      ],
+      "6": [
+        19,
+        20
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Fixture bắt đầu với giá trị do cha quản lý; chưa có TabsRoot nên Context là null. Đây là mô hình props/context, chưa mô phỏng DOM hay bàn phím.",
+      "panels": {
+        "owner": "overview",
+        "context": "null",
+        "rendered": "chưa render"
+      },
+      "console": [],
+      "predict": {
+        "question": "Gọi trigger khi chưa có provider sẽ xảy ra gì?",
+        "choices": [
+          "Tự tạo root ngầm",
+          "Báo lỗi có tên TabsTrigger",
+          "Chọn settings bình thường"
+        ],
+        "answer": 1,
+        "explanation": "useTabs kiểm tra provider và ném lỗi trước khi gọi callback. Component không tự đoán owner hoặc tạo root thay người dùng."
+      }
+    },
+    {
+      "seq": 2,
+      "note": "TabsTrigger đứng ngoài TabsRoot. Guard tạo thông báo lỗi có tên component thay vì để lỗi truy cập null mơ hồ.",
+      "panels": {
+        "owner": "overview",
+        "context": "null",
+        "rendered": "chưa render"
+      },
+      "console": [
+        "TabsTrigger must be inside TabsRoot"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Render TabsRoot với value từ cha và callback onValueChange. Hai compound children có thể đọc cùng một hợp đồng nhỏ qua Context.",
+      "panels": {
+        "owner": "overview",
+        "context": "value=overview; onValueChange=callback",
+        "rendered": "tab overview được chọn"
+      },
+      "console": [
+        "rendered value=overview"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Người dùng kích hoạt settings; trigger sắp gọi callback, không tự sửa snapshot context.value.",
+      "panels": {
+        "owner": "overview",
+        "context": "value=overview; onValueChange=callback",
+        "rendered": "tab overview được chọn"
+      },
+      "console": [],
+      "predict": {
+        "question": "Ngay sau callback nhưng trước renderRoot kế tiếp, provider.value là gì?",
+        "choices": [
+          "settings vì callback sửa mọi snapshot",
+          "null vì Context bị tháo",
+          "overview của lượt render hiện tại"
+        ],
+        "answer": 2,
+        "explanation": "Callback chỉ sửa ownerValue; provider.value là bản sao value lúc renderRoot trước. Chỉ lượt render mới cập nhật Context; đây là cơ chế controlled trong mô hình."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Callback đã cập nhật ownerValue ở cha; snapshot context của lượt render cũ vẫn giữ overview.",
+      "panels": {
+        "owner": "settings",
+        "context": "value=overview; onValueChange=callback",
+        "rendered": "tab overview được chọn"
+      },
+      "console": [
+        "owner value=settings",
+        "before rerender=overview"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Cha render lại TabsRoot với value mới. Trigger và panel cùng nhận settings từ một nguồn sự thật.",
+      "panels": {
+        "owner": "settings",
+        "context": "value=settings; onValueChange=callback",
+        "rendered": "tab settings được chọn"
+      },
+      "console": [
+        "after rerender=settings"
+      ]
+    }
+  ],
+  "assertions": [
+    "Trigger ngoài provider bị chặn bằng lỗi rõ ràng.",
+    "Trigger gửi ý định qua onValueChange; owner giữ giá trị có thẩm quyền.",
+    "Context đổi sang settings khi cha render lại; không có state chọn tab độc lập trong trigger."
+  ]
+}
