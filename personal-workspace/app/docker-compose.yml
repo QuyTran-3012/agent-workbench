@@ -30,7 +30,9 @@ services:
 
   web:
     <<: *app
-    command: npx next dev -H 0.0.0.0 -p 3010
+    # Build production lúc khởi động (khoảng 80 giây, cổng 3010 chưa mở trong lúc đó) rồi chạy next start.
+    # exec để SIGTERM tới thẳng next. Sửa code xong chạy `docker compose restart web` để build lại.
+    command: sh -c "npx next build && exec npx next start -H 0.0.0.0 -p 3010"
     ports:
       - "3010:3010"
     environment:

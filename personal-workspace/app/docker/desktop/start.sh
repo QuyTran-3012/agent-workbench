@@ -8,7 +8,8 @@ cleanup() {
 }
 trap cleanup TERM INT
 
-rm -f /tmp/.X11-unix/X99 2>/dev/null || true
+# Khoá cũ còn lại sau khi container bị dừng đột ngột làm Xvfb báo "Server is already active for display 99"
+rm -f /tmp/.X11-unix/X99 /tmp/.X99-lock 2>/dev/null || true
 
 # Chrome chạy ở container worker khác IPC namespace, nên không dùng được X shared memory
 # (cửa sổ hiện trắng trơn). Tắt MIT-SHM để client gửi ảnh qua socket X thường.

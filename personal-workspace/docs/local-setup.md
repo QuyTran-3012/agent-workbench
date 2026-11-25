@@ -36,7 +36,7 @@ docker compose build
 - **Service mặc định** (chạy khi gọi `docker compose up -d`):
   - `db`: PostgreSQL 17 tại `127.0.0.1:5433` (script khởi tạo tự tạo cả `personal_workspace_test`).
   - `migrate`: container chạy một lần (`npm ci`, `db:generate`, `db:deploy`).
-  - `web`: Next.js dev server (`next dev`) tại cổng 3010.
+  - `web`: Next.js bản production (`next build` rồi `next start`, build mất khoảng 80 giây mỗi lần khởi động) tại cổng 3010. Không có hot reload: sửa code xong chạy `docker compose restart web`.
   - `worker-studio-ai`: worker xử lý tác vụ AI Studio.
   - `worker-render`: worker Remotion render video.
 - **Profile `muse`**:
