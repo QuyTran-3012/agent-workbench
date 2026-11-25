@@ -27,6 +27,8 @@ import {
   listBookmarks,
   markLearningIfNew,
 } from "@/modules/engineering-studio/progress"
+import { getQuizForPage, type QuizStats } from "@/modules/engineering-studio/quiz/attempts"
+import type { PublicQuiz } from "@/modules/engineering-studio/quiz/schema"
 import { prisma } from "@/server/db"
 import { getSessionUser } from "@/server/session"
 
@@ -75,12 +77,21 @@ export default async function LessonPage({
   const fileContent = await readContentFile(lesson.file)
   const split = splitSections(fileContent)
 
+  let hasQuiz = false
+  try {
+    await readContentFile(`quizzes/${lesson.id}.json`)
+    hasQuiz = true
+  } catch {
+    hasQuiz = false
+  }
+
   const { availableTabs, activeTab, activeSections } = prepareLessonTabs({
     intro: split.intro,
     sections: split.sections,
     format: lesson.format,
     tabRules: course.tabRules,
     requestedTab: tab,
+    hasQuiz,
   })
 
   const minutes = estimateMinutes(fileContent)
@@ -112,6 +123,15 @@ export default async function LessonPage({
       labManifest = parseLabManifest(JSON.parse(labContent))
     } catch (err) {
       console.error(`Failed to load lab manifest for lesson ${lesson.id}:`, err)
+    }
+  }
+
+  let quizData: { quiz: PublicQuiz; stats: QuizStats } | null = null
+  if (activeTab === "quiz") {
+    try {
+      quizData = await getQuizForPage(user?.id ?? "", lesson.id)
+    } catch (err) {
+      console.error(`Failed to load quiz for lesson ${lesson.id}:`, err)
     }
   }
 
@@ -147,6 +167,9 @@ export default async function LessonPage({
         nextLesson={neighbors.next}
         hasLab={Boolean(labManifest)}
         practiceHref={practiceHref}
+        activeTab={activeTab}
+        quiz={quizData?.quiz ?? null}
+        quizStats={quizData?.stats ?? null}
       />
     </div>
   )

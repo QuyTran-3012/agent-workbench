@@ -3,11 +3,14 @@ import {
   type NeighborLesson,
 } from "@/components/engineering-studio/lesson-actions"
 import { MarkdownView } from "@/components/engineering-studio/markdown-view"
+import { QuizRunner } from "@/components/engineering-studio/quiz/quiz-runner"
+import type { QuizStats } from "@/components/engineering-studio/quiz/types"
 import { slugify } from "@/components/engineering-studio/slugify"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { LessonSection } from "@/modules/engineering-studio/lesson-sections"
 import type { LessonProgressStatus } from "@/modules/engineering-studio/progress"
+import type { PublicQuiz } from "@/modules/engineering-studio/quiz/schema"
 
 export interface LessonReaderProps {
   sections: LessonSection[]
@@ -23,6 +26,9 @@ export interface LessonReaderProps {
   nextLesson?: NeighborLesson
   hasLab?: boolean
   practiceHref?: string
+  activeTab?: string
+  quiz?: PublicQuiz | null
+  quizStats?: QuizStats | null
 }
 
 export function LessonReader({
@@ -35,6 +41,9 @@ export function LessonReader({
   nextLesson,
   hasLab = false,
   practiceHref,
+  activeTab,
+  quiz,
+  quizStats,
 }: LessonReaderProps) {
   const t = dictionaries[locale].engineeringStudio
 
@@ -55,13 +64,29 @@ export function LessonReader({
     >
       {/* Main Reading Column */}
       <div className="min-w-0 flex-1 space-y-6">
+        {/* Quiz Runner above existing sections when quiz is present */}
+        {quiz && activeTab === "quiz" && (
+          <QuizRunner
+            quiz={quiz}
+            stats={quizStats ?? null}
+            locale={locale}
+          />
+        )}
+
         {/* Content Sections */}
         {sections.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            {t.emptyTab}
-          </div>
+          !quiz && (
+            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              {t.emptyTab}
+            </div>
+          )
         ) : (
           <div className="space-y-8">
+            {quiz && (
+              <h2 className="border-b border-border/60 pb-2 text-lg font-bold tracking-tight text-foreground md:text-xl">
+                {t.quiz.essayQuestions}
+              </h2>
+            )}
             {sections.map((section, idx) => {
               const hasHeading = Boolean(section.heading.trim())
               const headingId = hasHeading

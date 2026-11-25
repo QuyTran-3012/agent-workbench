@@ -1305,6 +1305,23 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     })
 
     describe("T5 Project & Profile Concurrency & Snapshot Tests", () => {
+      it("getEffectiveProfilesService gives project override rows their id so the editor updates instead of re-creating", async () => {
+        const { getEffectiveProfilesService } = await import("./service")
+        const row = (id: string, projectId: string | null, role: string, cli: string) => ({
+          id, projectId, stage: "planning", role, cli, model: null, effort: null,
+          skills: [], permissions: {}, enabled: true, version: 3,
+        })
+        mockTx.aiOfficeAgentProfile.findMany
+          .mockResolvedValueOnce([row("g-1", null, "system-architect", "claude"), row("g-2", null, "developer", "agy")])
+          .mockResolvedValueOnce([row("p-1", "prj-1", "system-architect", "codex")])
+
+        const res = await getEffectiveProfilesService("prj-1")
+        const byRole = Object.fromEntries(res.profiles.map((p) => [p.role, p]))
+        expect(byRole["system-architect"]).toMatchObject({ source: "project", id: "p-1", projectId: "prj-1", cli: "codex" })
+        expect(byRole["developer"].source).toBe("global")
+        expect((byRole["developer"] as { id?: string }).id).toBeUndefined()
+      })
+
       it("Hai tab lưu cùng version trên project: tab sau bị 409 ConcurrencyVersionError", async () => {
         const { updateProjectService } = await import("./service")
 

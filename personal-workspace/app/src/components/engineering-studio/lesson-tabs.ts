@@ -41,13 +41,16 @@ export function mergeIntroIntoGrouped(
 }
 
 /**
- * Get available tabs that have at least one section.
+ * Get available tabs that have at least one section, or quiz if hasQuiz is true.
  * Falls back to ["content"] if all tabs are empty.
  */
 export function getAvailableTabs(
-  grouped: Record<TabId, LessonSection[]>
+  grouped: Record<TabId, LessonSection[]>,
+  hasQuiz = false
 ): TabId[] {
-  const tabs = TAB_IDS.filter((tab) => (grouped[tab]?.length ?? 0) > 0)
+  const tabs = TAB_IDS.filter(
+    (tab) => (grouped[tab]?.length ?? 0) > 0 || (tab === "quiz" && hasQuiz)
+  )
   return tabs.length > 0 ? tabs : ["content"]
 }
 
@@ -80,6 +83,7 @@ export interface PrepareLessonTabsOptions {
   format: "numbered" | "named"
   tabRules: TabRules
   requestedTab?: string | null
+  hasQuiz?: boolean
 }
 
 export interface PreparedLessonTabs {
@@ -99,11 +103,12 @@ export function prepareLessonTabs({
   format,
   tabRules,
   requestedTab,
+  hasQuiz = false,
 }: PrepareLessonTabsOptions): PreparedLessonTabs {
   const assigned = assignTabs(sections, format, tabRules)
   const grouped = groupByTab(assigned)
   const merged = mergeIntroIntoGrouped(intro, grouped)
-  const availableTabs = getAvailableTabs(merged)
+  const availableTabs = getAvailableTabs(merged, hasQuiz)
   const activeTab = resolveActiveTab(requestedTab, availableTabs)
   const activeSections = merged[activeTab] || []
 

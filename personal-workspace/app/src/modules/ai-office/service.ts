@@ -1135,7 +1135,7 @@ export async function listProfilesService(projectId?: string | null) {
 export async function getEffectiveProfilesService(projectId?: string | null) {
   return prisma.$transaction(async (tx) => {
     const globalProfiles = await listAgentProfiles(tx, null)
-    let projectProfiles: BaseProfileRecord[] = []
+    let projectProfiles: Array<BaseProfileRecord & { id: string }> = []
     if (projectId) {
       projectProfiles = await listAgentProfiles(tx, projectId)
     }
@@ -1143,8 +1143,17 @@ export async function getEffectiveProfilesService(projectId?: string | null) {
     const effective = resolveEffectiveProfiles(globalProfiles, projectProfiles)
     const warning = checkDeveloperQaCliConflict(effective)
 
+    // Rows that come from a project override carry that profile's id, so the editor updates it
+    // (PUT) instead of trying to create it again (POST -> 409 DUPLICATE_PROFILE).
+    const projectIds = new Map(projectProfiles.map((p) => [`${p.stage}::${p.role}`, p.id]))
+    const profiles = effective.map((item) =>
+      item.source === "project" && projectIds.get(`${item.stage}::${item.role}`)
+        ? { ...item, id: projectIds.get(`${item.stage}::${item.role}`), projectId: projectId ?? null }
+        : item
+    )
+
     return {
-      profiles: effective,
+      profiles,
       warning,
       projectId: projectId ?? null,
     }
