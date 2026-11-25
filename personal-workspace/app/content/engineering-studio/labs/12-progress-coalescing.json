@@ -1,0 +1,268 @@
+{
+  "labId": "lesson-12-progress-coalescing",
+  "lessonId": "12",
+  "title": "Gộp progress theo job mà không lùi version",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Dựa trên case 2.000 events/s của bài. Rút nhỏ còn hai job để quan sát bounded pending Map và flush theo nhịp UI. Chỉ gộp progress snapshot có thể thay thế; critical transitions và audit events phải đi luồng riêng. Job IDs ở lab là tập hữu hạn; production phải giới hạn số job giữ trong bộ nhớ. Reducer so cả version đã hiển thị để stale event sau flush không làm lùi UI.",
+  "code": {
+    "language": "javascript",
+    "source": "const pending = new Map();\nconst visible = new Map([[\"A\", { version: 1, progress: 10 }], [\"B\", { version: 1, progress: 5 }]]);\nfunction enqueue(event) {\n  const old = pending.get(event.jobId) ?? visible.get(event.jobId);\n  if (!old || event.version > old.version) pending.set(event.jobId, event);\n}\nfunction flush() {\n  const batch = [...pending.entries()];\n  pending.clear();\n  for (const [id, event] of batch) visible.set(id, event);\n  if (batch.length) console.log(`commit ${batch.map(([id, e]) => `${id}:v${e.version}`).join(\",\")}`);\n}\nenqueue({ jobId: \"A\", version: 2, progress: 20 });\nenqueue({ jobId: \"A\", version: 4, progress: 40 });\nenqueue({ jobId: \"A\", version: 3, progress: 30 });\nenqueue({ jobId: \"B\", version: 2, progress: 15 });\nflush();\nenqueue({ jobId: \"A\", version: 3, progress: 30 });\nenqueue({ jobId: \"A\", version: 5, progress: 50 });\nflush();",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        13,
+        4,
+        5
+      ],
+      "3": [
+        14,
+        4,
+        5
+      ],
+      "4": [
+        15,
+        4,
+        5
+      ],
+      "5": [
+        16,
+        4,
+        5
+      ],
+      "6": [
+        8,
+        9,
+        10,
+        11,
+        17
+      ],
+      "7": [
+        18,
+        4,
+        5
+      ],
+      "8": [
+        19,
+        4,
+        5
+      ],
+      "9": [
+        8,
+        9,
+        10,
+        11,
+        20
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "pending",
+      "label": "Progress chờ flush theo job",
+      "kind": "kv"
+    },
+    {
+      "id": "visible",
+      "label": "Snapshot đang hiển thị",
+      "kind": "kv"
+    },
+    {
+      "id": "stats",
+      "label": "Số event và lượt commit",
+      "kind": "kv"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Hai job có snapshot version 1; pending chưa giữ bản cập nhật nào.",
+      "panels": {
+        "pending": {},
+        "visible": {
+          "A": "v1 · 10%",
+          "B": "v1 · 5%"
+        },
+        "stats": {
+          "eventsReceived": "0",
+          "commits": "0",
+          "pendingJobs": "0"
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "note": "A version 2 đến; chỉ ghi pending, chưa commit UI.",
+      "panels": {
+        "pending": {
+          "A": "v2 · 20%"
+        },
+        "visible": {
+          "A": "v1 · 10%",
+          "B": "v1 · 5%"
+        },
+        "stats": {
+          "eventsReceived": "1",
+          "commits": "0",
+          "pendingJobs": "1"
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "note": "A version 4 thay version 2 trong cùng ô Map. Hai progress snapshot cùng job chỉ cần giữ bản mới nhất.",
+      "panels": {
+        "pending": {
+          "A": "v4 · 40%"
+        },
+        "visible": {
+          "A": "v1 · 10%",
+          "B": "v1 · 5%"
+        },
+        "stats": {
+          "eventsReceived": "2",
+          "commits": "0",
+          "pendingJobs": "1"
+        }
+      },
+      "predict": {
+        "question": "Nếu A version 3 tới tiếp theo trước flush, pending sẽ thế nào?",
+        "choices": [
+          "Thay v4 bằng v3 vì đến sau",
+          "Giữ v4 vì version có thẩm quyền lớn hơn",
+          "Thêm ô A thứ hai"
+        ],
+        "answer": 1,
+        "explanation": "Thứ tự tới không bảo đảm thứ tự nghiệp vụ. So version giữ v4; Map theo jobId chỉ có một ô A, tránh tăng buffer theo số event."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "A version 3 bị bỏ qua vì thấp hơn version 4 đang chờ. Không in log cho mỗi event để tránh tự tạo thêm tải.",
+      "panels": {
+        "pending": {
+          "A": "v4 · 40%"
+        },
+        "visible": {
+          "A": "v1 · 10%",
+          "B": "v1 · 5%"
+        },
+        "stats": {
+          "eventsReceived": "3",
+          "commits": "0",
+          "pendingJobs": "1"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "note": "B version 2 thêm ô riêng. Bốn events chỉ tạo hai ô pending và chưa có commit.",
+      "panels": {
+        "pending": {
+          "A": "v4 · 40%",
+          "B": "v2 · 15%"
+        },
+        "visible": {
+          "A": "v1 · 10%",
+          "B": "v1 · 5%"
+        },
+        "stats": {
+          "eventsReceived": "4",
+          "commits": "0",
+          "pendingJobs": "2"
+        }
+      },
+      "predict": {
+        "question": "flush sắp tới sẽ commit những snapshot nào?",
+        "choices": [
+          "A v2, A v4, A v3, B v2 thành bốn lượt",
+          "A v4 và B v2 trong một lượt",
+          "Chỉ A vì A có version lớn hơn B"
+        ],
+        "answer": 1,
+        "explanation": "Gộp độc lập theo từng job; flush lấy một batch gồm bản mới nhất của A và B. Không so version giữa các job và không render lại mọi event đã bị thay thế."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "flush chụp batch rồi clear pending; UI nhận A v4 và B v2 trong một lượt commit minh họa.",
+      "console": [
+        "commit A:v4,B:v2"
+      ],
+      "panels": {
+        "pending": {},
+        "visible": {
+          "A": "v4 · 40%",
+          "B": "v2 · 15%"
+        },
+        "stats": {
+          "eventsReceived": "4",
+          "commits": "1",
+          "pendingJobs": "0"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "note": "A version 3 tới sau flush. Pending rỗng nên so với visible v4 và tiếp tục bỏ qua; nếu chỉ so pending, UI có thể lùi ở flush sau.",
+      "panels": {
+        "pending": {},
+        "visible": {
+          "A": "v4 · 40%",
+          "B": "v2 · 15%"
+        },
+        "stats": {
+          "eventsReceived": "5",
+          "commits": "1",
+          "pendingJobs": "0"
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "note": "A version 5 mới hơn visible v4 nên được giữ lại; B không đổi.",
+      "panels": {
+        "pending": {
+          "A": "v5 · 50%"
+        },
+        "visible": {
+          "A": "v4 · 40%",
+          "B": "v2 · 15%"
+        },
+        "stats": {
+          "eventsReceived": "6",
+          "commits": "1",
+          "pendingJobs": "1"
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "note": "Lượt flush tiếp theo chỉ có A v5. Sáu progress events thành hai commit; đây là UI coalescing, không tự điều tiết tốc độ gửi từ server và không được dùng để bỏ audit events.",
+      "console": [
+        "commit A:v5"
+      ],
+      "panels": {
+        "pending": {},
+        "visible": {
+          "A": "v5 · 50%",
+          "B": "v2 · 15%"
+        },
+        "stats": {
+          "eventsReceived": "6",
+          "commits": "2",
+          "pendingJobs": "0"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    "Pending giữ tối đa một progress snapshot cho mỗi job trong tập đang theo dõi.",
+    "Version thấp hơn bị bỏ qua cả trước lẫn sau flush, UI không lùi từ A v4 về v3.",
+    "Sáu progress events dẫn tới hai lượt commit; pending rỗng ở cuối.",
+    "Audit events và critical transitions không đi qua luồng coalescing có thể bỏ bản trung gian này."
+  ]
+}

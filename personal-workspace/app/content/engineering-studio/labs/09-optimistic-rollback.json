@@ -1,0 +1,233 @@
+{
+  "labId": "lesson-09-optimistic-rollback",
+  "lessonId": "09",
+  "title": "Hoàn tác cache khi server từ chối mutation",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo case optimistic update: client hiển thị completed trước khi server xác nhận, sau đó nhận 403. Map minh họa query cache; console invalidate đại diện cho thao tác invalidation trong query client thật. Chỉ có một mutation đang chạy; rollback snapshot đơn giản chưa an toàn khi nhiều mutation chồng lấp.",
+  "code": {
+    "language": "javascript",
+    "source": "const cache = new Map([[\"task-7\", { status: \"running\", version: 4 }]]);\nconst server = { status: \"running\", version: 4 };\nasync function completeTask() {\n  const previous = cache.get(\"task-7\");\n  cache.set(\"task-7\", { ...previous, status: \"completed\" });\n  console.log(\"optimistic status=completed\");\n  try {\n    await Promise.reject(new Error(\"403 FORBIDDEN\"));\n  } catch (error) {\n    console.log(error.message);\n    cache.set(\"task-7\", previous);\n    console.log(`rollback status=${cache.get(\"task-7\").status}`);\n  } finally {\n    console.log(\"invalidate task-7\");\n    const fresh = await Promise.resolve({ ...server });\n    cache.set(\"task-7\", fresh);\n    console.log(`refetch status=${fresh.status} version=${fresh.version}`);\n  }\n}\ncompleteTask();",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        4
+      ],
+      "3": [
+        5,
+        6
+      ],
+      "4": [
+        8
+      ],
+      "5": [
+        10,
+        11,
+        12
+      ],
+      "6": [
+        14,
+        15
+      ],
+      "7": [
+        16,
+        17
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "cache",
+      "label": "Cache client",
+      "kind": "kv"
+    },
+    {
+      "id": "snapshot",
+      "label": "Snapshot hoàn tác",
+      "kind": "kv"
+    },
+    {
+      "id": "request",
+      "label": "Vòng đời mutation",
+      "kind": "value"
+    },
+    {
+      "id": "server",
+      "label": "Dữ liệu server",
+      "kind": "kv"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Cache khớp server: task đang running version 4.",
+      "panels": {
+        "cache": {
+          "status": "running",
+          "version": "4"
+        },
+        "snapshot": {},
+        "request": "Chưa gửi",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Chụp object cũ trước khi ghi lạc quan; object mới tạo ở bước sau không sửa snapshot.",
+      "panels": {
+        "cache": {
+          "status": "running",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Đã chụp snapshot",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "note": "UI đọc cache mới và hiện completed ngay; server chưa chấp nhận kết quả.",
+      "console": [
+        "optimistic status=completed"
+      ],
+      "panels": {
+        "cache": {
+          "status": "completed",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Chờ server",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      },
+      "predict": {
+        "question": "Nếu server từ chối 403, cache nên đổi thế nào?",
+        "choices": [
+          "Giữ completed vì đã hiện thành công",
+          "Khôi phục snapshot running rồi đồng bộ lại",
+          "Xóa mọi cache trong ứng dụng"
+        ],
+        "answer": 1,
+        "explanation": "403 từ chối thao tác nên phải bỏ dữ liệu lạc quan. Giữ completed tạo dữ liệu sai; xóa toàn bộ cache vượt phạm vi cần thiết."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Promise reject mô phỏng HTTP 403; await chuyển tới catch. Server vẫn giữ running version 4.",
+      "panels": {
+        "cache": {
+          "status": "completed",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Server từ chối: 403",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "note": "catch ghi snapshot vào cache, UI trở về running. Lớp trình bày có thể hiển thị lỗi cho người dùng.",
+      "console": [
+        "403 FORBIDDEN",
+        "rollback status=running"
+      ],
+      "panels": {
+        "cache": {
+          "status": "running",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Đã rollback",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      },
+      "predict": {
+        "question": "Vì sao vẫn cần invalidate/refetch ở finally?",
+        "choices": [
+          "Tự gửi lại mutation vô hạn",
+          "Xác nhận snapshot còn khớp dữ liệu có thẩm quyền",
+          "Biến 403 thành thành công"
+        ],
+        "answer": 1,
+        "explanation": "Snapshot phản ánh lúc bắt đầu; server có thể thay đổi do tác nhân khác. Refetch lấy dữ liệu hiện tại, không thay đổi quyền hay tự retry mutation."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "finally bắt đầu đồng bộ; trong query client thật invalidate đánh dấu stale và có thể refetch query đang active.",
+      "console": [
+        "invalidate task-7"
+      ],
+      "panels": {
+        "cache": {
+          "status": "running",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Đang refetch",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Refetch xác nhận running version 4. Khi mở rộng thực tế cần cancel query đang chạy và thiết kế version/reconciliation cho mutation đồng thời.",
+      "console": [
+        "refetch status=running version=4"
+      ],
+      "panels": {
+        "cache": {
+          "status": "running",
+          "version": "4"
+        },
+        "snapshot": {
+          "status": "running",
+          "version": "4"
+        },
+        "request": "Đã đồng bộ",
+        "server": {
+          "status": "running",
+          "version": "4"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    "completed chỉ xuất hiện tạm thời trong cache; server không bị đổi.",
+    "403 dẫn tới rollback running bằng snapshot của mutation.",
+    "finally refetch để xác nhận dữ liệu cuối cùng khớp server version 4."
+  ]
+}

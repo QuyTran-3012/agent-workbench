@@ -1,0 +1,283 @@
+{
+  "labId": "lesson-07-render-commit-effects",
+  "lessonId": "07",
+  "title": "Render, reconciliation, commit và cleanup effect",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Một Counter mount rồi click một lần; không resize hay unmount. Giả định một root không StrictMode và không có render bị hủy. Development StrictMode có thể replay render và effect. Log render chỉ là instrumentation, không phải side effect nghiệp vụ. Các pha là mô hình quan sát, không phải API lịch nội bộ.",
+  "code": {
+    "language": "tsx",
+    "source": "import { useEffect, useLayoutEffect, useState } from \"react\";\nexport function Counter() {\n  const [count, setCount] = useState(0);\n  console.log(\"render\", count);\n  useLayoutEffect(() => {\n    console.log(\"layout setup\", count);\n    return () => console.log(\"layout cleanup\", count);\n  }, [count]);\n  useEffect(() => {\n    const onResize = () => console.log(\"resize\", count);\n    window.addEventListener(\"resize\", onResize);\n    console.log(\"effect setup\", count);\n    return () => {\n      window.removeEventListener(\"resize\", onResize);\n      console.log(\"effect cleanup\", count);\n    };\n  }, [count]);\n  return <button onClick={() => {\n    setCount(c => c + 1);\n  }}>{count}</button>;\n}",
+    "highlight": {
+      "1": [
+        2,
+        3,
+        4
+      ],
+      "2": [
+        18,
+        20
+      ],
+      "3": [
+        20
+      ],
+      "4": [
+        5,
+        6
+      ],
+      "5": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "6": [
+        18,
+        19
+      ],
+      "7": [
+        3,
+        4
+      ],
+      "8": [
+        8,
+        17,
+        20
+      ],
+      "9": [
+        7,
+        20
+      ],
+      "10": [
+        5,
+        6
+      ],
+      "11": [
+        13,
+        14,
+        15
+      ],
+      "12": [
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "phase",
+      "label": "Pha đang quan sát",
+      "kind": "value"
+    },
+    {
+      "id": "dom",
+      "label": "DOM đã commit",
+      "kind": "value"
+    },
+    {
+      "id": "snapshot",
+      "label": "Snapshot hoặc update đang chờ",
+      "kind": "value"
+    },
+    {
+      "id": "layout",
+      "label": "Layout effect",
+      "kind": "value"
+    },
+    {
+      "id": "subscription",
+      "label": "Resize subscription",
+      "kind": "value"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Mount gọi component với snapshot count = 0; render chưa tạo DOM.",
+      "panels": {
+        "phase": "Render lần đầu",
+        "dom": "Chưa có button",
+        "snapshot": "0",
+        "layout": "Chưa setup",
+        "subscription": "Chưa có listener"
+      },
+      "console": [
+        "render 0"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Reconciliation đối chiếu cây dự kiến với cây rỗng và lên kế hoạch tạo button; DOM vẫn chưa đổi.",
+      "panels": {
+        "phase": "Reconcile lần đầu",
+        "dom": "Chưa có button",
+        "snapshot": "0",
+        "layout": "Chưa setup",
+        "subscription": "Chưa có listener"
+      },
+      "console": []
+    },
+    {
+      "seq": 3,
+      "note": "Commit áp dụng mutation để tạo button mang text 0. Chỉ render được commit mới chạy effect setup.",
+      "panels": {
+        "phase": "Commit mutation",
+        "dom": "<button>0</button>",
+        "snapshot": "0",
+        "layout": "Chưa setup",
+        "subscription": "Chưa có listener"
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "Layout setup cho snapshot 0 chạy đồng bộ trong commit, trước khi trình duyệt có thể paint kết quả này.",
+      "panels": {
+        "phase": "Layout setup",
+        "dom": "<button>0</button>",
+        "snapshot": "0",
+        "layout": "Đã setup cho 0",
+        "subscription": "Chưa có listener"
+      },
+      "console": [
+        "layout setup 0"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Passive setup đăng ký resize listener đóng trên count = 0. Kịch bản đợi effect mount hoàn tất rồi mới click.",
+      "panels": {
+        "phase": "Passive setup",
+        "dom": "<button>0</button>",
+        "snapshot": "0",
+        "layout": "Đã setup cho 0",
+        "subscription": "Một listener cho 0"
+      },
+      "console": [
+        "effect setup 0"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Người dùng click: enqueue functional updater. DOM vẫn là kết quả commit trước; snapshot mới sẽ được xử lý ở render tiếp.",
+      "panels": {
+        "phase": "Xếp update",
+        "dom": "<button>0</button>",
+        "snapshot": "0; c => c + 1 đang chờ",
+        "layout": "Đã setup cho 0",
+        "subscription": "Một listener cho 0"
+      },
+      "console": [],
+      "predict": {
+        "question": "Khi render cập nhật vừa log render 1 nhưng chưa commit, DOM đang là gì?",
+        "choices": [
+          "Text 1 vì render đổi DOM ngay",
+          "Text 0 từ commit trước",
+          "Button bị xóa trong mọi render"
+        ],
+        "answer": 1,
+        "explanation": "Render tính cây dự kiến từ snapshot mới; mutation DOM thuộc commit. Cùng type và vị trí giữ identity nên button không bị xóa chỉ vì re-render."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "React xử lý update và render với count = 1. DOM vẫn hiển thị 0 trong render phase.",
+      "panels": {
+        "phase": "Render cập nhật",
+        "dom": "<button>0</button>",
+        "snapshot": "1",
+        "layout": "Đã setup cho 0",
+        "subscription": "Một listener cho 0"
+      },
+      "console": [
+        "render 1"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Reconciliation giữ identity của cùng button và lên kế hoạch đổi text. Dependency count đổi nên effect cũ cần cleanup trước setup mới.",
+      "panels": {
+        "phase": "Reconcile cập nhật",
+        "dom": "<button>0</button>",
+        "snapshot": "1",
+        "layout": "Đã setup cho 0",
+        "subscription": "Một listener cho 0"
+      },
+      "console": []
+    },
+    {
+      "seq": 9,
+      "note": "Bắt đầu commit cập nhật. Bước quan sát này gộp mutation DOM và cleanup layout cũ; không suy ra thứ tự mutation/cleanup cho mọi cây. Cleanup đọc snapshot 0.",
+      "panels": {
+        "phase": "Commit và layout cleanup",
+        "dom": "<button>1</button>",
+        "snapshot": "1",
+        "layout": "Cleanup của 0 đã chạy",
+        "subscription": "Một listener cho 0"
+      },
+      "console": [
+        "layout cleanup 0"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Layout setup mới chạy với snapshot 1 sau mutation DOM. Paint không xen giữa công việc đồng bộ của commit.",
+      "panels": {
+        "phase": "Layout setup mới",
+        "dom": "<button>1</button>",
+        "snapshot": "1",
+        "layout": "Đã setup cho 1",
+        "subscription": "Một listener cho 0"
+      },
+      "console": [
+        "layout setup 1"
+      ],
+      "predict": {
+        "question": "Trước effect setup 1, effect cũ cần làm gì?",
+        "choices": [
+          "Giữ listener cũ và thêm listener mới",
+          "Cleanup remove listener dùng snapshot 0",
+          "Cleanup đọc count = 1 vì state đã đổi"
+        ],
+        "answer": 1,
+        "explanation": "Khi dependency đổi, cleanup của effect trước chạy trước setup mới. Closure cleanup vẫn giữ snapshot 0 và remove đúng listener cũ, tránh tích lũy subscriptions."
+      }
+    },
+    {
+      "seq": 11,
+      "note": "Trong đợt flush passive effects, cleanup cũ remove đúng listener đã đăng ký ở snapshot 0 trước setup mới.",
+      "panels": {
+        "phase": "Passive cleanup",
+        "dom": "<button>1</button>",
+        "snapshot": "1",
+        "layout": "Đã setup cho 1",
+        "subscription": "Chưa có listener"
+      },
+      "console": [
+        "effect cleanup 0"
+      ]
+    },
+    {
+      "seq": 12,
+      "note": "Passive setup mới đăng ký đúng một listener giữ count = 1. Với tương tác, passive effects có thể chạy trước hoặc sau paint; lab chỉ cam kết theo sau commit.",
+      "panels": {
+        "phase": "Passive setup mới",
+        "dom": "<button>1</button>",
+        "snapshot": "1",
+        "layout": "Đã setup cho 1",
+        "subscription": "Một listener cho 1"
+      },
+      "console": [
+        "effect setup 1"
+      ]
+    }
+  ],
+  "assertions": [
+    "Render count = 1 và reconciliation diễn ra khi DOM vẫn là button 0; commit mới đổi DOM sang 1.",
+    "Log cập nhật theo thứ tự render 1 → layout cleanup 0 → layout setup 1 → effect cleanup 0 → effect setup 1 trong kịch bản này.",
+    "Cleanup remove listener cũ trước setup mới, nên chỉ còn một listener đóng trên snapshot 1.",
+    "Layout setup chạy trước paint của commit; không suy ra thứ tự paint cố định cho passive effect."
+  ]
+}

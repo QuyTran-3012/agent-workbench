@@ -1,0 +1,237 @@
+{
+  "labId": "lesson-03-layout-thrashing",
+  "lessonId": "03",
+  "title": "Gỡ lỗi ghi style xen kẽ đọc layout",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo production case layout thrashing của bài 03. Giả sử hai phần tử A và B đã có layout sạch, chiều rộng lần lượt 100 và 120 px, box-sizing: border-box, không có ràng buộc chiều rộng khác. Các lần tính layout là mô hình minh họa cho tài liệu nhỏ này; dùng Performance trace để xác nhận trên trình duyệt thật. Nửa sau gom toàn bộ writes trước reads vì cần đo kích thước sau cập nhật.",
+  "panels": [
+    {
+      "id": "geometry",
+      "label": "Chiều rộng style và layout",
+      "kind": "kv"
+    },
+    {
+      "id": "pipeline",
+      "label": "Trạng thái bộ kết xuất",
+      "kind": "value"
+    },
+    {
+      "id": "counts",
+      "label": "Số lần ép layout trong mô hình",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "// Fixture: elements = [A, B], initial widths = [100, 120].\nelements.forEach(el => {\n  el.style.width = \"300px\";\n  console.log(`bad width=${el.offsetWidth}`);\n});\nelements.forEach(el => { el.style.width = \"400px\"; });\nconst widths = elements.map(el => el.offsetWidth);\nconsole.log(`batched widths=${widths.join(\",\")}`);",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        3
+      ],
+      "5": [
+        4,
+        5
+      ],
+      "6": [
+        6
+      ],
+      "7": [
+        7
+      ],
+      "8": [
+        7
+      ],
+      "9": [
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Hai phần tử đã được bố trí; chưa có style write nên đọc geometry lúc này không cần cập nhật layout.",
+      "panels": {
+        "geometry": {
+          "A": "style=100; layout=100",
+          "B": "style=120; layout=120"
+        },
+        "pipeline": "Layout sạch",
+        "counts": {
+          "xen kẽ": "0",
+          "gom thao tác": "0"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Vòng lặp đổi A sang 300 px; dữ liệu layout cũ của tài liệu chưa phản ánh style mới.",
+      "panels": {
+        "geometry": {
+          "A": "style=300; layout cũ=100",
+          "B": "style=120; layout=120"
+        },
+        "pipeline": "Layout bẩn sau write A",
+        "counts": {
+          "xen kẽ": "0",
+          "gom thao tác": "0"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Khi đọc offsetWidth của A ngay sau write, điều gì xảy ra?",
+        "choices": [
+          "Trả 100 vì chưa đến frame mới",
+          "Tính layout đồng bộ rồi trả 300",
+          "Chờ bất đồng bộ và trả Promise"
+        ],
+        "answer": 1,
+        "explanation": "offsetWidth phải trả geometry hiện tại đồng bộ. Layout đang bẩn nên trình duyệt phải cập nhật trước khi trả 300; không chờ frame và không trả Promise."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Đọc A buộc cập nhật layout và in kích thước mới; lượt vòng lặp thứ nhất kết thúc.",
+      "panels": {
+        "geometry": {
+          "A": "style=300; layout=300",
+          "B": "style=120; layout=120"
+        },
+        "pipeline": "Layout sạch sau lần ép thứ nhất",
+        "counts": {
+          "xen kẽ": "1",
+          "gom thao tác": "0"
+        }
+      },
+      "console": [
+        "bad width=300"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Vòng lặp tiếp tục ghi B; write mới lại làm layout bẩn dù lần đọc A vừa làm nó sạch.",
+      "panels": {
+        "geometry": {
+          "A": "style=300; layout=300",
+          "B": "style=300; layout cũ=120"
+        },
+        "pipeline": "Layout bẩn sau write B",
+        "counts": {
+          "xen kẽ": "1",
+          "gom thao tác": "0"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 5,
+      "note": "Đọc B lại buộc layout để trả 300; hai lần write/read đã gây hai lần ép đồng bộ trong mô hình.",
+      "panels": {
+        "geometry": {
+          "A": "style=300; layout=300",
+          "B": "style=300; layout=300"
+        },
+        "pipeline": "Layout sạch sau lần ép thứ hai",
+        "counts": {
+          "xen kẽ": "2",
+          "gom thao tác": "0"
+        }
+      },
+      "console": [
+        "bad width=300"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Lượt tối ưu ghi A và B sang 400 trong cùng một nhóm trước khi đo. Cần kích thước mới nên không thể chuyển reads lên trước writes.",
+      "panels": {
+        "geometry": {
+          "A": "style=400; layout cũ=300",
+          "B": "style=400; layout cũ=300"
+        },
+        "pipeline": "Layout bẩn; chưa có phép đọc",
+        "counts": {
+          "xen kẽ": "2",
+          "gom thao tác": "0"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Đọc A rồi B mà không có write xen giữa sẽ cần bao nhiêu lần ép layout trong mô hình này?",
+        "choices": [
+          "Hai lần, vì có hai phần tử",
+          "Một lần, phép đọc đầu làm sạch layout cần thiết",
+          "Không lần nào vì writes tự tính layout ngay"
+        ],
+        "answer": 1,
+        "explanation": "Phép đọc đầu buộc cập nhật layout chứa cả hai phần tử. Không có write xen giữa nên phép đọc B dùng geometry đã hợp lệ; write tự nó chỉ đánh dấu cần cập nhật."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Phép đọc đầu trong map cập nhật geometry của cả hai phần tử thuộc tài liệu nhỏ này.",
+      "panels": {
+        "geometry": {
+          "A": "style=400; layout=400",
+          "B": "style=400; layout=400"
+        },
+        "pipeline": "Layout sạch sau một lần ép",
+        "counts": {
+          "xen kẽ": "2",
+          "gom thao tác": "1"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 8,
+      "note": "Phép đọc B tiếp theo dùng geometry đã sạch; widths đã chứa [400,400], không có write chen giữa hai reads.",
+      "panels": {
+        "geometry": {
+          "A": "style=400; layout=400",
+          "B": "style=400; layout=400"
+        },
+        "pipeline": "Layout vẫn sạch",
+        "counts": {
+          "xen kẽ": "2",
+          "gom thao tác": "1"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 9,
+      "note": "In một dòng tổng kết của lượt gom. So sánh trace trước/sau thay vì giả định mọi DOM thật đều có cùng chi phí layout.",
+      "panels": {
+        "geometry": {
+          "A": "style=400; layout=400",
+          "B": "style=400; layout=400"
+        },
+        "pipeline": "Hoàn tất hai lượt đo",
+        "counts": {
+          "xen kẽ": "2",
+          "gom thao tác": "1"
+        }
+      },
+      "console": [
+        "batched widths=400,400"
+      ]
+    }
+  ],
+  "assertions": [
+    "Mỗi write làm layout không còn hợp lệ; offsetWidth có thể buộc tính layout đồng bộ để trả kích thước mới.",
+    "Ở lượt xen kẽ, hai lần đo dẫn tới hai lần ép layout trong mô hình; gom writes trước reads giảm còn một lần.",
+    "Kết quả sau cập nhật được giữ đúng: lượt đầu log 300,300; lượt gom log 400,400. Nếu cần kích thước cũ, phải gom reads trước writes."
+  ]
+}

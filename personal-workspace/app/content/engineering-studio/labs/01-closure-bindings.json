@@ -1,0 +1,286 @@
+{
+  "labId": "lesson-01-closure-bindings",
+  "lessonId": "01",
+  "title": "Theo dấu scope chain và closure trong vòng lặp",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Hai hàm tạo callback dùng var và let. Các panel hiển thị bindings còn reachable; stack ghi từ đáy tới đỉnh và lược bỏ frame ngắn của map/console.log. Closure giữ quyền truy cập binding chứ không giữ nguyên stack frame.",
+  "code": {
+    "language": "javascript",
+    "source": "function buildShared() {\n  const callbacks = [];\n  for (var i = 0; i < 3; i++) {\n    callbacks.push(() => i);\n  }\n  return callbacks;\n}\nfunction buildIsolated() {\n  const callbacks = [];\n  for (let i = 0; i < 3; i++) {\n    callbacks.push(() => i);\n  }\n  return callbacks;\n}\nconst shared = buildShared();\nconsole.log(\"shared\", shared.map(read => read()).join(\",\"));\nconst isolated = buildIsolated();\nconsole.log(\"isolated\", isolated.map(read => read()).join(\",\"));",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        4
+      ],
+      "3": [
+        3,
+        4
+      ],
+      "4": [
+        3,
+        6,
+        15
+      ],
+      "5": [
+        16
+      ],
+      "6": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "7": [
+        10,
+        11
+      ],
+      "8": [
+        10,
+        11
+      ],
+      "9": [
+        13,
+        17
+      ],
+      "10": [
+        18
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "stack",
+      "label": "Ngăn xếp lời gọi",
+      "kind": "stack"
+    },
+    {
+      "id": "bindings",
+      "label": "Binding còn được tham chiếu",
+      "kind": "kv"
+    },
+    {
+      "id": "closures",
+      "label": "Đường tra cứu outer binding",
+      "kind": "list"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Gọi buildShared tạo execution context. var i thuộc scope hàm, chưa có callback nào được lưu.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildShared"
+        ],
+        "bindings": {
+          "buildShared.i": "0"
+        },
+        "closures": []
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Vòng đầu tạo shared[0]. Closure giữ đường truy cập binding i, chưa đọc giá trị i.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildShared"
+        ],
+        "bindings": {
+          "buildShared.i": "0"
+        },
+        "closures": [
+          "shared[0] → buildShared.i"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 3,
+      "note": "Hai vòng tiếp theo tạo shared[1] và shared[2]; cả ba cùng tham chiếu một binding i của hàm.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildShared"
+        ],
+        "bindings": {
+          "buildShared.i": "2"
+        },
+        "closures": [
+          "shared[0..2] → cùng buildShared.i"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "i tăng lên 3 khiến điều kiện lặp sai. Hàm return và frame rời stack; binding vẫn reachable qua shared. Chưa gọi callback.",
+      "panels": {
+        "stack": [
+          "script"
+        ],
+        "bindings": {
+          "buildShared.i": "3"
+        },
+        "closures": [
+          "shared[0..2] → cùng buildShared.i"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "Dòng shared sắp in giá trị nào?",
+        "choices": [
+          "shared 0,1,2",
+          "shared 3,3,3",
+          "ReferenceError vì hàm đã return"
+        ],
+        "answer": 1,
+        "explanation": "Các closure đọc cùng binding var i khi được gọi, lúc i đã bằng 3. Chúng không giữ bản sao từng giá trị; return không xóa binding còn reachable."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "map gọi ba callback; mỗi lần tra scope từ callback ra cùng outer binding i hiện bằng 3.",
+      "panels": {
+        "stack": [
+          "script"
+        ],
+        "bindings": {
+          "buildShared.i": "3"
+        },
+        "closures": [
+          "shared[0..2] → cùng buildShared.i"
+        ]
+      },
+      "console": [
+        "shared 3,3,3"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "buildIsolated dùng for với let. Callback đầu đóng trên binding của iteration 0.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildIsolated"
+        ],
+        "bindings": {
+          "buildShared.i": "3",
+          "iteration-0.i": "0"
+        },
+        "closures": [
+          "isolated[0] → iteration-0.i"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 7,
+      "note": "Iteration 1 có binding i riêng, không sửa binding mà callback đầu đang giữ.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildIsolated"
+        ],
+        "bindings": {
+          "buildShared.i": "3",
+          "iteration-0.i": "0",
+          "iteration-1.i": "1"
+        },
+        "closures": [
+          "isolated[0] → iteration-0.i",
+          "isolated[1] → iteration-1.i"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 8,
+      "note": "Iteration 2 tạo callback thứ ba với binding riêng mang giá trị 2.",
+      "panels": {
+        "stack": [
+          "script",
+          "buildIsolated"
+        ],
+        "bindings": {
+          "buildShared.i": "3",
+          "iteration-0.i": "0",
+          "iteration-1.i": "1",
+          "iteration-2.i": "2"
+        },
+        "closures": [
+          "isolated[0] → iteration-0.i",
+          "isolated[1] → iteration-1.i",
+          "isolated[2] → iteration-2.i"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 9,
+      "note": "buildIsolated return. Binding dùng để kiểm tra kết thúc vòng đạt 3 nhưng ba binding đã capture vẫn lần lượt là 0,1,2.",
+      "panels": {
+        "stack": [
+          "script"
+        ],
+        "bindings": {
+          "buildShared.i": "3",
+          "iteration-0.i": "0",
+          "iteration-1.i": "1",
+          "iteration-2.i": "2"
+        },
+        "closures": [
+          "isolated[0] → iteration-0.i",
+          "isolated[1] → iteration-1.i",
+          "isolated[2] → iteration-2.i"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "Các callback isolated sắp in gì?",
+        "choices": [
+          "isolated 3,3,3",
+          "isolated 0,1,2",
+          "isolated undefined,undefined,undefined"
+        ],
+        "answer": 1,
+        "explanation": "for với let tạo binding riêng theo iteration. Bước tăng để thoát vòng không đổi các binding 0,1,2 đã capture, và return không làm chúng biến mất."
+      }
+    },
+    {
+      "seq": 10,
+      "note": "Các callback isolated tra ba outer bindings riêng và in 0,1,2 dù buildIsolated không còn trên stack.",
+      "panels": {
+        "stack": [
+          "script"
+        ],
+        "bindings": {
+          "buildShared.i": "3",
+          "iteration-0.i": "0",
+          "iteration-1.i": "1",
+          "iteration-2.i": "2"
+        },
+        "closures": [
+          "isolated[0] → iteration-0.i",
+          "isolated[1] → iteration-1.i",
+          "isolated[2] → iteration-2.i"
+        ]
+      },
+      "console": [
+        "isolated 0,1,2"
+      ]
+    }
+  ],
+  "assertions": [
+    "shared in 3,3,3 vì ba callback cùng đọc binding var i sau vòng lặp.",
+    "isolated in 0,1,2 vì let trong for có binding riêng theo iteration.",
+    "Outer frame được gỡ khỏi stack khi return nhưng lexical bindings còn reachable qua closure vẫn có thể được đọc."
+  ]
+}

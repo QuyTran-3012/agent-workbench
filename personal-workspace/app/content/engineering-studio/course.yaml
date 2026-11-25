@@ -16,6 +16,7 @@ levels:
             title: JavaScript Deep Fundamentals
             file: lessons/01-javascript-deep-fundamentals.md
             format: named
+            lab: labs/01-closure-bindings.json
           - id: "02"
             title: Async JavaScript
             file: lessons/02-async-javascript.md
@@ -25,6 +26,7 @@ levels:
             title: Browser Internals
             file: lessons/03-browser-internals.md
             format: named
+            lab: labs/03-layout-thrashing.json
       - id: frontend-core
         numeral: II
         title: Frontend Core
@@ -34,18 +36,22 @@ levels:
             title: "HTTP & Web Security"
             file: lessons/04-http-web-security.md
             format: named
+            lab: labs/04-cors-preflight.json
           - id: "05"
             title: CSS Deep Internals
             file: lessons/05-css-deep-internals.md
             format: named
+            lab: labs/05-modal-stacking-context.json
           - id: "06"
             title: TypeScript Deep Fundamentals
             file: lessons/06-typescript-deep-fundamentals.md
             format: named
+            lab: labs/06-runtime-schema-boundary.json
           - id: "07"
             title: React Deep Internals
             file: lessons/07-react-deep-internals.md
             format: named
+            lab: labs/07-render-commit-effects.json
       - id: frontend-engineering
         numeral: III
         title: Frontend Engineering
@@ -55,18 +61,22 @@ levels:
             title: Frontend Performance Engineering
             file: lessons/08-frontend-performance-engineering.md
             format: named
+            lab: labs/08-hero-discovery-waterfall.json
           - id: "09"
             title: "API Integration & State Management"
             file: lessons/09-api-integration-state-management.md
             format: named
+            lab: labs/09-optimistic-rollback.json
           - id: "10"
             title: "Frontend Architecture & Design Patterns"
             file: lessons/10-frontend-architecture-design-patterns.md
             format: named
+            lab: labs/10-workflow-transition-guard.json
           - id: "11"
             title: "Testing & Quality Engineering"
             file: lessons/11-testing-quality-engineering.md
             format: named
+            lab: labs/11-observable-async-assertion.json
       - id: production-system-design
         numeral: IV
         title: Production System Design
@@ -76,14 +86,17 @@ levels:
             title: Advanced Frontend Systems
             file: lessons/12-advanced-frontend-systems.md
             format: named
+            lab: labs/12-progress-coalescing.json
           - id: "13"
             title: "Production & DevOps Engineering"
             file: lessons/13-production-devops-engineering.md
             format: named
+            lab: labs/13-compatible-schema-rollout.json
           - id: "14"
             title: "Senior Frontend System Design & Engineering Leadership"
             file: lessons/14-senior-frontend-system-design.md
             format: named
+            lab: labs/14-workflow-version-conflict.json
   - id: advanced-engineering
     title: Advanced Engineering
     groups:
@@ -96,10 +109,12 @@ levels:
             title: Browser Performance Internals
             file: lessons/15-browser-performance-internals.md
             format: numbered
+            lab: labs/15-drag-frame-budget.json
           - id: "16"
             title: React Performance at Scale
             file: lessons/16-react-performance-at-scale.md
             format: numbered
+            lab: labs/16-node-prop-identity.json
           - id: "17"
             title: Advanced TypeScript Architecture
             file: lessons/17-advanced-typescript-architecture.md

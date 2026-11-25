@@ -1,0 +1,286 @@
+{
+  "labId": "lesson-15-drag-frame-budget",
+  "lessonId": "15",
+  "title": "Kéo 5000 nodes: tác vụ dài làm lỡ khung hình",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Theo bài toán dashboard 5000 nodes giật khi kéo của bài 15. Mọi mốc là trace GIẢ LẬP tính bằng ms, không phải phép đo paint thật. Giả sử 60 Hz, deadline cách nhau 16.7 ms, pipeline tuần tự để dễ đọc; raster được gộp với composite. nodes là dữ liệu/DOM có sẵn. Chạy source trong browser thực sẽ cho thời lượng khác; observer có thể được giao ở thời điểm khác. Driver giả lập gọi onDrag hai lần sau khi đăng ký observer: lượt nhỏ ở 0 ms và lượt 5000 nodes ở 16.7 ms. Bars là các đoạn mới, runtime tích lũy chúng theo tiến trình.",
+  "frameBudgetMs": 16.7,
+  "tracks": [
+    {
+      "id": "main",
+      "label": "Luồng chính"
+    },
+    {
+      "id": "compositor",
+      "label": "Raster và compositor"
+    },
+    {
+      "id": "display",
+      "label": "Mốc trình bày frame"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "function onDrag(nodes, x) {\n  performance.mark(\"drag-start\");\n  const visible = nodes.filter(node => node.visible);\n  for (const node of visible) {\n    node.element.style.left = `${x}px`;\n  }\n  performance.mark(\"drag-end\");\n  performance.measure(\"drag-js\", \"drag-start\", \"drag-end\");\n}\nnew PerformanceObserver(list => {\n  for (const entry of list.getEntries()) {\n    console.log(`longtask ${entry.duration.toFixed(1)}ms`);\n  }\n}).observe({ type: \"longtask\", buffered: true });",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "6": [
+        1,
+        2
+      ],
+      "7": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "12": [
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Lần kéo nhẹ: JavaScript lọc và ghi style của số ít node trong 0–4 ms. Thay đổi left làm style/layout bẩn; chưa có pixel mới.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 0,
+          "end": 4,
+          "label": "JS: xử lý kéo nhẹ",
+          "tone": "ok"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Trình duyệt tính lại style trong 4–6 ms. Đây là công việc nội bộ sau callback, không phải một dòng console của chương trình.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 4,
+          "end": 6,
+          "label": "Tính style",
+          "tone": "ok"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 3,
+      "note": "Layout 6–9 ms tính vị trí và kích thước mới. Trong trace giả lập này không có đọc geometry xen kẽ gây forced reflow.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 6,
+          "end": 9,
+          "label": "Layout: vị trí hình học",
+          "tone": "ok"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "Paint 9–12 ms ghi nội dung cần vẽ. Đổi left có thể cần layout và paint; không giả định mọi chuyển động đều chỉ composite.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 9,
+          "end": 12,
+          "label": "Paint: nội dung cần vẽ",
+          "tone": "ok"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 5,
+      "note": "Mô hình gộp raster và composite trong 12–14 ms để đơn giản hóa. Frame mới đã sẵn sàng trước mốc 16.7 ms ở màn hình 60 Hz.",
+      "bars": [
+        {
+          "track": "compositor",
+          "start": 12,
+          "end": 14,
+          "label": "Raster/composite",
+          "tone": "ok"
+        }
+      ],
+      "console": [],
+      "predict": {
+        "question": "Frame sẵn sàng ở 14 ms, ngân sách 16.7 ms. Điều gì xảy ra ở mốc kế tiếp?",
+        "choices": [
+          "Có thể trình bày frame mới tại 16.7 ms",
+          "Phải chờ thêm 50 ms để đủ long task",
+          "Bắt buộc layout lại từ đầu"
+        ],
+        "answer": 0,
+        "explanation": "Trong mô hình này pipeline hoàn tất trước deadline 16.7 ms nên có frame mới để trình bày. Ngưỡng 50 ms là phân loại Long Task, không phải thời gian chờ trước paint."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Tại 16.7 ms trình bày frame nhẹ. Một pointer event mới bắt đầu workload 5000 nodes và sẽ chiếm luồng chính 60 ms; thời gian này là số liệu giả lập cố định.",
+      "bars": [
+        {
+          "track": "display",
+          "start": 16.7,
+          "end": 16.7,
+          "label": "Trình bày frame nhẹ",
+          "tone": "ok"
+        }
+      ],
+      "console": [],
+      "predict": {
+        "question": "JS mới chạy liên tục từ 16.7 đến 76.7 ms. Frame ở 33.4 ms có cập nhật vị trí mới không?",
+        "choices": [
+          "Có, vì compositor luôn chạy được layout",
+          "Không, dữ liệu cho frame mới chưa qua style/layout/paint",
+          "Có, vì Promise tự chuyển JS sang worker"
+        ],
+        "answer": 1,
+        "explanation": "Compositor có thể tiếp tục trình bày frame cũ, nhưng cập nhật left còn cần luồng chính hoàn tất style/layout/paint. Promise không tự chuyển CPU work sang worker."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "JS chiếm 16.7–76.7 ms, dài 60 ms nên đạt định nghĩa Long Task trên 50 ms. Deadline 33.4,50.1 và 66.8 ms đều lỡ: màn hình lặp lại frame cũ, không có vị trí kéo mới.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 16.7,
+          "end": 76.7,
+          "label": "JS: kéo 5000 nodes,60 ms",
+          "tone": "error"
+        },
+        {
+          "track": "display",
+          "start": 33.4,
+          "end": 33.4,
+          "label": "Lỡ frame 33.4 ms",
+          "tone": "error"
+        },
+        {
+          "track": "display",
+          "start": 50.1,
+          "end": 50.1,
+          "label": "Lỡ frame 50.1 ms",
+          "tone": "error"
+        },
+        {
+          "track": "display",
+          "start": 66.8,
+          "end": 66.8,
+          "label": "Lỡ frame 66.8 ms",
+          "tone": "error"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 8,
+      "note": "JS trả quyền điều khiển; style 76.7–78.7 ms mới tính lại các khai báo bị thay đổi. Đã hết Long Task chưa đồng nghĩa frame mới đã được vẽ.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 76.7,
+          "end": 78.7,
+          "label": "Tính style sau tác vụ dài",
+          "tone": "warn"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 9,
+      "note": "Layout 78.7–81.7 ms giải quyết vị trí mới. Pipeline tiếp tục tiến nhưng vẫn phải chờ paint và composite.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 78.7,
+          "end": 81.7,
+          "label": "Layout sau tác vụ dài",
+          "tone": "warn"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 10,
+      "note": "Paint 81.7–84.7 ms vượt qua deadline 83.5 ms, khiến thêm một cơ hội cập nhật bị lỡ. Ngân sách frame 16.7 ms nhỏ hơn nhiều ngưỡng Long Task 50 ms.",
+      "bars": [
+        {
+          "track": "main",
+          "start": 81.7,
+          "end": 84.7,
+          "label": "Paint sau tác vụ dài",
+          "tone": "warn"
+        },
+        {
+          "track": "display",
+          "start": 83.5,
+          "end": 83.5,
+          "label": "Lỡ frame 83.5 ms",
+          "tone": "error"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 11,
+      "note": "Raster/composite 84.7–86.7 ms hoàn tất frame mới. Không suy ra GPU tự giải quyết được 60 ms JavaScript trên luồng chính.",
+      "bars": [
+        {
+          "track": "compositor",
+          "start": 84.7,
+          "end": 86.7,
+          "label": "Raster/composite sau nghẽn",
+          "tone": "warn"
+        }
+      ],
+      "console": []
+    },
+    {
+      "seq": 12,
+      "note": "Frame mới được trình bày tại 100.2 ms trong mô hình 60 Hz. Callback observer được minh họa sau đó: chỉ log Long Task 60 ms, không log mỗi frame bị lỡ. Muốn sửa cần đo vùng JS nặng rồi giảm/batch/offload phần phù hợp, giữ cùng workload khi so sánh.",
+      "bars": [
+        {
+          "track": "display",
+          "start": 100.2,
+          "end": 100.2,
+          "label": "Trình bày vị trí mới",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "longtask 60.0ms"
+      ]
+    }
+  ],
+  "assertions": [
+    "Frame nhẹ hoàn tất JS → style → layout → paint → composite tại 14 ms, trước deadline 16.7 ms.",
+    "JS 60 ms chặn cập nhật frame ở 33.4,50.1,66.8 ms; paint tiếp tục làm lỡ 83.5 ms, frame mới hiện tại 100.2 ms trong mô hình.",
+    "Long Task dùng ngưỡng trên 50 ms; một công việc dưới 50 ms vẫn có thể làm lỡ ngân sách 16.7 ms.",
+    "PerformanceObserver log chỉ thời lượng Long Task giả lập; các mốc paint/composite phải đọc từ trace, không suy từ console."
+  ]
+}
