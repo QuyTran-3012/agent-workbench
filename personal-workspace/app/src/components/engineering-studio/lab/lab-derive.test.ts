@@ -69,6 +69,7 @@ function createMockState(overrides: Partial<LabState> = {}): LabState {
     failedNodeId: null,
     logs: [],
     events: [],
+    console: [],
     startedAt: null,
     finishedAt: null,
     stepDurations: {},

@@ -41,6 +41,14 @@ export type LabEvent = {
   at: number;
 };
 
+export type LabConsoleLine = {
+  seq: number;
+  stepSeq: number;
+  text: string;
+  attempt: number;
+  at: number;
+};
+
 export type LabState = {
   status: RunStatus;
   attempt: number;
@@ -51,6 +59,7 @@ export type LabState = {
   failedNodeId: string | null;
   logs: LabLog[];
   events: LabEvent[];
+  console?: LabConsoleLine[];
   startedAt: number | null;
   finishedAt: number | null;
   stepDurations: Record<string, number>;
@@ -85,6 +94,7 @@ export function createLabState(manifest: LabManifest): LabState {
     failedNodeId: null,
     logs: [],
     events: [],
+    console: [],
     startedAt: null,
     finishedAt: null,
     stepDurations: {},
@@ -327,6 +337,17 @@ export function reduceLab(
         at: action.now,
       };
 
+      const currentConsole = state.console ?? [];
+      const newConsoleLines: LabConsoleLine[] = (step.console ?? []).map(
+        (text, index) => ({
+          seq: currentConsole.length + index + 1,
+          stepSeq: step.seq,
+          text,
+          attempt: state.attempt,
+          at: action.now,
+        })
+      );
+
       const nextCursor = state.cursor + 1;
       const isLastStep = nextCursor >= manifest.steps.length;
 
@@ -355,6 +376,7 @@ export function reduceLab(
           stepDurations: nextStepDurations,
           logs: [...state.logs, stepLog],
           events: [...state.events, nodeEvent, edgeEvent],
+          console: [...currentConsole, ...newConsoleLines],
         };
       }
 
@@ -384,6 +406,7 @@ export function reduceLab(
         stepDurations: nextStepDurations,
         logs: [...state.logs, stepLog, completedLog],
         events: [...state.events, nodeEvent, completedEvent],
+        console: [...currentConsole, ...newConsoleLines],
       };
     }
 

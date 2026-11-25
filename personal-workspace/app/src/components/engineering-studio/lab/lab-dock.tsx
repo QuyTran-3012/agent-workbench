@@ -10,6 +10,8 @@ import { dictionaries, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   Terminal,
+  SquareTerminal,
+  Code2,
   Activity,
   BarChart2,
   FileCode2,
@@ -22,6 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 
 export type LabDockTab =
+  | "code"
+  | "console"
   | "logs"
   | "events"
   | "metrics"
@@ -80,7 +84,47 @@ export function LabDock({
   );
   const passedChecklistCount = checklistItems.filter((i) => i.passed).length;
 
+  const consoleLines = useMemo(() => state.console ?? [], [state.console]);
+
+  // Code tab lines and step highlighting
+  const codeLines = useMemo(() => {
+    if (!manifest.code?.source) return [];
+    return manifest.code.source.split("\n");
+  }, [manifest.code]);
+
+  const currentStepSeq = useMemo(() => {
+    if (state.cursor < manifest.steps.length) {
+      return manifest.steps[state.cursor]?.seq;
+    }
+    return manifest.steps[manifest.steps.length - 1]?.seq;
+  }, [manifest.steps, state.cursor]);
+
+  const highlightedLineNumbers = useMemo(() => {
+    if (!manifest.code?.highlight || currentStepSeq == null) {
+      return new Set<number>();
+    }
+    const lines =
+      manifest.code.highlight[String(currentStepSeq)] ??
+      [];
+    return new Set<number>(lines);
+  }, [manifest.code, currentStepSeq]);
+
   const tabs: Array<{ id: LabDockTab; label: string; icon: typeof Terminal; badge?: string | number }> = [
+    ...(manifest.code
+      ? [
+          {
+            id: "code" as const,
+            label: t.labDockCode,
+            icon: Code2,
+          },
+        ]
+      : []),
+    {
+      id: "console",
+      label: t.labDockConsole,
+      icon: SquareTerminal,
+      badge: consoleLines.length,
+    },
     {
       id: "logs",
       label: t.labDockLogs,
@@ -265,6 +309,101 @@ export function LabDock({
       {/* Tab Panels */}
       {!isCollapsed && (
         <div className="flex-1 overflow-hidden bg-slate-950/60">
+          {/* Code tab */}
+          {activeTab === "code" && manifest.code && (
+            <div
+              id={`${baseId}-panel-code`}
+              role="tabpanel"
+              tabIndex={0}
+              aria-labelledby={`${baseId}-tab-code`}
+              className="h-full overflow-y-auto p-2 font-mono text-[11px] leading-relaxed outline-hidden"
+            >
+              <div className="flex items-center justify-between px-2 pb-1.5 mb-1.5 border-b border-border/20 text-[10px] text-muted-foreground select-none">
+                <span className="font-semibold uppercase tracking-wider text-cyan-400">
+                  {manifest.code.language}
+                </span>
+                {currentStepSeq != null && (
+                  <span className="text-muted-foreground font-mono">
+                    Step #{currentStepSeq}
+                  </span>
+                )}
+              </div>
+              <div className="font-mono text-[11px] leading-5">
+                {codeLines.map((lineText, idx) => {
+                  const lineNum = idx + 1;
+                  const isHighlighted = highlightedLineNumbers.has(lineNum);
+                  return (
+                    <div
+                      key={lineNum}
+                      className={cn(
+                        "flex items-start px-2 py-0.5 rounded transition-colors",
+                        isHighlighted
+                          ? "bg-cyan-500/15 text-cyan-200 font-semibold border-l-2 border-cyan-400"
+                          : "text-slate-300 border-l-2 border-transparent hover:bg-slate-900/40"
+                      )}
+                    >
+                      <span className="w-8 shrink-0 text-right pr-3 select-none text-muted-foreground/40 font-mono text-[10px]">
+                        {lineNum}
+                      </span>
+                      <pre className="flex-1 overflow-x-auto font-mono text-[11px] whitespace-pre">
+                        {lineText || " "}
+                      </pre>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Console tab */}
+          {activeTab === "console" && (
+            <div
+              id={`${baseId}-panel-console`}
+              role="tabpanel"
+              tabIndex={0}
+              aria-labelledby={`${baseId}-tab-console`}
+              className="h-full overflow-y-auto p-2 font-mono text-[11px] leading-relaxed outline-hidden"
+            >
+              {consoleLines.length === 0 ? (
+                <div className="p-4 text-center text-muted-foreground">
+                  {t.labEmptyConsole}
+                </div>
+              ) : (
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-border/30 text-[10px] uppercase text-muted-foreground select-none">
+                      <th className="py-1 px-2 w-12">{t.labColumnSeq}</th>
+                      <th className="py-1 px-2 w-24">{t.labColumnStep}</th>
+                      <th className="py-1 px-2 w-16">{t.labColumnAttempt}</th>
+                      <th className="py-1 px-2">{t.labColumnOutput}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {consoleLines.map((line) => (
+                      <tr
+                        key={`${line.seq}-${line.stepSeq}-${line.attempt}-${line.at}`}
+                        className="border-b border-border/15 hover:bg-slate-900/60 font-mono text-[11px]"
+                      >
+                        <td className="py-1 px-2 text-muted-foreground">
+                          #{line.seq}
+                        </td>
+                        <td className="py-1 px-2 text-cyan-400 font-medium">
+                          Step #{line.stepSeq}
+                        </td>
+                        <td className="py-1 px-2 text-muted-foreground font-mono">
+                          {line.attempt}
+                        </td>
+                        <td className="py-1 px-2 text-slate-200 whitespace-pre-wrap break-all font-mono">
+                          {line.text}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
           {/* Logs tab */}
           {activeTab === "logs" && (
             <div

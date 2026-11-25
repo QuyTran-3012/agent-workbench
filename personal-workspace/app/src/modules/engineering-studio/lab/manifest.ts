@@ -35,6 +35,13 @@ export const labStepSchema = z.object({
   type: z.literal("node.status.changed"),
   status: z.string().min(1),
   log: z.string(),
+  console: z.array(z.string().max(500)).max(20).optional(),
+});
+
+export const labCodeSchema = z.object({
+  language: z.string().min(1),
+  source: z.string().max(8000),
+  highlight: z.record(z.string(), z.array(z.number().int())).optional(),
 });
 
 export const labManifestSchema = z
@@ -49,6 +56,7 @@ export const labManifestSchema = z
     failurePoints: z.array(labFailurePointSchema),
     steps: z.array(labStepSchema),
     assertions: z.array(z.string()),
+    code: labCodeSchema.optional(),
   })
   .superRefine((manifest, ctx) => {
     // Unique node ids
@@ -139,6 +147,8 @@ export const labManifestSchema = z
     });
   });
 
+export type LabStep = z.infer<typeof labStepSchema>;
+export type LabCode = z.infer<typeof labCodeSchema>;
 export type LabManifest = z.infer<typeof labManifestSchema>;
 
 export function parseLabManifest(json: unknown): LabManifest {

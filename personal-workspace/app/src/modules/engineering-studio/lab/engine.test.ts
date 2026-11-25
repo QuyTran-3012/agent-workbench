@@ -288,6 +288,7 @@ describe("lab engine", () => {
     expect(resetState.attempt).toBe(1);
     expect(resetState.activeEdgeId).toBeNull();
     expect(resetState.logs).toEqual([]);
+    expect(resetState.console).toEqual([]);
     expect(resetState.stepDurations).toEqual({});
 
     for (const node of manifest.nodes) {
@@ -302,5 +303,119 @@ describe("lab engine", () => {
         at: 2000,
       },
     ]);
+  });
+
+  it("appends console lines with stepSeq and attempt when steps are applied", () => {
+    const manifestWithConsole: LabManifest = {
+      ...manifest,
+      steps: manifest.steps.map((step) => {
+        if (step.seq === 1) {
+          return { ...step, console: ["Listening on :3000", "Handled POST /jobs"] };
+        }
+        if (step.seq === 2) {
+          return { ...step, console: ["INSERT INTO jobs VALUES (...)"] };
+        }
+        return step;
+      }),
+    };
+
+    let state = createLabState(manifestWithConsole);
+    expect(state.console).toEqual([]);
+
+    state = reduceLab(manifestWithConsole, state, { type: "start", now: 1000 });
+    expect(state.console).toEqual([]);
+
+    // Step 1 applied
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1100 });
+    expect(state.console).toEqual([
+      {
+        seq: 1,
+        stepSeq: 1,
+        text: "Listening on :3000",
+        attempt: 1,
+        at: 1100,
+      },
+      {
+        seq: 2,
+        stepSeq: 1,
+        text: "Handled POST /jobs",
+        attempt: 1,
+        at: 1100,
+      },
+    ]);
+
+    // Step 2 applied
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1200 });
+    expect(state.console).toHaveLength(3);
+    expect(state.console?.[2]).toEqual({
+      seq: 3,
+      stepSeq: 2,
+      text: "INSERT INTO jobs VALUES (...)",
+      attempt: 1,
+      at: 1200,
+    });
+  });
+
+  it("reset clears console stream", () => {
+    const manifestWithConsole: LabManifest = {
+      ...manifest,
+      steps: manifest.steps.map((step) => ({
+        ...step,
+        console: [`output-${step.seq}`],
+      })),
+    };
+
+    let state = createLabState(manifestWithConsole);
+    state = reduceLab(manifestWithConsole, state, { type: "start", now: 1000 });
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1100 });
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1200 });
+    expect(state.console?.length).toBe(2);
+
+    const resetState = reduceLab(manifestWithConsole, state, { type: "reset", now: 2000 });
+    expect(resetState.console).toEqual([]);
+  });
+
+  it("retry preserves earlier console lines and marks new ones with the new attempt", () => {
+    const manifestWithConsole: LabManifest = {
+      ...manifest,
+      steps: manifest.steps.map((step) => ({
+        ...step,
+        console: [`output-step-${step.seq}`],
+      })),
+    };
+
+    let state = createLabState(manifestWithConsole);
+    // Arm failure at worker (step 4)
+    state = reduceLab(manifestWithConsole, state, { type: "inject_failure", now: 500 });
+    state = reduceLab(manifestWithConsole, state, { type: "start", now: 1000 });
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1100 }); // api (seq 1)
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1200 }); // db (seq 2)
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1300 }); // queue (seq 3)
+
+    expect(state.console).toHaveLength(3);
+    expect(state.console?.every((c) => c.attempt === 1)).toBe(true);
+
+    // Step 4 (worker) fails -> step is NOT applied, console lines not added
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 1400 });
+    expect(state.status).toBe("failed");
+    expect(state.console).toHaveLength(3);
+
+    // Retry -> attempt 2
+    state = reduceLab(manifestWithConsole, state, { type: "retry", now: 2000 });
+    expect(state.attempt).toBe(2);
+    // Earlier lines are still preserved!
+    expect(state.console).toHaveLength(3);
+    expect(state.console?.every((c) => c.attempt === 1)).toBe(true);
+
+    // Re-run worker step 4 successfully
+    state = reduceLab(manifestWithConsole, state, { type: "next", now: 2100 });
+    expect(state.console).toHaveLength(4);
+    expect(state.console?.[3]).toEqual({
+      seq: 4,
+      stepSeq: 4,
+      text: "output-step-4",
+      attempt: 2,
+      at: 2100,
+    });
   });
 });
