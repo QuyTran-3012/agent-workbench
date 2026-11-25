@@ -119,10 +119,12 @@ levels:
             title: Advanced TypeScript Architecture
             file: lessons/17-advanced-typescript-architecture.md
             format: numbered
+            lab: labs/17-exhaustive-agent-dispatch.json
           - id: "18"
             title: Frontend Data Engineering
             file: lessons/18-frontend-data-engineering.md
             format: numbered
+            lab: labs/18-normalized-job-cache.json
       - id: backend-distributed-systems
         numeral: VI
         title: "Backend & Distributed Systems"
@@ -132,14 +134,17 @@ levels:
             title: Node.js Internals
             file: lessons/19-node-js-internals.md
             format: numbered
+            lab: labs/19-cpu-worker-offload.json
           - id: "20"
             title: PostgreSQL Engineering
             file: lessons/20-postgresql-engineering.md
             format: numbered
+            lab: labs/20-query-plan-lock-wait.json
           - id: "21"
             title: Distributed Systems Fundamentals
             file: lessons/21-distributed-systems-fundamentals.md
             format: numbered
+            lab: labs/21-lease-fencing-dedup.json
           - id: "22"
             title: Event-Driven Architecture
             file: lessons/22-event-driven-architecture.md
@@ -155,18 +160,22 @@ levels:
             title: Advanced Web Security
             file: lessons/23-advanced-web-security.md
             format: numbered
+            lab: labs/23-job-object-authorization.json
           - id: "24"
             title: Reliability & Fault Tolerance
             file: lessons/24-reliability-fault-tolerance.md
             format: numbered
+            lab: labs/24-agent-circuit-breaker.json
           - id: "25"
             title: Observability & SRE
             file: lessons/25-observability-sre.md
             format: numbered
+            lab: labs/25-stalled-job-trace.json
           - id: "26"
             title: Production Infrastructure
             file: lessons/26-production-infrastructure.md
             format: numbered
+            lab: labs/26-sse-proxy-buffering.json
       - id: architecture-at-scale
         numeral: VIII
         title: Architecture at Scale
@@ -176,18 +185,22 @@ levels:
             title: Clean Architecture & Domain-Driven Design
             file: lessons/27-clean-architecture-ddd.md
             format: numbered
+            lab: labs/27-job-repository-port.json
           - id: "28"
             title: System Design at Scale
             file: lessons/28-system-design-at-scale.md
             format: numbered
+            lab: labs/28-sse-capacity-backpressure.json
           - id: "29"
             title: Multi-Tenant SaaS Architecture
             file: lessons/29-multi-tenant-saas-architecture.md
             format: numbered
+            lab: labs/29-tenant-context-isolation.json
           - id: "30"
             title: Architecture Trade-offs & Architecture Decision Records
             file: lessons/30-architecture-trade-offs-adr.md
             format: numbered
+            lab: labs/30-realtime-adr-review.json
       - id: ai-engineering
         numeral: IX
         title: AI Engineering
@@ -197,10 +210,12 @@ levels:
             title: AI Agent Architecture
             file: lessons/31-ai-agent-architecture.md
             format: numbered
+            lab: labs/31-agent-tool-observation-loop.json
           - id: "32"
             title: AI Workflow Execution Engine
             file: lessons/32-ai-workflow-execution-engine.md
             format: numbered
+            lab: labs/32-dag-checkpoint-resume.json
           - id: "33"
             title: AI System Observability
             file: lessons/33-ai-system-observability.md

@@ -1,0 +1,362 @@
+{
+  "labId": "lesson-32-dag-checkpoint-resume",
+  "lessonId": "32",
+  "title": "Khôi phục DAG từ checkpoint sau worker crash",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo DAG, dependency resolution và case worker chết giữa bước chạy của bài 32. Flow cố định prepare → render → package đã được kiểm cycle. Queue phát ít nhất một lần; checkpoint trong kho bền vững quyết định bước nào đã xong. Fixture giả định render service hỗ trợ idempotency key bền vững và trả cùng artifact khi nhận lại key, kể cả sau worker crash. Không suy rộng thành exactly-once cho mọi tool. Các panel là snapshot đầy đủ; không chạy pg-boss hoặc worker thật.",
+  "panels": [
+    {
+      "id": "queue",
+      "label": "Step queue sẵn sàng",
+      "kind": "queue"
+    },
+    {
+      "id": "tasks",
+      "label": "Trạng thái các bước DAG",
+      "kind": "kv"
+    },
+    {
+      "id": "checkpoint",
+      "label": "Checkpoint bền vững",
+      "kind": "kv"
+    },
+    {
+      "id": "worker",
+      "label": "Worker hiện tại",
+      "kind": "value"
+    },
+    {
+      "id": "effects",
+      "label": "Kho idempotency của render service",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "validateAcyclic(flow)\nenqueueReadySteps(checkpoints)\nstep = queue.claim()\nif checkpoints.has(step.id): return ack(step)\nassert dependenciesCompleted(step, checkpoints)\nkey = runId + \":\" + step.id\noutput = service.executeIdempotently(key, step.input)\n# Có thể crash tại đây: output tồn tại nhưng checkpoint chưa commit.\ncheckpointAndScheduleReady(step.id, output)  # thao tác bền vững, nguyên tử trong fixture\nack(step)\n# Sau crash, queue phát lại bước chưa ack; worker đọc lại checkpoint.\n# checkpointAndScheduleReady ngăn enqueue trùng bằng unique (runId, stepId).",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3,
+        5
+      ],
+      "3": [
+        6,
+        7,
+        9
+      ],
+      "4": [
+        2,
+        3,
+        5
+      ],
+      "5": [
+        6,
+        7
+      ],
+      "6": [
+        8
+      ],
+      "7": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "8": [
+        7
+      ],
+      "9": [
+        9,
+        10
+      ],
+      "10": [
+        2,
+        3,
+        5
+      ],
+      "11": [
+        7,
+        9,
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "DAG không có cycle, chỉ prepare có indegree 0 nên được enqueue. Render và package chưa đủ dependency.",
+      "panels": {
+        "queue": [
+          "prepare"
+        ],
+        "tasks": {
+          "prepare": "Sẵn sàng",
+          "render": "Chờ prepare",
+          "package": "Chờ render"
+        },
+        "checkpoint": {},
+        "worker": "Chưa claim",
+        "effects": {}
+      },
+      "console": [
+        "dag valid=true ready=prepare"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Worker W1 claim prepare; package chưa được chạy chỉ vì queue còn chỗ.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Đang chạy",
+          "render": "Chờ prepare",
+          "package": "Chờ render"
+        },
+        "checkpoint": {},
+        "worker": "W1: prepare",
+        "effects": {}
+      },
+      "console": [
+        "worker=W1 claimed=prepare"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Prepare hoàn thành; fixture commit checkpoint script-v1 cùng lịch render sẵn sàng rồi ack prepare. Checkpoint và lịch bước kế tiếp đã bền vững trước khi queue nhận ack.",
+      "panels": {
+        "queue": [
+          "render"
+        ],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Sẵn sàng",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W1: prepare đã ack",
+        "effects": {}
+      },
+      "console": [
+        "checkpoint step=prepare output=script-v1",
+        "queue enqueue=render"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "W1 claim render và kiểm checkpoint prepare. Package tiếp tục chờ đến khi render checkpoint hoàn tất.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Đang chạy",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W1: render",
+        "effects": {}
+      },
+      "console": [
+        "worker=W1 claimed=render dependencies=completed"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Render service tạo video-v1 và ghi key run-32:render bền vững, nhưng worker chưa commit checkpoint render.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Đang chạy",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W1: đã nhận video-v1, chưa checkpoint",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "render key=run-32:render created=video-v1"
+      ],
+      "predict": {
+        "question": "Nếu W1 crash ngay bây giờ, checkpoint có chứng minh render đã hoàn tất không?",
+        "choices": [
+          "Có vì artifact đã tồn tại ở service",
+          "Chưa; queue có thể phát lại render, cần cùng idempotency key",
+          "Có vì prepare đã được ack"
+        ],
+        "answer": 1,
+        "explanation": "Checkpoint render chưa commit nên scheduler chưa thể coi dependency đã xong. Artifact bên ngoài không tự trở thành checkpoint; retry phải dùng key cũ để tránh tạo video lần hai."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Tiêm crash trước checkpoint. W1 thực sự đã dừng; sau timeout nhận việc, queue cho phép retry render. Không giả định hai worker cùng chạy.",
+      "panels": {
+        "queue": [
+          "render"
+        ],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Chờ retry",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W1 đã crash",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "worker=W1 crashed error=WORKER_EXIT_BEFORE_CHECKPOINT",
+        "queue redelivered=render"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Worker W2 claim render lại, đọc checkpoint chỉ có prepare, dựng lại đúng key run-32:render. Không chạy prepare từ đầu.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Đang chạy",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W2: render retry",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "worker=W2 claimed=render attempt=2 key=run-32:render"
+      ],
+      "predict": {
+        "question": "Render service có hỗ trợ idempotency như giả định sẽ trả gì?",
+        "choices": [
+          "Video mới video-v2 và tính phí lần nữa",
+          "Cùng video-v1, không tạo thêm side effect",
+          "Bỏ render rồi chạy package dù thiếu checkpoint"
+        ],
+        "answer": 1,
+        "explanation": "Key bền vững ánh xạ tới video-v1 nên service trả lại kết quả đã có. Worker vẫn cần commit checkpoint render trước khi package sẵn sàng; idempotency không tự giải quyết dependency."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Service trả lại video-v1 từ kho idempotency; số lần tạo thực vẫn là 1 dù có hai attempt worker.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Đang chạy",
+          "package": "Chờ render"
+        },
+        "checkpoint": {
+          "prepare": "script-v1"
+        },
+        "worker": "W2: nhận lại video-v1",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "render key=run-32:render deduplicated=true output=video-v1"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "W2 commit checkpoint render và lịch package trong thao tác nguyên tử của fixture, rồi ack render. Unique key bảo vệ enqueue khi retry transaction.",
+      "panels": {
+        "queue": [
+          "package"
+        ],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Hoàn tất",
+          "package": "Sẵn sàng"
+        },
+        "checkpoint": {
+          "prepare": "script-v1",
+          "render": "video-v1"
+        },
+        "worker": "W2: render đã ack",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "checkpoint step=render output=video-v1",
+        "queue enqueue=package"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Package claim và kiểm cả prepare/render checkpoint theo dependency; chưa có checkpoint package nên chạy phần còn thiếu.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Hoàn tất",
+          "package": "Đang chạy"
+        },
+        "checkpoint": {
+          "prepare": "script-v1",
+          "render": "video-v1"
+        },
+        "worker": "W2: package",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "worker=W2 claimed=package dependencies=completed"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "Package commit bundle-v1 và ack. Resume chỉ chạy lại bước thiếu checkpoint, DAG hoàn thành và queue rỗng.",
+      "panels": {
+        "queue": [],
+        "tasks": {
+          "prepare": "Hoàn tất",
+          "render": "Hoàn tất",
+          "package": "Hoàn tất"
+        },
+        "checkpoint": {
+          "prepare": "script-v1",
+          "render": "video-v1",
+          "package": "bundle-v1"
+        },
+        "worker": "W2: rảnh",
+        "effects": {
+          "run-32:render": "video-v1; số lần tạo thực = 1"
+        }
+      },
+      "console": [
+        "checkpoint step=package output=bundle-v1",
+        "workflow run=run-32 state=completed render_creations=1"
+      ]
+    }
+  ],
+  "assertions": [
+    "Render chỉ sẵn sàng sau checkpoint prepare; package chỉ sẵn sàng sau checkpoint render.",
+    "Crash sau side effect nhưng trước checkpoint làm render bị phát lại; cùng key bền vững trả video-v1 với số lần tạo thực bằng 1 trong giả định service của lab.",
+    "W2 giữ checkpoint prepare, hoàn tất render/package còn thiếu; checkpoint và lịch bước kế tiếp được ghi nguyên tử, không dựa vào SSE hay bộ nhớ W1."
+  ]
+}

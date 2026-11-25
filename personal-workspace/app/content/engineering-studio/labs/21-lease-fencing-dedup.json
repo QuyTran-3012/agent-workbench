@@ -1,0 +1,240 @@
+{
+  "labId": "lesson-21-lease-fencing-dedup",
+  "lessonId": "21",
+  "title": "Hai worker tranh job sau khi lease hết hạn",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Bài 21: partial failure khiến hai worker cùng job sau timeout. Theo dõi lease, fencing token tăng đơn điệu và idempotency tại kho dữ liệu bền vững. Kho kiểm tra token/lease và ghi kết quả cùng bản ghi dedup trong một transaction nguyên tử; thời gian lease do kho quyết định. Mô hình chỉ bảo vệ side effect nằm trong transaction này.",
+  "actors": [
+    {
+      "id": "queue",
+      "label": "Bộ cấp lease"
+    },
+    {
+      "id": "a",
+      "label": "Worker A"
+    },
+    {
+      "id": "b",
+      "label": "Worker B"
+    },
+    {
+      "id": "store",
+      "label": "Kho kết quả bền vững"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "// Durable store and lease authority share atomic ownership state.\nlease = grant(jobId, worker, authoritativeNow) // token increases\nonHeartbeatLoss: ownerMayStillBeRunning = true\nif leaseExpired(authoritativeNow): grant(jobId, nextWorker, authoritativeNow)\nwrite(jobId, token, key, result):\n  transaction:\n    require token == currentToken(jobId) and leaseValid(jobId, authoritativeNow)\n    if durableDedup.contains(key): return durableDedup[key]\n    saveResult(jobId, result); durableDedup[key] = result\n    commit\n  sendResponse(result) // may be lost after commit\nonUnknownOutcome: retryWithSameKeyAndToken()\nonSuccess: acknowledge(jobId, token)",
+    "highlight": {
+      "1": [
+        2
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        2,
+        4
+      ],
+      "5": [
+        5,
+        7
+      ],
+      "6": [
+        7
+      ],
+      "7": [
+        5,
+        6,
+        7
+      ],
+      "8": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "9": [
+        12
+      ],
+      "10": [
+        8
+      ],
+      "11": [
+        13
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Worker A nhận job-21 cùng token 41, lease có hạn 100 ms theo đồng hồ bộ cấp lease. Kho dùng chung nguồn lease có thẩm quyền.",
+      "message": {
+        "from": "queue",
+        "to": "a",
+        "label": "Cấp job-21, token 41, hạn 100 ms",
+        "kind": "response"
+      },
+      "console": [
+        "lease granted job=job-21 worker=A token=41 expires=100"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "A bị ngắt kết nối trước khi ghi kết quả; heartbeat gia hạn không đến được bộ cấp lease. A có thể vẫn đang tính, nên timeout không chứng minh nó đã dừng.",
+      "message": {
+        "from": "a",
+        "to": "queue",
+        "label": "Heartbeat không tới nơi",
+        "kind": "error"
+      },
+      "console": [
+        "heartbeat failed worker=A code=NETWORK_PARTITION"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Đồng hồ có thẩm quyền đã qua 100 ms, bộ cấp lease cho B nhận lại cùng job với token 42. Hai worker có thể đang chạy đồng thời.",
+      "message": {
+        "from": "queue",
+        "to": "b",
+        "label": "Giao lại job-21, token 42",
+        "kind": "response"
+      },
+      "console": [
+        "lease granted job=job-21 worker=B token=42 expires=250"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "B đăng ký token 42 là owner hiện tại trong kho dùng chung. Kết quả chưa ghi; A chưa biết lease cũ hết hạn.",
+      "message": {
+        "from": "queue",
+        "to": "store",
+        "label": "Owner hiện tại: job-21 token 42",
+        "kind": "request"
+      },
+      "console": [
+        "fence advanced job=job-21 current=42"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "A nối mạng lại và gửi kết quả muộn kèm token 41. Kho chưa thực thi ghi; cần xét token trước mọi side effect.",
+      "message": {
+        "from": "a",
+        "to": "store",
+        "label": "Ghi kết quả với token 41",
+        "kind": "request"
+      },
+      "console": [],
+      "predict": {
+        "question": "Kho nên xử lý lệnh ghi muộn của A như thế nào?",
+        "choices": [
+          "Chấp nhận vì A bắt đầu trước",
+          "Từ chối vì token 41 không còn là owner hiện tại",
+          "Chấp nhận nếu đồng hồ máy A còn trong lease"
+        ],
+        "answer": 1,
+        "explanation": "Kho có thẩm quyền đã cấp token 42 nên 41 là stale. Thứ tự bắt đầu hoặc đồng hồ riêng của A không cho nó quyền ghi; kiểm tra phải nguyên tử với side effect."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Kho từ chối stale token trước khi thay đổi dữ liệu. A có chạy xong CPU cũng không được ghi đè kết quả của owner mới.",
+      "message": {
+        "from": "store",
+        "to": "a",
+        "label": "Từ chối STALE_FENCING_TOKEN",
+        "kind": "error"
+      },
+      "console": [
+        "write rejected job=job-21 token=41 current=42 code=STALE_FENCING_TOKEN"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "B gửi kết quả với token 42 và idempotency key job-21. Lease hiện tại còn hiệu lực; đây là lần ghi hợp lệ đầu tiên.",
+      "message": {
+        "from": "b",
+        "to": "store",
+        "label": "Ghi với token 42, key job-21",
+        "kind": "request"
+      },
+      "console": [
+        "write requested job=job-21 worker=B token=42"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Trong transaction, kho kiểm token/lease, chưa có key nên ghi một kết quả và một dedup record. Commit thành công nhưng phản hồi bị mất trên đường về B.",
+      "message": {
+        "from": "store",
+        "to": "b",
+        "label": "Commit thành công; mất phản hồi",
+        "kind": "error"
+      },
+      "console": [
+        "transaction committed key=job-21 effects=1",
+        "response lost code=ACK_LOST"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "B không biết commit đã thành công, gửi lại cùng key và token trong thời hạn lease. Kho chưa trả lời, đây là lúc phân biệt delivery với side effect.",
+      "message": {
+        "from": "b",
+        "to": "store",
+        "label": "Thử lại cùng key job-21",
+        "kind": "request"
+      },
+      "console": [],
+      "predict": {
+        "question": "Retry của B sẽ tạo thêm bao nhiêu side effect trong mô hình?",
+        "choices": [
+          "Một vì request là một lần mới",
+          "Không thêm; trả kết quả đã lưu theo key",
+          "Không xác định vì Set trong RAM có thể mất"
+        ],
+        "answer": 1,
+        "explanation": "Kết quả và key đã commit bền vững cùng transaction. Retry cùng key trả lại kết quả; không phải Set trong RAM. Điều này không tự bảo vệ dịch vụ ngoài transaction."
+      }
+    },
+    {
+      "seq": 10,
+      "note": "Kho thấy dedup record đã commit, trả kết quả cũ. Số lần giao có thể lớn hơn một nhưng side effect trong kho vẫn là một.",
+      "message": {
+        "from": "store",
+        "to": "b",
+        "label": "Trả lại kết quả; không ghi lần hai",
+        "kind": "response"
+      },
+      "console": [
+        "dedup hit key=job-21 effects=1"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "B ACK thành công cho bộ cấp lease. Cần provider idempotency hoặc outbox/thiết kế tương đương nếu có side effect ngoài kho; fencing trong kho không tự chặn dịch vụ bên ngoài.",
+      "message": {
+        "from": "b",
+        "to": "queue",
+        "label": "ACK job-21 với token 42",
+        "kind": "request"
+      },
+      "console": [
+        "job acknowledged job=job-21 worker=B token=42"
+      ]
+    }
+  ],
+  "assertions": [
+    "Timeout không chứng minh A đã ngừng chạy; cấp lại lease có thể tạo hai worker cùng tính job.",
+    "Kho từ chối token 41 sau khi owner chuyển sang 42, kiểm tra quyền ghi nguyên tử với side effect.",
+    "Mất ACK sau commit dẫn tới retry cùng key; durable dedup trả kết quả cũ và effects vẫn bằng 1.",
+    "Bảo đảm áp dụng trong transaction của kho; side effect bên ngoài cần cơ chế idempotency riêng."
+  ]
+}

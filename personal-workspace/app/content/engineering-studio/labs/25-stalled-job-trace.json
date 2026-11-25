@@ -1,0 +1,222 @@
+{
+  "labId": "lesson-25-stalled-job-trace",
+  "lessonId": "25",
+  "title": "Tìm job treo qua trace, log và SLI",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Mốc thời gian giả lập tính bằng ms từ khi nhận request, không phải benchmark. Bars chỉ thêm các đoạn mới. HTTP trả 202 khi enqueue, còn thành công của job được đo riêng. Context trace được truyền qua message tới consumer; queue wait là khoảng thời gian suy từ enqueue/start, không phải CPU span. Alert minh họa đánh giá ngay trên cửa sổ năm phút có 100 job đã kết thúc: 97 job thành công trong 1000 ms. Đây là rule đơn giản cho lab, không phải cấu hình paging production.",
+  "code": {
+    "language": "pseudocode",
+    "source": "context = startSpan(\"POST /runs\", traceId=\"trace-25\")\nenqueue(runId=\"run-25\", traceContext=context); respond(202); endSpan()\nworker.extractContext(); startSpan(\"job.consume\", parent=context)\nstartSpan(\"agent.call\"); callAgent(timeout=800ms)\non timeout: recordException(\"AGENT_TIMEOUT\"); endAgentSpan(error)\nlog({runId,traceId,spanId,event:\"job_failed\"}); endConsumerSpan(error)\nobserveJobOutcome(kind=\"agent\", outcome=\"timeout\", durationMs=1100)\ngood = successfulJobsWithin(1000ms, window=5min) / finishedJobs(window=5min)\nif good < 0.99: emitAlert(\"JobGoodRatioLow\", runbook=\"inspect-agent-timeouts\")",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        6
+      ],
+      "7": [
+        7,
+        8
+      ],
+      "8": [
+        9
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "API bắt đầu root span trace-25. Mục tiêu SLI là job kết thúc thành công trong 1000 ms, không phải tỷ lệ HTTP 202.",
+      "console": [
+        "trace_id=trace-25 span_id=api-25 event=request_started"
+      ],
+      "bars": [
+        {
+          "track": "api",
+          "start": 0,
+          "end": 10,
+          "label": "API: xác thực và chuẩn bị",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Enqueue có kèm trace context, trả 202 ở 20 ms. Root HTTP span kết thúc, job vẫn đang chờ worker.",
+      "console": [
+        "run_id=run-25 trace_id=trace-25 event=enqueued at_ms=10",
+        "trace_id=trace-25 span_id=api-25 status=202 duration_ms=20"
+      ],
+      "bars": [
+        {
+          "track": "api",
+          "start": 10,
+          "end": 20,
+          "label": "Enqueue và phản hồi 202",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "HTTP đã trả 202 nhưng job chưa xong. Dùng SLI nào phát hiện người dùng còn phải chờ?",
+        "choices": [
+          "Tỷ lệ HTTP 202 trên API",
+          "Tỷ lệ job thành công trong 1000 ms",
+          "Số dòng log của API"
+        ],
+        "answer": 1,
+        "explanation": "202 chỉ xác nhận nhận việc. SLI kết quả job mới đo trải nghiệm hoàn tất; số log không thể thay thế một định nghĩa thành công có deadline."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Worker nhận job ở 300 ms và khôi phục context. Queue wait là 300−10=290 ms; consumer giữ cùng trace ID dù HTTP span đã kết thúc.",
+      "console": [
+        "run_id=run-25 trace_id=trace-25 span_id=worker-25 parent_span_id=api-25 queue_wait_ms=290"
+      ],
+      "bars": [
+        {
+          "track": "queue",
+          "start": 10,
+          "end": 300,
+          "label": "Chờ worker: 290 ms",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Agent call bắt đầu tại 300 ms, có deadline 800 ms. Consumer chờ I/O, không kết luận Node.js bị block chỉ từ span dài.",
+      "console": [
+        "run_id=run-25 trace_id=trace-25 span_id=agent-25 parent_span_id=worker-25 timeout_ms=800"
+      ],
+      "bars": [],
+      "predict": {
+        "question": "Agent chưa trả lời sau 800 ms. Span nào nên chứa exception timeout để khoanh vùng?",
+        "choices": [
+          "Chỉ root HTTP đã kết thúc",
+          "Span agent.call cùng trace với worker",
+          "Một trace mới không có runId"
+        ],
+        "answer": 1,
+        "explanation": "Exception gắn vào span trực tiếp gọi Agent cho biết dependency nào timeout; giữ trace/run ID nối nó với job. HTTP đã trả 202 nên chỉ tô lỗi vào root sẽ làm mất vị trí gây lỗi."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Đến 1100 ms, call chạm timeout. Span agent.call dài 800 ms được đánh dấu lỗi, không bị bỏ qua như một job đang chạy mãi.",
+      "console": [
+        "run_id=run-25 trace_id=trace-25 span_id=agent-25 error=AGENT_TIMEOUT duration_ms=800"
+      ],
+      "bars": [
+        {
+          "track": "agent",
+          "start": 300,
+          "end": 1100,
+          "label": "Agent API: timeout 800 ms",
+          "tone": "error"
+        }
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Consumer ghi log lỗi có cả runId và traceId rồi kết thúc. Span consumer và agent chồng nhau: không cộng hai thời lượng để tính latency.",
+      "console": [
+        "run_id=run-25 trace_id=trace-25 span_id=worker-25 event=job_failed duration_ms=800"
+      ],
+      "bars": [
+        {
+          "track": "worker",
+          "start": 300,
+          "end": 1100,
+          "label": "Consumer: chờ Agent rồi thất bại",
+          "tone": "error"
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Exporter ghi metric outcome với nhãn hữu hạn kind/outcome. Trong cửa sổ fixture năm phút, 97/100 job là tốt; run-25 thuộc ba job không đạt. runId chỉ nằm trong log/trace, tránh cardinality cao ở metric.",
+      "console": [
+        "job_outcomes_total{kind=\"agent\",outcome=\"timeout\"} += 1",
+        "job_duration_ms observe=1100",
+        "sli window=5m good=97 total=100 ratio=0.97 target=0.99"
+      ],
+      "bars": [
+        {
+          "track": "telemetry",
+          "start": 1100,
+          "end": 1150,
+          "label": "Xuất log và metric",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Với rule good ratio <0.99, dữ liệu 97/100 dẫn tới điều gì?",
+        "choices": [
+          "Không cảnh báo vì HTTP là 202",
+          "Cảnh báo vì 0.97 thấp hơn 0.99",
+          "Kết luận mọi job đều timeout"
+        ],
+        "answer": 1,
+        "explanation": "Rule so tỷ lệ job tốt trong cả cửa sổ với mục tiêu. 0.97 < 0.99 nên cảnh báo; HTTP 202 không chứng minh job tốt và một nhóm lỗi không đồng nghĩa toàn bộ job lỗi."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Đánh giá rule và phát alert với runbook. Người trực dùng metric để biết phạm vi ảnh hưởng, rồi lần theo trace-25 và log để điều tra timeout.",
+      "console": [
+        "alert=JobGoodRatioLow status=firing observed=0.97 target=0.99 runbook=inspect-agent-timeouts"
+      ],
+      "bars": [
+        {
+          "track": "telemetry",
+          "start": 1150,
+          "end": 1200,
+          "label": "Đánh giá và phát cảnh báo",
+          "tone": "error"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    "HTTP span kết thúc ở 20 ms, nhưng kết quả run-25 chỉ được biết ở 1100 ms; HTTP 202 không phải job success.",
+    "API, consumer và Agent giữ cùng trace-25; timeout nằm trên span agent-25, log nối bằng run-25.",
+    "Queue wait 290 ms và Agent call 800 ms giải thích gần hết latency; các span lồng nhau không được cộng trùng.",
+    "SLI fixture 97/100=0.97 thấp hơn 0.99 kích hoạt alert; metric dùng nhãn hữu hạn, không dùng runId."
+  ],
+  "tracks": [
+    {
+      "id": "api",
+      "label": "Request API"
+    },
+    {
+      "id": "queue",
+      "label": "Khoảng chờ hàng đợi"
+    },
+    {
+      "id": "worker",
+      "label": "Span consumer"
+    },
+    {
+      "id": "agent",
+      "label": "Span Agent API"
+    },
+    {
+      "id": "telemetry",
+      "label": "Xuất dữ liệu và cảnh báo"
+    }
+  ]
+}

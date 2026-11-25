@@ -1,0 +1,332 @@
+{
+  "labId": "lesson-28-sse-capacity-backpressure",
+  "lessonId": "28",
+  "title": "Giữ giới hạn khi lượng cập nhật vượt sức gửi",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo capacity estimate và case fan-out realtime, queue tăng nhanh hơn worker của bài 28. Hệ thống có 10.000 người dùng, 10% đồng thời, mỗi client cần 0,2 thông điệp/giây: 200 lượt gửi/giây. Mỗi tick dài một giây; trong mô hình một gateway gửi tối đa 160 lượt/tick, buffer tối đa 100 lượt. Dữ liệu overflow là progress snapshot có thể lấy lại từ DB; sự kiện nghiệp vụ bền vững không bị xóa theo cơ chế này. Các con số là giả lập, không phải benchmark.",
+  "panels": [
+    {
+      "id": "capacity",
+      "label": "Ước lượng và năng lực",
+      "kind": "kv"
+    },
+    {
+      "id": "buffer",
+      "label": "Buffer lượt gửi progress",
+      "kind": "kv"
+    },
+    {
+      "id": "delivery",
+      "label": "Kết quả mỗi tick",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "users = 10000; concurrent = users * 0.1\narrival = concurrent * 0.2\ncapacity = gateways * 160\npending = queued + arrival\nsent = min(pending, capacity)\nremaining = pending - sent\nqueued = min(remaining, 100)\noverflow = remaining - queued\nif overflow > 0: requestSnapshotOnReconnect(overflow)\nif queued == 100 and overflow > 0: gateways = 2\n# Tick tiếp theo dùng năng lực mới; DB vẫn giữ trạng thái job.",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "4": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "5": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "6": [
+        9
+      ],
+      "7": [
+        10
+      ],
+      "8": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "9": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Tính nhu cầu từ số client đồng thời và tần suất cập nhật; đây là số lượt gửi sau fan-out.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "0",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "0",
+          "Đã gửi tick này": "0"
+        }
+      },
+      "console": [
+        "capacity concurrent=1000 arrival_per_second=200"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Một gateway có năng lực giả định 160 lượt/giây; buffer đang rỗng trước tick đầu.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "0",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "0",
+          "Đã gửi tick này": "0"
+        }
+      },
+      "console": [
+        "gateway count=1 send_capacity=160"
+      ],
+      "predict": {
+        "question": "Sau tick đầu, bao nhiêu lượt còn chờ?",
+        "choices": [
+          "0 vì 10.000 người dùng không đồng thời",
+          "40 lượt",
+          "200 lượt"
+        ],
+        "answer": 1,
+        "explanation": "Có 200 lượt đến nhưng chỉ gửi được 160, nên còn 40. Số người dùng đã được quy đổi thành tải đồng thời trước đó."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Tick 1 nhận 200 lượt, gửi 160 và giữ 40 trong buffer.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "40",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "1",
+          "Đã gửi tick này": "160"
+        }
+      },
+      "console": [
+        "tick=1 sent=160 queued=40 overflow=0"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Tick 2 bắt đầu với 40 lượt cũ; tổng 240, gửi 160 còn 80. Độ trễ tăng dù chưa mất kết nối.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "80",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "2",
+          "Đã gửi tick này": "160"
+        }
+      },
+      "console": [
+        "tick=2 sent=160 queued=80 overflow=0"
+      ],
+      "predict": {
+        "question": "Nếu tick 3 vẫn chỉ có một gateway, buffer và overflow sẽ là gì?",
+        "choices": [
+          "120 chờ, không overflow",
+          "100 chờ, 20 overflow",
+          "80 chờ, 40 overflow"
+        ],
+        "answer": 1,
+        "explanation": "80 + 200 - 160 = 120 lượt còn lại; buffer bị chặn ở 100 nên 20 lượt overflow. Buffer hữu hạn không tạo thêm throughput."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Tick 3 cần giữ 120 nhưng chỉ chứa được 100; ghi nhận 20 lượt progress không thể xếp thêm.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "100",
+          "Giới hạn": "100",
+          "Overflow tick này": "20"
+        },
+        "delivery": {
+          "Tick": "3",
+          "Đã gửi tick này": "160"
+        }
+      },
+      "console": [
+        "tick=3 sent=160 queued=100 overflow=20"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Chính sách overflow đánh dấu các client bị ảnh hưởng phải đọc snapshot từ DB khi reconnect; không diễn giải progress bị bỏ thành job thất bại.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "1",
+          "Năng lực gửi/giây": "160"
+        },
+        "buffer": {
+          "Chờ cuối tick": "100",
+          "Giới hạn": "100",
+          "Overflow tick này": "20"
+        },
+        "delivery": {
+          "Tick": "3",
+          "Đã gửi tick này": "160"
+        }
+      },
+      "console": [
+        "backpressure action=snapshot_on_reconnect affected_deliveries=20"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Buffer đã đầy và có overflow ở tick 3; mô hình tăng lên hai gateway và phân phối client giữa chúng. Cần bảo đảm DB và mạng còn headroom trước khi áp dụng thật.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "2",
+          "Năng lực gửi/giây": "320"
+        },
+        "buffer": {
+          "Chờ cuối tick": "100",
+          "Giới hạn": "100",
+          "Overflow tick này": "20"
+        },
+        "delivery": {
+          "Tick": "3",
+          "Đã gửi tick này": "160"
+        }
+      },
+      "console": [
+        "scale gateways=2 next_tick_capacity=320"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Tick 4 có 100 lượt cũ và 200 lượt mới; năng lực 320 gửi hết 300, buffer trở về 0.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "2",
+          "Năng lực gửi/giây": "320"
+        },
+        "buffer": {
+          "Chờ cuối tick": "0",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "4",
+          "Đã gửi tick này": "300"
+        }
+      },
+      "console": [
+        "tick=4 sent=300 queued=0 overflow=0"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Tick 5 gửi đủ 200 lượt mới; headroom là 120 lượt/giây trong workload giả định. Kiểm tải peak và reconnect vẫn cần benchmark riêng.",
+      "panels": {
+        "capacity": {
+          "Người dùng": "10000",
+          "Client đồng thời": "1000",
+          "Lượt đến/giây": "200",
+          "Gateway": "2",
+          "Năng lực gửi/giây": "320"
+        },
+        "buffer": {
+          "Chờ cuối tick": "0",
+          "Giới hạn": "100",
+          "Overflow tick này": "0"
+        },
+        "delivery": {
+          "Tick": "5",
+          "Đã gửi tick này": "200"
+        }
+      },
+      "console": [
+        "tick=5 sent=200 queued=0 overflow=0"
+      ]
+    }
+  ],
+  "assertions": [
+    "Ước lượng tải là 1000 × 0,2 = 200 lượt gửi/giây; một gateway 160 lượt/giây tạo backlog.",
+    "Buffer không vượt 100 lượt; overflow 20 ở tick 3 có cơ chế phục hồi snapshot từ DB.",
+    "Hai gateway có năng lực giả lập 320 lượt/giây, xả hết backlog ở tick 4; không suy ra đây là throughput production."
+  ]
+}

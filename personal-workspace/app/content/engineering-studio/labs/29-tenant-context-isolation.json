@@ -1,0 +1,275 @@
+{
+  "labId": "lesson-29-tenant-context-isolation",
+  "lessonId": "29",
+  "title": "Giữ tenant context khi worker dùng chung cache",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo case worker quên tenant context và cache key thiếu tenantId của bài 29. API đã xác thực membership và ghi tenantId vào envelope bất biến trong queue. Hai tenant A/B có cùng mã job hiển thị 42; worker dùng chung cache. Kho dữ liệu là Map giả lập, không phải lệnh database hoặc RLS. Nửa đầu cố ý chạy adapter lỗi để thấy cache leak; nửa sau đọc envelope tin cậy, namespace cache theo tenant và từ chối envelope thiếu context.",
+  "panels": [
+    {
+      "id": "queue",
+      "label": "Envelope từ queue tin cậy",
+      "kind": "queue"
+    },
+    {
+      "id": "context",
+      "label": "Worker context",
+      "kind": "kv"
+    },
+    {
+      "id": "cache",
+      "label": "Cache dùng chung",
+      "kind": "kv"
+    },
+    {
+      "id": "result",
+      "label": "Kết quả xử lý",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "# Mã giả: API đã xác thực tenant trước khi ghi envelope.\ndef brokenWorker(envelope):\n  key = \"job:\" + envelope.jobId\n  return cache.get(key) or loadAndCache(key, envelope.tenantId, envelope.jobId)\ndef fixedWorker(envelope):\n  tenant = requireTrustedTenant(envelope)\n  key = tenant + \":job:\" + envelope.jobId\n  return cache.get(key) or loadAndCache(key, tenant, envelope.jobId)\n# Adapter loadAndCache chỉ đọc tuple (tenant, jobId) rồi ghi đúng key.\n# Envelope thiếu tenant bị từ chối trước cache lookup. Không mặc định sang A.",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        3,
+        4
+      ],
+      "3": [
+        2,
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5,
+        6,
+        7
+      ],
+      "6": [
+        7,
+        8
+      ],
+      "7": [
+        6,
+        7,
+        8
+      ],
+      "8": [
+        6
+      ],
+      "9": [
+        6,
+        7,
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "API ghi hai envelope đã xác thực A và B. Payload nghiệp vụ không được tự đổi tenant của envelope.",
+      "panels": {
+        "queue": [
+          "A / job 42",
+          "B / job 42"
+        ],
+        "context": {},
+        "cache": {},
+        "result": "Chưa xử lý"
+      },
+      "console": [
+        "enqueue tenant=A job=42",
+        "enqueue tenant=B job=42"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Adapter lỗi nhận A, bỏ tenant khỏi khóa cache và tải Video A bằng tuple A,42.",
+      "panels": {
+        "queue": [
+          "B / job 42"
+        ],
+        "context": {
+          "Adapter": "Lỗi",
+          "Tenant envelope": "A",
+          "Khóa cache": "job:42"
+        },
+        "cache": {
+          "job:42": "Video A"
+        },
+        "result": "A nhận Video A"
+      },
+      "console": [
+        "worker tenant=A cache_key=job:42 result=miss loaded=video-A"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Cùng worker nhận B; khóa lỗi vẫn là job:42. Chưa đọc kết quả cache của request này.",
+      "panels": {
+        "queue": [],
+        "context": {
+          "Adapter": "Lỗi",
+          "Tenant envelope": "B",
+          "Khóa cache": "job:42"
+        },
+        "cache": {
+          "job:42": "Video A"
+        },
+        "result": "B đang chờ kết quả"
+      },
+      "console": [
+        "worker tenant=B cache_key=job:42 lookup=pending"
+      ],
+      "predict": {
+        "question": "Với adapter lỗi này, cache hit sẽ trả gì cho B?",
+        "choices": [
+          "Video B vì envelope có tenant B",
+          "Video A do cache key dùng chung",
+          "Không thể hit vì queue đã rỗng"
+        ],
+        "answer": 1,
+        "explanation": "Cache phân biệt bằng key, không tự hiểu tenant trong envelope. job:42 đã chứa Video A nên trả sai tenant trước khi query kho dữ liệu. Queue rỗng không ảnh hưởng lookup."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Cache hit trả Video A cho B: đây là lỗi rò dữ liệu được cố ý tái hiện. Query kho đúng tenant không cứu được đường cache hit.",
+      "panels": {
+        "queue": [],
+        "context": {
+          "Adapter": "Lỗi",
+          "Tenant envelope": "B",
+          "Khóa cache": "job:42"
+        },
+        "cache": {
+          "job:42": "Video A"
+        },
+        "result": "LỖI: B nhận Video A"
+      },
+      "console": [
+        "isolation_violation expected_tenant=B cached_tenant=A"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Chuyển adapter đã sửa trong lượt độc lập, xóa namespace cache lỗi và enqueue lại hai envelope. Worker bắt buộc lấy tenant từ envelope tin cậy.",
+      "panels": {
+        "queue": [
+          "A / job 42",
+          "B / job 42"
+        ],
+        "context": {
+          "Adapter": "Đã sửa"
+        },
+        "cache": {},
+        "result": "Bắt đầu lượt kiểm chứng"
+      },
+      "console": [
+        "fixture reset=true adapter=tenant_aware"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Xử lý A tạo A:job:42, dùng tuple A,42 và chỉ cache kết quả trong namespace A.",
+      "panels": {
+        "queue": [
+          "B / job 42"
+        ],
+        "context": {
+          "Adapter": "Đã sửa",
+          "Tenant envelope": "A",
+          "Khóa cache": "A:job:42"
+        },
+        "cache": {
+          "A:job:42": "Video A"
+        },
+        "result": "A nhận Video A"
+      },
+      "console": [
+        "worker tenant=A cache_key=A:job:42 result=miss loaded=video-A"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Xử lý B tạo B:job:42; cache miss rồi đọc Video B. Worker không giữ tenant A từ lần xử lý trước.",
+      "panels": {
+        "queue": [],
+        "context": {
+          "Adapter": "Đã sửa",
+          "Tenant envelope": "B",
+          "Khóa cache": "B:job:42"
+        },
+        "cache": {
+          "A:job:42": "Video A",
+          "B:job:42": "Video B"
+        },
+        "result": "B nhận Video B"
+      },
+      "console": [
+        "worker tenant=B cache_key=B:job:42 result=miss loaded=video-B"
+      ],
+      "predict": {
+        "question": "Envelope tiếp theo thiếu tenantId thì adapter đã sửa nên xử lý thế nào?",
+        "choices": [
+          "Giữ tenant B từ task vừa chạy",
+          "Mặc định tenant A rồi đọc cache",
+          "Từ chối trước khi lookup cache"
+        ],
+        "answer": 2,
+        "explanation": "Context phải được thiết lập và kiểm tra cho từng task. Kế thừa tenant của task trước hoặc mặc định A sẽ phá boundary; thiếu context phải fail closed."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Envelope thiếu tenant bị từ chối trước lookup, cache A/B không đổi.",
+      "panels": {
+        "queue": [],
+        "context": {
+          "Adapter": "Đã sửa",
+          "Tenant envelope": "Thiếu",
+          "Khóa cache": "Không tạo"
+        },
+        "cache": {
+          "A:job:42": "Video A",
+          "B:job:42": "Video B"
+        },
+        "result": "Từ chối: thiếu tenant context"
+      },
+      "console": [
+        "worker rejected error=TENANT_CONTEXT_MISSING cache_lookup=false"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Retry envelope B hợp lệ nhận đúng Video B qua cache hit. Tenant context được gắn lại ở mỗi lần nhận task.",
+      "panels": {
+        "queue": [],
+        "context": {
+          "Adapter": "Đã sửa",
+          "Tenant envelope": "B",
+          "Khóa cache": "B:job:42"
+        },
+        "cache": {
+          "A:job:42": "Video A",
+          "B:job:42": "Video B"
+        },
+        "result": "B nhận Video B"
+      },
+      "console": [
+        "worker tenant=B cache_key=B:job:42 result=hit"
+      ]
+    }
+  ],
+  "assertions": [
+    "Lượt lỗi tái hiện Video A bị trả cho B dù query kho dữ liệu có tenant filter, vì cache key thiếu tenant.",
+    "Adapter sửa lấy context từ envelope đã xác thực và dùng tenant:job:id ở mọi cache lookup; A/B nhận đúng dữ liệu.",
+    "Envelope thiếu tenant bị từ chối trước lookup; worker không kế thừa tenant của task trước, retry hợp lệ vẫn an toàn."
+  ]
+}

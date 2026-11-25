@@ -1,0 +1,307 @@
+{
+  "labId": "lesson-20-query-plan-lock-wait",
+  "lessonId": "20",
+  "title": "Tách chi phí kế hoạch truy vấn khỏi chờ khóa",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Bài 20: bảng jobs 20 triệu dòng. Mô hình so sánh kế hoạch cho tenant/status có chọn lọc, rồi quan sát hai UPDATE tranh cùng row. Chi phí, buffers và thời gian dưới đây là fixture minh họa, không phải EXPLAIN đo thật; không kết nối hoặc thay đổi database.",
+  "panels": [
+    {
+      "id": "plan",
+      "label": "Planner và đường truy cập",
+      "kind": "kv"
+    },
+    {
+      "id": "locks",
+      "label": "Chủ khóa và hàng chờ",
+      "kind": "kv"
+    },
+    {
+      "id": "tx",
+      "label": "Giao dịch",
+      "kind": "kv"
+    },
+    {
+      "id": "versions",
+      "label": "Phiên bản row job-7",
+      "kind": "list"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "// Model only; no database commands are executed.\nquery = jobs(tenant=\"acme\", status=\"queued\", newest=20)\nbaseline = planner(query, withoutMatchingIndex)\ncompare = planner(query, index=[tenant_id, status, created_at DESC])\nT1.begin(); T1.update(job7, status=\"running\")  // hold row lock\nT2.begin(READ_COMMITTED); T2.update(job7, status=\"paused\") // waits\ninspect(wait_event_type, blocking_transaction)\nT3.select(job7, snapshotBeforeT1Commit) // plain SELECT, MVCC\nT1.commit()\nT2.resumeUpdateOnCurrentRow(); T2.commit()",
+    "highlight": {
+      "1": [
+        2,
+        3
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        6,
+        7
+      ],
+      "7": [
+        8
+      ],
+      "8": [
+        8
+      ],
+      "9": [
+        9
+      ],
+      "10": [
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Request lọc tenant acme, status queued và lấy 20 job mới nhất. Baseline chưa có index hỗ trợ các điều kiện và thứ tự này.",
+      "panels": {
+        "plan": {
+          "query": "acme / queued / newest 20",
+          "available": "không có composite index phù hợp"
+        },
+        "locks": {},
+        "tx": {},
+        "versions": [
+          "v1 queued; đã commit"
+        ]
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Planner baseline chọn Seq Scan rồi Sort cho fixture. Ít hàng trả về không đồng nghĩa ít hàng phải đọc.",
+      "panels": {
+        "plan": {
+          "chosen": "Seq Scan → Sort → Limit",
+          "rows scanned": "20,000,000",
+          "rows returned": "20",
+          "buffers": "250,000; giả lập"
+        },
+        "locks": {},
+        "tx": {},
+        "versions": [
+          "v1 queued; đã commit"
+        ]
+      },
+      "console": [
+        "plan=Seq Scan+Sort rows=20 buffers=250000"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "So phương án có B-tree tenant_id/status/created_at DESC với thống kê đại diện. Các điều kiện equality và thứ tự LIMIT khớp leading columns.",
+      "panels": {
+        "plan": {
+          "candidate": "composite B-tree phù hợp",
+          "selectivity": "tenant acme / queued rất nhỏ",
+          "limit": "20"
+        },
+        "locks": {},
+        "tx": {},
+        "versions": [
+          "v1 queued; đã commit"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "Trong fixture có chọn lọc này, planner có thể giảm công việc bằng cách nào?",
+        "choices": [
+          "Index Scan theo tenant/status và thứ tự created_at",
+          "Luôn Seq Scan vì bảng lớn",
+          "Index loại bỏ mọi khóa giao dịch"
+        ],
+        "answer": 0,
+        "explanation": "Index phù hợp cho phép tìm prefix và dừng khi đủ LIMIT, giảm scan/sort. Planner vẫn dựa trên cost và thống kê; index không loại bỏ tranh chấp khóa khi ghi."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Fixture sau thay đổi chọn Index Scan, còn 24 buffers. Đây là so sánh đường truy cập; không suy ra mọi query hoặc mọi tenant đều nên dùng index.",
+      "panels": {
+        "plan": {
+          "chosen": "Index Scan → Limit",
+          "rows returned": "20",
+          "buffers": "24; giả lập"
+        },
+        "locks": {},
+        "tx": {},
+        "versions": [
+          "v1 queued; đã commit"
+        ]
+      },
+      "console": [
+        "plan=Index Scan rows=20 buffers=24"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Chuyển sang bài kiểm tra contention riêng: T1 UPDATE job-7 thành running nhưng chưa commit, giữ khóa row. Snapshot commit cũ v1 còn tồn tại.",
+      "panels": {
+        "plan": {
+          "lookup": "job-7 qua primary key"
+        },
+        "locks": {
+          "job-7": "T1 giữ khóa"
+        },
+        "tx": {
+          "T1": "đang mở; chưa commit"
+        },
+        "versions": [
+          "v1 queued; đã commit",
+          "v2 running; T1 chưa commit"
+        ]
+      },
+      "console": [
+        "T1 update job=job-7 status=running uncommitted=true"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "T2 UPDATE cùng job-7 thành paused, tìm được row qua index nhưng gặp writer T1. Kiểm tra pg_stat_activity và pg_blocking_pids để phân biệt chờ khóa với scan chậm.",
+      "panels": {
+        "plan": {
+          "lookup": "Index Scan; row đã tìm thấy"
+        },
+        "locks": {
+          "job-7": "T1 giữ khóa; T2 chờ"
+        },
+        "tx": {
+          "T1": "đang mở",
+          "T2": "wait_event_type=Lock"
+        },
+        "versions": [
+          "v1 queued; đã commit",
+          "v2 running; T1 chưa commit"
+        ]
+      },
+      "console": [
+        "T2 wait_event_type=Lock blocker=T1"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Reader T3 chạy SELECT thường ở READ COMMITTED trong khi T1 chưa commit. Nó chưa đọc xong; cơ chế MVCC sẽ quyết định version nhìn thấy.",
+      "panels": {
+        "plan": {
+          "lookup": "SELECT thường; không FOR UPDATE"
+        },
+        "locks": {
+          "job-7": "T1 giữ khóa; T2 chờ"
+        },
+        "tx": {
+          "T1": "đang mở",
+          "T2": "chờ khóa",
+          "T3": "snapshot trước T1 commit"
+        },
+        "versions": [
+          "v1 queued; đã commit",
+          "v2 running; T1 chưa commit"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "T3 SELECT thường thấy gì trong snapshot này?",
+        "choices": [
+          "Phải đợi row lock của T1 giống T2",
+          "Thấy running chưa commit của T1",
+          "Thấy queued đã commit trước snapshot"
+        ],
+        "answer": 2,
+        "explanation": "MVCC cho SELECT thường đọc version đã commit phù hợp snapshot, ở đây v1 queued. Nó không đọc dirty write của T1 và không cần đợi row lock như UPDATE; khóa DDL không nằm trong fixture."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "T3 đọc v1 queued mà không chờ row lock; T2 vẫn đang chờ. Không nhầm reader thường với SELECT FOR UPDATE.",
+      "panels": {
+        "plan": {
+          "lookup": "T3 trả về v1 queued"
+        },
+        "locks": {
+          "job-7": "T1 giữ khóa; T2 chờ"
+        },
+        "tx": {
+          "T1": "đang mở",
+          "T2": "chờ khóa",
+          "T3": "đã xong"
+        },
+        "versions": [
+          "v1 queued; T3 đã đọc",
+          "v2 running; T1 chưa commit"
+        ]
+      },
+      "console": [
+        "T3 read status=queued blocked=false"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "T1 commit, giải phóng khóa. T2 đang READ COMMITTED với điều kiện chỉ theo id nên có thể tiếp tục cập nhật phiên bản mới nhất sau khi chờ.",
+      "panels": {
+        "plan": {
+          "lookup": "T2 tiếp tục UPDATE theo id"
+        },
+        "locks": {
+          "job-7": "T2 được tiếp tục"
+        },
+        "tx": {
+          "T1": "committed",
+          "T2": "đang chạy"
+        },
+        "versions": [
+          "v1 queued; phiên bản cũ",
+          "v2 running; đã commit"
+        ]
+      },
+      "console": [
+        "T1 COMMIT",
+        "T2 lock acquired after=400ms"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "T2 commit paused. Chi phí scan đã giảm nhưng 400 ms chờ khóa vẫn có thể chi phối request; cần giảm thời gian transaction giữ khóa, không chỉ thêm index.",
+      "panels": {
+        "plan": {
+          "scan": "fixture Index Scan, 24 buffers",
+          "lock wait": "400 ms; giả lập"
+        },
+        "locks": {},
+        "tx": {
+          "T1": "committed",
+          "T2": "committed",
+          "T3": "đã đọc v1 trước đó"
+        },
+        "versions": [
+          "v1 queued; phiên bản cũ",
+          "v2 running; phiên bản cũ",
+          "v3 paused; đã commit"
+        ]
+      },
+      "console": [
+        "T2 COMMIT status=paused"
+      ]
+    }
+  ],
+  "assertions": [
+    "Index phù hợp giảm scan/sort trong fixture chọn lọc; planner quyết định theo cost, không luôn ưu tiên index.",
+    "T2 đã tìm row bằng index vẫn chờ khóa của T1; 400 ms chờ không được giải quyết chỉ bằng index.",
+    "SELECT thường của T3 đọc v1 queued theo MVCC trước T1 commit; không đọc v2 chưa commit.",
+    "T1 commit rồi T2 UPDATE theo id ở READ COMMITTED tiếp tục và commit v3 paused."
+  ]
+}

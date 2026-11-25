@@ -1,0 +1,210 @@
+{
+  "labId": "lesson-24-agent-circuit-breaker",
+  "lessonId": "24",
+  "title": "Giải phóng hàng đợi khi Agent API timeout",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Circuit breaker có ba chế độ chuẩn. Lab giả định ngưỡng ba timeout liên tiếp, timeout mỗi lần 100 ms, tối đa ba attempt cho một yêu cầu; backoff full jitter lấy mẫu cố định 100 rồi 600 ms từ trần 500 rồi 1000 ms. Fallback chỉ trả trạng thái trì hoãn, không bịa kết quả AI. Cooldown là 5000 ms và chỉ cho một probe khi half-open.",
+  "code": {
+    "language": "pseudocode",
+    "source": "breaker = closed; failures = 0; threshold = 3\nfor attempt in 0..2 while breaker permits:\n  callAgent(timeout=100ms, idempotencyKey=\"run-24\")\n  on timeout: failures += 1; releaseAttemptSlot()\n  if failures == threshold: breaker = open; openedAt = now; break\n  wait(fullJitter(cap=min(30000, 500 * 2**attempt)))\nif breaker == open: return fallback(status=\"deferred\")\nafter 5000ms: breaker = half_open; admitOneProbe()\non successful probe: breaker = closed; failures = 0",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        4
+      ],
+      "3": [
+        6,
+        2,
+        3
+      ],
+      "4": [
+        4,
+        6
+      ],
+      "5": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "6": [
+        7
+      ],
+      "7": [
+        8
+      ],
+      "8": [
+        9
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Worker bắt đầu yêu cầu run-24. Breaker đang đóng nên cho phép attempt đầu; mỗi lần thử có timeout hữu hạn.",
+      "console": [
+        "run_id=run-24 breaker=closed attempt=1 timeout_ms=100"
+      ],
+      "state": "closed",
+      "event": "Nhận yêu cầu"
+    },
+    {
+      "seq": 2,
+      "note": "Attempt 1 timeout; nhả slot gọi API trước khi chờ. Một thất bại chưa đạt ngưỡng mở breaker.",
+      "console": [
+        "run_id=run-24 attempt=1 error=AGENT_TIMEOUT failures=1 slot=released"
+      ],
+      "state": "closed",
+      "event": "Timeout thứ nhất"
+    },
+    {
+      "seq": 3,
+      "note": "Chờ 100 ms đã lấy mẫu trong khoảng [0,500), rồi gửi lại cùng idempotency key. Không retry tức thì.",
+      "console": [
+        "run_id=run-24 backoff_ms=100 cap_ms=500",
+        "run_id=run-24 attempt=2 idempotency_key=run-24"
+      ],
+      "state": "closed",
+      "event": "Hết backoff lần một"
+    },
+    {
+      "seq": 4,
+      "note": "Attempt 2 cũng timeout. Full jitter lần kế tiếp dùng trần tăng gấp đôi; fixture lấy mẫu 600 ms.",
+      "console": [
+        "run_id=run-24 attempt=2 error=AGENT_TIMEOUT failures=2",
+        "run_id=run-24 backoff_ms=600 cap_ms=1000"
+      ],
+      "state": "closed",
+      "event": "Timeout thứ hai",
+      "predict": {
+        "question": "Nếu attempt 3 cũng timeout, breaker sẽ làm gì?",
+        "choices": [
+          "Mở circuit và chuyển sang fallback",
+          "Retry ngay không giới hạn",
+          "Giữ slot API trong 5000 ms"
+        ],
+        "answer": 0,
+        "explanation": "Ba timeout đạt ngưỡng nên circuit mở. Retry vô hạn làm queue kẹt và giữ slot lãng phí; fallback có trạng thái trì hoãn giúp giải phóng worker mà không giả vờ đã có kết quả."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Sau backoff, attempt 3 timeout. Đã đạt ngưỡng và hết ngân sách attempt nên mở circuit, không lên lịch attempt 4.",
+      "console": [
+        "run_id=run-24 attempt=3 error=AGENT_TIMEOUT failures=3",
+        "breaker=open cooldown_ms=5000"
+      ],
+      "state": "open",
+      "event": "Timeout thứ ba"
+    },
+    {
+      "seq": 6,
+      "note": "Trả fallback deferred và nhả worker. Một yêu cầu khác trong cooldown cũng bị chặn trước khi gọi downstream.",
+      "console": [
+        "run_id=run-24 fallback=deferred worker=released",
+        "run_id=run-24-b upstream_call=skipped reason=CIRCUIT_OPEN fallback=deferred"
+      ],
+      "state": "open",
+      "event": "Phục vụ fallback",
+      "predict": {
+        "question": "Sau cooldown, cách kiểm tra phục hồi nào tránh dồn cả hàng đợi vào API?",
+        "choices": [
+          "Cho mọi worker retry đồng thời",
+          "Cho một probe ở half-open",
+          "Đóng circuit chỉ vì đồng hồ đã hết"
+        ],
+        "answer": 1,
+        "explanation": "Hết cooldown chỉ cho phép thăm dò. Giới hạn một probe kiểm tra downstream trước khi mở lại lưu lượng; đóng ngay hoặc cho cả hàng đợi chạy có thể gây tải dồn."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Đủ 5000 ms kể từ lúc mở, yêu cầu kiểm tra chuyển circuit sang half-open. Các yêu cầu thường vẫn dùng fallback trong lúc probe chạy.",
+      "console": [
+        "breaker=half_open probe_in_flight=1 regular_calls=blocked"
+      ],
+      "state": "half-open",
+      "event": "Hết cooldown"
+    },
+    {
+      "seq": 8,
+      "note": "Probe thành công trong 40 ms; reset bộ đếm và đóng circuit để nhận yêu cầu bình thường trở lại.",
+      "console": [
+        "probe status=200 duration_ms=40",
+        "breaker=closed failures=0"
+      ],
+      "state": "closed",
+      "event": "Probe thành công"
+    }
+  ],
+  "assertions": [
+    "Chỉ có ba attempt cho run-24, mỗi attempt timeout 100 ms và dùng cùng idempotency key.",
+    "Backoff có jitter nằm dưới trần tăng dần; lúc chờ không giữ slot gọi downstream.",
+    "Open chặn cuộc gọi mới và trả deferred; half-open chỉ cho một probe trước khi đóng lại."
+  ],
+  "states": [
+    {
+      "id": "closed",
+      "label": "Đóng: cho phép gọi",
+      "tone": "ok"
+    },
+    {
+      "id": "open",
+      "label": "Mở: chặn và fallback",
+      "tone": "error"
+    },
+    {
+      "id": "half-open",
+      "label": "Thăm dò: một probe",
+      "tone": "warn"
+    }
+  ],
+  "initialState": "closed",
+  "transitions": [
+    {
+      "from": "closed",
+      "to": "closed",
+      "event": "Nhận yêu cầu"
+    },
+    {
+      "from": "closed",
+      "to": "closed",
+      "event": "Timeout thứ nhất"
+    },
+    {
+      "from": "closed",
+      "to": "closed",
+      "event": "Hết backoff lần một"
+    },
+    {
+      "from": "closed",
+      "to": "closed",
+      "event": "Timeout thứ hai"
+    },
+    {
+      "from": "closed",
+      "to": "open",
+      "event": "Timeout thứ ba"
+    },
+    {
+      "from": "open",
+      "to": "open",
+      "event": "Phục vụ fallback"
+    },
+    {
+      "from": "open",
+      "to": "half-open",
+      "event": "Hết cooldown"
+    },
+    {
+      "from": "half-open",
+      "to": "closed",
+      "event": "Probe thành công"
+    }
+  ]
+}

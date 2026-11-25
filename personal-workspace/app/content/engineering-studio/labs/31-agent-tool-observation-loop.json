@@ -1,0 +1,259 @@
+{
+  "labId": "lesson-31-agent-tool-observation-loop",
+  "lessonId": "31",
+  "title": "Vòng agent: lập kế hoạch, gọi tool và quan sát lỗi",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo bài toán Claude Code lập kế hoạch, Antigravity triển khai và Codex kiểm thử của bài 31. Runtime nắm quyền, giới hạn tối đa 3 lượt sửa và chỉ chấp nhận bằng chứng từ tool. Fixture giả lập sửa formatter; planner chỉ read/plan, coder read/write/test, reviewer read/test. Một test runner timeout là tool error, không phải test pass hay test assertion fail. Đây là trace mô phỏng, không khởi chạy CLI agent thật.",
+  "actors": [
+    {
+      "id": "runtime",
+      "label": "Runtime điều phối"
+    },
+    {
+      "id": "planner",
+      "label": "Claude: lập kế hoạch"
+    },
+    {
+      "id": "coder",
+      "label": "Antigravity: triển khai"
+    },
+    {
+      "id": "reviewer",
+      "label": "Codex: kiểm thử"
+    },
+    {
+      "id": "tool",
+      "label": "Tool runner"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "plan = planner.plan(goal, constraints)\nruntime.validate(plan, allowedFiles, maxRepairRounds=3)\npatch = coder.callTool(\"write\", plan.files)\nobservation = tools.run(\"test\", patch)\nif observation.kind == \"tool_error\":\n  runtime.record(observation); observation = tools.run(\"test\", patch)\nif observation.kind == \"assertion_failure\":\n  runtime.checkBudget(); patch = coder.repair(observation)\n  observation = reviewer.callTool(\"test\", patch)\nif observation.kind == \"passed\":\n  runtime.answer(plan, patch, observation)\n# Runtime kiểm quyền theo role trước mọi tool call; agent không tự cấp quyền.",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        5,
+        6
+      ],
+      "7": [
+        6
+      ],
+      "8": [
+        7
+      ],
+      "9": [
+        8
+      ],
+      "10": [
+        8,
+        9
+      ],
+      "11": [
+        9
+      ],
+      "12": [
+        10,
+        11
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Planner nhận mục tiêu sửa formatter và trả plan chỉ cho file đã cho phép, gồm test hành vi cần đạt.",
+      "message": {
+        "from": "planner",
+        "to": "runtime",
+        "label": "Plan: sửa formatter, kiểm định dạng khi input rỗng",
+        "kind": "response"
+      },
+      "console": [
+        "agent role=planner plan=ready"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Runtime kiểm contract, allowlist và giới hạn 3 vòng sửa rồi giao coder lượt đầu. Runtime giữ các constraints ngoài context tự do của agent.",
+      "message": {
+        "from": "runtime",
+        "to": "coder",
+        "label": "Thực hiện plan đã kiểm; vòng sửa tối đa 3",
+        "kind": "request"
+      },
+      "console": [
+        "runtime plan=validated repair_budget=3"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Coder gọi write trong phạm vi được cấp. Tool runner kiểm quyền và ghi patch giả lập; chưa có bằng chứng test.",
+      "message": {
+        "from": "coder",
+        "to": "tool",
+        "label": "write formatter trong allowlist",
+        "kind": "request"
+      },
+      "console": [
+        "tool role=coder action=write authorized=true"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Reviewer yêu cầu test patch. Quyền test không bao gồm write; mỗi lời gọi đi qua runtime guard.",
+      "message": {
+        "from": "reviewer",
+        "to": "tool",
+        "label": "test patch phiên bản 1",
+        "kind": "request"
+      },
+      "console": [
+        "tool role=reviewer action=test authorized=true"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Tool runner timeout trước khi có kết quả test; reviewer quan sát lỗi công cụ, không được suy ra mã đã đúng hoặc sai.",
+      "message": {
+        "from": "tool",
+        "to": "reviewer",
+        "label": "Lỗi công cụ: TEST_RUNNER_TIMEOUT",
+        "kind": "error"
+      },
+      "console": [
+        "tool error=TEST_RUNNER_TIMEOUT tests_completed=0"
+      ],
+      "predict": {
+        "question": "Runtime nên ghi nhận và làm gì với timeout này?",
+        "choices": [
+          "Ghi test pass vì chưa có assertion fail",
+          "Phân loại tool error và retry có giới hạn",
+          "Yêu cầu reviewer tự cấp quyền write"
+        ],
+        "answer": 1,
+        "explanation": "Timeout chưa tạo bằng chứng về assertions. Runtime ghi tool error rồi retry hữu hạn; nó không thay đổi allowlist hay cho reviewer quyền write."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Reviewer báo observation về runtime; runtime giữ nguyên patch và thử test lại một lần theo chính sách lỗi tạm.",
+      "message": {
+        "from": "reviewer",
+        "to": "runtime",
+        "label": "Observation: tool timeout, chưa có test evidence",
+        "kind": "response"
+      },
+      "console": [
+        "runtime observation=tool_error retry_count=1"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Runtime gọi lại test; lỗi tạm đã hết. Đây là retry tool, chưa tiêu thụ một vòng sửa code.",
+      "message": {
+        "from": "runtime",
+        "to": "tool",
+        "label": "Chạy lại test patch phiên bản 1",
+        "kind": "request"
+      },
+      "console": [
+        "tool action=test attempt=2"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Lần này runner trả assertion fail cụ thể: input rỗng cho kết quả undefined. Observation đủ rõ để giao coder sửa.",
+      "message": {
+        "from": "tool",
+        "to": "runtime",
+        "label": "Assertion fail: input rỗng cần chuỗi rỗng",
+        "kind": "response"
+      },
+      "console": [
+        "test failed=1 passed=4 failure=empty_input"
+      ],
+      "predict": {
+        "question": "Bước tiếp theo thuộc trách nhiệm của ai?",
+        "choices": [
+          "Coder sửa theo observation trong budget; reviewer kiểm lại",
+          "Reviewer sửa file vì đang giữ kết quả lỗi",
+          "Planner tuyên bố hoàn tất để dừng loop"
+        ],
+        "answer": 0,
+        "explanation": "Coder có quyền write và runtime còn budget. Reviewer chỉ read/test; kết thúc chỉ hợp lệ khi có evidence đạt hoặc báo thất bại rõ ràng."
+      }
+    },
+    {
+      "seq": 9,
+      "note": "Runtime kiểm budget rồi giao coder vòng sửa 1 với assertion và file cho phép. Không gửi một chỉ dẫn mơ hồ chỉ nói thử lại.",
+      "message": {
+        "from": "runtime",
+        "to": "coder",
+        "label": "Sửa nhánh input rỗng; vòng sửa 1/3",
+        "kind": "request"
+      },
+      "console": [
+        "runtime repair_round=1 remaining=2"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Coder ghi patch 2 và trả provenance về runtime; đây là artifact mới nên bằng chứng cũ không đủ.",
+      "message": {
+        "from": "coder",
+        "to": "runtime",
+        "label": "Patch phiên bản 2 đã ghi trong allowlist",
+        "kind": "response"
+      },
+      "console": [
+        "tool role=coder action=write authorized=true patch=2"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "Reviewer chạy test patch 2 qua runner và trả kết quả đã thu thập: 5 pass, 0 fail. Observation gắn đúng phiên bản patch.",
+      "message": {
+        "from": "reviewer",
+        "to": "runtime",
+        "label": "Test evidence cho patch 2: 5 đạt, 0 lỗi",
+        "kind": "response"
+      },
+      "console": [
+        "tool role=reviewer action=test authorized=true patch=2",
+        "test patch=2 passed=5 failed=0"
+      ]
+    },
+    {
+      "seq": 12,
+      "note": "Runtime thoát vòng vì có evidence đạt cho patch mới nhất và trả câu trả lời kèm provenance. Không dùng output tool để thay đổi quyền.",
+      "message": {
+        "from": "runtime",
+        "to": "planner",
+        "label": "Hoàn tất: patch 2 có bằng chứng test đạt",
+        "kind": "response"
+      },
+      "console": [
+        "runtime state=completed patch=2 repair_rounds=1"
+      ]
+    }
+  ],
+  "assertions": [
+    "Tool timeout tạo observation tool_error, không được báo test pass hoặc coi là assertion failure.",
+    "Coder sở hữu write, reviewer sở hữu read/test; observation quay lại runtime và sửa có budget 3 vòng.",
+    "Câu trả lời cuối dựa trên test evidence của patch 2; test của patch cũ không được tái dùng để tuyên bố hoàn tất."
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "labId": "lesson-26-sse-proxy-buffering",
+  "lessonId": "26",
+  "title": "Gỡ lỗi SSE bị giữ ở reverse proxy",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Dựa trên case reverse proxy SSE buffering trong bài về máy Ubuntu chạy nhiều worker và SSE. Cùng ứng dụng phát event theo nhịp 1 giây nhưng proxy cấu hình sai gom dữ liệu đến khi stream đóng. Lab dùng fixture hữu hạn để nhìn thấy dồn event; SSE thật thường mở lâu. Thay đổi chỉ áp dụng route sự kiện và chỉ ảnh hưởng kết nối mới. Các log proxy là instrumentation giả lập.",
+  "code": {
+    "language": "pseudocode",
+    "source": "proxyConfig(\"/events\", buffering=on)\nopenStream(); app.flushHeaders(\"text/event-stream\")\napp.writeAndFlush(event(id=1, progress=10))\napp.writeAndFlush(event(id=2, progress=20))\napp.endFixtureStream(); proxy.flushBufferedBytes()\nproxyConfig(\"/events\", buffering=off); validate(); reload()\nopenNewStream(); app.writeAndFlush(event(id=3, progress=30))\napp.writeAndFlush(heartbeat()); app.writeAndFlush(event(id=4, progress=40))",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        6
+      ],
+      "7": [
+        7
+      ],
+      "8": [
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Browser mở kết nối SSE qua proxy. HTTP healthcheck của API vẫn tốt, chưa chứng minh event có tới browser đúng nhịp.",
+      "console": [
+        "connection=sse-a GET /events",
+        "api health=ok"
+      ],
+      "message": {
+        "from": "browser",
+        "to": "proxy",
+        "label": "Mở SSE qua HTTPS",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Proxy chuyển request tới app trong mạng container. App trả header text/event-stream và giữ kết nối mở.",
+      "console": [
+        "connection=sse-a upstream=api:3000 content_type=text/event-stream"
+      ],
+      "message": {
+        "from": "proxy",
+        "to": "app",
+        "label": "Mở stream tới api:3000",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Ở t=1000 ms app flush event 1. Proxy đang bật buffering nên browser chưa có event dù app đã write thành công.",
+      "console": [
+        "connection=sse-a app_flush event_id=1 at_ms=1000",
+        "connection=sse-a proxy_buffer events=1"
+      ],
+      "message": {
+        "from": "app",
+        "to": "proxy",
+        "label": "Event 1: tiến độ 10%",
+        "kind": "response"
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Ở t=2000 ms event 2 cũng tới proxy. Log worker/app vẫn đều; điểm nghẽn nằm sau app trong đường truyền đang quan sát.",
+      "console": [
+        "connection=sse-a app_flush event_id=2 at_ms=2000",
+        "connection=sse-a proxy_buffer events=2"
+      ],
+      "message": {
+        "from": "app",
+        "to": "proxy",
+        "label": "Event 2: tiến độ 20%",
+        "kind": "response"
+      },
+      "predict": {
+        "question": "Fixture đóng stream ở t=3000 ms. Browser sẽ thấy gì với cấu hình hiện tại?",
+        "choices": [
+          "Hai event đến cùng lúc khi proxy xả buffer",
+          "Event 1 đã tới đúng t=1000 ms",
+          "Không có dữ liệu vì content type JSON"
+        ],
+        "answer": 0,
+        "explanation": "App flush chỉ đẩy dữ liệu tới proxy, không buộc proxy gửi ngay cho client. Fixture này giữ cả hai event trong buffer đến lúc upstream đóng nên browser nhận thành một đợt."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Fixture đóng ở t=3000 ms; proxy xả cả hai event và browser thấy hai lần cập nhật gần nhau, lệch nhịp phát 1 giây.",
+      "console": [
+        "connection=sse-a browser_event id=1 at_ms=3000",
+        "connection=sse-a browser_event id=2 at_ms=3000"
+      ],
+      "message": {
+        "from": "proxy",
+        "to": "browser",
+        "label": "Xả event 1 và 2 sau khi stream đóng",
+        "kind": "response"
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Người vận hành tắt buffering riêng /events, kiểm cấu hình rồi reload proxy. Không đổi app/worker khi bằng chứng chỉ ra tầng proxy.",
+      "console": [
+        "route=/events config_test=passed proxy_buffering=off",
+        "proxy reload=ok existing_connections=unchanged"
+      ],
+      "message": {
+        "from": "operator",
+        "to": "proxy",
+        "label": "Kiểm cấu hình và reload route SSE",
+        "kind": "request"
+      },
+      "predict": {
+        "question": "Cần kiểm chứng bằng kết nối nào sau reload?",
+        "choices": [
+          "Chỉ nhìn healthcheck HTTP",
+          "Mở stream mới và so thời điểm gửi/nhận event",
+          "Chờ stream cũ tự đổi cấu hình"
+        ],
+        "answer": 1,
+        "explanation": "Worker proxy đang giữ kết nối cũ có thể tiếp tục dùng cấu hình cũ. Stream mới cùng workload kiểm trực tiếp độ trễ từng event; healthcheck đơn lẻ không đo được buffering."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Browser mở sse-b sau reload. Event 3 được app flush tại t=4000 ms, proxy chuyển ngay và browser nhận ở t=4010 ms trong fixture.",
+      "console": [
+        "connection=sse-b app_flush event_id=3 at_ms=4000",
+        "connection=sse-b browser_event id=3 at_ms=4010 delay_ms=10"
+      ],
+      "message": {
+        "from": "proxy",
+        "to": "browser",
+        "label": "Stream mới: event 3 tới ngay",
+        "kind": "response"
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Heartbeat duy trì stream; event 4 tại t=5000 ms tới browser ở 5010 ms mà chưa cần đóng kết nối. Nhịp event đã được bảo toàn qua proxy.",
+      "console": [
+        "connection=sse-b heartbeat=forwarded",
+        "connection=sse-b browser_event id=4 at_ms=5010 delay_ms=10 stream=open"
+      ],
+      "message": {
+        "from": "proxy",
+        "to": "browser",
+        "label": "Heartbeat và event 4, stream vẫn mở",
+        "kind": "response"
+      }
+    }
+  ],
+  "assertions": [
+    "Trước sửa, app flush event 1/2 ở 1000/2000 ms nhưng browser nhận cả hai tại 3000 ms do proxy buffering.",
+    "Sau reload, kết nối mới nhận event 3/4 chậm 10 ms trong fixture khi stream vẫn mở.",
+    "HTTP healthcheck tốt không loại trừ lỗi streaming; so sánh timestamp app/proxy/browser xác định tầng giữ dữ liệu."
+  ],
+  "actors": [
+    {
+      "id": "browser",
+      "label": "Trình duyệt SSE"
+    },
+    {
+      "id": "proxy",
+      "label": "Reverse proxy TLS"
+    },
+    {
+      "id": "app",
+      "label": "API trong container"
+    },
+    {
+      "id": "operator",
+      "label": "Người vận hành"
+    }
+  ]
+}
