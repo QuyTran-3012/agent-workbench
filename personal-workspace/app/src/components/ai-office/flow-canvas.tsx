@@ -380,7 +380,7 @@ export function FlowDetailsPanel({
           onClose()
         }
       }}
-      className="absolute right-3 top-3 z-30 flex max-h-[360px] w-72 flex-col gap-2 overflow-y-auto rounded-lg border bg-background/95 p-3.5 shadow-md backdrop-blur-xs sm:w-80"
+      className="absolute right-3 inset-y-3 z-30 flex w-72 flex-col gap-2 overflow-y-auto rounded-lg border bg-background/95 p-3.5 shadow-md backdrop-blur-xs sm:w-80"
     >
       <div className="flex items-center justify-between border-b pb-2">
         <div className="flex min-w-0 flex-col pr-2">

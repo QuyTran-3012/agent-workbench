@@ -319,6 +319,53 @@ describe("agent-run-files", () => {
       expect(byId["r-none"]).toEqual([])
     })
 
+    it("extracts model and effort from run.started payload, else null", async () => {
+      const run = (id: string) => ({
+        id,
+        stage: "implementation",
+        status: "completed",
+        cli: "claude",
+        role: "coder",
+        startedAt: new Date("2026-11-24T10:00:00.000Z"),
+        endedAt: new Date("2026-11-24T10:02:00.000Z"),
+        exitCode: 0,
+        taskRun: { taskId: "task-m", attempt: 1 },
+      })
+      const ev = (type: string, payload: Record<string, unknown>) => ({
+        type,
+        createdAt: new Date("2026-11-24T10:00:00.000Z"),
+        payload,
+      })
+      const mockDb = {
+        aiOfficeAgentRun: {
+          findMany: async () => [run("r-model"), run("r-nomodel")],
+        },
+        aiOfficeEvent: {
+          findMany: async () => [
+            ev("run.started", {
+              agentRunId: "r-model",
+              model: "claude-opus-5-5",
+              effort: "high",
+            }),
+            ev("run.started", { agentRunId: "r-nomodel" }),
+          ],
+        },
+      }
+      const res = await listStageAttempts(
+        mockDb as never,
+        { taskId: "task-m", stage: "implementation" },
+        tempDir
+      )
+      const byId = Object.fromEntries(
+        res.attempts.map((a) => [a.id, { model: a.model, effort: a.effort }])
+      )
+      expect(byId["r-model"]).toEqual({
+        model: "claude-opus-5-5",
+        effort: "high",
+      })
+      expect(byId["r-nomodel"]).toEqual({ model: null, effort: null })
+    })
+
     it("calculates costUsd when at least one attempt has non-null costUsd", async () => {
       const mockDb = {
         aiOfficeAgentRun: {

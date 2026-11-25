@@ -21,6 +21,7 @@ import { HandoffEdge } from "./handoff-edge"
 import { SummaryMetrics } from "./summary-metrics"
 import { TaskBoard } from "./task-board"
 import { TerminalViewer } from "./terminal-viewer"
+import { OverviewActions, type OverviewActionsLabels } from "./overview-actions"
 
 export interface MissionLabels {
   stages: Record<string, string>
@@ -45,6 +46,7 @@ export interface MissionLabels {
     caption?: string
   }
   panel?: FlowCanvasLabels["panel"]
+  overviewActions?: OverviewActionsLabels
 }
 
 export interface MissionControlProps {
@@ -54,7 +56,7 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
-  contextGroups?: Array<{ id: string; title: string; tasks: Array<{ id: string; key: string; title: string }> }>
+  contextGroups?: Array<{ id: string; title: string; planId?: string; tasks: Array<{ id: string; key: string; title: string }> }>
 }
 
 function determineLatestContext(state: MissionState): string {
@@ -334,6 +336,20 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
               </select>
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             </div>
+            <OverviewActions
+              key={currentContext}
+              context={currentContext}
+              kind={
+                contextGroups?.some((group) => group.id === currentContext)
+                  ? "request"
+                  : tasks && currentContext in tasks
+                    ? "task"
+                    : "project"
+              }
+              taskState={tasks?.[currentContext]?.state}
+              planId={contextGroups?.find((group) => group.id === currentContext)?.planId}
+              labels={labels.overviewActions}
+            />
           </div>
         </div>
 

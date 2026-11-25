@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { renderToString } from "react-dom/server"
+import {
+  OverviewActions,
+  executeOverviewTaskAction,
+  type OverviewActionsLabels,
+} from "./overview-actions"
+
+const labels: OverviewActionsLabels = {
+  runTask: "Chạy task",
+  retryTask: "Chạy lại",
+  runAll: "Chạy tất cả task",
+  stop: "Dừng",
+  queued: "Đã đưa task vào hàng đợi.",
+}
+
+describe("OverviewActions Component", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("APPROVED shows only 'Chạy task'", () => {
+    const html = renderToString(
+      <OverviewActions
+        context="task-1"
+        kind="task"
+        taskState="APPROVED"
+        labels={labels}
+      />
+    )
+    expect(html).toContain('data-testid="overview-run-task"')
+    expect(html).toContain("Chạy task")
+    expect(html).not.toContain('data-testid="overview-retry-task"')
+    expect(html).not.toContain("Chạy lại")
+  })
+
+  it("FAILED shows 'Chạy lại' and posts retry: true with the version from the GET", async () => {
+    const html = renderToString(
+      <OverviewActions
+        context="task-2"
+        kind="task"
+        taskState="FAILED"
+        labels={labels}
+      />
+    )
+    expect(html).toContain('data-testid="overview-retry-task"')
+    expect(html).toContain("Chạy lại")
+    expect(html).not.toContain('data-testid="overview-run-task"')
+    expect(html).not.toContain("Chạy task")
+
+    const calls: Array<{ url: string; method?: string; body?: unknown }> = []
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      calls.push({
+        url,
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      })
+
+      if (url === "/api/ai-office/tasks/task-2") {
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            data: { id: "task-2", version: 7, state: "FAILED" },
+          }),
+        } as Response
+      }
+
+      if (url === "/api/ai-office/tasks/task-2/start") {
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            data: { enqueued: true },
+          }),
+        } as Response
+      }
+
+      return { ok: false, json: async () => ({ ok: false }) } as Response
+    })
+
+    const result = await executeOverviewTaskAction("task-2", true, mockFetch as unknown as typeof fetch)
+    expect(result.ok).toBe(true)
+    expect(result.message).toBe("Đã đưa task vào hàng đợi.")
+
+    expect(calls).toHaveLength(2)
+    expect(calls[0].url).toBe("/api/ai-office/tasks/task-2")
+
+    const postCall = calls[1]
+    expect(postCall.url).toBe("/api/ai-office/tasks/task-2/start")
+    expect(postCall.method).toBe("POST")
+    expect(postCall.body).toEqual({
+      expectedVersion: 7,
+      idempotencyKey: expect.stringMatching(/^overview-retry-task-2-v7-\d+$/),
+      retry: true,
+    })
+  })
+
+  it("kind 'project' renders nothing", () => {
+    const html = renderToString(
+      <OverviewActions
+        context="proj-1"
+        kind="project"
+        labels={labels}
+      />
+    )
+    expect(html).toBe("")
+  })
+
+  it("a failed POST shows the API error text", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url === "/api/ai-office/tasks/task-1") {
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            data: { id: "task-1", version: 2, state: "APPROVED" },
+          }),
+        } as Response
+      }
+      if (url === "/api/ai-office/tasks/task-1/start") {
+        return {
+          ok: false,
+          json: async () => ({
+            ok: false,
+            error: "Task lock conflict: already running",
+          }),
+        } as Response
+      }
+      return { ok: false, json: async () => ({ ok: false }) } as Response
+    })
+
+    const result = await executeOverviewTaskAction("task-1", false, mockFetch as unknown as typeof fetch)
+    expect(result.ok).toBe(false)
+    expect(result.message).toBe("Task lock conflict: already running")
+
+    const htmlWithError = renderToString(
+      <OverviewActions
+        context="task-1"
+        kind="task"
+        taskState="APPROVED"
+        initialMessage={result.message}
+        labels={labels}
+      />
+    )
+    expect(htmlWithError).toContain('data-testid="overview-actions-status"')
+    expect(htmlWithError).toContain("Task lock conflict: already running")
+  })
+})

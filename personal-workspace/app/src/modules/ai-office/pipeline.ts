@@ -575,7 +575,13 @@ ${plan.request.body ?? ""}`.trim())
       const row = await tx.aiOfficeAgentRun.create({
         data: { taskRunId: opts.taskRunId, stage, cli, role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
       })
-      await ev(tx, "run.started", { ...ctx, agentRunId: row.id, skills: skillCheck.resolved.map((sk) => sk.id) })
+      await ev(tx, "run.started", {
+        ...ctx,
+        agentRunId: row.id,
+        skills: skillCheck.resolved.map((sk) => sk.id),
+        model: profile?.model ?? null,
+        effort: profile?.effort ?? null,
+      })
       // skill.loaded only when the CLI verifiably reports skill loading (T0 fixture); otherwise unverified.
       if (cliReportsSkillLoad(cli))
         for (const sk of skillCheck.resolved)

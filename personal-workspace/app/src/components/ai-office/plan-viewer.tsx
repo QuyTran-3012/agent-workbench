@@ -12,6 +12,9 @@ import {
 } from "lucide-react"
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
+import { runAllPlan, type PlanTaskItem } from "@/modules/ai-office/run-all-plan"
+
+export type { PlanTaskItem } from "@/modules/ai-office/run-all-plan"
 
 export interface PlanArtifactItem {
   id: string
@@ -19,25 +22,6 @@ export interface PlanArtifactItem {
   type: string
   sha256: string
   version?: number
-}
-
-export interface PlanTaskItem {
-  id: string
-  key: string
-  title: string
-  phase: string
-  assignedRole: string
-  priority: string
-  state: string
-  version: number
-  workflowId?: string | null
-  requiresUi?: boolean | null
-  touchesBackend?: boolean | null
-  workflowReason?: string | null
-  browserQaRequested?: boolean
-  dependencies?: Array<{
-    dependsOnTask: { id: string; key: string; title: string; state: string; merged?: boolean }
-  }>
 }
 
 export interface PlanData {
@@ -262,85 +246,16 @@ export function PlanViewer({
 
     const controller = new AbortController()
     runAllController.current = controller
-    const { signal } = controller
-    const rejected = new Map<string, string>()
-    const started = new Set<string>()
-    const activeStates = new Set(["QUEUED", "RUNNING", "VERIFYING", "REVIEWING", "PAUSE_REQUESTED", "CANCEL_REQUESTED"])
     setRunningPlanId(planId)
-    setRunAllMessage("Đang chạy plan. Giữ tab này mở để tự khởi động các task tiếp theo.")
 
     try {
-      while (!signal.aborted) {
-        const response = await fetch(`/api/ai-office/plans/${planId}?runAll=1`, { signal, cache: "no-store" })
-        const result = await response.json()
-        if (!response.ok || !result.ok) throw new Error(result.error || "Không thể tải trạng thái plan.")
-        if (result.data.status !== "active") throw new Error("Plan đang chạy đã được thay thế hoặc không còn hoạt động.")
-
-        const tasks: PlanTaskItem[] = result.data.tasks
-        setLiveTasks({ planId, tasks })
-        const pending = tasks.filter((task) =>
-          selectedIds.has(task.id) && task.state === "APPROVED" && !rejected.has(task.id)
-        )
-        let retry = false
-
-        for (const task of pending) {
-          if (signal.aborted) break
-          if (task.dependencies?.some((dependency) =>
-            dependency.dependsOnTask.state !== "COMPLETED" || !dependency.dependsOnTask.merged
-          )) continue
-
-          const start = await fetch(`/api/ai-office/tasks/${task.id}/start`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              expectedVersion: task.version,
-              idempotencyKey: `plan-start-${task.id}-v${task.version}`,
-            }),
-            signal,
-          })
-          const payload = await start.json()
-          if (start.ok && payload.ok) {
-            started.add(task.id)
-          } else if (payload.code === "ConcurrencyLimitExceededError") {
-            retry = true
-            break
-          } else if (payload.code === "ConcurrencyVersionError") {
-            retry = true
-          } else {
-            rejected.set(task.id, `${task.key}: ${payload.error || "Không thể Start"}`)
-          }
-        }
-
-        const waiting = pending.filter((task) => !started.has(task.id) && !rejected.has(task.id))
-        const active = tasks.some((task) => activeStates.has(task.state))
-        const canUnblock = waiting.some((task) => task.dependencies?.some(({ dependsOnTask }) =>
-          activeStates.has(dependsOnTask.state) ||
-          (dependsOnTask.state === "COMPLETED" && !dependsOnTask.merged)
-        ))
-        if (!waiting.length || (!active && !retry && !canUnblock && !pending.some((task) => started.has(task.id)))) {
-          const remaining = waiting.map((task) => task.key)
-          setRunAllMessage([
-            `Đã gửi Start cho ${started.size} task.`,
-            remaining.length ? `Task còn chờ phụ thuộc hoàn tất và có trên nhánh nền: ${remaining.join(", ")}.` : "",
-            ...rejected.values(),
-          ].filter(Boolean).join(" "))
-          break
-        }
-
-        setRunAllMessage(`Đã gửi Start cho ${started.size} task. Còn ${waiting.length} task chờ lượt, phụ thuộc hoặc merge. Giữ tab này mở để tiếp tục.`)
-        await new Promise<void>((resolve) => {
-          const finish = () => {
-            clearTimeout(timer)
-            signal.removeEventListener("abort", finish)
-            resolve()
-          }
-          const timer = setTimeout(finish, 3000)
-          signal.addEventListener("abort", finish, { once: true })
-          if (signal.aborted) finish()
-        })
-      }
-    } catch (error) {
-      if (!signal.aborted) setRunAllMessage(error instanceof Error ? error.message : "Không thể chạy plan.")
+      await runAllPlan({
+        planId,
+        signal: controller.signal,
+        selectedTaskIds: selectedIds,
+        onTasks: (tasks) => setLiveTasks({ planId, tasks }),
+        onMessage: setRunAllMessage,
+      })
     } finally {
       runAllController.current = null
       setRunningPlanId(null)

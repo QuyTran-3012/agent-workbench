@@ -5,7 +5,7 @@ import {
   fetchStageAttempts,
   type StageAttemptsLabels,
 } from "./stage-attempts"
-import type { StageAttemptsResult } from "@/modules/ai-office/agent-run-files"
+import type { AgentRunAttempt, StageAttemptsResult } from "@/modules/ai-office/agent-run-files"
 
 const labels: StageAttemptsLabels = {
   title: "Lịch sử lần chạy",
@@ -219,6 +219,45 @@ describe("StageAttempts", () => {
       />
     )
     expect(html).toContain("chưa ghi nhận")
+  })
+
+  it("renders model and effort in attempt-model-<id> or không rõ when model is null", () => {
+    const attemptWithModel: AgentRunAttempt = {
+      ...sampleData.attempts[0],
+      id: "run-model",
+      model: "claude-opus-5-5",
+      effort: "high",
+    }
+    const attemptWithoutModel: AgentRunAttempt = {
+      ...sampleData.attempts[0],
+      id: "run-nomodel",
+      model: null,
+      effort: null,
+    }
+
+    const htmlWithModel = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="implementation"
+        labels={labels}
+        initialData={{ attempts: [attemptWithModel], totals: sampleData.totals }}
+      />
+    )
+    expect(htmlWithModel).toContain('data-testid="attempt-model-run-model"')
+    expect(htmlWithModel).toContain("claude-opus-5-5 · high")
+
+    const htmlWithoutModel = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="implementation"
+        labels={labels}
+        initialData={{ attempts: [attemptWithoutModel], totals: sampleData.totals }}
+      />
+    )
+    expect(htmlWithoutModel).toContain('data-testid="attempt-model-run-nomodel"')
+    expect(htmlWithoutModel).toContain("không rõ")
   })
 
   it("renders single empty line when list is empty", () => {

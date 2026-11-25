@@ -17,6 +17,8 @@ export interface StageAttemptsLabels {
   empty?: string
   loading?: string
   error?: string
+  model?: string
+  modelUnknown?: string
   totals?: string
   inputBtn?: string
   outputBtn?: string
@@ -246,6 +248,14 @@ export function StageAttempts({
                   <span className="font-mono text-muted-foreground">
                     {durationText}
                   </span>
+                </div>
+
+                <div
+                  data-testid={`attempt-model-${attempt.id}`}
+                  className="text-[11px] text-muted-foreground break-words"
+                >
+                  <span className="font-medium">{labels.model ?? "Model"}: </span>
+                  {attempt.model ? `${attempt.model}${attempt.effort ? ` · ${attempt.effort}` : ""}` : (labels.modelUnknown ?? "không rõ")}
                 </div>
 
                 <div

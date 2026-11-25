@@ -445,6 +445,19 @@ describe("FlowCanvas component", () => {
     expect(attemptsHtml).toContain('data-testid="stage-attempts"')
   })
 
+  it("renders details panel with inset-y-3 and not max-h-[360px]", () => {
+    const html = renderToString(
+      <FlowCanvas
+        nodes={{ requirements: { status: "running" } }}
+        labels={labels}
+        selected={{ type: "node", stage: "requirements" }}
+      />
+    )
+    expect(html).toContain('data-testid="flow-details-panel"')
+    expect(html).toContain("inset-y-3")
+    expect(html).not.toContain("max-h-[360px]")
+  })
+
   it("renders bilingual labels properly in Vietnamese", () => {
     const html = renderToString(
       <FlowCanvas

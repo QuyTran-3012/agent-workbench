@@ -19,6 +19,8 @@ export type AgentRunAttempt = {
   status: string
   cli: string
   role: string
+  model?: string | null
+  effort?: string | null
   startedAt: string
   endedAt: string | null
   durationMs: number | null
@@ -128,6 +130,8 @@ export async function listStageAttempts(
     }>
   >()
   const skillsByRunId = new Map<string, Set<string>>()
+  const modelByRunId = new Map<string, string | null>()
+  const effortByRunId = new Map<string, string | null>()
 
   for (const run of runs) {
     eventsByRunId.set(run.id, [])
@@ -146,6 +150,14 @@ export async function listStageAttempts(
       }
       if (ev.type === "skill.loaded" && typeof payload.skill === "string") skillSet.add(payload.skill)
       skillsByRunId.set(agentRunId, skillSet)
+      if (ev.type === "run.started") {
+        if (!modelByRunId.has(agentRunId)) {
+          modelByRunId.set(agentRunId, typeof payload.model === "string" ? payload.model : null)
+        }
+        if (!effortByRunId.has(agentRunId)) {
+          effortByRunId.set(agentRunId, typeof payload.effort === "string" ? payload.effort : null)
+        }
+      }
       const rawMsg = payload.reason ?? payload.message ?? null
       let message: string | null = null
       if (rawMsg != null) {
@@ -242,6 +254,8 @@ export async function listStageAttempts(
         status: run.status,
         cli: run.cli,
         role: run.role,
+        model: modelByRunId.get(run.id) ?? null,
+        effort: effortByRunId.get(run.id) ?? null,
         startedAt: startedAtDate.toISOString(),
         endedAt: endedAtDate ? endedAtDate.toISOString() : null,
         durationMs,
