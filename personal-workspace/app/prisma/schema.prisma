@@ -47,6 +47,7 @@ model User {
   aiOfficeProjects AiOfficeProject[]
   learnProgress         LearnProgress[]
   learnBookmarks        LearnBookmark[]
+  learnQuizAttempts     LearnQuizAttempt[]
 
   @@map("users")
 }
@@ -555,6 +556,22 @@ model LearnBookmark {
 
   @@id([userId, lessonId])
   @@map("learn_bookmarks")
+}
+
+model LearnQuizAttempt {
+  id        String   @id @default(cuid()) @db.Text
+  userId    String   @map("user_id") @db.Text
+  lessonId  String   @map("lesson_id") @db.Text
+  answers   Json     @map("answers")
+  wrongIds  Json     @map("wrong_ids")
+  correct   Int      @map("correct")
+  total     Int      @map("total")
+  score     Float    @map("score")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, createdAt])
+  @@map("learn_quiz_attempts")
 }
 
 model Task {
