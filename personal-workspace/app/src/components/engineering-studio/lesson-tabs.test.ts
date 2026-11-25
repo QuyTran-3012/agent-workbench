@@ -103,6 +103,18 @@ describe("lesson-tabs helper", () => {
 
       expect(getAvailableTabs(grouped, true)).toEqual(["content", "quiz"])
     })
+
+    it("includes code tab when hasExamples is true even if code sections are empty", () => {
+      const grouped = {
+        content: [{ heading: "1. Intro", markdown: "text", tab: "content" as const }],
+        code: [],
+        practice: [],
+        quiz: [],
+        references: [],
+      }
+
+      expect(getAvailableTabs(grouped, false, true)).toEqual(["content", "code"])
+    })
   })
 
   describe("resolveActiveTab", () => {
@@ -196,6 +208,25 @@ describe("lesson-tabs helper", () => {
 
       expect(result.availableTabs).toEqual(["content", "quiz"])
       expect(result.activeTab).toBe("quiz")
+      expect(result.activeSections).toHaveLength(0)
+    })
+
+    it("makes code tab available and active when hasExamples is true", () => {
+      const sections = [
+        { heading: "1. Tổng quan", markdown: "Chi tiết mục 1" },
+      ]
+
+      const result = prepareLessonTabs({
+        intro: null,
+        sections,
+        format: "numbered",
+        tabRules: sampleRules,
+        requestedTab: "code",
+        hasExamples: true,
+      })
+
+      expect(result.availableTabs).toEqual(["content", "code"])
+      expect(result.activeTab).toBe("code")
       expect(result.activeSections).toHaveLength(0)
     })
   })

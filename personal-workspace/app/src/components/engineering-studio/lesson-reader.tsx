@@ -5,9 +5,11 @@ import {
 import { MarkdownView } from "@/components/engineering-studio/markdown-view"
 import { QuizRunner } from "@/components/engineering-studio/quiz/quiz-runner"
 import type { QuizStats } from "@/components/engineering-studio/quiz/types"
+import { RunnableExampleList } from "@/components/engineering-studio/code-runner/runnable-example-list"
 import { slugify } from "@/components/engineering-studio/slugify"
 import { dictionaries, type Locale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import type { RunnableExample } from "@/modules/engineering-studio/examples/schema"
 import type { LessonSection } from "@/modules/engineering-studio/lesson-sections"
 import type { LessonProgressStatus } from "@/modules/engineering-studio/progress"
 import type { PublicQuiz } from "@/modules/engineering-studio/quiz/schema"
@@ -29,6 +31,7 @@ export interface LessonReaderProps {
   activeTab?: string
   quiz?: PublicQuiz | null
   quizStats?: QuizStats | null
+  examples?: RunnableExample[] | null
 }
 
 export function LessonReader({
@@ -44,6 +47,7 @@ export function LessonReader({
   activeTab,
   quiz,
   quizStats,
+  examples,
 }: LessonReaderProps) {
   const t = dictionaries[locale].engineeringStudio
 
@@ -53,6 +57,10 @@ export function LessonReader({
       heading: s.heading.trim(),
       id: slugify(s.heading.trim()),
     }))
+
+  const hasExamples = Boolean(examples && examples.length > 0 && activeTab === "code")
+  const hasQuiz = Boolean(quiz && activeTab === "quiz")
+  const hasAnyContent = sections.length > 0 || hasQuiz || hasExamples
 
   return (
     <div
@@ -64,54 +72,62 @@ export function LessonReader({
     >
       {/* Main Reading Column */}
       <div className="min-w-0 flex-1 space-y-6">
+        {/* Runnable Examples above existing sections when on code tab */}
+        {hasExamples && (
+          <RunnableExampleList
+            examples={examples!}
+            locale={locale}
+          />
+        )}
+
         {/* Quiz Runner above existing sections when quiz is present */}
-        {quiz && activeTab === "quiz" && (
+        {hasQuiz && (
           <QuizRunner
-            quiz={quiz}
+            quiz={quiz!}
             stats={quizStats ?? null}
             locale={locale}
           />
         )}
 
         {/* Content Sections */}
-        {sections.length === 0 ? (
-          !quiz && (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              {t.emptyTab}
+        {!hasAnyContent ? (
+          <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {t.emptyTab}
+          </div>
+        ) : (
+          sections.length > 0 && (
+            <div className="space-y-8">
+              {quiz && (
+                <h2 className="border-b border-border/60 pb-2 text-lg font-bold tracking-tight text-foreground md:text-xl">
+                  {t.quiz.essayQuestions}
+                </h2>
+              )}
+              {sections.map((section, idx) => {
+                const hasHeading = Boolean(section.heading.trim())
+                const headingId = hasHeading
+                  ? slugify(section.heading.trim())
+                  : undefined
+
+                return (
+                  <article key={idx} className="space-y-3">
+                    {hasHeading && (
+                      <h2
+                        id={headingId}
+                        className="scroll-mt-6 border-b border-border/60 pb-2 text-lg font-bold tracking-tight text-foreground md:text-xl"
+                      >
+                        {section.heading}
+                      </h2>
+                    )}
+                    <MarkdownView
+                      content={section.markdown}
+                      locale={locale}
+                      practiceHref={practiceHref}
+                    />
+                  </article>
+                )
+              })}
             </div>
           )
-        ) : (
-          <div className="space-y-8">
-            {quiz && (
-              <h2 className="border-b border-border/60 pb-2 text-lg font-bold tracking-tight text-foreground md:text-xl">
-                {t.quiz.essayQuestions}
-              </h2>
-            )}
-            {sections.map((section, idx) => {
-              const hasHeading = Boolean(section.heading.trim())
-              const headingId = hasHeading
-                ? slugify(section.heading.trim())
-                : undefined
-
-              return (
-                <article key={idx} className="space-y-3">
-                  {hasHeading && (
-                    <h2
-                      id={headingId}
-                      className="scroll-mt-6 border-b border-border/60 pb-2 text-lg font-bold tracking-tight text-foreground md:text-xl"
-                    >
-                      {section.heading}
-                    </h2>
-                  )}
-                  <MarkdownView
-                    content={section.markdown}
-                    locale={locale}
-                    practiceHref={practiceHref}
-                  />
-                </article>
-              )
-            })}
-          </div>
         )}
 
         {/* Footer actions: Bookmark, Completed/Restart, Prev/Next */}

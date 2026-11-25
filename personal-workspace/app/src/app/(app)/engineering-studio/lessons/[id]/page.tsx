@@ -29,6 +29,8 @@ import {
 } from "@/modules/engineering-studio/progress"
 import { getQuizForPage, type QuizStats } from "@/modules/engineering-studio/quiz/attempts"
 import type { PublicQuiz } from "@/modules/engineering-studio/quiz/schema"
+import { loadExamples } from "@/modules/engineering-studio/examples/load"
+import type { ExamplesFile } from "@/modules/engineering-studio/examples/schema"
 import { prisma } from "@/server/db"
 import { getSessionUser } from "@/server/session"
 
@@ -85,6 +87,14 @@ export default async function LessonPage({
     hasQuiz = false
   }
 
+  let hasExamples = false
+  try {
+    await readContentFile(`examples/${lesson.id}.json`)
+    hasExamples = true
+  } catch {
+    hasExamples = false
+  }
+
   const { availableTabs, activeTab, activeSections } = prepareLessonTabs({
     intro: split.intro,
     sections: split.sections,
@@ -92,6 +102,7 @@ export default async function LessonPage({
     tabRules: course.tabRules,
     requestedTab: tab,
     hasQuiz,
+    hasExamples,
   })
 
   const minutes = estimateMinutes(fileContent)
@@ -135,6 +146,15 @@ export default async function LessonPage({
     }
   }
 
+  let examplesData: ExamplesFile | null = null
+  if (activeTab === "code") {
+    try {
+      examplesData = await loadExamples(lesson.id)
+    } catch (err) {
+      console.error(`Failed to load examples for lesson ${lesson.id}:`, err)
+    }
+  }
+
   const practiceHref =
     labManifest && availableTabs.includes("practice")
       ? "?tab=practice"
@@ -170,6 +190,7 @@ export default async function LessonPage({
         activeTab={activeTab}
         quiz={quizData?.quiz ?? null}
         quizStats={quizData?.stats ?? null}
+        examples={examplesData?.examples ?? null}
       />
     </div>
   )
