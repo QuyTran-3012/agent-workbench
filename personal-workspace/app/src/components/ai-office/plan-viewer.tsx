@@ -84,6 +84,9 @@ export function PlanViewer({
   const [userSelectedPlanId, setUserSelectedPlanId] = React.useState<string | null>(null)
   const selectedPlanId = userSelectedPlanId ?? activePlanId ?? plans[0]?.id ?? ""
   const [isApprovalOpen, setIsApprovalOpen] = React.useState(false)
+  const [isDesignApprovalOpen, setIsDesignApprovalOpen] = React.useState(false)
+  const [designInfo, setDesignInfo] = React.useState<{ digest: string | null; approved: boolean } | null>(null)
+  const [designReload, setDesignReload] = React.useState(0)
   const [activeArtifact, setActiveArtifact] = React.useState<
     (PlanArtifactItem & { content?: string; sizeBytes?: number }) | null
   >(null)
@@ -181,6 +184,21 @@ export function PlanViewer({
   const currentPlan = selectedPlan && liveTasks?.planId === selectedPlan.id
     ? { ...selectedPlan, tasks: liveTasks.tasks }
     : selectedPlan
+
+  // The design approval is a separate gate (UI tasks refuse to start without it): show where it stands for the selected plan.
+  React.useEffect(() => {
+    if (!selectedPlanId) return
+    let active = true
+    fetch(`/api/ai-office/designs/${encodeURIComponent(selectedPlanId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active) setDesignInfo(json?.ok ? json.data : null)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [selectedPlanId, designReload])
 
   if (!currentPlan) {
     return (
@@ -309,6 +327,23 @@ export function PlanViewer({
             </button>
           )}
 
+          {designInfo?.digest && (
+            designInfo.approved ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                <CheckCircle className="w-4 h-4" />
+                Thiết kế đã duyệt
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsDesignApprovalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition-colors shadow-xs"
+              >
+                <CheckCircle className="w-4 h-4" />
+                Duyệt thiết kế
+              </button>
+            )
+          )}
           <button
             type="button"
             onClick={() => setIsApprovalOpen(true)}
@@ -535,6 +570,19 @@ export function PlanViewer({
         <ArtifactViewer
           artifact={activeArtifact}
           onClose={() => setActiveArtifact(null)}
+        />
+      )}
+
+      {designInfo?.digest && (
+        <ApprovalDialog
+          isOpen={isDesignApprovalOpen}
+          onClose={() => setIsDesignApprovalOpen(false)}
+          scope="design"
+          plan={{ id: currentPlan.id, planVersion: currentPlan.planVersion, digest: designInfo.digest }}
+          onApproved={() => {
+            setDesignReload((n) => n + 1)
+            onPlanApproved?.()
+          }}
         />
       )}
 
