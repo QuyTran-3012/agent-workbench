@@ -59,6 +59,8 @@ export async function commitTaskBranch(opts: {
   message: string
   projectDir: string
   generated: string[]
+  /** Branches of prerequisite tasks merged into this worktree: their files are not this task's own changes. */
+  dependencyBranches?: string[]
   allowedFiles?: string[]
   /** Branch the task branched from; the scope check covers commits made since then. */
   baseBranch?: string
@@ -114,9 +116,21 @@ export async function commitTaskBranch(opts: {
   await applyIgnore({ projectPath, hits: ignore, run })
 
   const ignoredRepoSet = new Set(ignore.map((hit) => toRepoRel(hit.file)))
+  // Files that came in with a merged prerequisite are not this task's own work: report only what differs from every one.
+  let ownFiles = new Set(allFiles)
+  if (opts.dependencyBranches?.length) {
+    const untrackedSet = new Set(untracked.split("\0").filter(Boolean))
+    const sets: Set<string>[] = []
+    for (const branch of opts.dependencyBranches) {
+      const diff = await git(["diff", "--name-only", "-z", "--no-renames", `refs/heads/${branch}`])
+      sets.push(new Set(diff.split("\0").filter(Boolean)))
+    }
+    ownFiles = new Set(allFiles.filter((file) => untrackedSet.has(file) || sets.every((set) => set.has(file))))
+  }
   const outsidePlan = opts.allowedFiles?.length
     ? allFiles.filter(
         (file) =>
+          ownFiles.has(file) &&
           !ignoredRepoSet.has(file) &&
           !opts.allowedFiles!.some((allowed) => file === allowed || (allowed.endsWith("/") && file.startsWith(allowed)))
       )

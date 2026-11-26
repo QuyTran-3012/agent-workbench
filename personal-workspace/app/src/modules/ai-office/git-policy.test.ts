@@ -85,6 +85,31 @@ describe("git policy", () => {
     ])
   })
 
+  it("does not report files that came in with a merged prerequisite as outside the plan", async () => {
+    git("checkout", "-b", "ai-office/TASK-0")
+    fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "from-dep.txt"), "dep")
+    git("add", ".")
+    git("commit", "-m", "dep work")
+    git("checkout", "main")
+    git("checkout", "-b", "ai-office/TASK-1")
+    git("merge", "--no-edit", "refs/heads/ai-office/TASK-0")
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "own.txt"), "own")
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "stray.txt"), "stray")
+
+    const result = await commitTaskBranch({
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "task",
+      allowedFiles: ["mekong-contractors/own.txt"],
+      dependencyBranches: ["ai-office/TASK-0"],
+      baseBranch: "main",
+    })
+
+    expect(result.report.outsidePlan).toEqual(["mekong-contractors/stray.txt"])
+  })
+
   it("rejects changes outside project folder", async () => {
     git("checkout", "-b", "ai-office/TASK-1")
     fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })

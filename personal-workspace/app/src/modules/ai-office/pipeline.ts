@@ -636,6 +636,7 @@ ${plan.request.body ?? ""}`.trim())
   let wt: { path: string; branch: string } = { path: "", branch: "" }
   let projectDir = ""
   let projectPath = ""
+  let dependencyBranches: string[] = []
 
   async function executeStage(stage: ExecutionStage): Promise<StageStep> {
     const before = await readTask()
@@ -1086,6 +1087,7 @@ ${execution.verification.join("\n")}` : "",
         message: commitMessage,
         projectDir,
         generated,
+        dependencyBranches,
         allowedFiles: execution?.allowedFiles,
         baseBranch: project.defaultBranch,
         protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
@@ -1217,6 +1219,7 @@ ${execution.verification.join("\n")}` : "",
         include: { dependsOnTask: true },
         orderBy: { createdAt: "asc" },
       })
+      dependencyBranches = dependencyRows.flatMap((row) => (row.dependsOnTask.branch ? [row.dependsOnTask.branch] : []))
       await mergeDependencyBranches({
         worktreePath: wt.path,
         dependencies: dependencyRows.map((row) => ({
