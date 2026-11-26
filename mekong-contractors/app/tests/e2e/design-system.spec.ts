@@ -190,5 +190,25 @@ test.describe("Mekong Contractors — Design System, Layout & Accessibility", ()
     const hasVisibleFocus =
       focusState!.boxShadow !== "none" || focusState!.outlineStyle !== "none";
     expect(hasVisibleFocus).toBe(true);
+
+    // Tab onto a primary-nav link on the dark brand surface and verify high-contrast focus ring
+    await guestPage.keyboard.press("Tab");
+    await guestPage.keyboard.press("Tab");
+    const firstNavLink = guestPage
+      .getByRole("navigation", { name: "Điều hướng chính" })
+      .getByRole("link")
+      .first();
+    await expect(firstNavLink).toBeFocused();
+
+    const navFocus = await firstNavLink.evaluate((el) => {
+      const styles = getComputedStyle(el);
+      return {
+        outlineStyle: styles.outlineStyle,
+        outlineColor: styles.outlineColor,
+      };
+    });
+    expect(navFocus.outlineStyle).not.toBe("none");
+    expect(navFocus.outlineColor).not.toBe("rgb(15, 118, 110)");
+    expect(navFocus.outlineColor).toBe("rgb(255, 255, 255)");
   });
 });

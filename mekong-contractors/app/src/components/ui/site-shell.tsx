@@ -56,7 +56,7 @@ export function SiteHeader() {
 
       <nav
         aria-label="Điều hướng chính"
-        className="hidden bg-[var(--public-brand-surface)] text-[var(--public-brand-on-surface)] lg:block"
+        className="on-brand-surface hidden bg-[var(--public-brand-surface)] text-[var(--public-brand-on-surface)] lg:block"
       >
         <ul className="mx-auto flex w-full max-w-[var(--layout-max-width)] items-center gap-2 px-4 py-1 md:px-6 lg:px-8">
           {PUBLIC_NAV_ITEMS.map((item) => (
