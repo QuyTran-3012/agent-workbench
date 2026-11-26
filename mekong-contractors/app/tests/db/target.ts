@@ -269,6 +269,20 @@ export function requireDatabaseDump(targetUrl: string, expectedTarget?: Database
     )
   }
 
+  const headerSize = Math.min(stat.size, 4096)
+  const headerBuf = Buffer.alloc(headerSize)
+  const fd = fs.openSync(evidence.dumpPath, "r")
+  try {
+    fs.readSync(fd, headerBuf, 0, headerSize, 0)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (!headerBuf.toString("utf-8").includes("PostgreSQL database dump")) {
+    throw new Error(
+      `Dừng: Tệp dump không có tiêu đề pg_dump hợp lệ ('PostgreSQL database dump'): ${evidence.dumpPath}`
+    )
+  }
+
   const targetEndpoint = parseDatabaseUrl(targetUrl)
   const targetToMatch = expectedTarget || evidence.target
   if (targetToMatch) {
@@ -340,13 +354,18 @@ export function loadWorktreeTestEnv(envPath: string = path.resolve(process.cwd()
 
   const lines = fs.readFileSync(envPath, "utf-8").split(/\r?\n/)
   let testUrl: string | undefined
+  let devUrl: string | undefined
   for (const rawLine of lines) {
     const line = rawLine.trim()
     if (!line || line.startsWith("#")) continue
-    const match = /^DATABASE_URL_TEST\s*=\s*(.+)$/.exec(line)
-    if (match) {
-      testUrl = match[1].trim().replace(/^(['"])(.*)\1$/, "$2")
-      break
+    const testMatch = /^DATABASE_URL_TEST\s*=\s*(.+)$/.exec(line)
+    if (testMatch && !testUrl) {
+      testUrl = testMatch[1].trim().replace(/^(['"])(.*)\1$/, "$2")
+      continue
+    }
+    const devMatch = /^DATABASE_URL\s*=\s*(.+)$/.exec(line)
+    if (devMatch && !devUrl) {
+      devUrl = devMatch[1].trim().replace(/^(['"])(.*)\1$/, "$2")
     }
   }
 
@@ -354,22 +373,53 @@ export function loadWorktreeTestEnv(envPath: string = path.resolve(process.cwd()
     return false
   }
 
+  if (!devUrl) {
+    throw new Error(
+      "Dừng: Thiếu DATABASE_URL trong .env khi cấu hình DATABASE_URL_TEST. Không thể xác minh cách ly dev/test."
+    )
+  }
+
   const endpoint = parseDatabaseUrl(testUrl)
+  const devEndpoint = parseDatabaseUrl(devUrl)
+  const devIsWorktreeTestDb = devEndpoint.database.endsWith("_test")
+
+  if (!devIsWorktreeTestDb) {
+    if (
+      normalizeHost(endpoint.host) === normalizeHost(devEndpoint.host) &&
+      endpoint.port === devEndpoint.port &&
+      endpoint.database === devEndpoint.database
+    ) {
+      throw new Error(
+        "Từ chối kết nối: DATABASE_URL_TEST trùng host, port và database với DATABASE_URL development trong .env!"
+      )
+    }
+
+    if (endpoint.role && devEndpoint.role && endpoint.role === devEndpoint.role) {
+      throw new Error(
+        `Từ chối kết nối: Role của DB test '${endpoint.role}' không được trùng với role của DB dev '${devEndpoint.role}' trong .env.`
+      )
+    }
+  }
+
   process.env.DATABASE_URL_TEST = testUrl
 
   if (!process.env.DATABASE_PROVISION_METADATA && !process.env.TEST_DB_METADATA) {
-    const isolatedDevDb = endpoint.database.endsWith("_test")
-      ? endpoint.database.replace(/_test$/, "_dev")
-      : `${endpoint.database}_dev`
     const metadata: DatabaseProvisionMetadata = {
       confirmed: true,
       testTarget: endpoint,
-      devTarget: {
-        host: endpoint.host,
-        port: endpoint.port,
-        database: isolatedDevDb,
-        role: endpoint.role ? `${endpoint.role}_dev_isolated` : "dev_isolated",
-      },
+      devTarget: devIsWorktreeTestDb
+        ? {
+            host: devEndpoint.host,
+            port: devEndpoint.port,
+            database: devEndpoint.database.replace(/_test$/, "_dev"),
+            role: devEndpoint.role ? `${devEndpoint.role}_dev_isolated` : "dev_isolated",
+          }
+        : {
+            host: devEndpoint.host,
+            port: devEndpoint.port,
+            database: devEndpoint.database,
+            role: devEndpoint.role,
+          },
     }
     process.env.DATABASE_PROVISION_METADATA = JSON.stringify(metadata)
   }

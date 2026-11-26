@@ -43,8 +43,8 @@ describe("Database Operation Runner — Precondition & Safety Gates (TASK-102 Fi
   beforeEach(() => {
     resetTargetStateForTest()
     fs.mkdirSync(dummyDumpDir, { recursive: true })
-    fs.writeFileSync(dummyDevDump, "-- dev dump\n")
-    fs.writeFileSync(dummyTestDump, "-- test dump\n")
+    fs.writeFileSync(dummyDevDump, "-- PostgreSQL database dump\n")
+    fs.writeFileSync(dummyTestDump, "-- PostgreSQL database dump\n")
   })
 
   afterEach(() => {

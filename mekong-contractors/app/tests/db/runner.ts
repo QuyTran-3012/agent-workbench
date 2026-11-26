@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process"
+import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
@@ -161,10 +162,30 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
           const testUrl = process.env.DATABASE_URL_TEST!
           const endpoint = parseDatabaseUrl(testUrl)
           if (endpoint.database.endsWith("_test")) {
-            const dumpFile = path.join(os.tmpdir(), `${endpoint.database}-${process.pid}.sql`)
-            execFileSync("pg_dump", ["--schema-only", "-f", dumpFile, testUrl], {
-              stdio: "ignore",
-            })
+            const dumpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mekong-dump-"))
+            const dumpFile = path.join(dumpDir, `${endpoint.database}.sql`)
+            const parsedUrl = new URL(testUrl)
+            const pgEnv: Record<string, string> = {
+              PGHOST: endpoint.host,
+              PGPORT: String(endpoint.port),
+              PGDATABASE: endpoint.database,
+            }
+            if (endpoint.role) {
+              pgEnv.PGUSER = endpoint.role
+            }
+            if (parsedUrl.password) {
+              pgEnv.PGPASSWORD = decodeURIComponent(parsedUrl.password)
+            }
+            try {
+              execFileSync("pg_dump", ["--schema-only", "-f", dumpFile], {
+                env: { ...process.env, ...pgEnv },
+                stdio: ["ignore", "ignore", "pipe"],
+              })
+            } catch (dumpErr) {
+              const stderr = (dumpErr as { stderr?: Buffer | string }).stderr
+              const detail = stderr ? stderr.toString().trim() : (dumpErr as Error).message
+              throw new Error(`pg_dump thất bại: ${detail}`)
+            }
             process.env.DATABASE_DUMP_PATH = dumpFile
           }
         }

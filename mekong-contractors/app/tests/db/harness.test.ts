@@ -47,7 +47,7 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
   beforeEach(() => {
     resetHarnessForTest()
     fs.mkdirSync(dummyDumpDir, { recursive: true })
-    fs.writeFileSync(dummyDumpFile, "-- test dump\n")
+    fs.writeFileSync(dummyDumpFile, "-- PostgreSQL database dump\n")
   })
 
   afterEach(() => {
@@ -543,7 +543,7 @@ describe("Integration Test Harness — Contract & Safety Rules (TASK-102)", () =
     const originalTestUrl = process.env.DATABASE_URL_TEST
     const originalDumpPath = process.env.DATABASE_DUMP_PATH
     const unrelatedDump = path.join(dummyDumpDir, "other_service_backup.sql")
-    fs.writeFileSync(unrelatedDump, "-- some dump\n")
+    fs.writeFileSync(unrelatedDump, "-- PostgreSQL database dump\n")
 
     try {
       process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
