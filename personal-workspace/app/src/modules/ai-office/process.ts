@@ -252,8 +252,8 @@ export async function runSecureProcess(
   })
 }
 
-/** Trusted backend-only binaries (git for worktrees). T12 adds the deploy binary. */
-export const HOST_COMMAND_ALLOWLIST = ["git"] as const
+/** Trusted backend-only binaries (git for worktrees, docker for project DB containers). */
+export const HOST_COMMAND_ALLOWLIST = ["git", "docker"] as const
 export type HostBinary = (typeof HOST_COMMAND_ALLOWLIST)[number]
 
 function resolveBinaryPath(binary: string): Promise<string> {
@@ -276,7 +276,7 @@ function resolveBinaryPath(binary: string): Promise<string> {
 export async function runHostCommand(
   binary: HostBinary,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; input?: string }
 ): Promise<ProcessExecutionResult> {
   if (!(HOST_COMMAND_ALLOWLIST as readonly string[]).includes(binary)) {
     throw new Error(`Host binary '${String(binary)}' is not in the allowlist`)
@@ -297,7 +297,7 @@ export function runNodeScript(
 function spawnCapture(
   exe: string,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string>; input?: string }
 ): Promise<ProcessExecutionResult> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
   const started = Date.now()
@@ -309,6 +309,10 @@ function spawnCapture(
       shell: false,
       windowsHide: true,
     })
+    if (opts.input !== undefined) {
+      child.stdin?.on("error", () => {})
+      child.stdin?.end(opts.input)
+    }
     let stdout = ""
     let stderr = ""
     let timedOut = false

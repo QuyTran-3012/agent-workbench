@@ -114,6 +114,15 @@ describe("runHostCommand", () => {
     expect(r.exitCode).toBe(0)
     expect(r.stdout).toContain("git version")
   })
+
+  it("passes input to child stdin", async () => {
+    const r = await runHostCommand("git", ["hash-object", "--stdin"], {
+      cwd: process.cwd(),
+      input: "hello",
+    })
+    expect(r.exitCode).toBe(0)
+    expect(r.stdout.trim()).toBe("b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0")
+  })
 })
 
 describe("killOwnedProcessTree", () => {
