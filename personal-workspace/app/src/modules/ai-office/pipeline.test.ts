@@ -162,7 +162,7 @@ const deps = (extra: PipelineDeps = {}): PipelineDeps => ({
     durationMs: 1,
     timedOut: false,
   }),
-  prepareWorktree: async () => undefined,
+  prepareWorktree: async () => ({ generated: [] }),
   ensureWorktree: async () => ({ path: path.join(tmp, "wt"), branch: "ai-office/TASK-1", created: true }),
   commit,
   heartbeatMs: 10,
@@ -1467,5 +1467,34 @@ describe("Project directory isolation", () => {
     )
     expect(res.finalState).toBe("COMPLETED")
     expect(verificationPrompt).toContain(`Verification directory: ${appPath}.`)
+  })
+
+  it("calls prepareWorktree with projectPath and unions setup/generated.json", async () => {
+    const h = makeDb()
+    const wtPath = path.join(tmp, "wt")
+    const projPath = path.join(wtPath, "mekong-contractors")
+    fs.mkdirSync(projPath, { recursive: true })
+    const setupDir = path.join(tmp, "art", "t1", "setup")
+    fs.mkdirSync(setupDir, { recursive: true })
+    fs.writeFileSync(path.join(setupDir, "generated.json"), JSON.stringify(["app/old.ts"]))
+
+    const prepPaths: string[] = []
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      run: async (_bin, args) => ({
+        exitCode: 0,
+        stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "",
+        stderr: "",
+        durationMs: 1,
+        timedOut: false,
+      }),
+      prepareWorktree: async (p) => {
+        prepPaths.push(p)
+        return { generated: ["app/new.ts", "app/old.ts"] }
+      },
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(prepPaths).toEqual([projPath])
+    const saved = JSON.parse(fs.readFileSync(path.join(setupDir, "generated.json"), "utf8"))
+    expect(saved).toEqual(["app/new.ts", "app/old.ts"])
   })
 })

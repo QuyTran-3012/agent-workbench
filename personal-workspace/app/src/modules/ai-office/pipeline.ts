@@ -1050,7 +1050,20 @@ ${execution.verification.join("\n")}` : "",
       })
       projectDir = await resolveProjectDir(project.repoRoot, run)
       projectPath = await projectPathIn(wt.path, projectDir)
-      await prepare(wt.path, opts.signal)
+      const { generated } = await prepare(projectPath, opts.signal)
+      const setupDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/setup`)
+      let previousGenerated: string[] = []
+      try {
+        const existing = await readArtifact(setupDir, "generated.json")
+        const parsed = JSON.parse(existing.content)
+        if (Array.isArray(parsed)) {
+          previousGenerated = parsed.filter((item): item is string => typeof item === "string")
+        }
+      } catch {
+        // No previous generated.json or unreadable; start fresh.
+      }
+      const mergedGenerated = Array.from(new Set([...previousGenerated, ...generated])).sort()
+      await writeArtifactAtomic(setupDir, "generated.json", JSON.stringify(mergedGenerated))
     } catch (err) {
       return { finalState: await failTask(null, "blocked", `worktree: ${(err as Error).message}`) }
     }
