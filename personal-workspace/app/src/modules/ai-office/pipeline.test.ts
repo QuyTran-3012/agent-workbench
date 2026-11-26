@@ -155,6 +155,13 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const deps = (extra: PipelineDeps = {}): PipelineDeps => ({
+  run: async (_bin, args) => ({
+    exitCode: args.includes("--show-prefix") ? 0 : 1,
+    stdout: "",
+    stderr: "",
+    durationMs: 1,
+    timedOut: false,
+  }),
   prepareWorktree: async () => undefined,
   ensureWorktree: async () => ({ path: path.join(tmp, "wt"), branch: "ai-office/TASK-1", created: true }),
   commit,
@@ -337,7 +344,13 @@ describe("runTaskPipeline", () => {
 
   it("a fix run that leaves the worktree unchanged stops the task before verification", async () => {
     const h = makeDb()
-    const run = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "same", stderr: "", durationMs: 1, timedOut: false })
+    const run = vi.fn().mockImplementation(async (_bin: string, args: string[]) => ({
+      exitCode: 0,
+      stdout: args.includes("--show-prefix") ? "" : "same",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+    }))
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })), { run })
     expect(res.finalState).toBe("NEEDS_INPUT")
     expect(stagesRun(h)).toEqual(["implementation", "verification", "implementation"])
@@ -349,7 +362,13 @@ describe("runTaskPipeline", () => {
   it("a fix run that changes the worktree goes on to verification", async () => {
     const h = makeDb()
     let n = 0
-    const run = vi.fn().mockImplementation(async () => ({ exitCode: 0, stdout: `v${Math.floor(n++ / 3)}`, stderr: "", durationMs: 1, timedOut: false }))
+    const run = vi.fn().mockImplementation(async (_bin: string, args: string[]) => ({
+      exitCode: 0,
+      stdout: args.includes("--show-prefix") ? "" : `v${Math.floor(n++ / 3)}`,
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+    }))
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]] })), { run })
     expect(res.finalState).toBe("COMPLETED")
   })
@@ -1383,5 +1402,70 @@ describe("Retry feedback carry-over", () => {
     const h = makeDb()
     seedPrev(h, "final-review", "final-review.md", "Verdict: approve")
     expect(await implPrompt(h)).not.toContain("Bug report")
+  })
+})
+
+describe("Project directory isolation", () => {
+  it("runs every stage with cwd = project path", async () => {
+    const h = makeDb()
+    const wtPath = path.join(tmp, "wt")
+    const projPath = path.join(wtPath, "mekong-contractors")
+    fs.mkdirSync(projPath, { recursive: true })
+    const cwds: string[] = []
+    const prompts: string[] = []
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const res = await go(
+      h,
+      async (req) => {
+        cwds.push(req.cwd)
+        prompts.push(fs.readFileSync(req.promptFile, "utf8"))
+        return fake(req)
+      },
+      {
+        run: async (_bin, args) => ({
+          exitCode: 0,
+          stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "",
+          stderr: "",
+          durationMs: 1,
+          timedOut: false,
+        }),
+      }
+    )
+    expect(res.finalState).toBe("COMPLETED")
+    expect(cwds.length).toBeGreaterThan(0)
+    expect(cwds.every((cwd) => cwd === projPath)).toBe(true)
+    expect(prompts.every((p) => p.includes(`Thư mục project: ${projPath}.`))).toBe(true)
+  })
+
+  it("verification appDir resolves from project path", async () => {
+    const h = makeDb()
+    const wtPath = path.join(tmp, "wt")
+    const appPath = path.join(wtPath, "mekong-contractors", "app")
+    fs.mkdirSync(appPath, { recursive: true })
+    h.get().taskRuns[0].policySnapshot = {
+      execution: { verificationScripts: { appDir: "app", scripts: ["test"] } },
+    }
+    let verificationPrompt = ""
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const res = await go(
+      h,
+      async (req) => {
+        if (req.stage === "verification") {
+          verificationPrompt = fs.readFileSync(req.promptFile, "utf8")
+        }
+        return fake(req)
+      },
+      {
+        run: async (_bin, args) => ({
+          exitCode: 0,
+          stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "",
+          stderr: "",
+          durationMs: 1,
+          timedOut: false,
+        }),
+      }
+    )
+    expect(res.finalState).toBe("COMPLETED")
+    expect(verificationPrompt).toContain(`Verification directory: ${appPath}.`)
   })
 })

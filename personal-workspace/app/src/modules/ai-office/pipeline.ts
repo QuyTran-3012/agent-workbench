@@ -1,5 +1,6 @@
 import type { TaskPlanItem } from "./validation"
 import { resolveTaskDirectory } from "./task-execution"
+import { projectPathIn, resolveProjectDir } from "./project-dir"
 import { briefPath, reportPath, writePlanProgress } from "./plan-docs"
 import { recordUsage } from "./usage-record"
 import "server-only"
@@ -539,6 +540,8 @@ ${plan.request.body ?? ""}`.trim())
   }
 
   let wt: { path: string; branch: string } = { path: "", branch: "" }
+  let projectDir = ""
+  let projectPath = ""
 
   async function executeStage(stage: ExecutionStage): Promise<StageStep> {
     const before = await readTask()
@@ -605,9 +608,9 @@ ${plan.request.body ?? ""}`.trim())
     try {
       planContext = await planContextLines(stage, contextDir)
       evidence = execution ? await stageEvidence(stage, contextDir) : []
-      if (verification) verificationDir = await resolveTaskDirectory(wt.path, verification.appDir)
+      if (verification) verificationDir = await resolveTaskDirectory(projectPath, verification.appDir)
       if (configuredBrowser) {
-        const appDir = await resolveTaskDirectory(wt.path, configuredBrowser.appDir)
+        const appDir = await resolveTaskDirectory(projectPath, configuredBrowser.appDir)
         browserContext = `Browser QA app directory: ${appDir}. Routes: ${configuredBrowser.routes.join(", ")}.`
       }
     } catch (error) {
@@ -632,6 +635,7 @@ ${plan.request.body ?? ""}`.trim())
       `Task ${task0.key}: ${task0.title}`,
       task0.description ? `Task description:
 ${task0.description}` : "",
+      `Thư mục project: ${projectPath}. Chỉ đọc và sửa trong thư mục này; thư mục khác của repo chỉ được đọc khi AGENTS.md của project chỉ định.`,
       ...graphLines,
       ...planContext,
       ...approvalLines,
@@ -708,7 +712,7 @@ ${execution.verification.join("\n")}` : "",
             cli,
             model: profile?.model ?? undefined,
             effort: profile?.effort ?? undefined,
-            cwd: wt.path,
+            cwd: projectPath,
             promptFile,
             outputDir,
             contextDir,
@@ -1044,6 +1048,8 @@ ${execution.verification.join("\n")}` : "",
         baseBranch: project.defaultBranch,
         run,
       })
+      projectDir = await resolveProjectDir(project.repoRoot, run)
+      projectPath = await projectPathIn(wt.path, projectDir)
       await prepare(wt.path, opts.signal)
     } catch (err) {
       return { finalState: await failTask(null, "blocked", `worktree: ${(err as Error).message}`) }
