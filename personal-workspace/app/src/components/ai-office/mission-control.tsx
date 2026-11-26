@@ -18,6 +18,7 @@ import { AgentNode } from "./agent-node"
 import { ExecutionTimeline } from "./execution-timeline"
 import { FlowCanvas, STAGE_LANE, type FlowCanvasLabels } from "./flow-canvas"
 import { HandoffEdge } from "./handoff-edge"
+import { InputRequestDialog, type InputRequestDialogLabels } from "./input-request-dialog"
 import { SummaryMetrics } from "./summary-metrics"
 import { TaskBoard } from "./task-board"
 import { TerminalViewer } from "./terminal-viewer"
@@ -27,7 +28,8 @@ export interface MissionLabels {
   stages: Record<string, string>
   status: Record<NodeStatus, string>
   edge: Record<EdgeStatus, string>
-  metrics: { runs: string; running: string; failed: string; tokensCost: string; events?: string }
+  metrics: { runs: string; running: string; needsYou?: string; failed: string; tokensCost: string; events?: string }
+  input?: InputRequestDialogLabels & { open?: string }
   board: string
   taskStates: Record<string, string>
   terminal: string
@@ -114,7 +116,8 @@ function getContextOptions(state: MissionState, planLabel: string): Array<{ id: 
 export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
   const [selectedContext, setSelectedContext] = useState<string | null>(initialContext ?? null)
-  const [filterErrors, setFilterErrors] = useState(false)
+  const [taskFilter, setTaskFilter] = useState<"all" | "errors" | "needsYou">("all")
+  const [openInputTaskId, setOpenInputTaskId] = useState<string | null>(null)
 
   const rawState = useMissionStore(store, (s) => s)
   const edges = rawState.edges
@@ -221,9 +224,15 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     [allNodes]
   )
 
-  // Tile 3: tasks in state failed/blocked across ALL contexts
+  // Tile 3: tasks in NEEDS_INPUT across ALL contexts
+  const needsInputTasksCount = useMemo(
+    () => Object.values(tasks ?? {}).filter((t) => t.state === "NEEDS_INPUT").length,
+    [tasks]
+  )
+
+  // Tile 4: tasks in state failed/blocked across ALL contexts (excludes NEEDS_INPUT)
   const failedTasksCount = useMemo(
-    () => Object.values(tasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "NEEDS_INPUT" || t.state === "BLOCKED").length,
+    () => Object.values(tasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "BLOCKED").length,
     [tasks]
   )
 
@@ -250,17 +259,19 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return tokensStr
   }, [allNodes])
 
-  // Filter tasks for task board if error tile clicked
+  // Filter tasks for task board if needs-you or error tile clicked
   const displayedTasks = useMemo(() => {
-    if (!filterErrors) return tasks
+    if (taskFilter === "all") return tasks
     const res: MissionState["tasks"] = {}
     for (const [id, t] of Object.entries(tasks ?? {})) {
-      if (t.state === "FAILED" || t.state === "NEEDS_INPUT" || t.state === "BLOCKED") {
+      if (taskFilter === "needsYou" && t.state === "NEEDS_INPUT") {
+        res[id] = t
+      } else if (taskFilter === "errors" && (t.state === "FAILED" || t.state === "BLOCKED")) {
         res[id] = t
       }
     }
     return res
-  }, [tasks, filterErrors])
+  }, [tasks, taskFilter])
 
   const isProjectContext = currentContext === "project"
   const isRequestContext = Boolean(
@@ -280,10 +291,17 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           { label: labels.metrics.runs, value: runsCount, testId: "metric-runs" },
           { label: labels.metrics.running, value: runningCount, testId: "metric-running" },
           {
+            label: labels.metrics.needsYou ?? "Cần bạn",
+            value: needsInputTasksCount,
+            onClick: () => setTaskFilter((p) => (p === "needsYou" ? "all" : "needsYou")),
+            active: taskFilter === "needsYou",
+            testId: "metric-needs-you",
+          },
+          {
             label: labels.metrics.failed,
             value: failedTasksCount,
-            onClick: () => setFilterErrors((p) => !p),
-            active: filterErrors,
+            onClick: () => setTaskFilter((p) => (p === "errors" ? "all" : "errors")),
+            active: taskFilter === "errors",
             testId: "metric-failed",
           },
           { label: labels.metrics.tokensCost, value: tokensCostValue, testId: "metric-tokens-cost" },
@@ -431,9 +449,25 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           })}
         </ul>
       )}
-      <TaskBoard tasks={displayedTasks} title={labels.board} stateLabels={labels.taskStates} />
+      <TaskBoard
+        tasks={displayedTasks}
+        title={labels.board}
+        stateLabels={labels.taskStates}
+        onOpenInput={(taskId) => setOpenInputTaskId(taskId)}
+        inputOpenLabel={labels.input?.open}
+      />
       <ExecutionTimeline nodes={nodes} title={labels.timeline} stageLabel={stageLabel} />
       <TerminalViewer log={log} title={labels.terminal} empty={labels.empty} />
+      <InputRequestDialog
+        taskId={openInputTaskId ?? ""}
+        open={openInputTaskId !== null}
+        onOpenChange={(open) => {
+          if (!open) setOpenInputTaskId(null)
+        }}
+        inputKind={openInputTaskId ? tasks?.[openInputTaskId]?.inputKind : undefined}
+        itemLabels={openInputTaskId ? tasks?.[openInputTaskId]?.itemLabels : undefined}
+        labels={labels.input}
+      />
     </div>
   )
 }

@@ -246,4 +246,31 @@ describe("projectEvents", () => {
     const noEvents = projectEvents(oldState, [])
     expect(selectLanes(noEvents, { taskId: "t1" })).toEqual({})
   })
+
+  it("projects inputKind and itemLabels from task.needs_input and clears on state change", () => {
+    let s = projectEvents(initialMissionState(), [
+      ev("task.created", { key: "T-1", title: "Env task", state: "RUNNING" }),
+      ev("task.state_changed", { to: "NEEDS_INPUT" }),
+      ev("task.needs_input", {
+        inputKind: "missing_env",
+        itemLabels: ["API_KEY", "SECRET"],
+        reason: "Thiếu biến môi trường",
+      }),
+    ])
+    expect(s.tasks.t1).toEqual({
+      key: "T-1",
+      title: "Env task",
+      state: "NEEDS_INPUT",
+      inputKind: "missing_env",
+      itemLabels: ["API_KEY", "SECRET"],
+      reason: "Thiếu biến môi trường",
+    })
+
+    s = projectEvents(s, [ev("task.state_changed", { to: "QUEUED" })])
+    expect(s.tasks.t1).toEqual({
+      key: "T-1",
+      title: "Env task",
+      state: "QUEUED",
+    })
+  })
 })

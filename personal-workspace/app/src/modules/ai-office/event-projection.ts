@@ -29,13 +29,24 @@ export type StageNode = {
   usage?: NodeUsage
 }
 
+export type ProjectedTaskInputKind = "missing_env" | "approve_db_delete"
+
+export interface ProjectedTask {
+  key: string
+  title: string
+  state: TaskState
+  inputKind?: ProjectedTaskInputKind
+  itemLabels?: string[]
+  reason?: string
+}
+
 export interface MissionState {
   lastEventId: string | null
   latestContext?: string | null
   nodes: Record<string, StageNode>
   edges: Record<string, EdgeStatus>
   edgeArtifacts?: Record<string, string[]>
-  tasks: Record<string, { key: string; title: string; state: TaskState }>
+  tasks: Record<string, ProjectedTask>
   lanes?: Record<string, { planning?: string[]; execution?: string[] }>
   log: EventRecord[]
 }
@@ -259,16 +270,42 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
       }
     }
     if (e.taskId) {
-      const next =
-        e.type === "task.state_changed" ? (str(p.to) as TaskState | undefined)
-        : e.type === "task.blocked" ? "BLOCKED"
-        : undefined
-      if (e.type === "task.created" || next) {
+      if (e.type === "task.needs_input") {
         const prev = tasks[e.taskId]
+        const rawKind = p.inputKind
+        const inputKind: ProjectedTaskInputKind | undefined =
+          rawKind === "missing_env" || rawKind === "approve_db_delete"
+            ? rawKind
+            : prev?.inputKind
+        const itemLabels = Array.isArray(p.itemLabels)
+          ? p.itemLabels.filter((x): x is string => typeof x === "string" && x.length > 0)
+          : prev?.itemLabels
+        const reason = str(p.reason) ?? prev?.reason
         tasks[e.taskId] = {
           key: str(p.key) ?? prev?.key ?? e.taskId,
           title: str(p.title) ?? prev?.title ?? "",
-          state: next ?? (str(p.state) as TaskState | undefined) ?? prev?.state ?? "DRAFT",
+          state: "NEEDS_INPUT",
+          ...(inputKind ? { inputKind } : {}),
+          ...(itemLabels ? { itemLabels } : {}),
+          ...(reason ? { reason } : {}),
+        }
+      } else {
+        const next =
+          e.type === "task.state_changed" ? (str(p.to) as TaskState | undefined)
+          : e.type === "task.blocked" ? "BLOCKED"
+          : undefined
+        if (e.type === "task.created" || next) {
+          const prev = tasks[e.taskId]
+          const nextState = next ?? (str(p.state) as TaskState | undefined) ?? prev?.state ?? "DRAFT"
+          const keepInput = nextState === "NEEDS_INPUT"
+          tasks[e.taskId] = {
+            key: str(p.key) ?? prev?.key ?? e.taskId,
+            title: str(p.title) ?? prev?.title ?? "",
+            state: nextState,
+            ...(keepInput && prev?.inputKind ? { inputKind: prev.inputKind } : {}),
+            ...(keepInput && prev?.itemLabels ? { itemLabels: prev.itemLabels } : {}),
+            ...(keepInput && prev?.reason ? { reason: prev.reason } : {}),
+          }
         }
       }
     }

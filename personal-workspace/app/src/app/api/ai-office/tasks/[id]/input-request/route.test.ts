@@ -102,6 +102,20 @@ describe("/api/ai-office/tasks/[id]/input-request", () => {
     expect(json.code).toBe("NO_INPUT_REQUEST")
   })
 
+  it("GET ?format=json returns kind and labels only", async () => {
+    vi.spyOn(inputRequestModule, "getOpenInputRequest").mockResolvedValue({
+      kind: "missing_env",
+      items: [{ key: "FOO", comment: "secret-ish note" }],
+      htmlPath: "t1/input/input-request.html",
+    })
+    const res = await GET(
+      new NextRequest("http://localhost/api/ai-office/tasks/t1/input-request?format=json"),
+      context
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, data: { kind: "missing_env", itemLabels: ["FOO"] } })
+  })
+
   it("GET returns 409 NO_INPUT_REQUEST when nothing is open", async () => {
     vi.spyOn(inputRequestModule, "getOpenInputRequest").mockResolvedValue(null)
     const res = await GET(

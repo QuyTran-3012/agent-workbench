@@ -382,4 +382,33 @@ describe("MissionControl", () => {
     )
     expect(htmlTask).toContain("TASK-1: Task One")
   })
+
+  it("metric \"Cần bạn\" counts only NEEDS_INPUT; \"lỗi\" excludes it", () => {
+    const mixedState = projectEvents(initialMissionState(), [
+      ev("1", "task.state_changed", { key: "T-1", title: "Missing env", to: "NEEDS_INPUT" }, "t1"),
+      ev("2", "task.needs_input", { inputKind: "missing_env", itemLabels: ["API_KEY"] }, "t1"),
+      ev("3", "task.state_changed", { key: "T-2", title: "Broken", to: "FAILED" }, "t2"),
+      ev("4", "task.state_changed", { key: "T-3", title: "Blocked", to: "BLOCKED" }, "t3"),
+    ])
+
+    const html = renderToString(
+      <MissionControl
+        initialState={mixedState}
+        projectId="p"
+        labels={{
+          ...labels,
+          metrics: { ...labels.metrics, needsYou: "Cần bạn", failed: "Lỗi" },
+        }}
+        live={false}
+      />
+    )
+
+    const needsYouTile = html.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]
+    expect(needsYouTile).toContain("Cần bạn")
+    expect(needsYouTile).toContain(">1</dd>")
+
+    const failedTile = html.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]
+    expect(failedTile).toContain("Lỗi")
+    expect(failedTile).toContain(">2</dd>")
+  })
 })

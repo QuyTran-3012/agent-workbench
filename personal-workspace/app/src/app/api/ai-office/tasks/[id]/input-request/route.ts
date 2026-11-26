@@ -26,7 +26,7 @@ const ActionSchema = z.discriminatedUnion("kind", [
 ])
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAiOfficeApiUser()
@@ -42,6 +42,12 @@ export async function GET(
       { ok: false, error: "Không có yêu cầu nhập liệu nào đang chờ.", code: "NO_INPUT_REQUEST" },
       { status: 409 }
     )
+  }
+
+  if (req.nextUrl.searchParams.get("format") === "json") {
+    // Key names and labels only: never values.
+    const itemLabels = open.kind === "missing_env" ? open.items.map((i) => i.key) : open.items.map((i) => i.label)
+    return Response.json({ ok: true, data: { kind: open.kind, itemLabels } })
   }
 
   let html: string

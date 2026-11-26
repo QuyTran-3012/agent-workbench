@@ -202,4 +202,12 @@ describe("TaskDetail Component", () => {
     expect(html).toContain("Requires UI")
     expect(html).toContain("Đổi bởi người duyệt")
   })
+
+  it("renders input request action button for NEEDS_INPUT instead of legacy scope block", () => {
+    const html = renderToString(
+      <TaskDetail task={{ ...sampleTask, state: "NEEDS_INPUT", runs: [] }} />
+    )
+    expect(html).toContain("Xem cần làm gì")
+    expect(html).not.toContain("Duyệt và chạy lại")
+  })
 })

@@ -23,6 +23,7 @@ import {
 
 import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
 import { ArtifactViewer, type ArtifactViewerProps } from "./artifact-viewer"
+import { InputRequestDialog } from "./input-request-dialog"
 import { dictionaries, type Locale } from "@/lib/i18n"
 
 export interface ArtifactItem {
@@ -334,6 +335,8 @@ export function TaskDetail({
   >(null)
   const [loadingPolicyRunId, setLoadingPolicyRunId] = React.useState<string | null>(null)
 
+  const [hasOpenInputRequest, setHasOpenInputRequest] = React.useState<boolean | null>(null)
+  const [isInputDialogOpen, setIsInputDialogOpen] = React.useState(false)
   const [decision, setDecision] = React.useState<{
     findings: { title: string; problem: string; fix: string }[]
     scopeFiles: string[]
@@ -341,9 +344,23 @@ export function TaskDetail({
   React.useEffect(() => {
     if (!task?.id || task.state !== "NEEDS_INPUT") return
     let active = true
-    fetch(`/api/ai-office/tasks/${task.id}/decision`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => active && setDecision(json?.ok ? json.data : null))
+    fetch(`/api/ai-office/tasks/${task.id}/input-request`)
+      .then((res) => {
+        if (!active) return false
+        if (res.ok) {
+          setHasOpenInputRequest(true)
+          setDecision(null)
+          return true
+        }
+        setHasOpenInputRequest(false)
+        return false
+      })
+      .then((hasInput) => {
+        if (!active || hasInput) return null
+        return fetch(`/api/ai-office/tasks/${task.id}/decision`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((json) => active && setDecision(json?.ok ? json.data : null))
+      })
       .catch(() => {})
     return () => {
       active = false
@@ -683,7 +700,25 @@ export function TaskDetail({
         )}
       </div>
 
-      {decision && taskData.state === "NEEDS_INPUT" && (
+      {taskData.state === "NEEDS_INPUT" && hasOpenInputRequest !== false && (
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold text-amber-800 dark:text-amber-200">Cần bạn xử lý</p>
+            <p className="text-amber-700 dark:text-amber-300">
+              Tác vụ đang chờ bạn cung cấp thông tin hoặc phê duyệt để chạy tiếp.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsInputDialogOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs"
+          >
+            Xem cần làm gì
+          </button>
+        </div>
+      )}
+
+      {hasOpenInputRequest === false && decision && taskData.state === "NEEDS_INPUT" && (
         <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
           <p className="font-semibold text-amber-800 dark:text-amber-200">Cần bạn quyết định</p>
           {decision.findings.map((f, i) => (
@@ -710,6 +745,13 @@ export function TaskDetail({
           )}
         </div>
       )}
+
+      <InputRequestDialog
+        taskId={taskData.id}
+        open={isInputDialogOpen}
+        onOpenChange={setIsInputDialogOpen}
+        onResolved={onTaskUpdated}
+      />
 
       {/* Dependencies Section */}
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">
