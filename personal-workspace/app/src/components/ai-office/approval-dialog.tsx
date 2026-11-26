@@ -218,7 +218,7 @@ export function ApprovalDialog({
           <button
             type="button"
             onClick={handleApprove}
-            disabled={isSubmitting || selectedTaskIds.length === 0}
+            disabled={isSubmitting || (scope !== "design" && selectedTaskIds.length === 0)}
             className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors disabled:opacity-50"
           >
             {isSubmitting ? "Đang xử lý…" : "Xác nhận duyệt (Approve Plan)"}

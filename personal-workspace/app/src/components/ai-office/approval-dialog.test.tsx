@@ -33,4 +33,30 @@ describe("ApprovalDialog Component", () => {
     )
     expect(html).toBe("")
   })
+
+  it("design approval needs no selected tasks: the confirm button is enabled", () => {
+    const html = renderToString(
+      <ApprovalDialog
+        isOpen={true}
+        onClose={() => {}}
+        scope="design"
+        plan={{ id: "plan-1", planVersion: 1, digest: "a".repeat(64) }}
+      />
+    )
+    const confirm = html.match(/<button[^>]*>[^<]*Xác nhận duyệt \(Approve Plan\)<\/button>/)?.[0] ?? ""
+    expect(confirm).not.toBe("")
+    expect(confirm).not.toMatch(/\sdisabled=""/)
+  })
+
+  it("plan approval with no selectable task keeps the confirm button disabled", () => {
+    const html = renderToString(
+      <ApprovalDialog
+        isOpen={true}
+        onClose={() => {}}
+        plan={{ id: "plan-1", planVersion: 1, digest: "a".repeat(64), tasks: [] }}
+      />
+    )
+    const confirm = html.match(/<button[^>]*>[^<]*Xác nhận duyệt \(Approve Plan\)<\/button>/)?.[0] ?? ""
+    expect(confirm).toMatch(/\sdisabled=""/)
+  })
 })
