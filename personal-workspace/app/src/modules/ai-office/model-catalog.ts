@@ -40,11 +40,12 @@ export const MODEL_CATALOG = {
     efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
   },
   agy: {
-    defaultModel: "gemini-3.8-flash-medium",
+    defaultModel: "gemini-4-hydrogen-medium",
     models: [
-      "gemini-3.8-flash-high",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash-low",
+      "gemini-4-hydrogen-xhigh",
+      "gemini-4-hydrogen-high",
+      "gemini-4-hydrogen-medium",
+      "gemini-4-hydrogen-low",
       "claude-sonnet-4-6",
       "claude-opus-4-6-thinking",
       "gpt-oss-120b-medium",
@@ -53,6 +54,16 @@ export const MODEL_CATALOG = {
     efforts: [],
   },
 } as const satisfies Record<ModelCli, CliCatalogEntry>
+
+export const LEGACY_AGY_MODELS: Record<string, string> = {
+  "gemini-3.8-flash-low": "gemini-4-hydrogen-low",
+  "gemini-3.8-flash-medium": "gemini-4-hydrogen-medium",
+  "gemini-3.8-flash-high": "gemini-4-hydrogen-high",
+}
+
+export function resolveAgyModel(id: string): string {
+  return LEGACY_AGY_MODELS[id] ?? id
+}
 
 const BASE_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const
 const CODEX_EFFORTS_WITH_ULTRA = [...BASE_EFFORTS, "ultra"] as const

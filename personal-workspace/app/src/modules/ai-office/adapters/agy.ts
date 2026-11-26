@@ -3,6 +3,7 @@ import "server-only"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import { EXECUTION_STAGES, type StageRunRequest } from "./types"
+import { resolveAgyModel } from "../model-catalog"
 import {
   type CliKind,
   type CliStatus,
@@ -201,8 +202,8 @@ export function buildAgyArgv(req: StageRunRequest): string[] {
     argv.push("--mode", "auto", "--sandbox", "--dangerously-skip-permissions")
   }
   if (req.contextDir) argv.push("--add-dir", req.contextDir)
-  if (req.model) argv.push("--model", req.model)
-  // No --effort: agy 1.5.13 rejects it unless it equals the model id's suffix (gemini-3.8-flash-medium), and for models without a suffix.
+  if (req.model) argv.push("--model", resolveAgyModel(req.model))
+  // No --effort: agy 1.5.13 rejects it unless it equals the model id's suffix (gemini-4-hydrogen-medium), and for models without a suffix.
   argv.push(
     "--input-format", "stream-json",
     "--output-format", "stream-json",

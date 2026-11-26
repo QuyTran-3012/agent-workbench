@@ -52,7 +52,7 @@ profiles:
   - stage: ui-design
     role: ui-designer
     cli: agy
-    model: gemini-3.8-flash-medium
+    model: gemini-4-hydrogen-medium
     skills:
       - ui-ux-pro-max
       - frontend-design
@@ -81,7 +81,7 @@ profiles:
   - stage: wireframe
     role: ui-designer
     cli: agy
-    model: gemini-3.8-flash-medium
+    model: gemini-4-hydrogen-medium
     skills:
       - frontend-design
       - ui-ux-pro-max
@@ -96,7 +96,7 @@ profiles:
   - stage: design-system
     role: design-system-engineer
     cli: agy
-    model: gemini-3.8-flash-medium
+    model: gemini-4-hydrogen-medium
     skills:
       - ui-ux-pro-max
       - shadcn
@@ -124,7 +124,7 @@ profiles:
   - stage: implementation
     role: developer
     cli: agy
-    model: gemini-3.8-flash-medium
+    model: gemini-4-hydrogen-medium
     skills:
       - vercel-react-best-practices
       - prisma-client-api
@@ -170,7 +170,7 @@ profiles:
   - stage: browser-qa
     role: browser-qa-engineer
     cli: agy
-    model: gemini-3.8-flash-high
+    model: gemini-4-hydrogen-high
     skills:
       - playwright-cli
       - a11y-debugging

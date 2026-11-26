@@ -41,7 +41,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "implementation",
       role: "developer",
       cli: "agy",
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "high",
       skills: ["shadcn"],
       permissions: {},
@@ -53,7 +53,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "verification",
       role: "qa-engineer",
       cli: "agy", // Same CLI as developer -> conflict!
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "medium",
       skills: [],
       permissions: {},
@@ -169,8 +169,8 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).toContain('aria-label="Effort for developer"')
 
     // Catalog models for agy
-    expect(html).toContain("gemini-3.8-flash-medium")
-    expect(html).toContain("gemini-3.8-flash-high")
+    expect(html).toContain("gemini-4-hydrogen-medium")
+    expect(html).toContain("gemini-4-hydrogen-high")
 
     // Preserved legacy model option
     expect(html).toContain('value="legacy-custom-model"')
@@ -188,7 +188,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "implementation",
       role: "developer",
       cli: "agy",
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "high",
       skills: ["shadcn"],
       permissions: {

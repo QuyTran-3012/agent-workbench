@@ -74,7 +74,7 @@ describe("roles and profiles module", () => {
           stage: "implementation",
           role: "developer",
           cli: "agy",
-          model: "gemini-3.8-flash-high",
+          model: "gemini-4-hydrogen-high",
           effort: "high",
           skills: ["shadcn"],
           version: 1,
@@ -95,7 +95,7 @@ describe("roles and profiles module", () => {
           stage: "implementation",
           role: "developer",
           cli: "agy",
-          model: "gemini-3.8-flash-custom",
+          model: "gemini-4-hydrogen-custom",
           effort: "medium",
           skills: ["shadcn", "custom-skill"],
           version: 2,
@@ -106,7 +106,7 @@ describe("roles and profiles module", () => {
       expect(effective).toHaveLength(2)
 
       const dev = effective.find((p) => p.role === "developer")
-      expect(dev?.model).toBe("gemini-3.8-flash-custom")
+      expect(dev?.model).toBe("gemini-4-hydrogen-custom")
       expect(dev?.source).toBe("project")
       expect(dev?.version).toBe(2)
 
@@ -127,7 +127,7 @@ describe("roles and profiles module", () => {
       expect(browserQa).toBeDefined()
       expect(browserQa?.role).toBe("browser-qa-engineer")
       expect(browserQa?.cli).toBe("agy")
-      expect(browserQa?.model).toBe("gemini-3.8-flash-high")
+      expect(browserQa?.model).toBe("gemini-4-hydrogen-high")
       expect(browserQa?.effort ?? null).toBeNull()
       expect(browserQa?.skills).toEqual(["playwright-cli", "a11y-debugging"])
       expect(browserQa?.permissions).toEqual({
@@ -142,7 +142,7 @@ describe("roles and profiles module", () => {
       expect(uiDesign).toBeDefined()
       expect(uiDesign?.role).toBe("ui-designer")
       expect(uiDesign?.cli).toBe("agy")
-      expect(uiDesign?.model).toBe("gemini-3.8-flash-medium")
+      expect(uiDesign?.model).toBe("gemini-4-hydrogen-medium")
       expect(uiDesign?.effort ?? null).toBeNull()
       expect(uiDesign?.skills).toEqual(["ui-ux-pro-max", "frontend-design", "shadcn"])
       expect(uiDesign?.enabled).toBe(true)
@@ -162,7 +162,7 @@ describe("roles and profiles module", () => {
       const developer = seedProfiles.find((p) => p.role === "developer")
       expect(developer).toBeDefined()
       expect(developer?.cli).toBe("agy")
-      expect(developer?.model).toBe("gemini-3.8-flash-medium")
+      expect(developer?.model).toBe("gemini-4-hydrogen-medium")
 
       const qa = seedProfiles.find((p) => p.role === "qa-engineer")
       expect(qa).toBeDefined()
@@ -171,6 +171,11 @@ describe("roles and profiles module", () => {
       const analyst = seedProfiles.find((p) => p.role === "requirement-analyst")
       expect(analyst).toBeDefined()
       expect(analyst?.cli).toBe("claude")
+    })
+
+    it("profiles.yaml has no gemini-3.8 model", () => {
+      const seedProfiles = loadSeedProfilesFromYaml()
+      expect(seedProfiles.some((p) => p.model?.includes("gemini-3.8"))).toBe(false)
     })
   })
 
@@ -235,7 +240,7 @@ describe("roles and profiles module", () => {
 
       const validUpdate = AgentProfileUpdateSchema.safeParse({
         cli: "agy",
-        model: "gemini-3.8-flash-high",
+        model: "gemini-4-hydrogen-high",
         expectedVersion: 1,
       })
       expect(validUpdate.success).toBe(true)

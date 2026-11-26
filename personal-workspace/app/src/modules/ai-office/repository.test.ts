@@ -343,7 +343,7 @@ describe("AI Office Repository & Cycle Detection Unit Tests", () => {
         updateAgentProfileWithVersion(mockTx, {
           profileId: "prof-1",
           expectedVersion: 1,
-          updates: { model: "gemini-3.8-flash-high" },
+          updates: { model: "gemini-4-hydrogen-high" },
         })
       ).rejects.toThrow(ConcurrencyVersionError)
     })

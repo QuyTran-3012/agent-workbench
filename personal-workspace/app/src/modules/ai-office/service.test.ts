@@ -1377,7 +1377,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
           stage: "implementation",
           role: "developer",
           cli: "agy",
-          model: "gemini-3.8-flash-high",
+          model: "gemini-4-hydrogen-high",
           effort: "high",
           version: 1,
         })
@@ -1386,7 +1386,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         mockTx.aiOfficeAgentProfile.updateMany.mockResolvedValueOnce({ count: 1 })
         const res1 = await updateProfileService(
           "prof-1",
-          { model: "gemini-3.8-flash-medium", expectedVersion: 1 },
+          { model: "gemini-4-hydrogen-medium", expectedVersion: 1 },
           "user-1"
         )
         expect(res1).toBeDefined()
@@ -1435,7 +1435,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
             stage: "implementation",
             role: "developer",
             cli: "agy",
-            model: "gemini-3.8-flash-high",
+            model: "gemini-4-hydrogen-high",
             effort: "high",
             skills: ["shadcn"],
             permissions: {},
@@ -1479,7 +1479,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         expect(saved.profileSnapshot).toBeDefined()
         expect(saved.profileSnapshot?.profiles).toHaveLength(1)
         expect(saved.profileSnapshot?.profiles[0].role).toBe("developer")
-        expect(saved.profileSnapshot?.profiles[0].model).toBe("gemini-3.8-flash-high")
+        expect(saved.profileSnapshot?.profiles[0].model).toBe("gemini-4-hydrogen-high")
       })
 
       it("deleteProjectService records audit log, deletes project, and does not record cascading event", async () => {
