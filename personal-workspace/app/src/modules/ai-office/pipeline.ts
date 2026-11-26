@@ -32,6 +32,7 @@ import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem 
 import type { PolicySnapshot } from "./policy"
 import {
   detectGraph,
+  updateGraphBeforePlanning,
   graphPromptLines,
   isGraphStage,
   type GraphFs,
@@ -176,6 +177,7 @@ export interface PipelineDeps {
   }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
   skillRegistry?: Pick<SkillRegistryEntry, "id" | "appliesTo">[]
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
+  updateGraph?: typeof updateGraphBeforePlanning
   provisionProjectDb?: typeof provisionProjectDb
   syncDevDb?: typeof syncDevDb
   writeEnvFiles?: typeof writeEnvFiles
@@ -232,7 +234,7 @@ export async function runTaskPipeline(
   const project = await db.aiOfficeProject.findUniqueOrThrow({ where: { id: task0.projectId } })
   const projectId = project.id
   const detect = deps.detectGraph ?? detectGraph
-  const graphInfo = detect(project.repoRoot)
+  let graphInfo = detect(project.repoRoot)
   // Request text, plan file paths and dependency tasks, so a stage works from the plan and not only the title. Best effort: a lookup failure must not block the run.
   async function scopedArtifact(source: string, contextDir: string, target = path.basename(source)) {
     try {
@@ -1399,6 +1401,23 @@ ${execution.verification.join("\n")}` : "",
 
     const preflightStop = await preflight()
     if (preflightStop) return { finalState: preflightStop }
+
+    // The graph lives in the main checkout, which preflight has just brought up to date: refresh it once per run.
+    // A failed update only warns; the agents keep the old graph.
+    if (graphInfo.available) {
+      graphInfo = await (deps.updateGraph ?? updateGraphBeforePlanning)({
+        mainRepoDir: project.repoRoot,
+        info: graphInfo,
+        db,
+        run,
+        signal: opts.signal,
+        emitWarning: async (reason) => {
+          await db
+            .$transaction((tx) => ev(tx, "graph.warning", { reason: redactSecrets(reason).slice(0, 500) }))
+            .catch(() => undefined)
+        },
+      })
+    }
 
     let stage = await startStage(cur.state)
     while (stage) {

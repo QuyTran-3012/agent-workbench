@@ -1181,6 +1181,7 @@ describe("runTaskPipeline", () => {
       {
         ...deps(),
         detectGraph: detectGraphMock,
+        updateGraph: async ({ info }) => info,
       }
     )
 
@@ -1753,5 +1754,55 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
     expect(res.finalState).toBe("FAILED")
     expect(runner).not.toHaveBeenCalled()
     expect(events.some((e) => e.type === "task.needs_input")).toBe(false)
+  })
+
+  it("refreshes the graph once per run, after preflight, and uses the refreshed commit in prompts", async () => {
+    const h = makeDb()
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (req) => {
+      prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+      return createFakeStageRunner(DEFAULT_FAKE_SCRIPT)(req)
+    }
+    const order: string[] = []
+    const updateGraph = vi.fn(async ({ info }: { info: { available: boolean; commit?: string; wrapperPath?: string } }) => {
+      order.push("update")
+      return { ...info, commit: "newcommit" }
+    })
+    const res = await runTaskPipeline(
+      h.db,
+      {
+        taskRunId: "r1",
+        runner,
+        artifactsRoot: path.join(tmp, "art-graph2"),
+        worktreesRoot: path.join(tmp, "wts-graph2"),
+        signal: new AbortController().signal,
+      },
+      {
+        ...deps(),
+        detectGraph: () => ({ available: true, commit: "oldcommit", wrapperPath: "/repo/tools/graphify.sh" }),
+        updateGraph,
+        provisionProjectDb: async () => {
+          order.push("preflight")
+          return { key: "proj", port: 5434, composeFile: "/x", urls: { dev: "d", test: "t", shadow: "s" } }
+        },
+        syncDevDb: async () => ({ kind: "up-to-date" }),
+        writeEnvFiles: async () => ({ missing: [] }),
+      }
+    )
+    expect(res.finalState).toBe("COMPLETED")
+    expect(updateGraph).toHaveBeenCalledTimes(1)
+    expect(order).toEqual(["preflight", "update"])
+    expect(prompts["implementation"]).toContain("Graph built from commit newcommit;")
+  })
+
+  it("does not refresh the graph when none is available", async () => {
+    const h = makeDb()
+    const updateGraph = vi.fn(async ({ info }: { info: unknown }) => info as never)
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      detectGraph: () => ({ available: false }),
+      updateGraph,
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(updateGraph).not.toHaveBeenCalled()
   })
 })
