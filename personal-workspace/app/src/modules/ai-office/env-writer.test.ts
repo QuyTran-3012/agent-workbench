@@ -181,6 +181,25 @@ describe("writeEnvFiles", () => {
     })
   })
 
+  it("does not create the app folder in the worktree when the task has not scaffolded it yet", async () => {
+    const root = await makeTempDir()
+    const appDirInWorktree = path.join(root, "wt", "app")
+    const appDirInMain = path.join(root, "main", "app")
+    const { run } = createFakeRunner({ gitIgnored: true })
+
+    const res = await writeEnvFiles({
+      db: makeProjectDb(),
+      appDirInWorktree,
+      appDirInMain,
+      key: "mekong-contractors",
+      storageRoot: path.join(root, "storage"),
+      run,
+    })
+
+    expect(res.missing).toEqual([])
+    await expect(fs.stat(appDirInWorktree)).rejects.toThrow()
+  })
+
   it("does not create the app folder in main when it does not exist there yet", async () => {
     const root = await makeTempDir()
     const appDirInWorktree = path.join(root, "wt", "app")

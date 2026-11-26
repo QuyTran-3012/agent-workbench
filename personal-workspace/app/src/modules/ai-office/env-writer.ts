@@ -225,11 +225,19 @@ export async function writeEnvFiles(input: {
     SHADOW_DATABASE_URL: input.db.urls.shadow,
   }
 
-  await ensureEnvGitignored(input.appDirInWorktree, input.run)
-  await writeSecretFile(
-    path.join(input.appDirInWorktree, ".env"),
-    serializeEnvFile(worktreeVars)
-  )
+  // A task that creates the app from scratch has no app folder yet: nothing to configure, and creating the folder
+  // here would get in the way of the scaffold. Later tasks find it (the prerequisite's work is merged first).
+  const worktreeExists = await fs
+    .stat(input.appDirInWorktree)
+    .then((st) => st.isDirectory())
+    .catch(() => false)
+  if (worktreeExists) {
+    await ensureEnvGitignored(input.appDirInWorktree, input.run)
+    await writeSecretFile(
+      path.join(input.appDirInWorktree, ".env"),
+      serializeEnvFile(worktreeVars)
+    )
+  }
 
   // Only when the app already exists in the main checkout: never create files in a folder that is still empty there.
   const mainExists = await fs

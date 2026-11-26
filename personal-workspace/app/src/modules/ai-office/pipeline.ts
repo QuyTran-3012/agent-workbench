@@ -14,6 +14,7 @@ import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapt
 import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
 import { recordAuditLog } from "./audit"
 import { provisionProjectDb } from "./db-provision"
+import { mergeDependencyBranches } from "./dependency-merge"
 import { syncDevDb } from "./dev-db-sync"
 import { writeEnvFiles } from "./env-writer"
 import { recordEvent, type PrismaTransactionClient } from "./events"
@@ -1207,6 +1208,20 @@ ${execution.verification.join("\n")}` : "",
         projectKey: project.key,
         taskKey: task0.key,
         baseBranch: project.defaultBranch,
+        run,
+      })
+      const dependencyRows = await db.aiOfficeTaskDependency.findMany({
+        where: { taskId },
+        include: { dependsOnTask: true },
+        orderBy: { createdAt: "asc" },
+      })
+      await mergeDependencyBranches({
+        worktreePath: wt.path,
+        dependencies: dependencyRows.map((row) => ({
+          key: row.dependsOnTask.key,
+          branch: row.dependsOnTask.branch,
+          state: row.dependsOnTask.state,
+        })),
         run,
       })
       projectDir = await resolveProjectDir(project.repoRoot, run)

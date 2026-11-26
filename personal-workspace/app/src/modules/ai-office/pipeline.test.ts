@@ -32,6 +32,7 @@ function makeDb() {
     artifacts: [] as Row[],
     events: [] as Row[],
     approvals: [] as Row[],
+    dependencies: [] as Row[],
   }
   let seq = 0
   let eventSeq = 0
@@ -66,6 +67,9 @@ function makeDb() {
         return { count: 1 }
       },
       update: async ({ where, data }: Row) => apply(must(state.tasks, where), data),
+    },
+    aiOfficeTaskDependency: {
+      findMany: async ({ where }: Row) => state.dependencies.filter((r) => match(r, where)),
     },
     aiOfficeTaskRun: {
       findUniqueOrThrow: async ({ where }: Row) => ({ ...must(state.taskRuns, where) }),
@@ -1804,5 +1808,38 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
     })
     expect(res.finalState).toBe("COMPLETED")
     expect(updateGraph).not.toHaveBeenCalled()
+  })
+
+  it("fails before any agent runs when a prerequisite task is not COMPLETED", async () => {
+    const h = makeDb()
+    h.get().dependencies.push({
+      taskId: "t1",
+      dependsOnTask: { key: "TASK-0", branch: "ai-office/TASK-0", state: "FAILED" },
+    })
+    const runner = vi.fn()
+    const res = await go(h, runner)
+    expect(res.finalState).toBe("FAILED")
+    expect(runner).not.toHaveBeenCalled()
+    const failed = events.find((e) => e.type === "task.failed")
+    expect(String(failed?.payload?.reason)).toContain("TASK-0 chưa COMPLETED")
+  })
+
+  it("merges a COMPLETED prerequisite branch into the worktree before preflight", async () => {
+    const h = makeDb()
+    h.get().dependencies.push({
+      taskId: "t1",
+      dependsOnTask: { key: "TASK-0", branch: "ai-office/TASK-0", state: "COMPLETED" },
+    })
+    const calls: string[][] = []
+    const runMock = vi.fn().mockImplementation(async (bin: string, args: string[]) => {
+      calls.push([bin, ...args])
+      if (bin === "git" && args[0] === "merge-base") {
+        return { exitCode: 1, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+      }
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+    })
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { run: runMock })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(calls.some((c) => c[0] === "git" && c[1] === "merge" && c.includes("refs/heads/ai-office/TASK-0"))).toBe(true)
   })
 })
