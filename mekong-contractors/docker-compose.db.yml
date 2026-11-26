@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    env_file:
+      - .env.db
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - mekong-contractors_db-data:/var/lib/postgresql/data
+
+volumes:
+  mekong-contractors_db-data:
