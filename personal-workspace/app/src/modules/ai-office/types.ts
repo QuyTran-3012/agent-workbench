@@ -38,9 +38,13 @@ export const APPROVAL_SCOPES = [
   "push",
   "release",
   "production",
+  "db_delete",
 ] as const
 
 export type ApprovalScope = (typeof APPROVAL_SCOPES)[number]
+
+export const INPUT_KINDS = ["missing_env", "approve_db_delete"] as const
+export type InputKind = (typeof INPUT_KINDS)[number]
 
 export const APPROVAL_ACTIONS = ["approve", "revoke"] as const
 export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number]

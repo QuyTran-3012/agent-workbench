@@ -164,6 +164,19 @@ const deps = (extra: PipelineDeps = {}): PipelineDeps => ({
   }),
   prepareWorktree: async () => ({ generated: [] }),
   ensureWorktree: async () => ({ path: path.join(tmp, "wt"), branch: "ai-office/TASK-1", created: true }),
+  provisionProjectDb: async ({ key }) => ({
+    key,
+    port: 5434,
+    composeFile: path.join(tmp, "docker-compose.db.yml"),
+    urls: {
+      dev: "postgresql://u:p@127.0.0.1:5434/d",
+      test: "postgresql://u:p@127.0.0.1:5434/t",
+      shadow: "postgresql://u:p@127.0.0.1:5434/s",
+    },
+  }),
+  syncDevDb: async () => ({ kind: "up-to-date" }),
+  writeEnvFiles: async () => ({ missing: [] }),
+  storageRoot: path.join(tmp, "storage"),
   commit,
   heartbeatMs: 10,
   ...extra,
@@ -271,15 +284,15 @@ describe("runTaskPipeline", () => {
     expect(prompts["final-review"]).not.toContain("requirements.md")
   })
 
-  it("failing verification loops back at most 3 times then NEEDS_INPUT(test_fail)", async () => {
+  it("failing verification loops back at most 3 times then FAILED(test_fail)", async () => {
     const h = makeDb()
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })))
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
     expect(stagesRun(h).filter((s) => s === "verification")).toHaveLength(4)
     expect(events.filter((e) => e.type === "test.failed")).toHaveLength(3)
-    expect(events.find((e) => e.type === "task.needs_input")?.payload.errorKind).toBe("test_fail")
-    expect(events.some((e) => e.type === "task.failed")).toBe(false)
+    expect(events.find((e) => e.type === "task.failed")?.payload.errorKind).toBe("test_fail")
+    expect(events.some((e) => e.type === "task.needs_input")).toBe(false)
   })
 
   it("passes the test report to the next implementation as a bug report", async () => {
@@ -295,20 +308,20 @@ describe("runTaskPipeline", () => {
     expect(seen[1]).toContain('"failed":2')
   })
 
-  it("final-review changes get two automatic fix cycles, then the task waits for a human", async () => {
+  it("final-review changes get two automatic fix cycles, then the task fails", async () => {
     const h = makeDb()
     const res = await go(
       h,
       createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]], "final-review": [changes] }))
     )
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     // 1 verification loop + 2 review loops: 4 implementation runs, and the third review ends the task
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
     expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(3)
     const moves = events.filter((e) => e.type === "task.state_changed").map((e) => `${e.payload.from}>${e.payload.to}`)
     expect(moves).toContain("REVIEWING>RUNNING")
-    expect(moves.at(-1)).toBe("REVIEWING>NEEDS_INPUT")
-    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("needs human input")
+    expect(moves.at(-1)).toBe("REVIEWING>FAILED")
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("needs human input")
   })
 
   it("tells the reviewer to give File and Fix for every finding, and the approved file scope", async () => {
@@ -330,9 +343,9 @@ describe("runTaskPipeline", () => {
     const h = makeDb()
     const humanOnly = fakeHandoffStep({ "final-review.md": "Verdict: changes\n- plan.md wording\nOwner: human\n- missing approval\nOwner: human" })
     const res = await go(h, createFakeStageRunner(script({ "final-review": [humanOnly] })))
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(1)
-    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("Owner: human")
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("Owner: human")
   })
 
   it("final-review still loops when one finding is Owner: developer or untagged", async () => {
@@ -352,11 +365,11 @@ describe("runTaskPipeline", () => {
       timedOut: false,
     }))
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests] })), { run })
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     expect(stagesRun(h)).toEqual(["implementation", "verification", "implementation"])
-    expect(String(events.find((e) => e.type === "task.needs_input")?.payload.reason)).toContain("changed nothing")
+    expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("changed nothing")
     // a retry resumes after implementation: the code is unchanged and already built
-    expect(events.find((e) => e.type === "task.needs_input")?.payload.stage).toBe("verification")
+    expect(events.find((e) => e.type === "task.failed")?.payload.stage).toBe("verification")
   })
 
   it("a fix run that changes the worktree goes on to verification", async () => {
@@ -379,7 +392,7 @@ describe("runTaskPipeline", () => {
       h,
       createFakeStageRunner(script({ verification: [failingTests, failingTests, failingTests, failingTests] }))
     )
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     expect(stagesRun(h).filter((s) => s === "implementation")).toHaveLength(4)
   })
 
@@ -528,7 +541,7 @@ describe("runTaskPipeline", () => {
     expect((await p).finalState).toBe("PAUSED")
     h.setTaskState("QUEUED")
     const res = await go(h, runner)
-    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(res.finalState).toBe("FAILED")
     const impl = h.get().agentRuns.filter((r) => r.stage === "implementation")
     expect(impl.filter((r) => r.status !== "paused")).toHaveLength(4) // 1 first run + 3 real fix cycles
   })
@@ -1540,5 +1553,205 @@ describe("Project directory isolation", () => {
     expect(reportText).toContain("## File đã xóa")
     const receipt = JSON.parse(fs.readFileSync(path.join(tmp, "art", "t1", "git", "git-receipt.json"), "utf8"))
     expect(receipt.reportPath).toBe("t1/git/git-report.md")
+  })
+})
+
+describe("Preflight and NEEDS_INPUT isolation", () => {
+  it("preflight skips DB isolation for personal-workspace", async () => {
+    const h = makeDb()
+    ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+      id: "p1",
+      key: "personal-workspace",
+      repoRoot: "/repo",
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+    })
+    const provisionProjectDb = vi.fn()
+    const syncDevDb = vi.fn()
+    const writeEnvFiles = vi.fn()
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      provisionProjectDb,
+      syncDevDb,
+      writeEnvFiles,
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(provisionProjectDb).not.toHaveBeenCalled()
+    expect(syncDevDb).not.toHaveBeenCalled()
+    expect(writeEnvFiles).not.toHaveBeenCalled()
+  })
+
+  it("preflight missing env sets NEEDS_INPUT before any agent runs", async () => {
+    const h = makeDb()
+    const runner = vi.fn()
+    const res = await go(h, runner, {
+      writeEnvFiles: async () => ({
+        missing: [{ key: "OPENAI_API_KEY", comment: "API key for LLM" }],
+      }),
+    })
+    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(runner).not.toHaveBeenCalled()
+    const ev = events.find((e) => e.type === "task.needs_input")
+    expect(ev?.payload).toMatchObject({
+      inputKind: "missing_env",
+      itemLabels: ["OPENAI_API_KEY"],
+      htmlPath: "t1/input/input-request.html",
+    })
+    const html = fs.readFileSync(path.join(tmp, "art", "t1", "input", "input-request.html"), "utf8")
+    expect(html).toContain("OPENAI_API_KEY")
+    expect(html).toContain("API key for LLM")
+  })
+
+  it("destructive pending migration sets approve_db_delete", async () => {
+    const h = makeDb()
+    const runner = vi.fn()
+    const res = await go(h, runner, {
+      syncDevDb: async () => ({
+        kind: "needs-approval",
+        migrations: [
+          {
+            name: "20261126_drop_legacy",
+            statements: ['DROP TABLE "LegacyItem"'],
+          },
+        ],
+      }),
+    })
+    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(runner).not.toHaveBeenCalled()
+    const ev = events.find((e) => e.type === "task.needs_input")
+    expect(ev?.payload).toMatchObject({
+      inputKind: "approve_db_delete",
+      itemLabels: ["20261126_drop_legacy"],
+      htmlPath: "t1/input/input-request.html",
+    })
+    const html = fs.readFileSync(path.join(tmp, "art", "t1", "input", "input-request.html"), "utf8")
+    expect(html).toContain("20261126_drop_legacy")
+    expect(html).toContain("DROP TABLE")
+  })
+
+  it("approve_db_delete approval digest must match before drop runs", async () => {
+    const h = makeDb()
+    fs.mkdirSync(path.join(tmp, "wt", "mekong-contractors"), { recursive: true })
+    ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+      id: "p1",
+      key: "mekong-contractors",
+      repoRoot: "/repo",
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+    })
+    // Seed an approval with a mismatched digest
+    h.get().approvals.push({
+      scope: "db_delete",
+      targetId: "t1",
+      digest: "0".repeat(64),
+      action: "approve",
+      createdAt: new Date(),
+    })
+
+    const runMock = vi.fn().mockImplementation(async (bin: string, args: string[]) => {
+      if (bin === "git" && args.includes("--show-prefix")) {
+        return { exitCode: 0, stdout: "mekong-contractors/\n", stderr: "", durationMs: 1, timedOut: false }
+      }
+      if (bin === "docker" && args.includes("-At")) {
+        return { exitCode: 0, stdout: "mekong_dev|mekong\n", stderr: "", durationMs: 1, timedOut: false }
+      }
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+    })
+
+    const runner = vi.fn()
+    const res = await go(h, runner, { run: runMock })
+    expect(res.finalState).toBe("NEEDS_INPUT")
+    expect(runner).not.toHaveBeenCalled()
+    // Ensure the DROP DATABASE command was NOT executed when digest didn't match
+    const dropCalls = runMock.mock.calls.filter(
+      ([bin, args, opts]) =>
+        bin === "docker" &&
+        Array.isArray(args) &&
+        args.includes("ON_ERROR_STOP=1") &&
+        typeof opts?.input === "string" &&
+        opts.input.includes("DROP DATABASE")
+    )
+    expect(dropCalls).toHaveLength(0)
+
+    // Now compute the exact matching digest and approve it
+    const { computeInputDigest } = await import("./input-request")
+    const items = [
+      {
+        label: "Xóa DB cũ trên app-db-1 (cổng 5433)",
+        detail: ['DROP DATABASE IF EXISTS "mekong_dev";', 'DROP ROLE IF EXISTS "mekong";'],
+      },
+    ]
+    h.get().approvals.push({
+      scope: "db_delete",
+      targetId: "t1",
+      digest: computeInputDigest(items),
+      action: "approve",
+      createdAt: new Date(),
+    })
+    h.setTaskState("QUEUED")
+    const res2 = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { run: runMock })
+    expect(res2.finalState).toBe("COMPLETED")
+    const dropCallsAfter = runMock.mock.calls.filter(
+      ([bin, args, opts]) =>
+        bin === "docker" &&
+        Array.isArray(args) &&
+        args.includes("ON_ERROR_STOP=1") &&
+        typeof opts?.input === "string" &&
+        opts.input.includes('DROP DATABASE IF EXISTS "mekong_dev"')
+    )
+    expect(dropCallsAfter).toHaveLength(1)
+  })
+
+  it("preflight provisions in project.repoRoot itself, not repoRoot + projectDir", async () => {
+    const h = makeDb()
+    fs.mkdirSync(path.join(tmp, "wt", "mekong-contractors"), { recursive: true })
+    ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+      id: "p1",
+      key: "other-project",
+      repoRoot: "/repo/mekong-contractors",
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+    })
+    const runMock = vi.fn().mockImplementation(async (bin: string, args: string[]) => {
+      if (bin === "git" && args.includes("--show-prefix")) {
+        return { exitCode: 0, stdout: "mekong-contractors/\n", stderr: "", durationMs: 1, timedOut: false }
+      }
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+    })
+    const provisionProjectDb = vi.fn(async () => ({
+      key: "other-project",
+      port: 5434,
+      composeFile: "/repo/mekong-contractors/docker-compose.db.yml",
+      urls: { dev: "d", test: "t", shadow: "s" },
+    }))
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      run: runMock,
+      provisionProjectDb,
+      syncDevDb: async () => ({ kind: "up-to-date" }),
+      writeEnvFiles: async () => ({ missing: [] }),
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(provisionProjectDb).toHaveBeenCalledWith(
+      expect.objectContaining({ projectPath: "/repo/mekong-contractors" })
+    )
+  })
+
+  it("a rejected destructive migration fails the task instead of asking again", async () => {
+    const h = makeDb()
+    const migrations = [{ name: "20261126_drop_legacy", statements: ['DROP TABLE "LegacyItem"'] }]
+    const { computeInputDigest } = await import("./input-request")
+    h.get().approvals.push({
+      scope: "db_delete",
+      targetId: "t1",
+      digest: computeInputDigest(migrations.map((m) => ({ label: m.name, detail: m.statements }))),
+      action: "revoke",
+      createdAt: new Date(),
+    })
+    const runner = vi.fn()
+    const res = await go(h, runner, {
+      syncDevDb: async () => ({ kind: "needs-approval", migrations }),
+    })
+    expect(res.finalState).toBe("FAILED")
+    expect(runner).not.toHaveBeenCalled()
+    expect(events.some((e) => e.type === "task.needs_input")).toBe(false)
   })
 })

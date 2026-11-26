@@ -11,11 +11,21 @@ import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
 import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
-import { assertSafeArtifactPath, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
+import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
 import { recordAuditLog } from "./audit"
+import { provisionProjectDb } from "./db-provision"
+import { syncDevDb } from "./dev-db-sync"
+import { writeEnvFiles } from "./env-writer"
 import { recordEvent, type PrismaTransactionClient } from "./events"
 import { commitTaskBranch, OutsideProjectError, ProtectedBranchError, type CommitTaskReport } from "./git-policy"
 import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./handoffs"
+import {
+  computeInputDigest,
+  LEGACY_DBS,
+  SELF_HOSTED_PROJECT_KEYS,
+  writeInputRequestArtifact,
+  type InputRequest,
+} from "./input-request"
 import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
@@ -166,13 +176,17 @@ export interface PipelineDeps {
   }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
   skillRegistry?: Pick<SkillRegistryEntry, "id" | "appliesTo">[]
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
+  provisionProjectDb?: typeof provisionProjectDb
+  syncDevDb?: typeof syncDevDb
+  writeEnvFiles?: typeof writeEnvFiles
+  storageRoot?: string
 }
 
 type Decision =
   | { kind: "next" }
   | { kind: "loop"; reason: string }
   /** retryStage: where a manual retry resumes, when that is not the stage that ended the task. */
-  | { kind: "fail"; errorKind: ErrorKind; reason: string; retryStage?: ExecutionStage; needsInput?: true }
+  | { kind: "fail"; errorKind: ErrorKind; reason: string; retryStage?: ExecutionStage; input?: InputRequest }
 
 type StageStep = { done: true; state: TaskState } | { done: false; next: ExecutionStage | undefined }
 
@@ -185,6 +199,14 @@ export async function runTaskPipeline(
   const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
   const prepare = deps.prepareWorktree ?? prepareWorktree
   const commit = deps.commit ?? commitTaskBranch
+  const provisionDb = deps.provisionProjectDb ?? provisionProjectDb
+  const syncDb = deps.syncDevDb ?? syncDevDb
+  const writeEnv = deps.writeEnvFiles ?? writeEnvFiles
+  const storageRoot =
+    deps.storageRoot ??
+    (process.env.CLAUDE_STORAGE_LOCAL
+      ? path.join(process.env.CLAUDE_STORAGE_LOCAL, "ai-office")
+      : DEFAULT_ARTIFACTS_ROOT)
   const heartbeatMs = deps.heartbeatMs ?? 5_000
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
   const abortGraceMs = deps.abortGraceMs ?? 10_000
@@ -404,14 +426,33 @@ ${plan.request.body ?? ""}`.trim())
     agentRunId: string | null,
     errorKind: ErrorKind,
     reason: string,
-    ctx: { stage?: string; role?: string; cli?: string } = {}
+    ctx: { stage?: string; role?: string; cli?: string; input?: InputRequest } = {}
   ): Promise<TaskState> {
+    const { input, ...restCtx } = ctx
+    let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
+    if (input) {
+      const { htmlPath } = await writeInputRequestArtifact({
+        artifactsRoot: opts.artifactsRoot,
+        taskId,
+        taskKey: task0.key,
+        taskTitle: task0.title,
+        stage: restCtx.stage ?? "preflight",
+        request: input,
+      })
+      const itemLabels =
+        input.kind === "missing_env"
+          ? input.items.map((item) => item.key)
+          : input.items.map((item) => item.label)
+      inputMeta = { inputKind: input.kind, itemLabels, htmlPath }
+    }
+
+    const to: TaskState = inputMeta ? "NEEDS_INPUT" : "FAILED"
     await db.$transaction(async (tx) => {
       const cur = await tx.aiOfficeTask.findUniqueOrThrow({ where: { id: taskId } })
       if (cur.state === "QUEUED") {
         await hop(tx, "RUNNING")
       }
-      const base = { ...ctx, agentRunId, errorKind, reason: redactSecrets(reason).slice(0, 500) }
+      const base = { ...restCtx, agentRunId, errorKind, reason: redactSecrets(reason).slice(0, 500) }
       if (agentRunId) {
         await tx.aiOfficeAgentRun.update({
           where: { id: agentRunId },
@@ -420,10 +461,14 @@ ${plan.request.body ?? ""}`.trim())
         await ev(tx, "run.failed", base)
       }
       await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
-      await hop(tx, "FAILED")
-      await ev(tx, "task.failed", base)
+      await hop(tx, to)
+      if (inputMeta) {
+        await ev(tx, "task.needs_input", { ...base, ...inputMeta })
+      } else {
+        await ev(tx, "task.failed", base)
+      }
     })
-    return "FAILED"
+    return to
   }
 
   async function handleControl(control: Control, agentRunId: string | null, killed?: string): Promise<TaskState> {
@@ -513,7 +558,7 @@ ${plan.request.body ?? ""}`.trim())
     // MAX_FIX_CYCLES counts every implementation re-run, whether triggered by tests or by final review.
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
-      : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}`, needsInput: true }
+      : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
   }
 
   /** Hash of HEAD + status + diff, so "agent changed nothing" can be told apart from "agent changed something". null = unknown, treated as changed. */
@@ -864,7 +909,7 @@ ${execution.verification.join("\n")}` : "",
       }
       if (!passed) decision = await loopOrFail(detail)
     } else if (stage === "implementation" && fingerprintBefore && fingerprintBefore === (await worktreeFingerprint(wt.path))) {
-      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next, needsInput: true }
+      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next }
     } else if (stage === "final-review" && reviewVerdict === "changes") {
       const earlierReviews = await db.aiOfficeAgentRun.count({
         where: { taskRunId: opts.taskRunId, stage: "final-review", status: "succeeded", id: { notIn: [agentRunId] } },
@@ -873,13 +918,29 @@ ${execution.verification.join("\n")}` : "",
       // Untagged findings count as developer work, so a reviewer that ignores the tags keeps the old behaviour.
       const humanOnly = owners.length > 0 && owners.every((o) => o === "human")
       decision = humanOnly
-        ? { kind: "fail", errorKind: "test_fail", reason: "final review: every remaining finding needs a human (Owner: human); the developer agent cannot fix them", needsInput: true }
+        ? { kind: "fail", errorKind: "test_fail", reason: "final review: every remaining finding needs a human (Owner: human); the developer agent cannot fix them" }
         : earlierReviews >= MAX_REVIEW_FIX_CYCLES
-        ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input`, needsInput: true }
+        ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input` }
         : await loopOrFail("final review requested changes")
     }
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
+    let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
+    if (decision.kind === "fail" && decision.input) {
+      const { htmlPath } = await writeInputRequestArtifact({
+        artifactsRoot: opts.artifactsRoot,
+        taskId,
+        taskKey: task0.key,
+        taskTitle: task0.title,
+        stage: decision.retryStage ?? stage,
+        request: decision.input,
+      })
+      const itemLabels =
+        decision.input.kind === "missing_env"
+          ? decision.input.items.map((item) => item.key)
+          : decision.input.items.map((item) => item.label)
+      inputMeta = { inputKind: decision.input.kind, itemLabels, htmlPath }
+    }
     let state: TaskState
     try {
       state = await completeStage()
@@ -921,10 +982,16 @@ ${execution.verification.join("\n")}` : "",
 
       if (decision.kind === "fail") {
         await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
-        const to = decision.needsInput ? "NEEDS_INPUT" : "FAILED"
+        const to = inputMeta ? "NEEDS_INPUT" : "FAILED"
         await hop(tx, to)
         // Retrying the stage that changed nothing would only repeat it, so a retry resumes at retryStage with the code as it is.
-        await ev(tx, decision.needsInput ? "task.needs_input" : "task.failed", { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason })
+        await ev(
+          tx,
+          inputMeta ? "task.needs_input" : "task.failed",
+          inputMeta
+            ? { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason, ...inputMeta }
+            : { ...ctx, stage: decision.retryStage ?? ctx.stage, agentRunId, errorKind: decision.errorKind, reason }
+        )
         return to
       }
       if (decision.kind === "loop") {
@@ -1083,10 +1150,10 @@ ${execution.verification.join("\n")}` : "",
 
         if (decision.kind === "fail") {
           await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
-          const to = decision.needsInput ? "NEEDS_INPUT" : "FAILED"
+          const to = decision.input ? "NEEDS_INPUT" : "FAILED"
           await hop(tx, to)
           await ev(tx, "run.failed", { stage: "git" })
-          await ev(tx, decision.needsInput ? "task.needs_input" : "task.failed", { stage: "git", errorKind: decision.errorKind, reason })
+          await ev(tx, decision.input ? "task.needs_input" : "task.failed", { stage: "git", errorKind: decision.errorKind, reason })
           return to
         }
 
@@ -1161,6 +1228,177 @@ ${execution.verification.join("\n")}` : "",
     }
     if (cur.branch !== wt.branch || cur.worktreePath !== wt.path)
       await db.aiOfficeTask.update({ where: { id: taskId }, data: { branch: wt.branch, worktreePath: wt.path } })
+
+    async function preflight(): Promise<TaskState | null> {
+      if ((SELF_HOSTED_PROJECT_KEYS as readonly string[]).includes(project.key)) {
+        return null
+      }
+      try {
+        const safeSubdir = (base: string, rel: string) =>
+          rel === "." || rel === "" ? base : assertSafeArtifactPath(base, rel.replace(/\/+$/, ""))
+        // project.repoRoot is already the project folder in the main checkout (projectDir is its prefix inside the repo).
+        const mainProjectPath = project.repoRoot
+        const projectDb = await provisionDb({
+          key: project.key,
+          projectPath: mainProjectPath,
+          run,
+        })
+        const appDirSetting =
+          (project as { appDir?: string | null }).appDir ??
+          (project.deployConfig as { appDir?: string } | null)?.appDir ??
+          "app"
+        const appDirInMain = safeSubdir(mainProjectPath, appDirSetting)
+        const appDirInWorktree = safeSubdir(projectPath, appDirSetting)
+
+        const legacyCandidates = LEGACY_DBS[project.key]
+        if (legacyCandidates?.length) {
+          for (const candidate of legacyCandidates) {
+            if (!/^[a-z0-9_]+$/.test(candidate)) {
+              throw new Error(`Invalid legacy DB name: ${candidate}`)
+            }
+          }
+          const querySql = `SELECT d.datname, pg_get_userbyid(d.datdba) FROM pg_database d WHERE d.datname IN (${legacyCandidates
+            .map((name) => `'${name}'`)
+            .join(", ")});`
+          const checkRes = await run(
+            "docker",
+            ["exec", "-i", "app-db-1", "psql", "-U", "personal_workspace", "-d", "postgres", "-At", "-F", "|"],
+            { cwd: mainProjectPath, input: querySql }
+          )
+          if (checkRes.exitCode !== 0) {
+            throw new Error(`legacy DB check failed: ${checkRes.stderr.trim() || checkRes.exitCode}`)
+          }
+          const rows = checkRes.stdout
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => {
+              const [name, owner] = line.split("|")
+              return { name: name ?? "", owner: owner ?? "" }
+            })
+            .filter((row) => row.name.length > 0)
+
+          if (rows.length > 0) {
+            const existingDbs = rows.map((row) => row.name)
+            const roles = [
+              ...new Set(
+                rows
+                  .map((row) => row.owner)
+                  .filter((owner) => owner && owner !== "postgres" && owner !== "personal_workspace")
+              ),
+            ]
+            const dropStatements = [
+              ...existingDbs.map((dbName) => `DROP DATABASE IF EXISTS "${dbName}";`),
+              ...roles.map((roleName) => `DROP ROLE IF EXISTS "${roleName}";`),
+            ]
+            const items = [{ label: "Xóa DB cũ trên app-db-1 (cổng 5433)", detail: dropStatements }]
+            const digest = computeInputDigest(items)
+            const approval = await db.aiOfficeApproval.findFirst({
+              where: { targetId: taskId, scope: "db_delete", digest },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            })
+            if (!approval) {
+              return await failTask(null, "blocked", "Cần duyệt xóa DB cũ trên app-db-1 (cổng 5433)", {
+                stage: "preflight",
+                input: {
+                  kind: "approve_db_delete",
+                  items,
+                  dropLegacy: { host: "5433", databases: existingDbs, roles },
+                },
+              })
+            }
+            if (approval.action === "approve") {
+              const dropRes = await run(
+                "docker",
+                ["exec", "-i", "app-db-1", "psql", "-U", "personal_workspace", "-d", "postgres", "-v", "ON_ERROR_STOP=1"],
+                { cwd: mainProjectPath, input: dropStatements.join("\n") + "\n" }
+              )
+              if (dropRes.exitCode !== 0) {
+                throw new Error(`legacy DB drop failed: ${dropRes.stderr.trim() || dropRes.exitCode}`)
+              }
+            }
+          }
+        }
+
+        let syncResult = await syncDb({
+          db: projectDb,
+          appDirInMain,
+          storageRoot,
+          approvedMigrations: [],
+          run,
+        })
+        if (syncResult.kind === "needs-approval") {
+          const items = syncResult.migrations.map((m) => ({
+            label: m.name,
+            detail: m.statements,
+          }))
+          const digest = computeInputDigest(items)
+          const approval = await db.aiOfficeApproval.findFirst({
+            where: { targetId: taskId, scope: "db_delete", digest },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          })
+          if (approval?.action === "revoke") {
+            return await failTask(
+              null,
+              "blocked",
+              "preflight: bạn đã từ chối migration phá dữ liệu trên DB dev, DB dev chưa được cập nhật. Sửa migration trên main rồi chạy lại task.",
+              { stage: "preflight" }
+            )
+          }
+          if (approval) {
+            syncResult = await syncDb({
+              db: projectDb,
+              appDirInMain,
+              storageRoot,
+              approvedMigrations: syncResult.migrations.map((m) => m.name),
+              run,
+            })
+          } else {
+            return await failTask(null, "blocked", "Migration trên main có câu lệnh phá dữ liệu trên DB dev", {
+              stage: "preflight",
+              input: {
+                kind: "approve_db_delete",
+                items,
+                migrations: syncResult.migrations.map((m) => m.name),
+                dumpPath: path.join(storageRoot, "db-dumps", projectDb.key, "<timestamp>.sql"),
+              },
+            })
+          }
+        }
+        if (syncResult.kind === "restored") {
+          return await failTask(
+            null,
+            "blocked",
+            `preflight: dev DB migration failed and restored from ${syncResult.dump}: ${syncResult.error}`,
+            { stage: "preflight" }
+          )
+        }
+
+        const envResult = await writeEnv({
+          db: projectDb,
+          appDirInWorktree,
+          appDirInMain,
+          key: project.key,
+          storageRoot,
+          run,
+        })
+        if (envResult.missing.length > 0) {
+          return await failTask(null, "blocked", "Thiếu biến môi trường trong .env.example", {
+            stage: "preflight",
+            input: { kind: "missing_env", items: envResult.missing },
+          })
+        }
+
+        return null
+      } catch (err) {
+        return await failTask(null, "blocked", `preflight: ${(err as Error).message}`, {
+          stage: "preflight",
+        })
+      }
+    }
+
+    const preflightStop = await preflight()
+    if (preflightStop) return { finalState: preflightStop }
 
     let stage = await startStage(cur.state)
     while (stage) {

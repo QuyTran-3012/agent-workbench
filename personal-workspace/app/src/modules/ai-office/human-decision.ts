@@ -47,7 +47,7 @@ export async function approvedScopeGrants(db: PrismaTransactionClient, taskId: s
   return [...new Set(events.flatMap((e) => ((e.payload as { files?: string[] } | null)?.files ?? [])))]
 }
 
-/** The open question for a task that stopped because every remaining finding needs a person; null otherwise. */
+/** The open question for a task that stopped because every remaining finding needs a person; null otherwise (legacy tasks only). */
 export async function getTaskDecision(
   db: PrismaTransactionClient,
   taskId: string,
@@ -56,8 +56,8 @@ export async function getTaskDecision(
   const task = await db.aiOfficeTask.findUnique({ where: { id: taskId }, include: { plan: true } })
   if (!task || task.state !== "NEEDS_INPUT") return null
   const failure = await db.aiOfficeEvent.findFirst({ where: { taskId, type: "task.needs_input" }, orderBy: { id: "desc" } })
-  const payload = failure?.payload as { stage?: string; reason?: string; agentRunId?: string } | undefined
-  if (!payload?.agentRunId) return null
+  const payload = failure?.payload as { stage?: string; reason?: string; agentRunId?: string; inputKind?: string } | undefined
+  if (!payload?.agentRunId || payload.inputKind) return null
   const execution = await loadTaskExecution(db, task.plan, task)
   const approved = [...(execution?.allowedFiles ?? []), ...(await approvedScopeGrants(db, taskId))]
   let review = ""
