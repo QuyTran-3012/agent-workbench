@@ -332,3 +332,47 @@ export function loadLocalTestDbConfig(home: string = os.homedir()): string[] {
   }
   return loaded
 }
+
+export function loadWorktreeTestEnv(envPath: string = path.resolve(process.cwd(), ".env")): boolean {
+  if (process.env.DATABASE_URL_TEST || !fs.existsSync(envPath)) {
+    return false
+  }
+
+  const lines = fs.readFileSync(envPath, "utf-8").split(/\r?\n/)
+  let testUrl: string | undefined
+  for (const rawLine of lines) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith("#")) continue
+    const match = /^DATABASE_URL_TEST\s*=\s*(.+)$/.exec(line)
+    if (match) {
+      testUrl = match[1].trim().replace(/^(['"])(.*)\1$/, "$2")
+      break
+    }
+  }
+
+  if (!testUrl) {
+    return false
+  }
+
+  const endpoint = parseDatabaseUrl(testUrl)
+  process.env.DATABASE_URL_TEST = testUrl
+
+  if (!process.env.DATABASE_PROVISION_METADATA && !process.env.TEST_DB_METADATA) {
+    const isolatedDevDb = endpoint.database.endsWith("_test")
+      ? endpoint.database.replace(/_test$/, "_dev")
+      : `${endpoint.database}_dev`
+    const metadata: DatabaseProvisionMetadata = {
+      confirmed: true,
+      testTarget: endpoint,
+      devTarget: {
+        host: endpoint.host,
+        port: endpoint.port,
+        database: isolatedDevDb,
+        role: endpoint.role ? `${endpoint.role}_dev_isolated` : "dev_isolated",
+      },
+    }
+    process.env.DATABASE_PROVISION_METADATA = JSON.stringify(metadata)
+  }
+
+  return true
+}

@@ -2,7 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import { loadLocalTestDbConfig } from "./target"
+import { loadLocalTestDbConfig, loadWorktreeTestEnv } from "./target"
 
 describe("loadLocalTestDbConfig (TASK-102)", () => {
   const keys = ["DATABASE_URL_TEST", "DATABASE_PROVISION_METADATA", "DATABASE_DUMP_PATH"]
@@ -34,5 +34,36 @@ describe("loadLocalTestDbConfig (TASK-102)", () => {
 
   it("returns nothing when the file does not exist", () => {
     expect(loadLocalTestDbConfig(fs.mkdtempSync(path.join(os.tmpdir(), "mekong-empty-")))).toEqual([])
+  })
+
+  it("loads DATABASE_URL_TEST and synthesizes metadata from worktree .env", () => {
+    const originalMeta = process.env.DATABASE_PROVISION_METADATA
+    try {
+      for (const k of keys) delete process.env[k]
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mekong-env-"))
+      const envFile = path.join(dir, ".env")
+      fs.writeFileSync(
+        envFile,
+        "DATABASE_URL=postgresql://u:p@127.0.0.1:5434/my_app_test\nDATABASE_URL_TEST=postgresql://u:p@127.0.0.1:5434/my_app_test\n"
+      )
+      expect(loadWorktreeTestEnv(envFile)).toBe(true)
+      expect(process.env.DATABASE_URL_TEST).toBe("postgresql://u:p@127.0.0.1:5434/my_app_test")
+      const meta = JSON.parse(process.env.DATABASE_PROVISION_METADATA!)
+      expect(meta.confirmed).toBe(true)
+      expect(meta.testTarget.database).toBe("my_app_test")
+      expect(meta.devTarget.database).toBe("my_app_dev")
+    } finally {
+      if (originalMeta === undefined) delete process.env.DATABASE_PROVISION_METADATA
+      else process.env.DATABASE_PROVISION_METADATA = originalMeta
+    }
+  })
+
+  it("does not override existing DATABASE_URL_TEST when loading worktree .env", () => {
+    process.env.DATABASE_URL_TEST = "postgresql://keep@127.0.0.1:5434/keep_test"
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mekong-env-"))
+    const envFile = path.join(dir, ".env")
+    fs.writeFileSync(envFile, "DATABASE_URL_TEST=postgresql://other@127.0.0.1:5434/other_test\n")
+    expect(loadWorktreeTestEnv(envFile)).toBe(false)
+    expect(process.env.DATABASE_URL_TEST).toContain("keep_test")
   })
 })

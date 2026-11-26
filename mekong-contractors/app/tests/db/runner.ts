@@ -1,6 +1,10 @@
-import { spawn } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
+import os from "node:os"
+import path from "node:path"
 import {
   loadLocalTestDbConfig,
+  loadWorktreeTestEnv,
+  parseDatabaseUrl,
   requireDatabaseDump,
   validateTestDatabaseTarget,
 } from "./target"
@@ -146,7 +150,28 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   }
 
   try {
-    if (command === "integration") loadLocalTestDbConfig()
+    if (command === "integration") {
+      const loadedFromEnv = loadWorktreeTestEnv()
+      if (loadedFromEnv) {
+        if (
+          !process.env.DATABASE_DUMP_PATH &&
+          !process.env.DATABASE_DUMP_PROOF &&
+          !process.env.DATABASE_DUMP_EVIDENCE
+        ) {
+          const testUrl = process.env.DATABASE_URL_TEST!
+          const endpoint = parseDatabaseUrl(testUrl)
+          if (endpoint.database.endsWith("_test")) {
+            const dumpFile = path.join(os.tmpdir(), `${endpoint.database}-${process.pid}.sql`)
+            execFileSync("pg_dump", ["--schema-only", "-f", dumpFile, testUrl], {
+              stdio: "ignore",
+            })
+            process.env.DATABASE_DUMP_PATH = dumpFile
+          }
+        }
+      } else {
+        loadLocalTestDbConfig()
+      }
+    }
     const result = checkPreconditions(command, extraArgs)
     console.log(`[DB RUNNER] Bằng chứng dump hợp lệ: ${result.dumpPath} (không ghi URL/credential)`)
     console.log(`[DB RUNNER] Khởi chạy subprocess: ${result.subcommand} ${result.args.join(" ")}`)
