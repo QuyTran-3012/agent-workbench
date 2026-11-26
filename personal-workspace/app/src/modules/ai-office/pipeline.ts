@@ -14,7 +14,7 @@ import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapt
 import { assertSafeArtifactPath, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
-import { commitTaskBranch, ProtectedBranchError } from "./git-policy"
+import { commitTaskBranch, OutsideProjectError, ProtectedBranchError, type CommitTaskReport } from "./git-policy"
 import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./handoffs"
 import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
@@ -81,6 +81,52 @@ const RELEASE_STAGES = new Set([
   "deployment",
 ])
 const FORWARD: TaskState[] = ["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"]
+
+function formatGitReport(report: CommitTaskReport): string {
+  const lines: string[] = ["# Báo cáo Git", ""]
+
+  lines.push("## File đã ignore")
+  if (report.ignored.length === 0) {
+    lines.push("- Không có")
+  } else {
+    for (const item of report.ignored) {
+      lines.push(`- \`${item.file}\` (lớp ${item.layer}, pattern: \`${item.pattern}\`)`)
+    }
+  }
+  lines.push("")
+
+  lines.push("## File ngoài plan")
+  if (report.outsidePlan.length === 0) {
+    lines.push("- Không có")
+  } else {
+    for (const file of report.outsidePlan) {
+      lines.push(`- \`${file}\``)
+    }
+  }
+  lines.push("")
+
+  lines.push("## File chưa commit")
+  if (report.held.length === 0) {
+    lines.push("- Không có")
+  } else {
+    for (const item of report.held) {
+      lines.push(`- \`${item.file}\` (${item.reason})`)
+    }
+  }
+  lines.push("")
+
+  lines.push("## File đã xóa")
+  if (report.deleted.length === 0) {
+    lines.push("- Không có")
+  } else {
+    for (const file of report.deleted) {
+      lines.push(`- \`${file}\``)
+    }
+  }
+  lines.push("")
+
+  return lines.join("\n")
+}
 
 type Control = "PAUSE_REQUESTED" | "CANCEL_REQUESTED"
 const isControl = (s: string): s is Control => s === "PAUSE_REQUESTED" || s === "CANCEL_REQUESTED"
@@ -946,25 +992,51 @@ ${execution.verification.join("\n")}` : "",
 
     const next = stages[stages.indexOf("git") + 1]
     let receipt: { path: string; sha256: string } | null = null
+    let reportArtifact: { path: string; sha256: string } | null = null
     let decision: Decision = { kind: "next" }
 
+    let generated: string[] = []
     try {
-      const { sha } = await commit({
+      const setupDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/setup`)
+      const genRaw = await readArtifact(setupDir, "generated.json")
+      const parsed = JSON.parse(genRaw.content)
+      if (Array.isArray(parsed)) {
+        generated = parsed.filter((item): item is string => typeof item === "string")
+      }
+    } catch {
+      // No generated.json yet; treat as empty.
+    }
+
+    try {
+      const { sha, report } = await commit({
         worktreePath: wt.path,
         branch: wt.branch,
         message: commitMessage,
-        allowedFiles: execution?.stageContext ? execution.allowedFiles : undefined,
+        projectDir,
+        generated,
+        allowedFiles: execution?.allowedFiles,
         baseBranch: project.defaultBranch,
         protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
         run,
       })
       const gitDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/git`)
       await fsp.mkdir(gitDir, { recursive: true })
-      const w = await writeArtifactAtomic(gitDir, "git-receipt.json", JSON.stringify({ branch: wt.branch, sha }))
+      const safeReport: CommitTaskReport = report ?? { ignored: [], held: [], outsidePlan: [], deleted: [] }
+      const reportWrite = await writeArtifactAtomic(gitDir, "git-report.md", redactSecrets(formatGitReport(safeReport)))
+      reportArtifact = { path: `${taskId}/git/git-report.md`, sha256: reportWrite.sha256 }
+      const w = await writeArtifactAtomic(
+        gitDir,
+        "git-receipt.json",
+        JSON.stringify({ branch: wt.branch, sha, reportPath: reportArtifact.path })
+      )
       receipt = { path: `${taskId}/git/git-receipt.json`, sha256: w.sha256 }
     } catch (e) {
-      const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
-      decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
+      if (e instanceof OutsideProjectError) {
+        decision = await loopOrFail(`git: ${e.message}`)
+      } else {
+        const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
+        decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
+      }
     }
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
@@ -977,11 +1049,24 @@ ${execution.verification.join("\n")}` : "",
       throw e
     }
 
-    if (state === "FAILED" || state === "COMPLETED") return { done: true, state }
-    return { done: false, next }
+    if (state === "FAILED" || state === "NEEDS_INPUT" || state === "COMPLETED") return { done: true, state }
+    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
 
     function completeGitStage() {
       return db.$transaction(async (tx): Promise<TaskState> => {
+        if (reportArtifact) {
+          await tx.aiOfficeArtifact.create({
+            data: {
+              taskId,
+              planId: task0.planId,
+              path: reportArtifact.path,
+              type: "markdown",
+              sha256: reportArtifact.sha256,
+              producedByRunId: null,
+              version: 1,
+            },
+          })
+        }
         if (receipt) {
           await tx.aiOfficeArtifact.create({
             data: {
@@ -998,10 +1083,17 @@ ${execution.verification.join("\n")}` : "",
 
         if (decision.kind === "fail") {
           await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
-          await hop(tx, "FAILED")
+          const to = decision.needsInput ? "NEEDS_INPUT" : "FAILED"
+          await hop(tx, to)
           await ev(tx, "run.failed", { stage: "git" })
-          await ev(tx, "task.failed", { stage: "git", errorKind: decision.errorKind, reason })
-          return "FAILED"
+          await ev(tx, decision.needsInput ? "task.needs_input" : "task.failed", { stage: "git", errorKind: decision.errorKind, reason })
+          return to
+        }
+
+        if (decision.kind === "loop") {
+          await ev(tx, "run.failed", { stage: "git" })
+          await hop(tx, "RUNNING", { reason })
+          return "RUNNING"
         }
 
         await ev(tx, "run.completed", { stage: "git" })

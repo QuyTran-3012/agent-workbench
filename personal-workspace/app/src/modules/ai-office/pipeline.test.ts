@@ -149,7 +149,7 @@ beforeEach(() => {
     }
     return {} as never
   })
-  commit.mockReset().mockResolvedValue({ sha: "abc123" })
+  commit.mockReset().mockResolvedValue({ sha: "abc123", report: { ignored: [], held: [], outsidePlan: [], deleted: [] } })
   vi.mocked(killOwnedProcessTree).mockClear()
 })
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
@@ -588,7 +588,7 @@ describe("runTaskPipeline", () => {
     const h = makeDb()
     commit.mockImplementation(async () => {
       h.setTaskState("PAUSE_REQUESTED")
-      return { sha: "abc123" }
+      return { sha: "abc123", report: { ignored: [], held: [], outsidePlan: [], deleted: [] } }
     })
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(res.finalState).toBe("PAUSED")
@@ -1496,5 +1496,49 @@ describe("Project directory isolation", () => {
     expect(prepPaths).toEqual([projPath])
     const saved = JSON.parse(fs.readFileSync(path.join(setupDir, "generated.json"), "utf8"))
     expect(saved).toEqual(["app/new.ts", "app/old.ts"])
+  })
+
+  it("runs scope check even without stageContext", async () => {
+    const h = makeDb()
+    fs.mkdirSync(path.join(tmp, "wt", "mekong-contractors"), { recursive: true })
+    h.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: ["mekong-contractors/src/"] } }
+    const { OutsideProjectError } = await import("./git-policy")
+    commit
+      .mockRejectedValueOnce(new OutsideProjectError(["other-project/bad.txt"]))
+      .mockResolvedValueOnce({
+        sha: "def456",
+        report: {
+          ignored: [{ file: ".env", layer: 1, pattern: ".env*" }],
+          held: [{ file: "big.bin", reason: "large" }],
+          outsidePlan: ["mekong-contractors/extra.txt"],
+          deleted: ["mekong-contractors/old.txt"],
+        },
+      })
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      run: async (_bin, args) => ({
+        exitCode: args.includes("--show-prefix") ? 0 : 1,
+        stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "",
+        stderr: "",
+        durationMs: 1,
+        timedOut: false,
+      }),
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledTimes(2)
+    expect(commit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectDir: "mekong-contractors/",
+        allowedFiles: ["mekong-contractors/src/"],
+        generated: [],
+      })
+    )
+    const reportPath = path.join(tmp, "art", "t1", "git", "git-report.md")
+    const reportText = fs.readFileSync(reportPath, "utf8")
+    expect(reportText).toContain("## File đã ignore")
+    expect(reportText).toContain("## File ngoài plan")
+    expect(reportText).toContain("## File chưa commit")
+    expect(reportText).toContain("## File đã xóa")
+    const receipt = JSON.parse(fs.readFileSync(path.join(tmp, "art", "t1", "git", "git-receipt.json"), "utf8"))
+    expect(receipt.reportPath).toBe("t1/git/git-report.md")
   })
 })

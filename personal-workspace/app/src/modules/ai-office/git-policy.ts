@@ -7,6 +7,13 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { recordAuditLog } from "./audit"
 import { recordEvent } from "./events"
+import {
+  applyIgnore,
+  classifyChanges,
+  listTrackedIgnorable,
+  type HeldFile,
+  type IgnoreHit,
+} from "./ignore-check"
 import type { HostCommandRunner } from "./process"
 import type { Channel } from "./types"
 import { RUNTIME_BRANCH_PREFIX } from "./worktrees"
@@ -25,10 +32,24 @@ export class NonRuntimeBranchError extends Error {
   }
 }
 
+export class OutsideProjectError extends Error {
+  constructor(files: string[]) {
+    super(`Changes outside project folder: ${files.slice(0, 10).join(", ")}`)
+    this.name = "OutsideProjectError"
+  }
+}
+
 export function assertRuntimeBranch(branch: string, protectedBranches: string[]): void {
   if (protectedBranches.includes(branch)) throw new ProtectedBranchError(branch)
   if (!branch.startsWith(RUNTIME_BRANCH_PREFIX) || branch.length === RUNTIME_BRANCH_PREFIX.length)
     throw new NonRuntimeBranchError(branch)
+}
+
+export interface CommitTaskReport {
+  ignored: IgnoreHit[]
+  held: HeldFile[]
+  outsidePlan: string[]
+  deleted: string[]
 }
 
 /** Backend-only commit in a task worktree. The message goes through a file (-F), never argv. */
@@ -36,12 +57,14 @@ export async function commitTaskBranch(opts: {
   worktreePath: string
   branch: string
   message: string
+  projectDir: string
+  generated: string[]
   allowedFiles?: string[]
   /** Branch the task branched from; the scope check covers commits made since then. */
   baseBranch?: string
   protectedBranches: string[]
   run: HostCommandRunner
-}): Promise<{ sha: string }> {
+}): Promise<{ sha: string; report: CommitTaskReport }> {
   const { worktreePath: cwd, run } = opts
   assertRuntimeBranch(opts.branch, opts.protectedBranches)
 
@@ -56,18 +79,58 @@ export async function commitTaskBranch(opts: {
   if (current !== opts.branch) throw new Error(`Worktree is on '${current}', expected '${opts.branch}'`)
   assertRuntimeBranch(current, opts.protectedBranches)
 
-  if (opts.allowedFiles?.length) {
-    // Diff from the branch point, not HEAD: an agent may have committed out-of-scope files itself.
-    const from = opts.baseBranch ? await git(["merge-base", "HEAD", opts.baseBranch]) : "HEAD"
-    const changed = await git(["diff", "--name-only", "-z", "--no-renames", from])
-    const untracked = await git(["ls-files", "--others", "--exclude-standard", "-z"])
-    const outside = [...new Set((changed + untracked).split("\0").filter(Boolean))]
-      .filter((file) => !opts.allowedFiles!.some((allowed) =>
-        file === allowed || (allowed.endsWith("/") && file.startsWith(allowed))
-      ))
-    if (outside.length) throw new Error(`Changes outside approved task files: ${outside.slice(0, 10).join(", ")}`)
+  const normalizedProjectDir = opts.projectDir
+    ? `${opts.projectDir.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "")}/`
+    : ""
+  const projectPath = normalizedProjectDir
+    ? path.join(cwd, normalizedProjectDir.slice(0, -1))
+    : cwd
+
+  // Diff from the branch point, not HEAD: an agent may have committed out-of-scope files itself.
+  const from = opts.baseBranch ? await git(["merge-base", "HEAD", opts.baseBranch]) : "HEAD"
+  const changed = await git(["diff", "--name-only", "-z", "--no-renames", from])
+  const untracked = await git(["ls-files", "--others", "--exclude-standard", "-z"])
+  const deletedRaw = await git(["diff", "--name-only", "--diff-filter=D", "-z", "--no-renames", from])
+  const deleted = [...new Set(deletedRaw.split("\0").filter(Boolean))]
+  const allFiles = [...new Set([...changed.split("\0"), ...untracked.split("\0")].filter(Boolean))]
+
+  if (normalizedProjectDir) {
+    const outsideProject = allFiles.filter((file) => !file.startsWith(normalizedProjectDir))
+    if (outsideProject.length) throw new OutsideProjectError(outsideProject)
   }
-  await git(["add", "-A"])
+
+  const toProjectRel = (repoRel: string) =>
+    normalizedProjectDir ? repoRel.slice(normalizedProjectDir.length) : repoRel
+  const toRepoRel = (projRel: string) =>
+    normalizedProjectDir ? `${normalizedProjectDir}${projRel}` : projRel
+
+  const trackedIgnorable = await listTrackedIgnorable(projectPath, run)
+  const candidates = [...new Set([...allFiles.map(toProjectRel), ...trackedIgnorable])]
+  const { ignore, hold } = await classifyChanges({
+    projectPath,
+    files: candidates,
+    generated: opts.generated,
+  })
+  await applyIgnore({ projectPath, hits: ignore, run })
+
+  const ignoredRepoSet = new Set(ignore.map((hit) => toRepoRel(hit.file)))
+  const outsidePlan = opts.allowedFiles?.length
+    ? allFiles.filter(
+        (file) =>
+          !ignoredRepoSet.has(file) &&
+          !opts.allowedFiles!.some((allowed) => file === allowed || (allowed.endsWith("/") && file.startsWith(allowed)))
+      )
+    : []
+
+  const addArgs = [
+    "add",
+    "-A",
+    "--",
+    normalizedProjectDir || ".",
+    ...hold.map((item) => `:(exclude)${toRepoRel(item.file)}`),
+  ]
+  await git(addArgs)
+
   // Nothing staged (e.g. redelivery after a crash post-commit): report the existing HEAD.
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd })
   if (staged.exitCode !== 0) {
@@ -80,7 +143,10 @@ export async function commitTaskBranch(opts: {
       fs.rmSync(dir, { recursive: true, force: true })
     }
   }
-  return { sha: await git(["rev-parse", "HEAD"]) }
+  return {
+    sha: await git(["rev-parse", "HEAD"]),
+    report: { ignored: ignore, held: hold, outsidePlan, deleted },
+  }
 }
 
 export class PushNotApprovedError extends Error {

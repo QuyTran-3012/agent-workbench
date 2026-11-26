@@ -6,6 +6,7 @@ import path from "node:path"
 import { runHostCommand } from "./process"
 import {
   NonRuntimeBranchError,
+  OutsideProjectError,
   ProtectedBranchError,
   PushNotApprovedError,
   approvePushService,
@@ -33,7 +34,13 @@ beforeEach(() => {
 })
 afterEach(() => fs.rmSync(repo, { recursive: true, force: true }))
 
-const base = () => ({ worktreePath: repo, protectedBranches: ["main"], run: runHostCommand })
+const base = () => ({
+  worktreePath: repo,
+  projectDir: "",
+  generated: [] as string[],
+  protectedBranches: ["main"],
+  run: runHostCommand,
+})
 
 describe("git policy", () => {
   it("assertRuntimeBranch distinguishes protected and non-runtime branches", () => {
@@ -59,26 +66,135 @@ describe("git policy", () => {
     )
   })
 
-  it("rejects changes outside the approved scope before staging them", async () => {
+  it("allows files in project but outside plan and reports them", async () => {
     git("checkout", "-b", "ai-office/TASK-1")
-    fs.mkdirSync(path.join(repo, "src"))
-    fs.writeFileSync(path.join(repo, "src", "ok.txt"), "ok")
-    fs.writeFileSync(path.join(repo, "outside.txt"), "outside")
-    const options = { ...base(), branch: "ai-office/TASK-1", message: "scope", allowedFiles: ["src/"] }
-    await expect(commitTaskBranch(options)).rejects.toThrow("outside.txt")
-    expect(git("diff", "--cached", "--name-only")).toBe("")
-    fs.unlinkSync(path.join(repo, "outside.txt"))
-    await commitTaskBranch(options)
-    expect(git("show", "--format=", "--name-only", "HEAD")).toBe("src/ok.txt")
+    fs.mkdirSync(path.join(repo, "mekong-contractors", "src"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "src", "ok.txt"), "ok")
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "extra.txt"), "extra")
+    const result = await commitTaskBranch({
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "scope",
+      allowedFiles: ["mekong-contractors/src/"],
+    })
+    expect(result.report.outsidePlan).toEqual(["mekong-contractors/extra.txt"])
+    expect(git("show", "--format=", "--name-only", "HEAD").split("\n").sort()).toEqual([
+      "mekong-contractors/extra.txt",
+      "mekong-contractors/src/ok.txt",
+    ])
   })
 
-  it("rejects out-of-scope files the agent already committed itself", async () => {
+  it("rejects changes outside project folder", async () => {
     git("checkout", "-b", "ai-office/TASK-1")
-    fs.writeFileSync(path.join(repo, "outside.txt"), "outside")
+    fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "ok.txt"), "ok")
+    fs.writeFileSync(path.join(repo, "other-project.txt"), "outside")
+    const options = {
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "scope",
+    }
+    await expect(commitTaskBranch(options)).rejects.toThrow(OutsideProjectError)
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+
+    // Also catches out-of-project files the agent already committed itself since baseBranch
+    fs.unlinkSync(path.join(repo, "other-project.txt"))
+    fs.writeFileSync(path.join(repo, "committed-outside.txt"), "outside")
     git("add", ".")
     git("commit", "-m", "agent commit")
-    const options = { ...base(), branch: "ai-office/TASK-1", message: "scope", allowedFiles: ["src/"], baseBranch: "main" }
-    await expect(commitTaskBranch(options)).rejects.toThrow("outside.txt")
+    await expect(commitTaskBranch({ ...options, baseBranch: "main" })).rejects.toThrow(OutsideProjectError)
+  })
+
+  it("adds only inside project, root project uses \".\"", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "a.txt"), "a")
+    const calls1: string[][] = []
+    const spyRun1 = (async (bin: string, args: string[], o: { cwd: string }) => {
+      calls1.push(args)
+      return runHostCommand(bin as "git", args, o)
+    }) as never
+    await commitTaskBranch({
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "sub",
+      run: spyRun1,
+    })
+    expect(calls1.find((a) => a[0] === "add")).toEqual(["add", "-A", "--", "mekong-contractors/"])
+
+    fs.writeFileSync(path.join(repo, "root.txt"), "r")
+    const calls2: string[][] = []
+    const spyRun2 = (async (bin: string, args: string[], o: { cwd: string }) => {
+      calls2.push(args)
+      return runHostCommand(bin as "git", args, o)
+    }) as never
+    await commitTaskBranch({
+      ...base(),
+      projectDir: "",
+      branch: "ai-office/TASK-1",
+      message: "root",
+      run: spyRun2,
+    })
+    expect(calls2.find((a) => a[0] === "add")).toEqual(["add", "-A", "--", "."])
+  })
+
+  it("untracks generated prisma files already committed", async () => {
+    const genDir = path.join(repo, "mekong-contractors", "app", "src", "generated", "prisma")
+    fs.mkdirSync(genDir, { recursive: true })
+    fs.writeFileSync(path.join(genDir, "a.ts"), "export const x = 1\n")
+    git("add", ".")
+    git("commit", "-m", "commit generated")
+
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "ok.txt"), "ok")
+
+    const rmCalls: string[][] = []
+    const spyRun = (async (bin: string, args: string[], o: { cwd: string }) => {
+      if (args[0] === "rm") rmCalls.push(args)
+      return runHostCommand(bin as "git", args, o)
+    }) as never
+
+    const result = await commitTaskBranch({
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "untrack",
+      run: spyRun,
+    })
+    expect(rmCalls.length).toBeGreaterThan(0)
+    expect(rmCalls[0]).toEqual(expect.arrayContaining(["rm", "-r", "--cached", "--quiet", "--", "app/src/generated/prisma/a.ts"]))
+    const gitignore = fs.readFileSync(path.join(repo, "mekong-contractors", ".gitignore"), "utf8")
+    expect(gitignore).toContain("src/generated/")
+    expect(result.report.ignored).toEqual(
+      expect.arrayContaining([expect.objectContaining({ file: "app/src/generated/prisma/a.ts", pattern: "src/generated/" })])
+    )
+  })
+
+  it("held files are not staged", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "ok.txt"), "ok")
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "big.bin"), Buffer.alloc(2 * 1024 * 1024, 65))
+
+    const addCalls: string[][] = []
+    const spyRun = (async (bin: string, args: string[], o: { cwd: string }) => {
+      if (args[0] === "add") addCalls.push(args)
+      return runHostCommand(bin as "git", args, o)
+    }) as never
+
+    const result = await commitTaskBranch({
+      ...base(),
+      projectDir: "mekong-contractors/",
+      branch: "ai-office/TASK-1",
+      message: "hold large",
+      run: spyRun,
+    })
+    expect(addCalls[0]).toEqual(["add", "-A", "--", "mekong-contractors/", ":(exclude)mekong-contractors/big.bin"])
+    expect(result.report.held).toEqual([{ file: "big.bin", reason: "large" }])
+    expect(git("show", "--format=", "--name-only", "HEAD")).toBe("mekong-contractors/ok.txt")
   })
 
   it("commits on ai-office/TASK-1 and returns the HEAD sha", async () => {
