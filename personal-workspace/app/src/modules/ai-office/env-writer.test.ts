@@ -181,6 +181,28 @@ describe("writeEnvFiles", () => {
     })
   })
 
+  it("does not create the app folder in main when it does not exist there yet", async () => {
+    const root = await makeTempDir()
+    const appDirInWorktree = path.join(root, "wt", "app")
+    const appDirInMain = path.join(root, "main", "app")
+    await fs.mkdir(appDirInWorktree, { recursive: true })
+    await fs.writeFile(path.join(appDirInWorktree, ".env.example"), "DATABASE_URL=\n", "utf8")
+    const { run } = createFakeRunner({ gitIgnored: true })
+
+    const res = await writeEnvFiles({
+      db: makeProjectDb(),
+      appDirInWorktree,
+      appDirInMain,
+      key: "mekong-contractors",
+      storageRoot: path.join(root, "storage"),
+      run,
+    })
+
+    expect(res.missing).toEqual([])
+    await expect(fs.stat(path.join(appDirInWorktree, ".env"))).resolves.toBeTruthy()
+    await expect(fs.stat(appDirInMain)).rejects.toThrow()
+  })
+
   it("reports missing non-DB keys and writes nothing", async () => {
     const root = await makeTempDir()
     const appDirInWorktree = path.join(root, "wt", "app")

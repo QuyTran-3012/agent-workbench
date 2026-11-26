@@ -52,6 +52,16 @@ describe("renderInputRequestHtml", () => {
     expect(html).not.toContain("<script>")
   })
 
+  it("html carries its own CSP so it is safe when shown through srcDoc", () => {
+    const html = renderInputRequestHtml({
+      taskKey: "TASK-1",
+      taskTitle: "t",
+      stage: "preflight",
+      request: { kind: "missing_env", items: [{ key: "FOO", comment: "" }] },
+    })
+    expect(html).toContain(`http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"`)
+  })
+
   it("html never contains env values", () => {
     const secretVal = "super-secret-token-value-999"
     const html = renderInputRequestHtml({

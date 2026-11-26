@@ -169,6 +169,7 @@ export function renderInputRequestHtml(input: {
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${taskKey} — Cần bạn xử lý</title>
   <style>

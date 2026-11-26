@@ -100,8 +100,25 @@ export function InputRequestDialog({
   } | null>(null)
   const [envValues, setEnvValues] = React.useState<Record<string, string>>({})
   const [note, setNote] = React.useState("")
+  const [requestHtml, setRequestHtml] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+
+  // The page is shown through srcDoc: a sandboxed iframe that navigates to the route rendered blank in the browser pane.
+  // The HTML is built by the pipeline from a fixed template with escaped values, and carries its own CSP.
+  React.useEffect(() => {
+    if (!open || !taskId) return
+    let active = true
+    fetch(`/api/ai-office/tasks/${encodeURIComponent(taskId)}/input-request`)
+      .then((res) => (res.ok ? res.text() : ""))
+      .then((text) => {
+        if (active) setRequestHtml(text)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [open, taskId])
 
   React.useEffect(() => {
     if (!open || !taskId || propInputKind) return
@@ -130,7 +147,6 @@ export function InputRequestDialog({
 
   const inputKind = propInputKind ?? detected?.kind
   const itemLabels = propItemLabels ?? detected?.itemLabels ?? []
-  const iframeSrc = `/api/ai-office/tasks/${encodeURIComponent(taskId)}/input-request`
 
   const handleSubmitEnv = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -195,7 +211,7 @@ export function InputRequestDialog({
         <div className="p-4 overflow-y-auto space-y-4">
           <iframe
             sandbox=""
-            src={iframeSrc}
+            srcDoc={requestHtml}
             title="Chi tiết yêu cầu cần bạn xử lý"
             className="w-full h-72 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white"
           />

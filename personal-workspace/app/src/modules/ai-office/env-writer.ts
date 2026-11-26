@@ -226,16 +226,23 @@ export async function writeEnvFiles(input: {
   }
 
   await ensureEnvGitignored(input.appDirInWorktree, input.run)
-  await ensureEnvGitignored(input.appDirInMain, input.run)
-
   await writeSecretFile(
     path.join(input.appDirInWorktree, ".env"),
     serializeEnvFile(worktreeVars)
   )
-  await writeSecretFile(
-    path.join(input.appDirInMain, ".env"),
-    serializeEnvFile(mainVars)
-  )
+
+  // Only when the app already exists in the main checkout: never create files in a folder that is still empty there.
+  const mainExists = await fs
+    .stat(input.appDirInMain)
+    .then((st) => st.isDirectory())
+    .catch(() => false)
+  if (mainExists) {
+    await ensureEnvGitignored(input.appDirInMain, input.run)
+    await writeSecretFile(
+      path.join(input.appDirInMain, ".env"),
+      serializeEnvFile(mainVars)
+    )
+  }
 
   return { missing: [] }
 }

@@ -142,6 +142,13 @@ export async function syncDevDb(input: {
   const composeProject = `${input.db.key}-db`
   const composeDir = path.dirname(input.db.composeFile)
 
+  // Nothing is merged to main yet (for example a new project whose app only exists on a task branch): nothing to sync.
+  try {
+    await fs.access(path.join(input.appDirInMain, "prisma", "schema.prisma"))
+  } catch {
+    return { kind: "up-to-date" }
+  }
+
   const statusRes = await runPrismaWithDevUrl(["migrate", "status"])
 
   const combinedStatus = `${statusRes.stdout}\n${statusRes.stderr}`
@@ -149,10 +156,10 @@ export async function syncDevDb(input: {
 
   if (statusRes.exitCode !== 0 && !hasHeader) {
     throw new Error(
-      `prisma migrate status failed (exit ${statusRes.exitCode}): ${redactSecrets(
-        (statusRes.stderr || statusRes.stdout).trim(),
-        secrets
-      )}`
+      `prisma migrate status failed (exit ${statusRes.exitCode}): ${
+        redactSecrets((statusRes.stderr || statusRes.stdout).trim(), secrets) ||
+        `prisma could not start in ${input.appDirInMain} (run npm ci there?)`
+      }`
     )
   }
 

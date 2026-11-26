@@ -35,6 +35,11 @@ function makeProjectDb(projectPath: string): ProjectDb {
   }
 }
 
+async function seedSchema(appDir: string): Promise<void> {
+  await fs.mkdir(path.join(appDir, "prisma"), { recursive: true })
+  await fs.writeFile(path.join(appDir, "prisma", "schema.prisma"), "", "utf8")
+}
+
 async function writeMigration(appDir: string, name: string, sql: string): Promise<void> {
   const dir = path.join(appDir, "prisma", "migrations", name)
   await fs.mkdir(dir, { recursive: true })
@@ -140,6 +145,7 @@ describe("syncDevDb", () => {
   it("up-to-date when status lists nothing pending", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     await fs.mkdir(appDir, { recursive: true })
     const db = makeProjectDb(root)
     const { run, runPrisma, calls, prismaCalls } = createFakeRunner({
@@ -166,6 +172,7 @@ describe("syncDevDb", () => {
   it("needs approval before dumping when destructive and not approved", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     const storageRoot = path.join(root, "storage")
     await writeMigration(appDir, "202611260001_drop_old", 'DROP TABLE "OldThing";\n')
     const db = makeProjectDb(root)
@@ -201,6 +208,7 @@ describe("syncDevDb", () => {
   it("approved destructive migration deploys", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     const storageRoot = path.join(root, "storage")
     await writeMigration(appDir, "202611260001_drop_old", 'DROP TABLE "OldThing";\n')
     const db = makeProjectDb(root)
@@ -235,6 +243,7 @@ describe("syncDevDb", () => {
   it("dumps before deploy and keeps newest 5", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     const storageRoot = path.join(root, "storage")
     const db = makeProjectDb(root)
     const dumpDir = path.join(storageRoot, "db-dumps", db.key)
@@ -274,6 +283,7 @@ describe("syncDevDb", () => {
   it("restores from dump when deploy fails", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     const storageRoot = path.join(root, "storage")
     const db = makeProjectDb(root)
     await writeMigration(appDir, "202611260003_bad", 'CREATE TABLE "Broken" ("id" TEXT);\n')
@@ -330,6 +340,7 @@ describe("syncDevDb", () => {
   it("dumps as plain SQL and keeps non-ASCII text intact", async () => {
     const root = await makeTempDir()
     const appDir = path.join(root, "app")
+    await seedSchema(appDir)
     const storageRoot = path.join(root, "storage")
     const db = makeProjectDb(root)
     await writeMigration(appDir, "202611260004_ok", 'CREATE TABLE "Ok" ("id" TEXT);\n')
@@ -348,5 +359,18 @@ describe("syncDevDb", () => {
     if (result.kind === "deployed") {
       expect(await fs.readFile(result.dump, "utf8")).toBe("INSERT INTO t VALUES ('Nguyễn Văn A');\n")
     }
+  })
+
+  it("is up to date without touching prisma when main has no prisma schema yet", async () => {
+    const root = await makeTempDir()
+    const appDir = path.join(root, "app-not-merged")
+    const db = makeProjectDb(root)
+    const { run, runPrisma, calls, prismaCalls } = createFakeRunner()
+
+    const result = await syncDevDb({ db, appDirInMain: appDir, storageRoot: path.join(root, "storage"), approvedMigrations: [], run, runPrisma })
+
+    expect(result).toEqual({ kind: "up-to-date" })
+    expect(prismaCalls).toHaveLength(0)
+    expect(calls).toHaveLength(0)
   })
 })
