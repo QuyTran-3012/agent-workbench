@@ -730,6 +730,8 @@ ${plan.request.body ?? ""}`.trim())
       task0.description ? `Task description:
 ${task0.description}` : "",
       `Thư mục project: ${projectPath}. Chỉ đọc và sửa trong thư mục này; thư mục khác của repo chỉ được đọc khi AGENTS.md của project chỉ định.`,
+      // Plan paths (approved file scope, verification commands such as `npm --prefix mekong-contractors/app ...`) are written from the repository root.
+      projectDir ? `Gốc repo: ${wt.path}. Đường dẫn trong plan (phạm vi file, lệnh kiểm tra) tính từ gốc repo, không phải từ thư mục project: chạy các lệnh đó từ gốc repo.` : "",
       ...graphLines,
       ...planContext,
       ...approvalLines,
@@ -737,7 +739,7 @@ ${task0.description}` : "",
       browserContext,
       stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
       verification ? `Verification directory: ${verificationDir}. Run each check once: ${verification.scripts.map((script) => `npm run ${script}`).join(", ")}.` : "",
-      !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each):
+      !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each, from the repository root; paths are relative to it):
 ${execution.verification.join("\n")}` : "",
       stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only." : "",
       stage === "final-review" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",

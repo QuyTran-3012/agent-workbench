@@ -1453,6 +1453,21 @@ describe("Project directory isolation", () => {
     expect(cwds.length).toBeGreaterThan(0)
     expect(cwds.every((cwd) => cwd === projPath)).toBe(true)
     expect(prompts.every((p) => p.includes(`Thư mục project: ${projPath}.`))).toBe(true)
+    // Plan paths and verification commands are written from the repository root, so the agent is told where that is.
+    expect(prompts.every((p) => p.includes("Gốc repo:") && p.includes("tính từ gốc repo"))).toBe(true)
+  })
+
+  it("does not mention a separate repository root when the project is the repository root", async () => {
+    const h = makeDb()
+    const prompts: string[] = []
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const res = await go(h, async (req) => {
+      prompts.push(fs.readFileSync(req.promptFile, "utf8"))
+      return fake(req)
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(prompts.length).toBeGreaterThan(0)
+    expect(prompts.some((p) => p.includes("Gốc repo:"))).toBe(false)
   })
 
   it("verification appDir resolves from project path", async () => {
