@@ -1,0 +1,44 @@
+{
+  "name": "mekong-app",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "scripts": {
+    "preinstall": "node -e \"console.error('[SEC-A01] Direct npm install/ci without --ignore-scripts is forbidden. Use npm run ci:clean or npm ci --ignore-scripts'); process.exit(1)\"",
+    "ci:clean": "npm ci --ignore-scripts",
+    "install:clean": "npm ci --ignore-scripts",
+    "dev": "next dev",
+    "build": "NODE_ENV=production next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/integration.test.ts'",
+    "db:generate": "prisma generate --config prisma.config.ts",
+    "db:migrate": "jiti tests/db/runner.ts migrate",
+    "db:deploy": "jiti tests/db/runner.ts deploy",
+    "db:status": "jiti tests/db/runner.ts status",
+    "test:integration": "jiti tests/db/runner.ts integration"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "jiti": "2.7.0",
+    "prisma": "7.10.1",
+    "typescript": "^5",
+    "vite": "^7.3.8",
+    "vitest": "5.1.0"
+  }
+}
