@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { ROLE_RULES, resolvePolicy } from "./policy"
+import { resolveConfigPath } from "./skills"
 
 let dir: string
 beforeEach(async () => {
@@ -54,5 +55,25 @@ describe("resolvePolicy", () => {
     await fs.writeFile(path.join(dir, "browser-qa.md"), "# browser-qa")
     const p = await resolvePolicy({ rulesDir: dir, role: "browser-qa-engineer" })
     expect(p.layers.map((l) => l.source)).toEqual(["global.md", "browser-qa.md"])
+  })
+
+  it("global rules allow reading worktree .env and forbid docker and dev DB", async () => {
+    const p = await resolvePolicy({
+      rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+      role: "developer",
+    })
+    const globalText = p.layers[0].text
+    expect(globalText).toContain(".env")
+    expect(globalText).toMatch(/may read.*\.env/i)
+    expect(globalText).toMatch(/never edit/i)
+    expect(globalText).toContain("docker")
+    expect(globalText).toMatch(/never run `docker`/i)
+    expect(globalText).toContain("*_dev")
+    expect(globalText).toContain("*_test")
+    expect(globalText).toContain("*_shadow")
+    expect(globalText).toMatch(/without a dump/i)
+    expect(globalText).toMatch(/printenv/)
+    expect(globalText).toMatch(/\.env\.db/)
+    expect(globalText).toMatch(/Any other database/)
   })
 })
