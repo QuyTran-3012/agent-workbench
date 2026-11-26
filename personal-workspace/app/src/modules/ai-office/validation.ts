@@ -375,7 +375,16 @@ export function parseAndValidateTasksJson(
 
   const result = TasksJsonSchema.safeParse(parsed)
   if (!result.success) {
-    const errorDetails = result.error.issues
+    // tasks.json accepts an array or { tasks: [...] }, so zod reports one opaque "root: Invalid input" for the union.
+    // Show the real problems of the closest alternative (the array form unless the file is an object).
+    const flatten = (issues: z.core.$ZodIssue[]): z.core.$ZodIssue[] =>
+      issues.flatMap((issue) => {
+        if (issue.code !== "invalid_union") return [issue]
+        const branches = (issue as unknown as { errors: z.core.$ZodIssue[][] }).errors
+        const preferred = Array.isArray(parsed) ? branches[0] : branches[branches.length - 1]
+        return flatten(preferred ?? [])
+      })
+    const errorDetails = flatten(result.error.issues)
       .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
       .join("; ")
     throw new TasksJsonValidationError(`tasks.json validation failed: ${errorDetails}`, result.error.issues)

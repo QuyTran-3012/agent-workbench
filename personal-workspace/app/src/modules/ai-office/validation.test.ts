@@ -252,6 +252,26 @@ describe("AI Office Contracts & Validation", () => {
       expect(parsed[0].workflow).toBe("unknown-custom-workflow-id")
     })
 
+    it("reports the real problems instead of one opaque root error", () => {
+      const payload = [
+        {
+          key: "TASK-1",
+          title: "Bad stage and script",
+          stageContext: { "security-review": { documents: [] } },
+          verificationScripts: { appDir: ".", scripts: ["lint", "test:integration"] },
+        },
+      ]
+      let message = ""
+      try {
+        parseAndValidateTasksJson(JSON.stringify(payload))
+      } catch (err) {
+        message = (err as Error).message
+      }
+      expect(message).toContain("security-review")
+      expect(message).toContain("verificationScripts.scripts.1")
+      expect(message).not.toBe("tasks.json validation failed: root: Invalid input")
+    })
+
     it("rejects duplicate task keys", () => {
       const payload = [
         { key: "TASK-1", title: "Task 1" },

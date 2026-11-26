@@ -32,7 +32,7 @@ import { recordEvent } from "./events"
 import { resolveEffectiveProfiles, type ProfileSnapshotItem } from "./roles"
 import { loadDefaultSkillRegistry, resolveConfigPath, validateStageSkills, type ValidCli } from "./skills"
 import { redactSecrets } from "./adapters/claude"
-import type { StageRunner, StageRunOutcome } from "./adapters/types"
+import { EXECUTION_STAGES, type StageRunner, type StageRunOutcome } from "./adapters/types"
 import { resolvePolicy } from "./policy"
 import { runHostCommand, type HostCommandRunner, type ProcessExecutionOptions, type ProcessExecutionResult } from "./process"
 import { addDetachedWorktree, removeTaskWorktree, taskWorktreePath } from "./worktrees"
@@ -194,8 +194,8 @@ const TASKS_JSON_GUIDE = [
   '  "workflow": "<id from the list>", "requiresUi": true|false, "touchesBackend": true|false, "workflowReason": "<one sentence>" }',
   "requiresUi: the task changes UI code; touchesBackend: the task changes server code, API, database or workers. Both can be true.",
   "Keys are TASK-1, TASK-2, ... in order; dependencies only point to earlier keys (no cycles).",
-  'Set stageContext to an object keyed by stage ID. Each entry selects documents from this plan by filename. Include only material relevant to that stage.',
-  'For Node projects whose complete verification uses standard npm scripts, set verificationScripts to {"appDir":"repo-relative package directory or .","scripts":["lint","typecheck","test","build"]}. Omit it when verification needs other commands or judgment.',
+  `Set stageContext to an object keyed by stage ID; the only valid keys are ${EXECUTION_STAGES.join(", ")} (for example "security", not "security-review"). Each entry is {"documents": ["file.md"]} and selects documents from this plan by filename. Include only material relevant to that stage.`,
+  'For Node projects whose complete verification uses standard npm scripts, set verificationScripts to {"appDir":"repo-relative package directory or .","scripts":["lint","typecheck","test","build"]}. The only allowed script names are lint, typecheck, test and build: any other check (for example an integration test script) goes in "verification" as a full command. Omit verificationScripts when verification needs other commands or judgment.',
   'For Browser QA, set browserQa to {"appDir":"repo-relative app directory or .","routes":["/affected-route"]}. Use literal paths for allowedFiles and a trailing slash for approved directories.',
   "Use the workflow to determine which stages run. Do not create separate tasks just to repeat workflow checks, review, or commit.",
   "Do not write approval or start gates (for example \"only start after the user approves\") into plan.md or task descriptions. The platform records plan approval separately and only starts approved tasks.",
