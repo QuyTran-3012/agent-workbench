@@ -204,7 +204,7 @@ export function QuizCard({
                 <label
                   key={choice.choiceId}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg border p-3 text-sm transition-colors",
+                    "relative flex items-center gap-3 rounded-lg border p-3 text-sm transition-colors",
                     isReadOnly ? "cursor-default" : "cursor-pointer",
                     itemStyle
                   )}
