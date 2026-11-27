@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type {
   AgentRunAttempt,
@@ -40,6 +40,8 @@ export interface StageAttemptsLabels {
   dialogOutputTitle?: string
   dialogLogTitle?: string
   dialogClose?: string
+  copy?: string
+  copied?: string
   events?: Record<string, string>
 }
 
@@ -93,8 +95,6 @@ export function StageAttempts({
     initialData ?? null
   )
   const [isLoading, setIsLoading] = React.useState(!initialData)
-  // Which attempt is shown; null = the latest one.
-  const [pageIndex, setPageIndex] = React.useState<number | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
   const [activeAttempt, setActiveAttempt] = React.useState<AgentRunAttempt | null>(
@@ -114,7 +114,6 @@ export function StageAttempts({
         .then((res) => {
           if (!cancelled) {
             setData(res)
-            setPageIndex(null)
             setIsLoading(false)
           }
         })
@@ -182,49 +181,20 @@ export function StageAttempts({
 
       {!isLoading && !error && data && data.attempts.length > 0 && (
         <div className="flex flex-col gap-2">
-          {(() => {
-            const total = data.attempts.length
-            const current = Math.min(Math.max(pageIndex ?? total - 1, 0), total - 1)
-            return (
-              <div className="flex items-center justify-between">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  aria-label={labels.prev ?? "Lần chạy trước"}
-                  data-testid="attempt-prev"
-                  disabled={current <= 0}
-                  onClick={() => setPageIndex(current - 1)}
-                  className="h-6 px-1.5"
-                >
-                  <ChevronLeft className="size-3.5" />
-                </Button>
-                <span data-testid="attempt-page" className="font-mono text-[11px] text-muted-foreground">
-                  {current + 1}/{total}
-                </span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  aria-label={labels.next ?? "Lần chạy sau"}
-                  data-testid="attempt-next"
-                  disabled={current >= total - 1}
-                  onClick={() => setPageIndex(current + 1)}
-                  className="h-6 px-1.5"
-                >
-                  <ChevronRight className="size-3.5" />
-                </Button>
-              </div>
+          {[...data.attempts]
+            .map((att, idx) => ({ att, fallbackNum: idx + 1 }))
+            .sort(
+              (a, b) =>
+                new Date(b.att.startedAt).getTime() -
+                new Date(a.att.startedAt).getTime()
             )
-          })()}
-          {[Math.min(Math.max(pageIndex ?? data.attempts.length - 1, 0), data.attempts.length - 1)].map((index) => {
-            const attempt = data.attempts[index]
-            const attemptNumber = `#${attempt.attempt ?? index + 1}`
-            const tokensText = `${(attempt.inputTokens ?? 0).toLocaleString("en-US")} in / ${(attempt.outputTokens ?? 0).toLocaleString("en-US")} out / ${(attempt.cachedTokens ?? 0).toLocaleString("en-US")} cached`
-            const costText = formatCost(attempt.costUsd)
-            const durationText = formatDuration(attempt.durationMs)
-            const exitText =
-              attempt.exitCode != null ? `Exit ${attempt.exitCode}` : "-"
+            .map(({ att: attempt, fallbackNum }) => {
+              const attemptNumber = `#${attempt.attempt ?? fallbackNum}`
+              const tokensText = `${(attempt.inputTokens ?? 0).toLocaleString("en-US")} in / ${(attempt.outputTokens ?? 0).toLocaleString("en-US")} out / ${(attempt.cachedTokens ?? 0).toLocaleString("en-US")} cached`
+              const costText = formatCost(attempt.costUsd)
+              const durationText = formatDuration(attempt.durationMs)
+              const exitText =
+                attempt.exitCode != null ? `Exit ${attempt.exitCode}` : "-"
 
             return (
               <div

@@ -17,7 +17,7 @@ const labels: StageAttemptsLabels = {
   outputBtn: "Output",
   logBtn: "Log",
   truncatedNotice: "(đã cắt, chỉ hiện phần cuối)",
-  noLogs: "Chưa có log",
+  noLogs: "không có log cho lần chạy này",
   timelineTab: "Diễn biến",
 }
 
@@ -148,11 +148,12 @@ describe("StageAttempts", () => {
       />
     )
 
-    // Only the latest attempt is shown, with a pager
-    expect(html).not.toContain("btn-input-run-1")
-    expect(html).toMatch(/data-testid="attempt-page"[^>]*>2(<!-- -->)?\/(<!-- -->)?2/)
-    expect(html.match(/<button[^>]*data-testid="attempt-next"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
-    expect(html.match(/<button[^>]*data-testid="attempt-prev"[^>]*>/)![0]).not.toMatch(/\sdisabled=""/)
+    // Both attempts are rendered, newest first (run-2 before run-1)
+    const run2Idx = html.indexOf('data-testid="attempt-row-run-2"')
+    const run1Idx = html.indexOf('data-testid="attempt-row-run-1"')
+    expect(run2Idx).toBeGreaterThan(-1)
+    expect(run1Idx).toBeGreaterThan(-1)
+    expect(run2Idx).toBeLessThan(run1Idx)
 
     // Check row 2 rendered with errorKind + reason
     expect(html).toContain("#2")
@@ -169,6 +170,11 @@ describe("StageAttempts", () => {
     const btn2OutputMatch = html.match(/<button[^>]*data-testid="btn-output-run-2"[^>]*>/)
     expect(btn2OutputMatch).not.toBeNull()
     expect(btn2OutputMatch![0]).toMatch(/\sdisabled(?=[ =>])/)
+
+    // Row 1 input & output buttons are enabled
+    const btn1InputMatch = html.match(/<button[^>]*data-testid="btn-input-run-1"[^>]*>/)
+    expect(btn1InputMatch).not.toBeNull()
+    expect(btn1InputMatch![0]).not.toMatch(/\sdisabled(?=[ =>])/)
 
     // Check totals row
     expect(html).toContain("data-testid=\"stage-attempts-totals\"")
@@ -204,8 +210,6 @@ describe("StageAttempts", () => {
     expect(btn1Match![0]).not.toMatch(/\sdisabled(?=[ =>])/)
 
     expect(html).toContain("superpowers:test-driven-development, ponytail-review")
-    expect(html.match(/<button[^>]*data-testid="attempt-prev"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
-    expect(html.match(/<button[^>]*data-testid="attempt-next"[^>]*>/)![0]).toMatch(/\sdisabled=""/)
   })
 
   it("says skills are not recorded for runs without any", () => {

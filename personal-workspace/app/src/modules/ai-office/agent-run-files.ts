@@ -219,12 +219,21 @@ export async function listStageAttempts(
               .catch(() => null)
             prompt = Boolean(promptStat && promptStat.isFile())
 
+            const rootStdoutStat = await fs.promises
+              .stat(path.join(runDir, "stdout.log"))
+              .catch(() => null)
+            const rootStderrStat = await fs.promises
+              .stat(path.join(runDir, "stderr.log"))
+              .catch(() => null)
+            stdout = Boolean(rootStdoutStat && rootStdoutStat.isFile())
+            stderr = Boolean(rootStderrStat && rootStderrStat.isFile())
+
             const outDir = path.join(runDir, "out")
             const outStat = await fs.promises.stat(outDir).catch(() => null)
             if (outStat && outStat.isDirectory()) {
               const entries = await fs.promises.readdir(outDir)
-              stdout = entries.includes("stdout.log")
-              stderr = entries.includes("stderr.log")
+              stdout = stdout || entries.includes("stdout.log")
+              stderr = stderr || entries.includes("stderr.log")
               outputs = entries
                 .filter(
                   (name) => name !== "stdout.log" && name !== "stderr.log"
@@ -316,8 +325,9 @@ export async function readAgentRunFile(
   root: string = DEFAULT_ARTIFACTS_ROOT
 ): Promise<{ name: string; content: string; size: number; truncated: boolean } | null> {
   const isPrompt = name === "prompt.md"
+  const isRootLog = name === "stdout.log" || name === "stderr.log"
   const isOut = name.startsWith("out/")
-  if (!isPrompt && !isOut) {
+  if (!isPrompt && !isRootLog && !isOut) {
     throw new InvalidAgentRunFileError(name)
   }
   if (isOut) {
@@ -331,33 +341,50 @@ export async function readAgentRunFile(
     }
   }
 
-  let relPath: string
-  if (run.taskId) {
-    relPath = path.posix.join(run.taskId, run.id, name)
-  } else if (run.requestId) {
-    relPath = path.posix.join("planning", run.requestId, run.id, name)
-  } else {
-    throw new InvalidAgentRunFileError(name)
+  const candidateNames = [name]
+  if (isRootLog) {
+    candidateNames.push(`out/${name}`)
+  } else if (name === "out/stdout.log") {
+    candidateNames.push("stdout.log")
+  } else if (name === "out/stderr.log") {
+    candidateNames.push("stderr.log")
   }
 
-  let fullPath: string
-  try {
-    fullPath = assertSafeArtifactPath(root, relPath)
-  } catch {
-    throw new InvalidAgentRunFileError(name)
-  }
+  let fullPath: string | null = null
+  let stat: fs.Stats | null = null
 
-  let stat: fs.Stats
-  try {
-    stat = await fs.promises.stat(fullPath)
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      return null
+  for (const candidate of candidateNames) {
+    let relPath: string
+    if (run.taskId) {
+      relPath = path.posix.join(run.taskId, run.id, candidate)
+    } else if (run.requestId) {
+      relPath = path.posix.join("planning", run.requestId, run.id, candidate)
+    } else {
+      throw new InvalidAgentRunFileError(name)
     }
-    throw err
+
+    let resolvedPath: string
+    try {
+      resolvedPath = assertSafeArtifactPath(root, relPath)
+    } catch {
+      throw new InvalidAgentRunFileError(name)
+    }
+
+    try {
+      const candidateStat = await fs.promises.stat(resolvedPath)
+      if (candidateStat.isFile()) {
+        fullPath = resolvedPath
+        stat = candidateStat
+        break
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw err
+      }
+    }
   }
 
-  if (!stat.isFile()) {
+  if (!fullPath || !stat) {
     return null
   }
 

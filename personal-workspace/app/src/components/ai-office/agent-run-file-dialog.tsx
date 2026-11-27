@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Loader2 } from "lucide-react"
+import { Check, Copy, Loader2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -63,13 +64,14 @@ function DialogContentInner({
   >({})
   const [isLoading, setIsLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [copied, setCopied] = React.useState(false)
 
   const activeFileName = React.useMemo(() => {
     if (initialKind === "input") return "prompt.md"
     if (initialKind === "output") return selectedOutput ? `out/${selectedOutput}` : null
     if (initialKind === "log") {
-      if (selectedLogTab === "stdout") return "out/stdout.log"
-      if (selectedLogTab === "stderr") return "out/stderr.log"
+      if (selectedLogTab === "stdout") return "stdout.log"
+      if (selectedLogTab === "stderr") return "stderr.log"
       return null
     }
     return null
@@ -88,6 +90,9 @@ function DialogContentInner({
         `/api/ai-office/agent-runs/${encodeURIComponent(attempt.id)}/file?name=${encodeURIComponent(activeFileName)}`
       )
         .then(async (res) => {
+          if (res.status === 404) {
+            return { data: null }
+          }
           if (!res.ok) {
             const body = await res.json().catch(() => ({}))
             throw new Error(body.error || "Failed to load file")
@@ -127,13 +132,64 @@ function DialogContentInner({
 
   const currentFileData = activeFileName ? fileCache[activeFileName] : null
 
+  const copyableText = React.useMemo(() => {
+    if (initialKind === "log" && selectedLogTab === "timeline") {
+      if (attempt.events.length === 0) return ""
+      return attempt.events
+        .map((ev) => {
+          const time = formatEventTime(ev.createdAt)
+          const typeLabel =
+            labels.events?.[ev.type] ?? defaultTypeLabels[ev.type] ?? ev.type
+          return `${time} — ${typeLabel}${ev.message ? ` — ${ev.message}` : ""}`
+        })
+        .join("\n")
+    }
+    return currentFileData?.content ?? ""
+  }, [attempt.events, currentFileData, initialKind, labels.events, selectedLogTab])
+
+  const handleCopy = async () => {
+    if (!copyableText) return
+    try {
+      await navigator.clipboard.writeText(copyableText)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // ignore clipboard error
+    }
+  }
+
   return (
     <DialogContent className="max-w-3xl max-h-[85vh] flex flex-col gap-3 p-5">
       <DialogHeader className="gap-1">
-        <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
-        <DialogDescription className="text-xs text-muted-foreground">
-          {attempt.cli} · {attempt.role} · {attempt.status}
-        </DialogDescription>
+        <div className="flex items-start justify-between gap-2 pr-6">
+          <div>
+            <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {attempt.cli} · {attempt.role} · {attempt.status}
+            </DialogDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="agent-run-file-copy"
+            disabled={!copyableText || isLoading}
+            onClick={handleCopy}
+            className="h-7 px-2 text-xs gap-1 shrink-0"
+          >
+            {copied ? (
+              <>
+                <Check className="size-3.5 text-emerald-500" />
+                <span>{labels.copied ?? "Đã sao chép"}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="size-3.5" />
+                <span>{labels.copy ?? "Sao chép"}</span>
+              </>
+            )}
+          </Button>
+        </div>
       </DialogHeader>
 
       {/* Output Tabs */}
@@ -197,8 +253,11 @@ function DialogContentInner({
             </button>
           )}
           {!attempt.files.stdout && !attempt.files.stderr && (
-            <span className="text-xs text-muted-foreground px-2 py-1">
-              {labels.noLogs ?? "Chưa có log"}
+            <span
+              data-testid="agent-run-no-logs"
+              className="text-xs text-muted-foreground px-2 py-1"
+            >
+              {labels.noLogs ?? "không có log cho lần chạy này"}
             </span>
           )}
         </div>
@@ -251,8 +310,13 @@ function DialogContentInner({
             {currentFileData.content}
           </pre>
         ) : (
-          <div className="text-xs text-muted-foreground p-4">
-            {labels.empty ?? "Không có nội dung"}
+          <div
+            data-testid="agent-run-file-missing"
+            className="text-xs text-muted-foreground p-4"
+          >
+            {initialKind === "log"
+              ? (labels.noLogs ?? "không có log cho lần chạy này")
+              : (labels.empty ?? "Không có nội dung")}
           </div>
         )}
       </div>

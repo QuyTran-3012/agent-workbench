@@ -418,5 +418,63 @@ describe("agent-run-files", () => {
       expect(res.totals.costUsd).toBe(0.0125)
       expect(res.attempts[0].durationMs).toBe(120000)
     })
+
+    it("detects and reads stdout.log and stderr.log next to prompt.md", async () => {
+      const runDir = path.join(tempDir, "task-root", "run-root")
+      await fs.promises.mkdir(path.join(runDir, "out"), { recursive: true })
+      await fs.promises.writeFile(path.join(runDir, "prompt.md"), "Prompt")
+      await fs.promises.writeFile(path.join(runDir, "stdout.log"), "Root stdout")
+      await fs.promises.writeFile(path.join(runDir, "stderr.log"), "Root stderr")
+
+      const mockDb = {
+        aiOfficeAgentRun: {
+          findMany: async () => [
+            {
+              id: "run-root",
+              stage: "implementation",
+              status: "completed",
+              cli: "claude",
+              role: "coder",
+              startedAt: new Date("2026-11-24T10:00:00.000Z"),
+              endedAt: new Date("2026-11-24T10:01:00.000Z"),
+              exitCode: 0,
+              errorKind: null,
+              inputTokens: 10,
+              outputTokens: 5,
+              cachedTokens: 0,
+              costUsd: 0.001,
+              taskRun: { taskId: "task-root", attempt: 1 },
+            },
+          ],
+        },
+        aiOfficeEvent: { findMany: async () => [] },
+      }
+
+      const listRes = await listStageAttempts(
+        mockDb,
+        { taskId: "task-root", stage: "implementation" },
+        tempDir
+      )
+      expect(listRes.attempts[0].files).toEqual({
+        prompt: true,
+        outputs: [],
+        stdout: true,
+        stderr: true,
+      })
+
+      const outFile = await readAgentRunFile(
+        { id: "run-root", taskId: "task-root" },
+        "stdout.log",
+        tempDir
+      )
+      expect(outFile?.content).toBe("Root stdout")
+
+      const errFile = await readAgentRunFile(
+        { id: "run-root", taskId: "task-root" },
+        "stderr.log",
+        tempDir
+      )
+      expect(errFile?.content).toBe("Root stderr")
+    })
   })
 })

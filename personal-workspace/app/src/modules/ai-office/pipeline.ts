@@ -10,6 +10,7 @@ import fsp from "node:fs/promises"
 import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
+import { writeStageRunLogs } from "./run-log-writer"
 import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
 import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
 import { recordAuditLog } from "./audit"
@@ -860,6 +861,25 @@ ${execution.verification.join("\n")}` : "",
       clearInterval(timer)
       opts.signal.removeEventListener("abort", onExternalAbort)
     }
+
+    const stdoutFallback =
+      settled !== "control" && "outcome" in settled
+        ? settled.outcome.stdoutTail
+        : undefined
+    const stderrFallback =
+      settled !== "control" && "outcome" in settled
+        ? settled.outcome.failureDetail
+        : settled !== "control" && "error" in settled
+          ? settled.error instanceof Error
+            ? settled.error.message
+            : String(settled.error)
+          : undefined
+    await writeStageRunLogs({
+      runDir: dir,
+      outputDir,
+      stdoutFallback,
+      stderrFallback,
+    }).catch(() => undefined)
 
     if (settled === "control") return { done: true, state: await handleControl(control!, agentRunId, killed) }
     if (opts.signal.aborted) return { done: true, state: (await readTask()).state as TaskState }
