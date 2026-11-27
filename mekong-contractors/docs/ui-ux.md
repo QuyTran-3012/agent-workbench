@@ -51,7 +51,7 @@ Chưa có yêu cầu UI chuyển nhiều vai trò cùng tài khoản. Đăng ký
 | G01 | /contractors | Public list, lọc địa bàn/dịch vụ, trạng thái rỗng |
 | G02 | /contractors/{id} | Profile, liên hệ điện thoại/Zalo, các bài; nút yêu thích chỉ cần login khi thực hiện |
 | G03 | /contractors/{id}/posts/{postId} | Title/detail, gallery bài, video, comment và form khách5 ảnh/1 video |
-| G04 | Cùng /contractors/{id}/posts/{postId}, vùng trạng thái/chia sẻ | Định nghĩa lại theo D-03: ai cũng xem Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, copy URL bài; **chờ UI-01 duyệt**; không timeline/Project hoặc URL public thứ hai |
+| G04 | Cùng /contractors/{id}/posts/{postId}, vùng trạng thái/chia sẻ | Định nghĩa lại theo D-03: ai cũng xem Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, copy URL bài; **đã duyệt (UI-01, 2026-11-27)**; không timeline/Project hoặc URL public thứ hai |
 | C01 | /sign-in, /sign-up, /forgot-password | Customer auth khi khách chọn verify/favorite; cho password manager và paste |
 | C02 | /customer/favorites | Danh sách riêng, bỏ lưu, quay lại profile; contractor bị ẩn hiện không khả dụng |
 | C03 | /customer/verifications | Đề nghị của mình, trạng thái, công trình và nhà thầu |
@@ -65,7 +65,7 @@ Chưa có yêu cầu UI chuyển nhiều vai trò cùng tài khoản. Đăng ký
 | T06 | /contractor/projects/{id} (route cũ không triển khai) | Bỏ luồng Project/tiến độ riêng theo D-03; điều khiển trạng thái bài nằm T02/T03 |
 | A01 | /admin/contractors | Duyệt/từ chối/đình chỉ và trạng thái kích hoạt tài khoản |
 | A02 | /admin/posts, /admin/comments | Danh sách báo cáo, Admin ẩn bài/comment có lý do/audit; bài/comment hiện ngay, không queue pre-approval |
-| A03 | /admin/requests/{id} (hoãn) | Hoãn D-02 2026-11-27, ngoài đợt; bản thiết kế tương lai **chờ UI-01 duyệt** |
+| A03 | /admin/requests/{id} (hoãn) | Hoãn D-02 2026-11-27, ngoài đợt; A03 không có khung riêng, vẫn hoãn; năm wireframe hiện hành **đã duyệt (UI-01, 2026-11-27)** |
 | A04 | /admin/projects/{id} (route cũ không triển khai) | Không Project riêng/timeline trong đợt này; report nội dung ở A02 |
 | A05 | /admin/audit, /admin/access | Quyền và lịch sử; không ghi lời xác nhận thay khách |
 
@@ -122,9 +122,9 @@ Admin phân biệt duyệt contractor account, moderation nội dung và xử l�
 
 T02/T03 chỉ có hai lựa chọn contractor: Đang hoàn thiện và Đã xong chưa xác thực. Đã xác thực là read-only do customer D-01 tạo, contractor không tự chọn. Trạng thái khác publication/Admin approval và ai cũng xem được khi bài public.
 
-G04 định nghĩa lại là vùng trạng thái và chia sẻ trên cùng URL G03; **chờ UI-01 duyệt** bố cục. Nút copy/share chỉ dùng URL bài công khai, khác link token email xác thực. Link cũ của bài ẩn trả không khả dụng; không tạo timeline/filter trạng thái vì chưa có yêu cầu trong nguồn. Có thể hiện status trên thẻ bài đã có, không biến status thành thống kê contractor.
+G04 định nghĩa lại là vùng trạng thái và chia sẻ trên cùng URL G03; bố cục **đã duyệt (UI-01, 2026-11-27)**. Nút copy/share chỉ dùng URL bài công khai, khác link token email xác thực. Link cũ của bài ẩn trả không khả dụng; không tạo timeline/filter trạng thái vì chưa có yêu cầu trong nguồn. Có thể hiện status trên thẻ bài đã có, không biến status thành thống kê contractor.
 
-D-02 hoãn nhu cầu/quote/award, P08/A03 ngoài scope; A03 tương lai **chờ UI-01 duyệt**. T05/T06/A04 và Project/tiến độ riêng không triển khai trong đợt này. Customer không accept quote, sửa mốc hoặc nghiệm thu.
+D-02 hoãn nhu cầu/quote/award, P08/A03 ngoài scope; A03 không có khung riêng, vẫn hoãn; năm wireframe hiện hành **đã duyệt (UI-01, 2026-11-27)**. T05/T06/A04 và Project/tiến độ riêng không triển khai trong đợt này. Customer không accept quote, sửa mốc hoặc nghiệm thu.
 
 MEDIA-01: browser resize 1920px webp/jpg khoảng 80%, bỏ EXIF/GPS; mp4 H.264 ≤30 giây/≤25 MB và browser poster. Hiển thị quota byte/account, warning 80%/block100%, lỗi giữ draft; không upload original sai chuẩn để chờ server transcode.
 
@@ -134,10 +134,11 @@ MEDIA-01: browser resize 1920px webp/jpg khoảng 80%, bỏ EXIF/GPS; mp4 H.264 
 
 [Mở SVG](diagrams/ui-wireframes.svg). Gồm public post/comment, editor nhà thầu 10/2, customer verification/favorites và Admin. Dữ liệu là ví dụ; nút trong ảnh không tương tác. Không dùng wireframe v0.1 có màn khách chọn báo giá.
 
-Bản vẽ bổ sung (2026-11-27, đề xuất chờ duyệt, nút trong ảnh không tương tác; khung D-01–D-03 cũ không còn mô tả đúng quyết định đã chốt; G04 chưa có hình phù hợp):
+Bản vẽ cập nhật 2026-11-27 theo D-01/D-03 đã chốt; đã duyệt (UI-01, 2026-11-27).
 
+- [G03, G04 — bài công trình, trạng thái và chia sẻ](diagrams/ui-wireframes-post-status.png) · [SVG](diagrams/ui-wireframes-post-status.svg)
 - [G01, G02 theo phong cách công khai](diagrams/ui-wireframes-public.png) · [SVG](diagrams/ui-wireframes-public.svg)
-- [C01, C03, C05, T01, T02, T04, T05, T06](diagrams/ui-wireframes-customer-contractor.png) · [SVG](diagrams/ui-wireframes-customer-contractor.svg)
+- [C01, C03, C05, T01, T02, T04](diagrams/ui-wireframes-customer-contractor.png) · [SVG](diagrams/ui-wireframes-customer-contractor.svg)
 - [A02, A04, A05](diagrams/ui-wireframes-admin.png) · [SVG](diagrams/ui-wireframes-admin.svg)
 
 ### Trang chủ giới thiệu thương hiệu (G00)
@@ -186,4 +187,4 @@ Responsive đề xuất:360–767px một cột; 768–1023px thu gọn; từ 10
 
 Giữ hướng flat/directory đã chọn trong lượt đầu. Truy vấn bổ sung `authentication return context` trả hướng accessible authentication (hữu ích) cùng kết quả z-index không liên quan (bỏ); `confirmation informed consent` trả phản hồi thành công và confirmation dialog. Luồng return đúng target, eligibility và revision là quyết định thiết kế của dự án, không gán cho kết quả skill. Chưa nghiên cứu người dùng thật.
 
-D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn. Còn tranh chấp Admin, DS-01 và UI-01: wireframe chưa duyệt, G04 trạng thái/share URL phải duyệt lại; A03 hoãn và bản thiết kế tương lai chờ UI-01. Không suy ra quyết định mới từ PNG cũ; chưa có bằng chứng triển khai/QA các màn này.
+D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn. Còn tranh chấp Admin và DS-01; UI-01 đã duyệt 2026-11-27 cho năm wireframe, gồm G04 trạng thái/share URL. A03 vẫn hoãn, không có khung riêng; A01/C02/C04 và editor T03 đầy đủ so theo chữ UI/UX + Design System. Không suy ra quyết định mới từ PNG cũ; chưa có bằng chứng triển khai/QA các màn này.

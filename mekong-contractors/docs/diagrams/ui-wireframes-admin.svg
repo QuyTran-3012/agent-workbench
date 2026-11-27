@@ -1,238 +1,127 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="2700" viewBox="0 0 1760 2700" role="img" aria-labelledby="title desc"><title id="title">Quản trị nội dung, thi công &amp; quyền</title><desc id="desc">A02 · A04 · A05 — tác vụ Admin tách biệt với phản hồi xác thực của khách. Wireframe tĩnh, dữ liệu mẫu, không phải sản phẩm đã triển khai.</desc>
-<style>text{font-family:Arial,"Segoe UI",sans-serif} .line{stroke:#CBD5E1;stroke-width:1}</style>
-<rect x="0" y="0" width="1760" height="2700" rx="0" fill="#F8FAFC" stroke="none"/>
-<text x="48" y="55" font-size="30" fill="#475569" font-weight="700">Quản trị nội dung, thi công &amp; quyền</text>
-<text x="48" y="89" font-size="17" fill="#475569" font-weight="400">A02 · A04 · A05 — tác vụ Admin tách biệt với phản hồi xác thực của khách</text>
-<text x="48" y="119" font-size="14" fill="#475569" font-weight="400">DESKTOP + MOBILE 390 px  •  Teal quản lý #0F766E  •  Dữ liệu minh họa  •  D-01–D-03 chưa chốt</text>
-<text x="48" y="160" font-size="25" fill="#0F172A" font-weight="700">A02  /  Kiểm duyệt nội dung</text>
-<text x="48" y="187" font-size="14" fill="#475569" font-weight="400">/admin/posts   •   /admin/comments</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="2600" viewBox="0 0 1760 2600" role="img" aria-labelledby="title desc">
+<title id="title">Admin / Báo cáo, ẩn nội dung và nhật ký</title><desc id="desc">Wireframe tĩnh, dữ liệu minh họa; đề xuất UI-01 đã duyệt 2026-11-27. Không phải ứng dụng đã triển khai.</desc>
+<style>text{font-family:Arial,"Segoe UI",sans-serif}.serif{font-family:Georgia,"Times New Roman",serif}</style>
+<rect x="0" y="0" width="1760" height="2600" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="48" y="55" font-size="30" fill="#475569" font-weight="700">Admin / Báo cáo, ẩn nội dung và nhật ký</text>
+<text x="48" y="89" font-size="17" fill="#475569" font-weight="400">D-01/D-03 đã chốt 2026-11-27 · D-02 hoãn · UI-01 đã duyệt 2026-11-27</text>
+<text x="48" y="119" font-size="14" fill="#475569" font-weight="400">DESKTOP + MOBILE 390 px · Dữ liệu minh họa · Teal quản lý #0F766E</text>
+<text x="48" y="160" font-size="25" fill="#0F172A" font-weight="700">A02 / Báo cáo nội dung</text>
+<text x="48" y="187" font-size="14" fill="#475569" font-weight="400">/admin/posts · /admin/comments</text>
 <rect x="48" y="228" width="1140" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
 <rect x="48" y="228" width="170" height="556" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="64" y="260" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
-<text x="65" y="312" font-size="14" fill="#475569" font-weight="400">Nhà thầu</text>
-<rect x="58" y="333" width="150" height="38" rx="8" fill="#F0FDFA" stroke="#0F766E"/>
-<text x="65" y="358" font-size="14" fill="#0F766E" font-weight="700">Nội dung / comment</text>
-<text x="65" y="404" font-size="14" fill="#475569" font-weight="400">Nhu cầu / báo giá</text>
-<text x="65" y="450" font-size="14" fill="#475569" font-weight="400">Thi công</text>
-<text x="65" y="496" font-size="14" fill="#475569" font-weight="400">Quyền / audit</text>
-<text x="242" y="260" font-size="22" fill="#0F172A" font-weight="700">Kiểm duyệt nội dung</text>
-<text x="242" y="285" font-size="14" fill="#475569" font-weight="400">Chỉ dữ liệu thuộc quyền tài khoản hiện tại</text>
+<text x="64" y="264" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
+<text x="64" y="316" font-size="14" fill="#475569" font-weight="400">Báo cáo nội dung</text>
+<text x="64" y="362" font-size="14" fill="#475569" font-weight="400">Lịch sử / quyền</text>
+<text x="242" y="264" font-size="22" fill="#0F172A" font-weight="700">Báo cáo nội dung</text>
 <rect x="1280" y="228" width="390" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
-<text x="1296" y="258" font-size="16" fill="#0F766E" font-weight="700">Menu  /  A02</text>
-<text x="1296" y="290" font-size="20" fill="#0F172A" font-weight="700">Kiểm duyệt nội dung</text>
 <text x="1280" y="214" font-size="13" fill="#475569" font-weight="400">MOBILE · menu gọn / một cột</text>
-<text x="242" y="312" font-size="16" fill="#0F766E" font-weight="700">Bài công trình  /  Bình luận   •   Bộ lọc: Tất cả / Cần xử lý / Bị ẩn</text>
-<rect x="242" y="336" width="892" height="40" rx="0" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="254" y="362" font-size="14" fill="#0F172A" font-weight="700">Loại / đối tượng</text>
-<text x="484" y="362" font-size="14" fill="#0F172A" font-weight="700">Xuất bản</text>
-<text x="694" y="362" font-size="14" fill="#0F172A" font-weight="700">Media theo parent</text>
-<text x="914" y="362" font-size="14" fill="#0F172A" font-weight="700">Thao tác</text>
-<rect x="242" y="376" width="892" height="68" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="400" font-size="14" fill="#475569" font-weight="400">Bài: Nhà ven sông</text>
-<text x="254" y="420" font-size="14" fill="#475569" font-weight="400">Nhà thầu A • rev.03</text>
-<text x="484" y="400" font-size="14" fill="#475569" font-weight="400">Chờ duyệt nội dung</text>
-<text x="694" y="400" font-size="14" fill="#475569" font-weight="400">Ảnh 8/10 • Video 1/2</text>
-<text x="694" y="420" font-size="14" fill="#475569" font-weight="400">Video đang xử lý</text>
-<text x="914" y="400" font-size="14" fill="#475569" font-weight="400">Xem nội dung</text>
-<rect x="242" y="444" width="892" height="68" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="468" font-size="14" fill="#475569" font-weight="400">Bình luận mẫu 01</text>
-<text x="254" y="488" font-size="14" fill="#475569" font-weight="400">Gắn bài Nhà ven sông</text>
-<text x="484" y="468" font-size="14" fill="#475569" font-weight="400">Đã tiếp nhận</text>
-<text x="694" y="468" font-size="14" fill="#475569" font-weight="400">Ảnh 2/5 • Video 1/1</text>
-<text x="694" y="488" font-size="14" fill="#475569" font-weight="400">Một video bị từ chối</text>
-<text x="914" y="468" font-size="14" fill="#475569" font-weight="400">Xem bình luận</text>
-<rect x="242" y="530" width="424" height="212" rx="8" fill="white" stroke="#CBD5E1"/>
-<text x="258" y="560" font-size="18" fill="#0F172A" font-weight="700">AdminDecisionPanel</text>
-<text x="258" y="596" font-size="14" fill="#0F172A" font-weight="700">Lý do xử lý</text>
-<rect x="258" y="608" width="392" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="270" y="636" font-size="15" fill="#475569" font-weight="400">[Nhập lý do theo đối tượng]</text>
-<rect x="258" y="670" width="180" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="272" y="698" font-size="15" fill="#0F172A" font-weight="700">Yêu cầu bổ sung</text>
-<rect x="454" y="670" width="196" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="468" y="698" font-size="15" fill="#0F172A" font-weight="700">Ẩn / từ chối</text>
-<rect x="702" y="530" width="432" height="86" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-dasharray="6 4"/>
-<text x="716" y="557" font-size="16" fill="#0F766E" font-weight="700">D-01 · Moderation chưa chốt</text>
-<text x="716" y="581" font-size="14" fill="#475569" font-weight="400">Có duyệt trước hay không, điều kiện</text>
-<text x="716" y="602" font-size="14" fill="#475569" font-weight="400">hiển thị và tranh chấp: chờ quyết định.</text>
-<text x="702" y="652" font-size="14" fill="#475569" font-weight="400">Lưu người xử lý, thời điểm, đối tượng, lý do.</text>
-<text x="702" y="676" font-size="14" fill="#475569" font-weight="400">Không chỉnh lời bình luận thay khách.</text>
-<text x="702" y="700" font-size="14" fill="#475569" font-weight="400">Không có nút duyệt gộp account / nội dung</text>
-<text x="702" y="724" font-size="14" fill="#475569" font-weight="400">và xác nhận công trình.</text>
-<rect x="1296" y="322" width="350" height="130" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="350" font-size="17" fill="#0F172A" font-weight="700">Bài · Nhà ven sông</text>
-<text x="1312" y="377" font-size="15" fill="#475569" font-weight="400">rev.03 • Chờ duyệt nội dung</text>
-<text x="1312" y="400" font-size="15" fill="#475569" font-weight="400">Ảnh 8/10 • Video 1/2</text>
-<text x="1312" y="423" font-size="15" fill="#475569" font-weight="400">Video đang xử lý</text>
-<rect x="1296" y="470" width="350" height="104" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="498" font-size="17" fill="#0F172A" font-weight="700">Bình luận mẫu 01</text>
-<text x="1312" y="525" font-size="15" fill="#475569" font-weight="400">Ảnh 2/5 • Video 1/1</text>
-<text x="1312" y="548" font-size="15" fill="#475569" font-weight="400">Một video bị từ chối</text>
-<text x="1296" y="612" font-size="14" fill="#0F172A" font-weight="700">Lý do xử lý</text>
-<rect x="1296" y="624" width="350" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="1308" y="652" font-size="15" fill="#475569" font-weight="400">[Nhập lý do]</text>
-<rect x="1296" y="694" width="350" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="1310" y="722" font-size="15" fill="#0F172A" font-weight="700">Ẩn / từ chối đối tượng</text>
-<text x="1296" y="765" font-size="14" fill="#475569" font-weight="400">Bảng → thẻ; panel đặt dưới thẻ chọn.</text>
-<rect x="48" y="808" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="64" y="836" font-size="17" fill="#0F172A" font-weight="700">Hàng chờ rỗng</text>
-<text x="64" y="863" font-size="15" fill="#475569" font-weight="400">Không có nội dung cần xử lý với bộ lọc này.</text>
-<text x="64" y="886" font-size="15" fill="#475569" font-weight="400">Giữ bộ lọc; không giả dữ liệu kiểm duyệt.</text>
-<rect x="608" y="808" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="624" y="836" font-size="17" fill="#0F172A" font-weight="700">Đang xử lý / media lỗi</text>
-<text x="624" y="863" font-size="15" fill="#475569" font-weight="400">File chưa usable không hiện như đã sẵn sàng.</text>
-<text x="624" y="886" font-size="15" fill="#475569" font-weight="400">Bài 10/2; comment 5/1; hai parent tách biệt.</text>
-<rect x="1168" y="808" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1184" y="836" font-size="17" fill="#0F172A" font-weight="700">Lỗi / xung đột / chỉ đọc</text>
-<text x="1184" y="863" font-size="15" fill="#475569" font-weight="400">Lỗi lưu: giữ lý do; không báo đã ẩn trước kết quả.</text>
-<text x="1184" y="886" font-size="15" fill="#475569" font-weight="400">Bản đổi / thiếu quyền: tải lại hoặc chỉ xem.</text>
-<text x="48" y="951" font-size="14" fill="#0F766E" font-weight="400">Component: AdminDecisionPanel · PublicationStatus · MediaQuotaCounter 10/2 &amp; 5/1 · VideoPlayer</text>
-<text x="48" y="1000" font-size="25" fill="#0F172A" font-weight="700">A04  /  Giám sát thi công nội bộ</text>
-<text x="48" y="1027" font-size="14" fill="#475569" font-weight="400">/admin/projects/{id}</text>
-<rect x="48" y="1068" width="1140" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
-<rect x="48" y="1068" width="170" height="556" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="64" y="1100" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
-<text x="65" y="1152" font-size="14" fill="#475569" font-weight="400">Nhà thầu</text>
-<text x="65" y="1198" font-size="14" fill="#475569" font-weight="400">Nội dung / comment</text>
-<text x="65" y="1244" font-size="14" fill="#475569" font-weight="400">Nhu cầu / báo giá</text>
-<rect x="58" y="1265" width="150" height="38" rx="8" fill="#F0FDFA" stroke="#0F766E"/>
-<text x="65" y="1290" font-size="14" fill="#0F766E" font-weight="700">Thi công</text>
-<text x="65" y="1336" font-size="14" fill="#475569" font-weight="400">Quyền / audit</text>
-<text x="242" y="1100" font-size="22" fill="#0F172A" font-weight="700">Giám sát thi công nội bộ</text>
-<text x="242" y="1125" font-size="14" fill="#475569" font-weight="400">Chỉ dữ liệu thuộc quyền tài khoản hiện tại</text>
-<rect x="1280" y="1068" width="390" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
-<text x="1296" y="1098" font-size="16" fill="#0F766E" font-weight="700">Menu  /  A04</text>
-<text x="1296" y="1130" font-size="20" fill="#0F172A" font-weight="700">Giám sát thi công nội bộ</text>
-<text x="1280" y="1054" font-size="13" fill="#475569" font-weight="400">MOBILE · menu gọn / một cột</text>
-<rect x="242" y="1152" width="280" height="30" rx="8" fill="#F0FDFA" stroke="#0F766E"/>
-<text x="252" y="1173" font-size="14" fill="#0F766E" font-weight="700">CT-012 • hồ sơ nội bộ</text>
-<text x="546" y="1174" font-size="15" fill="#475569" font-weight="400">Nhà thầu A • theo quyền Admin</text>
-<rect x="242" y="1208" width="424" height="136" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="258" y="1236" font-size="17" fill="#0F172A" font-weight="700">Nhật ký / đề nghị nhà thầu</text>
-<text x="258" y="1263" font-size="15" fill="#475569" font-weight="400">24/11 • Móng: đã cập nhật</text>
-<text x="258" y="1286" font-size="15" fill="#475569" font-weight="400">26/11 • Kết cấu: đang thực hiện</text>
-<text x="258" y="1309" font-size="15" fill="#475569" font-weight="400">Đề nghị hoàn thành: đang chờ xử lý</text>
-<rect x="702" y="1208" width="432" height="136" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="718" y="1236" font-size="17" fill="#0F172A" font-weight="700">PublicProgressTimeline</text>
-<text x="718" y="1263" font-size="15" fill="#475569" font-weight="400">Bản xem trước phần được phép hiển thị</text>
-<text x="718" y="1286" font-size="15" fill="#475569" font-weight="400">Chỉ đọc đối với khách</text>
-<text x="718" y="1309" font-size="15" fill="#475569" font-weight="400">Không giá / địa chỉ riêng / private file</text>
-<rect x="702" y="1365" width="432" height="86" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-dasharray="6 4"/>
-<text x="716" y="1392" font-size="16" fill="#0F766E" font-weight="700">D-03 · Chưa chốt xuất bản</text>
-<text x="716" y="1416" font-size="14" fill="#475569" font-weight="400">Nội dung, người xem và cách tìm tiến độ.</text>
-<text x="716" y="1437" font-size="14" fill="#475569" font-weight="400">Chưa có policy: không mở toàn hồ sơ.</text>
-<rect x="242" y="1365" width="424" height="231" rx="8" fill="white" stroke="#CBD5E1"/>
-<text x="258" y="1394" font-size="18" fill="#0F172A" font-weight="700">AdminDecisionPanel · nội bộ</text>
-<text x="258" y="1432" font-size="14" fill="#0F172A" font-weight="700">Ghi chú / lý do xử lý</text>
-<rect x="258" y="1444" width="392" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="270" y="1472" font-size="15" fill="#475569" font-weight="400">[Nội dung ghi nhận mẫu]</text>
-<rect x="258" y="1500" width="392" height="86" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-dasharray="6 4"/>
-<text x="272" y="1527" font-size="16" fill="#0F766E" font-weight="700">D-02 · Chi tiết xử lý chưa chốt</text>
-<text x="272" y="1551" font-size="14" fill="#475569" font-weight="400">Không vẽ quyết định nghiệm thu thay khách.</text>
-<rect x="702" y="1484" width="432" height="44" rx="8" fill="#F8FAFC" stroke="#64748B"/>
-<text x="716" y="1512" font-size="15" fill="#0F172A" font-weight="700">Xuất bản projection [chờ D-03]</text>
-<text x="702" y="1566" font-size="14" fill="#475569" font-weight="400">Bài showcase / xác thực là luồng khác.</text>
-<rect x="1296" y="1162" width="350" height="104" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="1190" font-size="17" fill="#0F172A" font-weight="700">CT-012 · nội bộ</text>
-<text x="1312" y="1217" font-size="15" fill="#475569" font-weight="400">Nhật ký của nhà thầu A</text>
-<text x="1312" y="1240" font-size="15" fill="#475569" font-weight="400">Đề nghị hoàn thành: chờ Admin</text>
-<text x="1296" y="1304" font-size="14" fill="#0F172A" font-weight="700">Ghi chú xử lý nội bộ</text>
-<rect x="1296" y="1316" width="350" height="44" rx="8" fill="white" stroke="#64748B"/>
-<text x="1308" y="1344" font-size="15" fill="#475569" font-weight="400">[Nội dung mẫu]</text>
-<rect x="1296" y="1389" width="350" height="104" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="1417" font-size="17" fill="#0F172A" font-weight="700">Preview phần cho khách xem</text>
-<text x="1312" y="1444" font-size="15" fill="#475569" font-weight="400">PublicProgressTimeline • chỉ đọc</text>
-<text x="1312" y="1467" font-size="15" fill="#475569" font-weight="400">Không dùng toàn bộ nhật ký nội bộ</text>
-<rect x="1296" y="1513" width="350" height="44" rx="8" fill="#F8FAFC" stroke="#64748B"/>
-<text x="1310" y="1541" font-size="15" fill="#0F172A" font-weight="700">Xuất bản [chờ D-03]</text>
-<text x="1296" y="1590" font-size="14" fill="#475569" font-weight="400">Nội bộ trước, preview riêng ở dưới.</text>
-<rect x="48" y="1648" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="64" y="1676" font-size="17" fill="#0F172A" font-weight="700">Chưa có nhật ký / projection</text>
-<text x="64" y="1703" font-size="15" fill="#475569" font-weight="400">Hiển thị rỗng riêng cho từng vùng.</text>
-<text x="64" y="1726" font-size="15" fill="#475569" font-weight="400">Không tự xuất bản thông tin nội bộ.</text>
-<rect x="608" y="1648" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="624" y="1676" font-size="17" fill="#0F172A" font-weight="700">Đề nghị hoàn thành đang chờ</text>
-<text x="624" y="1703" font-size="15" fill="#475569" font-weight="400">Admin xử lý nội bộ theo D-02.</text>
-<text x="624" y="1726" font-size="15" fill="#475569" font-weight="400">Không có nút khách duyệt mốc/nghiệm thu.</text>
-<rect x="1168" y="1648" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1184" y="1676" font-size="17" fill="#0F172A" font-weight="700">Lỗi / chỉ đọc / chưa có policy</text>
-<text x="1184" y="1703" font-size="15" fill="#475569" font-weight="400">Lỗi lưu giữ ghi chú; 403 không lộ hồ sơ.</text>
-<text x="1184" y="1726" font-size="15" fill="#475569" font-weight="400">Chưa D-03: vùng xuất bản ở trạng thái chờ.</text>
-<text x="48" y="1791" font-size="14" fill="#0F766E" font-weight="400">Component: AdminDecisionPanel · PublicProgressTimeline · FormField · EmptyState</text>
-<text x="48" y="1840" font-size="25" fill="#0F172A" font-weight="700">A05  /  Quyền &amp; lịch sử thao tác</text>
-<text x="48" y="1867" font-size="14" fill="#475569" font-weight="400">/admin/audit   •   /admin/access</text>
-<rect x="48" y="1908" width="1140" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
-<rect x="48" y="1908" width="170" height="556" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="64" y="1940" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
-<text x="65" y="1992" font-size="14" fill="#475569" font-weight="400">Nhà thầu</text>
-<text x="65" y="2038" font-size="14" fill="#475569" font-weight="400">Nội dung / comment</text>
-<text x="65" y="2084" font-size="14" fill="#475569" font-weight="400">Nhu cầu / báo giá</text>
-<text x="65" y="2130" font-size="14" fill="#475569" font-weight="400">Thi công</text>
-<rect x="58" y="2151" width="150" height="38" rx="8" fill="#F0FDFA" stroke="#0F766E"/>
-<text x="65" y="2176" font-size="14" fill="#0F766E" font-weight="700">Quyền / audit</text>
-<text x="242" y="1940" font-size="22" fill="#0F172A" font-weight="700">Quyền &amp; lịch sử thao tác</text>
-<text x="242" y="1965" font-size="14" fill="#475569" font-weight="400">Chỉ dữ liệu thuộc quyền tài khoản hiện tại</text>
-<rect x="1280" y="1908" width="390" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
-<text x="1296" y="1938" font-size="16" fill="#0F766E" font-weight="700">Menu  /  A05</text>
-<text x="1296" y="1970" font-size="20" fill="#0F172A" font-weight="700">Quyền &amp; lịch sử thao tác</text>
-<text x="1280" y="1894" font-size="13" fill="#475569" font-weight="400">MOBILE · menu gọn / một cột</text>
-<text x="242" y="1992" font-size="16" fill="#0F766E" font-weight="700">Audit  /  Quyền truy cập   •   Bộ lọc mẫu: đối tượng / thời điểm</text>
-<rect x="242" y="2016" width="892" height="40" rx="0" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="254" y="2042" font-size="14" fill="#0F172A" font-weight="700">Thời điểm</text>
-<text x="404" y="2042" font-size="14" fill="#0F172A" font-weight="700">Người thực hiện</text>
-<text x="574" y="2042" font-size="14" fill="#0F172A" font-weight="700">Đối tượng / hành động</text>
-<text x="794" y="2042" font-size="14" fill="#0F172A" font-weight="700">Lý do</text>
-<rect x="242" y="2056" width="892" height="60" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="2080" font-size="14" fill="#475569" font-weight="400">26/11 • 09:30</text>
-<text x="404" y="2080" font-size="14" fill="#475569" font-weight="400">Admin mẫu</text>
-<text x="574" y="2080" font-size="14" fill="#475569" font-weight="400">Bài mẫu 01 • ẩn</text>
-<text x="794" y="2080" font-size="14" fill="#475569" font-weight="400">Lý do kiểm duyệt mẫu</text>
-<rect x="242" y="2116" width="892" height="60" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="2140" font-size="14" fill="#475569" font-weight="400">26/11 • 10:15</text>
-<text x="404" y="2140" font-size="14" fill="#475569" font-weight="400">Admin mẫu</text>
-<text x="574" y="2140" font-size="14" fill="#475569" font-weight="400">CT-012 • ghi nhận</text>
-<text x="794" y="2140" font-size="14" fill="#475569" font-weight="400">Ghi chú xử lý nội bộ mẫu</text>
-<text x="242" y="2208" font-size="18" fill="#0F172A" font-weight="700">/admin/access · xem quyền theo chức trách</text>
-<rect x="242" y="2230" width="892" height="40" rx="0" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="254" y="2256" font-size="14" fill="#0F172A" font-weight="700">Tài khoản mẫu</text>
-<text x="484" y="2256" font-size="14" fill="#0F172A" font-weight="700">Nhóm quyền</text>
-<text x="734" y="2256" font-size="14" fill="#0F172A" font-weight="700">Phạm vi</text>
-<text x="974" y="2256" font-size="14" fill="#0F172A" font-weight="700">Trạng thái</text>
-<rect x="242" y="2270" width="892" height="58" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="2294" font-size="14" fill="#475569" font-weight="400">Admin mẫu</text>
-<text x="484" y="2294" font-size="14" fill="#475569" font-weight="400">Kiểm duyệt nội dung</text>
-<text x="734" y="2294" font-size="14" fill="#475569" font-weight="400">Theo chức trách</text>
-<text x="974" y="2294" font-size="14" fill="#475569" font-weight="400">Chỉ đọc</text>
-<rect x="242" y="2328" width="892" height="58" rx="0" fill="white" stroke="#CBD5E1"/>
-<text x="254" y="2352" font-size="14" fill="#475569" font-weight="400">Nhà thầu A</text>
-<text x="484" y="2352" font-size="14" fill="#475569" font-weight="400">Nhà thầu đã duyệt</text>
-<text x="734" y="2352" font-size="14" fill="#475569" font-weight="400">Dữ liệu của mình</text>
-<text x="974" y="2352" font-size="14" fill="#475569" font-weight="400">Được duyệt</text>
-<text x="242" y="2424" font-size="14" fill="#475569" font-weight="400">Chỉ phác tối thiểu: tài liệu chưa quy định ma trận quyền chi tiết và quy trình cấp/thu hồi.</text>
-<text x="242" y="2448" font-size="14" fill="#475569" font-weight="400">Không vẽ nút cấp quyền hàng loạt; lịch sử không sửa đè, không phản hồi thay khách.</text>
-<rect x="1296" y="2002" width="350" height="130" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="2030" font-size="17" fill="#0F172A" font-weight="700">Audit · bản ghi mẫu</text>
-<text x="1312" y="2057" font-size="15" fill="#475569" font-weight="400">26/11 • 09:30 • Admin mẫu</text>
-<text x="1312" y="2080" font-size="15" fill="#475569" font-weight="400">Bài mẫu 01 • Ẩn</text>
-<text x="1312" y="2103" font-size="15" fill="#475569" font-weight="400">Lý do: nội dung kiểm duyệt mẫu</text>
-<rect x="1296" y="2152" width="350" height="130" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1312" y="2180" font-size="17" fill="#0F172A" font-weight="700">Quyền · Admin mẫu</text>
-<text x="1312" y="2207" font-size="15" fill="#475569" font-weight="400">Nhóm: kiểm duyệt nội dung</text>
-<text x="1312" y="2230" font-size="15" fill="#475569" font-weight="400">Phạm vi: theo chức trách</text>
-<text x="1312" y="2253" font-size="15" fill="#475569" font-weight="400">Chỉ đọc</text>
-<text x="1296" y="2325" font-size="15" fill="#475569" font-weight="400">Bộ lọc xếp dọc, bản ghi thành thẻ.</text>
-<text x="1296" y="2349" font-size="15" fill="#475569" font-weight="400">Chưa đặc tả chi tiết chỉnh quyền.</text>
-<text x="1296" y="2373" font-size="15" fill="#475569" font-weight="400">Không ghi lời xác nhận thay khách.</text>
-<rect x="48" y="2488" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="64" y="2516" font-size="17" fill="#0F172A" font-weight="700">Rỗng / không có kết quả</text>
-<text x="64" y="2543" font-size="15" fill="#475569" font-weight="400">Chưa có bản ghi phù hợp bộ lọc.</text>
-<text x="64" y="2566" font-size="15" fill="#475569" font-weight="400">Không tạo audit hay người thực hiện giả.</text>
-<rect x="608" y="2488" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="624" y="2516" font-size="17" fill="#0F172A" font-weight="700">Chỉ đọc / thiếu quyền</text>
-<text x="624" y="2543" font-size="15" fill="#475569" font-weight="400">Lịch sử không sửa đè.</text>
-<text x="624" y="2566" font-size="15" fill="#475569" font-weight="400">Chỉ Admin có chức trách xem quyền tương ứng.</text>
-<rect x="1168" y="2488" width="544" height="112" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="1184" y="2516" font-size="17" fill="#0F172A" font-weight="700">Lỗi tải / dữ liệu nhạy cảm</text>
-<text x="1184" y="2543" font-size="15" fill="#475569" font-weight="400">Thông báo thử lại; giữ bộ lọc.</text>
-<text x="1184" y="2566" font-size="15" fill="#475569" font-weight="400">Không đưa secret hoặc thông tin riêng vào log.</text>
-<text x="48" y="2631" font-size="14" fill="#0F766E" font-weight="400">Component: Table / Card · FormField (lọc) · EmptyState · Banner</text>
+<text x="1296" y="258" font-size="16" fill="#0F766E" font-weight="700">Menu / A02</text>
+<text x="1296" y="290" font-size="20" fill="#0F172A" font-weight="700">Báo cáo nội dung</text>
+<text x="242" y="303" font-size="16" fill="#475569" font-weight="400">Bài và bình luận hiện ngay. Admin xử lý sau báo cáo.</text>
+<rect x="242" y="330" width="892" height="148" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="258" y="359" font-size="17" fill="#0F172A" font-weight="700">Danh sách báo cáo</text>
+<text x="258" y="387" font-size="15" fill="#475569" font-weight="400">Bài 01 · Nội dung không phù hợp · Đang hiển thị</text>
+<text x="258" y="411" font-size="15" fill="#475569" font-weight="400">Bình luận 08 · Bị báo cáo · Đang hiển thị</text>
+<text x="258" y="435" font-size="15" fill="#475569" font-weight="400">Bài 03 · Đã ẩn · Có lý do và nhật ký</text>
+<rect x="258" y="490" width="230" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="272" y="518" font-size="15" fill="white" font-weight="700">Xem báo cáo → A04</text>
+<rect x="242" y="562" width="892" height="182" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="258" y="591" font-size="17" fill="#0F172A" font-weight="700">Ẩn hoặc hiện lại bài / bình luận</text>
+<text x="258" y="619" font-size="15" fill="#475569" font-weight="400">Chọn đúng đối tượng, đọc nội dung và báo cáo.</text>
+<text x="258" y="643" font-size="15" fill="#475569" font-weight="400">Ẩn / Hiện lại cần lý do; ghi người làm, thời điểm, đối tượng.</text>
+<text x="258" y="667" font-size="15" fill="#475569" font-weight="400">Đây là hậu kiểm; không có hàng đợi duyệt trước.</text>
+<text x="258" y="691" font-size="15" fill="#475569" font-weight="400">Admin không xác thực bài thay khách.</text>
+<rect x="1296" y="320" width="350" height="150" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1312" y="349" font-size="17" fill="#0F172A" font-weight="700">Báo cáo · Bài 01</text>
+<text x="1312" y="377" font-size="15" fill="#475569" font-weight="400">Đang hiển thị · có báo cáo</text>
+<text x="1312" y="401" font-size="15" fill="#475569" font-weight="400">Mở nội dung và lý do báo cáo.</text>
+<rect x="1296" y="486" width="350" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="1310" y="514" font-size="15" fill="white" font-weight="700">Xem báo cáo → A04</text>
+<rect x="1296" y="550" width="350" height="170" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1312" y="579" font-size="17" fill="#0F172A" font-weight="700">Bình luận 08</text>
+<text x="1312" y="607" font-size="15" fill="#475569" font-weight="400">Đang hiển thị · có báo cáo</text>
+<text x="1312" y="631" font-size="15" fill="#475569" font-weight="400">Ẩn / hiện lại có lý do.</text>
+<text x="1312" y="655" font-size="15" fill="#475569" font-weight="400">Lưu nhật ký thao tác.</text>
+<text x="1312" y="679" font-size="15" fill="#475569" font-weight="400">Không xác thực thay khách.</text>
+<text x="48" y="834" font-size="15" fill="#475569" font-weight="400">Báo cáo không đổi xác thực; Admin ẩn/hiện nội dung.</text>
+<text x="48" y="960" font-size="25" fill="#0F172A" font-weight="700">A04 / Chi tiết báo cáo</text>
+<text x="48" y="987" font-size="14" fill="#475569" font-weight="400">Trạng thái xem chi tiết thuộc A02 · không có route riêng</text>
+<rect x="48" y="1028" width="1140" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
+<rect x="48" y="1028" width="170" height="556" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="64" y="1064" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
+<text x="64" y="1116" font-size="14" fill="#475569" font-weight="400">Báo cáo nội dung</text>
+<text x="64" y="1162" font-size="14" fill="#475569" font-weight="400">Lịch sử / quyền</text>
+<text x="242" y="1064" font-size="22" fill="#0F172A" font-weight="700">Chi tiết báo cáo</text>
+<rect x="1280" y="1028" width="390" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
+<text x="1280" y="1014" font-size="13" fill="#475569" font-weight="400">MOBILE · menu gọn / một cột</text>
+<text x="1296" y="1058" font-size="16" fill="#0F766E" font-weight="700">Menu / A04</text>
+<text x="1296" y="1090" font-size="20" fill="#0F172A" font-weight="700">Chi tiết báo cáo</text>
+<rect x="242" y="1104" width="892" height="152" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="258" y="1133" font-size="17" fill="#0F172A" font-weight="700">Bài 01 · Báo cáo đang xem</text>
+<text x="258" y="1161" font-size="15" fill="#475569" font-weight="400">Nội dung và phiên bản bị báo cáo · người báo cáo theo quyền.</text>
+<text x="258" y="1185" font-size="15" fill="#475569" font-weight="400">Trạng thái hiển thị: Đang hiển thị</text>
+<text x="258" y="1209" font-size="15" fill="#475569" font-weight="400">Trạng thái bài: Đã xác thực · do khách, Admin chỉ đọc.</text>
+<text x="242" y="1292" font-size="15" fill="#0F172A" font-weight="700">Lý do thao tác (bắt buộc)</text>
+<rect x="242" y="1308" width="892" height="64" rx="8" fill="white" stroke="#64748B"/>
+<text x="258" y="1340" font-size="16" fill="#475569" font-weight="400">Nhập lý do ẩn hoặc hiện lại nội dung…</text>
+<rect x="242" y="1394" width="260" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="256" y="1422" font-size="15" fill="white" font-weight="700">Ẩn bài</text>
+<rect x="518" y="1394" width="260" height="44" rx="8" fill="white" stroke="#0F766E"/>
+<text x="532" y="1422" font-size="15" fill="#0F766E" font-weight="700">Hiện lại bài</text>
+<text x="242" y="1480" font-size="15" fill="#475569" font-weight="400">Hai nút là biến thể: Đang hiển thị → Ẩn; Đã ẩn → Hiện lại.</text>
+<text x="242" y="1504" font-size="15" fill="#475569" font-weight="400">Bình luận: Ẩn / Hiện lại cũng cần lý do và nhật ký.</text>
+<text x="242" y="1528" font-size="15" fill="#475569" font-weight="400">Ẩn bài: URL công khai hiển thị “Bài không khả dụng”.</text>
+<rect x="1296" y="1120" width="350" height="152" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1312" y="1149" font-size="17" fill="#0F172A" font-weight="700">Bài 01 · Đang hiển thị</text>
+<text x="1312" y="1177" font-size="15" fill="#475569" font-weight="400">Nội dung bị báo cáo</text>
+<text x="1312" y="1201" font-size="15" fill="#475569" font-weight="400">Đã xác thực · chỉ đọc</text>
+<text x="1312" y="1225" font-size="15" fill="#475569" font-weight="400">Không thao tác thay khách.</text>
+<text x="1296" y="1310" font-size="15" fill="#0F172A" font-weight="700">Lý do thao tác</text>
+<rect x="1296" y="1326" width="350" height="64" rx="8" fill="white" stroke="#64748B"/>
+<text x="1312" y="1356" font-size="15" fill="#475569" font-weight="400">Nhập lý do…</text>
+<rect x="1296" y="1406" width="350" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="1310" y="1434" font-size="15" fill="white" font-weight="700">Ẩn bài</text>
+<text x="1296" y="1500" font-size="14" fill="#475569" font-weight="400">Đã ẩn: thay nút bằng Hiện lại.</text>
+<text x="1296" y="1524" font-size="14" fill="#475569" font-weight="400">Bình luận dùng cùng quy trình.</text>
+<text x="48" y="1634" font-size="16" fill="#92400E" font-weight="700">Tranh chấp: chưa chốt quy trình</text>
+<text x="48" y="1760" font-size="25" fill="#0F172A" font-weight="700">A05 / Quyền và lịch sử</text>
+<text x="48" y="1787" font-size="14" fill="#475569" font-weight="400">/admin/audit · /admin/access</text>
+<rect x="48" y="1828" width="1140" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
+<rect x="48" y="1828" width="170" height="556" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="64" y="1864" font-size="17" fill="#0F766E" font-weight="700">ADMIN</text>
+<text x="64" y="1916" font-size="14" fill="#475569" font-weight="400">Báo cáo nội dung</text>
+<text x="64" y="1962" font-size="14" fill="#475569" font-weight="400">Lịch sử / quyền</text>
+<text x="242" y="1864" font-size="22" fill="#0F172A" font-weight="700">Quyền và lịch sử</text>
+<rect x="1280" y="1828" width="390" height="556" rx="8" fill="white" stroke="#CBD5E1"/>
+<text x="1280" y="1814" font-size="13" fill="#475569" font-weight="400">MOBILE · menu gọn / một cột</text>
+<text x="1296" y="1858" font-size="16" fill="#0F766E" font-weight="700">Menu / A05</text>
+<text x="1296" y="1890" font-size="20" fill="#0F172A" font-weight="700">Quyền và lịch sử</text>
+<rect x="242" y="1906" width="892" height="210" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="258" y="1935" font-size="17" fill="#0F172A" font-weight="700">Nhật ký thao tác · chỉ đọc</text>
+<text x="258" y="1963" font-size="15" fill="#475569" font-weight="400">27/11 · 09:30 · Admin mẫu · Ẩn bài 01</text>
+<text x="258" y="1987" font-size="15" fill="#475569" font-weight="400">Lý do: nội dung bị báo cáo, cần ẩn khỏi trang công khai.</text>
+<text x="258" y="2011" font-size="15" fill="#475569" font-weight="400">27/11 · 10:15 · Admin mẫu · Hiện lại bình luận 08</text>
+<text x="258" y="2035" font-size="15" fill="#475569" font-weight="400">Lý do: hoàn tất xem xét báo cáo.</text>
+<text x="258" y="2059" font-size="15" fill="#475569" font-weight="400">Bản ghi có đối tượng, hành động, người thực hiện và thời điểm.</text>
+<rect x="242" y="2140" width="892" height="208" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="258" y="2169" font-size="17" fill="#0F172A" font-weight="700">Quyền theo chức trách</text>
+<text x="258" y="2197" font-size="15" fill="#475569" font-weight="400">Admin: xử lý báo cáo và ẩn/hiện bài, bình luận.</text>
+<text x="258" y="2221" font-size="15" fill="#475569" font-weight="400">Khách được mời: xác thực / từ chối / rút lại của mình.</text>
+<text x="258" y="2245" font-size="15" fill="#475569" font-weight="400">Nhà thầu: sửa bài và quản lý lời mời đúng điều kiện.</text>
+<text x="258" y="2269" font-size="15" fill="#475569" font-weight="400">Giữ lịch sử người xác thực cũ khi mời email khác.</text>
+<text x="258" y="2293" font-size="15" fill="#475569" font-weight="400">Admin không tạo hoặc sửa phản hồi xác thực thay khách.</text>
+<rect x="1296" y="1920" width="350" height="180" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1312" y="1949" font-size="17" fill="#0F172A" font-weight="700">Nhật ký · chỉ đọc</text>
+<text x="1312" y="1977" font-size="15" fill="#475569" font-weight="400">27/11 · 09:30 · Admin mẫu</text>
+<text x="1312" y="2001" font-size="15" fill="#475569" font-weight="400">Ẩn bài 01 · có lý do</text>
+<text x="1312" y="2025" font-size="15" fill="#475569" font-weight="400">Đối tượng + hành động</text>
+<text x="1312" y="2049" font-size="15" fill="#475569" font-weight="400">Người làm + thời điểm</text>
+<rect x="1296" y="2124" width="350" height="224" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1312" y="2153" font-size="17" fill="#0F172A" font-weight="700">Quyền Admin</text>
+<text x="1312" y="2181" font-size="15" fill="#475569" font-weight="400">Xử lý báo cáo nội dung.</text>
+<text x="1312" y="2205" font-size="15" fill="#475569" font-weight="400">Ẩn / hiện lại có lý do.</text>
+<text x="1312" y="2229" font-size="15" fill="#475569" font-weight="400">Lịch sử không sửa đè.</text>
+<text x="1312" y="2253" font-size="15" fill="#475569" font-weight="400">Không xác thực thay khách.</text>
+<text x="1312" y="2277" font-size="15" fill="#475569" font-weight="400">Không lộ dữ liệu riêng tư.</text>
+<text x="48" y="2464" font-size="15" fill="#0F766E" font-weight="400">A02 → A04 → A05 · thao tác có lý do và nhật ký · D-02 hoãn</text>
 </svg>

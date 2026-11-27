@@ -23,6 +23,6 @@ Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. 
 
 PostStatusBadge/PostStatusShare (đề xuất), ProjectCard baseline là thẻ bài công khai, không Project thi công. Đọc ba nhãn D-03, copy đúng URL bài, username verification hiện hành; G04 là vùng trên trang bài. Không PublicProgressTimeline, AdminDecisionPanel hay form nội bộ Project.
 
-Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.
+Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01 vẫn cần duyệt token và mức kiểm render, không đổi luật nghiệp vụ. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 
 G04 khi bài verified dùng vùng badge/username P07-C đã có (prerequisite merge), không render thêm nhãn xác thực hoặc username trùng. P09 chỉ bổ sung state chưa verified và vùng share; thẻ bài P09-B có nhãn trạng thái riêng vì P07-C không sở hữu thẻ bài.

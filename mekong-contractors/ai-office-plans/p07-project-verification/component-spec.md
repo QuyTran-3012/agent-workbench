@@ -23,7 +23,7 @@ Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. 
 
 Thêm EmailInviteField, ResendAction/WithdrawAction và token-state feedback (đề xuất). One email/verifier,14ngày/single-use; chỉ username public, không email. Edit gỡ verified và reverify cùng customer. DS tên ProjectVerificationBadge ở nguồn là badge bài, không module Project thi công.
 
-Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.
+Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01 vẫn cần duyệt token và mức kiểm render, không đổi luật nghiệp vụ. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 
 ## Thay người xác thực sau từ chối hoặc rút lại — D-01 (2026-11-27)
 

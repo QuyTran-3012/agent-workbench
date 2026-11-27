@@ -16,12 +16,13 @@ TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/P
 
 - P09-A · Public DTO trạng thái bài và URL chia sẻ: Public read contract cho trạng thái bài và share URL D-03, mở rộng DTO từ P03-B bằng dữ liệu P04/P07 và invalidation ISR. Không thêm model/field, Project, timeline hoặc completion; không tự viết lại state machine xác thực. publicPostUrl dùng đúng URL bài đã có, chỉ username hiện hành, ẩn bài/file trả unavailable.
 - P09-B · Trạng thái trên thẻ bài công khai: Gắn trạng thái D-03 vào các thẻ bài công khai hiện có ở G00/G02, đọc DTO P09-A và giữ theme G00. Không status timeline/filter vì nguồn chưa yêu cầu; không tổng hợp badge từ bài thành xác thực contractor. Không thêm điều khiển trạng thái (đã thuộc P04).
-- P09-C · G04 trạng thái và chia sẻ trên trang bài: G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. UI-01 phải duyệt bố cục G04 mới; không lấy wireframe timeline cũ làm scope.
+- P09-C · G04 trạng thái và chia sẻ trên trang bài: G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. G04 đã duyệt (UI-01, 2026-11-27); không lấy wireframe timeline cũ làm scope.
+
+Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. A01/C02/C04 và editor T03 đầy đủ chưa có khung riêng, so theo chữ UI/UX + Design System.
 
 ## Điểm chưa chốt
 
 - DS-01: token/brand và kiểm render cho các màn FE của plan.
-- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
 ## Ranh giới
 

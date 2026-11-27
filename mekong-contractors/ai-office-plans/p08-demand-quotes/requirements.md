@@ -12,7 +12,7 @@ D-02 hoãn: không triển khai nhu cầu/quote/award; giữ thư mục và ba k
 
 ## Điểm chưa chốt
 
-- Hoãn D-02 là loại khỏi phạm vi đợt này, không phải điều kiện để tự Start. DS-01/UI-01 cho thiết kế tương lai chưa duyệt.
+- Hoãn D-02 là loại khỏi phạm vi đợt này, không phải điều kiện để tự Start. DS-01 cho thiết kế tương lai chưa duyệt. Bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27); P08 vẫn hoãn và A03 không có khung riêng.
 
 ## Ranh giới
 

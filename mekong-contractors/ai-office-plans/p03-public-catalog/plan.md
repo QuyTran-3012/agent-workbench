@@ -20,10 +20,11 @@ Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-
 
 P03-A nhận PublicHeader/PublicNav, PublicButton/manager contact, ProjectCard và hero/section/service/contact band vì G00 cần trước. P03-C nhận ContractorCard/profile, post card/gallery/VideoPlayer, phone/Zalo contractor và empty/error list vì G01–G03 cần trước. A/C không ghi cùng file; C dùng shell API baseline P01, không symbol mới riêng A. P09-B gắn state vào các card sau khi P03-A/C merge, không tạo lại public components.
 
+Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. A01/C02/C04 và editor T03 đầy đủ chưa có khung riêng, so theo chữ UI/UX + Design System.
+
 ## Điểm còn mở
 
 - DS-01: token/brand và kiểm render cho các màn FE của plan.
-- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
 ## Lựa chọn triển khai
 

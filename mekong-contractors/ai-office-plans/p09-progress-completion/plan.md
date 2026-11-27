@@ -18,12 +18,13 @@ Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-
 
 ## G04 và phạm vi mới
 
-P09-A chỉ mở rộng DTO P03-B bằng houseStatus/username/share URL P04/P07. B gắn status trên thẻ bài G00/G02, C gắn vùng status/share G04 trên chính URL G03; không route /progress, private Project, timeline, completion hoặc status filter. Nguồn chưa yêu cầu timeline/filter nên không tự bổ sung. G04 chờ UI-01 duyệt định nghĩa/bố cục; PNG cũ không phù hợp.
+P09-A chỉ mở rộng DTO P03-B bằng houseStatus/username/share URL P04/P07. B gắn status trên thẻ bài G00/G02, C gắn vùng status/share G04 trên chính URL G03; không route /progress, private Project, timeline, completion hoặc status filter. Nguồn chưa yêu cầu timeline/filter nên không tự bổ sung. G04 đã duyệt (UI-01, 2026-11-27); so vùng G04/variants trong ui-wireframes-post-status.png và ghi mọi độ lệch.
+
+Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. A01/C02/C04 và editor T03 đầy đủ chưa có khung riêng, so theo chữ UI/UX + Design System.
 
 ## Điểm còn mở
 
 - DS-01: token/brand và kiểm render cho các màn FE của plan.
-- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
 ## Lựa chọn triển khai
 

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1980" height="2440" viewBox="0 0 1980 2440" role="img" aria-labelledby="title desc">
+<title id="title">G03 / G04 — Bài công trình, trạng thái và chia sẻ</title><desc id="desc">Wireframe tĩnh, dữ liệu minh họa; đề xuất UI-01 đã duyệt 2026-11-27. Không phải ứng dụng đã triển khai.</desc>
+<style>text{font-family:Arial,"Segoe UI",sans-serif}.serif{font-family:Georgia,"Times New Roman",serif}</style>
+<rect x="0" y="0" width="1980" height="2440" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="40" y="55" font-size="34" fill="#063C2A" font-weight="700" class="serif">G03 + G04 / Bài công trình công khai</text>
+<text x="40" y="94" font-size="17" fill="#475569" font-weight="400">D-01/D-03 đã chốt 2026-11-27 · D-02 hoãn · UI-01 đã duyệt 2026-11-27</text>
+<text x="40" y="130" font-size="20" fill="#063C2A" font-weight="700">DESKTOP 1440 px · G04 là vùng trong G03</text>
+<text x="1520" y="130" font-size="20" fill="#063C2A" font-weight="700">MOBILE 390 px</text>
+<rect x="40" y="154" width="1440" height="1570" rx="8" fill="white" stroke="#CBD5E1"/>
+<rect x="40" y="154" width="1440" height="96" rx="0" fill="white" stroke="none"/>
+<text x="64" y="205" font-size="28" fill="#063C2A" font-weight="700" class="serif">Nhà Thầu Miền Tây</text>
+<rect x="40" y="250" width="1440" height="56" rx="0" fill="#063C2A" stroke="none"/>
+<text x="120" y="285" font-size="16" fill="white" font-weight="400">Trang chủ     Nhà thầu     Dịch vụ     Công trình     Liên hệ</text>
+<rect x="1080" y="180" width="170" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1094" y="208" font-size="15" fill="#063C2A" font-weight="700">Gọi điện</text>
+<rect x="1268" y="180" width="188" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1282" y="208" font-size="15" fill="white" font-weight="700">Mở Zalo</text>
+<text x="64" y="348" font-size="15" fill="#475569" font-weight="400">Nhà thầu An Phú · Cần Thơ</text>
+<text x="64" y="390" font-size="32" fill="#063C2A" font-weight="700" class="serif">Nhà ven sông</text>
+<rect x="64" y="418" width="872" height="364" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="96" y="460" font-size="16" fill="#063C2A" font-weight="400">Ảnh công trình · 1 / 8</text>
+<path d="M220 620 L485 488 L750 620 Z M270 620 V744 H700 V620" fill="white" stroke="#063C2A" stroke-width="3"/>
+<rect x="450" y="632" width="88" height="112" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="960" y="418" width="496" height="364" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="976" y="447" font-size="17" fill="#063C2A" font-weight="700">G04 · Trạng thái / chia sẻ</text>
+<rect x="984" y="476" width="250" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="996" y="498" font-size="14" fill="#15803D" font-weight="700">Đã xác thực</text>
+<text x="984" y="546" font-size="16" fill="#063C2A" font-weight="700">Đã xác thực bởi @username</text>
+<rect x="984" y="580" width="338" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="998" y="608" font-size="15" fill="white" font-weight="700">Sao chép liên kết</text>
+<rect x="984" y="644" width="250" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="996" y="666" font-size="14" fill="#15803D" font-weight="700">Đã sao chép</text>
+<text x="984" y="718" font-size="15" fill="#475569" font-weight="400">URL công khai của chính bài này.</text>
+<text x="984" y="742" font-size="15" fill="#475569" font-weight="400">Khác link xác thực trong email.</text>
+<text x="64" y="832" font-size="16" fill="#142219" font-weight="400">Mô tả nhà và công việc đã thực hiện · nội dung mẫu.</text>
+<text x="64" y="856" font-size="16" fill="#142219" font-weight="400">Gallery bài: tối đa 10 ảnh / 2 video. Video bấm để phát.</text>
+<text x="64" y="930" font-size="28" fill="#063C2A" font-weight="700" class="serif">Bình luận về công trình</text>
+<text x="64" y="970" font-size="16" fill="#142219" font-weight="400">Không cần đăng nhập · Bình luận hợp lệ hiển thị ngay.</text>
+<rect x="64" y="998" width="1392" height="112" rx="8" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="84" y="1032" font-size="16" fill="#142219" font-weight="400">Nhập nội dung bình luận…</text>
+<text x="84" y="1074" font-size="16" fill="#063C2A" font-weight="700">Ảnh 0 / 5 · Video 0 / 1</text>
+<rect x="64" y="1130" width="260" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="78" y="1158" font-size="15" fill="white" font-weight="700">Gửi bình luận</text>
+<text x="346" y="1158" font-size="15" fill="#475569" font-weight="400">Video mp4 H.264 ≤ 30 giây · ≤ 25 MB / file.</text>
+<rect x="64" y="1210" width="1392" height="136" rx="8" fill="white" stroke="#CBD5E1"/>
+<text x="80" y="1239" font-size="17" fill="#063C2A" font-weight="700">Bình luận vừa gửi</text>
+<text x="80" y="1267" font-size="15" fill="#475569" font-weight="400">Nội dung mẫu hiển thị ngay sau khi gửi thành công.</text>
+<text x="80" y="1291" font-size="15" fill="#475569" font-weight="400">Ảnh/video bình luận tách khỏi gallery của nhà thầu.</text>
+<rect x="1192" y="1250" width="240" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1206" y="1278" font-size="15" fill="#063C2A" font-weight="700">Báo cáo</text>
+<text x="64" y="1410" font-size="16" fill="#475569" font-weight="400">Admin ẩn bài hoặc bình luận sau khi xem báo cáo.</text>
+<text x="64" y="1434" font-size="16" fill="#475569" font-weight="400">Ai cũng xem trạng thái bài; chỉ công khai username xác thực.</text>
+<rect x="64" y="1490" width="1392" height="194" rx="8" fill="#063C2A" stroke="none"/>
+<text x="88" y="1538" font-size="26" fill="white" font-weight="700" class="serif">Xem thêm công trình từ nhà thầu</text>
+<rect x="88" y="1570" width="308" height="44" rx="8" fill="#F5AB3D" stroke="none"/>
+<text x="104" y="1598" font-size="16" fill="#142219" font-weight="700">Xem hồ sơ nhà thầu</text>
+<rect x="1520" y="154" width="390" height="1570" rx="8" fill="white" stroke="#CBD5E1"/>
+<rect x="1520" y="154" width="390" height="96" rx="0" fill="white" stroke="none"/>
+<text x="1544" y="205" font-size="24" fill="#063C2A" font-weight="700" class="serif">Nhà Thầu Miền Tây</text>
+<rect x="1520" y="250" width="390" height="56" rx="0" fill="#063C2A" stroke="none"/>
+<text x="1544" y="285" font-size="16" fill="white" font-weight="400">Menu · Nhà thầu · Liên hệ</text>
+<text x="1544" y="348" font-size="15" fill="#475569" font-weight="400">Nhà thầu An Phú · Cần Thơ</text>
+<text x="1544" y="390" font-size="28" fill="#063C2A" font-weight="700" class="serif">Nhà ven sông</text>
+<rect x="1536" y="414" width="358" height="170" rx="8" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1552" y="454" font-size="16" fill="#063C2A" font-weight="400">Ảnh công trình · 1 / 8</text>
+<path d="M1590 520 L1715 470 L1840 520 M1615 520 V564 H1815 V520" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1536" y="602" width="358" height="304" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="1552" y="632" font-size="18" fill="#063C2A" font-weight="700">G04 · Trạng thái / chia sẻ</text>
+<rect x="1552" y="650" width="326" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1564" y="672" font-size="14" fill="#15803D" font-weight="700">Đã xác thực</text>
+<text x="1552" y="714" font-size="16" fill="#063C2A" font-weight="700">Đã xác thực bởi @username</text>
+<rect x="1552" y="738" width="326" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1566" y="766" font-size="15" fill="white" font-weight="700">Sao chép liên kết</text>
+<rect x="1552" y="798" width="326" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1564" y="820" font-size="14" fill="#15803D" font-weight="700">Đã sao chép</text>
+<text x="1552" y="858" font-size="15" fill="#475569" font-weight="400">URL bài công khai; khác link</text>
+<text x="1552" y="882" font-size="15" fill="#475569" font-weight="400">xác thực gửi trong email.</text>
+<text x="1536" y="942" font-size="15" fill="#142219" font-weight="400">Mô tả nhà / công việc đã thực hiện.</text>
+<text x="1536" y="966" font-size="15" fill="#142219" font-weight="400">Bài: tối đa 10 ảnh / 2 video.</text>
+<text x="1536" y="1030" font-size="26" fill="#063C2A" font-weight="700" class="serif">Bình luận</text>
+<text x="1536" y="1066" font-size="15" fill="#142219" font-weight="400">Không cần đăng nhập.</text>
+<text x="1536" y="1090" font-size="15" fill="#142219" font-weight="400">Gửi hợp lệ: hiển thị ngay.</text>
+<rect x="1536" y="1120" width="358" height="146" rx="8" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1552" y="1154" font-size="16" fill="#142219" font-weight="400">Nhập bình luận…</text>
+<text x="1552" y="1200" font-size="16" fill="#063C2A" font-weight="700">Ảnh 0 / 5 · Video 0 / 1</text>
+<rect x="1536" y="1282" width="358" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1550" y="1310" font-size="15" fill="white" font-weight="700">Gửi bình luận</text>
+<text x="1536" y="1360" font-size="14" fill="#475569" font-weight="400">mp4 H.264 ≤ 30 giây · ≤ 25 MB.</text>
+<rect x="1536" y="1390" width="358" height="100" rx="8" fill="white" stroke="#CBD5E1"/>
+<text x="1552" y="1419" font-size="17" fill="#063C2A" font-weight="700">Bình luận vừa gửi</text>
+<text x="1552" y="1447" font-size="15" fill="#475569" font-weight="400">Nội dung hiển thị ngay.</text>
+<rect x="1536" y="1506" width="358" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1550" y="1534" font-size="15" fill="#063C2A" font-weight="700">Báo cáo</text>
+<text x="1536" y="1600" font-size="14" fill="#475569" font-weight="400">Admin ẩn sau khi xem báo cáo.</text>
+<text x="1536" y="1624" font-size="14" fill="#475569" font-weight="400">Media comment tách gallery bài.</text>
+<text x="40" y="1772" font-size="20" fill="#063C2A" font-weight="700">CÁC BIẾN THỂ G04 · thay thế vùng trạng thái, không xuất hiện đồng thời</text>
+<rect x="40" y="1802" width="464" height="222" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="56" y="1831" font-size="17" fill="#063C2A" font-weight="700">Trạng thái bài</text>
+<rect x="56" y="1852" width="432" height="32" rx="6" fill="#F1F5F9" stroke="none"/>
+<text x="68" y="1874" font-size="14" fill="#475569" font-weight="700">Đang hoàn thiện</text>
+<text x="56" y="1922" font-size="15" fill="#475569" font-weight="400">Nhà thầu tự đặt.</text>
+<text x="56" y="1946" font-size="15" fill="#475569" font-weight="400">Chưa được mời khách xác thực.</text>
+<rect x="528" y="1802" width="464" height="222" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="544" y="1831" font-size="17" fill="#063C2A" font-weight="700">Trạng thái bài</text>
+<rect x="544" y="1852" width="432" height="32" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="556" y="1874" font-size="14" fill="#92400E" font-weight="700">Đã xong chưa xác thực</text>
+<text x="544" y="1922" font-size="15" fill="#475569" font-weight="400">Nhà thầu tự đặt.</text>
+<text x="544" y="1946" font-size="15" fill="#475569" font-weight="400">Được mời một email khách.</text>
+<rect x="1016" y="1802" width="464" height="222" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="1032" y="1831" font-size="17" fill="#063C2A" font-weight="700">Trạng thái bài</text>
+<rect x="1032" y="1852" width="432" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1044" y="1874" font-size="14" fill="#15803D" font-weight="700">Đã xác thực</text>
+<text x="1032" y="1922" font-size="15" fill="#475569" font-weight="400">Đã xác thực bởi @username</text>
+<text x="1032" y="1946" font-size="15" fill="#475569" font-weight="400">Chỉ khách được mời tạo trạng thái.</text>
+<rect x="40" y="2052" width="464" height="222" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="56" y="2081" font-size="17" fill="#063C2A" font-weight="700">Sau khi sửa</text>
+<rect x="56" y="2102" width="432" height="32" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="68" y="2124" font-size="14" fill="#92400E" font-weight="700">Đã xong chưa xác thực</text>
+<text x="56" y="2164" font-size="15" fill="#92400E" font-weight="700">Cần xác thực lại sau khi sửa</text>
+<text x="56" y="2200" font-size="15" fill="#475569" font-weight="400">Đã xong chưa xác thực</text>
+<text x="56" y="2224" font-size="15" fill="#475569" font-weight="400">Cùng khách xác thực lại bản sửa.</text>
+<rect x="528" y="2052" width="464" height="222" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="544" y="2081" font-size="17" fill="#063C2A" font-weight="700">Bài bị ẩn</text>
+<rect x="544" y="2102" width="432" height="32" rx="6" fill="#FEF2F2" stroke="none"/>
+<text x="556" y="2124" font-size="14" fill="#B91C1C" font-weight="700">Bài không khả dụng</text>
+<text x="544" y="2172" font-size="15" fill="#475569" font-weight="400">Bài bị Admin ẩn sau báo cáo.</text>
+<text x="544" y="2196" font-size="15" fill="#475569" font-weight="400">URL cũ không hiển thị nội dung.</text>
+<rect x="1520" y="1802" width="390" height="472" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="1536" y="1831" font-size="17" fill="#063C2A" font-weight="700">G04 · Biến thể trên mobile</text>
+<rect x="1536" y="1852" width="358" height="32" rx="6" fill="#F1F5F9" stroke="none"/>
+<text x="1548" y="1874" font-size="14" fill="#475569" font-weight="700">Đang hoàn thiện</text>
+<rect x="1536" y="1930" width="358" height="32" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="1548" y="1952" font-size="14" fill="#92400E" font-weight="700">Đã xong chưa xác thực</text>
+<rect x="1536" y="2008" width="358" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1548" y="2030" font-size="14" fill="#15803D" font-weight="700">Đã xác thực</text>
+<text x="1536" y="2063" font-size="14" fill="#063C2A" font-weight="400">Đã xác thực bởi @username</text>
+<rect x="1536" y="2086" width="358" height="32" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="1548" y="2108" font-size="14" fill="#92400E" font-weight="700">Đã xong chưa xác thực</text>
+<text x="1536" y="2141" font-size="14" fill="#92400E" font-weight="400">Cần xác thực lại sau khi sửa</text>
+<rect x="1536" y="2164" width="358" height="32" rx="6" fill="#FEF2F2" stroke="none"/>
+<text x="1548" y="2186" font-size="14" fill="#B91C1C" font-weight="700">Bài không khả dụng</text>
+<text x="40" y="2354" font-size="16" fill="#475569" font-weight="400">URL chia sẻ: bài công khai · Link email: một lần, 14 ngày.</text>
+<text x="40" y="2394" font-size="15" fill="#475569" font-weight="400">G03/G04 · theme G00 forest / amber / cream · UI-01 đã duyệt 2026-11-27.</text>
+</svg>

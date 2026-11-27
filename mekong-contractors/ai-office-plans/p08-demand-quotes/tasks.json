@@ -6,7 +6,7 @@
     "assignedRole": "developer",
     "priority": "high",
     "dependencies": [],
-    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01/UI-01 cho thiết kế tương lai chưa duyệt. Cấm sửa demo/, project khác và .env*.",
+    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01 cho thiết kế tương lai chưa duyệt. Bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27); P08 vẫn hoãn và A03 không có khung riêng. Cấm sửa demo/, project khác và .env*.",
     "allowedFiles": [],
     "verification": [],
     "workflow": "backend-feature",
@@ -61,7 +61,7 @@
     "dependencies": [
       "TASK-801"
     ],
-    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01/UI-01 cho thiết kế tương lai chưa duyệt. Cấm sửa demo/, project khác và .env*.",
+    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01 cho thiết kế tương lai chưa duyệt. Bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27); P08 vẫn hoãn và A03 không có khung riêng. Cấm sửa demo/, project khác và .env*.",
     "allowedFiles": [],
     "verification": [],
     "workflow": "frontend-implementation",
@@ -120,7 +120,7 @@
     "dependencies": [
       "TASK-801"
     ],
-    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01/UI-01 cho thiết kế tương lai chưa duyệt. Cấm sửa demo/, project khác và .env*.",
+    "description": "Hoãn theo D-02 (2026-11-27): không import hoặc Start task này trong đợt này. Tài liệu lưu phạm vi lịch sử nhu cầu/quote/award, không phải công việc active; không sửa schema, app hoặc DB. DS-01 cho thiết kế tương lai chưa duyệt. Bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27); P08 vẫn hoãn và A03 không có khung riêng. Cấm sửa demo/, project khác và .env*.",
     "allowedFiles": [],
     "verification": [],
     "workflow": "frontend-implementation",

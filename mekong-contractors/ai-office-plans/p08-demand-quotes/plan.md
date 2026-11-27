@@ -20,7 +20,7 @@ Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-
 
 ## Điểm còn mở
 
-- Hoãn D-02 là loại khỏi phạm vi đợt này, không phải điều kiện để tự Start. DS-01/UI-01 cho thiết kế tương lai chưa duyệt.
+- Hoãn D-02 là loại khỏi phạm vi đợt này, không phải điều kiện để tự Start. DS-01 cho thiết kế tương lai chưa duyệt. Bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27); P08 vẫn hoãn và A03 không có khung riêng.
 
 ## Lựa chọn triển khai
 

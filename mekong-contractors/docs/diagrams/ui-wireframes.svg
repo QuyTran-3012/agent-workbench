@@ -1,98 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1510" viewBox="0 0 1760 1510" role="img" aria-labelledby="title desc">
-<title id="title">UI/UX — quyền và màn hình hiện hành</title><desc id="desc">Wireframe tĩnh · dữ liệu minh họa · public không login, customer chỉ login khi cần verify/favorite</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
-<rect x="0" y="0" width="1760" height="1510" rx="0" fill="#F8FAFC" stroke="none"/>
-<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">UI/UX — quyền và màn hình hiện hành</text>
-<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Wireframe tĩnh · dữ liệu minh họa · public không login, customer chỉ login khi cần verify/favorite</text>
-<text x="48" y="140" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">PUBLIC · BÀI VÀ BÌNH LUẬN</text>
-<rect x="48" y="160" width="380" height="1230" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="70" y="204" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" fill="#0F766E" text-anchor="start">Nhà Thầu Miền Tây</text>
-<text x="70" y="245" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F172A" text-anchor="start">Nhà thầu A · Công trình A</text>
-<text x="70" y="276" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Nội dung nhà thầu cung cấp</text>
-<rect x="70" y="300" width="336" height="150" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="238" y="370" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="400" fill="#475569" text-anchor="middle">Ảnh công trình</text>
-<text x="238" y="404" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">Gallery bài: tối đa 10 ảnh / 2 video</text>
-<text x="70" y="488" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Title và detail ngôi nhà đã xây.</text>
-<text x="70" y="516" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Video bấm để phát, không autoplay.</text>
-<rect x="70" y="550" width="336" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="238.0" y="578" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu nhà thầu yêu thích</text>
-<text x="70" y="619" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Cần đăng nhập khi lưu hoặc xác thực.</text>
-<line x1="70" y1="650" x2="406" y2="650" stroke="#CBD5E1" stroke-width="2"/>
-<text x="70" y="690" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Bình luận về công trình</text>
-<text x="70" y="723" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#0F766E" text-anchor="start">Không cần đăng nhập để gửi bình luận.</text>
-<rect x="70" y="750" width="336" height="145" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="87" y="782" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Nhập nội dung của bạn…</text>
-<text x="87" y="810" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Media khách gắn vào bình luận,</text>
-<text x="87" y="838" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">không nhập vào gallery bài.</text>
-<rect x="70" y="920" width="162" height="65" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<rect x="244" y="920" width="162" height="65" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="151" y="960" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" fill="#0F766E" text-anchor="middle">Ảnh 0 / 5</text>
-<text x="325" y="960" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" fill="#0F766E" text-anchor="middle">Video 0 / 1</text>
-<rect x="70" y="1015" width="336" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="238.0" y="1043" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Gửi bình luận</text>
-<text x="70" y="1100" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Mỗi lần gửi có giới hạn riêng.</text>
-<text x="70" y="1128" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Đang xử lý / đã tiếp nhận / có lỗi</text>
-<text x="70" y="1156" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">được thông báo rõ ràng.</text>
-<line x1="70" y1="1220" x2="406" y2="1220" stroke="#CBD5E1" stroke-width="2"/>
-<text x="70" y="1260" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Tiến độ được xuất bản: khách chỉ xem.</text>
-<text x="70" y="1287" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Không có nút chọn báo giá / nghiệm thu.</text>
-<text x="468" y="140" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">NHÀ THẦU ĐÃ DUYỆT · EDITOR</text>
-<rect x="468" y="160" width="1244" height="450" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="495" y="204" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#0F172A" text-anchor="start">Tạo bài công trình</text>
-<text x="495" y="240" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Chỉ quản lý bài của mình · Admin duyệt quyền login trước</text>
-<text x="495" y="282" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Title</text>
-<rect x="495" y="297" width="1188" height="48" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="512" y="328" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Công trình A — tên minh họa</text>
-<text x="495" y="382" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Detail</text>
-<rect x="495" y="397" width="730" height="94" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="512" y="429" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Mô tả công việc nhà thầu đã thực hiện.</text>
-<text x="512" y="458" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Phần nội dung đang soạn chưa phải phiên bản khách đã xác nhận.</text>
-<rect x="1250" y="397" width="433" height="94" rx="8" fill="#F0FDFA" stroke="#CBD5E1"/>
-<text x="1270" y="431" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F766E" text-anchor="start">Ảnh 0 / 10      Video 0 / 2</text>
-<text x="1270" y="460" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F766E" text-anchor="start">Hai trần độc lập theo loại file.</text>
-<rect x="495" y="525" width="245" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="617.5" y="553" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu nháp</text>
-<rect x="760" y="525" width="245" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="882.5" y="553" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Xem lại và gửi bài</text>
-<rect x="1030" y="525" width="300" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="1180.0" y="553" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Đề nghị khách xác thực</text>
-<text x="468" y="666" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">CUSTOMER · ĐÃ ĐĂNG NHẬP</text>
-<rect x="468" y="687" width="600" height="703" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="495" y="730" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#0F172A" text-anchor="start">Xác thực công trình A</text>
-<text x="495" y="769" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nhà thầu A · Revision 3</text>
-<text x="495" y="798" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đúng đề nghị và khách được quyền theo D-01.</text>
-<rect x="495" y="846" width="546" height="123" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
-<text x="513" y="880" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Đang chờ phản hồi</text>
-<text x="513" y="909" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Đọc đúng nội dung trước khi xác nhận.</text>
-<text x="513" y="938" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Không đồng nghĩa nghiệm thu thi công.</text>
-<rect x="495" y="1000" width="260" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="625.0" y="1028" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Xác nhận công trình</text>
-<rect x="777" y="1000" width="264" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="909.0" y="1028" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Không xác nhận</text>
-<line x1="495" y1="1080" x2="1041" y2="1080" stroke="#CBD5E1" stroke-width="2"/>
-<text x="495" y="1122" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">Nhà thầu yêu thích của tôi</text>
-<rect x="495" y="1145" width="546" height="82" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="515" y="1178" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="600" fill="#0F172A" text-anchor="start">Nhà thầu A</text>
-<text x="515" y="1207" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Đã lưu yêu thích · Danh sách riêng</text>
-<rect x="495" y="1250" width="260" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="625.0" y="1278" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Bỏ yêu thích</text>
-<text x="495" y="1343" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Lưu yêu thích không có nghĩa đã thuê thầu.</text>
-<text x="1108" y="666" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#475569" text-anchor="start">ADMIN · QUẢN TRỊ NỘI BỘ</text>
-<rect x="1108" y="687" width="604" height="703" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="1135" y="730" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#0F172A" text-anchor="start">Quyền nhà thầu</text>
-<rect x="1135" y="763" width="550" height="90" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
-<text x="1154" y="799" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Hồ sơ đang chờ Admin duyệt</text>
-<text x="1154" y="829" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#92400E" text-anchor="start">Chưa được login khu vực nhà thầu</text>
-<rect x="1135" y="883" width="250" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="1260.0" y="911" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Xem và duyệt hồ sơ</text>
-<line x1="1135" y1="960" x2="1685" y2="960" stroke="#CBD5E1" stroke-width="2"/>
-<text x="1135" y="1004" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">Nhu cầu / báo giá</text>
-<text x="1135" y="1043" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Chỉ Admin và contractor đúng quan hệ.</text>
-<text x="1135" y="1074" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Admin ghi nhận lựa chọn trao đổi bên ngoài.</text>
-<text x="1135" y="1105" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không có màn hình customer chọn quote.</text>
-<text x="1135" y="1177" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">Tiến độ cho khách</text>
-<text x="1135" y="1216" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Chỉ phần được phép xuất bản theo D-03.</text>
-<text x="1135" y="1247" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không lộ giá hoặc địa chỉ riêng.</text>
-<text x="1135" y="1278" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Admin không xác thực công trình thay khách.</text>
-<text x="48" y="1485" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">THIẾT KẾ 0.3 · 20/11/2026 · Đồng bộ Business Flow · Chưa triển khai ứng dụng</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1600" viewBox="0 0 1760 1600" role="img" aria-labelledby="title desc">
+<title id="title">UI/UX — Đăng bài, trạng thái, xác thực và hậu kiểm</title><desc id="desc">Wireframe tĩnh, dữ liệu minh họa; đề xuất UI-01 đã duyệt 2026-11-27. Không phải ứng dụng đã triển khai.</desc>
+<style>text{font-family:Arial,"Segoe UI",sans-serif}.serif{font-family:Georgia,"Times New Roman",serif}</style>
+<rect x="0" y="0" width="1760" height="1600" rx="0" fill="#F8FAFC" stroke="none"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#0F766E"/></marker></defs>
+<text x="48" y="55" font-size="30" fill="#475569" font-weight="700">UI/UX — quyền và màn hình hiện hành</text>
+<text x="48" y="89" font-size="17" fill="#475569" font-weight="400">D-01/D-03 đã chốt 2026-11-27 · D-02 hoãn · UI-01 đã duyệt 2026-11-27</text>
+<text x="48" y="119" font-size="14" fill="#475569" font-weight="400">DESKTOP + MOBILE 390 px · Dữ liệu minh họa · Teal quản lý #0F766E</text>
+<rect x="48" y="160" width="450" height="594" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="64" y="189" font-size="17" fill="#063C2A" font-weight="700">PUBLIC · G03 / G04</text>
+<text x="72" y="230" font-size="28" fill="#063C2A" font-weight="700" class="serif">Nhà ven sông</text>
+<rect x="72" y="258" width="400" height="32" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="84" y="280" font-size="14" fill="#15803D" font-weight="700">Đã xác thực</text>
+<text x="72" y="322" font-size="16" fill="#063C2A" font-weight="700">Đã xác thực bởi @username</text>
+<rect x="72" y="348" width="402" height="112" rx="8" fill="white" stroke="#063C2A"/>
+<text x="96" y="404" font-size="16" fill="#063C2A" font-weight="400">Gallery bài · tối đa 10 ảnh / 2 video</text>
+<rect x="72" y="480" width="402" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="86" y="508" font-size="15" fill="white" font-weight="700">Sao chép liên kết</text>
+<text x="72" y="556" font-size="15" fill="#063C2A" font-weight="400">Đã sao chép · URL công khai của bài</text>
+<text x="72" y="604" font-size="15" fill="#475569" font-weight="400">Ai cũng xem được trạng thái bài.</text>
+<text x="72" y="628" font-size="15" fill="#475569" font-weight="400">Link chia sẻ khác link xác thực email.</text>
+<text x="72" y="652" font-size="15" fill="#475569" font-weight="400">Bài bị ẩn: “Bài không khả dụng”.</text>
+<rect x="48" y="782" width="450" height="444" rx="8" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="64" y="811" font-size="17" fill="#063C2A" font-weight="700">Bình luận công khai</text>
+<text x="72" y="850" font-size="15" fill="#475569" font-weight="400">Không cần đăng nhập; gửi xong hiện ngay.</text>
+<text x="72" y="874" font-size="15" fill="#475569" font-weight="400">Ảnh 0 / 5 · Video 0 / 1</text>
+<text x="72" y="898" font-size="15" fill="#475569" font-weight="400">mp4 H.264 ≤ 30 giây · ≤ 25 MB</text>
+<rect x="72" y="934" width="402" height="90" rx="8" fill="white" stroke="#063C2A"/>
+<text x="88" y="966" font-size="16" fill="#063C2A" font-weight="400">Nhập bình luận…</text>
+<rect x="72" y="1042" width="228" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="86" y="1070" font-size="15" fill="white" font-weight="700">Gửi bình luận</text>
+<rect x="316" y="1042" width="158" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="330" y="1070" font-size="15" fill="#063C2A" font-weight="700">Báo cáo</text>
+<text x="72" y="1142" font-size="15" fill="#475569" font-weight="400">Admin xử lý báo cáo rồi ẩn/hiện lại.</text>
+<rect x="538" y="160" width="1174" height="340" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="554" y="189" font-size="17" fill="#0F172A" font-weight="700">NHÀ THẦU · chỉ quản lý bài của mình</text>
+<text x="562" y="230" font-size="18" fill="#0F172A" font-weight="700">Title và detail · media bài 10 ảnh / 2 video</text>
+<text x="562" y="272" font-size="16" fill="#0F766E" font-weight="700">Dung lượng: 320 / 500 MB mỗi nhà thầu</text>
+<rect x="562" y="302" width="280" height="44" rx="8" fill="white" stroke="#0F766E"/>
+<text x="576" y="330" font-size="15" fill="#0F766E" font-weight="700">Đang hoàn thiện</text>
+<rect x="858" y="302" width="312" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="872" y="330" font-size="15" fill="white" font-weight="700">Đã xong chưa xác thực</text>
+<rect x="562" y="364" width="280" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+<text x="576" y="392" font-size="15" fill="#475569" font-weight="700">Đã xác thực</text>
+<text x="858" y="392" font-size="16" fill="#475569" font-weight="400">Chỉ khách tạo · nhà thầu không tự đặt</text>
+<text x="562" y="454" font-size="16" fill="#475569" font-weight="400">Sửa bài → Đã xong chưa xác thực; cùng khách xác thực lại.</text>
+<text x="538" y="552" font-size="20" fill="#0F766E" font-weight="700">LUỒNG ĐÃ CHỐT · đúng một người xác thực tại một thời điểm</text>
+<rect x="538" y="584" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="554" y="613" font-size="17" fill="#0F172A" font-weight="700">Nhà thầu đăng bài</text>
+<text x="554" y="641" font-size="15" fill="#475569" font-weight="400">Bài hợp lệ hiện ngay.</text>
+<path d="M916 661 L934 661" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="936" y="584" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="952" y="613" font-size="17" fill="#0F172A" font-weight="700">Đặt trạng thái</text>
+<text x="952" y="641" font-size="15" fill="#475569" font-weight="400">Chỉ hai giá trị nhà thầu đặt.</text>
+<path d="M1314 661 L1332 661" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1334" y="584" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1350" y="613" font-size="17" fill="#0F172A" font-weight="700">Mời email khách</text>
+<text x="1350" y="641" font-size="15" fill="#475569" font-weight="400">Chỉ bài Đã xong chưa xác thực.</text>
+<rect x="538" y="790" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="554" y="819" font-size="17" fill="#0F172A" font-weight="700">Khách phản hồi</text>
+<text x="554" y="847" font-size="15" fill="#475569" font-weight="400">Xác thực / từ chối / rút lại.</text>
+<path d="M916 867 L934 867" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="936" y="790" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="952" y="819" font-size="17" fill="#0F172A" font-weight="700">Mời email khác</text>
+<text x="952" y="847" font-size="15" fill="#475569" font-weight="400">Chỉ sau từ chối hoặc rút lại.</text>
+<path d="M1523 738 V766 H727 V788" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1334" y="790" width="378" height="154" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1350" y="819" font-size="17" fill="#0F172A" font-weight="700">Giữ lịch sử</text>
+<text x="1350" y="847" font-size="15" fill="#475569" font-weight="400">Người cũ ở trong nhật ký.</text>
+<text x="1350" y="871" font-size="15" fill="#475569" font-weight="400">Không còn quyền thao tác.</text>
+<rect x="538" y="978" width="572" height="410" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="554" y="1007" font-size="17" fill="#0F172A" font-weight="700">KHÁCH · đăng nhập đúng email</text>
+<text x="562" y="1048" font-size="16" fill="#475569" font-weight="400">Email đã xác minh trùng email được mời.</text>
+<text x="562" y="1072" font-size="16" fill="#475569" font-weight="400">Link dùng một lần · hạn 14 ngày.</text>
+<text x="562" y="1096" font-size="16" fill="#475569" font-weight="400">Gửi lại vô hiệu link cũ.</text>
+<text x="562" y="1120" font-size="16" fill="#475569" font-weight="400">Đổi email chỉ trước xác thực.</text>
+<rect x="562" y="1160" width="244" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
+<text x="576" y="1188" font-size="15" fill="white" font-weight="700">Xác thực</text>
+<rect x="822" y="1160" width="264" height="44" rx="8" fill="white" stroke="#0F766E"/>
+<text x="836" y="1188" font-size="15" fill="#0F766E" font-weight="700">Từ chối</text>
+<rect x="562" y="1220" width="524" height="44" rx="8" fill="white" stroke="#0F766E"/>
+<text x="576" y="1248" font-size="15" fill="#0F766E" font-weight="700">Rút lại xác thực</text>
+<text x="562" y="1320" font-size="15" fill="#475569" font-weight="400">Yêu thích riêng tư, thao tác cần đăng nhập.</text>
+<rect x="1134" y="978" width="578" height="410" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="1150" y="1007" font-size="17" fill="#0F172A" font-weight="700">ADMIN · quyền và hậu kiểm</text>
+<text x="1158" y="1048" font-size="16" fill="#475569" font-weight="400">Duyệt tài khoản nhà thầu trước khi login.</text>
+<text x="1158" y="1072" font-size="16" fill="#475569" font-weight="400">Báo cáo → xem nội dung → ẩn / hiện lại.</text>
+<text x="1158" y="1096" font-size="16" fill="#475569" font-weight="400">Có lý do và nhật ký thao tác.</text>
+<text x="1158" y="1120" font-size="16" fill="#475569" font-weight="400">Không xác thực thay khách.</text>
+<rect x="1158" y="1170" width="528" height="32" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="1170" y="1192" font-size="14" fill="#92400E" font-weight="700">Nhật ký lưu người làm và thời điểm</text>
+<text x="1158" y="1264" font-size="16" fill="#475569" font-weight="400">Bài và comment không qua duyệt trước.</text>
+<text x="1158" y="1288" font-size="16" fill="#475569" font-weight="400">Ẩn bài: URL public không khả dụng.</text>
+<text x="48" y="1470" font-size="16" fill="#475569" font-weight="400">D-02 hoãn · G04 nằm trên cùng URL G03 · không có Project riêng.</text>
+<text x="48" y="1530" font-size="16" fill="#0F766E" font-weight="400">Bản vẽ cập nhật 2026-11-27 · D-01/D-03 đã chốt; UI-01 đã duyệt 2026-11-27.</text>
 </svg>

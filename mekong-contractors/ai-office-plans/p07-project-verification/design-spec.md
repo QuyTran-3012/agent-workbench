@@ -1,39 +1,34 @@
 # Nguồn thiết kế P07 · Xác thực email một khách mỗi bài
 
-[Danh sách nguồn hình và theme §3](../../ai-office-plan.md#nguồn-hình-cho-task-ui) · [UI/UX §3/§10](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất) · [Design System v0.5](../../docs/design-system.md). Đường dẫn dưới là repo-relative trong worktree, không snapshot và không gắn PNG vào stageContext. Implementation mở ảnh trước dựng màn.
+[Bảng nguồn hình §3](../../ai-office-plan.md#nguồn-hình-cho-task-ui) · [UI/UX §3/§10/§11](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất) · [Design System](../../docs/design-system.md) · [D-01/D-03](../../docs/README.md#quyết-định-còn-mở). Các wireframe vẽ lại đã duyệt (UI-01, 2026-11-27); đọc nhãn khung trong SVG cùng tên để xác định vùng.
 
 ## Theme bắt buộc
 
-Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sáng/cream, Georgia cho heading và public header/nav như concept. Panel Public trong wireframe có nút teal: chỉ lấy bố cục/thành phần, chuyển màu theo G00. Customer/contractor/Admin dùng palette **teal/neutral** của Design System. Nhãn nghiệp vụ dùng màu trạng thái kèm chữ, không gộp ba loại nhãn.
+Public G00–G04 theo G00: forest/amber/cream, nền sáng, heading Georgia và public header/nav như concept. Khu customer/contractor/Admin dùng teal/neutral của Design System. Hình public mới đã theo G00; không lấy teal của component quản lý áp vào public. Admin approval tài khoản khác trạng thái bài D-03: Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực.
 
 ## P07-B · Màn mời email và phản hồi xác thực
 
-- `mekong-contractors/docs/diagrams/ui-wireframes.png` — panel Customer C04: revision và Xác nhận / Không xác nhận; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T04/C03/C04, §5–6, §10.
-- `mekong-contractors/docs/diagrams/design-system-board.png` — VerificationResponsePanel; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §6.
-- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T04 gửi đề nghị và C03 danh sách; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T04/C03, §10.
+Màn/phần tham chiếu: T04, C03; C04 theo vùng phản hồi C03.
 
-Kịch bản cần kiểm: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify. Thử cả decline và withdraw → contractor mời B → A/token cũ bị từ chối → B accept, public chỉ username B, vẫn một record/postId và event/audit giữ cả hai khách.
+- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T04 desktop/mobile: 01 Chưa mời → 02 Đã mời (14 ngày, Gửi lại, Đổi email) → 03 Đã xác thực (khóa đổi người) → 04 Khách từ chối/rút lại → Mời email khác; sau edit reverify cùng khách; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T04, §5–6, §10.
+- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — C03: Xác thực/Từ chối, Rút lại xác thực, người cũ chỉ xem lịch sử, sai email/email chưa xác minh và link hết hạn/void/đã dùng. Không có khung C04 riêng; dùng vùng phản hồi C03 cùng UI/UX cho C04; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C03/C04, §5–6, §10.
+- `mekong-contractors/docs/diagrams/ui-wireframes.png` — chuỗi đăng bài → trạng thái → mời email → phản hồi → mời email khác và giữ lịch sử, chỉ tổng quan flow; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §5–6, §10.
+
+Browser QA so với: So T04/C03 từng trạng thái; decline/withdraw→mời B→A/token cũ bị từ chối→B accept, giữ lịch sử. Edit chỉ cùng khách; C04 chưa có khung riêng.
 
 ## P07-C · Nhãn xác thực và username công khai
 
-- `mekong-contractors/docs/diagrams/design-system-board.png` — ba nhãn Admin duyệt nhà thầu / Xuất bản nội dung / Khách xác nhận công trình; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G03/T02, §6, §8.
-- `mekong-contractors/docs/diagrams/ui-wireframes.png` — panel Public G03 vị trí trạng thái theo bài/revision; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G03, §10.
-- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T02 trạng thái từng bài; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T02, §10.
+Màn/phần tham chiếu: Trạng thái G03/G04, T02.
 
-Kịch bản cần kiểm: So revision/username G03/T02 trước/sau accept, decline/withdraw/edit; không email/token hoặc badge toàn contractor.
+- `mekong-contractors/docs/diagrams/ui-wireframes-post-status.png` — G04/variants desktop/mobile: Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực; Đã xác thực bởi @username; Sau khi sửa cần xác thực lại cùng khách; Bài bị ẩn → Bài không khả dụng; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G03/G04, §6, §9–10.
+- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T02 status control chỉ hai giá trị đầu, verified disabled/do khách; sau sửa và unavailable; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T02, §8, §10.
 
-## Browser QA và giới hạn nguồn
+Browser QA so với: So ba trạng thái D-03/username đúng revision, không bộ ba nhãn cũ; contractor không tự đặt verified, không lộ email/token.
 
-Bật Browser QA cho từng task FE khi chuẩn bị thực thi. Dùng appDir `mekong-contractors/app`, URL môi trường test của worktree và fixture đăng nhập thật. Chụp desktop khoảng **1440px** và mobile khoảng **390px**; đặt ảnh chụp cạnh đúng ảnh/panel nguồn. Ghi **từng** chỗ lệch: bố cục, thứ tự khối, màu, kiểu chữ, nhãn, trạng thái và lý do. Đây là so bằng mắt, không pixel diff vì logo/ảnh trong bản vẽ tạm. Lệch không được giải thích thì QA không đạt. Kiểm thêm console/network và keyboard/focus nếu liên quan; lưu report và ảnh/trace ở artifact runtime, không thêm vào bộ nguồn import.
+## Browser QA và bằng chứng
 
-Hình `ui-wireframes-public.png`, `ui-wireframes-customer-contractor.png`, `ui-wireframes-admin.png` mới ngày 2026-11-27 còn chờ duyệt; board v0.5 là nguồn component, DS-01 chưa tự đóng. UI-01 đã chọn vẽ nhưng còn duyệt hình mới; A03/G04 chỉ có chữ. Với màn thiếu hình, kiểm theo UI/UX và Design System, report phải nêu giới hạn so hình và đưa screenshot cho reviewer trước Approve task kế tiếp; không tự vẽ hay coi placeholder D-01–D-03 là quyết định. Cổng cụ thể từng màn nằm requirements.md.
+Implementation mở ảnh/panel nguồn trước khi dựng màn. Dùng appDir `mekong-contractors/app`, browser test/fixture có phiên thật. Chụp desktop khoảng **1440 px** và mobile khoảng **390 px**, đặt ảnh chụp cạnh đúng khung nguồn; liệt kê **mọi độ lệch** về bố cục, thứ tự khối, màu, kiểu chữ, nhãn và trạng thái, giải thích từng lệch. So bằng mắt, không pixel diff vì ảnh/logo minh họa; lệch không giải thích thì Browser QA không đạt. Kiểm loading/empty/error, keyboard/focus/reflow và console/network khi liên quan; lưu report/screenshot/trace trong artifact runtime, không thêm PNG vào stageContext.
 
-Lưu ý nguồn có dòng cũ ở Design System §8 gọi board là v0.3/chỉ teal; bộ này dùng trạng thái mới hơn tại ai-office-plan.md §3 và docs/README: board đã vẽ lại v0.5 ngày 2026-11-27. Quy tắc theme bằng chữ vẫn là chuẩn, ảnh mới chưa tự được duyệt.
+Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh, Browser QA vẫn liệt kê mọi độ lệch; DS-01 còn token/kiểm render. Với màn chỉ có tham chiếu khái quát hoặc không có khung riêng, bám UI/UX + Design System và nêu rõ giới hạn so hình, reviewer xem screenshot trước Approve việc tiếp theo. Không suy ra thêm route/module/phạm vi từ ảnh; tasks.json và ownership giữ nguyên. Dữ liệu trong hình là mẫu, không đưa email/token/private identity vào public.
 
-## Khác biệt so với hình cũ
-
-Thêm EmailInviteField, ResendAction/WithdrawAction và token-state feedback (đề xuất). One email/verifier,14ngày/single-use; chỉ username public, không email. Edit gỡ verified và reverify cùng customer. DS tên ProjectVerificationBadge ở nguồn là badge bài, không module Project thi công. Bản vẽ chưa phản ánh đầy đủ quyết định 2026-11-27: UI-01 duyệt phần bố cục/control mới; report QA liệt kê lệch theo quyết định, không dựng premoderation/Project từ hình cũ. Thủ tục tranh chấp Admin chưa được chốt; không thay luật token/verified email bằng placeholder.
-
-## Thay người xác thực sau từ chối hoặc rút lại — D-01 (2026-11-27)
-
-Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người.
+D-01: sau decline/withdraw mời B trên cùng record postId, token/actor cũ không được thao tác, lịch sử cả hai giữ nguyên; đang verified không đổi người. Edit sau verified reverify cùng customer. T04/C03 đã vẽ rõ các nhánh; không lấy riêng nút Đổi email để bỏ kiểm state/email verified. Public chỉ username hiện hành.

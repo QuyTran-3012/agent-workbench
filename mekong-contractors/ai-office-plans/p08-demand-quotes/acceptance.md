@@ -14,7 +14,7 @@ Chờ: Hoãn D-02; không Start trong đợt này.
 
 ## P08-B · Màn Admin nhu cầu/báo giá
 
-Kết quả §3: Hoãn D-02; A03 ngoài phạm vi đợt này, thiết kế tương lai chờ UI-01 duyệt.
+Kết quả §3: Hoãn D-02; A03 ngoài phạm vi đợt này, A03 không có khung riêng; bộ wireframes hiện hành đã duyệt (UI-01, 2026-11-27), P08 vẫn hoãn.
 
 Hoãn D-02; không import/Start hoặc chạy lệnh DB.
 

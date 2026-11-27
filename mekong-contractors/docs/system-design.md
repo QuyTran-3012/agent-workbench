@@ -2,7 +2,7 @@
 
 Phiên bản 0.3 · 2026-11-20 · **Đồng bộ Business Flow đã chốt; chưa triển khai, benchmark hoặc cam kết SLA**.
 
-Skill chính: [senior-architect](../.claude/skills/senior-architect/SKILL.md); dùng thêm quy tắc PostgreSQL của repo cho thiết kế dữ liệu. Nguồn: [Business Flow](business-flow.md), FR-001–FR-023; ranh giới: [Software Architecture](software-architecture.md). [Quyết định 2026-11-27](README.md#quyết-định-còn-mở): D-01 lõi xác thực/post-moderation, D-03, TECH-01 và MEDIA-01 đã chốt; D-02 hoãn. Chỉ tranh chấp Admin, DS-01 và UI-01 còn mở.
+Skill chính: [senior-architect](../.claude/skills/senior-architect/SKILL.md); dùng thêm quy tắc PostgreSQL của repo cho thiết kế dữ liệu. Nguồn: [Business Flow](business-flow.md), FR-001–FR-023; ranh giới: [Software Architecture](software-architecture.md). [Quyết định 2026-11-27](README.md#quyết-định-còn-mở): D-01 lõi xác thực/post-moderation, D-03, TECH-01 và MEDIA-01 đã chốt; D-02 hoãn. Chỉ tranh chấp Admin và DS-01 còn mở; UI-01 đã duyệt 2026-11-27.
 
 ## 1. Quyền và phạm vi
 
@@ -140,7 +140,7 @@ Public ISR/cache phải lấy trạng thái/username cùng revision, invalidatio
 
 Favorite upsert unique customer–contractor, DELETE chỉ của session; GET không ghi và không private shared cache. Nhà thầu không khả dụng chỉ hiện thông báo an toàn.
 
-D-03: contractor đặt Đang hoàn thiện hoặc Đã xong chưa xác thực, server không chấp nhận contractor payload Đã xác thực. Customer xác thực theo D-01 tạo giá trị thứ ba. Mọi người xem trạng thái trên bài public; link chia sẻ là chính URL bài, không token và không yêu cầu tài khoản để xem. G04 được định nghĩa là vùng trạng thái/chia sẻ trên trang bài; cách trình bày chờ UI-01 duyệt. Không thêm status timeline/filter khi baseline chưa yêu cầu.
+D-03: contractor đặt Đang hoàn thiện hoặc Đã xong chưa xác thực, server không chấp nhận contractor payload Đã xác thực. Customer xác thực theo D-01 tạo giá trị thứ ba. Mọi người xem trạng thái trên bài public; link chia sẻ là chính URL bài, không token và không yêu cầu tài khoản để xem. G04 được định nghĩa là vùng trạng thái/chia sẻ trên trang bài; cách trình bày đã duyệt (UI-01, 2026-11-27). Không thêm status timeline/filter khi baseline chưa yêu cầu.
 
 D-02 hoãn nhu cầu/quote/award, không có Project riêng, nhật ký tiến độ hoặc endpoint nghiệm thu trong đợt này. Model legacy không phải API được mở và không tự xóa dữ liệu của chúng.
 
@@ -209,4 +209,4 @@ VPS swap 2 GB, Docker log rotation/limits, alert disk 80%. Backup pg_dump mỗi 
 
 ## 12. Trạng thái bàn giao thiết kế
 
-Đã đồng bộ BF-01–BF-09 và FR-001–FR-023, không triển khai schema/API/test. D-01 lõi xác thực, D-03, TECH-01/MEDIA-01 đã chốt; D-02 hoãn. Tranh chấp Admin, DS-01 và UI-01 còn gate. Thiết kế chưa phải kết quả test, benchmark hoặc audit bảo mật. [Bảng truy vết và các điểm còn mở](README.md).
+Đã đồng bộ BF-01–BF-09 và FR-001–FR-023, không triển khai schema/API/test. D-01 lõi xác thực, D-03, TECH-01/MEDIA-01 đã chốt; D-02 hoãn. Tranh chấp Admin và DS-01 còn gate; UI-01 đã duyệt 2026-11-27. Thiết kế chưa phải kết quả test, benchmark hoặc audit bảo mật. [Bảng truy vết và các điểm còn mở](README.md).

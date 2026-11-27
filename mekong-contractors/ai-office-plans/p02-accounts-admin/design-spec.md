@@ -1,31 +1,32 @@
 # Nguồn thiết kế P02 · Tài khoản, nhà thầu và Admin
 
-[Danh sách nguồn hình và theme §3](../../ai-office-plan.md#nguồn-hình-cho-task-ui) · [UI/UX §3/§10](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất) · [Design System v0.5](../../docs/design-system.md). Đường dẫn dưới là repo-relative trong worktree, không snapshot và không gắn PNG vào stageContext. Implementation mở ảnh trước dựng màn.
+[Bảng nguồn hình §3](../../ai-office-plan.md#nguồn-hình-cho-task-ui) · [UI/UX §3/§10/§11](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất) · [Design System](../../docs/design-system.md) · [D-01/D-03](../../docs/README.md#quyết-định-còn-mở). Các wireframe vẽ lại đã duyệt (UI-01, 2026-11-27); đọc nhãn khung trong SVG cùng tên để xác định vùng.
 
 ## Theme bắt buộc
 
-Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sáng/cream, Georgia cho heading và public header/nav như concept. Panel Public trong wireframe có nút teal: chỉ lấy bố cục/thành phần, chuyển màu theo G00. Customer/contractor/Admin dùng palette **teal/neutral** của Design System. Nhãn nghiệp vụ dùng màu trạng thái kèm chữ, không gộp ba loại nhãn.
+Public G00–G04 theo G00: forest/amber/cream, nền sáng, heading Georgia và public header/nav như concept. Khu customer/contractor/Admin dùng teal/neutral của Design System. Hình public mới đã theo G00; không lấy teal của component quản lý áp vào public. Admin approval tài khoản khác trạng thái bài D-03: Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực.
 
 ## P02-C · Màn tài khoản khách
 
-- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — khung C01 và C05; form auth, lỗi và session; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C01/C05, §5, §10, §11.
-- `mekong-contractors/docs/diagrams/design-system-board.png` — form/feedback của Design System; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C01/C05, §11.
+Màn/phần tham chiếu: C01, C05.
 
-Kịch bản cần kiểm: Sign-up/login/reset/email verification, username, lỗi form/429 và return URL nội bộ đúng target.
+- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — khung C01 form sign-in/sign-up/forgot-password, lỗi/feedback và C05 thông tin/bảo mật/phiên; desktop/mobile; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C01/C05, §5, §10–11.
+- `mekong-contractors/docs/diagrams/design-system-board.png` — form/feedback/focus quản lý, nguồn component bổ trợ; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §11.
+
+Browser QA so với: So form, lỗi/phiên và return target nội bộ; theme teal/neutral.
 
 ## P02-D · Màn nhà thầu và Admin access
 
-- `mekong-contractors/docs/diagrams/ui-wireframes.png` — panel Admin: Quyền nhà thầu, chờ duyệt, Xem và duyệt hồ sơ (A01); đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T01/A01/A05, §8, §10.
-- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T01 hồ sơ nhà thầu; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T01, §10.
-- `mekong-contractors/docs/diagrams/ui-wireframes-admin.png` — A05 access/audit; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A05, §10.
-- `mekong-contractors/docs/diagrams/design-system-board.png` — nhãn Admin duyệt nhà thầu; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A01, §8.
+Màn/phần tham chiếu: T01, A01, A05.
 
-Kịch bản cần kiểm: Admin duyệt/khóa; contractor pending/suspended bị chặn, đúng role nhìn đúng thao tác.
+- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T01 hồ sơ/public preview, approval/pending/suspended, desktop/mobile; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T01, §8, §10.
+- `mekong-contractors/docs/diagrams/ui-wireframes-admin.png` — A05 quyền và nhật ký, không xác thực thay khách; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A05, §10.
+- `mekong-contractors/docs/diagrams/ui-wireframes.png` — khối ADMIN: duyệt tài khoản nhà thầu trước login; chỉ tổng quan, không có khung A01 riêng; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A01, §8, §10.
 
-## Browser QA và giới hạn nguồn
+Browser QA so với: So T01/A05 theo hình mới; A01 theo chữ UI/UX và tổng quan, báo thiếu khung riêng.
 
-Bật Browser QA cho từng task FE khi chuẩn bị thực thi. Dùng appDir `mekong-contractors/app`, URL môi trường test của worktree và fixture đăng nhập thật. Chụp desktop khoảng **1440px** và mobile khoảng **390px**; đặt ảnh chụp cạnh đúng ảnh/panel nguồn. Ghi **từng** chỗ lệch: bố cục, thứ tự khối, màu, kiểu chữ, nhãn, trạng thái và lý do. Đây là so bằng mắt, không pixel diff vì logo/ảnh trong bản vẽ tạm. Lệch không được giải thích thì QA không đạt. Kiểm thêm console/network và keyboard/focus nếu liên quan; lưu report và ảnh/trace ở artifact runtime, không thêm vào bộ nguồn import.
+## Browser QA và bằng chứng
 
-Hình `ui-wireframes-public.png`, `ui-wireframes-customer-contractor.png`, `ui-wireframes-admin.png` mới ngày 2026-11-27 còn chờ duyệt; board v0.5 là nguồn component, DS-01 chưa tự đóng. UI-01 đã chọn vẽ nhưng còn duyệt hình mới; A03/G04 chỉ có chữ. Với màn thiếu hình, kiểm theo UI/UX và Design System, report phải nêu giới hạn so hình và đưa screenshot cho reviewer trước Approve task kế tiếp; không tự vẽ hay coi placeholder D-01–D-03 là quyết định. Cổng cụ thể từng màn nằm requirements.md.
+Implementation mở ảnh/panel nguồn trước khi dựng màn. Dùng appDir `mekong-contractors/app`, browser test/fixture có phiên thật. Chụp desktop khoảng **1440 px** và mobile khoảng **390 px**, đặt ảnh chụp cạnh đúng khung nguồn; liệt kê **mọi độ lệch** về bố cục, thứ tự khối, màu, kiểu chữ, nhãn và trạng thái, giải thích từng lệch. So bằng mắt, không pixel diff vì ảnh/logo minh họa; lệch không giải thích thì Browser QA không đạt. Kiểm loading/empty/error, keyboard/focus/reflow và console/network khi liên quan; lưu report/screenshot/trace trong artifact runtime, không thêm PNG vào stageContext.
 
-Lưu ý nguồn có dòng cũ ở Design System §8 gọi board là v0.3/chỉ teal; bộ này dùng trạng thái mới hơn tại ai-office-plan.md §3 và docs/README: board đã vẽ lại v0.5 ngày 2026-11-27. Quy tắc theme bằng chữ vẫn là chuẩn, ảnh mới chưa tự được duyệt.
+Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh, Browser QA vẫn liệt kê mọi độ lệch; DS-01 còn token/kiểm render. Với màn chỉ có tham chiếu khái quát hoặc không có khung riêng, bám UI/UX + Design System và nêu rõ giới hạn so hình, reviewer xem screenshot trước Approve việc tiếp theo. Không suy ra thêm route/module/phạm vi từ ảnh; tasks.json và ownership giữ nguyên. Dữ liệu trong hình là mẫu, không đưa email/token/private identity vào public.

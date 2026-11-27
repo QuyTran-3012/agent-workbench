@@ -30,7 +30,7 @@ Chờ: P03-A, P03-C, P09-A.
 
 Browser QA / E2E: Guest thấy status đúng trên thẻ bài G00/G02 sau đổi status/accept/withdraw/edit; không filter hoặc timeline ngoài scope.
 
-Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01 giữ gate theo màn. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -41,15 +41,15 @@ npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-b.spec.ts
 
 ## P09-C · G04 trạng thái và chia sẻ trên trang bài
 
-Kết quả §3: G04 định nghĩa lại là vùng trạng thái/share trên cùng URL G03, guest read-only, copy URL không token/email; UI-01 duyệt bố cục mới, hidden/unavailable an toàn.
+Kết quả §3: G04 định nghĩa lại là vùng trạng thái/share trên cùng URL G03, guest read-only, copy URL không token/email; bố cục mới đã duyệt (UI-01, 2026-11-27), hidden/unavailable an toàn.
 
-G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. UI-01 phải duyệt bố cục G04 mới; không lấy wireframe timeline cũ làm scope.
+G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. G04 đã duyệt (UI-01, 2026-11-27); không lấy wireframe timeline cũ làm scope.
 
 Chờ: P03-C, P07-C, P09-A.
 
-Browser QA / E2E: Guest mở cùng URL bài/share read-only, copy URL đúng và không token; hidden/unavailable an toàn; so theo chữ vì G04 cần UI-01.
+Browser QA / E2E: Guest mở cùng URL bài/share read-only, copy URL đúng và không token; hidden/unavailable an toàn; G04 đã duyệt (UI-01, 2026-11-27), so ảnh và liệt kê mọi độ lệch.
 
-Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01 giữ gate theo màn. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 
 ```bash
 npm --prefix mekong-contractors/app run lint

@@ -8,7 +8,7 @@ Quyền: [Access](../docs/access-and-content.md); UI: [UI/UX](../docs/ui-ux.md),
 Task/dependency: [ai-office-plan §3](../ai-office-plan.md#3-bảng-plan-và-task).
 Chờ code merge mekong-contractors: P03-B, P04-B, P07-A; P03-A, P03-C, P09-A; P03-C, P07-C, P09-A.
 D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn, không P08 hoặc Project/timeline trong đợt active.
-Còn DS-01, UI-01 cho phần UI và thủ tục tranh chấp Admin; không tự giải quyết cổng còn mở.
+Còn DS-01 cho phần UI và thủ tục tranh chấp Admin; không tự giải quyết cổng còn mở. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 Schema tuần tự theo plan.md; typed Prisma cùng migration, không sửa migration cũ/lock.
 Chi tiết quyền file, verification và lựa chọn kỹ thuật xem tasks.json/acceptance.md/architecture.md.
 Không sửa demo/, project khác, .env*; không chat/payment/e-sign, quote acceptance hoặc nghiệm thu khách.

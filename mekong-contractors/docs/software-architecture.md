@@ -1,6 +1,6 @@
 # Software Architecture — Nhà Thầu Miền Tây
 
-Phiên bản 0.3 · 2026-11-20 · **Đồng bộ quyết định 2026-11-27; TECH-01/MEDIA-01 đã chốt, DS-01/UI-01 và tranh chấp Admin còn mở**.
+Phiên bản 0.3 · 2026-11-20 · **Đồng bộ quyết định 2026-11-27; TECH-01/MEDIA-01 đã chốt, DS-01 và tranh chấp Admin còn mở; UI-01 đã duyệt 2026-11-27**.
 
 Skill chính: [architecture-patterns](../.claude/skills/architecture-patterns/SKILL.md). Nguồn nghiệp vụ: [business-flow.md](business-flow.md), BF-01–BF-09 và FR-001–FR-023. Quyết định ngày 2026-11-27 tại [docs/README](README.md#quyết-định-còn-mở) thay chi tiết cũ: D-01/D-03/TECH-01/MEDIA-01 đã chốt, D-02 hoãn. Nền app đã được P01 bàn giao; tài liệu này không coi module nghiệp vụ đã triển khai.
 
@@ -97,7 +97,7 @@ Audit/outbox cùng transaction; email gửi sau commit qua provider port. Worker
 | Docker Compose | VPS 1–2 core/2–4 GB RAM/30–40 GB disk: web ~768 MB, PG ~512 MB, worker ~256 MB; PG shared_buffers 256 MB, max_connections ~30; Caddy |
 | Email | Provider dịch vụ ngoài sau port cấu hình, Mailpit ở dev; không dùng VPS gửi SMTP trực tiếp tới người nhận |
 | Build/ops | Build image trên máy dev, ship bằng docker save/ssh/docker load; không next build trên VPS; swap 2 GB, log limits, alert disk 80%; pg_dump mỗi ngày giữ 7 + rsync media về dev; staging dev và load test khoảng 50 users |
-| UI | Component/token Design System; DS-01/UI-01 còn gate, không sao navigation workspace |
+| UI | Component/token Design System; DS-01 còn gate, không sao navigation workspace; wireframes đã duyệt (UI-01, 2026-11-27) |
 
 Nguồn: [quyết định TECH-01/MEDIA-01](README.md#quyết-định-còn-mở). Không dùng chung DB, session, secret hoặc volume với Personal Workspace. Tên adapter/provider concrete là lựa chọn triển khai, không tự mua dịch vụ.
 
@@ -120,6 +120,6 @@ Không tạo thư mục/code rỗng trong lần đồng bộ tài liệu này. T
 
 Một VPS có điểm lỗi chung; budget RAM/disk đã chốt không phải SLA hay kết quả đo. Quota video, pool nhỏ, worker concurrency 1 và build ngoài VPS là ràng buộc đợt này; đo tải staging trước phát hành.
 
-D-01 lõi email/link/revision, D-03 trạng thái/share URL, TECH-01 và MEDIA-01 đã chốt. Còn quy trình Admin xử lý tranh chấp, DS-01 và UI-01; G04 cần duyệt lại theo trạng thái bài, không timeline. D-02 hoãn, không mở quote/Project từ model nền hoặc bản vẽ cũ.
+D-01 lõi email/link/revision, D-03 trạng thái/share URL, TECH-01 và MEDIA-01 đã chốt. Còn quy trình Admin xử lý tranh chấp và DS-01; UI-01 đã duyệt 2026-11-27, gồm G04 theo trạng thái bài, không timeline. D-02 hoãn, không mở quote/Project từ model nền hoặc bản vẽ cũ.
 
 Đọc tiếp [System Design](system-design.md) → [UI/UX](ui-ux.md) → [Design System](design-system.md). Truy vết FR/BF và trạng thái kiểm tra ở [docs/README.md](README.md).

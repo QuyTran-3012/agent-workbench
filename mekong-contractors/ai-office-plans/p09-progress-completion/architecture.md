@@ -23,7 +23,7 @@ Gắn trạng thái D-03 vào các thẻ bài công khai hiện có ở G00/G02,
 
 ### P09-C · G04 trạng thái và chia sẻ trên trang bài
 
-G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. UI-01 phải duyệt bố cục G04 mới; không lấy wireframe timeline cũ làm scope.
+G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. G04 đã duyệt (UI-01, 2026-11-27); không lấy wireframe timeline cũ làm scope.
 
 ## Quyền và lỗi
 

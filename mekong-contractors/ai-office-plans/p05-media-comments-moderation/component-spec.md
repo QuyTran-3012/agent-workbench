@@ -23,4 +23,4 @@ Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. 
 
 Thêm MediaProcessing/QuotaNotice và ReportForm/ReportList (đề xuất); resize/poster ở browser, 1920px/webp-jpg~80%, EXIF/GPS strip; video H.264mp4≤30s/25MB. Comment hiện ngay, Admin hide theo report; PublicationStatus không có queue chờ duyệt nội dung. Lỗi file giữ input, quota80% warning/100%block.
 
-Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.
+Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01 vẫn cần duyệt token và mức kiểm render, không đổi luật nghiệp vụ. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.

@@ -21,7 +21,7 @@ D-03 đã chốt: bài có Đang hoàn thiện / Đã xong chưa xác thực / �
 
 ## Điểm chưa chốt
 
-- DS-01/UI-01: kiểm bằng chứng UI của các lát active trước release; P10 không tự dựng FE.
+- DS-01: kiểm bằng chứng UI của các lát active trước release; P10 không tự dựng FE. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
 - Tranh chấp xác thực Admin (phần còn mở của D-01): giữ riêng phần thủ tục Admin, không tự chốt quy trình; các quy tắc email/token/uniqueness/post-moderation đã chốt vẫn triển khai.
 
 ## Ranh giới

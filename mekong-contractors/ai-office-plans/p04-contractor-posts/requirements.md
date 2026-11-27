@@ -18,10 +18,11 @@ MEDIA-01 đã chốt: post10ảnh/2video, comment5/1; browser ảnh1920px webp/j
 - P04-B · Gắn media và trạng thái xuất bản: Gắn asset đúng revision, quota 10 ảnh/2 video kể cả reserve đồng thời. Submit hợp lệ hiện ngay, không premoderation; hide theo quyền không cho owner tự vượt Admin hide. Cấp canonical publicPostUrl làm URL share (khác token link), giữ phiên bản và invalidation ISR khi đổi trạng thái/nội dung. Kiểm media theo MEDIA-01 đã chốt.
 - P04-C · Màn danh sách và editor: T02/T03 draft → preview → gửi hiện ngay, editor browser xử lý ảnh/poster qua module P05, quota 10/2, lỗi giữ draft. Thêm đúng hai lựa chọn trạng thái contractor, Đã xác thực read-only, copy publicPostUrl từ P04-B; link gửi xác thực email đi T04 sau P07-B. Cảnh báo sửa bài verified làm mất xác thực hiện hành.
 
+Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. A01/C02/C04 và editor T03 đầy đủ chưa có khung riêng, so theo chữ UI/UX + Design System.
+
 ## Điểm chưa chốt
 
 - DS-01: token/brand và kiểm render cho các màn FE của plan.
-- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
 ## Ranh giới
 

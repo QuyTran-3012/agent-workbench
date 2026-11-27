@@ -25,4 +25,4 @@ Fixture IDs là đề xuất; task seed dữ liệu thật ở DB test qua harne
 
 Theo UI/UX §2/§10/§11: desktop header public/sidebar quản lý; 360–767px một cột, 768–1023px thu gọn, từ 1024px sidebar khoảng 240px và content tối đa 1280px. Mobile menu tối đa 5 mục chính; không cuộn ngang toàn trang. G00 mobile title/mô tả/CTA trước ảnh; cards xếp dọc. Kiểm reflow 320px/zoom, keyboard, focus không bị sticky che, label form luôn hiện, password manager/paste, dialog trả focus. Video có poster/controls, click-to-play, caption/transcript phù hợp; không autoplay.
 
-DS-01/UI-01 còn gate; lõi D-01/D-03/TECH-01/MEDIA-01 đã chốt. Hình cũ không quyết định policy; tranh chấp Admin được giữ ngoài thủ tục tự định nghĩa.
+DS-01 còn gate; wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh, Browser QA vẫn liệt kê mọi độ lệch; lõi D-01/D-03/TECH-01/MEDIA-01 đã chốt. Hình cũ không quyết định policy; tranh chấp Admin được giữ ngoài thủ tục tự định nghĩa.

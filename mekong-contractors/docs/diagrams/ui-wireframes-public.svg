@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1980" height="4700" viewBox="0 0 1980 4700" role="img" aria-labelledby="title desc">
-<title id="title">G01 và G02 — wireframe công khai desktop và mobile</title><desc id="desc">Bản vẽ tĩnh với dữ liệu mẫu, không phải sản phẩm đã triển khai. Desktop 1440 và mobile 390. Danh sách nhà thầu, hồ sơ, liên hệ, yêu thích và các biến thể rỗng, loading. Các quyết định D-01 vẫn để mở.</desc>
+<title id="title">G01 và G02 — wireframe công khai desktop và mobile</title><desc id="desc">Bản vẽ tĩnh với dữ liệu mẫu, không phải sản phẩm đã triển khai. Desktop 1440 và mobile 390. Danh sách nhà thầu, hồ sơ, liên hệ, yêu thích và các biến thể rỗng, loading. Bài hiển thị trạng thái đã chốt; công khai username người xác thực.</desc>
 <rect x="0" y="0" width="1980" height="4700" rx="0" fill="#F8FAFC" stroke="none"/>
 <text x="40" y="51" font-family="Georgia, Times New Roman, serif" font-size="36" font-weight="700" fill="#063C2A" text-anchor="start">G01 + G02 / Nhà thầu công khai</text>
 <text x="40" y="86" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">WIREFRAME TĨNH · dữ liệu mẫu · forest / amber / cream · Design System v0.5 · không phải giao diện đã triển khai</text>
@@ -266,9 +266,9 @@
 <text x="136" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="136" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="148" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="136" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="136" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đã xác thực bởi @username</text>
 <rect x="136" y="2933" width="254" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
-<text x="148" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Công trình được khách xác nhận</text>
+<text x="148" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Đã xác thực</text>
 <rect x="555" y="2641" width="410" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
 <rect x="555" y="2641" width="410" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
 <path d="M571 2736H949M632.9 2699.8L760.0 2667.4L887.1 2699.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
@@ -283,9 +283,9 @@
 <text x="571" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="571" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="583" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="571" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="571" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
 <rect x="571" y="2933" width="174" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
-<text x="583" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Chưa có xác nhận</text>
+<text x="583" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đang hoàn thiện</text>
 <rect x="990" y="2641" width="410" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
 <rect x="990" y="2641" width="410" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
 <path d="M1006 2736H1384M1067.9 2699.8L1195.0 2667.4L1322.1 2699.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
@@ -300,11 +300,11 @@
 <text x="1006" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="1006" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="1018" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="1006" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="1006" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
 <rect x="1006" y="2933" width="238" height="28" rx="6" fill="#FFFBEB" stroke="none"/>
-<text x="1018" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Hiệu lực khi sửa: theo D-01</text>
+<text x="1018" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Đã xong chưa xác thực</text>
 <text x="120" y="3010" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Nhãn xác nhận minh họa chỉ cho bài / revision có kết quả hiện hành hợp lệ; không lan sang bài khác.</text>
-<text x="120" y="3034" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Công khai danh tính, bằng chứng, moderation và hiệu lực sau sửa bài: theo D-01. Không hiển thị dữ liệu người xác nhận.</text>
+<text x="120" y="3034" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Công khai chỉ username người xác thực; sửa bài thì cùng khách xác thực lại. Bài và comment hiện ngay.</text>
 <rect x="40" y="3165" width="1440" height="180" rx="0" fill="#F7F3EA" stroke="none"/>
 <text x="120" y="3189" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContactBand · PublicButton outlined / forest filled</text>
 <rect x="120" y="3213" width="4" height="44" rx="0" fill="#F5AB3D" stroke="none"/>
@@ -325,17 +325,17 @@
 <rect x="40" y="3596" width="1440" height="183" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
 <text x="64" y="3626" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Đọc đúng ba loại nhãn · Design System §5 / BF-08</text>
 <text x="64" y="3657" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">ContractorApprovalBadge → quyền nhà thầu được Admin duyệt; không phải chứng nhận chất lượng.</text>
-<text x="64" y="3684" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">PublicationStatus → Đã xuất bản: bài đủ điều kiện công khai. Không đưa bài nháp, chờ duyệt hoặc bị ẩn vào lưới public.</text>
-<text x="64" y="3711" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">ProjectVerificationBadge → chỉ bài có kết quả hợp lệ dùng nhãn thành công; bài chưa xác nhận dùng trung tính.</text>
-<text x="64" y="3738" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Bài đã sửa: placeholder “Hiệu lực khi sửa: theo D-01”; không mặc định còn dấu xác nhận hoặc tự chọn chính sách.</text>
-<text x="64" y="3765" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thông tin khách và điều kiện xác nhận: theo D-01. Đây không phải nghiệm thu, rating hay bảo lãnh toàn nhà thầu.</text>
+<text x="64" y="3684" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">PublicationStatus → Bài hợp lệ hiện ngay; Admin ẩn sau báo cáo. Không đưa bài nháp hoặc bị ẩn vào lưới public.</text>
+<text x="64" y="3711" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Trạng thái bài → Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực; chỉ khách tạo trạng thái cuối.</text>
+<text x="64" y="3738" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Bài đã sửa: Đã xong chưa xác thực; chính khách đó xác thực lại nội dung mới.</text>
+<text x="64" y="3765" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Khách đăng nhập bằng email đã xác minh trùng email được mời; công khai chỉ username người xác thực.</text>
 <rect x="40" y="3810" width="1440" height="183" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
 <text x="64" y="3840" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Giả định bố cục dùng để duyệt</text>
 <text x="64" y="3871" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Card contractor dùng ảnh công trình đại diện + tên dịch vụ làm title serif; tài liệu chưa quy định trường title/ảnh danh sách.</text>
 <text x="64" y="3898" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">G01 dùng Xem thêm và Xóa bộ lọc; mobile minh họa hai thẻ đầu cùng ghi chú tiếp nối, không ngụ ý đổi dữ liệu.</text>
 <text x="64" y="3925" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">G02 dùng cùng header/footer G00, hai trạng thái Favorite đặt cạnh nhau để so sánh, không xuất hiện đồng thời trong sản phẩm.</text>
 <text x="64" y="3952" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Cỡ khối, khoảng cách, tên nhà thầu, địa bàn và công trình đều là mẫu; không có số điện thoại hoặc URL Zalo thật.</text>
-<text x="64" y="3979" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">D-02 / D-03 không có block trên G01–G02 vì hai màn này không xử lý nghiệp vụ nội bộ hoặc tiến độ.</text>
+<text x="64" y="3979" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thẻ bài hiển thị Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực. D-02 hoãn.</text>
 <rect x="1520" y="1930" width="390" height="202" rx="0" fill="white" stroke="none"/>
 <text x="1536" y="1950" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicHeader · liên hệ ngoài menu</text>
 <text x="1536" y="1983" font-family="Georgia, Times New Roman, serif" font-size="25" font-weight="700" fill="#063C2A" text-anchor="start">Nhà Thầu Miền Tây</text>
@@ -394,9 +394,9 @@
 <text x="1552" y="3212" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="1552" y="3222" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="1564" y="3241" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="1552" y="3271" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="1552" y="3271" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đã xác thực bởi @username</text>
 <rect x="1552" y="3282" width="254" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
-<text x="1564" y="3301" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Công trình được khách xác nhận</text>
+<text x="1564" y="3301" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Đã xác thực</text>
 <rect x="1536" y="3340" width="358" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
 <rect x="1536" y="3340" width="358" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
 <path d="M1552 3435H1878M1604.02 3398.8L1715.0 3366.4L1825.98 3398.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
@@ -411,9 +411,9 @@
 <text x="1552" y="3562" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="1552" y="3572" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="1564" y="3591" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="1552" y="3621" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="1552" y="3621" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
 <rect x="1552" y="3632" width="174" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
-<text x="1564" y="3651" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Chưa có xác nhận</text>
+<text x="1564" y="3651" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đang hoàn thiện</text>
 <rect x="1536" y="3690" width="358" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
 <rect x="1536" y="3690" width="358" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
 <path d="M1552 3785H1878M1604.02 3748.8L1715.0 3716.4L1825.98 3748.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
@@ -428,9 +428,9 @@
 <text x="1552" y="3912" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
 <rect x="1552" y="3922" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
 <text x="1564" y="3941" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
-<text x="1552" y="3971" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectVerificationBadge</text>
+<text x="1552" y="3971" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
 <rect x="1552" y="3982" width="238" height="28" rx="6" fill="#FFFBEB" stroke="none"/>
-<text x="1564" y="4001" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Hiệu lực khi sửa: theo D-01</text>
+<text x="1564" y="4001" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Đã xong chưa xác thực</text>
 <text x="1536" y="4066" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · biến thể thay lưới bài</text>
 <rect x="1536" y="4085" width="358" height="190" rx="12" fill="#F7F3EA" stroke="#063C2A"/>
 <text x="1560" y="4109" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · chưa có bài công khai</text>
@@ -450,5 +450,5 @@
 <text x="1806.0" y="4508" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
 <text x="1536" y="4552" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#475569" text-anchor="start">PublicButton · chỉ hiện khi có đích.</text>
 <text x="40" y="4630" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Nguồn: ui-ux.md §3, §7, §10–11 · design-system.md v0.5 §1, §4–7, §9 · business-flow.md BF-03 / BF-08 / BF-09 · access-and-content.md §2–3</text>
-<text x="40" y="4660" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Các khung “biến thể” là chú giải ngoài luồng; SVG độc lập, không font/ảnh/URL phụ thuộc bên ngoài. Không chốt D-01–D-03.</text>
+<text x="40" y="4660" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Các khung “biến thể” là chú giải ngoài luồng; SVG độc lập, không font/ảnh/URL phụ thuộc bên ngoài. D-01/D-03 đã chốt 2026-11-27 · D-02 hoãn · UI-01 đã duyệt 2026-11-27.</text>
 </svg>

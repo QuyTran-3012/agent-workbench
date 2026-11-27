@@ -54,4 +54,4 @@ Customer lưu/xem/bỏ favorites riêng. D-02 hoãn nhu cầu/quote/award; khôn
 
 ## 6. Chi tiết còn mở
 
-Chỉ còn quy trình Admin xử lý tranh chấp xác thực, DS-01 và UI-01 (đặc biệt G04 phải định nghĩa lại thành trạng thái/link chia sẻ). D-01 lõi xác thực, D-03, TECH-01 và MEDIA-01 đã chốt; xem [quyết định 2026-11-27](README.md#quyết-định-còn-mở). Không tự chọn quy trình tranh chấp.
+Chỉ còn quy trình Admin xử lý tranh chấp xác thực và DS-01. UI-01 đã duyệt 2026-11-27, gồm G04 là vùng trạng thái/link chia sẻ; các màn không có khung riêng vẫn so theo chữ UI/UX + Design System. D-01 lõi xác thực, D-03, TECH-01 và MEDIA-01 đã chốt; xem [quyết định 2026-11-27](README.md#quyết-định-còn-mở). Không tự chọn quy trình tranh chấp.
