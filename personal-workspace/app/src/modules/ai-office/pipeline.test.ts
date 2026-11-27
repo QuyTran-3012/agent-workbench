@@ -1917,6 +1917,28 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(events.some((e) => e.type === "task.integrated")).toBe(false)
     })
 
+    it("does not sync the dev DB from the main checkout when a shared branch is configured", async () => {
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
+      const syncDevDb = vi.fn(async () => ({ kind: "up-to-date" as const }))
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run: okRun as never,
+        ensureIntegrationWorktree: async () => path.join(tmp, "integration-wt"),
+        integrateTask: async () => ({ sha: "abc123", merged: true, pushed: true }),
+        syncDevDb,
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(syncDevDb).not.toHaveBeenCalled()
+    })
+
+    it("still syncs the dev DB from the main checkout when there is no shared branch", async () => {
+      const h = makeDb()
+      const syncDevDb = vi.fn(async () => ({ kind: "up-to-date" as const }))
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { syncDevDb })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(syncDevDb).toHaveBeenCalledTimes(1)
+    })
+
     it("does not touch git when the project has no shared branch", async () => {
       const h = makeDb()
       const integrate = vi.fn()

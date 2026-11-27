@@ -16,6 +16,7 @@ import {
 } from "./commands"
 import {
   buildStatusRows,
+  parseContainerInspect,
   parseDockerInspect,
   parseSystemdShow,
   type StatusRow,
@@ -185,8 +186,21 @@ export function createOpsAgent(deps: OpsAgentDeps): OpsAgent {
         }
       }
 
+      // 2b. Standalone containers (named, not part of the main compose file). A missing one makes `docker inspect`
+      // exit non-zero but the others are still printed, so the output is parsed either way.
+      const containerRows = new Map<string, StatusRow>()
+      const containerNames = SERVICES.filter((d) => d.kind === "container").map((d) => d.unit)
+      if (containerNames.length > 0) {
+        try {
+          const res = await exec(buildDockerInspectCommand(containerNames), { cwd, env, timeoutMs: COMMAND_TIMEOUT_MS })
+          for (const [k, v] of parseContainerInspect(res.stdout, currentTime).entries()) containerRows.set(k, v)
+        } catch (containerErr) {
+          log(`[ops-agent] container inspect failed: ${containerErr}`)
+        }
+      }
+
       // 3. Build status rows
-      const finalRows = buildStatusRows(dockerMap, systemdMap)
+      const finalRows = buildStatusRows(dockerMap, systemdMap, containerRows)
       latestStatuses = finalRows
 
       // 4. Upsert statuses & touch heartbeat

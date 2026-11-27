@@ -1,4 +1,5 @@
-export type ServiceKind = "docker" | "systemd"
+/** docker = a service of the main compose file; systemd = a user unit; container = a standalone container by name. */
+export type ServiceKind = "docker" | "systemd" | "container"
 
 export type OpsAction = "restart" | "stop" | "start" | "logs"
 

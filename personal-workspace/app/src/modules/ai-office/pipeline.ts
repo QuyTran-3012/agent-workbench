@@ -1467,13 +1467,17 @@ ${execution.verification.join("\n")}` : "",
           }
         }
 
-        let syncResult = await syncDb({
-          db: projectDb,
-          appDirInMain,
-          storageRoot,
-          approvedMigrations: [],
-          run,
-        })
+        // With a shared branch the dev DB is brought up to date by the Deployment stage, from that branch's own worktree.
+        // Syncing from the main checkout here would run Prisma in a folder with no node_modules once the app is merged to main.
+        let syncResult: Awaited<ReturnType<typeof syncDb>> = sharedBranch
+          ? { kind: "up-to-date" }
+          : await syncDb({
+              db: projectDb,
+              appDirInMain,
+              storageRoot,
+              approvedMigrations: [],
+              run,
+            })
         if (syncResult.kind === "needs-approval") {
           const items = syncResult.migrations.map((m) => ({
             label: m.name,

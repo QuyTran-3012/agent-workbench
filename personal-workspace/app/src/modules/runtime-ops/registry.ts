@@ -189,6 +189,30 @@ export const SERVICES: readonly ServiceDef[] = [
     actions: ["stop", "start", "logs"],
   },
   {
+    id: "mekong-app",
+    kind: "container",
+    unit: "mekong-contractors-app",
+    profile: null,
+    port: 3200,
+    description: {
+      vi: "Server app Mekong (nhánh chung), dựng lại bởi stage Deployment",
+      en: "Mekong app server (shared branch), rebuilt by the Deployment stage",
+    },
+    actions: ["restart", "stop", "start", "logs"],
+  },
+  {
+    id: "mekong-db",
+    kind: "container",
+    unit: "mekong-contractors-db-db-1",
+    profile: null,
+    port: 5434,
+    description: {
+      vi: "Cơ sở dữ liệu riêng của Mekong (dev, test, shadow)",
+      en: "Mekong's own database (dev, test, shadow)",
+    },
+    actions: ["restart", "logs"],
+  },
+  {
     id: "ai-office",
     kind: "systemd",
     unit: "personal-workspace-ai-office",

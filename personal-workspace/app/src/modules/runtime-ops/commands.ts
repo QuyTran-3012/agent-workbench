@@ -85,6 +85,17 @@ export function buildCommand(
     }
   }
 
+  if (def.kind === "container") {
+    switch (action) {
+      case "restart":
+      case "stop":
+      case "start":
+        return { file: "docker", args: [action, def.unit] }
+      case "logs":
+        return { file: "docker", args: ["logs", "--tail", lineCount, def.unit] }
+    }
+  }
+
   throw new Error(`Unsupported service kind: ${(def as ServiceDef).kind}`)
 }
 

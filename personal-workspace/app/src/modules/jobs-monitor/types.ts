@@ -1,3 +1,4 @@
+import type { ServiceKind } from "@/modules/runtime-ops/types"
 import type { ServiceState } from "@/modules/runtime-ops/types"
 
 export type JobSource = "studio" | "muse" | "tiktok" | "crawl" | "ai-office"
@@ -89,7 +90,7 @@ export interface JobsSummary {
 
 export interface WorkerRow {
   serviceId: string
-  kind: "docker" | "systemd"
+  kind: ServiceKind
   state: ServiceState
   detail: string | null
   startedAt: string | null

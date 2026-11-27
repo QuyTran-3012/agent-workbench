@@ -192,9 +192,27 @@ export function parseSystemdShow(text: string): StatusRow {
   }
 }
 
+/** Statuses of standalone containers, keyed by container name (`docker inspect <name>...`). */
+export function parseContainerInspect(json: string, now: Date): Map<string, StatusRow> {
+  let entries: unknown
+  try {
+    entries = JSON.parse(json)
+  } catch {
+    return new Map()
+  }
+  if (!Array.isArray(entries)) return new Map()
+  const labelled = entries.map((item) => {
+    const entry = item as DockerInspectEntry & { Name?: string }
+    const name = String(entry.Name ?? "").replace(/^\//, "")
+    return { ...entry, Config: { ...entry.Config, Labels: { ...entry.Config?.Labels, "com.docker.compose.service": name } } }
+  })
+  return parseDockerInspect(JSON.stringify(labelled), now)
+}
+
 export function buildStatusRows(
   dockerMap: Map<string, StatusRow>,
-  systemdRows: Map<string, StatusRow>
+  systemdRows: Map<string, StatusRow>,
+  containerRows: Map<string, StatusRow> = new Map()
 ): Map<string, StatusRow> {
   const result = new Map<string, StatusRow>()
 
@@ -216,6 +234,11 @@ export function buildStatusRows(
           exitCode: null,
         })
       }
+    } else if (def.kind === "container") {
+      result.set(
+        def.id,
+        containerRows.get(def.unit) ?? { state: "unknown", detail: "not created", startedAt: null, restartCount: null, exitCode: null }
+      )
     } else if (def.kind === "systemd") {
       const row = systemdRows.get(def.id)
       if (row) {
