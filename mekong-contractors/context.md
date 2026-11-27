@@ -18,7 +18,7 @@ Mục lục tài liệu của dự án Nhà Thầu Miền Tây.
 | `docs/system-design.md` | Thiết kế hệ thống: tải, dữ liệu, API, transaction, bảo mật và vận hành |
 | `docs/ui-ux.md` | Điều hướng, user flow, danh sách màn hình và wireframe responsive |
 | `docs/design-system.md` | Token, component, accessibility và quy tắc giao diện |
-| `docs/diagrams/` | Bản vẽ kiến trúc, hệ thống, UI và design system; có phối cảnh desktop đã chọn cho trang chủ thương hiệu và bản phác responsive trước đó |
+| `docs/diagrams/` | Bản vẽ kiến trúc, hệ thống, UI và design system; có phối cảnh desktop đã chọn cho trang chủ thương hiệu, bản phác responsive trước đó, bảng Design System v0.5 và wireframe G01/G02 và 11 màn quản lý (`ui-wireframes-*.svg/png`) |
 | `docs/archive/` | Bản tổng hợp ban đầu và thiết kế/bản vẽ v0.1, chỉ để tham khảo lịch sử |
 | `docs/skill-sources.json` | Nguồn cài đặt, commit và hash của bốn skill dự án |
 | `.claude/skills/` | Bốn skill chính cho kiến trúc, hệ thống, UX và design system |

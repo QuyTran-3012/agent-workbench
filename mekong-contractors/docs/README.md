@@ -36,8 +36,11 @@ Business Flow quyết định WHAT/WHY. Bốn tài liệu thiết kế đề xu�
 | Kiến trúc và bốn trạng thái truy cập | [Xem](diagrams/architecture-overview.png) | [Vector](diagrams/architecture-overview.svg) |
 | Sequence khách xác thực đúng bài/revision | [Xem](diagrams/system-verification-sequence.png) | [Vector](diagrams/system-verification-sequence.svg) |
 | Public/comment, editor, customer và Admin | [Xem](diagrams/ui-wireframes.png) | [Vector](diagrams/ui-wireframes.svg) |
+| G01, G02 phong cách công khai | [Xem](diagrams/ui-wireframes-public.png) | [Vector](diagrams/ui-wireframes-public.svg) |
+| Màn khách và nhà thầu (C01, C03, C05, T01, T02, T04–T06) | [Xem](diagrams/ui-wireframes-customer-contractor.png) | [Vector](diagrams/ui-wireframes-customer-contractor.svg) |
+| Màn Admin (A02, A04, A05) | [Xem](diagrams/ui-wireframes-admin.png) | [Vector](diagrams/ui-wireframes-admin.svg) |
 | Trang chủ giới thiệu thương hiệu | [Phối cảnh desktop đã chọn](diagrams/brand-homepage-concept.png) · [Bản phác responsive trước đó](diagrams/brand-homepage.png) | |
-| Token, badge, favorite, verification và media quotas | [Xem](diagrams/design-system-board.png) | [Vector](diagrams/design-system-board.svg) |
+| Token, badge, favorite, verification, media quotas (v0.5, hai theme) | [Xem](diagrams/design-system-board.png) | [Vector](diagrams/design-system-board.svg) |
 
 Đây là tài liệu tĩnh SVG/PNG và Mermaid, không có form hoạt động. Tên/số liệu trên hình là minh họa. Sequence khách chọn thầu v0.1 chỉ còn trong archive; không dùng làm flow customer hiện tại.
 

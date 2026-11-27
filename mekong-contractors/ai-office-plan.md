@@ -131,23 +131,25 @@ Mỗi plan dùng chung luồng **Import/Generate → duyệt version/digest → 
 
 | Task | Màn | Nguồn hình | Browser QA so với |
 |---|---|---|---|
-| P02-C | C01, C05 | Không có ảnh | ui-ux.md §3 và form/feedback của Design System; theme quản lý |
-| P02-D | T01, A01, A05 | A01: panel Admin của wireframe (Quyền nhà thầu, thông báo chờ duyệt, "Xem và duyệt hồ sơ"); T01, A05: không có ảnh | Panel Admin; nhãn "Admin duyệt nhà thầu" trên design-system-board |
+| P02-C | C01, C05 | `ui-wireframes-customer-contractor.png` | ui-ux.md §3 và form/feedback của Design System; theme quản lý |
+| P02-D | T01, A01, A05 | A01: panel Admin của wireframe (Quyền nhà thầu, thông báo chờ duyệt, "Xem và duyệt hồ sơ"); T01: `ui-wireframes-customer-contractor.png`; A05: `ui-wireframes-admin.png` | Panel Admin; nhãn "Admin duyệt nhà thầu" trên design-system-board |
 | P03-A | G00 | `brand-homepage-concept.png` (desktop), `brand-homepage.png` (mobile) | Hero, nav, CTA, thứ tự khối, màu và kiểu chữ |
-| P03-C | G01, G02, G03 | G00 cho header/nav/theme; G03: panel Public của wireframe (gallery 10 ảnh/2 video, nút yêu thích, vùng bình luận); G01, G02: không có ảnh riêng | Header/nav như G00, bố cục G03 như panel Public, nút theo màu G00 |
-| P04-C | T02, T03 | T03: panel Nhà thầu của wireframe (Title, Detail, bộ đếm Ảnh 0/10 Video 0/2, Lưu nháp / Xem lại và gửi bài / Đề nghị khách xác thực) và quota trên board; T02: không có ảnh | Thứ tự trường, bộ đếm, ba nút và trạng thái lỗi upload |
-| P05-C | G03 (bình luận), A02 | Form bình luận trong panel Public (Ảnh 0/5, Video 0/1) và component GuestCommentForm trên board; A02: không có ảnh | Bộ đếm 5/1, trạng thái chặn file, theme G00 cho form public |
+| P03-C | G01, G02, G03 | G00 cho header/nav/theme; G03: panel Public của wireframe (gallery 10 ảnh/2 video, nút yêu thích, vùng bình luận); G01, G02: `ui-wireframes-public.png` | Header/nav như G00, bố cục G03 như panel Public, nút theo màu G00 |
+| P04-C | T02, T03 | T03: panel Nhà thầu của wireframe (Title, Detail, bộ đếm Ảnh 0/10 Video 0/2, Lưu nháp / Xem lại và gửi bài / Đề nghị khách xác thực) và quota trên board; T02: `ui-wireframes-customer-contractor.png` | Thứ tự trường, bộ đếm, ba nút và trạng thái lỗi upload |
+| P05-C | G03 (bình luận), A02 | Form bình luận trong panel Public (Ảnh 0/5, Video 0/1) và component GuestCommentForm trên board; A02: `ui-wireframes-admin.png` | Bộ đếm 5/1, trạng thái chặn file, theme G00 cho form public |
 | P06-B | Nút ở G02, C02 | C02: panel Customer (danh sách yêu thích, Bỏ yêu thích); trạng thái Lưu / Đã lưu / Cần đăng nhập để lưu trên board | Ba trạng thái nút; nút ở G02 theo màu G00 |
-| P07-B | T04, C03, C04 | C04: panel Customer (revision, Xác nhận / Không xác nhận) và VerificationResponsePanel trên board; T04, C03: không có ảnh | Panel xác thực, revision và lịch sử |
+| P07-B | T04, C03, C04 | C04: panel Customer (revision, Xác nhận / Không xác nhận) và VerificationResponsePanel trên board; T04, C03: `ui-wireframes-customer-contractor.png` | Panel xác thực, revision và lịch sử |
 | P07-C | Trạng thái G03, T02 | Ba nhãn tách nghĩa trên board: Admin duyệt nhà thầu / Xuất bản nội dung / Khách xác nhận công trình | Nhãn đúng chữ, màu và vị trí, không gộp nhau |
 | P08-B | A03 | Panel Admin chỉ có dòng chữ "Nhu cầu/báo giá" | ui-ux.md §3, §10; theme quản lý |
-| P08-C | T05 | Không có ảnh | ui-ux.md §3; theme quản lý |
-| P09-B | T06, A04 | Không có ảnh (A04 chỉ có dòng chữ trong panel Admin) | ui-ux.md §3; theme quản lý |
+| P08-C | T05 | `ui-wireframes-customer-contractor.png` | ui-ux.md §3; theme quản lý |
+| P09-B | T06, A04 | T06: `ui-wireframes-customer-contractor.png`; A04: `ui-wireframes-admin.png` | ui-ux.md §3; theme quản lý |
 | P09-C | G04 | Chỉ có dòng chữ trong panel Admin; theme theo G00 | Header/nav và theme G00, nội dung theo ui-ux.md |
 
-Màn "không có ảnh" vẫn bám ui-ux.md và Design System, nhưng Browser QA chỉ kiểm được theo chữ, nên người duyệt cần xem ảnh chụp trong report trước khi Approve task kế tiếp. Quyết định UI-01 bên dưới chọn có vẽ thêm wireframe hay không.
+Hình mới (2026-11-27, chưa duyệt): `ui-wireframes-public.png` (G01, G02, theme G00), `ui-wireframes-customer-contractor.png` (C01, C03, C05, T01, T02, T04, T05, T06) và `ui-wireframes-admin.png` (A02, A04, A05); `design-system-board.png` đã vẽ lại theo Design System v0.5. Chỉ còn G04 và A03 không có hình đầy đủ. Các hình có khung D-01–D-03 là placeholder, không phải quyết định.
 
-**Điểm duyệt còn mở.** D-01 cần chốt cùng chủ dự án cho eligibility/bằng chứng, revision/tranh chấp và chính sách hiện bài/comment. D-02 chốt tiếp nhận nhu cầu, quote và ghi nhận kết quả ngoài website. D-03 chốt ai xem, xem gì và tìm tiến độ qua đâu. TECH-01 chốt stack/provider/topology. MEDIA-01 chốt byte/duration/codec, quota tổng, retention và ngân sách video. DS-01 chốt brand/tokens và mức kiểm giao diện render. UI-01 chốt cách xử lý các màn chưa có ảnh (G01, G02, C01, C03, C05, T01, T02, T04, T05, T06, A02, A04, A05; G04 và A03 chỉ có chữ): chấp nhận bản chữ ui-ux.md cộng Design System, hoặc vẽ wireframe trước khi Start task FE tương ứng. Trần số lượng **10/2 và 5/1** đã có trong baseline. P04-A giữ phần nháp/revision độc lập với policy xuất bản; P09-A có thể tách task nội bộ và projection nếu D-03 chưa chốt khi lập đợt giao việc. [Quyết định còn mở](docs/README.md) · [Business Flow](docs/business-flow.md)
+Màn không có hình vẫn bám ui-ux.md và Design System, nhưng Browser QA chỉ kiểm được theo chữ, nên người duyệt cần xem ảnh chụp trong report trước khi Approve task kế tiếp. Quyết định UI-01 bên dưới chọn có vẽ thêm wireframe hay không.
+
+**Điểm duyệt còn mở.** D-01 cần chốt cùng chủ dự án cho eligibility/bằng chứng, revision/tranh chấp và chính sách hiện bài/comment. D-02 chốt tiếp nhận nhu cầu, quote và ghi nhận kết quả ngoài website. D-03 chốt ai xem, xem gì và tìm tiến độ qua đâu. TECH-01 chốt stack/provider/topology. MEDIA-01 chốt byte/duration/codec, quota tổng, retention và ngân sách video. DS-01 chốt brand/tokens và mức kiểm giao diện render. UI-01 (đã chọn vẽ wireframe, 2026-11-27; còn G04 và A03 chỉ có chữ, và người dùng chưa duyệt các hình mới) chốt cách xử lý các màn chưa có ảnh (G01, G02, C01, C03, C05, T01, T02, T04, T05, T06, A02, A04, A05; G04 và A03 chỉ có chữ): chấp nhận bản chữ ui-ux.md cộng Design System, hoặc vẽ wireframe trước khi Start task FE tương ứng. Trần số lượng **10/2 và 5/1** đã có trong baseline. P04-A giữ phần nháp/revision độc lập với policy xuất bản; P09-A có thể tách task nội bộ và projection nếu D-03 chưa chốt khi lập đợt giao việc. [Quyết định còn mở](docs/README.md) · [Business Flow](docs/business-flow.md)
 
 ## 4. Luồng từ đề xuất đến chạy task
 

@@ -141,6 +141,12 @@ Trong public progress không hiện giá, địa chỉ riêng hoặc liên kết
 
 [Mở SVG](diagrams/ui-wireframes.svg). Gồm public post/comment, editor nhà thầu 10/2, customer verification/favorites và Admin. Dữ liệu là ví dụ; nút trong ảnh không tương tác. Không dùng wireframe v0.1 có màn khách chọn báo giá.
 
+Bản vẽ bổ sung (2026-11-27, đề xuất chờ duyệt, nút trong ảnh không tương tác; khung D-01–D-03 là placeholder):
+
+- [G01, G02 theo phong cách công khai](diagrams/ui-wireframes-public.png) · [SVG](diagrams/ui-wireframes-public.svg)
+- [C01, C03, C05, T01, T02, T04, T05, T06](diagrams/ui-wireframes-customer-contractor.png) · [SVG](diagrams/ui-wireframes-customer-contractor.svg)
+- [A02, A04, A05](diagrams/ui-wireframes-admin.png) · [SVG](diagrams/ui-wireframes-admin.svg)
+
 ### Trang chủ giới thiệu thương hiệu (G00)
 
 Phối cảnh dưới đây là tham chiếu chính cho phong cách trang chủ và các trang công khai. Màu, chữ và cách dùng ảnh được mô tả trong [Design System](design-system.md#1-nguyên-tắc-và-theme).
