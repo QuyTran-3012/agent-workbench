@@ -12,7 +12,7 @@ Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sá
 - `mekong-contractors/docs/diagrams/design-system-board.png` — Lưu / Đã lưu / Cần đăng nhập để lưu; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §5, §7.
 - `mekong-contractors/docs/diagrams/ui-wireframes-public.png` — khung G02 vị trí nút public, theo theme G00; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G02, §10.
 
-Kịch bản cần kiểm: Guest → login đúng đích → lưu/xem/bỏ; đổi customer để kiểm cách ly.
+Kịch bản cần kiểm: Guest → login đúng target → lưu/xem/bỏ; đổi customer kiểm isolation; contractor ẩn unavailable.
 
 ## Browser QA và giới hạn nguồn
 

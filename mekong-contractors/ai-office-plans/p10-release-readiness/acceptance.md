@@ -1,18 +1,17 @@
-# Nghiệm thu P10 · Sẵn sàng phát hành
+# Nghiệm thu P10 · Sẵn sàng phát hành trên VPS
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+## P10-A · VPS, image, backup và kiểm tải staging
 
-## P10-A · CI, staging và vận hành
+Kết quả §3: Compose VPS web/PG/worker/Caddy có RAM limits; build image dev/ship docker save qua ssh docker load, không next build VPS. Backup pg_dump giữ7/rsync media và restore thật, swap/log/disk alert80%, rate-limit/429/ISR, drift fail, autocannon staging dev~50users; BE/ops không FE.
 
-CI giữ cổng lint/typecheck/build/test; cấu hình staging, giám sát, backup/restore và hướng dẫn rollback có kiểm chứng.
+BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency1, pool5–10 và PG max_connections~30/shared_buffers256MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ7 + rsync media về dev, restore thật tách môi trường, runbook swap2GB/log limits/disk alert80%. Kiểm login429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
 
-Chờ nguyên văn §3: **P01-D và các lát trong đợt release**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P01-D và các lát active trong đợt release (không P08).
 
 ```bash
 npm --prefix mekong-contractors/app run db:status
-DATABASE_URL="${DATABASE_URL_TEST:?DATABASE_URL_TEST is required}" npm --prefix mekong-contractors/app exec -- prisma migrate diff --config mekong-contractors/app/prisma.config.ts --from-config-datasource --to-schema mekong-contractors/app/prisma/schema.prisma --exit-code
 npm --prefix mekong-contractors/app run db:generate
 npm --prefix mekong-contractors/app run lint
 npm --prefix mekong-contractors/app run typecheck
@@ -21,21 +20,27 @@ npm --prefix mekong-contractors/app run test:integration
 npm --prefix mekong-contractors/app run build
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/smoke.spec.ts
 node mekong-contractors/app/scripts/release/check-config.mjs
-node mekong-contractors/app/scripts/release/restore-drill.mjs --dry-run
-node mekong-contractors/app/scripts/release/restore-drill.mjs
+docker compose -f mekong-contractors/app/ops/compose.vps.yml config --quiet
+bash -n mekong-contractors/app/scripts/release/ship-image.sh
+bash -n mekong-contractors/app/scripts/release/backup.sh
+bash -n mekong-contractors/app/scripts/release/restore.sh
+node mekong-contractors/app/scripts/release/drift-check.mjs
+node mekong-contractors/app/scripts/release/load-test.mjs --users 50
+bash mekong-contractors/app/scripts/release/restore.sh --test
+npm --prefix mekong-contractors/app run test -- tests/release/login-rate-limit.test.ts tests/release/ops-config.test.ts
 ```
 
-`check-config.mjs` và `restore-drill.mjs` là entrypoint đề xuất task này phải thêm trong allowlist. Dry-run chỉ kiểm cấu hình, không thay restore drill thật: chạy drill bằng cùng script bỏ `--dry-run` trên môi trường restore riêng được cấp, tắt outbound email/job, restore DB + file và đối chiếu asset/revision/response/favorite/award, ghi RPO/RTO; kiểm rollback image tương thích schema trên staging và lưu bằng chứng. Thiếu môi trường thì báo chưa đạt phần drill.
-
-Kiểm drift chỉ đọc: môi trường phải cấp `DATABASE_URL_TEST` đúng `mekong_contractors_test` đã qua harness; lệnh diff ánh xạ riêng datasource sang DB test, không dùng DB dev. `db:status` phải sạch; `prisma migrate diff --exit-code` trả 0 mới đạt, trả 2 là có drift, trả 1 là lỗi — cả hai đều fail. P10-A không sửa schema/migration hoặc reset DB để chữa kết quả.
+Entrypoint ops ở trên là file task phải thêm. Load-test dùng autocannon (đề xuất công cụ) ~50 users và target staging dev cấu hình riêng, không production; ghi latency/errors/429/RAM/pool/queue/disk. restore.sh --test phải kiểm đúng môi trường restore riêng, tắt outbound/email/jobs rồi đối chiếu dump/media/verification unique/favorites, ghi RPO/RTO. Drift-check dùng harness và migrate diff --exit-code:0 pass,1/2 fail; không sửa schema. Config/syntax pass không thay backup/restore/load drill thật. Ship script phải triển khai docker save | ssh … docker load, không next build trên VPS.
 
 ## P10-B · Luồng tích hợp giữa các vai trò
 
-Bổ sung bộ E2E tích hợp theo BF của đợt release, kiểm truy cập chéo role, media và quyền public. Đây là bộ kiểm liên module dùng khi phát hành, bên cạnh Verification của từng task.
+Kết quả §3: E2E liên vai trò active: auth/email/token/reverify, guest comment hiện ngay/report-hide, media/quota/favorite và status/share public; lưu report, không quote/Project đợt hoãn.
 
-Chờ nguyên văn §3: **P10-A và các lát trong đợt release**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+E2E liên vai trò trên bản tích hợp của các lát active: approval/login429, guest bài/comment hiện ngay/report-hide, media10/2–5/1/byte/quota, favorite isolation, email match/token14ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
 
-Kịch bản Browser QA / E2E: Verification chạy suite Playwright trên bản tích hợp và lưu report.
+Chờ: P10-A và các lát active trong đợt release (không P08).
+
+Browser QA / E2E: Verification chạy Playwright liên vai trò trên bản tích hợp active, lưu HTML/JSON report; không quote/Project.
 
 ```bash
 npm --prefix mekong-contractors/app run db:generate
@@ -46,3 +51,6 @@ npm --prefix mekong-contractors/app run test:integration
 npm --prefix mekong-contractors/app run build
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/release/ --reporter=html,json
 ```
+
+
+Đề xuất cấu hình: Caddy RAM128MB và autocannon là devDependency do P10-A sở hữu manifest/lock sau các task active đã merge. `drift-check.mjs` nạp harness kiểm DB test, dùng cwd app rồi spawn Prisma `migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` với DATABASE_URL ánh xạ từ URL test đã kiểm; không in URL/credential.

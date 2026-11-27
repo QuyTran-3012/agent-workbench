@@ -1,14 +1,14 @@
 # Nghiệm thu P04 · Bài công trình nhà thầu
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
-
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
 ## P04-A · CRUD bài và revision
 
-Title/detail, nháp, revision/expectedVersion và kiểm approved/active/owner. Kiểm stale write và sửa bài khác owner.
+Kết quả §3: Title/detail, revision/expectedVersion, approved/active/owner; field trạng thái D-03, chỉ hai giá trị contractor; sửa verified hạ Đã xong chưa xác thực và giữ khách cũ.
 
-Chờ nguyên văn §3: **P02-B**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+CRUD Title/detail, immutable revision/expectedVersion và approved/active/owner; bổ sung ShowcasePost.houseStatus D-03 (đề xuất enum finishing/finished_unverified/verified). Contractor chỉ đặt Đang hoàn thiện / Đã xong chưa xác thực, cấm payload tự đặt Đã xác thực. Khi lưu sửa bài đã verified phải hạ về Đã xong chưa xác thực trong cùng transaction và giữ identity khách, phối hợp cùng khóa post với P07; không chờ publish mới gỡ nhãn.
+
+Chờ: P02-B.
 
 ```bash
 npm --prefix mekong-contractors/app run db:migrate -- --name p04_a
@@ -21,13 +21,15 @@ npm --prefix mekong-contractors/app run test -- tests/db/p04-a.test.ts
 npm --prefix mekong-contractors/app run test:integration
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
 ## P04-B · Gắn media và trạng thái xuất bản
 
-Giữ giới hạn 10 ảnh/2 video đúng revision khi gửi đồng thời, xuất bản/ẩn theo policy. Public read chỉ lấy phần đủ điều kiện.
+Kết quả §3: Gắn media đúng revision, quota10/2 đồng thời; submit hợp lệ hiện ngay, Admin hide không bị owner vượt; canonical URL bài để share và ISR invalidation.
 
-Chờ nguyên văn §3: **P04-A, P05-A, D-01**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Gắn asset đúng revision, quota 10 ảnh/2 video kể cả reserve đồng thời. Submit hợp lệ hiện ngay, không premoderation; hide theo quyền không cho owner tự vượt Admin hide. Cấp canonical publicPostUrl làm URL share (khác token link), giữ phiên bản và invalidation ISR khi đổi trạng thái/nội dung. Kiểm media theo MEDIA-01 đã chốt.
+
+Chờ: P04-A, P05-A.
 
 ```bash
 npm --prefix mekong-contractors/app run db:migrate -- --name p04_b
@@ -40,17 +42,19 @@ npm --prefix mekong-contractors/app run test -- tests/db/p04-b.test.ts
 npm --prefix mekong-contractors/app run test:integration
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
 ## P04-C · Màn danh sách và editor
 
-T02/T03 có nháp, preview, publish/hide, quota 10/2 và lỗi upload giữ phần nhập hợp lệ.
+Kết quả §3: T02/T03 draft/preview/gửi, browser media xử lý MEDIA-01, hai lựa chọn trạng thái contractor, verified read-only, copy URL bài; lỗi giữ draft.
 
-Chờ nguyên văn §3: **P01-C, P04-B**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+T02/T03 draft → preview → gửi hiện ngay, editor browser xử lý ảnh/poster qua module P05, quota 10/2, lỗi giữ draft. Thêm đúng hai lựa chọn trạng thái contractor, Đã xác thực read-only, copy publicPostUrl từ P04-B; link gửi xác thực email đi T04 sau P07-B. Cảnh báo sửa bài verified làm mất xác thực hiện hành.
 
-Kịch bản Browser QA / E2E: Nháp → xem trước → gửi; quota 10/2, lỗi giữ draft.
+Chờ: P01-C, P04-B.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Browser QA / E2E: Nháp → preview → gửi hiện ngay; quota10/2, lỗi giữ draft, hai status control, copy URL không token; sửa bài verified gỡ nhãn ngay.
+
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -58,3 +62,4 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p04-c.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p04-c.spec.ts
 ```
+

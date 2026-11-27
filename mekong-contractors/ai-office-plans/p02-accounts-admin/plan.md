@@ -7,32 +7,22 @@ A → B → D; A → C.
 - TASK-203 · P02-C · Màn tài khoản khách · frontend-implementation
 - TASK-204 · P02-D · Màn nhà thầu và Admin access · frontend-implementation
 
-## Prerequisite trên nhánh tích hợp
+## Prerequisite và ownership
 
-Trước Start từng task, mọi task khác plan được nêu dưới đây phải COMPLETED và code đã merge vào `mekong-contractors`; không chỉ có trạng thái hoàn tất trong AI Office.
+- P02-A · Chờ: P01-B.
+- P02-B · Chờ: P02-A.
+- P02-C · Chờ: P01-C, P02-A.
+- P02-D · Chờ: P01-C, P02-B.
 
-- P02-A chờ đúng §3: **P01-B**.
-- P02-B chờ đúng §3: **P02-A**.
-- P02-C chờ đúng §3: **P01-C, P02-A**.
-- P02-D chờ đúng §3: **P01-C, P02-B**.
+Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp `mekong-contractors` trước Start. Mapping: P02-A = TASK-201, P02-B = TASK-202, P02-C = TASK-203, P02-D = TASK-204. Không đổi key hoặc thứ tự A/B/C; P09 dùng ý nghĩa mới, không kế thừa brief Project cũ.
 
-Mapping: P02-A = TASK-201, P02-B = TASK-202, P02-C = TASK-203, P02-D = TASK-204. Mảng JSON giữ thứ tự A/B/C/D; không có dependency ép đổi key. Chỉ key cùng plan nằm trong dependencies.
+Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A. Không hai task sửa schema song song. Chỉ tạo một migration mới khi delta bằng `--name pNN_x`, Prisma tự đặt thư mục; không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml. P08 không ở chain, P09 chỉ đọc nên không có schema delta, P10 chỉ kiểm drift.
 
-## Chia file để triển khai
+## Điểm còn mở
 
-Tên module, file mới, fixture ID và path test ở tasks.json là **đề xuất**; đường dẫn nền thật là `src/app/`, `src/components/ui/`, `src/server/db.ts`, `prisma/schema.prisma`, `tests/db/` và `tests/e2e/`. FE không sửa use case/API/guard server; server component chỉ đọc contract đã có. Mỗi task sở hữu test và fixture riêng, đọc fixture P01 nhưng không sửa chung. Không sửa manifest hoặc root layout ngoài task được phép.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
-**Schema dùng chung:** task BE thay đổi model/field phải sửa `prisma/schema.prisma`, tạo đúng một migration mới khi có schema delta bằng `db:migrate -- --name <plan>_<letter>` (ví dụ `p02_a`), chạy `db:generate` và dùng typed Prisma client ngay trong task; không để schema/migration lệch tới P10. Trước Start phải chờ task sửa schema trước đó COMPLETED và đã merge vào `mekong-contractors`; không chạy song song hai task sửa schema. Dependency nội bộ giữ nguyên; các cổng tuần tự hóa khác plan nằm trong description. Thứ tự: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A → P08-A → P09-A. P05-A đi trước P04-B đúng cột Chờ §3, không ép thứ tự số plan thành vòng phụ thuộc.
+## Lựa chọn triển khai
 
-## Cổng quyết định
-
-- TECH-01: P02-A chờ lựa chọn auth/version và tương thích adapter; P02-B chờ phần persistence/auth còn liên quan. P01 có nền Next.js/Prisma không đồng nghĩa toàn bộ TECH-01 đã chốt.
-- DS-01: P02-C/D chờ tokens, palette và tiêu chí kiểm giao diện render tương ứng.
-- UI-01: P02-C/D chờ duyệt hình C01/C05/T01/A05 mới; A01 đối chiếu panel Admin hiện có.
-
-
-Task có quyền `mekong-contractors/app/prisma/migrations/` chỉ được tạo đúng một thư mục migration mới bằng `npm --prefix mekong-contractors/app run db:migrate -- --name <plan>_<letter>` (ví dụ `p02_a`), để Prisma tự sinh tên thư mục. Tuyệt đối không sửa, đổi tên hoặc xóa thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, đặc biệt TASK-201/601; không tạo migration rỗng. Giữ thứ tự theo task và chờ merge schema đã nêu; không dùng reset/drop/--accept-data-loss, thiếu DB test/shadow riêng hoặc migration yêu cầu reset thì dừng phần DB.
-
-Priority là lựa chọn lập kế hoạch: high cho BE/nền/kiểm release, medium cho FE; không thay thứ tự dependency. Các ID fixture và tên test đều là đề xuất kỹ thuật, phải thêm thật trong lượt task.
-
-P02-A chỉ dùng quyền schema/migration nếu auth adapter cần bổ sung model/field so với baseline; không tạo migration rỗng. P02-B vẫn chờ P02-A theo dependencies.
+File/module/API/fixture ID và tên Prisma field đề xuất được ghi ở architecture.md/tasks.json; không tự coi đã triển khai. BE priority high, FE medium; enum status là ánh xạ kỹ thuật cho nhãn đã chốt. Test/fixture chia file từng task; sửa chung UI có predecessor merge như trên. Không dùng tên thư mục migration cố định.

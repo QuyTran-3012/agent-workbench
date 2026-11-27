@@ -1,22 +1,23 @@
 [
   {
     "key": "TASK-1001",
-    "title": "P10-A · CI, staging và vận hành",
+    "title": "P10-A · VPS, image, backup và kiểm tải staging",
     "phase": "implementation",
     "assignedRole": "developer",
     "priority": "high",
     "dependencies": [],
-    "description": "Làm cổng CI/staging/observability/backup-restore/rollback trong app; runner CI nằm app/scripts vì allowlist không cho sửa workflow ngoài app. Chỉ kiểm migration status và drift giữa DB với Prisma schema của lát release bằng prisma migrate diff --exit-code; có drift hoặc lỗi thì fail, không sửa schema/migration để tự chữa; không deploy production. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P01-D và các lát trong đợt release. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P10-B chỉ đưa lát publication/moderation/verification vào release khi D-01 tương ứng đã đóng; không cho test tự chọn policy.; D-02: P10-B lát nhu cầu/quote/hoàn thành chờ D-02 và P08/P09 liên quan.; D-03: P10-B lát public progress chờ D-03 và P09-A public/P09-C.; MEDIA-01: P10-A backup/lifecycle/budget media và P10-B media E2E chờ chính sách media của lát release.; TECH-01: P10-A CI/staging/provider/topology/backup chờ TECH-01 tương ứng.; DS-01: P10-B đối chiếu UI của lát release cần DS-01 tương ứng; không tạo component ở P10.; UI-01: P10-B các màn mới trong release cần hình/cách QA tương ứng được xử lý; A03/G04 còn thiếu hình đầy đủ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential.",
+    "description": "BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency1, pool5–10 và PG max_connections~30/shared_buffers256MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ7 + rsync media về dev, restore thật tách môi trường, runbook swap2GB/log limits/disk alert80%. Kiểm login429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P01-D và các lát active trong đợt release (không P08). Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Riêng quy trình Admin xử lý tranh chấp xác thực còn mở (phần tranh chấp của D-01); không tự thiết kế hoặc báo đã xử lý phần đó, không chặn nhầm các quy tắc lõi D-01 đã chốt. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi. Đề xuất dùng autocannon devDependency cho load-test.mjs và Caddy memory limit128MB, kiểm tổng RAM/pool dưới budget; đây là cấu hình triển khai cần reviewer xem, không thay TECH-01. Drift-check wrapper nạp harness/test URL rồi gọi prisma migrate diff --exit-code trên test DB, không truyền URL vào log.",
     "allowedFiles": [
       "mekong-contractors/app/scripts/release/",
       "mekong-contractors/app/ops/",
       "mekong-contractors/app/docs/operations/",
       "mekong-contractors/app/tests/release/",
-      "mekong-contractors/app/tests/p10-a.test.ts"
+      "mekong-contractors/app/tests/p10-a.test.ts",
+      "mekong-contractors/app/package.json",
+      "mekong-contractors/app/package-lock.json"
     ],
     "verification": [
       "npm --prefix mekong-contractors/app run db:status",
-      "DATABASE_URL=\"${DATABASE_URL_TEST:?DATABASE_URL_TEST is required}\" npm --prefix mekong-contractors/app exec -- prisma migrate diff --config mekong-contractors/app/prisma.config.ts --from-config-datasource --to-schema mekong-contractors/app/prisma/schema.prisma --exit-code",
       "npm --prefix mekong-contractors/app run db:generate",
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
@@ -25,8 +26,14 @@
       "npm --prefix mekong-contractors/app run build",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/smoke.spec.ts",
       "node mekong-contractors/app/scripts/release/check-config.mjs",
-      "node mekong-contractors/app/scripts/release/restore-drill.mjs --dry-run",
-      "node mekong-contractors/app/scripts/release/restore-drill.mjs"
+      "docker compose -f mekong-contractors/app/ops/compose.vps.yml config --quiet",
+      "bash -n mekong-contractors/app/scripts/release/ship-image.sh",
+      "bash -n mekong-contractors/app/scripts/release/backup.sh",
+      "bash -n mekong-contractors/app/scripts/release/restore.sh",
+      "node mekong-contractors/app/scripts/release/drift-check.mjs",
+      "node mekong-contractors/app/scripts/release/load-test.mjs --users 50",
+      "bash mekong-contractors/app/scripts/release/restore.sh --test",
+      "npm --prefix mekong-contractors/app run test -- tests/release/login-rate-limit.test.ts tests/release/ops-config.test.ts"
     ],
     "workflow": "backend-feature",
     "requiresUi": false,
@@ -80,7 +87,7 @@
     "dependencies": [
       "TASK-1001"
     ],
-    "description": "Bộ E2E tích hợp trên nhánh release theo tập lát đã chọn: auth approval, guest list/comment, 10/2–5/1, customer isolation/verification, quote/progress và private projection; chạy thật và lưu Playwright report, không thay test từng module. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P10-A và các lát trong đợt release. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P10-B chỉ đưa lát publication/moderation/verification vào release khi D-01 tương ứng đã đóng; không cho test tự chọn policy.; D-02: P10-B lát nhu cầu/quote/hoàn thành chờ D-02 và P08/P09 liên quan.; D-03: P10-B lát public progress chờ D-03 và P09-A public/P09-C.; MEDIA-01: P10-A backup/lifecycle/budget media và P10-B media E2E chờ chính sách media của lát release.; TECH-01: P10-A CI/staging/provider/topology/backup chờ TECH-01 tương ứng.; DS-01: P10-B đối chiếu UI của lát release cần DS-01 tương ứng; không tạo component ở P10.; UI-01: P10-B các màn mới trong release cần hình/cách QA tương ứng được xử lý; A03/G04 còn thiếu hình đầy đủ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential.",
+    "description": "E2E liên vai trò trên bản tích hợp của các lát active: approval/login429, guest bài/comment hiện ngay/report-hide, media10/2–5/1/byte/quota, favorite isolation, email match/token14ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P10-A và các lát active trong đợt release (không P08). Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Riêng quy trình Admin xử lý tranh chấp xác thực còn mở (phần tranh chấp của D-01); không tự thiết kế hoặc báo đã xử lý phần đó, không chặn nhầm các quy tắc lõi D-01 đã chốt. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
     "allowedFiles": [
       "mekong-contractors/app/tests/e2e/release/",
       "mekong-contractors/app/tests/e2e/fixtures/release.ts",

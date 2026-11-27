@@ -1,28 +1,29 @@
-# Yêu cầu P07 · Xác thực công trình
+# Yêu cầu P07 · Xác thực email một khách mỗi bài
 
-Phạm vi duy nhất: **BF-08; FR-018–020/023**. Màn hình/phạm vi: **T04, C03–C04, trạng thái G03/T02**.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+Phạm vi: **BF-08; FR-018–020/023**; màn/phần việc **T04/C03/C04 và trạng thái G03/T02**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-## Quy tắc áp dụng
+## Quy tắc đã chốt áp dụng
 
-- Login chỉ là điều kiện cần; phản hồi cần đúng customer/eligibility, đúng bài/revision và trạng thái còn hợp lệ. Không coi mở link/login là đồng ý.
-- Xác nhận/từ chối ghi response unique, thời điểm và lịch sử không sửa đè; replay vẫn kiểm quyền. Sửa nháp khác xuất bản revision mới; nhãn không lan sang bài khác.
-- Tách nhãn Admin approval, publication, customer verification. Pending/declined/expired không được coi confirmed; không tự công khai tên/email/phone khách.
-- Contractor không tự xác nhận bài mình; Admin không phản hồi thay khách. Xác thực không chuyển project completed hoặc accept quote.
+D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
+D-03 đã chốt: bài có Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, contractor chỉ đặt hai giá trị đầu, customer D-01 tạo giá trị thứ ba; ai cũng xem. Share link là URL bài public, khác verification token link; không Project hoặc timeline riêng.
 
-## Ranh giới
+TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/PG~512MB/worker~256MB/Caddy; PG shared_buffers256MB/max_connections~30, Prisma pool5–10; pg-boss concurrency1. Image build trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev. /data/media qua storage put/get, private read kiểm quyền; email provider ngoài và Mailpit dev; login PG~10/phút/IP/~5/phút/email, signed cookie session cache vẫn kiểm revoke/ban, public ISR/invalidation và overload429. Swap2GB/log limits/alert disk80%; pg_dump mỗi ngày giữ7 + rsync media về dev, restore đo RPO/RTO; load test~50users.
 
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+## Lát công việc của plan
+
+- P07-A · Xác thực email một khách mỗi bài: D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước xác thực; sau verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
+- P07-B · Màn mời email và phản hồi xác thực: T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email chỉ trước xác thực; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
+- P07-C · Nhãn xác thực và username công khai: G03/T02 nhãn verification theo cùng revision và chỉ public username; tách account approval/publication/D-03. Decline/withdraw/edit gỡ verified hiện hành, Đã xác thực chỉ bởi customer. Sửa cùng G03 nên sau P05-C đã merge; không gộp phần share/status trình bày của P09.
 
 ## Điểm chưa chốt
 
-- **D-01:** P07-A eligibility/bằng chứng/gán khách, revision/tranh chấp và public identity chờ D-01; P07-B câu xác nhận/người nhận và P07-C nhãn hiện hành/danh tính public cùng chờ.
-- **MEDIA-01:** P07-B phần đọc media revision chỉ dùng derivative từ P04/P05 đã đủ điều kiện; không chọn chuẩn evidence upload mới khi MEDIA-01 còn mở.
-- **TECH-01:** P07-A chờ auth/persistence/notification adapter tương ứng từ nền; không tự chọn provider.
-- **DS-01:** P07-B/C chờ panel/badge, token và mức kiểm render.
-- **UI-01:** P07-B chờ duyệt hình T04/C03 mới; C04 dùng panel Customer; P07-C phần T02 chờ duyệt hình mới.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
+- Tranh chấp xác thực Admin (phần còn mở của D-01): giữ riêng phần thủ tục Admin, không tự chốt quy trình; các quy tắc email/token/uniqueness/post-moderation đã chốt vẫn triển khai.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

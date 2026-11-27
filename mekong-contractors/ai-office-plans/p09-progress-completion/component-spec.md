@@ -1,10 +1,10 @@
-# Component P09 · Tiến độ và hoàn thành
+# Component P09 · Trạng thái bài và chia sẻ công khai
 
 Nguồn chuẩn [Design System v0.5 §1–7](../../docs/design-system.md#1-nguyên-tắc-và-theme), [§9–10](../../docs/design-system.md#10-governance-và-phạm-vi-duyệt).
 
 ## Component dùng cho màn trong plan
 
-PublicProgressTimeline, AdminDecisionPanel, VideoPlayer, Card/List/Table, FormField, Button, Banner/Toast, Skeleton/EmptyState.
+PostStatusBadge, PostStatusShare, ProjectCard/PostCard, PublicButton, Banner/Toast, Skeleton/EmptyState (tên mới là đề xuất).
 
 P01 đã có Button/Field/Card/Badge/Alert/Dialog/Toast/Skeleton/Spinner/EmptyState, SiteHeader/SiteFooter/ManagementShell ở `app/src/components/ui/`. Dùng lại hợp đồng thật; tên nghiệp vụ ở trên là hợp đồng thiết kế đề xuất, không khẳng định P01 đã xây. Component mới chỉ trong thư mục task sở hữu; không sửa shared UI ngoài allowlist.
 
@@ -18,3 +18,11 @@ P01 đã có Button/Field/Card/Badge/Alert/Dialog/Toast/Skeleton/Spinner/EmptySt
 ## States và accessibility
 
 Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. Form giữ input, label/helper/error rõ; toast không thay lỗi bền vững. Card/list/table dữ liệu thật, skeleton/empty/error tách trạng thái. Dialog có cancel, keyboard và trả focus. Public focus forest trên trắng/cream, trắng trên forest; không teal trên forest, không amber làm chữ trên nền sáng. Kiểm tương phản render và font tiếng Việt theo DS-01; số tỷ lệ trong nguồn chưa là audit màn hình. Không tự chỉnh token để coi DS-01 đã đóng.
+
+## Quy tắc đã chốt 2026-11-27
+
+PostStatusBadge/PostStatusShare (đề xuất), ProjectCard baseline là thẻ bài công khai, không Project thi công. Đọc ba nhãn D-03, copy đúng URL bài, username verification hiện hành; G04 là vùng trên trang bài. Không PublicProgressTimeline, AdminDecisionPanel hay form nội bộ Project.
+
+Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.
+
+G04 khi bài verified dùng vùng badge/username P07-C đã có (prerequisite merge), không render thêm nhãn xác thực hoặc username trùng. P09 chỉ bổ sung state chưa verified và vùng share; thẻ bài P09-B có nhãn trạng thái riêng vì P07-C không sở hữu thẻ bài.

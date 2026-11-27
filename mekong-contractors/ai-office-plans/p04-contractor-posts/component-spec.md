@@ -18,3 +18,9 @@ P01 đã có Button/Field/Card/Badge/Alert/Dialog/Toast/Skeleton/Spinner/EmptySt
 ## States và accessibility
 
 Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. Form giữ input, label/helper/error rõ; toast không thay lỗi bền vững. Card/list/table dữ liệu thật, skeleton/empty/error tách trạng thái. Dialog có cancel, keyboard và trả focus. Public focus forest trên trắng/cream, trắng trên forest; không teal trên forest, không amber làm chữ trên nền sáng. Kiểm tương phản render và font tiếng Việt theo DS-01; số tỷ lệ trong nguồn chưa là audit màn hình. Không tự chỉnh token để coi DS-01 đã đóng.
+
+## Quy tắc đã chốt 2026-11-27
+
+HouseStatusControl (đề xuất) chỉ hai giá trị contractor; publicPostUrl copy dùng PublicButton, status verified read-only. ShowcasePostEditor gọi helper browser/media-processing P05, không server transcode. Sửa bài verified cảnh báo reverify cùng khách.
+
+Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.

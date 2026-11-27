@@ -1,12 +1,12 @@
 [
   {
     "key": "TASK-701",
-    "title": "P07-A · Verification request/response API",
+    "title": "P07-A · Xác thực email một khách mỗi bài",
     "phase": "implementation",
     "assignedRole": "developer",
     "priority": "high",
     "dependencies": [],
-    "description": "Request/response đúng customer/revision/eligibility, confirm/decline có lịch sử; kiểm replay, sai người, tự-confirm và publication đổi revision. Policy chưa chốt giữ phần tương ứng chờ D-01. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P02-A, P04-A, D-01. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P07-A eligibility/bằng chứng/gán khách, revision/tranh chấp và public identity chờ D-01; P07-B câu xác nhận/người nhận và P07-C nhãn hiện hành/danh tính public cùng chờ.; MEDIA-01: P07-B phần đọc media revision chỉ dùng derivative từ P04/P05 đã đủ điều kiện; không chọn chuẩn evidence upload mới khi MEDIA-01 còn mở.; TECH-01: P07-A chờ auth/persistence/notification adapter tương ứng từ nền; không tự chọn provider.; DS-01: P07-B/C chờ panel/badge, token và mức kiểm render.; UI-01: P07-B chờ duyệt hình T04/C03 mới; C04 dùng panel Customer; P07-C phần T02 chờ duyệt hình mới.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Test DB riêng tests/db/p07-a.test.ts phải loadWorktreeTestEnv/createTestPrismaClient từ harness, fail nếu thiếu hoặc sai mekong_contractors_test; không fallback dev. Task này thay đổi dữ liệu và sửa schema: sửa shared mekong-contractors/app/prisma/schema.prisma ; tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p07_a khi có schema delta, rồi chạy db:generate và dùng typed Prisma client. Tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay migration_lock.toml. Không có schema delta thì bỏ qua migration, không tạo migration rỗng. Trước Start chờ P06-A (TASK-601), nếu task này sửa schema; nếu không thì P05-B (TASK-502) COMPLETED và đã merge vào mekong-contractors; không chạy song song với bất kỳ task sửa schema nào. Giữ nguyên dependency §3; đây là cổng tuần tự hóa file dùng chung, khác plan ghi ở description. ",
+    "description": "D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước xác thực; sau verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P02-A, P04-A; schema tuần tự sau P06-A nếu sửa schema, nếu không sau P05-B. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Sửa shared schema.prisma cùng typed Prisma client, chỉ tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p07_a khi có schema delta; không có delta thì bỏ migration, đặc biệt TASK-201/601. Chạy db:generate/db:status/test:integration. Cấm sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã có hay migration_lock.toml. Trước Start schema phải chờ P06-A (TASK-601) nếu sửa schema, nếu không P05-B (TASK-502) merge vào mekong-contractors; không hai task sửa schema song song. Riêng quy trình Admin xử lý tranh chấp xác thực còn mở (phần tranh chấp của D-01); không tự thiết kế hoặc báo đã xử lý phần đó, không chặn nhầm các quy tắc lõi D-01 đã chốt. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
     "allowedFiles": [
       "mekong-contractors/app/src/modules/customer-verification/",
       "mekong-contractors/app/src/app/api/v1/contractor/posts/[id]/verification-requests/",
@@ -15,7 +15,11 @@
       "mekong-contractors/app/tests/p07-a.test.ts",
       "mekong-contractors/app/tests/db/p07-a.test.ts",
       "mekong-contractors/app/prisma/schema.prisma",
-      "mekong-contractors/app/prisma/migrations/"
+      "mekong-contractors/app/prisma/migrations/",
+      "mekong-contractors/app/worker/verification-email/",
+      "mekong-contractors/app/worker/main.ts",
+      "mekong-contractors/app/tests/db/p07-concurrent-accepts.test.ts",
+      "mekong-contractors/app/tests/db/p07-email-token-reverify.test.ts"
     ],
     "verification": [
       "npm --prefix mekong-contractors/app run db:migrate -- --name p07_a",
@@ -25,7 +29,8 @@
       "npm --prefix mekong-contractors/app run typecheck",
       "npm --prefix mekong-contractors/app run test -- tests/p07-a.test.ts",
       "npm --prefix mekong-contractors/app run test -- tests/db/p07-a.test.ts",
-      "npm --prefix mekong-contractors/app run test:integration"
+      "npm --prefix mekong-contractors/app run test:integration",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p07-concurrent-accepts.test.ts tests/db/p07-email-token-reverify.test.ts"
     ],
     "workflow": "backend-feature",
     "requiresUi": false,
@@ -72,14 +77,14 @@
   },
   {
     "key": "TASK-702",
-    "title": "P07-B · Màn gửi, nhận và trả lời xác thực",
+    "title": "P07-B · Màn mời email và phản hồi xác thực",
     "phase": "implementation",
     "assignedRole": "developer",
     "priority": "medium",
     "dependencies": [
       "TASK-701"
     ],
-    "description": "Dựng T04/C03/C04 đúng khách/bài/revision, login có ngữ cảnh, confirm/decline/hết hạn/thu hồi/lịch sử; không tự-confirm sau login. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh/panel ghi ở design-spec.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md, ui-ux.md, design-system.md. Chờ đúng cột §3: P02-C, P04-C, P07-A. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P07-A eligibility/bằng chứng/gán khách, revision/tranh chấp và public identity chờ D-01; P07-B câu xác nhận/người nhận và P07-C nhãn hiện hành/danh tính public cùng chờ.; MEDIA-01: P07-B phần đọc media revision chỉ dùng derivative từ P04/P05 đã đủ điều kiện; không chọn chuẩn evidence upload mới khi MEDIA-01 còn mở.; TECH-01: P07-A chờ auth/persistence/notification adapter tương ứng từ nền; không tự chọn provider.; DS-01: P07-B/C chờ panel/badge, token và mức kiểm render.; UI-01: P07-B chờ duyệt hình T04/C03 mới; C04 dùng panel Customer; P07-C phần T02 chờ duyệt hình mới.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Browser QA chạy kịch bản acceptance, chụp ~1440px/~390px và liệt kê mọi độ lệch so ảnh nguồn.",
+    "description": "T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email chỉ trước xác thực; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh nguồn; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P02-C, P04-C, P07-A. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Gate DS-01 cho token/render và UI-01 cho wireframe/màn tương ứng; G04 cần duyệt định nghĩa status/share mới. Browser QA chụp ~1440px/~390px, so nguồn và liệt kê từng lệch. Riêng quy trình Admin xử lý tranh chấp xác thực còn mở (phần tranh chấp của D-01); không tự thiết kế hoặc báo đã xử lý phần đó, không chặn nhầm các quy tắc lõi D-01 đã chốt. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
     "allowedFiles": [
       "mekong-contractors/app/src/app/contractor/posts/[id]/verification-requests/",
       "mekong-contractors/app/src/app/customer/verifications/",
@@ -151,14 +156,14 @@
   },
   {
     "key": "TASK-703",
-    "title": "P07-C · Hiển thị trạng thái xác thực",
+    "title": "P07-C · Nhãn xác thực và username công khai",
     "phase": "implementation",
     "assignedRole": "developer",
     "priority": "medium",
     "dependencies": [
       "TASK-701"
     ],
-    "description": "Gắn nhãn verification G03/T02 từ cùng revision với nội dung, tách approval/publication; public identity chỉ theo D-01. Vì chọn sửa cùng G03, thực hiện sau P05-C đã merge. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh/panel ghi ở design-spec.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md, ui-ux.md, design-system.md. Chờ đúng cột §3: P03-C, P04-C, P07-A; xếp sau P05-C nếu sửa cùng file G03. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P07-A eligibility/bằng chứng/gán khách, revision/tranh chấp và public identity chờ D-01; P07-B câu xác nhận/người nhận và P07-C nhãn hiện hành/danh tính public cùng chờ.; MEDIA-01: P07-B phần đọc media revision chỉ dùng derivative từ P04/P05 đã đủ điều kiện; không chọn chuẩn evidence upload mới khi MEDIA-01 còn mở.; TECH-01: P07-A chờ auth/persistence/notification adapter tương ứng từ nền; không tự chọn provider.; DS-01: P07-B/C chờ panel/badge, token và mức kiểm render.; UI-01: P07-B chờ duyệt hình T04/C03 mới; C04 dùng panel Customer; P07-C phần T02 chờ duyệt hình mới.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Browser QA chạy kịch bản acceptance, chụp ~1440px/~390px và liệt kê mọi độ lệch so ảnh nguồn.",
+    "description": "G03/T02 nhãn verification theo cùng revision và chỉ public username; tách account approval/publication/D-03. Decline/withdraw/edit gỡ verified hiện hành, Đã xác thực chỉ bởi customer. Sửa cùng G03 nên sau P05-C đã merge; không gộp phần share/status trình bày của P09. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh nguồn; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P03-C, P04-C, P07-A, P05-C (cùng file G03). Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Gate DS-01 cho token/render và UI-01 cho wireframe/màn tương ứng; G04 cần duyệt định nghĩa status/share mới. Browser QA chụp ~1440px/~390px, so nguồn và liệt kê từng lệch. Riêng quy trình Admin xử lý tranh chấp xác thực còn mở (phần tranh chấp của D-01); không tự thiết kế hoặc báo đã xử lý phần đó, không chặn nhầm các quy tắc lõi D-01 đã chốt. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
     "allowedFiles": [
       "mekong-contractors/app/src/app/contractors/[id]/posts/[postId]/page.tsx",
       "mekong-contractors/app/src/app/contractor/posts/page.tsx",

@@ -11,7 +11,7 @@ Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sá
 - `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — khung C01 và C05; form auth, lỗi và session; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C01/C05, §5, §10, §11.
 - `mekong-contractors/docs/diagrams/design-system-board.png` — form/feedback của Design System; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 C01/C05, §11.
 
-Kịch bản cần kiểm: Sign-up/login/reset với fixtures, kiểm quay về URL hợp lệ và lỗi form.
+Kịch bản cần kiểm: Sign-up/login/reset/email verification, username, lỗi form/429 và return URL nội bộ đúng target.
 
 ## P02-D · Màn nhà thầu và Admin access
 
@@ -20,7 +20,7 @@ Kịch bản cần kiểm: Sign-up/login/reset với fixtures, kiểm quay về 
 - `mekong-contractors/docs/diagrams/ui-wireframes-admin.png` — A05 access/audit; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A05, §10.
 - `mekong-contractors/docs/diagrams/design-system-board.png` — nhãn Admin duyệt nhà thầu; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A01, §8.
 
-Kịch bản cần kiểm: Admin duyệt/khóa, contractor thấy quyền tương ứng, role khác bị chặn.
+Kịch bản cần kiểm: Admin duyệt/khóa; contractor pending/suspended bị chặn, đúng role nhìn đúng thao tác.
 
 ## Browser QA và giới hạn nguồn
 

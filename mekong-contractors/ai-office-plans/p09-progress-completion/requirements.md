@@ -1,28 +1,28 @@
-# Yêu cầu P09 · Tiến độ và hoàn thành
+# Yêu cầu P09 · Trạng thái bài và chia sẻ công khai
 
-Phạm vi duy nhất: **BF-06; FR-011**. Màn hình/phạm vi: **A04, T06, G04**.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+Phạm vi: **D-03 thay phạm vi BF-06/FR-011 cũ: chỉ trạng thái bài/share, không Project hoặc nghiệm thu**; màn/phần việc **G00/G02 thẻ bài và G03/G04 cùng URL bài**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-## Quy tắc áp dụng
+## Quy tắc đã chốt áp dụng
 
-- Project nội bộ khác ShowcasePost; contractor đúng assignment cập nhật mốc và đề nghị hoàn thành, Admin xử lý nội bộ. Customer không sửa/duyệt mốc hoặc xác nhận hoàn thành.
-- PublicProgress là allowlist riêng, không trả nguyên Project, báo giá, địa chỉ riêng hoặc private asset. Mapping bài–tiến độ phải rõ, không suy đoán bằng tên/ảnh.
-- Giữ P09-A cả nội bộ và projection; phần public chờ D-03. P09-C chờ D-03; không thay G04 bằng endpoint đọc hồ sơ nội bộ khi policy chưa chốt.
+D-03 đã chốt: bài có Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, contractor chỉ đặt hai giá trị đầu, customer D-01 tạo giá trị thứ ba; ai cũng xem. Share link là URL bài public, khác verification token link; không Project hoặc timeline riêng.
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
+D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
-## Ranh giới
+TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/PG~512MB/worker~256MB/Caddy; PG shared_buffers256MB/max_connections~30, Prisma pool5–10; pg-boss concurrency1. Image build trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev. /data/media qua storage put/get, private read kiểm quyền; email provider ngoài và Mailpit dev; login PG~10/phút/IP/~5/phút/email, signed cookie session cache vẫn kiểm revoke/ban, public ISR/invalidation và overload429. Swap2GB/log limits/alert disk80%; pg_dump mỗi ngày giữ7 + rsync media về dev, restore đo RPO/RTO; load test~50users.
 
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+## Lát công việc của plan
+
+- P09-A · Public DTO trạng thái bài và URL chia sẻ: Public read contract cho trạng thái bài và share URL D-03, mở rộng DTO từ P03-B bằng dữ liệu P04/P07 và invalidation ISR. Không thêm model/field, Project, timeline hoặc completion; không tự viết lại state machine xác thực. publicPostUrl dùng đúng URL bài đã có, chỉ username hiện hành, ẩn bài/file trả unavailable.
+- P09-B · Trạng thái trên thẻ bài công khai: Gắn trạng thái D-03 vào các thẻ bài công khai hiện có ở G00/G02, đọc DTO P09-A và giữ theme G00. Không status timeline/filter vì nguồn chưa yêu cầu; không tổng hợp badge từ bài thành xác thực contractor. Không thêm điều khiển trạng thái (đã thuộc P04).
+- P09-C · G04 trạng thái và chia sẻ trên trang bài: G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. UI-01 phải duyệt bố cục G04 mới; không lấy wireframe timeline cũ làm scope.
 
 ## Điểm chưa chốt
 
-- **D-02:** P09-A/B phần Admin ghi nhận hoàn thành ngoài website chờ quy trình D-02 từ P08; nhà thầu chỉ đề nghị.
-- **D-03:** P09-A phần projection và quyền xuất bản A04 ở P09-B chờ trường/người xem/đường tìm; P09-C toàn bộ public progress chờ D-03. Nội bộ P09-A không bị suy thành public.
-- **MEDIA-01:** P09-A/B/C phần media projection chỉ dùng asset đã được duyệt qua pipeline; chờ cấu hình media liên quan nếu chưa đóng.
-- **TECH-01:** P09-A chờ adapter/topology persistence và public cache tương ứng.
-- **DS-01:** P09-B/C chờ timeline/form/badge, tokens và kiểm render.
-- **UI-01:** P09-B chờ duyệt hình T06/A04 mới; P09-C G04 chỉ có chữ, cần chốt cách kiểm/vẽ bổ sung.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

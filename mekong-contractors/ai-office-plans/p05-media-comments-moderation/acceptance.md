@@ -1,14 +1,14 @@
-# Nghiệm thu P05 · Media, bình luận khách và duyệt nội dung
+# Nghiệm thu P05 · Media, bình luận và hậu kiểm
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+## P05-A · Storage, upload stream và vòng đời media
 
-## P05-A · Asset pipeline dùng chung
+Kết quả §3: Browser resize1920px webp/jpg~80% bỏ EXIF/GPS và poster; upload stream kiểm loại thật vào storage put/get /data/media. H.264mp4≤30s/25MB, quota500MB/contractor/10GB tổng, warning80%/block100%,30file/giờ/account; worker concurrency1 giữ deleted30ngày/dọn incomplete24h, không transcode/ffmpeg/sharp server/MinIO.
 
-Intent/finalize, quota theo parent, quarantine, xử lý derivative và trạng thái rejected/pending. Kiểm slot đồng thời và media sai parent.
+Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh1920px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤30giây≤25MB, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, warning80%/block100%,30file/giờ/account; guest không ép login. Job pg-boss concurrency1 giữ deleted media30ngày, dọn incomplete24h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật.
 
-Chờ nguyên văn §3: **P01-B, MEDIA-01**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P01-B; schema tuần tự sau P04-A.
 
 ```bash
 npm --prefix mekong-contractors/app run db:migrate -- --name p05_a
@@ -19,15 +19,19 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p05-a.test.ts
 npm --prefix mekong-contractors/app run test -- tests/db/p05-a.test.ts
 npm --prefix mekong-contractors/app run test:integration
+npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-media-processing.spec.ts
+npm --prefix mekong-contractors/app run test -- tests/db/p05-quota-retention.test.ts
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
-## P05-B · Guest comment và moderation API
+## P05-B · Guest comment, report và hậu kiểm API
 
-Comment theo bài, guest draft/ticket, trần 5 ảnh/1 video, lý do duyệt/ẩn và audit riêng. Kiểm gửi khi chưa login và media comment tách gallery bài.
+Kết quả §3: Guest comment5/1 hiện ngay, media tách gallery; report bài/comment → Admin hide có lý do/audit, không premoderation; scope/slot/replay/private read kiểm trên server.
 
-Chờ nguyên văn §3: **P04-A, P05-A, D-01**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Guest draft/ticket/comment không login, quota5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao.
+
+Chờ: P04-A, P05-A; schema tuần tự sau P04-B.
 
 ```bash
 npm --prefix mekong-contractors/app run db:migrate -- --name p05_b
@@ -40,17 +44,19 @@ npm --prefix mekong-contractors/app run test -- tests/db/p05-b.test.ts
 npm --prefix mekong-contractors/app run test:integration
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
-## P05-C · Comment trên trang bài và màn Admin
+## P05-C · Bình luận công khai và Admin xử lý báo cáo
 
-Form guest, quota, lỗi giữ draft, danh sách comment và A02 kiểm duyệt bài/comment. Phản hồi theo policy đã duyệt.
+Kết quả §3: G03 guest form5/1/browser processing/lỗi giữ draft và bình luận hiện ngay; report → A02 Admin ẩn bài/comment, không queue duyệt trước.
 
-Chờ nguyên văn §3: **P03-C, P05-B**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+G03 guest form/comment list/report, quota5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực Admin là phần chưa định quy trình, không suy ra từ report nội dung.
 
-Kịch bản Browser QA / E2E: Guest gửi comment 5/1, UI chặn file vượt trần, Admin duyệt/ẩn theo policy.
+Chờ: P03-C, P05-B.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Browser QA / E2E: Guest gửi comment5/1 hiện ngay, vượt6ảnh/2video bị chặn; report → Admin ẩn, không pre-approval; draft giữ khi upload lỗi.
+
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -58,3 +64,4 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p05-c.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-c.spec.ts
 ```
+

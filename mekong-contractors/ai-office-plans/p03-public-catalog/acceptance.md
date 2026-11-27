@@ -1,18 +1,16 @@
 # Nghiệm thu P03 · Trang chủ và danh mục công khai
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
-
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
 ## P03-A · Trang chủ thương hiệu
 
-G00 có CTA, hero responsive, metadata và liên kết public. Chỉ hiển thị liên hệ chính thức khi đã cấu hình.
+G00 hero/copy/metadata/menu/public links và ISR; chỉ nút liên hệ chính thức. Hoàn thiện DS v0.5 public header/nav, PublicButton, manager contact, ProjectCard, HeroBanner/SectionHeading/ServiceItem/ContactBand ở lần đầu G00 cần. Không thêm timeline hoặc dữ liệu quote/Project.
 
-Chờ nguyên văn §3: **P01-C, duyệt G00**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P01-C, duyệt G00.
 
-Kịch bản Browser QA / E2E: G00 desktop/mobile, menu, CTA/liên hệ và metadata. So ảnh chụp desktop với `brand-homepage-concept.png`, mobile với phần mobile của `brand-homepage.png`, ghi từng chỗ lệch.
+Browser QA / E2E: Desktop/mobile G00, menu/CTA/liên hệ/metadata; đối chiếu desktop concept và mobile sketch.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -23,9 +21,9 @@ npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-a.spec.ts
 
 ## P03-B · Public read API và projection
 
-Filter theo địa bàn/dịch vụ, phân trang và DTO bài đã xuất bản. Kiểm bài ẩn/nháp và trường riêng tư.
+Public contractor/post DTO filter địa bàn/dịch vụ và cursor; chỉ bài public còn khả dụng, không nháp/ẩn/email/token/private file. Publication D-01 là hiện ngay sau submit hợp lệ, không premoderation. D-03 đọc field P04 đã có; public username được P07/P09 bổ sung sau, không phụ thuộc ngầm P07 để hoàn tất P03. Không tự dựng aggregate xác thực/status filter; cache ISR có invalidation.
 
-Chờ nguyên văn §3: **P02-B cho profile, P04-B cho bài**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P02-B cho profile, P04-B cho bài.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -37,13 +35,13 @@ npm --prefix mekong-contractors/app run test:integration
 
 ## P03-C · Danh sách, profile và trang bài
 
-G01/G02/G03 xem được khi chưa login, trạng thái rỗng/lỗi, gallery và phone/Zalo. P05, P06, P07 gắn bổ sung vào phần giao diện do chúng sở hữu.
+G01/G02/G03 guest list/profile/bài, gallery 10/2 tách media comment, phone/Zalo và trạng thái empty/error. DS v0.5 ContractorCard/profile, post card/gallery, VideoPlayer, public empty/error; dành slot riêng cho P05 comments/reports, P06 favorite, P07 verification và P09 status/share. Không đợi duyệt nội dung trước khi public.
 
-Chờ nguyên văn §3: **P01-C, P03-B**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P01-C, P03-B.
 
-Kịch bản Browser QA / E2E: Guest lọc danh sách, mở profile/bài, kiểm empty state và gallery. Header, nav và kiểu chữ khớp G00; G03 so với panel Public của wireframe.
+Browser QA / E2E: Guest filter địa bàn/dịch vụ → profile → bài/gallery, empty/error, phone/Zalo, header/nav theo G00.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -51,3 +49,4 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p03-c.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-c.spec.ts
 ```
+

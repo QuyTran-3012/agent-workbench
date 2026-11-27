@@ -1,14 +1,14 @@
-# Nghiệm thu P07 · Xác thực công trình
+# Nghiệm thu P07 · Xác thực email một khách mỗi bài
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+## P07-A · Xác thực email một khách mỗi bài
 
-## P07-A · Verification request/response API
+Kết quả §3: Một verifier/email mỗi bài đã xong; email verified match, token một lần14ngày/resend void, chỉ đổi email trước xác thực; unique postId trong transaction. Decline/withdraw/edit-reverify cùng khách; public username; provider email/Mailpit. Hai concurrent accepts chỉ một thắng, sai email/expired/void token bị từ chối.
 
-Đúng customer/revision và điều kiện eligibility, xác nhận/từ chối có lịch sử. Kiểm replay, người sai và revision thay đổi.
+D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước xác thực; sau verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
 
-Chờ nguyên văn §3: **P02-A, P04-A, D-01**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P02-A, P04-A; schema tuần tự sau P06-A nếu sửa schema, nếu không sau P05-B.
 
 ```bash
 npm --prefix mekong-contractors/app run db:migrate -- --name p07_a
@@ -19,19 +19,24 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p07-a.test.ts
 npm --prefix mekong-contractors/app run test -- tests/db/p07-a.test.ts
 npm --prefix mekong-contractors/app run test:integration
+npm --prefix mekong-contractors/app run test -- tests/db/p07-concurrent-accepts.test.ts tests/db/p07-email-token-reverify.test.ts
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+Bắt buộc tests/db/p07-concurrent-accepts.test.ts: hai accept khác idempotency key đồng thời → một ghi thành công/một conflict; unique postId không cho hai verifier. tests/db/p07-email-token-reverify.test.ts: sai email hoặc email chưa verified bị từ chối, token expired/void/consumed bị từ chối; resend void link trước; edit verified → finished_unverified → chính customer cũ reverify; decline/withdraw gỡ verified, chỉ username public. Mailpit nhận link, email send sau commit; provider lỗi retry không tạo record mới.
 
-## P07-B · Màn gửi, nhận và trả lời xác thực
+Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
-T04 và C03/C04 hiển thị đúng đối tượng, revision và lịch sử. Kiểm login có ngữ cảnh, confirm/decline.
+## P07-B · Màn mời email và phản hồi xác thực
 
-Chờ nguyên văn §3: **P02-C, P04-C, P07-A**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Kết quả §3: T04 mời một email/resend cho bài đã xong; C03/C04 email-match/verified, accept/decline/withdraw, link14ngày, edit rồi cùng khách reverify; không auto accept sau login.
 
-Kịch bản Browser QA / E2E: Nhà thầu gửi đúng revision; đúng customer xác nhận/từ chối.
+T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email chỉ trước xác thực; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Chờ: P02-C, P04-C, P07-A.
+
+Browser QA / E2E: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify.
+
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -40,15 +45,17 @@ npm --prefix mekong-contractors/app run test -- tests/p07-b.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-b.spec.ts
 ```
 
-## P07-C · Hiển thị trạng thái xác thực
+## P07-C · Nhãn xác thực và username công khai
 
-G03/T02 có trạng thái theo policy đã duyệt, tách nhãn verification khỏi duyệt tài khoản và publication, giữ riêng danh tính người xác nhận theo policy.
+Kết quả §3: G03/T02 cùng revision chỉ hiện username và nhãn verified hiện hành; edit/withdraw gỡ nhãn, tách Admin account approval/publication/xác thực.
 
-Chờ nguyên văn §3: **P03-C, P04-C, P07-A; xếp sau P05-C nếu sửa cùng file G03**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+G03/T02 nhãn verification theo cùng revision và chỉ public username; tách account approval/publication/D-03. Decline/withdraw/edit gỡ verified hiện hành, Đã xác thực chỉ bởi customer. Sửa cùng G03 nên sau P05-C đã merge; không gộp phần share/status trình bày của P09.
 
-Kịch bản Browser QA / E2E: So trạng thái G03/T02 với revision, kiểm nhãn và danh tính public.
+Chờ: P03-C, P04-C, P07-A, P05-C (cùng file G03).
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Browser QA / E2E: So revision/username G03/T02 trước/sau accept, decline/withdraw/edit; không email/token hoặc badge toàn contractor.
+
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -56,3 +63,4 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p07-c.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-c.spec.ts
 ```
+

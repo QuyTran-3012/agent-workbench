@@ -1,39 +1,32 @@
-# P09 · Tiến độ và hoàn thành
+# P09 · Trạng thái bài và chia sẻ công khai
 
-A → B và C.
+A → B và C; C sau P07-C vì cùng G03.
 
-- TASK-901 · P09-A · Tiến độ nội bộ và public projection · backend-feature
-- TASK-902 · P09-B · Màn tiến độ nội bộ · frontend-implementation
-- TASK-903 · P09-C · Màn tiến độ cho khách · frontend-implementation
+- TASK-901 · P09-A · Public DTO trạng thái bài và URL chia sẻ · backend-feature
+- TASK-902 · P09-B · Trạng thái trên thẻ bài công khai · frontend-implementation
+- TASK-903 · P09-C · G04 trạng thái và chia sẻ trên trang bài · frontend-implementation
 
-## Prerequisite trên nhánh tích hợp
+## Prerequisite và ownership
 
-Trước Start từng task, mọi task khác plan được nêu dưới đây phải COMPLETED và code đã merge vào `mekong-contractors`; không chỉ có trạng thái hoàn tất trong AI Office.
+- P09-A · Chờ: P03-B, P04-B, P07-A.
+- P09-B · Chờ: P03-A, P03-C, P09-A.
+- P09-C · Chờ: P03-C, P07-C, P09-A.
 
-- P09-A chờ đúng §3: **P08-A, D-03 cho phần public**.
-- P09-B chờ đúng §3: **P01-C, P09-A phần nội bộ**.
-- P09-C chờ đúng §3: **P09-A phần public, D-03**.
+Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp `mekong-contractors` trước Start. Mapping: P09-A = TASK-901, P09-B = TASK-902, P09-C = TASK-903. Không đổi key hoặc thứ tự A/B/C; P09 dùng ý nghĩa mới, không kế thừa brief Project cũ.
 
-Mapping: P09-A = TASK-901, P09-B = TASK-902, P09-C = TASK-903. Mảng JSON giữ thứ tự A/B/C/D; không có dependency ép đổi key. Chỉ key cùng plan nằm trong dependencies.
+Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A. Không hai task sửa schema song song. Chỉ tạo một migration mới khi delta bằng `--name pNN_x`, Prisma tự đặt thư mục; không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml. P08 không ở chain, P09 chỉ đọc nên không có schema delta, P10 chỉ kiểm drift.
 
-## Chia file để triển khai
+## G04 và phạm vi mới
 
-Tên module, file mới, fixture ID và path test ở tasks.json là **đề xuất**; đường dẫn nền thật là `src/app/`, `src/components/ui/`, `src/server/db.ts`, `prisma/schema.prisma`, `tests/db/` và `tests/e2e/`. FE không sửa use case/API/guard server; server component chỉ đọc contract đã có. Mỗi task sở hữu test và fixture riêng, đọc fixture P01 nhưng không sửa chung. Không sửa manifest hoặc root layout ngoài task được phép.
+P09-A chỉ mở rộng DTO P03-B bằng houseStatus/username/share URL P04/P07. B gắn status trên thẻ bài G00/G02, C gắn vùng status/share G04 trên chính URL G03; không route /progress, private Project, timeline, completion hoặc status filter. Nguồn chưa yêu cầu timeline/filter nên không tự bổ sung. G04 chờ UI-01 duyệt định nghĩa/bố cục; PNG cũ không phù hợp.
 
-**Schema dùng chung:** task BE thay đổi model/field phải sửa `prisma/schema.prisma`, tạo đúng một migration mới khi có schema delta bằng `db:migrate -- --name <plan>_<letter>` (ví dụ `p02_a`), chạy `db:generate` và dùng typed Prisma client ngay trong task; không để schema/migration lệch tới P10. Trước Start phải chờ task sửa schema trước đó COMPLETED và đã merge vào `mekong-contractors`; không chạy song song hai task sửa schema. Dependency nội bộ giữ nguyên; các cổng tuần tự hóa khác plan nằm trong description. Thứ tự: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A → P08-A → P09-A. P05-A đi trước P04-B đúng cột Chờ §3, không ép thứ tự số plan thành vòng phụ thuộc.
+## Điểm còn mở
 
-Giữ P09-A nguyên một task. Có thể triển khai nội bộ trước, nhưng không đánh hoàn tất khi projection còn chờ D-03. JSON không thể biểu diễn dependency theo phần nên P09-B phụ thuộc toàn TASK-901; đây là thứ tự bảo thủ của bộ nguồn này, không tự tách task. P09-C cũng chờ TASK-901 và D-03.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
-## Cổng quyết định
+## Lựa chọn triển khai
 
-- D-02: P09-A/B phần Admin ghi nhận hoàn thành ngoài website chờ quy trình D-02 từ P08; nhà thầu chỉ đề nghị.
-- D-03: P09-A phần projection và quyền xuất bản A04 ở P09-B chờ trường/người xem/đường tìm; P09-C toàn bộ public progress chờ D-03. Nội bộ P09-A không bị suy thành public.
-- MEDIA-01: P09-A/B/C phần media projection chỉ dùng asset đã được duyệt qua pipeline; chờ cấu hình media liên quan nếu chưa đóng.
-- TECH-01: P09-A chờ adapter/topology persistence và public cache tương ứng.
-- DS-01: P09-B/C chờ timeline/form/badge, tokens và kiểm render.
-- UI-01: P09-B chờ duyệt hình T06/A04 mới; P09-C G04 chỉ có chữ, cần chốt cách kiểm/vẽ bổ sung.
+File/module/API/fixture ID và tên Prisma field đề xuất được ghi ở architecture.md/tasks.json; không tự coi đã triển khai. BE priority high, FE medium; enum status là ánh xạ kỹ thuật cho nhãn đã chốt. Test/fixture chia file từng task; sửa chung UI có predecessor merge như trên. Không dùng tên thư mục migration cố định.
 
-
-Task có quyền `mekong-contractors/app/prisma/migrations/` chỉ được tạo đúng một thư mục migration mới bằng `npm --prefix mekong-contractors/app run db:migrate -- --name <plan>_<letter>` (ví dụ `p02_a`), để Prisma tự sinh tên thư mục. Tuyệt đối không sửa, đổi tên hoặc xóa thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, đặc biệt TASK-201/601; không tạo migration rỗng. Giữ thứ tự theo task và chờ merge schema đã nêu; không dùng reset/drop/--accept-data-loss, thiếu DB test/shadow riêng hoặc migration yêu cầu reset thì dừng phần DB.
-
-Priority là lựa chọn lập kế hoạch: high cho BE/nền/kiểm release, medium cho FE; không thay thứ tự dependency. Các ID fixture và tên test đều là đề xuất kỹ thuật, phải thêm thật trong lượt task.
+G04 khi bài verified dùng vùng badge/username P07-C đã có (prerequisite merge), không render thêm nhãn xác thực hoặc username trùng. P09 chỉ bổ sung state chưa verified và vùng share; thẻ bài P09-B có nhãn trạng thái riêng vì P07-C không sở hữu thẻ bài.

@@ -1,25 +1,27 @@
 # Yêu cầu P02 · Tài khoản, nhà thầu và Admin
 
-Phạm vi duy nhất: **BF-01; FR-001/002/014/018/020**. Màn hình/phạm vi: **C01, C05, T01, A01, A05**.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+Phạm vi: **BF-01; FR-001/002/014/018/020**; màn/phần việc **C01/C05/T01/A01/A05**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-## Quy tắc áp dụng
+## Quy tắc đã chốt áp dụng
 
-- Tài khoản khách chỉ được cấp role customer từ server; không tự chọn contractor/Admin. Contractor pending/rejected/suspended không được login quản lý; revoke có hiệu lực với phiên đang mở.
-- Admin duyệt/từ chối/đình chỉ có lý do và audit; owner chỉ sửa hồ sơ mình. Cách tiếp nhận và bổ sung hồ sơ chưa chốt, không thêm trang đăng ký contractor công khai.
-- C01 giữ target verify/favorite an toàn; login không tự xác nhận công trình. C05 quản lý phiên và bảo mật, không cấp quyền thi công.
+TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/PG~512MB/worker~256MB/Caddy; PG shared_buffers256MB/max_connections~30, Prisma pool5–10; pg-boss concurrency1. Image build trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev. /data/media qua storage put/get, private read kiểm quyền; email provider ngoài và Mailpit dev; login PG~10/phút/IP/~5/phút/email, signed cookie session cache vẫn kiểm revoke/ban, public ISR/invalidation và overload429. Swap2GB/log limits/alert disk80%; pg_dump mỗi ngày giữ7 + rsync media về dev, restore đo RPO/RTO; load test~50users.
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
+D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
-## Ranh giới
+## Lát công việc của plan
 
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+- P02-A · Auth và kiểm quyền server: Nối auth customer/contractor/Admin, email verified và username khác email; provider email abstraction có Mailpit dev, reset/revoke và signed cookie session cache. Login rate counter PG khoảng 10/phút/IP và 5/phút/email, vượt trả 429, mutation vẫn kiểm revoke/ban/role. Đề xuất model LoginRateLimit và User.username nếu baseline chưa có; không tự đổi stack P01. Email auth hạ tầng ở server/email dùng lại cho P07.
+- P02-B · Duyệt nhà thầu, hồ sơ và audit API: Admin duyệt/từ chối/đình chỉ contractor có lý do/audit; owner sửa hồ sơ, API Admin access/audit riêng. Approval account không đồng nghĩa premoderation bài/comment; C05 dùng auth protocol P02-A.
+- P02-C · Màn tài khoản khách: C01/C05 sign-up/login/reset/session/email verification/username, giữ return target nội bộ; không tự accept sau login. Hiển thị 429 login và hướng dẫn xác minh email, không public email thay username.
+- P02-D · Màn nhà thầu và Admin access: T01/A01/A05 dùng dữ liệu thật và đúng quyền; approval/khóa account riêng với report rồi ẩn nội dung. Không đưa navigation quote/Project của đợt hoãn vào quản lý.
 
 ## Điểm chưa chốt
 
-- **TECH-01:** P02-A chờ lựa chọn auth/version và tương thích adapter; P02-B chờ phần persistence/auth còn liên quan. P01 có nền Next.js/Prisma không đồng nghĩa toàn bộ TECH-01 đã chốt.
-- **DS-01:** P02-C/D chờ tokens, palette và tiêu chí kiểm giao diện render tương ứng.
-- **UI-01:** P02-C/D chờ duyệt hình C01/C05/T01/A05 mới; A01 đối chiếu panel Admin hiện có.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

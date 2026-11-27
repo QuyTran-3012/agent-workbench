@@ -6,11 +6,11 @@ Phiên bản 0.3 · 2026-11-20. Bản tóm tắt đồng bộ [Business Flow đ�
 
 | Trạng thái | Quyền |
 |---|---|
-| Khách vãng lai | Xem public profile/bài/tiến độ được xuất bản và gửi comment không login |
+| Khách vãng lai | Xem public profile/bài và trạng thái của bài và gửi comment không login |
 | Khách đăng nhập | Có thêm xác thực từng công trình và danh sách nhà thầu yêu thích riêng |
 | Nhà thầu chưa duyệt hoặc bị khóa | Không login/use khu vực nhà thầu; quyền xem public như người ghé website |
-| Nhà thầu đã duyệt | Quản lý hồ sơ/bài mình; gửi đề nghị xác thực; nhu cầu/báo giá/tiến độ đúng assignment |
-| Admin | Duyệt nhà thầu, điều phối nội bộ và moderation theo chức trách; không trả lời thay khách |
+| Nhà thầu đã duyệt | Quản lý hồ sơ/bài mình; gửi link xác thực tới một email; tự đặt Đang hoàn thiện / Đã xong chưa xác thực và chia sẻ URL bài |
+| Admin | Duyệt nhà thầu, ẩn bài/comment sau báo cáo và audit theo chức trách; không trả lời thay khách |
 
 Không có quy tắc loại bỏ toàn bộ tài khoản khách. Đăng ký/login khách không tạo quyền contractor/Admin. Chưa bổ sung mô hình một tài khoản tự chuyển nhiều vai trò.
 
@@ -20,22 +20,22 @@ Không có quy tắc loại bỏ toàn bộ tài khoản khách. Đăng ký/logi
 |---|---|---|---|---|
 | Xem nội dung công khai | Có | Có | Có | Có |
 | Gửi comment 5 ảnh/1 video mỗi lần | Có | Có | Qua luồng public, không giả khách xác nhận | Moderation |
-| Xác thực từng bài/ngôi nhà | Cần login trước | Đúng người/điều kiện D-01 | Không tự xác nhận bài mình | Không giả customer response |
+| Xác thực từng bài/ngôi nhà | Cần login trước | Email đã xác minh trùng email mời, bài đã xong; từ chối/rút lại của mình | Không tự xác nhận bài mình; gửi/đổi email mời chỉ trước xác thực | Không giả customer response; tranh chấp còn mở |
 | Lưu/xem/bỏ yêu thích | Cần login trước | Danh sách mình | Không mặc định có quyền customer | Không tự sửa danh sách khách |
 | Tạo/sửa bài 10 ảnh/2 video | Không | Không | Đúng owner | Quản lý theo quyền |
-| Nhận nhu cầu/gửi quote | Không | Không | Đúng assignment | Điều phối/quản lý |
-| Xem tiến độ dành cho khách | Phần được phép hiển thị | Phần được phép hiển thị | Theo quyền | Theo quyền |
-| Sửa/duyệt mốc, ghi nhận hoàn thành | Không | Không | Cập nhật/đề nghị theo nghiệp vụ | Quản lý nội bộ D-02 |
+| Nhu cầu/báo giá/award | Hoãn D-02 | Hoãn D-02 | Hoãn D-02 | Hoãn D-02 |
+| Xem trạng thái bài và URL chia sẻ | Có | Có | Có | Có |
+| Đặt trạng thái bài | Không | Chỉ xác thực đúng D-01 tạo Đã xác thực | Chỉ Đang hoàn thiện / Đã xong chưa xác thực của bài mình | Không giả lời xác thực khách |
 | Duyệt account nhà thầu | Không | Không | Không | Admin có chức trách |
 
 ## 3. Các đối tượng khác nhau
 
 - ContractorApproval: Admin duyệt quyền đăng nhập nhà thầu.
-- Publication/Moderation: điều kiện nội dung bài/comment được công khai.
+- Publication/Moderation: bài/comment hợp lệ hiện ngay khi gửi; nhận báo cáo rồi Admin ẩn có lý do/audit, không có hàng chờ duyệt trước. Kiểm hợp lệ kỹ thuật file không phải duyệt nội dung trước.
 - CustomerVerification: khách đăng nhập xác nhận một ngôi nhà/bài và revision cụ thể; không có nghĩa xác nhận toàn nhà thầu hoặc nghiệm thu.
 - Favorite: quan hệ lưu riêng tài khoản–nhà thầu; không phải review/thuê thầu/xác nhận.
 - ShowcasePost: bài công khai Title/detail/media.
-- Project/PublicProgress: hồ sơ thi công riêng và phần tiến độ được phép xuất bản, không tự đưa quote/địa chỉ riêng ra ngoài.
+- D-03: trạng thái nằm trên ShowcasePost: Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực. Ai cũng xem được trên URL bài; không có Project riêng hoặc timeline tiến độ trong đợt này.
 
 ## 4. Trần media
 
@@ -44,12 +44,14 @@ Không có quy tắc loại bỏ toàn bộ tài khoản khách. Đăng ký/logi
 | Mỗi bài nhà thầu | 10 | 2 |
 | Mỗi lần gửi comment | 5 | 1 |
 
-Hai trần độc lập theo loại. Media comment không cộng gallery bài. Không buộc tải đủ. Giới hạn byte/duration/codec/rate/quota tổng chưa được chốt; không dùng giới hạn bản vẽ PDF làm giới hạn cho video công khai.
+Hai trần độc lập theo loại. Media comment không cộng gallery bài. Không buộc tải đủ. MEDIA-01 đã chốt 2026-11-27: browser thu ảnh cạnh dài 1920px, webp/jpg khoảng 80%, bỏ EXIF/GPS; video chỉ mp4 H.264 ≤30 giây, ≤25 MB, poster tạo ở browser. Upload stream và kiểm loại thật; không ffmpeg, sharp server hoặc MinIO. Quota 500 MB/contractor, tổng 10 GB; cảnh báo 80%, chặn 100%; 30 file/giờ/account. Media đã xóa giữ 30 ngày, upload dở dọn sau 24 giờ. Guest không bắt đăng nhập để áp giới hạn theo account; vẫn kiểm quota parent/slot và quota tổng.
 
 ## 5. Luồng hiện hành
 
-Admin duyệt nhà thầu → contractor login → profile/bài → public xem/comment. Khi contractor muốn khách xác thực: đề nghị đúng công trình → khách tạo tài khoản/login nếu cần → xem nội dung và chủ động xác nhận/từ chối theo D-01. Khi muốn lưu yêu thích: customer login → lưu/xem/bỏ của mình. Nhu cầu/báo giá/tiến độ theo BF-05/BF-06; khách chỉ xem projection tiến độ.
+Admin duyệt nhà thầu → contractor login → profile/bài → bài/comment hiện ngay → báo cáo → Admin ẩn. Contractor chọn Đã xong chưa xác thực → gửi link riêng tới một email khách → customer login với email đã xác minh trùng email mời → xác nhận/từ chối. Mỗi bài đúng một người xác thực và một lời mời còn hiệu lực; link dùng một lần, hạn 14 ngày, resend vô hiệu link cũ; chỉ đổi email khi chưa từng xác thực. Đã xác thực không mời thêm người; sửa bài đã xác thực trả về Đã xong chưa xác thực và chính khách đó xác thực lại; khách được rút lại. Public chỉ username, không email/token hay bằng chứng riêng. Unique postId trên bản ghi xác thực và transaction giữ bất biến. URL chia sẻ là URL bài công khai, khác link xác thực.
+
+Customer lưu/xem/bỏ favorites riêng. D-02 hoãn nhu cầu/quote/award; không có Project riêng, tiến độ hay nghiệm thu trong đợt này.
 
 ## 6. Chi tiết còn mở
 
-D-01: quan hệ khách–nhà, bằng chứng, moderation, hiệu lực revision và quyền công khai danh tính. D-02: tiếp nhận nhu cầu/ghi nhận thỏa thuận và hoàn thành bên ngoài. D-03: thông tin, đối tượng người xem và đường tìm tiến độ. Chỉ đồng bộ cấu trúc để đáp ứng, không tự mở quyền khi các policy này chưa được chọn.
+Chỉ còn quy trình Admin xử lý tranh chấp xác thực, DS-01 và UI-01 (đặc biệt G04 phải định nghĩa lại thành trạng thái/link chia sẻ). D-01 lõi xác thực, D-03, TECH-01 và MEDIA-01 đã chốt; xem [quyết định 2026-11-27](README.md#quyết-định-còn-mở). Không tự chọn quy trình tranh chấp.

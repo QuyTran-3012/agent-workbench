@@ -11,7 +11,7 @@ Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sá
 - `mekong-contractors/docs/diagrams/brand-homepage-concept.png` — toàn bộ desktop G00: header, hero, dịch vụ, công trình, liên hệ; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G00, §10 Trang chủ và SEO.
 - `mekong-contractors/docs/diagrams/brand-homepage.png` — cột mobile: thứ tự title/CTA trước ảnh, menu và liên hệ; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G00, §10.
 
-Kịch bản cần kiểm: G00 desktop/mobile, menu, CTA/liên hệ và metadata. So ảnh chụp desktop với `brand-homepage-concept.png`, mobile với phần mobile của `brand-homepage.png`, ghi từng chỗ lệch.
+Kịch bản cần kiểm: Desktop/mobile G00, menu/CTA/liên hệ/metadata; đối chiếu desktop concept và mobile sketch.
 
 ## P03-C · Danh sách, profile và trang bài
 
@@ -20,7 +20,7 @@ Kịch bản cần kiểm: G00 desktop/mobile, menu, CTA/liên hệ và metadata
 - `mekong-contractors/docs/diagrams/ui-wireframes.png` — panel Public G03: gallery 10/2 và vị trí favorite/comment; chức năng bổ sung thuộc P05/P06/P07; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G03, §4, §10.
 - `mekong-contractors/docs/diagrams/design-system-board.png` — component public v0.5, trạng thái list/card/gallery/contact; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G01–G03, §11.
 
-Kịch bản cần kiểm: Guest lọc danh sách, mở profile/bài, kiểm empty state và gallery. Header, nav và kiểu chữ khớp G00; G03 so với panel Public của wireframe.
+Kịch bản cần kiểm: Guest filter địa bàn/dịch vụ → profile → bài/gallery, empty/error, phone/Zalo, header/nav theo G00.
 
 ## Browser QA và giới hạn nguồn
 

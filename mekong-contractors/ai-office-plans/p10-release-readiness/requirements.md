@@ -1,30 +1,29 @@
-# Yêu cầu P10 · Sẵn sàng phát hành
+# Yêu cầu P10 · Sẵn sàng phát hành trên VPS
 
-Phạm vi duy nhất: **BF/FR của các lát trong đợt release; đối chiếu BF-01–BF-09 và FR-001–FR-023**. Màn hình/phạm vi: **Staging, CI, vận hành/khôi phục và luồng tích hợp**.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+Phạm vi: **BF/FR của các lát active P02–P07/P09; bỏ BF-05 và luồng Project cũ**; màn/phần việc **BE/ops, không màn FE**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-## Quy tắc áp dụng
+## Quy tắc đã chốt áp dụng
 
-- CI giữ lint/typecheck/unit/integration/E2E/build; staging tách DB/bucket/secret, test không fallback dev. Không ghi credential vào tài liệu hoặc artifacts.
-- Backup DB và file được kiểm restore ở môi trường riêng; tắt outbound/job, đối chiếu quan hệ revision/response/favorite/award và asset trước mở lại. Ghi RPO/RTO đo được, không cam kết các số giả định.
-- Rollback image cần schema tương thích; migration expand/contract, không reset DB để sửa lỗi. P10-B kiểm liên module/chéo role/media/public trên bản tích hợp, ngoài verification mỗi task.
-- Release/deploy có quyết định riêng; task không tự phát hành production.
+TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/PG~512MB/worker~256MB/Caddy; PG shared_buffers256MB/max_connections~30, Prisma pool5–10; pg-boss concurrency1. Image build trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev. /data/media qua storage put/get, private read kiểm quyền; email provider ngoài và Mailpit dev; login PG~10/phút/IP/~5/phút/email, signed cookie session cache vẫn kiểm revoke/ban, public ISR/invalidation và overload429. Swap2GB/log limits/alert disk80%; pg_dump mỗi ngày giữ7 + rsync media về dev, restore đo RPO/RTO; load test~50users.
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
+MEDIA-01 đã chốt: post10ảnh/2video, comment5/1; browser ảnh1920px webp/jpg~80% bỏ EXIF/GPS, video mp4 H.264≤30giây≤25MB/poster browser; server stream/kiểm loại thật, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, cảnh báo80%/chặn100%,30file/giờ/account; deleted media giữ30ngày, incomplete dọn24h.
 
-## Ranh giới
+D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+D-03 đã chốt: bài có Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, contractor chỉ đặt hai giá trị đầu, customer D-01 tạo giá trị thứ ba; ai cũng xem. Share link là URL bài public, khác verification token link; không Project hoặc timeline riêng.
+
+## Lát công việc của plan
+
+- P10-A · VPS, image, backup và kiểm tải staging: BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency1, pool5–10 và PG max_connections~30/shared_buffers256MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ7 + rsync media về dev, restore thật tách môi trường, runbook swap2GB/log limits/disk alert80%. Kiểm login429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
+- P10-B · Luồng tích hợp giữa các vai trò: E2E liên vai trò trên bản tích hợp của các lát active: approval/login429, guest bài/comment hiện ngay/report-hide, media10/2–5/1/byte/quota, favorite isolation, email match/token14ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
 
 ## Điểm chưa chốt
 
-- **D-01:** P10-B chỉ đưa lát publication/moderation/verification vào release khi D-01 tương ứng đã đóng; không cho test tự chọn policy.
-- **D-02:** P10-B lát nhu cầu/quote/hoàn thành chờ D-02 và P08/P09 liên quan.
-- **D-03:** P10-B lát public progress chờ D-03 và P09-A public/P09-C.
-- **MEDIA-01:** P10-A backup/lifecycle/budget media và P10-B media E2E chờ chính sách media của lát release.
-- **TECH-01:** P10-A CI/staging/provider/topology/backup chờ TECH-01 tương ứng.
-- **DS-01:** P10-B đối chiếu UI của lát release cần DS-01 tương ứng; không tạo component ở P10.
-- **UI-01:** P10-B các màn mới trong release cần hình/cách QA tương ứng được xử lý; A03/G04 còn thiếu hình đầy đủ.
+- DS-01/UI-01: kiểm bằng chứng UI của các lát active trước release; P10 không tự dựng FE.
+- Tranh chấp xác thực Admin (phần còn mở của D-01): giữ riêng phần thủ tục Admin, không tự chốt quy trình; các quy tắc email/token/uniqueness/post-moderation đã chốt vẫn triển khai.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

@@ -1,29 +1,23 @@
-# Nguồn thiết kế P09 · Tiến độ và hoàn thành
+# Nguồn thiết kế P09 · Trạng thái bài và chia sẻ công khai
 
-[Danh sách nguồn hình và theme §3](../../ai-office-plan.md#nguồn-hình-cho-task-ui) · [UI/UX §3/§10](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất) · [Design System v0.5](../../docs/design-system.md). Đường dẫn dưới là repo-relative trong worktree, không snapshot và không gắn PNG vào stageContext. Implementation mở ảnh trước dựng màn.
+Nguồn: [UI/UX §3/§9/§10](../../docs/ui-ux.md#3-inventory-màn-hình-và-route-đề-xuất), [D-03 đã chốt](../../docs/README.md#quyết-định-còn-mở), [Design System](../../docs/design-system.md).
 
-## Theme bắt buộc
+## Theme
 
-Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sáng/cream, Georgia cho heading và public header/nav như concept. Panel Public trong wireframe có nút teal: chỉ lấy bố cục/thành phần, chuyển màu theo G00. Customer/contractor/Admin dùng palette **teal/neutral** của Design System. Nhãn nghiệp vụ dùng màu trạng thái kèm chữ, không gộp ba loại nhãn.
+G00–G04 theo G00: forest/amber/cream, heading Georgia, public header/nav; không lấy teal của panel Public wireframe. Khu quản lý dùng teal/neutral; P09 không dựng khu quản lý.
 
-## P09-B · Màn tiến độ nội bộ
+## P09-B · Trạng thái trên thẻ bài công khai
 
-- `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T06 cập nhật tiến độ, đề nghị hoàn thành; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T06, §9, §10.
-- `mekong-contractors/docs/diagrams/ui-wireframes-admin.png` — A04 giám sát và xuất bản; khung D-03 là placeholder; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 A04, §9, §10.
+- `mekong-contractors/docs/diagrams/brand-homepage-concept.png`: G00 khối thẻ công trình và theme desktop; `brand-homepage.png` cùng thư mục: cột mobile xếp thẻ dọc; UI/UX §3 G00, §10.
+- `mekong-contractors/docs/diagrams/ui-wireframes-public.png`: khung G02 phần bài nhà thầu; UI/UX §3 G02/§10; status mới theo chữ D-03, chưa có hình được duyệt.
+- `mekong-contractors/docs/diagrams/design-system-board.png`: badge/status/component; không dùng nhãn Project/timeline hoặc pre-approval cũ làm nghiệp vụ.
 
-Kịch bản cần kiểm: Cập nhật/đề nghị hoàn thành và kiểm quyền xuất bản Admin.
+## P09-C · G04 trạng thái và chia sẻ trên trang bài
 
-## P09-C · Màn tiến độ cho khách
+- `mekong-contractors/docs/diagrams/ui-wireframes.png`: panel Public G03 chỉ để tham khảo vị trí bài/gallery; không có G04 mới phù hợp.
+- `mekong-contractors/docs/diagrams/brand-homepage-concept.png`: header/nav/màu/chữ public; UI/UX §3 G04 và §9 định nghĩa lại.
+- G04 dùng cùng URL bài, vùng ba trạng thái và copy URL chia sẻ; không route /progress, không timeline/Project. **UI-01 chờ duyệt định nghĩa/bố cục G04**; không sửa PNG hoặc tự coi panel Admin cũ là thiết kế G04 đã duyệt.
 
-- `mekong-contractors/docs/diagrams/ui-wireframes.png` — panel Admin chỉ có dòng về tiến độ, không có hình đầy đủ G04; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G04, §9, §10.
-- `mekong-contractors/docs/diagrams/brand-homepage-concept.png` — G00 header/nav/màu/chữ cho G04; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 G04, §10.
+## Browser QA
 
-Kịch bản cần kiểm: Khách xem read-only; kiểm không lộ trường riêng và đường dẫn không khả dụng.
-
-## Browser QA và giới hạn nguồn
-
-Bật Browser QA cho từng task FE khi chuẩn bị thực thi. Dùng appDir `mekong-contractors/app`, URL môi trường test của worktree và fixture đăng nhập thật. Chụp desktop khoảng **1440px** và mobile khoảng **390px**; đặt ảnh chụp cạnh đúng ảnh/panel nguồn. Ghi **từng** chỗ lệch: bố cục, thứ tự khối, màu, kiểu chữ, nhãn, trạng thái và lý do. Đây là so bằng mắt, không pixel diff vì logo/ảnh trong bản vẽ tạm. Lệch không được giải thích thì QA không đạt. Kiểm thêm console/network và keyboard/focus nếu liên quan; lưu report và ảnh/trace ở artifact runtime, không thêm vào bộ nguồn import.
-
-Hình `ui-wireframes-public.png`, `ui-wireframes-customer-contractor.png`, `ui-wireframes-admin.png` mới ngày 2026-11-27 còn chờ duyệt; board v0.5 là nguồn component, DS-01 chưa tự đóng. UI-01 đã chọn vẽ nhưng còn duyệt hình mới; A03/G04 chỉ có chữ. Với màn thiếu hình, kiểm theo UI/UX và Design System, report phải nêu giới hạn so hình và đưa screenshot cho reviewer trước Approve task kế tiếp; không tự vẽ hay coi placeholder D-01–D-03 là quyết định. Cổng cụ thể từng màn nằm requirements.md.
-
-Lưu ý nguồn có dòng cũ ở Design System §8 gọi board là v0.3/chỉ teal; bộ này dùng trạng thái mới hơn tại ai-office-plan.md §3 và docs/README: board đã vẽ lại v0.5 ngày 2026-11-27. Quy tắc theme bằng chữ vẫn là chuẩn, ảnh mới chưa tự được duyệt.
+Implementation mở ảnh trước dựng màn. Chụp ~1440px/~390px trên guest fixture thật, đặt cạnh nguồn; liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/state và lý do, lệch không giải thích thì fail. So bằng mắt, không pixel diff; với G04 so theo chữ và báo rõ thiếu hình, reviewer xem screenshot trước Approve việc tiếp theo. Kiểm status sau edit/accept/withdraw đồng bộ revision, share URL không token/email, bài ẩn unavailable, loading/empty/error/keyboard/focus. DS-01/UI-01 vẫn gate; quyết định D-03 đã chốt.

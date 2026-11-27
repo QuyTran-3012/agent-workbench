@@ -1,17 +1,16 @@
-# Nghiệm thu P09 · Tiến độ và hoàn thành
+# Nghiệm thu P09 · Trạng thái bài và chia sẻ công khai
 
-Đây là tiêu chí cần chạy khi triển khai; chưa có kết quả test. Lệnh chạy từ repo root bằng Node 22.
+Các lệnh dưới là verification khi task thực thi, chưa chạy trong lượt tài liệu. Từ repo root bằng Node22; DB chỉ mekong_contractors_test qua harness, cần dump trước thao tác DB theo rule; không dùng dev DB.
 
-Các test DB mới tên `tests/db/pXX-y.test.ts` (không đặt tên `integration.test.ts` vì script `test` loại tên đó), tự gọi harness của P01, chỉ dùng `mekong_contractors_test`. `test:integration` hiện chỉ chạy `tests/db/integration.test.ts`; không truyền file mới làm positional argument vào runner. Trước thao tác DB cần dump theo rule thực thi; thiếu DB test hoặc credential được cấp thì dừng phần DB.
+## P09-A · Public DTO trạng thái bài và URL chia sẻ
 
-## P09-A · Tiến độ nội bộ và public projection
+Kết quả §3: Public DTO đọc trạng thái/revision/username/share URL từ P04/P07, invalidation ISR; không model/schema/Project/timeline/completion mới.
 
-Project/mốc, cập nhật và yêu cầu hoàn thành; projection chỉ gồm trường và đối tượng xem đã duyệt. Kiểm không rò rỉ giá, địa chỉ riêng và file private.
+Public read contract cho trạng thái bài và share URL D-03, mở rộng DTO từ P03-B bằng dữ liệu P04/P07 và invalidation ISR. Không thêm model/field, Project, timeline hoặc completion; không tự viết lại state machine xác thực. publicPostUrl dùng đúng URL bài đã có, chỉ username hiện hành, ẩn bài/file trả unavailable.
 
-Chờ nguyên văn §3: **P08-A, D-03 cho phần public**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P03-B, P04-B, P07-A.
 
 ```bash
-npm --prefix mekong-contractors/app run db:migrate -- --name p09_a
 npm --prefix mekong-contractors/app run db:generate
 npm --prefix mekong-contractors/app run db:status
 npm --prefix mekong-contractors/app run lint
@@ -21,17 +20,17 @@ npm --prefix mekong-contractors/app run test -- tests/db/p09-a.test.ts
 npm --prefix mekong-contractors/app run test:integration
 ```
 
-Chỉ tạo đúng một thư mục migration mới bằng lệnh trên khi có schema delta; tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có schema delta thì bỏ qua migration, không tạo migration rỗng.
+## P09-B · Trạng thái trên thẻ bài công khai
 
-## P09-B · Màn tiến độ nội bộ
+Kết quả §3: Thẻ bài G00/G02 hiện trạng thái D-03, không status filter/timeline vì nguồn không yêu cầu; public theme G00.
 
-T06/A04 cập nhật, đề nghị hoàn thành và quản lý xuất bản đúng vai trò; thao tác được kiểm ở server.
+Gắn trạng thái D-03 vào các thẻ bài công khai hiện có ở G00/G02, đọc DTO P09-A và giữ theme G00. Không status timeline/filter vì nguồn chưa yêu cầu; không tổng hợp badge từ bài thành xác thực contractor. Không thêm điều khiển trạng thái (đã thuộc P04).
 
-Chờ nguyên văn §3: **P01-C, P09-A phần nội bộ**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+Chờ: P03-A, P03-C, P09-A.
 
-Kịch bản Browser QA / E2E: Cập nhật/đề nghị hoàn thành và kiểm quyền xuất bản Admin.
+Browser QA / E2E: Guest thấy status đúng trên thẻ bài G00/G02 sau đổi status/accept/withdraw/edit; không filter hoặc timeline ngoài scope.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -40,15 +39,17 @@ npm --prefix mekong-contractors/app run test -- tests/p09-b.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-b.spec.ts
 ```
 
-## P09-C · Màn tiến độ cho khách
+## P09-C · G04 trạng thái và chia sẻ trên trang bài
 
-G04 hiển thị phần được phép theo policy, read-only và có trạng thái không khả dụng.
+Kết quả §3: G04 định nghĩa lại là vùng trạng thái/share trên cùng URL G03, guest read-only, copy URL không token/email; UI-01 duyệt bố cục mới, hidden/unavailable an toàn.
 
-Chờ nguyên văn §3: **P09-A phần public, D-03**. Phần bị cổng quyết định chặn phải ghi rõ chưa hoàn tất, không báo pass thay policy.
+G04 định nghĩa lại là vùng trạng thái/share trên cùng trang URL G03; copy/link mở cùng publicPostUrl từ P04-B, không thêm URL share hoặc route /progress. Guest xem read-only, hidden/unavailable an toàn, không lộ email/token/private asset. UI-01 phải duyệt bố cục G04 mới; không lấy wireframe timeline cũ làm scope.
 
-Kịch bản Browser QA / E2E: Khách xem read-only; kiểm không lộ trường riêng và đường dẫn không khả dụng.
+Chờ: P03-C, P07-C, P09-A.
 
-Kiểm thêm 401/403/404 an toàn, 409 stale state khi liên quan, loading/empty/error, keyboard/focus, desktop ~1440px và mobile ~390px. Mở ảnh/panel trong design-spec.md; đặt ảnh chụp cạnh nguồn và liệt kê từng lệch bố cục/thứ tự/màu/chữ/nhãn/trạng thái, giải thích mọi lệch. Không có report chạy thật pass thì chưa nghiệm thu UI.
+Browser QA / E2E: Guest mở cùng URL bài/share read-only, copy URL đúng và không token; hidden/unavailable an toàn; so theo chữ vì G04 cần UI-01.
+
+Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
 ```bash
 npm --prefix mekong-contractors/app run lint
@@ -56,3 +57,4 @@ npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p09-c.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-c.spec.ts
 ```
+

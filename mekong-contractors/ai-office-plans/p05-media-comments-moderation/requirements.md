@@ -1,28 +1,29 @@
-# Yêu cầu P05 · Media, bình luận khách và duyệt nội dung
+# Yêu cầu P05 · Media, bình luận và hậu kiểm
 
-Phạm vi duy nhất: **BF-04/07; FR-007–009/012/015/016**. Màn hình/phạm vi: **G03, A02**.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+Phạm vi: **BF-04/07; FR-007–009/012/015/016**; màn/phần việc **G03/A02**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-## Quy tắc áp dụng
+## Quy tắc đã chốt áp dụng
 
-- Guest comment không cần login/OTP; ticket upload chỉ cấp scope draft/post, không phải danh tính hay quyền xác thực. Comment.userId nullable.
-- Mỗi submission tối đa 5 ảnh và 1 video; tính slot đồng thời, retry không nhân đôi. Media comment không nhập gallery bài; file lỗi giữ text/media hợp lệ.
-- Asset intent → quarantine → finalize kiểm object → derivative usable/rejected; scanner lỗi giữ pending. Original/private file không phát public.
-- Moderation bài và comment có lý do, audit riêng, không gắn comment thành xác minh chủ nhà/rating. Nếu bài bị ẩn khi gửi thì không phát hành comment vào bài đó.
+MEDIA-01 đã chốt: post10ảnh/2video, comment5/1; browser ảnh1920px webp/jpg~80% bỏ EXIF/GPS, video mp4 H.264≤30giây≤25MB/poster browser; server stream/kiểm loại thật, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, cảnh báo80%/chặn100%,30file/giờ/account; deleted media giữ30ngày, incomplete dọn24h.
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
+D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
-## Ranh giới
+TECH-01 đã chốt: VPS1–2core/2–4GB RAM/disk30–40GB, Compose web~768MB/PG~512MB/worker~256MB/Caddy; PG shared_buffers256MB/max_connections~30, Prisma pool5–10; pg-boss concurrency1. Image build trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev. /data/media qua storage put/get, private read kiểm quyền; email provider ngoài và Mailpit dev; login PG~10/phút/IP/~5/phút/email, signed cookie session cache vẫn kiểm revoke/ban, public ISR/invalidation và overload429. Swap2GB/log limits/alert disk80%; pg_dump mỗi ngày giữ7 + rsync media về dev, restore đo RPO/RTO; load test~50users.
 
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+## Lát công việc của plan
+
+- P05-A · Storage, upload stream và vòng đời media: Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh1920px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤30giây≤25MB, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, warning80%/block100%,30file/giờ/account; guest không ép login. Job pg-boss concurrency1 giữ deleted media30ngày, dọn incomplete24h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật.
+- P05-B · Guest comment, report và hậu kiểm API: Guest draft/ticket/comment không login, quota5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao.
+- P05-C · Bình luận công khai và Admin xử lý báo cáo: G03 guest form/comment list/report, quota5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực Admin là phần chưa định quy trình, không suy ra từ report nội dung.
 
 ## Điểm chưa chốt
 
-- **D-01:** P05-B moderation bài/comment và phản hồi trạng thái P05-C chờ chính sách duyệt/ẩn; không mặc định mọi bài/comment phải premoderate.
-- **MEDIA-01:** P05-A và upload P05-B/C chờ byte/duration/codec, rate/quota tổng, retention và budget; 10/2 và 5/1 giữ nguyên.
-- **TECH-01:** P05-A chờ storage/provider, queue/worker topology và package tương thích; không tự mua/cấu hình provider production.
-- **DS-01:** P05-C chờ tokens/component hai theme và tiêu chí kiểm render.
-- **UI-01:** P05-C chờ duyệt hình A02 mới; G03 dùng panel Public và board.
+- DS-01: token/brand và kiểm render cho các màn FE của plan.
+- UI-01: wireframe chưa duyệt; phần FE tương ứng cần duyệt hình/cách so chữ; G04 trạng thái/share phải duyệt lại.
+- Tranh chấp xác thực Admin (phần còn mở của D-01): giữ riêng phần thủ tục Admin, không tự chốt quy trình; các quy tắc email/token/uniqueness/post-moderation đã chốt vẫn triển khai.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

@@ -1,26 +1,19 @@
-# Yêu cầu P08 · Nhu cầu và báo giá nội bộ
+> Hoãn theo D-02 (2026-11-27): không import plan này trong đợt này.
 
-Phạm vi duy nhất: **BF-05; FR-010/013**. Màn hình/phạm vi: **A03, T05**.
+# Yêu cầu P08 · Nhu cầu và báo giá nội bộ (hoãn)
 
-[Business Flow](../../docs/business-flow.md) · [Phân quyền](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md) · [Quyết định](../../docs/README.md#quyết-định-còn-mở) · [Bảng task §3](../../ai-office-plan.md#3-bảng-plan-và-task)
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-## Quy tắc áp dụng
+Phạm vi: **BF-05; FR-010/013 (hoãn)**; màn/phần việc **A03/T05 hoãn D-02**. Quyết định có ngày 2026-11-27 ưu tiên hơn đoạn thiết kế/bản vẽ cũ còn ghi đề xuất.
 
-- Admin tiếp nhận/phân phối theo D-02; contractor approved/active chỉ xem đúng invitation và gửi quote của mình, không xem giá đối thủ.
-- Quote có phiên bản, submitted bất biến; tiền decimal chính xác, JSON chuỗi. Admin ghi nhận thỏa thuận ngoài website, không quyết định thay khách.
-- Transaction award kiểm version/state/hiệu lực và unique request, tạo project/audit/outbox cùng transaction. Customer không có accept quote hoặc completion confirmation.
+## Quy tắc đã chốt áp dụng
 
-Trích theo [Business Flow §1–2](../../docs/business-flow.md#1-kịch-bản-người-dùng-và-nghiệm-thu--user-scenarios--testing) và [Access and Content §1–6](../../docs/access-and-content.md#2-ma-trận-quyền). Các yêu cầu có nhãn đề xuất trong nguồn tiếp tục là đề xuất; tài liệu này không chuyển thành quyết định đã duyệt.
-
-## Ranh giới
-
-Không chat trong app, payment, e-sign, escrow hay native app. Khách không chấp nhận báo giá hoặc xác nhận hoàn thành. Không sửa demo/, project khác, .env*. Không suy ra byte/duration từ trần 10/2 và 5/1.
+D-02 hoãn: không triển khai nhu cầu/quote/award; giữ thư mục và ba key lịch sử, không import/Start. Không có prerequisite của plan active phụ thuộc P08.
 
 ## Điểm chưa chốt
 
-- **D-02:** P08-A quy trình tiếp nhận/invitation/quote/award và P08-B/C thao tác tương ứng chờ D-02; không coi luồng đề xuất là quy trình được duyệt.
-- **TECH-01:** P08-A chờ persistence/outbox adapter tương ứng; không tự chọn provider/topology.
-- **DS-01:** P08-B/C chờ InternalQuotePanel, form/bảng, tokens và kiểm render.
-- **UI-01:** P08-B A03 chỉ có chữ, cần chốt cách kiểm/vẽ bổ sung; P08-C chờ duyệt hình T05 mới.
+- Hoãn D-02 là loại khỏi phạm vi đợt này, không phải điều kiện để tự Start. DS-01/UI-01 cho thiết kế tương lai chưa duyệt.
 
-Theo [docs/README — Quyết định còn mở](../../docs/README.md#quyết-định-còn-mở) và [ai-office-plan §3 — Điểm duyệt còn mở](../../ai-office-plan.md#3-bảng-plan-và-task). Không đề xuất phương án đóng các cổng này. Quyết định không liệt kê chỉ không chặn trực tiếp lát này; không có nghĩa đã đóng toàn dự án.
+## Ranh giới
+
+D-02 hoãn nhu cầu/báo giá/award; không thêm Project riêng/timeline/nghiệm thu. Không chat/payment/e-sign/native app. Không sửa demo/, project khác hoặc .env*. Credential chỉ từ môi trường đã cấp, không đưa vào artifact. Bộ này là nguồn tài liệu, chưa triển khai/test app.

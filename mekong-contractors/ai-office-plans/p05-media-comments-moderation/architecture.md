@@ -1,32 +1,32 @@
-# Kiến trúc P05 · Media, bình luận khách và duyệt nội dung
+# Kiến trúc P05 · Media, bình luận và hậu kiểm
 
-Nguồn: [Architecture §2–7](../../docs/software-architecture.md#3-a-02--phân-lớp-và-phụ-thuộc), [System Design §4–11](../../docs/system-design.md#4-mô-hình-dữ-liệu-logic). Mô tả kiến trúc là thiết kế đề xuất; nền P01 thực tế đã có Next.js/React/Prisma, model baseline và server/db.ts. Không coi nhãn “chưa code” trong hồ sơ thiết kế cũ là hiện trạng app.
+[Quyết định 2026-11-27](../../docs/README.md#quyết-định-còn-mở) · [Business Flow §4.2](../../docs/business-flow.md#42-ba-quyết-định-cần-chốt-trước-kế-hoạch-triển-khai) · [Access](../../docs/access-and-content.md) · [Architecture](../../docs/software-architecture.md) · [System Design](../../docs/system-design.md) · [UI/UX](../../docs/ui-ux.md) · [Design System](../../docs/design-system.md)
 
-Presentation → application/use case/policy → domain; persistence và provider ở adapter. Page không tự quyết định actor, quota, approval hoặc verification. Dùng DB/auth/storage riêng Mekong, không dùng chung Personal Workspace.
+Presentation → application use case/policy → domain; infrastructure triển khai port storage/email/persistence. Domain không import Next/Prisma; transaction ngắn giữ mutation/audit/outbox cùng commit, email sau commit.
 
-## Module và mô hình theo task
+## Module, data model và API
 
-### P05-A · Asset pipeline dùng chung
+Đề xuất Asset(storageKey,parentType,parentId,contractorId,type,sizeBytes,state,deletedAt,cleanupAfter), UploadIntent/Ticket(slot/byte reserve,hash,expiry), MediaUsage/account rate counters; PostMedia/CommentMedia tham chiếu asset. Comment.userId nullable, submissionHash, visibility published/hidden, Report(target,reason,status) và AuditLog. Không moderation pending queue; uploading/validating/usable/rejected chỉ là validation file. Storage adapter chỉ đọc/ghi local volume, không object bucket/transcode.
 
-Pipeline intent/finalize, ticket/slot scoped parent, quarantine/derivative và pending/rejected; kiểm concurrency, parent swap, MIME giả và scanner fail-closed. TECH-01/MEDIA-01 chưa chốt thì phần provider/limits chờ, không tự chọn giá trị.
+### P05-A · Storage, upload stream và vòng đời media
 
-Đề xuất Asset, UploadTicket, UploadIntent và Outbox: parentId/parentType, slotType, tokenHash/expiresAt/consumed, state/originalKey/derivativeKey, eventId/dedupe. Khóa parent khi reserve/finalize/release; không thêm field ngược vào Prisma model của module khác.
+Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh1920px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤30giây≤25MB, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, warning80%/block100%,30file/giờ/account; guest không ép login. Job pg-boss concurrency1 giữ deleted media30ngày, dọn incomplete24h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật.
 
-Phạm vi module/API đề xuất nằm tại:
+Ownership đề xuất:
 
 - `mekong-contractors/app/src/modules/assets/`
 - `mekong-contractors/app/src/app/api/v1/assets/`
 - `mekong-contractors/app/src/app/api/v1/guest-upload-intents/`
-- `mekong-contractors/app/worker/media/`
 - `mekong-contractors/app/worker/outbox/`
+- `mekong-contractors/app/src/server/storage/`
+- `mekong-contractors/app/worker/main.ts`
+- `mekong-contractors/app/worker/lifecycle/`
 
-### P05-B · Guest comment và moderation API
+### P05-B · Guest comment, report và hậu kiểm API
 
-Guest draft/ticket/comment 5/1 theo post và moderation bài/comment có lý do/audit riêng; replay không nhân đôi, kiểm bài còn public dưới khóa; public comment GET chỉ DTO đủ điều kiện.
+Guest draft/ticket/comment không login, quota5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao.
 
-Comment/CommentMedia/AuditLog baseline; đề xuất guest draft/submissionHash, moderationStatus và FK asset, nullable userId; moderation transition do module Moderation sở hữu, tuân cùng bất biến post/revision với P04-A; không import service publication chỉ được P04-B bổ sung vì cột Chờ không gồm P04-B, không sửa file P04.
-
-Phạm vi module/API đề xuất nằm tại:
+Ownership đề xuất:
 
 - `mekong-contractors/app/src/modules/guest-contribution/`
 - `mekong-contractors/app/src/modules/moderation/`
@@ -34,31 +34,23 @@ Phạm vi module/API đề xuất nằm tại:
 - `mekong-contractors/app/src/app/api/v1/posts/[id]/comment-drafts/`
 - `mekong-contractors/app/src/app/api/v1/admin/post-decisions/`
 - `mekong-contractors/app/src/app/api/v1/admin/comment-decisions/`
+- `mekong-contractors/app/src/app/api/v1/reports/`
+- `mekong-contractors/app/src/app/api/v1/admin/reports/`
 
-### P05-C · Comment trên trang bài và màn Admin
+### P05-C · Bình luận công khai và Admin xử lý báo cáo
 
-Gắn vùng comment vào G03 và dựng A02; form guest 5/1, pending/lỗi giữ draft, danh sách comment và quyết định Admin theo policy. Sở hữu comment UI, không sửa gallery bài.
+G03 guest form/comment list/report, quota5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực Admin là phần chưa định quy trình, không suy ra từ report nội dung.
 
-Không đổi model; gọi API comment/moderation P05-B.
+## Quyền và lỗi
 
-Phạm vi module/API đề xuất nằm tại:
+Identity lấy từ session; contractor active/approved/owner; customer D-01 phải email verified match, admin đúng chức trách không trả lời thay khách. API `/api/v1` theo inventory System Design; path mới như reports/withdrawals và tên field/model là đề xuất, không coi đã có code. Public DTO chỉ dữ liệu public còn visibility, không email/token/PII private; private file đi route kiểm quyền, không alias cả /data/media qua Caddy. 401/403/404/409/422/429 có payload an toàn; replay vẫn kiểm quyền hiện hành.
 
+## Chi tiết kỹ thuật cần reviewer xem
 
+Media comment đề xuất tính quota cho contractor chủ bài; quota byte tính cả bytes vật lý còn giữ trong retention đến purge, reservation hoàn trả khi hủy/hết hạn. Guest không account thì không áp 30/account giả định hoặc ép login: vẫn ticket scope 5/1 và quota parent/tổng. Tên storage paths và parser thư viện thuần JS là triển khai, không server ffmpeg/sharp.
 
-## API và transaction
+## Schema, migration và kiểm chứng
 
-Endpoint nguồn ở [System Design §8](../../docs/system-design.md#8-api-inventory-để-lập-openapi-sau-này), prefix `/api/v1`; segment `[id]` là tham số route Next.js, không phải chuỗi URL gửi đi. Endpoint auth theo Better Auth. Các endpoint profile/account/audit/access, post media và verification-status chỉ được nêu gián tiếp hoặc chưa có tên trong inventory: path ở tasks.json là **đề xuất**, giữ quyền từ nguồn; không coi đã chốt OpenAPI. GET/list mặc định 20, trần 100, cursor và filter allowlist theo nguồn, không thêm endpoint customer accept quote/completion.
+Schema chain active: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A. Chờ task schema trước COMPLETED và merge vào `mekong-contractors`; không song song shared schema. P03/P09 không đổi schema; P08 hoãn, P10 chỉ kiểm drift. Task có schema delta sở hữu schema.prisma + prisma/migrations/, chỉ tạo đúng một migration qua `npm --prefix mekong-contractors/app run db:migrate -- --name pNN_x`, rồi db:generate/db:status/test:integration và dùng typed client. Không sửa/đổi tên/xóa migration cũ hay migration_lock.toml, không reset/drop/accept-data-loss; không delta bỏ migration.
 
-401 chưa login, 403 sai role, 404 che tài nguyên ngoài scope, 409 stale version/state, 422 input và 429 rate. Payload code/message/fieldErrors/requestId không SQL/token. Replay kiểm quyền hiện tại; key gắn actor/draft + operation + payload hash. Transaction ngắn: mutation/audit/outbox cùng commit, không email/transcode trong transaction.
-
-## Kiểm quyền trên server
-
-Customer lấy identity từ session, active và đúng tài nguyên; contractor active + approved + owner/assignment hiện tại; Admin đúng chức trách, có reason/audit và không giả customer response. Không tin cookie role cũ, payload actor hoặc header fixture từ trình duyệt. Public chỉ DTO allowlist, không shared-cache dữ liệu private. Cổng D-01/D-02/D-03 liên quan giữ deny phần chưa được quyết định, không tự đặt policy thay thế.
-
-## Dữ liệu, migration và kiểm chứng
-
-Baseline `prisma/schema.prisma` đã có User/Session/Account/Verification, Contractor/ContractorMember, ShowcasePost/PostRevision/PostMedia, Comment/CommentMedia, VerificationRequest/Response, Favorite, ConstructionRequest/Quotation, Project/ProgressUpdate/PublicProgress và AuditLog; chưa có dịch vụ nghiệp vụ. Trường/model mới trong phần trên là **đề xuất**, không tạo lại model đã có. Quyền sửa schema chung và cách chia migration được ghi ở plan.md. Chỉ task có migration trong allowlist mới thay DB qua migration đó; task FE không đổi model.
-
-Tên thư mục migration mới do Prisma tự sinh khi task chạy `npm --prefix mekong-contractors/app run db:migrate -- --name <plan>_<letter>` (ví dụ `p02_a`). Task được cấp quyền `mekong-contractors/app/prisma/migrations/` chỉ tạo đúng một migration mới nếu có schema delta; không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay `migration_lock.toml`. Không có delta thì bỏ qua migration. Thứ tự merge/deploy tuân dependency và cổng tuần tự hóa theo task trong plan.md. Foreign key/unique/check bảo vệ quan hệ, tiền decimal/JSON chuỗi và thời gian UTC/timestamptz theo §4. Dùng typed Prisma client được sinh từ `prisma/schema.prisma` đã cập nhật cùng migration trong chính task; không trì hoãn ánh xạ model/field đến P10. Giữ transaction và khóa parent theo contract.
-
-Test dùng harness `tests/db/harness.ts` của P01: loadWorktreeTestEnv rồi createTestPrismaClient kiểm đúng `mekong_contractors_test` trước kết nối, thiếu DB thì fail. `test:integration` chỉ cố định file baseline; test DB riêng chạy bằng script test theo file, không sửa runner/harness chung. Không dùng DB dev hoặc DB project khác. DB operations khi triển khai cần dump theo rule; bộ nguồn tài liệu này không thực hiện DB.
+Test DB dùng loadWorktreeTestEnv/createTestPrismaClient và chỉ mekong_contractors_test, thiếu/sai thì fail trước kết nối, không fallback dev. Test DB riêng tên pNN-x.test.ts chạy script test; test:integration của P01 chỉ cố định tests/db/integration.test.ts. Thao tác DB khi task chạy phải dump theo rule, tài liệu này không thực hiện DB.

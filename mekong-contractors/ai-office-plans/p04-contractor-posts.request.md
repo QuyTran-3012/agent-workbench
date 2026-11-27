@@ -1,17 +1,15 @@
 # P04 · Bài công trình nhà thầu
 
-Bàn giao: bài công trình nhà thầu trong app Mekong.
-Phạm vi: BF-02; FR-002/003/004.
-Màn hình/phạm vi: T02–T03.
-Nguồn task/dependency: [ai-office-plan §3](../ai-office-plan.md#3-bảng-plan-và-task).
-Nghiệp vụ: [Business Flow](../docs/business-flow.md) và [Access](../docs/access-and-content.md).
-Kỹ thuật: [Architecture](../docs/software-architecture.md) và [System Design](../docs/system-design.md).
-Giao diện: [UI/UX](../docs/ui-ux.md) và [Design System](../docs/design-system.md).
-Điểm mở: [docs/README](../docs/README.md#quyết-định-còn-mở).
-Thứ tự: A → B → C.
-Prerequisite trước Start (đã merge trên nhánh mekong-contractors): P04-A: P02-B; P04-B: P04-A, P05-A, D-01; P04-C: P01-C, P04-B.
-Cổng phần tương ứng: D-01: P04-B và publish/hide ở P04-C chờ policy hiện bài và hiệu lực revision/xác nhận; P04-A nháp/revision không chờ policy xuất bản.; MEDIA-01: P04-B và upload/quota UI P04-C chờ byte/duration/codec, quota tổng, retention/budget qua P05-A; 10/2 đã chốt.; TECH-01: P04-B chờ storage/worker adapter liên quan; P04-A dùng persistence nền đã bàn giao.; DS-01: P04-C chờ tokens/component và kiểm render.; UI-01: P04-C chờ duyệt hình T02 mới; T03 dùng panel Nhà thầu và board, khung D-01 không giải quyết policy..
-Không tự chọn đáp án cho quyết định còn mở; xem requirements.md để biết phần chờ.
-Phạm vi file, test và lựa chọn chia file đề xuất: xem plan.md, tasks.json, acceptance.md.
-Không sửa demo/, project khác, .env*; không chat/payment/e-sign hoặc khách accept quote/nghiệm thu.
-Đây là nguồn import để orchestrator review; không có thay đổi app/DB hay phát hành.
+Bàn giao: T02/T03.
+Phạm vi: BF-02 và D-03; FR-002/003/004.
+Nguồn quyết định: [docs/README](../docs/README.md#quyết-định-còn-mở), [Business Flow §4.2](../docs/business-flow.md).
+Kiến trúc: [Architecture](../docs/software-architecture.md) và [System Design](../docs/system-design.md).
+Quyền: [Access](../docs/access-and-content.md); UI: [UI/UX](../docs/ui-ux.md), [Design System](../docs/design-system.md).
+Task/dependency: [ai-office-plan §3](../ai-office-plan.md#3-bảng-plan-và-task).
+Chờ code merge mekong-contractors: P02-B; P04-A, P05-A; P01-C, P04-B.
+D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn, không P08 hoặc Project/timeline trong đợt active.
+Còn DS-01, UI-01 cho phần UI và thủ tục tranh chấp Admin; không tự giải quyết cổng còn mở.
+Schema tuần tự theo plan.md; typed Prisma cùng migration, không sửa migration cũ/lock.
+Chi tiết quyền file, verification và lựa chọn kỹ thuật xem tasks.json/acceptance.md/architecture.md.
+Không sửa demo/, project khác, .env*; không chat/payment/e-sign, quote acceptance hoặc nghiệm thu khách.
+Đây là nguồn để review/import; lượt này không chạy app/DB/import/git.

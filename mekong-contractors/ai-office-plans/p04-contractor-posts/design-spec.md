@@ -12,7 +12,7 @@ Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sá
 - `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T02 danh sách bài; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T02, §10.
 - `mekong-contractors/docs/diagrams/design-system-board.png` — quota bài 10/2, upload và trạng thái lỗi; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §8, §11.
 
-Kịch bản cần kiểm: Nháp → xem trước → gửi; quota 10/2, lỗi giữ draft.
+Kịch bản cần kiểm: Nháp → preview → gửi hiện ngay; quota10/2, lỗi giữ draft, hai status control, copy URL không token; sửa bài verified gỡ nhãn ngay.
 
 ## Browser QA và giới hạn nguồn
 
@@ -21,3 +21,7 @@ Bật Browser QA cho từng task FE khi chuẩn bị thực thi. Dùng appDir `m
 Hình `ui-wireframes-public.png`, `ui-wireframes-customer-contractor.png`, `ui-wireframes-admin.png` mới ngày 2026-11-27 còn chờ duyệt; board v0.5 là nguồn component, DS-01 chưa tự đóng. UI-01 đã chọn vẽ nhưng còn duyệt hình mới; A03/G04 chỉ có chữ. Với màn thiếu hình, kiểm theo UI/UX và Design System, report phải nêu giới hạn so hình và đưa screenshot cho reviewer trước Approve task kế tiếp; không tự vẽ hay coi placeholder D-01–D-03 là quyết định. Cổng cụ thể từng màn nằm requirements.md.
 
 Lưu ý nguồn có dòng cũ ở Design System §8 gọi board là v0.3/chỉ teal; bộ này dùng trạng thái mới hơn tại ai-office-plan.md §3 và docs/README: board đã vẽ lại v0.5 ngày 2026-11-27. Quy tắc theme bằng chữ vẫn là chuẩn, ảnh mới chưa tự được duyệt.
+
+## Khác biệt so với hình cũ
+
+HouseStatusControl (đề xuất) chỉ hai giá trị contractor; publicPostUrl copy dùng PublicButton, status verified read-only. ShowcasePostEditor gọi helper browser/media-processing P05, không server transcode. Sửa bài verified cảnh báo reverify cùng khách. Bản vẽ chưa phản ánh đầy đủ quyết định 2026-11-27: UI-01 duyệt phần bố cục/control mới; report QA liệt kê lệch theo quyết định, không dựng premoderation/Project từ hình cũ. Thủ tục tranh chấp Admin chưa được chốt; không thay luật token/verified email bằng placeholder.
