@@ -242,6 +242,10 @@ const vi = {
       contextPlanning: "Lập plan",
       contextTasks: "Task",
       plan: "Kế hoạch",
+      planSelect: "Plan",
+      taskSelect: "Task",
+      allPlans: "Tất cả plan",
+      allPlanTasks: "Tất cả task của plan",
       onDemandCaption: "Chạy khi bạn yêu cầu",
       lanes: {
         planning: "Lập kế hoạch",
@@ -1399,6 +1403,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         contextPlanning: "Planning",
         contextTasks: "Tasks",
         plan: "Plan",
+        planSelect: "Plan",
+        taskSelect: "Task",
+        allPlans: "All plans",
+        allPlanTasks: "All plan tasks",
         onDemandCaption: "Runs on demand",
         lanes: {
           planning: "Planning",

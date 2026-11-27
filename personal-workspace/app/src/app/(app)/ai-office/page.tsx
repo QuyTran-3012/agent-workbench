@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ChevronDown, Workflow } from "lucide-react"
+import { Workflow } from "lucide-react"
 
 import { MissionControl, type ContextRunStats } from "@/components/ai-office/mission-control"
 import { buttonVariants } from "@/components/ui/button"
@@ -152,59 +152,6 @@ export default async function AiOfficePage({
           ))}
         </nav>
       )}
-
-      {activePlans.length > 0 && (() => {
-        const selectedPlanEntry = activePlans.find(({ request }) => request.id === selectedRequest)
-        const distinctProjectCount = new Set(activePlans.map(({ owner }) => owner.id)).size
-        const showProjectName = distinctProjectCount > 1
-        const planPrefix = t.aiOffice.mission.plan ?? (locale === "vi" ? "Kế hoạch" : "Plan")
-        const summaryLabel = selectedPlanEntry
-          ? `${planPrefix}: ${selectedPlanEntry.request.title}`
-          : locale === "vi"
-            ? `${planPrefix}: Tất cả (${activePlans.length})`
-            : `${planPrefix}: All (${activePlans.length})`
-
-        return (
-          <Card className="py-3">
-            <CardContent className="px-4 py-0">
-              <details className="group" data-testid="active-plans-details">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-foreground select-none">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate">{summaryLabel}</span>
-                  </span>
-                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <ul className="mt-3 divide-y border-t pt-2">
-                  {activePlans.map(({ plan, request, owner }) => {
-                    const isCurrent = request.id === selectedRequest
-                    return (
-                      <li
-                        key={plan.id}
-                        data-selected={isCurrent ? "true" : "false"}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-2 text-sm ${isCurrent ? "bg-muted/60 font-medium" : ""}`}
-                      >
-                        <span className="min-w-0 truncate">
-                          <strong>{request.title}</strong>
-                          <span className="ml-2 text-muted-foreground">
-                            {showProjectName ? `${owner.name} · ` : ""}v{plan.planVersion}
-                          </span>
-                        </span>
-                        <Link
-                          href={`/ai-office?project=${encodeURIComponent(owner.id)}&request=${encodeURIComponent(request.id)}`}
-                          aria-current={isCurrent ? "page" : undefined}
-                          className={buttonVariants({ variant: isCurrent ? "default" : "outline", size: "sm" })}
-                        >
-                          {locale === "vi" ? "Xem luồng chạy" : "View workflow"}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </details>
-            </CardContent>
-          </Card>
-        )
-      })()}
 
       {project && state ? (
         <MissionControl

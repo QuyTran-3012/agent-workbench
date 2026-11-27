@@ -40,6 +40,10 @@ export interface MissionLabels {
   contextPlanning: string
   contextTasks: string
   plan?: string
+  planSelect?: string
+  taskSelect?: string
+  allPlans?: string
+  allPlanTasks?: string
   onDemandCaption?: string
   lanes?: {
     planning: string
@@ -82,50 +86,95 @@ function determineLatestContext(state: MissionState): string {
   return "project"
 }
 
-function getContextOptions(state: MissionState, planLabel: string): Array<{ id: string; label: string }> {
-  const set = new Set<string>()
+function getLegacyContextOptions(state: MissionState, planLabel: string) {
+  const planSet = new Set<string>()
+  const taskMap = new Map<string, { id: string; label: string }>()
+
+  for (const [id, task] of Object.entries(state.tasks ?? {})) {
+    taskMap.set(id, {
+      id,
+      label: taskDisplayName({ id, key: task.key, title: task.title }),
+    })
+  }
+
   for (const k of Object.keys(state.nodes ?? {})) {
     const idx = k.indexOf(":")
     if (idx > 0) {
-      set.add(k.slice(0, idx))
+      const ctx = k.slice(0, idx)
+      if (!taskMap.has(ctx)) planSet.add(ctx)
     }
   }
-  for (const taskId of Object.keys(state.tasks ?? {})) {
-    set.add(taskId)
-  }
-  if (state.latestContext) {
-    set.add(state.latestContext)
-  }
-  if (set.size === 0) {
-    set.add("project")
+  if (state.latestContext && !taskMap.has(state.latestContext)) {
+    planSet.add(state.latestContext)
   }
 
-  const latest = determineLatestContext(state)
-  const list = Array.from(set)
-  list.sort((a, b) => {
-    if (a === latest) return -1
-    if (b === latest) return 1
-    return a.localeCompare(b)
-  })
-
-  return list.map((id) => {
-    const task = state.tasks?.[id] ?? Object.values(state.tasks ?? {}).find((t) => t.key === id)
-    if (task) {
-      return {
-        id,
-        label: taskDisplayName({ id, key: task.key, title: task.title }),
-      }
-    }
-    return {
+  const planOptions = Array.from(planSet)
+    .filter((id) => id !== "project")
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => ({
       id,
-      label: `${planLabel} · ${shortId(id)}`,
+      title: `${planLabel} · ${shortId(id)}`,
+    }))
+
+  const taskOptions = Array.from(taskMap.values()).sort((a, b) => a.id.localeCompare(b.id))
+  return { planOptions, taskOptions }
+}
+
+export function resolveInitialPlanAndTask(
+  initialContext: string | undefined,
+  contextGroups: MissionControlProps["contextGroups"],
+  rawState: MissionState
+): { planId: string; taskId: string } {
+  if (contextGroups) {
+    if (!initialContext || initialContext === "project") {
+      return { planId: "project", taskId: "" }
     }
-  })
+    const matchingGroup = contextGroups.find((g) => g.id === initialContext)
+    if (matchingGroup) {
+      return { planId: matchingGroup.id, taskId: "" }
+    }
+    const parentGroup = contextGroups.find((g) => g.tasks.some((t) => t.id === initialContext))
+    if (parentGroup) {
+      return { planId: parentGroup.id, taskId: initialContext }
+    }
+    return { planId: "project", taskId: "" }
+  }
+
+  const target = initialContext ?? determineLatestContext(rawState)
+  if (!target || target === "project") {
+    return { planId: "project", taskId: "" }
+  }
+  if (rawState.tasks && target in rawState.tasks) {
+    return { planId: "project", taskId: target }
+  }
+  return { planId: target, taskId: "" }
+}
+
+export function buildPlanSelectionUrl(
+  pathname: string,
+  search: string,
+  projectId: string,
+  planId: string
+): string {
+  const params = new URLSearchParams(search)
+  params.set("project", projectId)
+  if (planId === "project") {
+    params.delete("request")
+  } else {
+    params.set("request", planId)
+  }
+  const qs = params.toString()
+  return qs ? `${pathname}?${qs}` : pathname
 }
 
 export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups, contextStats }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
-  const [selectedContext, setSelectedContext] = useState<string | null>(initialContext ?? null)
+  const initialSelection = useMemo(
+    () => resolveInitialPlanAndTask(initialContext, contextGroups, initialState),
+    [initialContext, contextGroups, initialState]
+  )
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(initialSelection.planId)
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(initialSelection.taskId)
   const [taskFilter, setTaskFilter] = useState<"all" | "errors" | "needsYou">("all")
   const [openInputTaskId, setOpenInputTaskId] = useState<string | null>(null)
 
@@ -136,16 +185,58 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const allNodes = rawState.nodes
 
   const planLabel = labels.plan ?? "Plan"
-  const contextOptions = useMemo(() => contextGroups
-    ? contextGroups.flatMap(({ id, title, tasks }) => [
-        { id, label: title },
-        ...tasks.map((task) => ({ id: task.id, label: taskDisplayName(task) })),
-      ])
-    : getContextOptions(rawState, planLabel), [contextGroups, rawState, planLabel])
-  const latestCtx = determineLatestContext(rawState)
-  const currentContext = [selectedContext, latestCtx].find((id) =>
-    contextOptions.some((option) => option.id === id)
-  ) ?? contextOptions[0]?.id ?? "project"
+  const legacyOptions = useMemo(
+    () => (contextGroups ? null : getLegacyContextOptions(rawState, planLabel)),
+    [contextGroups, rawState, planLabel]
+  )
+
+  const planOptions = useMemo(
+    () => (contextGroups ? contextGroups.map(({ id, title }) => ({ id, title })) : (legacyOptions?.planOptions ?? [])),
+    [contextGroups, legacyOptions]
+  )
+
+  const currentPlanId = useMemo(() => {
+    if (selectedPlanId === "project") return "project"
+    return planOptions.some((opt) => opt.id === selectedPlanId) ? selectedPlanId : "project"
+  }, [selectedPlanId, planOptions])
+
+  const activePlanGroup = useMemo(() => {
+    if (!contextGroups || currentPlanId === "project") return undefined
+    return contextGroups.find((group) => group.id === currentPlanId)
+  }, [contextGroups, currentPlanId])
+
+  const taskOptions = useMemo(() => {
+    if (contextGroups) {
+      if (!activePlanGroup) return []
+      return activePlanGroup.tasks.map((task) => ({
+        id: task.id,
+        label: taskDisplayName(task),
+      }))
+    }
+    return legacyOptions?.taskOptions ?? []
+  }, [contextGroups, activePlanGroup, legacyOptions])
+
+  const currentTaskId = useMemo(() => {
+    if (!selectedTaskId) return ""
+    return taskOptions.some((opt) => opt.id === selectedTaskId) ? selectedTaskId : ""
+  }, [selectedTaskId, taskOptions])
+
+  const isTaskSelectDisabled = contextGroups ? currentPlanId === "project" : taskOptions.length === 0
+  const currentContext = currentTaskId || currentPlanId
+
+  const handlePlanChange = (nextPlanId: string) => {
+    setSelectedPlanId(nextPlanId)
+    setSelectedTaskId("")
+    if (typeof window !== "undefined") {
+      const nextUrl = buildPlanSelectionUrl(
+        window.location.pathname,
+        window.location.search,
+        projectId,
+        nextPlanId
+      )
+      window.history.replaceState(null, "", nextUrl)
+    }
+  }
 
   const contextFilter = useMemo(() => ({ taskId: currentContext, requestId: currentContext }), [currentContext])
   const nodes = useMemo(() => selectNodes(rawState, contextFilter), [rawState, contextFilter])
@@ -408,70 +499,73 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         ]}
       />
 
-      {contextOptions.length > 0 && (
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="context-control-row">
-            <label htmlFor="mission-context-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {labels.contextSelect}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3" data-testid="context-control-row">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <label htmlFor="mission-plan-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
+              {labels.planSelect ?? "Plan"}
             </label>
-            <div className="relative min-w-[220px] max-w-full">
+            <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[200px] sm:max-w-[280px]">
               <select
-                id="mission-context-select"
-                data-testid="context-selector"
-                aria-label={labels.contextSelect}
-                value={currentContext}
-                onChange={(e) => setSelectedContext(e.target.value)}
-                className="w-full appearance-none pr-10 bg-background border rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                id="mission-plan-select"
+                data-testid="plan-selector"
+                aria-label={labels.planSelect ?? "Plan"}
+                value={currentPlanId}
+                onChange={(e) => handlePlanChange(e.target.value)}
+                className="w-full min-w-0 truncate appearance-none pr-10 bg-background border rounded px-2.5 py-1.5 sm:py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
               >
-                {contextGroups && (
-                  <>
-                    <optgroup label={labels.contextPlanning}>
-                      {contextGroups.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.title}
-                        </option>
-                      ))}
-                    </optgroup>
-                    {(selectedPlanGroup ? [selectedPlanGroup] : contextGroups)
-                      .filter((group) => group.tasks.length > 0)
-                      .map((group) => (
-                        <optgroup
-                          key={group.id}
-                          label={`${labels.contextTasks} · ${group.title}`}
-                        >
-                          {group.tasks.map((task) => (
-                            <option key={task.id} value={task.id}>
-                              {taskDisplayName(task)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                  </>
-                )}
-                {!contextGroups && contextOptions.map((option) => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
+                <option value="project">{labels.allPlans ?? "Tất cả plan"}</option>
+                {planOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.title}
+                  </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" aria-hidden="true" />
             </div>
-            <OverviewActions
-              key={currentContext}
-              context={currentContext}
-              kind={
-                contextGroups?.some((group) => group.id === currentContext)
-                  ? "request"
-                  : tasks && currentContext in tasks
-                    ? "task"
-                    : "project"
-              }
-              taskState={tasks?.[currentContext]?.state}
-              planId={contextGroups?.find((group) => group.id === currentContext)?.planId}
-              labels={labels.overviewActions}
-            />
           </div>
-        </div>
 
-      )}
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <label htmlFor="mission-task-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
+              {labels.taskSelect ?? "Task"}
+            </label>
+            <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[200px] sm:max-w-[280px]">
+              <select
+                id="mission-task-select"
+                data-testid="task-selector"
+                aria-label={labels.taskSelect ?? "Task"}
+                value={currentTaskId}
+                disabled={isTaskSelectDisabled}
+                onChange={(e) => setSelectedTaskId(e.target.value)}
+                className="w-full min-w-0 truncate appearance-none pr-10 bg-background border rounded px-2.5 py-1.5 sm:py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:[color-scheme:dark] [color-scheme:light]"
+              >
+                <option value="">{labels.allPlanTasks ?? "Tất cả task của plan"}</option>
+                {taskOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" aria-hidden="true" />
+            </div>
+          </div>
+
+          <OverviewActions
+            key={currentContext}
+            context={currentContext}
+            kind={
+              contextGroups?.some((group) => group.id === currentContext)
+                ? "request"
+                : tasks && currentContext in tasks
+                  ? "task"
+                  : "project"
+            }
+            taskState={tasks?.[currentContext]?.state}
+            planId={contextGroups?.find((group) => group.id === currentContext)?.planId}
+            labels={labels.overviewActions}
+          />
+        </div>
+      </div>
 
       {/* Desktop view: ReactFlow canvas (md and up) */}
       <div className="hidden md:block">

@@ -136,8 +136,10 @@ describe("AiOfficePage", () => {
 
     const html = renderToString(await AiOfficePage())
 
-    expect(html).toContain("P01 · Nền tảng ứng dụng")
-    expect(html).toContain("project=mekong&amp;request=req")
+    expect(html).not.toContain('data-testid="active-plans-details"')
+    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(planSelect).toContain("P01 · Nền tảng ứng dụng")
+    expect(planSelect).toContain('value="req"')
     expect(mocks.getLatestEvents).toHaveBeenCalledWith("mekong", 2000)
   })
 
@@ -156,7 +158,7 @@ describe("AiOfficePage", () => {
     expect(html).not.toContain("No projects or sessions yet")
   })
 
-  test("filters active plans by selected project, collapses card by default, marks current plan, and omits single project name", async () => {
+  test("removes active plans card, filters plan select by project, and selects plan from request param", async () => {
     mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
     mocks.getLocale.mockResolvedValue("vi")
     mocks.listProjects.mockResolvedValue([
@@ -183,33 +185,25 @@ describe("AiOfficePage", () => {
       await AiOfficePage({ searchParams: Promise.resolve({ project: "mekong", request: "req-2" }) })
     )
 
-    // Collapsed <details> by default (no open attribute)
-    const detailsTag = html.match(/<details[^>]*data-testid="active-plans-details"[^>]*>/)?.[0]
-    expect(detailsTag).toBeTruthy()
-    expect(detailsTag).not.toMatch(/\sopen(?:=|\s|>)/)
+    // Active plans card is removed
+    expect(html).not.toContain('data-testid="active-plans-details"')
+    expect(html).not.toContain("Xem luồng chạy")
 
-    // Summary shows current plan
-    expect(html).toContain("Kế hoạch: P02 · Quản lý kho")
+    // Project chips remain
+    expect(html).toContain("Personal Workspace")
+    expect(html).toContain("Nhà Thầu Miền Tây")
 
-    // Filters out other project's active plans
-    expect(html).not.toContain("WS-01 · Workspace Plan")
-    expect(html).toContain("P01 · Nền tảng")
+    // Plan select filters out other project's active plans and selects req-2 from request param
+    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(planSelect).not.toContain("WS-01 · Workspace Plan")
+    expect(planSelect).toContain("P01 · Nền tảng")
+    expect(planSelect).toContain("P02 · Quản lý kho")
+    expect(planSelect).toMatch(/<option[^>]*value="req-2"[^>]*selected/)
 
-    // Single project listed -> does not repeat project name in plan rows
-    const detailsBlock = html.match(/<details[^>]*data-testid="active-plans-details"[\s\S]*?<\/details>/)?.[0] ?? ""
-    expect(detailsBlock).not.toContain("Nhà Thầu Miền Tây")
-
-    // Marks current plan row
-    expect(detailsBlock).toContain('data-selected="true"')
-    expect(detailsBlock).toContain('aria-current="page"')
-
-    // Context dropdown still holds all plans of the selected project
-    const selectBlock = html.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(selectBlock).toContain("P01 · Nền tảng")
-    expect(selectBlock).toContain("P02 · Quản lý kho")
-    // Only selected plan's tasks appear in task optgroup
-    expect(selectBlock.replaceAll("<!-- -->", "")).toContain("TASK-2 · Kho")
-    expect(selectBlock.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · Init")
+    // Task select holds only selected plan's tasks
+    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-2 · Kho")
+    expect(taskSelect.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · Init")
   })
 
   test("aggregates batched agent runs per task and plan so task-scoped runs/tokens/cost are accurate even outside event window", async () => {

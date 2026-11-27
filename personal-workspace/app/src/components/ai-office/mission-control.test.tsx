@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
-import { MissionControl, type MissionLabels } from "./mission-control"
+import {
+  MissionControl,
+  buildPlanSelectionUrl,
+  resolveInitialPlanAndTask,
+  type MissionLabels,
+} from "./mission-control"
 import { initialMissionState, projectEvents, MISSION_STAGES } from "@/modules/ai-office/event-projection"
 import type { EventRecord } from "@/modules/ai-office/types"
 
@@ -18,6 +23,10 @@ const labels: MissionLabels = {
   contextPlanning: "Planning",
   contextTasks: "Tasks",
   plan: "Plan",
+  planSelect: "Plan",
+  taskSelect: "Task",
+  allPlans: "All plans",
+  allPlanTasks: "All plan tasks",
   lanes: {
     planning: "Planning",
     execution: "Execution",
@@ -70,9 +79,11 @@ describe("MissionControl", () => {
     // Event count in terminal header: (4)
     expect(html).toContain("Log")
     expect(html).toContain("(4)")
-    // Context selector
-    expect(html).toContain("Context")
-    expect(html).toContain("data-testid=\"context-selector\"")
+    // Plan and Task selectors
+    expect(html).toContain('data-testid="plan-selector"')
+    expect(html).toContain('data-testid="task-selector"')
+    expect(html).toContain('for="mission-plan-select"')
+    expect(html).toContain('for="mission-task-select"')
   })
 
   it("calculates tokens and cost for completed nodes with usage", () => {
@@ -192,14 +203,21 @@ describe("MissionControl", () => {
       { id: "6", projectId: "p", requestId: "unknown-request", type: "run.started", payload: { stage: "planning" }, createdAt: new Date(0) },
     ])
     const html = renderToString(
-      <MissionControl initialState={stateWithNoise} projectId="p" labels={labels} live={false}
-        contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database" }] }]} />
+      <MissionControl
+        initialState={stateWithNoise}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="p01"
+        contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database" }] }]}
+      />
     )
-    const select = html.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0]
-    expect(select).toContain("P01 · Foundation")
-    expect(select?.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
-    expect(select).not.toContain("unknown-request")
-    expect(select).not.toContain("other-task")
+    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(planSelect).toContain("P01 · Foundation")
+    expect(planSelect).not.toContain("unknown-request")
+    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
+    expect(taskSelect).not.toContain("other-task")
   })
 
   it("labels context options as Plan · <first 8 chars> for contexts without a known task", () => {
@@ -219,7 +237,7 @@ describe("MissionControl", () => {
     expect(html).toContain("Plan · dd8f3acc")
   })
 
-  it("organizes context select into a planning optgroup and separate task optgroups per group", () => {
+  it("renders separate Plan and Task selects, disables Task when no plan selected, and scopes tasks to selected plan", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -232,11 +250,12 @@ describe("MissionControl", () => {
       {
         id: "req-2",
         title: "P02 · Architecture",
-        tasks: [],
+        tasks: [{ id: "task-201", key: "TASK-201", title: "Design API" }],
       },
     ]
 
-    const html = renderToString(
+    // No plan selected -> Plan defaults to All plans, Task is disabled
+    const htmlAll = renderToString(
       <MissionControl
         initialState={state}
         projectId="p"
@@ -245,39 +264,49 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
+    const planSelectAll = htmlAll.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    const taskSelectAll = htmlAll.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
 
-    // Planning optgroup contains all group options
-    const planningGroupMatch = html.match(/<optgroup label="Planning">([\s\S]*?)<\/optgroup>/)
-    expect(planningGroupMatch).toBeTruthy()
-    const planningContent = planningGroupMatch![1]
-    expect(planningContent).toContain('value="req-1"')
-    expect(planningContent).toContain("P01 · Foundation")
-    expect(planningContent).toContain('value="req-2"')
-    expect(planningContent).toContain("P02 · Architecture")
-    expect(planningContent).not.toContain("task-101")
-    expect(planningContent).not.toContain("task-102")
+    expect(planSelectAll).toContain('aria-label="Plan"')
+    expect(planSelectAll).toContain('value="project"')
+    expect(planSelectAll).toContain("All plans")
+    expect(planSelectAll).toContain('value="req-1"')
+    expect(planSelectAll).toContain("P01 · Foundation")
+    expect(planSelectAll).toContain('value="req-2"')
+    expect(planSelectAll).toContain("P02 · Architecture")
+    expect(planSelectAll).not.toContain("task-101")
 
-    // Tasks optgroup only for groups with at least one task
-    const taskGroupMatch = html.match(/<optgroup label="Tasks · P01 · Foundation">([\s\S]*?)<\/optgroup>/)
-    expect(taskGroupMatch).toBeTruthy()
-    const taskContent = taskGroupMatch![1].replaceAll("<!-- -->", "")
-    expect(taskContent).toContain('value="task-101"')
-    expect(taskContent).toContain("TASK-101 · Setup Database")
-    expect(taskContent).toContain('value="task-102"')
-    expect(taskContent).toContain("TASK-102 · Setup Auth")
-    expect(taskContent).not.toContain("req-1")
+    expect(taskSelectAll).toContain('aria-label="Task"')
+    expect(taskSelectAll).toMatch(/disabled(?:=""|\s|>)/)
+    expect(taskSelectAll).toContain("All plan tasks")
+    expect(taskSelectAll).not.toContain("task-101")
 
-    // No tasks optgroup for req-2 (0 tasks)
-    expect(html).not.toContain('label="Tasks · P02 · Architecture"')
+    // Plan req-1 selected -> Task is enabled and lists only req-1 tasks
+    const htmlPlan1 = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    const taskSelectPlan1 = htmlPlan1.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(taskSelectPlan1).not.toMatch(/\sdisabled(?:=""|\s|>)/)
+    expect(taskSelectPlan1).toContain("All plan tasks")
+    expect(taskSelectPlan1.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
+    expect(taskSelectPlan1.replaceAll("<!-- -->", "")).toContain("TASK-102 · Setup Auth")
+    expect(taskSelectPlan1).not.toContain("task-201")
+    expect(taskSelectPlan1).not.toContain("req-1")
 
-    // Verify no optgroup contains both a request id and a task id
-    const allOptgroups = html.match(/<optgroup[\s\S]*?<\/optgroup>/g) ?? []
-    expect(allOptgroups.length).toBe(2)
-    for (const og of allOptgroups) {
-      const hasReq = og.includes('value="req-')
-      const hasTask = og.includes('value="task-')
-      expect(hasReq && hasTask).toBe(false)
-    }
+    // Task task-101 selected -> Plan resolves to req-1 and Task selects task-101
+    const resolved = resolveInitialPlanAndTask("task-101", contextGroups, state)
+    expect(resolved).toEqual({ planId: "req-1", taskId: "task-101" })
+
+    // Changing plan builds URL without reload
+    expect(buildPlanSelectionUrl("/ai-office", "?project=p", "p", "req-2")).toBe("/ai-office?project=p&request=req-2")
+    expect(buildPlanSelectionUrl("/ai-office", "?project=p&request=req-2", "p", "project")).toBe("/ai-office?project=p")
   })
 
   it("counts run.started events for the selected context in the runs tile", () => {
@@ -451,11 +480,12 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const selectP1 = htmlP1.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(selectP1).toContain("P01 · Plan One")
-    expect(selectP1).toContain("P02 · Plan Two")
-    expect(selectP1.replaceAll("<!-- -->", "")).toContain("TASK-1 · P1 Task")
-    expect(selectP1.replaceAll("<!-- -->", "")).not.toContain("TASK-2 · P2 Task A")
+    const planSelectP1 = htmlP1.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    const taskSelectP1 = htmlP1.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(planSelectP1).toContain("P01 · Plan One")
+    expect(planSelectP1).toContain("P02 · Plan Two")
+    expect(taskSelectP1.replaceAll("<!-- -->", "")).toContain("TASK-1 · P1 Task")
+    expect(taskSelectP1.replaceAll("<!-- -->", "")).not.toContain("TASK-2 · P2 Task A")
 
     expect(htmlP1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP1.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
@@ -474,9 +504,9 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const selectP2 = htmlP2.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(selectP2.replaceAll("<!-- -->", "")).toContain("TASK-2 · P2 Task A")
-    expect(selectP2.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · P1 Task")
+    const taskSelectP2 = htmlP2.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(taskSelectP2.replaceAll("<!-- -->", "")).toContain("TASK-2 · P2 Task A")
+    expect(taskSelectP2.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · P1 Task")
 
     expect(htmlP2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">2</dd>")
     expect(htmlP2.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
@@ -500,7 +530,8 @@ describe("MissionControl", () => {
       />
     )
     const controlRow = html.match(/<div[^>]*data-testid="context-control-row"[^>]*>/)?.[0] ?? ""
-    expect(controlRow).toContain("flex-wrap")
+    expect(controlRow).toContain("flex-col")
+    expect(controlRow).toContain("sm:flex-row")
     expect(controlRow).toContain("min-w-0")
     expect(html).toContain("Chạy tất cả task")
   })
