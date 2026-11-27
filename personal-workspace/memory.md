@@ -182,3 +182,13 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - agy `gemini-4-hydrogen-medium` làm đúng cấu trúc nhưng sai ở chỗ phụ thuộc môi trường thật (allowlist, dump nhị phân, đường dẫn); review phải đối chiếu runtime, test giả không bắt được. Model agy trong profile lưu cũ (`gemini-3.8-flash-*`) được ánh xạ khi spawn (`LEGACY_AGY_MODELS`).
 - Chưa làm: migration `20261126164000_agy_gemini_4_hydrogen` chưa áp lên dev/test DB (không bắt buộc nhờ ánh xạ); `repo_root` của project personal-workspace trong DB vẫn là đường dẫn Windows cũ, sửa ở Settings > Projects.
 - Graphify trong AI Office cần `graphify-out/graph.json` và `tools/graphify.sh` trong `project.repoRoot`; thiếu một trong hai thì bị bỏ qua. Pipeline làm mới graph một lần mỗi lượt chạy, sau preflight (lỗi chỉ cảnh báo `graph.warning`); planning cũng làm mới trước khi lập plan. Project mới: chép wrapper (Mekong dùng chung venv của personal-workspace, đổi bằng `GRAPHIFY_PYTHON`) rồi chạy `./tools/graphify.sh update .` một lần.
+
+## 2026-11-27: nhánh chung, stage Push và Deployment
+- `deployConfig` của project (schema chặt trong `projects.ts`) có `integrationBranch` và `deploy {composeFile, projectName, appDir, port}`. Có nhánh chung thì task cắt từ nó (`syncTaskWithIntegration` thay bước gộp tiền đề), xong thì `integrateTask` gộp `--no-ff` và push (không force, không nhánh bảo vệ), rồi `deployProject`: đồng bộ DB dev, ghi `.env` dev, `docker compose -p <project> up -d --build`. Task vẫn COMPLETED khi gộp, push hoặc build lỗi: node Push/Deployment đỏ qua sự kiện `run.*` với `stage` là `push`/`deployment`.
+- `next start` bỏ qua biến `HOSTNAME`: muốn chỉ nghe loopback phải truyền `-H 127.0.0.1` (log hiện dòng "Network" là dấu hiệu đang mở ra LAN). Compose `network_mode: host` để URL DB `127.0.0.1:5434` trong `.env` dùng được trong container.
+- Nhánh chung `mekong-contractors` trùng tên thư mục cùng tên: git báo "ambiguous argument", dùng `refs/heads/mekong-contractors`.
+- Tạo nhánh chung phải từ nhánh có code (`ai-office/TASK-104`), không từ `main` vì Mekong chưa có app trên `main`.
+- agy vẫn tự `git commit` dù brief cấm (T4); kiểm `git log` của nhánh sau mỗi lượt giao và gộp commit trước khi push.
+- Sửa dữ liệu plan đã duyệt (tasks.json, acceptance.md, mã băm trong `ai_office_artifacts`) bị chặn là đúng; dùng lại task bằng yêu cầu mới. `claude` CLI chạm hạn mức 5 giờ thì pipeline báo "claude exited 1" (đọc `stdout.log` của lượt chạy để thấy "hit your 5-hour limit"), chờ reset rồi Retry.
+- Panel Tasks hiện id vì sự kiện của task nhập tay không mang key/title: trang `ai-office/page.tsx` ghi đè key, title, state từ DB lên trạng thái dựng từ sự kiện; `task.cancelled` phải được `event-projection` xử lý.
+
