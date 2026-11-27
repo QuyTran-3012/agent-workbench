@@ -20,7 +20,7 @@ Không có quy tắc loại bỏ toàn bộ tài khoản khách. Đăng ký/logi
 |---|---|---|---|---|
 | Xem nội dung công khai | Có | Có | Có | Có |
 | Gửi comment 5 ảnh/1 video mỗi lần | Có | Có | Qua luồng public, không giả khách xác nhận | Moderation |
-| Xác thực từng bài/ngôi nhà | Cần login trước | Email đã xác minh trùng email mời, bài đã xong; từ chối/rút lại của mình | Không tự xác nhận bài mình; gửi/đổi email mời chỉ trước xác thực | Không giả customer response; tranh chấp còn mở |
+| Xác thực từng bài/ngôi nhà | Cần login trước | Email đã xác minh trùng email mời, bài đã xong; từ chối/rút lại của mình | Không tự xác nhận bài mình; gửi/đổi email trước lần xác thực đầu hoặc sau khách decline/withdraw; đang verified không đổi | Không giả customer response; tranh chấp còn mở |
 | Lưu/xem/bỏ yêu thích | Cần login trước | Danh sách mình | Không mặc định có quyền customer | Không tự sửa danh sách khách |
 | Tạo/sửa bài 10 ảnh/2 video | Không | Không | Đúng owner | Quản lý theo quyền |
 | Nhu cầu/báo giá/award | Hoãn D-02 | Hoãn D-02 | Hoãn D-02 | Hoãn D-02 |
@@ -48,7 +48,7 @@ Hai trần độc lập theo loại. Media comment không cộng gallery bài. K
 
 ## 5. Luồng hiện hành
 
-Admin duyệt nhà thầu → contractor login → profile/bài → bài/comment hiện ngay → báo cáo → Admin ẩn. Contractor chọn Đã xong chưa xác thực → gửi link riêng tới một email khách → customer login với email đã xác minh trùng email mời → xác nhận/từ chối. Mỗi bài đúng một người xác thực và một lời mời còn hiệu lực; link dùng một lần, hạn 14 ngày, resend vô hiệu link cũ; chỉ đổi email khi chưa từng xác thực. Đã xác thực không mời thêm người; sửa bài đã xác thực trả về Đã xong chưa xác thực và chính khách đó xác thực lại; khách được rút lại. Public chỉ username, không email/token hay bằng chứng riêng. Unique postId trên bản ghi xác thực và transaction giữ bất biến. URL chia sẻ là URL bài công khai, khác link xác thực.
+Admin duyệt nhà thầu → contractor login → profile/bài → bài/comment hiện ngay → báo cáo → Admin ẩn. Contractor chọn Đã xong chưa xác thực → gửi link riêng tới một email khách → customer login với email đã xác minh trùng email mời → xác nhận/từ chối. Mỗi bài đúng một người xác thực và một lời mời còn hiệu lực; link dùng một lần, hạn 14 ngày, resend vô hiệu link cũ; đổi email trước lần xác thực đầu hoặc sau decline/withdraw, không đổi khi đang verified. Sau decline/withdraw được mời email khác trên cùng record unique postId: thay invitedEmail/verifier, token mới/void token cũ, state invited và bài Đã xong chưa xác thực; người cũ không còn quyền thao tác, VerificationEvent/audit giữ cả hai lịch sử, không xóa. Sửa bài đã xác thực vẫn trả về Đã xong chưa xác thực và chính khách hiện hành đó xác thực lại, không dùng edit để đổi người. Public chỉ username, không email/token hay bằng chứng riêng. Unique postId trên bản ghi xác thực và transaction giữ bất biến. URL chia sẻ là URL bài công khai, khác link xác thực.
 
 Customer lưu/xem/bỏ favorites riêng. D-02 hoãn nhu cầu/quote/award; không có Project riêng, tiến độ hay nghiệm thu trong đợt này.
 

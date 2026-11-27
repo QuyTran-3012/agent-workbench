@@ -6,7 +6,7 @@ Phạm vi: **BF-03; FR-005/006/017**; màn/phần việc **G00–G03**. Quyết 
 
 ## Quy tắc đã chốt áp dụng
 
-D-01 đã chốt: một email/khách mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ, chỉ đổi email trước xác thực; một active invite và một verification record unique postId trong transaction; sau verified không mời người khác. Sửa bài verified hạ Đã xong chưa xác thực và cùng khách reverify; decline/withdraw có lịch sử, public chỉ username. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
+D-01 đã chốt: một email/khách hiện hành mỗi bài đã xong; customer email verified trùng invitedEmail; link một lần hạn 14 ngày, resend void link cũ. Chỉ đổi email trước lần xác thực đầu hoặc sau decline/withdraw; khi đang verified không mời người khác. Sau decline/withdraw, lời mời mới thay invitedEmail/verifier trên cùng record unique postId trong transaction, token mới/void token cũ, state invited, bài Đã xong chưa xác thực; VerificationEvent/audit giữ lịch sử cả hai, khách cũ và token cũ không còn quyền thao tác. Mỗi lúc chỉ một active invite/verifier. Edit sau verified vẫn hạ Đã xong chưa xác thực và cùng customer reverify; public chỉ username hiện hành. Bài/comment hợp lệ hiện ngay; report → Admin ẩn, không duyệt trước.
 
 D-03 đã chốt: bài có Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực, contractor chỉ đặt hai giá trị đầu, customer D-01 tạo giá trị thứ ba; ai cũng xem. Share link là URL bài public, khác verification token link; không Project hoặc timeline riêng.
 

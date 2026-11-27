@@ -24,3 +24,7 @@ Button normal/hover/focus/loading/disabled có chữ/icon, chống gửi lặp. 
 Thêm EmailInviteField, ResendAction/WithdrawAction và token-state feedback (đề xuất). One email/verifier,14ngày/single-use; chỉ username public, không email. Edit gỡ verified và reverify cùng customer. DS tên ProjectVerificationBadge ở nguồn là badge bài, không module Project thi công.
 
 Nếu chữ/nhãn trong Design System hoặc PNG cũ còn chờ duyệt nội dung/Project/timeline, áp quyết định mới của README/Business Flow và requirements.md; không coi hình cũ là scope được mở. DS-01/UI-01 vẫn cần duyệt token và bố cục, không đổi luật nghiệp vụ.
+
+## Thay người xác thực sau từ chối hoặc rút lại — D-01 (2026-11-27)
+
+Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người.

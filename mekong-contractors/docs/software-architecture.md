@@ -62,7 +62,7 @@ Dùng chung use case cho Server Action và Route Handler. Phân biệt đọc c�
 | Contractor | Hồ sơ, thành viên owner, trạng thái Admin duyệt, dịch vụ/địa bàn | BF-01, BF-03 |
 | Showcase | Bài/revision, trạng thái D-03 và URL public dùng chia sẻ; contractor chỉ đặt hai trạng thái đầu | BF-02, D-03 |
 | Guest Contribution | Comment và media riêng của từng lần gửi, có hoặc không có customer account | BF-04 |
-| Customer Verification | Một bản ghi unique postId, một email/người xác thực, token 14 ngày một lần, decline/withdraw/reverify và lịch sử | BF-08, D-01 |
+| Customer Verification | Một bản ghi unique postId, một email/người xác thực tại một thời điểm, token 14 ngày một lần; decline/withdraw cho thay email trên cùng record, lịch sử VerificationEvent giữ cả hai | BF-08, D-01 |
 | Favorites | Quan hệ riêng customer–contractor, lưu/bỏ idempotent | BF-09 |
 | Internal Work | Hoãn toàn bộ nhu cầu/quote/award; không triển khai module trong đợt này | D-02 |
 | Trạng thái bài công khai | Read model từ Showcase, không Project riêng hoặc timeline; ai cũng xem | D-03 |
@@ -76,7 +76,7 @@ ShowcasePost giữ nội dung và trạng thái Đang hoàn thiện / Đã xong 
 
 - Customer cần phiên active, role customer và email đã xác minh trùng email được contractor mời; chỉ bài contractor đánh dấu đã xong mới xác thực.
 - Mỗi bài một bản ghi verification unique postId và một người xác thực; mọi tạo/resend/response/edit dùng transaction ngắn, cùng thứ tự khóa post → verification. Hai accept đồng thời chỉ một lần ghi thành công.
-- Link một lần, 14 ngày, resend vô hiệu link cũ; đổi email chỉ trước xác thực. Sau xác thực không mời thêm người; sửa bài trả trạng thái Đã xong chưa xác thực, cùng khách xác thực lại. Cho decline/withdraw, giữ lịch sử và chỉ public username.
+- Link một lần, 14 ngày, resend vô hiệu link cũ; đổi email trước lần xác thực đầu hoặc sau decline/withdraw. Khi đang verified không đổi email; edit trả Đã xong chưa xác thực và cùng khách reverify. Sau decline/withdraw contractor có thể mời email khác: cập nhật cùng record unique postId về invited, token mới/void token cũ, bài Đã xong chưa xác thực; khách cũ không còn quyền thao tác, VerificationEvent/audit giữ cả hai lịch sử, chỉ public username hiện hành.
 - Contractor active + approved + owner; không tự đặt Đã xác thực, không tự xác nhận. Admin không phản hồi thay khách. Quy trình tranh chấp Admin còn mở riêng.
 - Bài/comment hợp lệ hiện ngay, report → Admin ẩn; không hàng chờ duyệt trước. Validation file không phải premoderation.
 - Favorites unique customer–contractor và riêng theo tài khoản; không phải hợp đồng/xác thực. Media bài 10/2, comment 5/1, kể cả slot đồng thời; không trộn media parent.

@@ -4,9 +4,9 @@ Các lệnh dưới là verification khi task thực thi, chưa chạy trong lư
 
 ## P07-A · Xác thực email một khách mỗi bài
 
-Kết quả §3: Một verifier/email mỗi bài đã xong; email verified match, token một lần14ngày/resend void, chỉ đổi email trước xác thực; unique postId trong transaction. Decline/withdraw/edit-reverify cùng khách; public username; provider email/Mailpit. Hai concurrent accepts chỉ một thắng, sai email/expired/void token bị từ chối.
+Kết quả §3: Một verifier/email mỗi bài đã xong; email verified match, token một lần14ngày/resend void, đổi email trước lần xác thực đầu hoặc sau decline/withdraw; unique postId trong transaction. Decline/withdraw cho thay email trên cùng record; edit sau verified vẫn reverify cùng khách; public username; provider email/Mailpit. Hai concurrent accepts chỉ một thắng, sai email/expired/void token bị từ chối. Sau decline/withdraw, mời B thay invitedEmail/verifier, token mới/void token cũ, invited/Đã xong chưa xác thực; A không còn quyền thao tác, một record/postId và VerificationEvent giữ cả hai.
 
-D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước xác thực; sau verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
+D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước lần xác thực đầu hoặc sau decline/withdraw; khi đang verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
 
 Chờ: P02-A, P04-A; schema tuần tự sau P06-A nếu sửa schema, nếu không sau P05-B.
 
@@ -20,21 +20,27 @@ npm --prefix mekong-contractors/app run test -- tests/p07-a.test.ts
 npm --prefix mekong-contractors/app run test -- tests/db/p07-a.test.ts
 npm --prefix mekong-contractors/app run test:integration
 npm --prefix mekong-contractors/app run test -- tests/db/p07-concurrent-accepts.test.ts tests/db/p07-email-token-reverify.test.ts
+npm --prefix mekong-contractors/app run test -- tests/db/p07-verifier-replacement.test.ts
 ```
 
 Bắt buộc tests/db/p07-concurrent-accepts.test.ts: hai accept khác idempotency key đồng thời → một ghi thành công/một conflict; unique postId không cho hai verifier. tests/db/p07-email-token-reverify.test.ts: sai email hoặc email chưa verified bị từ chối, token expired/void/consumed bị từ chối; resend void link trước; edit verified → finished_unverified → chính customer cũ reverify; decline/withdraw gỡ verified, chỉ username public. Mailpit nhận link, email send sau commit; provider lỗi retry không tạo record mới.
 
 Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration cũ hoặc migration_lock.toml; baseline đủ thì bỏ migration (TASK-201/601 đặc biệt), không tạo rỗng. db:generate/status/integration vẫn bắt buộc.
 
+Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người.
+
+Test mới `tests/db/p07-verifier-replacement.test.ts` chạy cả decline và withdraw: lưu id record ban đầu; mời B trên đúng id đó, state invited/bài Đã xong chưa xác thực; old token bị void và A dù có phiên hợp lệ cũng bị từ chối accept/decline/withdraw hoặc replay thao tác cũ; B email verified accept thành công. Query theo postId vẫn đúng một record, event/audit còn invite/decline hoặc accept/withdraw của A và invite/accept của B, không xóa lịch sử. Test giữ nguyên regression edit sau verified vẫn cùng customer reverify.
+
+
 ## P07-B · Màn mời email và phản hồi xác thực
 
-Kết quả §3: T04 mời một email/resend cho bài đã xong; C03/C04 email-match/verified, accept/decline/withdraw, link14ngày, edit rồi cùng khách reverify; không auto accept sau login.
+Kết quả §3: T04 mời một email/resend cho bài đã xong; C03/C04 email-match/verified, accept/decline/withdraw, link14ngày, edit rồi cùng khách reverify; không auto accept sau login. Sau decline/withdraw, mời B thay invitedEmail/verifier, token mới/void token cũ, invited/Đã xong chưa xác thực; A không còn quyền thao tác, một record/postId và VerificationEvent giữ cả hai.
 
-T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email chỉ trước xác thực; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
+T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email trước lần xác thực đầu hoặc sau decline/withdraw; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
 
 Chờ: P02-C, P04-C, P07-A.
 
-Browser QA / E2E: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify.
+Browser QA / E2E: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify. Với cả decline và withdraw: contractor mời email B, A/token cũ bị từ chối, B accept; vẫn một record/postId và lịch sử cả hai khách.
 
 Chụp ~1440px/~390px, đặt cạnh nguồn design-spec và liệt kê mọi lệch layout/thứ tự/màu/chữ/nhãn/state; keyboard/focus/reflow, loading/empty/error. Không có report chạy thật pass thì chưa nghiệm thu UI. DS-01/UI-01 giữ gate theo màn.
 
@@ -43,7 +49,13 @@ npm --prefix mekong-contractors/app run lint
 npm --prefix mekong-contractors/app run typecheck
 npm --prefix mekong-contractors/app run test -- tests/p07-b.test.ts
 npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-b.spec.ts
+npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-verifier-replacement.spec.ts
 ```
+
+Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người.
+
+E2E mới `tests/e2e/p07-verifier-replacement.spec.ts`: đi bằng UI contractor/A/B và Mailpit cho cả decline và withdraw; đổi email chỉ khi được phép, link/actor A cũ bị từ chối, B accept, public chỉ username B. Không tự accept sau login và không dùng edit để thay người; chụp ~1440px/~390px các trạng thái đổi lời mời.
+
 
 ## P07-C · Nhãn xác thực và username công khai
 

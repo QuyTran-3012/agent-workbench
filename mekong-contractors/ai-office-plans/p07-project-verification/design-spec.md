@@ -12,7 +12,7 @@ Trang công khai **G00–G04 theo G00**: xanh rừng, CTA hổ phách, nền sá
 - `mekong-contractors/docs/diagrams/design-system-board.png` — VerificationResponsePanel; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §6.
 - `mekong-contractors/docs/diagrams/ui-wireframes-customer-contractor.png` — T04 gửi đề nghị và C03 danh sách; đối chiếu [ui-ux.md](../../docs/ui-ux.md) §3 T04/C03, §10.
 
-Kịch bản cần kiểm: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify.
+Kịch bản cần kiểm: Nhà thầu mời một email cho bài đã xong; Mailpit nhận link; customer email verified đúng người accept/decline/withdraw, token14ngày/resend/hết hạn; edit rồi cùng khách reverify. Thử cả decline và withdraw → contractor mời B → A/token cũ bị từ chối → B accept, public chỉ username B, vẫn một record/postId và event/audit giữ cả hai khách.
 
 ## P07-C · Nhãn xác thực và username công khai
 
@@ -33,3 +33,7 @@ Lưu ý nguồn có dòng cũ ở Design System §8 gọi board là v0.3/chỉ t
 ## Khác biệt so với hình cũ
 
 Thêm EmailInviteField, ResendAction/WithdrawAction và token-state feedback (đề xuất). One email/verifier,14ngày/single-use; chỉ username public, không email. Edit gỡ verified và reverify cùng customer. DS tên ProjectVerificationBadge ở nguồn là badge bài, không module Project thi công. Bản vẽ chưa phản ánh đầy đủ quyết định 2026-11-27: UI-01 duyệt phần bố cục/control mới; report QA liệt kê lệch theo quyết định, không dựng premoderation/Project từ hình cũ. Thủ tục tranh chấp Admin chưa được chốt; không thay luật token/verified email bằng placeholder.
+
+## Thay người xác thực sau từ chối hoặc rút lại — D-01 (2026-11-27)
+
+Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người.

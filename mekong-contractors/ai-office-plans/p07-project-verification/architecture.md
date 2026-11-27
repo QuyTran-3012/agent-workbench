@@ -6,11 +6,11 @@ Presentation → application use case/policy → domain; infrastructure triển 
 
 ## Module, data model và API
 
-Đề xuất giữ tên VerificationRequest baseline nhưng postId @unique; invitedEmail, verifiedCustomerId, tokenHash/tokenVersion, expiresAt/consumedAt, revisionId, state/version và dấu đã từng xác thực. Một record/post cho toàn vòng đời; token rotate trên cùng record, giữ customer khi edit/withdraw. Lịch sử append-only bằng VerificationEvent (đề xuất) hoặc audit, không nhiều verifier. Public username lấy User.username. Kiểm duplicate records baseline trước unique: conflict thì fail/báo, không tự chọn/xóa người. Hai accept khác key chỉ một write thành công; same-key replay không tạo acceptance mới.
+Đề xuất giữ tên VerificationRequest baseline nhưng postId @unique; invitedEmail, verifiedCustomerId, tokenHash/tokenVersion, expiresAt/consumedAt, revisionId, state/version; điều kiện đổi người theo state decline/withdraw, không theo cờ từng xác thực. Một record/post cho toàn vòng đời; token rotate trên cùng record, giữ customer khi edit; sau decline/withdraw có thể thay invitedEmail/verifier trên record đó. Lịch sử append-only bằng VerificationEvent (đề xuất) hoặc audit, không nhiều verifier đồng thời. Public username lấy User.username. Kiểm duplicate records baseline trước unique: conflict thì fail/báo, không tự chọn/xóa người. Hai accept khác key chỉ một write thành công; same-key replay không tạo acceptance mới.
 
 ### P07-A · Xác thực email một khách mỗi bài
 
-D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước xác thực; sau verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
+D-01: owner bài đã xong gửi link xác thực tới đúng một email; tài khoản customer active có email verified bằng invitedEmail mới accept/decline/withdraw. Unique postId trên một verification record trong transaction; một active invite/post, token hash một lần hạn14ngày, resend void link cũ, chỉ đổi email trước lần xác thực đầu hoặc sau decline/withdraw; khi đang verified không thêm người. Sửa bài verified hạ về Đã xong chưa xác thực và chính customer đó reverify bằng token mới cùng record, giữ lịch sử. Public chỉ username, không email/token. Email qua provider abstraction P02-A, Mailpit dev, gửi sau commit qua outbox/worker concurrency1. Test hai accept độc lập đồng thời chỉ một thành công, sai email, token hết hạn/void/đã dùng, edit rồi cùng khách reverify; chống contractor tự-confirm.
 
 Ownership đề xuất:
 
@@ -23,7 +23,7 @@ Ownership đề xuất:
 
 ### P07-B · Màn mời email và phản hồi xác thực
 
-T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email chỉ trước xác thực; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
+T04 nhập một email cho bài đã xong, gửi/resend/vô hiệu link trước, đổi email trước lần xác thực đầu hoặc sau decline/withdraw; C03/C04 login/email verified match, accept/decline/withdraw và reverify cùng khách. Hiển thị hạn14ngày, sai email/hết hạn/đã dùng/void, không auto accept sau login. Verification link riêng không dùng làm share URL công khai.
 
 ### P07-C · Nhãn xác thực và username công khai
 
@@ -35,7 +35,7 @@ Identity lấy từ session; contractor active/approved/owner; customer D-01 ph�
 
 ## Chi tiết kỹ thuật cần reviewer xem
 
-Edit sau verified giữ nguyên verifier ID/email và unique record; reverify rotate token trên record cũ, không mời thêm người. Đề xuất giữ khóa email/verifier sau lần xác thực đầu kể cả withdraw, tránh đổi khách bằng cách withdraw; lịch sử tách event/audit. Token renewal sau edit không phải record/verifier mới. Không tự chọn người khi migration phát hiện duplicate postId.
+Edit sau verified giữ nguyên verifier ID/email và unique record, chỉ rotate token reverify cho cùng customer. Sau decline hoặc withdraw, contractor được mời email B thay khách cũ trên cùng record unique postId: thay invitedEmail/verifier hiện hành trong transaction, cấp token mới và vô hiệu token cũ, state về invited, bài giữ/trở về Đã xong chưa xác thực. VerificationEvent/audit giữ lịch sử cả khách cũ và B, không xóa; token cũ và khách cũ không còn quyền thao tác. Khi đang verified không đổi email; edit sau verified vẫn reverify cùng customer, không dùng edit để đổi người. Khi thay lời mời, response/withdraw/replay kiểm identity, email và tokenVersion hiện hành, không lấy quyền từ sự kiện lịch sử. Giữ thứ tự khóa post → verification và cập nhật record + event/audit trong cùng transaction, unique postId không đổi. Không tự chọn người khi migration phát hiện duplicate postId.
 
 ## Schema, migration và kiểm chứng
 
