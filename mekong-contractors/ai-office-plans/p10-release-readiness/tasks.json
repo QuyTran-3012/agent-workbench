@@ -1,0 +1,141 @@
+[
+  {
+    "key": "TASK-1001",
+    "title": "P10-A · CI, staging và vận hành",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [],
+    "description": "Làm cổng CI/staging/observability/backup-restore/rollback trong app; runner CI nằm app/scripts vì allowlist không cho sửa workflow ngoài app. Chỉ kiểm migration status và drift giữa DB với Prisma schema của lát release bằng prisma migrate diff --exit-code; có drift hoặc lỗi thì fail, không sửa schema/migration để tự chữa; không deploy production. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P01-D và các lát trong đợt release. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P10-B chỉ đưa lát publication/moderation/verification vào release khi D-01 tương ứng đã đóng; không cho test tự chọn policy.; D-02: P10-B lát nhu cầu/quote/hoàn thành chờ D-02 và P08/P09 liên quan.; D-03: P10-B lát public progress chờ D-03 và P09-A public/P09-C.; MEDIA-01: P10-A backup/lifecycle/budget media và P10-B media E2E chờ chính sách media của lát release.; TECH-01: P10-A CI/staging/provider/topology/backup chờ TECH-01 tương ứng.; DS-01: P10-B đối chiếu UI của lát release cần DS-01 tương ứng; không tạo component ở P10.; UI-01: P10-B các màn mới trong release cần hình/cách QA tương ứng được xử lý; A03/G04 còn thiếu hình đầy đủ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential.",
+    "allowedFiles": [
+      "mekong-contractors/app/scripts/release/",
+      "mekong-contractors/app/ops/",
+      "mekong-contractors/app/docs/operations/",
+      "mekong-contractors/app/tests/release/",
+      "mekong-contractors/app/tests/p10-a.test.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:status",
+      "DATABASE_URL=\"${DATABASE_URL_TEST:?DATABASE_URL_TEST is required}\" npm --prefix mekong-contractors/app exec -- prisma migrate diff --config mekong-contractors/app/prisma.config.ts --from-config-datasource --to-schema mekong-contractors/app/prisma/schema.prisma --exit-code",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p10-a.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration",
+      "npm --prefix mekong-contractors/app run build",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/smoke.spec.ts",
+      "node mekong-contractors/app/scripts/release/check-config.mjs",
+      "node mekong-contractors/app/scripts/release/restore-drill.mjs --dry-run",
+      "node mekong-contractors/app/scripts/release/restore-drill.mjs"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-1002",
+    "title": "P10-B · Luồng tích hợp giữa các vai trò",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [
+      "TASK-1001"
+    ],
+    "description": "Bộ E2E tích hợp trên nhánh release theo tập lát đã chọn: auth approval, guest list/comment, 10/2–5/1, customer isolation/verification, quote/progress và private projection; chạy thật và lưu Playwright report, không thay test từng module. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P10-A và các lát trong đợt release. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P10-B chỉ đưa lát publication/moderation/verification vào release khi D-01 tương ứng đã đóng; không cho test tự chọn policy.; D-02: P10-B lát nhu cầu/quote/hoàn thành chờ D-02 và P08/P09 liên quan.; D-03: P10-B lát public progress chờ D-03 và P09-A public/P09-C.; MEDIA-01: P10-A backup/lifecycle/budget media và P10-B media E2E chờ chính sách media của lát release.; TECH-01: P10-A CI/staging/provider/topology/backup chờ TECH-01 tương ứng.; DS-01: P10-B đối chiếu UI của lát release cần DS-01 tương ứng; không tạo component ở P10.; UI-01: P10-B các màn mới trong release cần hình/cách QA tương ứng được xử lý; A03/G04 còn thiếu hình đầy đủ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential.",
+    "allowedFiles": [
+      "mekong-contractors/app/tests/e2e/release/",
+      "mekong-contractors/app/tests/e2e/fixtures/release.ts",
+      "mekong-contractors/app/tests/p10-b.test.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p10-b.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration",
+      "npm --prefix mekong-contractors/app run build",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/release/ --reporter=html,json"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  }
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "key": "TASK-301",
+    "title": "P03-A · Trang chủ thương hiệu",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "medium",
+    "dependencies": [],
+    "description": "Dựng G00 hero/copy/metadata/menu/liên kết, chỉ liên hệ chính thức; hoàn thiện PublicHeader/PublicNav, PublicButton/contact người quản lý, ProjectCard, HeroBanner/SectionHeading/ServiceItem/ContactBand v0.5 ở lần đầu cần G00. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh/panel ghi ở design-spec.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md, ui-ux.md, design-system.md. Chờ đúng cột §3: P01-C, duyệt G00. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P03-B/C chờ policy publication từ P04-B cho bài đủ điều kiện; nhãn/danh tính verification do P07 sở hữu, không tự suy ra.; MEDIA-01: P03-B/C chờ pipeline derivative đủ điều kiện từ P04-B/P05-A; không tự chọn chuẩn media hoặc cho xem original.; TECH-01: P03-B chờ adapter/provider đọc public và cache có liên quan chưa chốt.; DS-01: P03-A/C chờ brand/token và mức kiểm render của public components v0.5.; UI-01: P03-C chờ duyệt hình G01/G02 mới; P03-A chờ duyệt G00 chi tiết/assets/copy theo cột Chờ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Browser QA chạy kịch bản acceptance, chụp ~1440px/~390px và liệt kê mọi độ lệch so ảnh nguồn.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/app/page.tsx",
+      "mekong-contractors/app/src/components/ui/site-shell.tsx",
+      "mekong-contractors/app/src/components/public/home/",
+      "mekong-contractors/app/src/components/public/public-button.tsx",
+      "mekong-contractors/app/src/components/public/project-card.tsx",
+      "mekong-contractors/app/src/components/public/manager-contact.tsx",
+      "mekong-contractors/app/public/home/",
+      "mekong-contractors/app/tests/p03-a.test.ts",
+      "mekong-contractors/app/tests/e2e/p03-a.spec.ts",
+      "mekong-contractors/app/tests/e2e/fixtures/p03-a.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p03-a.test.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-a.spec.ts"
+    ],
+    "workflow": "frontend-implementation",
+    "requiresUi": true,
+    "touchesBackend": false,
+    "workflowReason": "Triển khai màn/component từ nguồn thiết kế của plan, kiểm browser thật; không thêm use case/API server trong task FE.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "design-spec.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "browser-qa": {
+        "documents": [
+          "design-spec.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    },
+    "browserQa": {
+      "appDir": "mekong-contractors/app",
+      "routes": [
+        "/"
+      ]
+    }
+  },
+  {
+    "key": "TASK-302",
+    "title": "P03-B · Public read API và projection",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [],
+    "description": "Cấp public contractor/post projection, filter địa bàn/dịch vụ, cursor và allowlist; đọc revision public đủ điều kiện, kiểm draft/hidden/private field. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P02-B cho profile, P04-B cho bài. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P03-B/C chờ policy publication từ P04-B cho bài đủ điều kiện; nhãn/danh tính verification do P07 sở hữu, không tự suy ra.; MEDIA-01: P03-B/C chờ pipeline derivative đủ điều kiện từ P04-B/P05-A; không tự chọn chuẩn media hoặc cho xem original.; TECH-01: P03-B chờ adapter/provider đọc public và cache có liên quan chưa chốt.; DS-01: P03-A/C chờ brand/token và mức kiểm render của public components v0.5.; UI-01: P03-C chờ duyệt hình G01/G02 mới; P03-A chờ duyệt G00 chi tiết/assets/copy theo cột Chờ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Test DB riêng tests/db/p03-b.test.ts phải loadWorktreeTestEnv/createTestPrismaClient từ harness, fail nếu thiếu hoặc sai mekong_contractors_test; không fallback dev.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/public-catalog/",
+      "mekong-contractors/app/src/app/api/v1/contractors/",
+      "mekong-contractors/app/src/app/api/v1/posts/[id]/route.ts",
+      "mekong-contractors/app/tests/p03-b.test.ts",
+      "mekong-contractors/app/tests/db/p03-b.test.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p03-b.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p03-b.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-303",
+    "title": "P03-C · Danh sách, profile và trang bài",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "medium",
+    "dependencies": [
+      "TASK-302"
+    ],
+    "description": "Dựng G01/G02/G03 guest, gallery/phone/Zalo/empty/error; bổ sung ContractorCard, ContractorPublicProfile, ShowcasePostDetail/gallery, VideoPlayer và PublicListState v0.5. Dành slot composition rõ cho P05/P06/P07, chưa dựng chức năng của các plan đó. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh/panel ghi ở design-spec.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md, ui-ux.md, design-system.md. Chờ đúng cột §3: P01-C, P03-B. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P03-B/C chờ policy publication từ P04-B cho bài đủ điều kiện; nhãn/danh tính verification do P07 sở hữu, không tự suy ra.; MEDIA-01: P03-B/C chờ pipeline derivative đủ điều kiện từ P04-B/P05-A; không tự chọn chuẩn media hoặc cho xem original.; TECH-01: P03-B chờ adapter/provider đọc public và cache có liên quan chưa chốt.; DS-01: P03-A/C chờ brand/token và mức kiểm render của public components v0.5.; UI-01: P03-C chờ duyệt hình G01/G02 mới; P03-A chờ duyệt G00 chi tiết/assets/copy theo cột Chờ.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Browser QA chạy kịch bản acceptance, chụp ~1440px/~390px và liệt kê mọi độ lệch so ảnh nguồn.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/app/contractors/",
+      "mekong-contractors/app/src/components/public/catalog/",
+      "mekong-contractors/app/src/components/public/contractor-contact.tsx",
+      "mekong-contractors/app/src/components/public/public-list-state.tsx",
+      "mekong-contractors/app/tests/p03-c.test.ts",
+      "mekong-contractors/app/tests/e2e/p03-c.spec.ts",
+      "mekong-contractors/app/tests/e2e/fixtures/p03-c.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p03-c.test.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-c.spec.ts"
+    ],
+    "workflow": "frontend-implementation",
+    "requiresUi": true,
+    "touchesBackend": false,
+    "workflowReason": "Triển khai màn/component từ nguồn thiết kế của plan, kiểm browser thật; không thêm use case/API server trong task FE.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "design-spec.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "browser-qa": {
+        "documents": [
+          "design-spec.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    },
+    "browserQa": {
+      "appDir": "mekong-contractors/app",
+      "routes": [
+        "/contractors",
+        "/contractors/fixture-contractor-approved-001",
+        "/contractors/fixture-contractor-approved-001/posts/fixture-post-001"
+      ]
+    }
+  }
+]

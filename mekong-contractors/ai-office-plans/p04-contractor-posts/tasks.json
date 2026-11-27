@@ -1,0 +1,224 @@
+[
+  {
+    "key": "TASK-401",
+    "title": "P04-A · CRUD bài và revision",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [],
+    "description": "CRUD draft Title/detail, tạo immutable revision, expectedVersion và guard approved/active/owner; giữ draft độc lập publication policy. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P02-B. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P04-B và publish/hide ở P04-C chờ policy hiện bài và hiệu lực revision/xác nhận; P04-A nháp/revision không chờ policy xuất bản.; MEDIA-01: P04-B và upload/quota UI P04-C chờ byte/duration/codec, quota tổng, retention/budget qua P05-A; 10/2 đã chốt.; TECH-01: P04-B chờ storage/worker adapter liên quan; P04-A dùng persistence nền đã bàn giao.; DS-01: P04-C chờ tokens/component và kiểm render.; UI-01: P04-C chờ duyệt hình T02 mới; T03 dùng panel Nhà thầu và board, khung D-01 không giải quyết policy.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Test DB riêng tests/db/p04-a.test.ts phải loadWorktreeTestEnv/createTestPrismaClient từ harness, fail nếu thiếu hoặc sai mekong_contractors_test; không fallback dev. Task này thay đổi dữ liệu và sửa schema: sửa shared mekong-contractors/app/prisma/schema.prisma ; tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p04_a khi có schema delta, rồi chạy db:generate và dùng typed Prisma client. Tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay migration_lock.toml. Không có schema delta thì bỏ qua migration, không tạo migration rỗng. Trước Start chờ P02-B (TASK-202) COMPLETED và đã merge vào mekong-contractors; không chạy song song với bất kỳ task sửa schema nào. Giữ nguyên dependency §3; đây là cổng tuần tự hóa file dùng chung, khác plan ghi ở description. ",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/showcase/drafts/",
+      "mekong-contractors/app/src/app/api/v1/contractor/posts/route.ts",
+      "mekong-contractors/app/src/app/api/v1/contractor/posts/[id]/route.ts",
+      "mekong-contractors/app/tests/p04-a.test.ts",
+      "mekong-contractors/app/tests/db/p04-a.test.ts",
+      "mekong-contractors/app/prisma/schema.prisma",
+      "mekong-contractors/app/prisma/migrations/"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:migrate -- --name p04_a",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run db:status",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p04-a.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p04-a.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-402",
+    "title": "P04-B · Gắn media và trạng thái xuất bản",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [
+      "TASK-401"
+    ],
+    "description": "Gắn slot asset đúng revision, quota 10/2 đồng thời; xuất bản/ẩn theo D-01, kiểm asset usable và invalidation public cache. Không quyết định publication trước khi D-01 chốt. Mở requirements.md, architecture.md, acceptance.md, plan.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md. Chờ đúng cột §3: P04-A, P05-A, D-01. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P04-B và publish/hide ở P04-C chờ policy hiện bài và hiệu lực revision/xác nhận; P04-A nháp/revision không chờ policy xuất bản.; MEDIA-01: P04-B và upload/quota UI P04-C chờ byte/duration/codec, quota tổng, retention/budget qua P05-A; 10/2 đã chốt.; TECH-01: P04-B chờ storage/worker adapter liên quan; P04-A dùng persistence nền đã bàn giao.; DS-01: P04-C chờ tokens/component và kiểm render.; UI-01: P04-C chờ duyệt hình T02 mới; T03 dùng panel Nhà thầu và board, khung D-01 không giải quyết policy.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Test DB riêng tests/db/p04-b.test.ts phải loadWorktreeTestEnv/createTestPrismaClient từ harness, fail nếu thiếu hoặc sai mekong_contractors_test; không fallback dev. Task này thay đổi dữ liệu và sửa schema: sửa shared mekong-contractors/app/prisma/schema.prisma ; tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p04_b khi có schema delta, rồi chạy db:generate và dùng typed Prisma client. Tuyệt đối không sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã tồn tại hay migration_lock.toml. Không có schema delta thì bỏ qua migration, không tạo migration rỗng. Trước Start chờ P05-A (TASK-501) COMPLETED và đã merge vào mekong-contractors; không chạy song song với bất kỳ task sửa schema nào. Giữ nguyên dependency §3; đây là cổng tuần tự hóa file dùng chung, khác plan ghi ở description. ",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/showcase/publication/",
+      "mekong-contractors/app/src/app/api/v1/contractor/posts/[id]/publications/",
+      "mekong-contractors/app/src/app/api/v1/contractor/posts/[id]/media/",
+      "mekong-contractors/app/tests/p04-b.test.ts",
+      "mekong-contractors/app/tests/db/p04-b.test.ts",
+      "mekong-contractors/app/prisma/schema.prisma",
+      "mekong-contractors/app/prisma/migrations/"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:migrate -- --name p04_b",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run db:status",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p04-b.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p04-b.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-403",
+    "title": "P04-C · Màn danh sách và editor",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "medium",
+    "dependencies": [
+      "TASK-402"
+    ],
+    "description": "Dựng T02/T03 draft → preview → gửi, publish/hide, upload/quota và giữ phần nhập khi lỗi; vị trí Đề nghị khách xác thực dẫn T04 chỉ khi P07-B đã có. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh/panel ghi ở design-spec.md; đối chiếu nguồn repo mekong-contractors/ai-office-plan.md §3 và docs/business-flow.md, access-and-content.md, software-architecture.md, system-design.md, ui-ux.md, design-system.md. Chờ đúng cột §3: P01-C, P04-B. Prerequisite khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; dependency JSON chỉ giữ key cùng plan. Cổng phần liên quan: D-01: P04-B và publish/hide ở P04-C chờ policy hiện bài và hiệu lực revision/xác nhận; P04-A nháp/revision không chờ policy xuất bản.; MEDIA-01: P04-B và upload/quota UI P04-C chờ byte/duration/codec, quota tổng, retention/budget qua P05-A; 10/2 đã chốt.; TECH-01: P04-B chờ storage/worker adapter liên quan; P04-A dùng persistence nền đã bàn giao.; DS-01: P04-C chờ tokens/component và kiểm render.; UI-01: P04-C chờ duyệt hình T02 mới; T03 dùng panel Nhà thầu và board, khung D-01 không giải quyết policy.. Cấm sửa mekong-contractors/demo/, các project khác và .env*; không đọc/chép credential. Browser QA chạy kịch bản acceptance, chụp ~1440px/~390px và liệt kê mọi độ lệch so ảnh nguồn.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/app/contractor/posts/page.tsx",
+      "mekong-contractors/app/src/app/contractor/posts/new/",
+      "mekong-contractors/app/src/app/contractor/posts/[id]/edit/",
+      "mekong-contractors/app/src/components/showcase-editor/",
+      "mekong-contractors/app/tests/p04-c.test.ts",
+      "mekong-contractors/app/tests/e2e/p04-c.spec.ts",
+      "mekong-contractors/app/tests/e2e/fixtures/p04-c.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test -- tests/p04-c.test.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p04-c.spec.ts"
+    ],
+    "workflow": "frontend-implementation",
+    "requiresUi": true,
+    "touchesBackend": false,
+    "workflowReason": "Triển khai màn/component từ nguồn thiết kế của plan, kiểm browser thật; không thêm use case/API server trong task FE.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "design-spec.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "browser-qa": {
+        "documents": [
+          "design-spec.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    },
+    "browserQa": {
+      "appDir": "mekong-contractors/app",
+      "routes": [
+        "/contractor/posts",
+        "/contractor/posts/new",
+        "/contractor/posts/fixture-post-001/edit"
+      ]
+    }
+  }
+]

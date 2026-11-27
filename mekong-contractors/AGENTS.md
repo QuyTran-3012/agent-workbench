@@ -7,7 +7,7 @@ Read `context.md` and `memory.md` before project work. Use the skill catalogue i
 ## Project rules
 
 - The target platform is a responsive web application for customers, contractors and Admin, used in desktop and phone browsers. Do not add native apps, Expo or app-store work without a new user request.
-- The project is currently documentation only. Do not treat proposed technology, workflow details, estimates or security controls as implemented or approved.
+- Application code lives in `app/` and is built through AI Office plans (see `ai-office-plan.md`); the integration branch is `mekong-contractors`. Only what a completed, reviewed AI Office task delivered counts as implemented. Do not treat other proposed technology, workflow details, estimates or security controls as implemented or approved.
 - `docs/business-flow.md` is the user-approved business baseline. `business-features.md` and `docs/access-and-content.md` summarize it. `project-definition.md` is an index; historical proposals/estimates live under `docs/archive/` and must not override current scope.
 - Customers may browse public contractor content without signing in. They need an account and sign-in to verify a specific house/project for a contractor or save favorites. Customer project verification is distinct from Admin approval of contractor login and from construction completion acceptance. Do not restore the superseded assumption that customer accounts are entirely out of scope.
 - Public comments remain available without login, capped at 5 images and 1 video per submission. Contractor showcase posts allow at most 10 images and 2 videos each. Customer confirmation targets a specific post/revision; favorites are private per customer.
@@ -18,7 +18,7 @@ Read `context.md` and `memory.md` before project work. Use the skill catalogue i
 - Reuse patterns from `../personal-workspace/` only after checking its current implementation and applicable rules. Keep this project's future application, database, credentials and user data separate.
 - Recalculate effort, schedule and commercial estimates for the responsive web scope. Previous native-app estimates are superseded and must not be used as the current quote.
 - Update `context.md` when adding, moving or removing project documents. Write documents in Vietnamese and rule files in English.
-- The four design documents and drawings under `docs/` are synchronized with the approved business baseline, but technical/UI proposals still await review. D-01–D-03 remain explicitly unresolved details in Business Flow; do not invent their resolution or start application coding, Spec Kit plan/tasks, migrations or deployment from this documentation-only request.
+- The four design documents and drawings under `docs/` are synchronized with the approved business baseline, but technical/UI proposals still await review. D-01–D-03 remain explicitly unresolved details in Business Flow; do not invent their resolution. Code, migrations and deployment happen only through an approved AI Office plan task; do not start them from a documentation request.
 
 ## Project skills
 
@@ -31,7 +31,7 @@ Read the matching local SKILL.md before use; agents that do not discover nested 
 | ui-ux-pro-max | `.claude/skills/ui-ux-pro-max/SKILL.md` | UX flows, screen structure, wireframes and accessibility |
 | design-system-patterns | `.claude/skills/design-system-patterns/SKILL.md` | Token hierarchy, component states and governance |
 
-For the current review, use skills to author documents and static diagrams only. Upstream implementation examples or optional automation do not authorize application code, migrations, provisioning or deployment. Keep `docs/design-system.md` as the single design-system proposal; do not generate a duplicate MASTER.md.
+For documentation requests, use skills to author documents and static diagrams only. Upstream implementation examples or optional automation do not authorize application code, migrations, provisioning or deployment outside an approved AI Office task. Keep `docs/design-system.md` as the single design-system proposal; do not generate a duplicate MASTER.md.
 
 ## NotebookLM
 

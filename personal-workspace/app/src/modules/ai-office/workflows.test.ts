@@ -5,9 +5,29 @@ import {
   workflowSnapshot,
   WorkflowValidationError,
   WorkflowDef,
+  DESIGN_STAGE_IDS,
 } from "./workflows"
 
 describe("workflows module", () => {
+  it("frontend-implementation has no active design stage, so Start needs no design approval", async () => {
+    const wf = (await loadWorkflows()).get("frontend-implementation")!
+    const resolved = resolveWorkflowStages(wf, {
+      requiresUi: true,
+      touchesBackend: false,
+      releaseRequested: false,
+      browserQaRequested: true,
+    })
+    expect(resolved.filter((s) => !s.skipped && DESIGN_STAGE_IDS.has(s.id))).toEqual([])
+    expect(resolved.filter((s) => !s.skipped).map((s) => s.id)).toEqual([
+      "approval",
+      "implementation",
+      "verification",
+      "browser-qa",
+      "git",
+      "final-review",
+    ])
+  })
+
   it("rejects a workflow with an unknown key or an expression in when", async () => {
     // 1. Unknown key at root
     const invalidYamlUnknownRoot = `
@@ -251,11 +271,12 @@ stages:
     expect(snap.stages).toEqual(def.stages)
   })
 
-  it("loads all 6 default workflow YAML files without error and with description", async () => {
+  it("loads all 7 default workflow YAML files without error and with description", async () => {
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(6)
+    expect(workflows.size).toBe(7)
     expect(workflows.has("full-sdlc")).toBe(true)
     expect(workflows.has("frontend-feature")).toBe(true)
+    expect(workflows.has("frontend-implementation")).toBe(true)
     expect(workflows.has("backend-feature")).toBe(true)
     expect(workflows.has("small-change")).toBe(true)
     expect(workflows.has("bugfix")).toBe(true)
@@ -391,7 +412,7 @@ stages:
     ])
 
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(6)
+    expect(workflows.size).toBe(7)
 
     for (const [id, wf] of workflows.entries()) {
       for (const requiresUi of [true, false]) {

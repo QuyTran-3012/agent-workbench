@@ -142,7 +142,19 @@ export class PlanningStageError extends Error {
   }
 }
 
-const STAGE_DEFS: Record<PlanningStage, { role: string; cli: ValidCli; files: string[]; task: string }> = {
+/** Composite SHA-256 over `name:sha256` lines of the plan artifacts, sorted by name. */
+export function computePlanDigest(artifacts: Record<string, { sha256: string }>): string {
+  const input = Object.keys(artifacts).sort().map((k) => `${k}:${artifacts[k].sha256}`).join("\n")
+  return createHash("sha256").update(input).digest("hex")
+}
+
+/** The planning lane a request gets: every stage with UI, only planning for small non-UI work. */
+export function planningStagesFor(request: { requiresUi?: boolean | null; workflowId?: string | null }): PlanningStage[] {
+  if (request.requiresUi) return [...PLANNING_STAGES]
+  return ["small-change", "hotfix"].includes(request.workflowId ?? "") ? ["planning"] : ["requirements", "architecture", "planning"]
+}
+
+export const STAGE_DEFS: Record<PlanningStage, { role: string; cli: ValidCli; files: string[]; task: string }> = {
   requirements: {
     role: "requirement-analyst",
     cli: "claude",
@@ -203,6 +215,7 @@ const TASKS_JSON_GUIDE = [
   "Choosing workflow per task:",
   "- several modules touching both DB/API and UI → full-sdlc",
   "- new UI screen/page → frontend-feature",
+  "- new UI screen/page whose design is already approved (wireframes or design system exist) → frontend-implementation",
   "- new backend capability (table, API, worker) → backend-feature",
   "- small fix or tweak to something existing, UI or backend → small-change",
   "- a specific bug → bugfix",
@@ -430,10 +443,8 @@ export async function runPlanningPipeline(
   }
   const loadedWorkflowIds = new Set(workflowDefs?.keys() ?? [])
 
-  const compact = !request.requiresUi && ["small-change", "hotfix"].includes(request.workflowId ?? "")
-  const stages: PlanningStage[] = request.requiresUi
-    ? [...PLANNING_STAGES]
-    : compact ? ["planning"] : ["requirements", "architecture", "planning"]
+  const stages = planningStagesFor(request)
+  const compact = stages.length === 1
 
   const cliFor = (stage: PlanningStage): ValidCli => {
     const c = profileMap.get(`${stage}::${STAGE_DEFS[stage].role}`)?.cli
@@ -629,9 +640,7 @@ export async function runPlanningPipeline(
   }
 
   // 6. Compute composite SHA-256 digest of all plan artifacts in sorted order
-  const sortedKeys = Object.keys(allArtifacts).sort()
-  const compositeInput = sortedKeys.map((k) => `${k}:${allArtifacts[k].sha256}`).join("\n")
-  const compositeDigest = createHash("sha256").update(compositeInput).digest("hex")
+  const compositeDigest = computePlanDigest(allArtifacts)
 
   // 7. Submit Plan into DB transactionally
   const submittedPlan = await submitPlanService(

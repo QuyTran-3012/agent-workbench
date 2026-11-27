@@ -52,6 +52,7 @@ const REWRITABLE_STATES = new Set(["WAITING_APPROVAL"])
 const FALLBACK_WORKFLOW_IDS = [
   "full-sdlc",
   "frontend-feature",
+  "frontend-implementation",
   "backend-feature",
   "small-change",
   "bugfix",
