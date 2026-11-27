@@ -9,6 +9,7 @@ Mục lục tài liệu của dự án Nhà Thầu Miền Tây.
 | `project-definition.md` | Chỉ mục hiện hành; bản tổng hợp/dự toán trước khi chốt nghiệp vụ được lưu trong archive |
 | `project-plan.md` | Checklist tài liệu và triển khai, kèm bảng theo dõi để người dùng cập nhật |
 | `plan-demo.md` | Kế hoạch demo frontend với dữ liệu và login mô phỏng, 9 nhóm màn hình, 5 phần công việc và bảng theo dõi; đã dựng bản demo ở `demo/`, còn các mục kiểm tra Phần 5 |
+| `ai-office-plan.md` | Kế hoạch làm app Mekong bằng AI Office: các đợt P01–P10, nguồn hình cho task UI, cấu hình stage, điểm duyệt còn mở (chuyển từ `personal-workspace/ai-office/` ngày 2026-11-27) |
 | `demo/` | App Next.js demo (dữ liệu và đăng nhập mô phỏng), chạy theo `demo/README.md` |
 | `docs/README.md` | Trạng thái đồng bộ, ma trận truy vết BF/FR, bản vẽ hiện hành và chi tiết còn mở |
 | `docs/business-flow.md` | Baseline nghiệp vụ đã chốt: public/comment không login; customer login xác thực công trình/lưu yêu thích; nhu cầu/báo giá nội bộ và tiến độ read-only |
