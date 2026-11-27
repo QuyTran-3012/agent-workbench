@@ -484,4 +484,86 @@ describe("MissionControl", () => {
     expect(htmlP2.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,000 / $0.04")
   })
+
+  it("wraps the context control row at narrow viewports so action buttons are not clipped", () => {
+    const contextGroups = [
+      { id: "req-1", title: "P01 · Plan One", planId: "plan-1", tasks: [] },
+    ]
+    const html = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={{ ...labels, overviewActions: { runAll: "Chạy tất cả task" } }}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    const controlRow = html.match(/<div[^>]*data-testid="context-control-row"[^>]*>/)?.[0] ?? ""
+    expect(controlRow).toContain("flex-wrap")
+    expect(controlRow).toContain("min-w-0")
+    expect(html).toContain("Chạy tất cả task")
+  })
+
+  it("computes runs, tokens, and cost task-scoped when a single task is selected, falling back to plan then project", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Plan One",
+        tasks: [
+          { id: "t1", key: "TASK-101", title: "Task 101" },
+          { id: "t2", key: "TASK-102", title: "Task 102" },
+        ],
+      },
+    ]
+    const contextStats = {
+      t1: { runs: 17, inputTokens: 1700, outputTokens: 850, costUsd: 0.17, hasUsage: true },
+      t2: { runs: 3, inputTokens: 300, outputTokens: 150, costUsd: 0.03, hasUsage: true },
+      "req-1": { runs: 2, inputTokens: 200, outputTokens: 100, costUsd: 0.02, hasUsage: true },
+      "req-other": { runs: 5, inputTokens: 500, outputTokens: 250, costUsd: 0.05, hasUsage: true },
+    }
+
+    // Task-scoped (t1): 17 runs, 2,550 / $0.17
+    const htmlTask = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+        contextStats={contextStats}
+      />
+    )
+    expect(htmlTask.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">17</dd>")
+    expect(htmlTask.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("2,550 / $0.17")
+
+    // Plan-scoped (req-1): 17 + 3 + 2 = 22 runs, 3,300 / $0.22
+    const htmlPlan = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+        contextStats={contextStats}
+      />
+    )
+    expect(htmlPlan.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">22</dd>")
+    expect(htmlPlan.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("3,300 / $0.22")
+
+    // Project-scoped fallback: 17 + 3 + 2 + 5 = 27 runs
+    const htmlProject = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        contextStats={contextStats}
+      />
+    )
+    expect(htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">27</dd>")
+    expect(htmlProject.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,050 / $0.27")
+  })
 })

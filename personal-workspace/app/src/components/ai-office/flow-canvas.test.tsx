@@ -764,5 +764,68 @@ describe("FlowCanvas component", () => {
       expect(edgeHtml).toContain("#94a3b8")
       expect(edgeHtml).not.toContain("#10b981")
     })
+
+    it("draws edge between two pending (idle) stages grey even when an explicit completed handoff exists, and paints green only when source stage has run or completed", () => {
+      const layout = buildFlowLayout({
+        lanes: {
+          execution: ["implementation", "verification", "security", "git"],
+        },
+        nodes: {
+          implementation: { status: "completed" },
+          verification: { status: "completed" },
+          // security and git are both still idle ("Chờ")
+        },
+        edges: {
+          "implementation->verification": "completed",
+          "security->git": "completed",
+        },
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+      })
+
+      const completedEdge = layout.flowEdges.find((e) => e.id === "implementation->verification")!
+      expect(completedEdge.data?.status).toBe("completed")
+
+      const pendingPairEdge = layout.flowEdges.find((e) => e.id === "security->git")!
+      expect(pendingPairEdge.data?.status).toBe("idle")
+
+      const pendingEdgeHtml = renderToString(
+        <svg>
+          <HandoffFlowEdge
+            id="security->git"
+            source="security"
+            target="git"
+            sourceX={0}
+            sourceY={0}
+            targetX={100}
+            targetY={0}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ status: "completed", from: "security", to: "git", fromStatus: "idle", toStatus: "idle" }}
+          />
+        </svg>
+      )
+      expect(pendingEdgeHtml).toContain("#94a3b8")
+      expect(pendingEdgeHtml).not.toContain("#10b981")
+
+      const activeSourceEdgeHtml = renderToString(
+        <svg>
+          <HandoffFlowEdge
+            id="implementation->verification"
+            source="implementation"
+            target="verification"
+            sourceX={0}
+            sourceY={0}
+            targetX={100}
+            targetY={0}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ status: "completed", from: "implementation", to: "verification", fromStatus: "completed", toStatus: "idle" }}
+          />
+        </svg>
+      )
+      expect(activeSourceEdgeHtml).toContain("#10b981")
+      expect(activeSourceEdgeHtml).not.toContain("#94a3b8")
+    })
   })
 })

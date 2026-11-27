@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   listPlans: vi.fn(),
   listTasks: vi.fn(),
   getLatestEvents: vi.fn(),
+  agentRunFindMany: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
   }),
@@ -37,6 +38,14 @@ vi.mock("@/modules/ai-office/events", () => ({
   getLatestEvents: mocks.getLatestEvents,
 }))
 
+vi.mock("@/server/db", () => ({
+  prisma: {
+    aiOfficeAgentRun: {
+      findMany: mocks.agentRunFindMany,
+    },
+  },
+}))
+
 import AiOfficePage from "./page"
 
 describe("AiOfficePage", () => {
@@ -47,6 +56,7 @@ describe("AiOfficePage", () => {
     mocks.listRequests.mockResolvedValue([])
     mocks.listPlans.mockResolvedValue([])
     mocks.listTasks.mockResolvedValue([])
+    mocks.agentRunFindMany.mockResolvedValue([])
   })
 
   test("rejects regular users with notFound (404)", async () => {
@@ -200,5 +210,42 @@ describe("AiOfficePage", () => {
     // Only selected plan's tasks appear in task optgroup
     expect(selectBlock.replaceAll("<!-- -->", "")).toContain("TASK-2 · Kho")
     expect(selectBlock.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · Init")
+  })
+
+  test("aggregates batched agent runs per task and plan so task-scoped runs/tokens/cost are accurate even outside event window", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.getLocale.mockResolvedValue("vi")
+    mocks.listProjects.mockResolvedValue([{ id: "p1", name: "Project 1" }])
+    mocks.listRequests.mockResolvedValue([{ id: "req-1", projectId: "p1", title: "P01 · Plan" }])
+    mocks.listPlans.mockResolvedValue([{ id: "plan-1", requestId: "req-1", status: "active", planVersion: 1 }])
+    mocks.listTasks.mockResolvedValue([
+      { id: "t-101", planId: "plan-1", key: "TASK-101", title: "Task 101", state: "COMPLETED" },
+    ])
+    mocks.getLatestEvents.mockResolvedValue([])
+    mocks.agentRunFindMany.mockResolvedValue([
+      ...Array.from({ length: 17 }, () => ({
+        requestId: null,
+        inputTokens: 100,
+        outputTokens: 50,
+        costUsd: 0.01,
+        taskRun: { taskId: "t-101" },
+      })),
+      {
+        requestId: "req-1",
+        inputTokens: 200,
+        outputTokens: 100,
+        costUsd: 0.02,
+        taskRun: null,
+      },
+    ])
+
+    const html = renderToString(
+      await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-1" }) })
+    )
+
+    expect(mocks.agentRunFindMany).toHaveBeenCalledTimes(1)
+    // Plan req-1 selected: 17 task runs + 1 planning run = 18
+    expect(html.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">18</dd>")
+    expect(html.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("2,850 / $0.19")
   })
 })

@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronDown, Workflow } from "lucide-react"
 
-import { MissionControl } from "@/components/ai-office/mission-control"
+import { MissionControl, type ContextRunStats } from "@/components/ai-office/mission-control"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
@@ -19,6 +19,7 @@ import { initialMissionState, projectEvents } from "@/modules/ai-office/event-pr
 import { getLatestEvents } from "@/modules/ai-office/events"
 import { listPlansService, listProjectsService, listRequestsService, listTasksService } from "@/modules/ai-office/service"
 import type { TaskState } from "@/modules/ai-office/types"
+import { prisma } from "@/server/db"
 import { requireUser } from "@/server/session"
 
 const EVENT_WINDOW = 2000
@@ -54,10 +55,48 @@ export default async function AiOfficePage({
   const selectedRequest = activePlans.find(({ request }) =>
     request.id === params?.request && request.projectId === project?.id
   )?.request.id
-  const [events, tasks] = project ? await Promise.all([
+  const [events, tasks, agentRuns] = project ? await Promise.all([
     getLatestEvents(project.id, EVENT_WINDOW),
     listTasksService({ projectId: project.id }),
-  ]) : [[], []]
+    prisma.aiOfficeAgentRun.findMany({
+      where: {
+        OR: [
+          { request: { projectId: project.id } },
+          { taskRun: { task: { plan: { request: { projectId: project.id } } } } },
+        ],
+      },
+      select: {
+        requestId: true,
+        inputTokens: true,
+        outputTokens: true,
+        costUsd: true,
+        taskRun: { select: { taskId: true } },
+      },
+    }),
+  ]) : [[], [], []]
+  const contextStats: Record<string, ContextRunStats> = {}
+  for (const run of agentRuns) {
+    const ctxId = run.taskRun?.taskId ?? run.requestId
+    if (!ctxId) continue
+    const entry = contextStats[ctxId] ?? {
+      runs: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: null,
+      hasUsage: false,
+    }
+    entry.runs += 1
+    if (typeof run.inputTokens === "number" || typeof run.outputTokens === "number") {
+      entry.hasUsage = true
+      entry.inputTokens += run.inputTokens ?? 0
+      entry.outputTokens += run.outputTokens ?? 0
+    }
+    if (typeof run.costUsd === "number") {
+      entry.hasUsage = true
+      entry.costUsd = (entry.costUsd ?? 0) + run.costUsd
+    }
+    contextStats[ctxId] = entry
+  }
   const state = project ? projectEvents(initialMissionState(), events) : null
   if (state) {
     for (const task of tasks) {
@@ -173,6 +212,7 @@ export default async function AiOfficePage({
           initialState={state}
           initialContext={selectedRequest}
           contextGroups={contextGroups}
+          contextStats={contextStats}
           projectId={project.id}
           labels={t.aiOffice.mission}
         />

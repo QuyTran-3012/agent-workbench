@@ -234,7 +234,9 @@ export function HandoffFlowEdge({
   const isSelected = Boolean(data?.isSelected)
   const from = (data?.from as string) ?? ""
   const to = (data?.to as string) ?? ""
+  const fromStatus = data?.fromStatus as NodeStatus | undefined
   const isNeutralEdge = from === "git" && to === "final-review"
+  const isSourcePending = fromStatus === "idle"
   const isAnimated = !isNeutralEdge && status === "transferring"
   const onSelect = data?.onSelect as
     | ((edgeId: string, from: string, to: string) => void)
@@ -242,8 +244,8 @@ export function HandoffFlowEdge({
 
   let strokeColor = "#94a3b8" // grey otherwise
   if (!isNeutralEdge) {
-    if (status === "completed") {
-      strokeColor = "#10b981" // green when completed
+    if (status === "completed" && !isSourcePending) {
+      strokeColor = "#10b981" // green when completed and source stage has run or completed
     } else if (status === "failed") {
       strokeColor = "#ef4444" // red when failed
     } else if (status === "transferring") {
@@ -617,11 +619,17 @@ export function buildFlowLayout({
     if (prevLaneLastStage && lane.stages.length > 0) {
       const firstStage = lane.stages[0]
       const edgeKey = `${prevLaneLastStage}->${firstStage}`
-      const edgeStatus = resolveEdgeStatus(
+      const fromStatus = statusOf(prevLaneLastStage)
+      const toStatus = statusOf(firstStage)
+      const rawEdgeStatus = resolveEdgeStatus(
         edges[edgeKey],
-        statusOf(prevLaneLastStage),
-        statusOf(firstStage)
+        fromStatus,
+        toStatus
       )
+      const edgeStatus =
+        rawEdgeStatus === "completed" && fromStatus === "idle"
+          ? "idle"
+          : rawEdgeStatus
       const isEdgeSelected =
         currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
 
@@ -637,6 +645,8 @@ export function buildFlowLayout({
           status: edgeStatus,
           from: prevLaneLastStage,
           to: firstStage,
+          fromStatus,
+          toStatus,
           isSelected: isEdgeSelected,
           onSelect: (edgeId: string, from: string, to: string) =>
             onSelect?.({ type: "edge", edgeId, from, to }),
@@ -694,13 +704,19 @@ export function buildFlowLayout({
         const nextRow = rowOf(idx + 1)
         const edgeKey = `${stage}->${nextStage}`
         const isNeutralEdge = stage === "git" && nextStage === "final-review"
-        const edgeStatus = isNeutralEdge
+        const fromStatus = statusOf(stage)
+        const toStatus = statusOf(nextStage)
+        const rawEdgeStatus = isNeutralEdge
           ? "idle"
           : resolveEdgeStatus(
               edges[edgeKey],
-              statusOf(stage),
-              statusOf(nextStage)
+              fromStatus,
+              toStatus
             )
+        const edgeStatus =
+          rawEdgeStatus === "completed" && fromStatus === "idle"
+            ? "idle"
+            : rawEdgeStatus
         const isEdgeSelected =
           currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
 
@@ -717,6 +733,8 @@ export function buildFlowLayout({
             status: edgeStatus,
             from: stage,
             to: nextStage,
+            fromStatus,
+            toStatus,
             isSelected: isEdgeSelected,
             onSelect: (edgeId: string, from: string, to: string) =>
               onSelect?.({ type: "edge", edgeId, from, to }),

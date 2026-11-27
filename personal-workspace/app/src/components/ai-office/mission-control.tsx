@@ -52,6 +52,14 @@ export interface MissionLabels {
   overviewActions?: OverviewActionsLabels
 }
 
+export interface ContextRunStats {
+  runs: number
+  inputTokens: number
+  outputTokens: number
+  costUsd: number | null
+  hasUsage?: boolean
+}
+
 export interface MissionControlProps {
   initialState: MissionState
   projectId: string
@@ -60,6 +68,7 @@ export interface MissionControlProps {
   live?: boolean
   initialContext?: string
   contextGroups?: Array<{ id: string; title: string; planId?: string; tasks: Array<{ id: string; key: string; title: string }> }>
+  contextStats?: Record<string, ContextRunStats>
 }
 
 function determineLatestContext(state: MissionState): string {
@@ -114,7 +123,7 @@ function getContextOptions(state: MissionState, planLabel: string): Array<{ id: 
   })
 }
 
-export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups }: MissionControlProps) {
+export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups, contextStats }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
   const [selectedContext, setSelectedContext] = useState<string | null>(initialContext ?? null)
   const [taskFilter, setTaskFilter] = useState<"all" | "errors" | "needsYou">("all")
@@ -228,17 +237,30 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return new Set<string>(selectedPlanGroup.tasks.map((t) => t.id))
   }, [selectedPlanGroup])
 
+  const isProjectContext = currentContext === "project"
+  const isRequestContext = Boolean(
+    !isProjectContext && contextGroups?.some((group) => group.id === currentContext)
+  )
+  const isTaskContext = !isProjectContext && !isRequestContext
+
+  const scopedContextIds = useMemo(() => {
+    if (isProjectContext) return null
+    if (isRequestContext && planContextIds) return planContextIds
+    if (isTaskContext) return new Set<string>([currentContext])
+    return null
+  }, [isProjectContext, isRequestContext, isTaskContext, planContextIds, currentContext])
+
   const scopedNodes = useMemo(() => {
     const entries = Object.entries(allNodes ?? {})
-    if (!planContextIds) return entries.map(([, n]) => n)
+    if (!scopedContextIds) return entries.map(([, n]) => n)
     return entries
       .filter(([k]) => {
         const idx = k.indexOf(":")
         const ctx = idx > 0 ? k.slice(0, idx) : ""
-        return planContextIds.has(ctx)
+        return scopedContextIds.has(ctx)
       })
       .map(([, n]) => n)
-  }, [allNodes, planContextIds])
+  }, [allNodes, scopedContextIds])
 
   const scopedTasks = useMemo(() => {
     if (!planTaskIds) return tasks
@@ -251,20 +273,40 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return res
   }, [tasks, planTaskIds])
 
-  // Tile 1: count of run.started events matching current context (or all runs of selected plan / project)
+  // Tile 1: count of runs matching current context (task-scoped -> plan-scoped -> project-scoped)
   const runsCount = useMemo(() => {
+    if (contextStats) {
+      let total = 0
+      if (scopedContextIds) {
+        for (const id of scopedContextIds) {
+          total += contextStats[id]?.runs ?? 0
+        }
+      } else {
+        for (const stat of Object.values(contextStats)) {
+          total += stat.runs
+        }
+      }
+      if (log && log.length > 0 && initialState.lastEventId !== null) {
+        const baseline = BigInt(initialState.lastEventId)
+        for (const e of log) {
+          if (e.type !== "run.started") continue
+          if (BigInt(e.id) <= baseline) continue
+          if (!scopedContextIds || scopedContextIds.has(eventContext(e))) {
+            total += 1
+          }
+        }
+      }
+      return total
+    }
     if (!log || log.length === 0) return 0
     return log.filter((e) => {
       if (e.type !== "run.started") return false
-      if (currentContext === "project") return true
-      if (selectedPlanGroup && currentContext === selectedPlanGroup.id && planContextIds) {
-        return planContextIds.has(eventContext(e))
-      }
-      return eventContext(e) === currentContext
+      if (!scopedContextIds) return true
+      return scopedContextIds.has(eventContext(e))
     }).length
-  }, [log, currentContext, selectedPlanGroup, planContextIds])
+  }, [contextStats, scopedContextIds, log, initialState.lastEventId])
 
-  // Tile 2: running nodes in selected plan (or all contexts when no plan is selected)
+  // Tile 2: running nodes in selected context (task, plan, or project)
   const runningCount = useMemo(
     () => scopedNodes.filter((n) => n.status === "running").length,
     [scopedNodes]
@@ -282,17 +324,33 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     [scopedTasks]
   )
 
-  // Tile 5: sum of usage (tokens and costUsd if present) over completed nodes in selected plan (or project)
+  // Tile 5: sum of usage (tokens and costUsd if present) in selected context (task, plan, or project)
   const tokensCostValue = useMemo(() => {
     let hasUsage = false
     let totalTokens = 0
     let totalCost: number | null = null
-    for (const node of scopedNodes) {
-      if (node.status === "completed" && node.usage) {
-        hasUsage = true
-        totalTokens += (node.usage.inputTokens || 0) + (node.usage.outputTokens || 0)
-        if (typeof node.usage.costUsd === "number") {
-          totalCost = (totalCost ?? 0) + node.usage.costUsd
+    if (contextStats) {
+      const statsList = scopedContextIds
+        ? Array.from(scopedContextIds).map((id) => contextStats[id]).filter((s): s is ContextRunStats => Boolean(s))
+        : Object.values(contextStats)
+      for (const stat of statsList) {
+        const statHasUsage = stat.hasUsage ?? (stat.inputTokens > 0 || stat.outputTokens > 0 || stat.costUsd !== null)
+        if (statHasUsage) {
+          hasUsage = true
+          totalTokens += stat.inputTokens + stat.outputTokens
+          if (typeof stat.costUsd === "number") {
+            totalCost = (totalCost ?? 0) + stat.costUsd
+          }
+        }
+      }
+    } else {
+      for (const node of scopedNodes) {
+        if (node.status === "completed" && node.usage) {
+          hasUsage = true
+          totalTokens += (node.usage.inputTokens || 0) + (node.usage.outputTokens || 0)
+          if (typeof node.usage.costUsd === "number") {
+            totalCost = (totalCost ?? 0) + node.usage.costUsd
+          }
         }
       }
     }
@@ -303,7 +361,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       return `${tokensStr} / ${costStr}`
     }
     return tokensStr
-  }, [scopedNodes])
+  }, [contextStats, scopedContextIds, scopedNodes])
 
   // Filter tasks for task board if needs-you or error tile clicked
   const displayedTasks = useMemo(() => {
@@ -319,10 +377,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return res
   }, [scopedTasks, taskFilter])
 
-  const isProjectContext = currentContext === "project"
-  const isRequestContext = Boolean(
-    !isProjectContext && contextGroups?.some((group) => group.id === currentContext)
-  )
   const canvasContextKind: "task" | "request" | undefined = isProjectContext
     ? undefined
     : isRequestContext
@@ -355,12 +409,12 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       />
 
       {contextOptions.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="context-control-row">
             <label htmlFor="mission-context-select" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {labels.contextSelect}
             </label>
-            <div className="relative min-w-[220px]">
+            <div className="relative min-w-[220px] max-w-full">
               <select
                 id="mission-context-select"
                 data-testid="context-selector"
