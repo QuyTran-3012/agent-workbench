@@ -23,6 +23,7 @@ export function TaskBoard({
         {rows.map(([id, t]) => (
           <TaskCard
             key={id}
+            taskId={id}
             taskKey={t.key}
             title={t.title}
             state={stateLabels[t.state] ?? t.state}

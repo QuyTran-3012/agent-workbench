@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
+import { shortId } from "@/modules/ai-office/display-name"
 import { runAllPlan, type PlanTaskItem } from "@/modules/ai-office/run-all-plan"
 
 export type { PlanTaskItem } from "@/modules/ai-office/run-all-plan"
@@ -296,7 +297,7 @@ export function PlanViewer({
         >
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.requestTitle ?? p.requestId.slice(0, 8)}
+              {p.requestTitle ?? shortId(p.requestId)}
             </option>
           ))}
         </select>
@@ -306,7 +307,7 @@ export function PlanViewer({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 truncate">
-            Plan: {currentPlan.requestTitle ?? `Yêu cầu ${currentPlan.requestId.slice(0, 8)}`}
+            Plan: {currentPlan.requestTitle ?? `Yêu cầu ${shortId(currentPlan.requestId)}`}
           </h2>
           <p className="mt-1 text-xs text-neutral-500">
             {currentPlan.tasks?.length ?? 0} tác vụ

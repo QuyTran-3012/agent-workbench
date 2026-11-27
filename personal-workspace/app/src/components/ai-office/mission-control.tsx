@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { ChevronDown } from "lucide-react"
 
 import { createMissionStore, useMissionStore } from "@/modules/ai-office/client-store"
+import { shortId, taskDisplayName } from "@/modules/ai-office/display-name"
 import {
   MISSION_STAGES,
   eventContext,
@@ -103,12 +104,12 @@ function getContextOptions(state: MissionState, planLabel: string): Array<{ id: 
     if (task) {
       return {
         id,
-        label: task.title ? `${task.key}: ${task.title}` : task.key,
+        label: taskDisplayName({ id, key: task.key, title: task.title }),
       }
     }
     return {
       id,
-      label: `${planLabel} · ${id.slice(0, 8)}`,
+      label: `${planLabel} · ${shortId(id)}`,
     }
   })
 }
@@ -129,7 +130,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const contextOptions = useMemo(() => contextGroups
     ? contextGroups.flatMap(({ id, title, tasks }) => [
         { id, label: title },
-        ...tasks.map((task) => ({ id: task.id, label: `${task.key}: ${task.title}` })),
+        ...tasks.map((task) => ({ id: task.id, label: taskDisplayName(task) })),
       ])
     : getContextOptions(rawState, planLabel), [contextGroups, rawState, planLabel])
   const latestCtx = determineLatestContext(rawState)
@@ -341,7 +342,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                         >
                           {group.tasks.map((task) => (
                             <option key={task.id} value={task.id}>
-                              {`${task.key}: ${task.title}`}
+                              {taskDisplayName(task)}
                             </option>
                           ))}
                         </optgroup>

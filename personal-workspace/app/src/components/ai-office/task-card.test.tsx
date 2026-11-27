@@ -37,4 +37,31 @@ describe("TaskCard", () => {
 
     expect(html).not.toContain("Xem cần làm gì")
   })
+
+  it("renders KEY · title when both exist, and shortId when key falls back to raw uuid without title", () => {
+    const namedHtml = renderToString(
+      <TaskCard
+        taskId="a8e5ca23-1234-5678-9abc-def012345678"
+        taskKey="TASK-101"
+        title="P01-A · Khởi tạo app"
+        state="Đã duyệt"
+        rawState="APPROVED"
+      />
+    )
+    expect(namedHtml).toContain("TASK-101 · P01-A · Khởi tạo app")
+    expect(namedHtml).not.toContain("a8e5ca23-1234")
+
+    const fallbackHtml = renderToString(
+      <TaskCard
+        taskId="a8e5ca23-1234-5678-9abc-def012345678"
+        taskKey="a8e5ca23-1234-5678-9abc-def012345678"
+        title=""
+        state="Đã hủy"
+        rawState="CANCELLED"
+      />
+    )
+    expect(fallbackHtml).toContain("a8e5ca23")
+    expect(fallbackHtml).not.toContain("a8e5ca23-1234-5678")
+    expect(fallbackHtml).toContain("Đã hủy")
+  })
 })

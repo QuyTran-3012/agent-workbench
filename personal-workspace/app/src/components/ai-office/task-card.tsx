@@ -1,6 +1,8 @@
+import { taskDisplayName } from "@/modules/ai-office/display-name"
 import type { ProjectedTaskInputKind } from "@/modules/ai-office/event-projection"
 
 export interface TaskCardProps {
+  taskId?: string
   taskKey: string
   title: string
   state: string
@@ -32,6 +34,7 @@ function formatInputReason(
 }
 
 export function TaskCard({
+  taskId,
   taskKey,
   title,
   state,
@@ -43,6 +46,11 @@ export function TaskCard({
   inputOpenLabel = "Xem cần làm gì",
 }: TaskCardProps) {
   const isNeedsInput = rawState === "NEEDS_INPUT"
+  const displayName = taskDisplayName({
+    id: taskId ?? "",
+    key: taskKey,
+    title,
+  })
 
   return (
     <li
@@ -53,8 +61,7 @@ export function TaskCard({
           : ""
       }`}
     >
-      <div className="text-xs font-semibold text-muted-foreground">{taskKey}</div>
-      <div className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{title}</div>
+      <div className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{displayName}</div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <span
           className={

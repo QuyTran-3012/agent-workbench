@@ -9,6 +9,7 @@ import { requireUser } from "@/server/session"
 import { listAuditLogs } from "@/modules/ai-office/audit"
 import { prisma } from "@/server/db"
 import { describeAuditEntry, sanitizeAuditData } from "@/modules/ai-office/audit-format"
+import { shortId, taskDisplayName } from "@/modules/ai-office/display-name"
 
 interface AiOfficeAuditPageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
@@ -33,20 +34,44 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
     limit: 100,
   })
 
-  // Resolve target task ids to task keys in a single query
+  // Resolve target entity ids (tasks, plans, requests) to display names in batched queries
   const targetIds = Array.from(
     new Set(logs.map((l) => l.target).filter((t): t is string => Boolean(t)))
   )
 
-  const matchingTasks =
+  const [matchingTasks, matchingPlans, matchingRequests] =
     targetIds.length > 0
-      ? await prisma.aiOfficeTask.findMany({
-          where: { id: { in: targetIds } },
-          select: { id: true, key: true },
-        })
-      : []
+      ? await Promise.all([
+          prisma.aiOfficeTask.findMany({
+            where: { id: { in: targetIds } },
+            select: { id: true, key: true, title: true },
+          }),
+          prisma.aiOfficePlan.findMany({
+            where: { id: { in: targetIds } },
+            select: { id: true, planVersion: true, request: { select: { title: true } } },
+          }),
+          prisma.aiOfficeRequest.findMany({
+            where: { id: { in: targetIds } },
+            select: { id: true, title: true },
+          }),
+        ])
+      : [[], [], []]
 
-  const taskKeyMap = new Map<string, string>(matchingTasks.map((t) => [t.id, t.key]))
+  const targetNameMap = new Map<string, string>()
+  for (const t of matchingTasks) {
+    targetNameMap.set(t.id, taskDisplayName(t))
+  }
+  for (const p of matchingPlans) {
+    const label = p.request?.title
+      ? `${p.request.title} (v${p.planVersion})`
+      : `Plan v${p.planVersion}`
+    targetNameMap.set(p.id, label)
+  }
+  for (const r of matchingRequests) {
+    if (r.title) {
+      targetNameMap.set(r.id, r.title)
+    }
+  }
 
   return (
     <section className="flex min-w-0 max-w-full flex-1 flex-col gap-6 overflow-auto p-4 md:p-6">
@@ -150,9 +175,8 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
                   </tr>
                 ) : (
                   logs.map((log) => {
-                    const taskKey = log.target ? taskKeyMap.get(log.target) : undefined
-                    const shortTarget =
-                      log.target && log.target.length > 8 ? log.target.slice(0, 8) : log.target
+                    const resolvedTarget = log.target ? targetNameMap.get(log.target) : undefined
+                    const shortTarget = log.target ? shortId(log.target) : undefined
                     const sentence = describeAuditEntry({
                       action: log.action,
                       target: log.target,
@@ -177,12 +201,12 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
                           </span>
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap min-w-0">
-                          {taskKey ? (
+                          {resolvedTarget ? (
                             <span
                               className="font-bold text-indigo-600 dark:text-indigo-400"
                               title={log.target}
                             >
-                              {taskKey}
+                              {resolvedTarget}
                             </span>
                           ) : log.target ? (
                             <span title={log.target} className="truncate">

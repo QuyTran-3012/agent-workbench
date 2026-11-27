@@ -293,6 +293,7 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
         const next =
           e.type === "task.state_changed" ? (str(p.to) as TaskState | undefined)
           : e.type === "task.blocked" ? "BLOCKED"
+          : e.type === "task.cancelled" ? "CANCELLED"
           : undefined
         if (e.type === "task.created" || next) {
           const prev = tasks[e.taskId]

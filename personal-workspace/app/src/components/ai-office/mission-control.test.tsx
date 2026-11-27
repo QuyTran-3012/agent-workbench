@@ -104,8 +104,8 @@ describe("MissionControl", () => {
       <MissionControl initialState={multiState} projectId="p" labels={labels} live={false} initialContext="t1" />
     )
     // Context selector lists both tasks with key + title
-    expect(htmlT1).toContain("TASK-101: Setup Database")
-    expect(htmlT1).toContain("TASK-102: Add Payments")
+    expect(htmlT1).toContain("TASK-101 · Setup Database")
+    expect(htmlT1).toContain("TASK-102 · Add Payments")
 
     // t1 stage card for requirements is Running
     const t1ReqCard = htmlT1.match(/data-testid="node-requirements"[\s\S]*?<\/li>/)?.[0]
@@ -197,7 +197,7 @@ describe("MissionControl", () => {
     )
     const select = html.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0]
     expect(select).toContain("P01 · Foundation")
-    expect(select?.replaceAll("<!-- -->", "")).toContain("TASK-101: Setup Database")
+    expect(select?.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
     expect(select).not.toContain("unknown-request")
     expect(select).not.toContain("other-task")
   })
@@ -262,9 +262,9 @@ describe("MissionControl", () => {
     expect(taskGroupMatch).toBeTruthy()
     const taskContent = taskGroupMatch![1].replaceAll("<!-- -->", "")
     expect(taskContent).toContain('value="task-101"')
-    expect(taskContent).toContain("TASK-101: Setup Database")
+    expect(taskContent).toContain("TASK-101 · Setup Database")
     expect(taskContent).toContain('value="task-102"')
-    expect(taskContent).toContain("TASK-102: Setup Auth")
+    expect(taskContent).toContain("TASK-102 · Setup Auth")
     expect(taskContent).not.toContain("req-1")
 
     // No tasks optgroup for req-2 (0 tasks)
@@ -380,7 +380,7 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    expect(htmlTask).toContain("TASK-1: Task One")
+    expect(htmlTask).toContain("TASK-1 · Task One")
   })
 
   it("metric \"Cần bạn\" counts only NEEDS_INPUT; \"lỗi\" excludes it", () => {

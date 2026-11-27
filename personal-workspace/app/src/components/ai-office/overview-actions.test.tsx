@@ -38,6 +38,15 @@ describe("OverviewActions Component", () => {
     expect(html).not.toContain("Chạy lại")
   })
 
+  it("CANCELLED shows 'Khôi phục và chạy lại' instead of a plain retry, and no run button", () => {
+    const html = renderToString(
+      <OverviewActions context="task-5" kind="task" taskState="CANCELLED" labels={labels} />
+    )
+    expect(html).toContain('data-testid="overview-retry-task"')
+    expect(html).toContain("Khôi phục và chạy lại")
+    expect(html).not.toContain('data-testid="overview-run-task"')
+  })
+
   it("FAILED shows 'Chạy lại' and posts retry: true with the version from the GET", async () => {
     const html = renderToString(
       <OverviewActions

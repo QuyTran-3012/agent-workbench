@@ -637,7 +637,7 @@ export function TaskDetail({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs transition-colors disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Chạy lại (Retry)
+                {taskData.state === "CANCELLED" ? "Khôi phục và chạy lại" : "Chạy lại (Retry)"}
               </button>
             )}
 

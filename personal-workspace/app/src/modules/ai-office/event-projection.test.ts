@@ -273,4 +273,16 @@ describe("projectEvents", () => {
       state: "QUEUED",
     })
   })
+
+  it("sets task state to CANCELLED on task.cancelled while preserving key and title", () => {
+    let s = projectEvents(initialMissionState(), [
+      ev("task.created", { key: "TASK-105", title: "Cancel me", state: "APPROVED" }),
+    ])
+    s = projectEvents(s, [ev("task.cancelled", { reason: "No longer needed" })])
+    expect(s.tasks.t1).toEqual({
+      key: "TASK-105",
+      title: "Cancel me",
+      state: "CANCELLED",
+    })
+  })
 })

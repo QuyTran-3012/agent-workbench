@@ -5,6 +5,7 @@ import { Layers, FileText, ListTodo, Plus, ArrowRight } from "lucide-react"
 import { IntakeForm, type IntakePlanResult } from "@/components/ai-office/intake-form"
 import { PlanViewer, type PlanData } from "@/components/ai-office/plan-viewer"
 import { TaskDetail, type TaskDetailProps } from "@/components/ai-office/task-detail"
+import { shortId } from "@/modules/ai-office/display-name"
 
 export interface WorkRequestItem {
   id: string
@@ -288,7 +289,7 @@ export function WorkTabs({
                     <option value="">Tất cả plan</option>
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.requestTitle ?? p.requestId.slice(0, 8)}
+                        {p.requestTitle ?? shortId(p.requestId)}
                       </option>
                     ))}
                   </select>

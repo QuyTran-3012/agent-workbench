@@ -8,6 +8,7 @@ import { runAllPlan } from "@/modules/ai-office/run-all-plan"
 export interface OverviewActionsLabels {
   runTask?: string
   retryTask?: string
+  restoreTask?: string
   runAll?: string
   stop?: string
   queued?: string
@@ -174,7 +175,9 @@ export function OverviewActions({
           data-testid="overview-retry-task"
           onClick={() => handleTaskAction(true)}
         >
-          {labels?.retryTask ?? "Chạy lại"}
+          {taskState === "CANCELLED"
+            ? (labels?.restoreTask ?? "Khôi phục và chạy lại")
+            : (labels?.retryTask ?? "Chạy lại")}
         </Button>
       )}
 

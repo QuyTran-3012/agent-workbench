@@ -14,9 +14,11 @@ import {
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
+import { shortId } from "@/modules/ai-office/display-name"
 import { initialMissionState, projectEvents } from "@/modules/ai-office/event-projection"
 import { getLatestEvents } from "@/modules/ai-office/events"
 import { listPlansService, listProjectsService, listRequestsService, listTasksService } from "@/modules/ai-office/service"
+import type { TaskState } from "@/modules/ai-office/types"
 import { requireUser } from "@/server/session"
 
 const EVENT_WINDOW = 2000
@@ -54,6 +56,20 @@ export default async function AiOfficePage({
     listTasksService({ projectId: project.id }),
   ]) : [[], []]
   const state = project ? projectEvents(initialMissionState(), events) : null
+  if (state) {
+    for (const task of tasks) {
+      const prev = state.tasks[task.id]
+      const keepInput = task.state === "NEEDS_INPUT"
+      state.tasks[task.id] = {
+        key: task.key,
+        title: task.title,
+        state: task.state as TaskState,
+        ...(keepInput && prev?.inputKind ? { inputKind: prev.inputKind } : {}),
+        ...(keepInput && prev?.itemLabels ? { itemLabels: prev.itemLabels } : {}),
+        ...(keepInput && prev?.reason ? { reason: prev.reason } : {}),
+      }
+    }
+  }
   const contextGroups = activePlans
     .filter(({ owner, request }) => owner.id === project?.id && (!selectedRequest || request.id === selectedRequest))
     .map(({ plan, request }) => ({
@@ -89,7 +105,7 @@ export default async function AiOfficePage({
               aria-current={item.id === project?.id ? "page" : undefined}
               className={buttonVariants({ variant: item.id === project?.id ? "default" : "outline", size: "sm" })}
             >
-              {item.name ?? item.key ?? item.id}
+              {item.name ?? item.key ?? shortId(item.id)}
             </Link>
           ))}
         </nav>

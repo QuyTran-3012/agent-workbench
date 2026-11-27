@@ -301,6 +301,7 @@ const vi = {
       overviewActions: {
         runTask: "Chạy task",
         retryTask: "Chạy lại",
+        restoreTask: "Khôi phục và chạy lại",
         runAll: "Chạy tất cả task",
         stop: "Dừng",
         queued: "Đã đưa task vào hàng đợi.",
@@ -1457,6 +1458,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         overviewActions: {
           runTask: "Run task",
           retryTask: "Retry",
+          restoreTask: "Restore and run again",
           runAll: "Run all tasks",
           stop: "Stop",
           queued: "Task queued.",

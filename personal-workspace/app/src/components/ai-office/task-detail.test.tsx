@@ -91,9 +91,16 @@ describe("TaskDetail Component", () => {
     ],
   }
 
-  it.each(["FAILED", "BLOCKED", "CANCELLED"])("shows Retry for %s even with no run history", (state) => {
+  it.each(["FAILED", "BLOCKED"])("shows Retry for %s even with no run history", (state) => {
     const html = renderToString(<TaskDetail task={{ ...sampleTask, state, runs: [] }} />)
     expect(html).toContain("Chạy lại (Retry)")
+    expect(html).not.toContain("Bắt đầu thực thi (Start)")
+  })
+
+  it("shows 'Khôi phục và chạy lại' instead of 'Chạy lại (Retry)' for CANCELLED", () => {
+    const html = renderToString(<TaskDetail task={{ ...sampleTask, state: "CANCELLED", runs: [] }} />)
+    expect(html).toContain("Khôi phục và chạy lại")
+    expect(html).not.toContain("Chạy lại (Retry)")
     expect(html).not.toContain("Bắt đầu thực thi (Start)")
   })
 
