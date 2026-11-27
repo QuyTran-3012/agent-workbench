@@ -1,6 +1,6 @@
 # Business Flow — Nhà Thầu Miền Tây
 
-**Ngày lập:** 2026-11-20 · **Phiên bản:** 0.2 · **Trạng thái:** Người dùng đã chốt phạm vi và luồng nghiệp vụ ngày2026-11-20; chi tiết D-01–D-03 tiếp tục được ghi là còn mở.
+**Ngày lập:** 2026-11-20 · **Phiên bản:** 0.2 · **Trạng thái:** Người dùng đã chốt phạm vi và luồng nghiệp vụ ngày2026-11-20; D-01 và D-03 chốt ngày 2026-11-27, D-02 hoãn (chưa làm trong đợt này).
 
 **Phương pháp:** cấu trúc đặc tả của skill `speckit-specify`: kịch bản người dùng → yêu cầu có thể kiểm chứng → tiêu chí thành công → giả định. Chỉ đặc tả việc cần làm và quy tắc kinh doanh, chưa thiết kế cách lập trình.
 
@@ -136,7 +136,7 @@ Sau khi đăng nhập, khách được quay lại đúng thao tác đã chọn: 
 5. Hệ thống ghi nhận tài khoản thực hiện, công trình, kết quả và thời điểm; kết quả chỉ áp dụng cho công trình đó.
 6. Nhà thầu xem trạng thái đề nghị. Cách công khai kết quả và thông tin người xác nhận cần duyệt, không tự đưa dữ liệu cá nhân khách lên trang.
 
-Đây là lớp xác nhận của khách, **khác** Admin duyệt quyền đăng nhập nhà thầu, Admin duyệt nội dung bài và kiểm định chất lượng thi công. Chỉ có tài khoản chưa đủ chứng minh khách là chủ nhà/người đã thuê nhà thầu. Điều kiện khách được quyền xác nhận và cách xử lý tranh chấp thuộc D-01.
+Đây là lớp xác nhận của khách, **khác** Admin duyệt quyền đăng nhập nhà thầu, Admin duyệt nội dung bài và kiểm định chất lượng thi công. Chỉ có tài khoản chưa đủ chứng minh khách là chủ nhà/người đã thuê nhà thầu. Điều kiện theo D-01 (chốt 2026-11-27): bài phải được nhà thầu đánh dấu đã xong; nhà thầu gửi link xác thực tới email của một khách; chỉ khách đó được xác thực và sửa xác thực của mình; trang công khai chỉ hiện username người xác thực. Chi tiết chốt cùng ngày: mỗi bài chỉ **một** người xác thực; tài khoản đăng nhập phải có email đã xác minh trùng email được mời; link dùng một lần, hạn 14 ngày, gửi lại thì link cũ mất hiệu lực, chỉ đổi email khi chưa xác thực; mỗi bài một lời mời còn hiệu lực, đã xác thực thì không mời thêm; nhà thầu sửa bài đã xác thực thì bài về Đã xong chưa xác thực và chính khách đó xác thực lại; khách được từ chối hoặc rút lại xác thực; bài và comment hiện ngay, Admin ẩn khi có báo cáo; link chia sẻ là URL công khai của bài, khác link xác thực.
 
 **Kiểm tra độc lập:** dùng một bài công trình và đề nghị xác nhận mẫu; khách chưa có tài khoản đăng ký/đăng nhập rồi trả lời đúng công trình.
 
@@ -146,7 +146,7 @@ Sau khi đăng nhập, khách được quay lại đúng thao tác đã chọn: 
 - **Cho trước** khách xác nhận ngôi nhà A của nhà thầu, **khi** xem ngôi nhà B, **thì** B không tự nhận trạng thái đã được khách xác nhận.
 - **Cho trước** khách đã có tài khoản, **khi** nhận đề nghị khác, **thì** dùng tài khoản hiện có thay vì bị buộc đăng ký mới.
 - **Cho trước** khách từ chối hoặc chưa trả lời, **khi** xem kết quả đề nghị, **thì** không được hiển thị như đã xác nhận.
-- **Cho trước** tài khoản nhà thầu, **khi** muốn tự xác nhận bài của mình với tư cách khách, **thì** không được tính như một xác nhận độc lập; điều kiện nhận diện quan hệ cần được chốt ở D-01.
+- **Cho trước** tài khoản nhà thầu, **khi** muốn tự xác nhận bài của mình với tư cách khách, **thì** không được tính như một xác nhận độc lập; chỉ khách được nhà thầu mời qua email mới xác thực được bài đó (D-01).
 
 ### 1.5. BF-03 — Khách xem nhà thầu và bài công trình · Ưu tiên P1
 
@@ -286,7 +286,7 @@ Phần khách được xem và cách tìm đúng tiến độ cần chốt khi d
 | Khách chưa đăng nhập muốn xác thực hoặc lưu yêu thích | Yêu cầu tài khoản/đăng nhập cho đúng hành động, không chặn quyền xem công khai |
 | Khách xác nhận một công trình | Không tự xác nhận các công trình khác hoặc toàn bộ hồ sơ nhà thầu |
 | Một nhà thầu được lưu nhiều lần | Chỉ một mục yêu thích cho cùng tài khoản và nhà thầu |
-| Bài công trình đã được xác nhận nhưng nội dung bị sửa | Không tự coi nội dung mới đã được xác nhận; quy tắc hiệu lực cần chốt ở D-01 |
+| Bài công trình đã được xác nhận nhưng nội dung bị sửa | Không tự coi nội dung mới đã được xác nhận; chỉ khách đã được mời sửa được xác thực của mình (D-01). Nhà thầu sửa bài thì bài về Đã xong chưa xác thực và chính khách đó xác thực lại |
 
 ## 2. Yêu cầu — Requirements
 
@@ -386,12 +386,12 @@ Các yêu cầu có chữ “đề xuất” là quy tắc cần anh duyệt, kh
 
 ### 4.2. Ba quyết định cần chốt trước kế hoạch triển khai
 
-| Mã | Quyết định | Phương án đang dùng để mô tả, chưa được duyệt |
+| Mã | Quyết định | Ghi chú |
 |---|---|---|
-| D-01 | Đã chốt khách đăng nhập xác thực từng ngôi nhà; còn cần điều kiện khách liên quan, bằng chứng/hiệu lực khi sửa bài và cách xử lý tranh chấp. Bài/comment có cần duyệt trước khi hiển thị? | Khách trả lời cho từng công trình, tách khỏi Admin duyệt tài khoản/nội dung; không chỉ dựa vào việc đã có tài khoản để chứng minh quan hệ với ngôi nhà |
-| D-02 | Quy trình tiếp nhận nhu cầu, quản lý báo giá và ghi nhận kết quả khi khách chỉ xem tiến độ | Admin phối hợp với nhà thầu và ghi nhận thỏa thuận với khách qua điện thoại/Zalo ngoài website |
-| D-03 | Tiến độ nào được hiển thị, ai được xem và khách tìm đúng công trình bằng cách nào? | Chỉ hiển thị phần được chọn; không mở toàn bộ hồ sơ thi công hoặc dữ liệu riêng |
+| D-01 | **Đã chốt 2026-11-27.** Nhà thầu gửi link xác thực tới email của một khách. Chỉ bài đã được nhà thầu đánh dấu hoàn thiện mới nhận xác thực, chỉ đúng khách đó xác thực và sửa xác thực của mình. Trang công khai chỉ hiện username người xác thực. | Chi tiết chốt cùng ngày: mỗi bài chỉ **một** người xác thực; tài khoản đăng nhập phải có email đã xác minh trùng email được mời; link dùng một lần, hạn 14 ngày, gửi lại thì link cũ mất hiệu lực, chỉ đổi email khi chưa xác thực; mỗi bài một lời mời còn hiệu lực, đã xác thực thì không mời thêm; nhà thầu sửa bài đã xác thực thì bài về Đã xong chưa xác thực và chính khách đó xác thực lại; khách được từ chối hoặc rút lại xác thực; bài và comment hiện ngay, Admin ẩn khi có báo cáo; link chia sẻ là URL công khai của bài, khác link xác thực. Còn mở: quy trình Admin xử lý tranh chấp |
+| D-02 | **Hoãn 2026-11-27** (tạm thời chưa làm): tiếp nhận nhu cầu, báo giá, ghi nhận kết quả. | Ngoài phạm vi đợt này; P08 và màn A03 không triển khai |
+| D-03 | **Đã chốt 2026-11-27.** Mỗi bài nhà của nhà thầu có trạng thái Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực. Nhà thầu tự cập nhật, ai cũng xem được, có một link để đưa khách vào xem. | Trạng thái Đã xác thực do khách xác thực theo D-01, nhà thầu không tự đặt |
 
 Các giới hạn byte/thời lượng/định dạng video, số lần gửi theo thời gian và thời gian giữ nội dung cũng chưa chốt; đây là chi tiết cần làm rõ sau khi duyệt business flow, không tự lấy các con số từ bản thiết kế cũ.
 
-**Trạng thái đồng bộ:** Architecture, System Design, UI/UX, Design System và bản vẽ đã được cập nhật theo baseline này. **Bước tiếp theo:** duyệt giải pháp thiết kế, chốt chi tiết D-01–D-03 trước khi lập kế hoạch triển khai; không yêu cầu duyệt lại phạm vi nghiệp vụ đã chốt. Phân biệt tài khoản khách tùy nhu cầu với việc bắt đăng nhập để xem công khai; không dùng các bản thiết kế cũ để ghi đè phạm vi trong file này.
+**Trạng thái đồng bộ:** Architecture, System Design, UI/UX, Design System và bản vẽ đã được cập nhật theo baseline này. **Bước tiếp theo:** duyệt giải pháp thiết kế, sửa thư mục plan P05, P07–P10 theo D-01, D-03, TECH-01, MEDIA-01 đã chốt; không yêu cầu duyệt lại phạm vi nghiệp vụ đã chốt. Phân biệt tài khoản khách tùy nhu cầu với việc bắt đăng nhập để xem công khai; không dùng các bản thiết kế cũ để ghi đè phạm vi trong file này.
