@@ -62,7 +62,8 @@ export const DEFAULT_EXECUTION_STAGES = [
 ]
 
 export const NODE_HEIGHT = 100
-export const LANE_GAP = 50
+export const LANE_GAP = 80
+export const ROW_GAP = 140
 export const MAX_PER_ROW = 5
 
 export function resolveEdgeStatus(
@@ -230,21 +231,24 @@ export function HandoffFlowEdge({
   })
 
   const status = (data?.status as EdgeStatus) ?? "idle"
-  const isAnimated = status === "transferring"
   const isSelected = Boolean(data?.isSelected)
   const from = (data?.from as string) ?? ""
   const to = (data?.to as string) ?? ""
+  const isNeutralEdge = from === "git" && to === "final-review"
+  const isAnimated = !isNeutralEdge && status === "transferring"
   const onSelect = data?.onSelect as
     | ((edgeId: string, from: string, to: string) => void)
     | undefined
 
   let strokeColor = "#94a3b8" // grey otherwise
-  if (status === "completed") {
-    strokeColor = "#10b981" // green when completed
-  } else if (status === "failed") {
-    strokeColor = "#ef4444" // red when failed
-  } else if (status === "transferring") {
-    strokeColor = "#3b82f6" // animated transferring
+  if (!isNeutralEdge) {
+    if (status === "completed") {
+      strokeColor = "#10b981" // green when completed
+    } else if (status === "failed") {
+      strokeColor = "#ef4444" // red when failed
+    } else if (status === "transferring") {
+      strokeColor = "#3b82f6" // animated transferring
+    }
   }
 
   const handleClick = () => {
@@ -583,8 +587,8 @@ export function buildFlowLayout({
   const X_START = 40
   const X_GAP = 220
   const Y_START = 60
-  const ROW_GAP = 120
-  // Wrap at 5 so the 5-stage execution lane sits on one row while fitView keeps the diagram legible.
+  const rowOf = (idx: number) => Math.floor(idx / MAX_PER_ROW)
+  const colOf = (idx: number) => idx % MAX_PER_ROW
 
   let prevLaneLastStage: string | null = null
   let prevLaneLastX = X_START
@@ -647,8 +651,8 @@ export function buildFlowLayout({
       const isSelected =
         currentSelection?.type === "node" && currentSelection.stage === stage
 
-      const row = Math.floor(idx / MAX_PER_ROW)
-      const col = idx % MAX_PER_ROW
+      const row = rowOf(idx)
+      const col = colOf(idx)
       if (row > 0) {
         laneRowCount = Math.max(laneRowCount, row + 1)
       }
@@ -687,13 +691,16 @@ export function buildFlowLayout({
 
       if (idx < lane.stages.length - 1) {
         const nextStage = lane.stages[idx + 1]
-        const nextRow = Math.floor((idx + 1) / MAX_PER_ROW)
+        const nextRow = rowOf(idx + 1)
         const edgeKey = `${stage}->${nextStage}`
-        const edgeStatus = resolveEdgeStatus(
-          edges[edgeKey],
-          statusOf(stage),
-          statusOf(nextStage)
-        )
+        const isNeutralEdge = stage === "git" && nextStage === "final-review"
+        const edgeStatus = isNeutralEdge
+          ? "idle"
+          : resolveEdgeStatus(
+              edges[edgeKey],
+              statusOf(stage),
+              statusOf(nextStage)
+            )
         const isEdgeSelected =
           currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
 

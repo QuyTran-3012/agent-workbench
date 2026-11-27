@@ -327,12 +327,12 @@ describe("MissionControl", () => {
     const t2Tile = htmlT2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
     expect(t2Tile).toContain(">1</dd>")
 
-    // Context req-1: 1 run
+    // Context req-1: counts plan runs + its tasks' runs (1 + 2 + 1 = 4)
     const htmlReq1 = renderToString(
       <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="req-1" contextGroups={contextGroups} />
     )
     const req1Tile = htmlReq1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
-    expect(req1Tile).toContain(">1</dd>")
+    expect(req1Tile).toContain(">4</dd>")
 
     // Project-level context (when currentContext is "project"): counts all 5 run.started events
     const projectOnlyState = projectEvents(initialMissionState(), [
@@ -410,5 +410,78 @@ describe("MissionControl", () => {
     const failedTile = html.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]
     expect(failedTile).toContain("Lỗi")
     expect(failedTile).toContain(">2</dd>")
+  })
+
+  it("scopes context task list and all 5 stat tiles to the selected plan, falling back to project when none selected", () => {
+    const multiPlanState = projectEvents(initialMissionState(), [
+      ev("1", "task.state_changed", { key: "TASK-1", title: "P1 Task", to: "NEEDS_INPUT" }, "t1"),
+      ev("2", "run.started", { stage: "implementation" }, "t1"),
+      ev("3", "run.completed", { stage: "implementation", usage: { inputTokens: 1000, outputTokens: 500, costUsd: 0.02 } }, "t1"),
+      ev("4", "task.state_changed", { key: "TASK-2", title: "P2 Task A", to: "FAILED" }, "t2"),
+      ev("5", "run.started", { stage: "verification" }, "t2"),
+      ev("6", "task.state_changed", { key: "TASK-3", title: "P2 Task B", to: "RUNNING" }, "t3"),
+      ev("7", "run.started", { stage: "git" }, "t3"),
+      ev("8", "run.completed", { stage: "git", usage: { inputTokens: 3000, outputTokens: 1000, costUsd: 0.04 } }, "t3"),
+    ])
+
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Plan One",
+        tasks: [{ id: "t1", key: "TASK-1", title: "P1 Task" }],
+      },
+      {
+        id: "req-2",
+        title: "P02 · Plan Two",
+        tasks: [
+          { id: "t2", key: "TASK-2", title: "P2 Task A" },
+          { id: "t3", key: "TASK-3", title: "P2 Task B" },
+        ],
+      },
+    ]
+
+    // Selected plan req-1: only P01 stats and P01 tasks in dropdown
+    const htmlP1 = renderToString(
+      <MissionControl
+        initialState={multiPlanState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    const selectP1 = htmlP1.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(selectP1).toContain("P01 · Plan One")
+    expect(selectP1).toContain("P02 · Plan Two")
+    expect(selectP1.replaceAll("<!-- -->", "")).toContain("TASK-1 · P1 Task")
+    expect(selectP1.replaceAll("<!-- -->", "")).not.toContain("TASK-2 · P2 Task A")
+
+    expect(htmlP1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
+    expect(htmlP1.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
+    expect(htmlP1.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
+    expect(htmlP1.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
+    expect(htmlP1.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("1,500 / $0.02")
+
+    // Selected plan req-2: only P02 stats and P02 tasks in dropdown
+    const htmlP2 = renderToString(
+      <MissionControl
+        initialState={multiPlanState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-2"
+        contextGroups={contextGroups}
+      />
+    )
+    const selectP2 = htmlP2.match(/<select[^>]+data-testid="context-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(selectP2.replaceAll("<!-- -->", "")).toContain("TASK-2 · P2 Task A")
+    expect(selectP2.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · P1 Task")
+
+    expect(htmlP2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">2</dd>")
+    expect(htmlP2.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
+    expect(htmlP2.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
+    expect(htmlP2.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
+    expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,000 / $0.04")
   })
 })

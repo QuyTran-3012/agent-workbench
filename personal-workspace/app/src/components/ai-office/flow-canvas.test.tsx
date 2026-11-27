@@ -11,6 +11,8 @@ import {
   HandoffFlowEdge,
   NODE_HEIGHT,
   LANE_GAP,
+  ROW_GAP,
+  MAX_PER_ROW,
   buildFlowLayout,
   resolveEdgeStatus,
   type FlowCanvasLabels,
@@ -656,7 +658,7 @@ describe("FlowCanvas component", () => {
       }
     })
 
-    it("places the first node of lane N+1 exactly NODE_HEIGHT + LANE_GAP (150) below the last row of lane N", () => {
+    it("places the first node of lane N+1 exactly NODE_HEIGHT + LANE_GAP below the last row of lane N", () => {
       // Single-row lane N
       const singleRowLayout = buildFlowLayout({
         lanes: {
@@ -670,7 +672,7 @@ describe("FlowCanvas component", () => {
       const singlePlanningLastRowY = singleRowLayout.flowNodes.find((n) => n.id === "architecture")!.position.y
       const singleExecFirstNodeY = singleRowLayout.flowNodes.find((n) => n.id === "implementation")!.position.y
       expect(singleExecFirstNodeY - singlePlanningLastRowY).toBe(NODE_HEIGHT + LANE_GAP)
-      expect(singleExecFirstNodeY - singlePlanningLastRowY).toBe(150)
+      expect(singleExecFirstNodeY - singlePlanningLastRowY).toBe(180)
 
       // Multi-row lane N (6 stages in planning wraps into 2 rows with MAX_PER_ROW = 5)
       const multiRowLayout = buildFlowLayout({
@@ -685,7 +687,82 @@ describe("FlowCanvas component", () => {
       const multiPlanningLastRowY = multiRowLayout.flowNodes.find((n) => n.id === "s6")!.position.y
       const multiExecFirstNodeY = multiRowLayout.flowNodes.find((n) => n.id === "exec1")!.position.y
       expect(multiExecFirstNodeY - multiPlanningLastRowY).toBe(NODE_HEIGHT + LANE_GAP)
-      expect(multiExecFirstNodeY - multiPlanningLastRowY).toBe(150)
+      expect(multiExecFirstNodeY - multiPlanningLastRowY).toBe(180)
+    })
+
+    it("wraps rows consistently at MAX_PER_ROW with bottom->top edge handles and ROW_GAP spacing", () => {
+      const stages7 = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"]
+      const layout = buildFlowLayout({
+        lanes: { planning: stages7 },
+        nodes: {},
+        labels,
+        defaultPlanningStages: stages7,
+      })
+
+      const s1 = layout.flowNodes.find((n) => n.id === "s1")!
+      const s5 = layout.flowNodes.find((n) => n.id === "s5")!
+      const s6 = layout.flowNodes.find((n) => n.id === "s6")!
+      const s7 = layout.flowNodes.find((n) => n.id === "s7")!
+
+      expect(MAX_PER_ROW).toBe(5)
+      expect(s5.position.y).toBe(s1.position.y)
+      expect(s6.position.x).toBe(s1.position.x)
+      expect(s6.position.y - s1.position.y).toBe(ROW_GAP)
+      expect(s7.position.y).toBe(s6.position.y)
+
+      const wrapEdge = layout.flowEdges.find((e) => e.id === "s5->s6")!
+      expect(wrapEdge.sourceHandle).toBe("bottom")
+      expect(wrapEdge.targetHandle).toBe("top")
+
+      const sameRowEdge1 = layout.flowEdges.find((e) => e.id === "s4->s5")!
+      expect(sameRowEdge1.sourceHandle).toBe("right")
+      expect(sameRowEdge1.targetHandle).toBe("left")
+
+      const sameRowEdge2 = layout.flowEdges.find((e) => e.id === "s6->s7")!
+      expect(sameRowEdge2.sourceHandle).toBe("right")
+      expect(sameRowEdge2.targetHandle).toBe("left")
+    })
+
+    it("draws git->final-review edge grey even when both stages are completed or an explicit handoff exists", () => {
+      const layout = buildFlowLayout({
+        lanes: {
+          execution: ["implementation", "verification", "git", "final-review"],
+        },
+        nodes: {
+          implementation: { status: "completed" },
+          verification: { status: "completed" },
+          git: { status: "completed" },
+          "final-review": { status: "completed" },
+        },
+        edges: {
+          "git->final-review": "completed",
+        },
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+      })
+
+      const gitToReview = layout.flowEdges.find((e) => e.id === "git->final-review")!
+      expect(gitToReview.data?.status).toBe("idle")
+      expect(gitToReview.animated).toBe(false)
+
+      const edgeHtml = renderToString(
+        <svg>
+          <HandoffFlowEdge
+            id="git->final-review"
+            source="git"
+            target="final-review"
+            sourceX={0}
+            sourceY={0}
+            targetX={100}
+            targetY={0}
+            sourcePosition={Position.Right}
+            targetPosition={Position.Left}
+            data={{ status: "completed", from: "git", to: "final-review" }}
+          />
+        </svg>
+      )
+      expect(edgeHtml).toContain("#94a3b8")
+      expect(edgeHtml).not.toContain("#10b981")
     })
   })
 })

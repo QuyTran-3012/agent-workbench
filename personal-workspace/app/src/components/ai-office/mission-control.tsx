@@ -209,40 +209,85 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
   const edgeKeys = Object.keys(edges)
 
-  // Tile 1: count of run.started events matching current context (all runs if context is "project")
+  const selectedPlanGroup = useMemo(() => {
+    if (!contextGroups || currentContext === "project") return undefined
+    return contextGroups.find(
+      (group) => group.id === currentContext || group.tasks.some((t) => t.id === currentContext)
+    )
+  }, [contextGroups, currentContext])
+
+  const planContextIds = useMemo(() => {
+    if (!selectedPlanGroup) return null
+    const ids = new Set<string>([selectedPlanGroup.id])
+    for (const t of selectedPlanGroup.tasks) ids.add(t.id)
+    return ids
+  }, [selectedPlanGroup])
+
+  const planTaskIds = useMemo(() => {
+    if (!selectedPlanGroup) return null
+    return new Set<string>(selectedPlanGroup.tasks.map((t) => t.id))
+  }, [selectedPlanGroup])
+
+  const scopedNodes = useMemo(() => {
+    const entries = Object.entries(allNodes ?? {})
+    if (!planContextIds) return entries.map(([, n]) => n)
+    return entries
+      .filter(([k]) => {
+        const idx = k.indexOf(":")
+        const ctx = idx > 0 ? k.slice(0, idx) : ""
+        return planContextIds.has(ctx)
+      })
+      .map(([, n]) => n)
+  }, [allNodes, planContextIds])
+
+  const scopedTasks = useMemo(() => {
+    if (!planTaskIds) return tasks
+    const res: MissionState["tasks"] = {}
+    for (const [id, t] of Object.entries(tasks ?? {})) {
+      if (planTaskIds.has(id)) {
+        res[id] = t
+      }
+    }
+    return res
+  }, [tasks, planTaskIds])
+
+  // Tile 1: count of run.started events matching current context (or all runs of selected plan / project)
   const runsCount = useMemo(() => {
     if (!log || log.length === 0) return 0
     return log.filter((e) => {
       if (e.type !== "run.started") return false
       if (currentContext === "project") return true
+      if (selectedPlanGroup && currentContext === selectedPlanGroup.id && planContextIds) {
+        return planContextIds.has(eventContext(e))
+      }
       return eventContext(e) === currentContext
     }).length
-  }, [log, currentContext])
+  }, [log, currentContext, selectedPlanGroup, planContextIds])
 
-  // Tile 2: running nodes across ALL contexts
+  // Tile 2: running nodes in selected plan (or all contexts when no plan is selected)
   const runningCount = useMemo(
-    () => Object.values(allNodes ?? {}).filter((n) => n.status === "running").length,
-    [allNodes]
+    () => scopedNodes.filter((n) => n.status === "running").length,
+    [scopedNodes]
   )
 
-  // Tile 3: tasks in NEEDS_INPUT across ALL contexts
+  // Tile 3: tasks in NEEDS_INPUT in selected plan (or all contexts)
   const needsInputTasksCount = useMemo(
-    () => Object.values(tasks ?? {}).filter((t) => t.state === "NEEDS_INPUT").length,
-    [tasks]
+    () => Object.values(scopedTasks ?? {}).filter((t) => t.state === "NEEDS_INPUT").length,
+    [scopedTasks]
   )
 
-  // Tile 4: tasks in state failed/blocked across ALL contexts (excludes NEEDS_INPUT)
+  // Tile 4: tasks in state failed/blocked in selected plan (excludes NEEDS_INPUT)
   const failedTasksCount = useMemo(
-    () => Object.values(tasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "BLOCKED").length,
-    [tasks]
+    () => Object.values(scopedTasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "BLOCKED").length,
+    [scopedTasks]
   )
 
-  // Tile 4: sum of usage (tokens and costUsd if present) over all completed nodes
+  // Tile 5: sum of usage (tokens and costUsd if present) over completed nodes in selected plan (or project)
   const tokensCostValue = useMemo(() => {
     let hasUsage = false
     let totalTokens = 0
     let totalCost: number | null = null
-    for (const node of Object.values(allNodes ?? {})) {
+    for (const node of scopedNodes) {
       if (node.status === "completed" && node.usage) {
         hasUsage = true
         totalTokens += (node.usage.inputTokens || 0) + (node.usage.outputTokens || 0)
@@ -258,13 +303,13 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       return `${tokensStr} / ${costStr}`
     }
     return tokensStr
-  }, [allNodes])
+  }, [scopedNodes])
 
   // Filter tasks for task board if needs-you or error tile clicked
   const displayedTasks = useMemo(() => {
-    if (taskFilter === "all") return tasks
+    if (taskFilter === "all") return scopedTasks
     const res: MissionState["tasks"] = {}
-    for (const [id, t] of Object.entries(tasks ?? {})) {
+    for (const [id, t] of Object.entries(scopedTasks ?? {})) {
       if (taskFilter === "needsYou" && t.state === "NEEDS_INPUT") {
         res[id] = t
       } else if (taskFilter === "errors" && (t.state === "FAILED" || t.state === "BLOCKED")) {
@@ -272,7 +317,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       }
     }
     return res
-  }, [tasks, taskFilter])
+  }, [scopedTasks, taskFilter])
 
   const isProjectContext = currentContext === "project"
   const isRequestContext = Boolean(
@@ -333,7 +378,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                         </option>
                       ))}
                     </optgroup>
-                    {contextGroups
+                    {(selectedPlanGroup ? [selectedPlanGroup] : contextGroups)
                       .filter((group) => group.tasks.length > 0)
                       .map((group) => (
                         <optgroup
