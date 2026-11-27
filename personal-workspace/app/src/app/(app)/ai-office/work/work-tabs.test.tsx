@@ -69,4 +69,45 @@ describe("WorkTabs", () => {
     expect(html).not.toContain("Kế hoạch (Plans)")
     expect(html).not.toContain("Tác vụ (Tasks)")
   })
+
+  test("highlights active tab chip from initialTab and shows run count on plans", () => {
+    const html = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={[
+          {
+            id: "plan-1",
+            requestId: "req-1",
+            requestTitle: "Auth Feature",
+            planVersion: 12,
+            runCount: 4,
+            digest: "d".repeat(64),
+            status: "active",
+            tasks: [],
+            artifacts: [],
+          },
+          {
+            id: "plan-2",
+            requestId: "req-2",
+            requestTitle: "Billing Feature",
+            planVersion: 5,
+            runCount: 0,
+            digest: "e".repeat(64),
+            status: "active",
+            tasks: [],
+            artifacts: [],
+          },
+        ]}
+        initialTasks={[]}
+        initialTab="plans"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain('aria-selected="true"')
+    expect(html).toContain("Auth Feature · 4 lần chạy")
+    expect(html).toContain("Billing Feature · 0 lần chạy")
+    expect(html).toContain("v12")
+    expect(html).not.toContain("Phiên bản")
+  })
 })

@@ -175,4 +175,34 @@ describe("AiOfficeWorkPage", () => {
 
     expect(html).toContain("Tác vụ")
   })
+
+  test("honors tab searchParam and passes plan runCount", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
+    mocks.listProjectsService.mockResolvedValue([])
+    mocks.listRequestsService.mockResolvedValue([
+      { id: "req-1", title: "Test Req", body: "body", state: "PLANNED", projectId: "p1", createdAt: new Date() },
+    ])
+    mocks.listPlansService.mockResolvedValue([
+      { id: "plan-1", requestId: "req-1", planVersion: 7, digest: "a".repeat(64), status: "active", createdAt: new Date() },
+    ])
+    mocks.getPlanService.mockResolvedValue({
+      artifacts: [],
+      tasks: [{ id: "task-1", key: "TASK-1", title: "T1", phase: "impl", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 }],
+    })
+    mocks.listTasksService.mockResolvedValue([
+      { id: "task-1", planId: "plan-1", key: "TASK-1", title: "T1", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 },
+    ])
+    mocks.aiOfficeTaskRunGroupBy.mockResolvedValue([
+      { taskId: "task-1", _count: { _all: 5 }, _max: { startedAt: new Date() } },
+    ])
+    mocks.aiOfficeAgentRunFindMany.mockResolvedValue([])
+
+    const jsx = await AiOfficeWorkPage({
+      searchParams: Promise.resolve({ tab: "plans" }),
+    })
+    const html = renderToString(jsx).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("5 lần chạy")
+    expect(html).toContain("v7")
+  })
 })

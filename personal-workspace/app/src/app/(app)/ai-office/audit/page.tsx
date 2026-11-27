@@ -10,36 +10,80 @@ import { listAuditLogs } from "@/modules/ai-office/audit"
 import { prisma } from "@/server/db"
 import { describeAuditEntry, sanitizeAuditData } from "@/modules/ai-office/audit-format"
 import { shortId, taskDisplayName } from "@/modules/ai-office/display-name"
+import { formatAuditKeyValueLines } from "./audit-details"
+
+type TargetEntityType = "task" | "plan" | "request" | "project"
+
+const ACTION_TYPE_OPTIONS = [
+  { value: "", label: "Tất cả loại" },
+  { value: "task", label: "Tác vụ (task.*)" },
+  { value: "plan", label: "Kế hoạch (plan.*)" },
+  { value: "request", label: "Yêu cầu (request.*)" },
+  { value: "project", label: "Dự án (project.*)" },
+  { value: "design", label: "Thiết kế (design.*)" },
+  { value: "push", label: "Đẩy git (push.*)" },
+  { value: "release", label: "Phát hành (release.*)" },
+  { value: "agent_profile", label: "Vai trò agent (agent_profile.*)" },
+  { value: "telegram", label: "Telegram (telegram.*)" },
+  { value: "maintenance", label: "Bảo trì / Skills" },
+] as const
+
+const TARGET_TYPE_OPTIONS = [
+  { value: "", label: "Tất cả mục tiêu" },
+  { value: "task", label: "Tác vụ" },
+  { value: "plan", label: "Kế hoạch" },
+  { value: "request", label: "Yêu cầu" },
+  { value: "project", label: "Dự án" },
+  { value: "other", label: "Khác" },
+] as const
+
+function parseDateBoundary(value: string | undefined, endOfDay: boolean): Date | undefined {
+  if (!value) return undefined
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`)
+  }
+  const parsed = Date.parse(value)
+  return Number.isNaN(parsed) ? undefined : new Date(parsed)
+}
 
 interface AiOfficeAuditPageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
-export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
+export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) {
   const user = await requireUser()
   if (!isAdmin(user)) notFound()
 
-  const resolvedParams = await props.searchParams
-  const actionParam =
-    typeof resolvedParams?.action === "string" ? resolvedParams.action.trim() : undefined
-  const actorParam =
-    typeof resolvedParams?.actor === "string" ? resolvedParams.actor.trim() : undefined
+  const resolvedParams = props?.searchParams ? await props.searchParams : undefined
+  const getParam = (key: string) => {
+    const val = resolvedParams?.[key]
+    return typeof val === "string" ? val.trim() || undefined : undefined
+  }
 
-  const action = actionParam || undefined
-  const actor = actorParam || undefined
+  const action = getParam("action")
+  const actionType = getParam("actionType")
+  const actor = getParam("actor")
+  const targetType = getParam("targetType")
+  const fromParam = getParam("from")
+  const toParam = getParam("to")
 
-  const logs = await listAuditLogs({
+  const fromDate = parseDateBoundary(fromParam, false)
+  const toDate = parseDateBoundary(toParam, true)
+
+  const rawLogs = await listAuditLogs({
     action,
     actor,
-    limit: 100,
+    from: fromDate,
+    to: toDate,
+    limit: actionType || targetType ? 300 : 100,
   })
 
-  // Resolve target entity ids (tasks, plans, requests) to display names in batched queries
+  // Resolve target entity ids (tasks, plans, requests, projects) to display names in ONE batched lookup
   const targetIds = Array.from(
-    new Set(logs.map((l) => l.target).filter((t): t is string => Boolean(t)))
+    new Set(rawLogs.map((l) => l.target).filter((t): t is string => Boolean(t)))
   )
 
-  const [matchingTasks, matchingPlans, matchingRequests] =
+  const [matchingTasks, matchingPlans, matchingRequests, matchingProjects] =
     targetIds.length > 0
       ? await Promise.all([
           prisma.aiOfficeTask.findMany({
@@ -54,24 +98,63 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
             where: { id: { in: targetIds } },
             select: { id: true, title: true },
           }),
+          prisma.aiOfficeProject.findMany({
+            where: { id: { in: targetIds } },
+            select: { id: true, key: true, name: true },
+          }),
         ])
-      : [[], [], []]
+      : [[], [], [], []]
 
   const targetNameMap = new Map<string, string>()
+  const targetTypeMap = new Map<string, TargetEntityType>()
   for (const t of matchingTasks) {
     targetNameMap.set(t.id, taskDisplayName(t))
+    targetTypeMap.set(t.id, "task")
   }
   for (const p of matchingPlans) {
     const label = p.request?.title
       ? `${p.request.title} (v${p.planVersion})`
       : `Plan v${p.planVersion}`
     targetNameMap.set(p.id, label)
+    targetTypeMap.set(p.id, "plan")
   }
   for (const r of matchingRequests) {
     if (r.title) {
       targetNameMap.set(r.id, r.title)
     }
+    targetTypeMap.set(r.id, "request")
   }
+  for (const prj of matchingProjects) {
+    targetNameMap.set(prj.id, prj.name ? `${prj.key}: ${prj.name}` : prj.key)
+    targetTypeMap.set(prj.id, "project")
+  }
+
+  const logs = rawLogs
+    .filter((log) => {
+      if (actionType) {
+        if (actionType === "maintenance") {
+          if (
+            !log.action.startsWith("maintenance.") &&
+            !log.action.startsWith("skills.") &&
+            log.action !== "retention_dry_run"
+          ) {
+            return false
+          }
+        } else if (!log.action.startsWith(`${actionType}.`) && log.action !== actionType) {
+          return false
+        }
+      }
+      if (targetType) {
+        const resolvedType = log.target ? targetTypeMap.get(log.target) : undefined
+        if (targetType === "other") {
+          if (resolvedType !== undefined) return false
+        } else if (resolvedType !== targetType) {
+          return false
+        }
+      }
+      return true
+    })
+    .slice(0, 100)
 
   return (
     <section className="flex min-w-0 max-w-full flex-1 flex-col gap-6 overflow-auto p-4 md:p-6">
@@ -106,25 +189,11 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
       </header>
 
       {/* Filter Form */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4 text-card-foreground">
-        <form method="GET" action="/ai-office/audit" className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <label htmlFor="action" className="text-xs font-medium text-muted-foreground">
-              Hành động:
-            </label>
-            <input
-              id="action"
-              name="action"
-              type="text"
-              defaultValue={action ?? ""}
-              placeholder="vd: task.start"
-              className="h-8 w-44 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
+      <div className="rounded-xl border bg-card p-4 text-card-foreground">
+        <form method="GET" action="/ai-office/audit" className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="actor" className="text-xs font-medium text-muted-foreground">
-              Tác nhân:
+              Tác nhân
             </label>
             <input
               id="actor"
@@ -132,23 +201,101 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
               type="text"
               defaultValue={actor ?? ""}
               placeholder="vd: admin"
-              className="h-8 w-36 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+              className="h-8 w-full sm:w-32 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
 
-          <button
-            type="submit"
-            className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Lọc
-          </button>
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
+            <label htmlFor="actionType" className="text-xs font-medium text-muted-foreground">
+              Loại hành động
+            </label>
+            <select
+              id="actionType"
+              name="actionType"
+              defaultValue={actionType ?? ""}
+              className="h-8 w-full sm:w-44 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+            >
+              {ACTION_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <Link
-            href="/ai-office/audit"
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4"
-          >
-            Bỏ lọc
-          </Link>
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
+            <label htmlFor="action" className="text-xs font-medium text-muted-foreground">
+              Hành động cụ thể
+            </label>
+            <input
+              id="action"
+              name="action"
+              type="text"
+              defaultValue={action ?? ""}
+              placeholder="vd: task.start"
+              className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
+            <label htmlFor="targetType" className="text-xs font-medium text-muted-foreground">
+              Loại mục tiêu
+            </label>
+            <select
+              id="targetType"
+              name="targetType"
+              defaultValue={targetType ?? ""}
+              className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+            >
+              {TARGET_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
+            <label htmlFor="from" className="text-xs font-medium text-muted-foreground">
+              Từ ngày
+            </label>
+            <input
+              id="from"
+              name="from"
+              type="date"
+              defaultValue={fromParam ?? ""}
+              className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
+            <label htmlFor="to" className="text-xs font-medium text-muted-foreground">
+              Đến ngày
+            </label>
+            <input
+              id="to"
+              name="to"
+              type="date"
+              defaultValue={toParam ?? ""}
+              className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
+            />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Lọc
+            </button>
+
+            <Link
+              href="/ai-office/audit"
+              className="text-xs text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4"
+            >
+              Bỏ lọc
+            </Link>
+          </div>
         </form>
       </div>
 
@@ -184,9 +331,12 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
                       after: log.after,
                     })
                     const rawPayload = sanitizeAuditData(log.after ?? log.before)
+                    const detailLines = formatAuditKeyValueLines(rawPayload)
+                    const previewLines = detailLines.slice(0, 3)
+                    const remainingLines = detailLines.slice(3)
 
                     return (
-                      <tr key={log.id} className="hover:bg-muted/30 transition-colors">
+                      <tr key={log.id} className="hover:bg-muted/30 transition-colors align-top">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground font-mono">
                           {new Date(log.createdAt).toLocaleString("vi-VN")}
                         </td>
@@ -200,7 +350,7 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
                             {log.action}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap min-w-0">
+                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground max-w-[240px] min-w-0 break-words [overflow-wrap:anywhere]">
                           {resolvedTarget ? (
                             <span
                               className="font-bold text-indigo-600 dark:text-indigo-400"
@@ -209,24 +359,47 @@ export default async function AiOfficeAuditPage(props: AiOfficeAuditPageProps) {
                               {resolvedTarget}
                             </span>
                           ) : log.target ? (
-                            <span title={log.target} className="truncate">
+                            <span title={log.target}>
                               {shortTarget}
                             </span>
                           ) : (
                             "—"
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs min-w-0 break-words">
+                        <td className="px-4 py-3 text-xs min-w-0 max-w-md break-words [overflow-wrap:anywhere]">
                           <p className="text-xs text-foreground mb-1 break-words">{sentence}</p>
-                          {rawPayload ? (
-                            <details className="text-[11px] text-muted-foreground mt-1">
-                              <summary className="cursor-pointer hover:text-foreground">
-                                JSON
-                              </summary>
-                              <pre className="mt-1 max-h-48 max-w-md overflow-auto rounded bg-muted p-2 font-mono text-[11px] text-muted-foreground whitespace-pre-wrap break-all">
-                                {JSON.stringify(rawPayload, null, 2)}
-                              </pre>
-                            </details>
+                          {detailLines.length > 0 ? (
+                            <div className="mt-1 space-y-0.5 text-[11px]">
+                              {previewLines.map((line) => (
+                                <div key={line.key} className="flex flex-wrap gap-x-1.5">
+                                  <span className="font-medium text-muted-foreground">
+                                    {line.key}:
+                                  </span>
+                                  <span className="font-mono text-foreground [overflow-wrap:anywhere]">
+                                    {line.value}
+                                  </span>
+                                </div>
+                              ))}
+                              {remainingLines.length > 0 && (
+                                <details className="pt-0.5 text-muted-foreground">
+                                  <summary className="cursor-pointer hover:text-foreground">
+                                    Xem thêm {remainingLines.length} trường
+                                  </summary>
+                                  <div className="mt-1 space-y-0.5 border-l-2 border-border pl-2">
+                                    {remainingLines.map((line) => (
+                                      <div key={line.key} className="flex flex-wrap gap-x-1.5">
+                                        <span className="font-medium text-muted-foreground">
+                                          {line.key}:
+                                        </span>
+                                        <span className="font-mono text-foreground [overflow-wrap:anywhere]">
+                                          {line.value}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </details>
+                              )}
+                            </div>
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}

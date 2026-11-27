@@ -56,11 +56,11 @@ function TabRow({ tabs, label }: { tabs: { href: string; text: string; active: b
 
 export function AiOfficeNav({ labels }: { labels: Labels }) {
   const pathname = usePathname()
-  const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
+  const under = (path: string) => pathname === path || Boolean(pathname?.startsWith(`${path}/`))
   const inSettings = under(SETTINGS)
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex max-w-full flex-col gap-2">
       <TabRow
         label={labels.label}
         tabs={MAIN.map((t) => ({
@@ -72,30 +72,32 @@ export function AiOfficeNav({ labels }: { labels: Labels }) {
       {inSettings && (
         <nav aria-label={labels.settings} className="flex max-w-full flex-wrap items-center gap-3">
           {SETTINGS_GROUPS.map((group) => (
-            <div key={group.key} className="flex items-center gap-2">
+            <div key={group.key} className="flex max-w-full flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">
                 {labels.settingsGroups[group.key]}
               </span>
-              <div className="inline-flex gap-1 rounded-lg border border-border bg-muted/40 p-1">
-                {group.tabs.map((key) => {
-                  const href = `${SETTINGS}/${key}`
-                  const active = under(href)
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex h-8 items-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-all",
-                        active
-                          ? "bg-background text-foreground shadow-xs ring-1 ring-border/60"
-                          : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                      )}
-                    >
-                      {labels[key]}
-                    </Link>
-                  )
-                })}
+              <div className="max-w-full overflow-x-auto">
+                <div className="inline-flex gap-1 rounded-lg border border-border bg-muted/40 p-1">
+                  {group.tabs.map((key) => {
+                    const href = `${SETTINGS}/${key}`
+                    const active = under(href)
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "inline-flex h-8 items-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-all",
+                          active
+                            ? "bg-background text-foreground shadow-xs ring-1 ring-border/60"
+                            : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
+                        )}
+                      >
+                        {labels[key]}
+                      </Link>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           ))}

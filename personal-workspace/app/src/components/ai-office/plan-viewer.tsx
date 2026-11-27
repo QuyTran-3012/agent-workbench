@@ -30,6 +30,7 @@ export interface PlanData {
   requestId: string
   requestTitle?: string
   planVersion: number
+  runCount?: number
   digest: string
   status: "draft" | "active" | "superseded"
   artifactDir?: string | null
@@ -299,6 +300,7 @@ export function PlanViewer({
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
               {p.requestTitle ?? shortId(p.requestId)}
+              {typeof p.runCount === "number" ? ` · ${p.runCount} lần chạy` : ""}
             </option>
           ))}
         </select>
@@ -311,12 +313,13 @@ export function PlanViewer({
             Plan: {currentPlan.requestTitle ?? `Yêu cầu ${shortId(currentPlan.requestId)}`}
           </h2>
           <p className="mt-1 text-xs text-neutral-500">
-            {currentPlan.tasks?.length ?? 0} tác vụ
+            v{currentPlan.planVersion} • {currentPlan.tasks?.length ?? 0} tác vụ
+            {typeof currentPlan.runCount === "number" ? ` • ${currentPlan.runCount} lần chạy` : ""}
             {isApproved ? " • đã duyệt" : " • chờ duyệt"}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           {canRewrite && (
             <button
               type="button"
@@ -406,7 +409,7 @@ export function PlanViewer({
                 <div
                   key={task.id}
                   onClick={() => onSelectTask?.(task)}
-                  className="py-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-2 rounded-lg cursor-pointer transition-colors"
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-2 rounded-lg cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
@@ -454,7 +457,7 @@ export function PlanViewer({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {task.state === "WAITING_APPROVAL" && (
                       <>
                         <label

@@ -214,4 +214,18 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).toContain("fs: read_write")
     expect(html).toContain("network: false")
   })
+
+  it("renders mobile stacked cards, overflow-x container, and sticky first column", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    expect(html).toContain("sm:hidden")
+    expect(html).toContain("overflow-x-auto")
+    expect(html).toContain("sticky left-0")
+  })
 })

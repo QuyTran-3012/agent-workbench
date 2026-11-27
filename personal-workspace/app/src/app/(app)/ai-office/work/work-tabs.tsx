@@ -39,6 +39,16 @@ export function WorkTabs({
   const [activeTab, setActiveTab] = React.useState<"requests" | "plans" | "tasks">(initialTab)
   const [showIntakeForm, setShowIntakeForm] = React.useState(false)
 
+  const selectTab = (nextTab: "requests" | "plans" | "tasks") => {
+    setActiveTab(nextTab)
+    setSelectedTask(null)
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href)
+      url.searchParams.set("tab", nextTab)
+      window.history.replaceState(null, "", url.toString())
+    }
+  }
+
   const [requests, setRequests] = React.useState(initialRequests)
   const [plans, setPlans] = React.useState(initialPlans)
   const [allTasks] = React.useState(initialTasks)
@@ -101,15 +111,18 @@ export function WorkTabs({
   return (
     <div className="space-y-6">
       {/* Navigation Tabs */}
-      <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 pb-3">
+        <div
+          role="tablist"
+          aria-label="Phân mục công việc"
+          className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:pb-0"
+        >
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("requests")
-              setSelectedTask(null)
-            }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "requests"}
+            onClick={() => selectTab("requests")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === "requests"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -124,11 +137,10 @@ export function WorkTabs({
 
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("plans")
-              setSelectedTask(null)
-            }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "plans"}
+            onClick={() => selectTab("plans")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === "plans"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -143,11 +155,10 @@ export function WorkTabs({
 
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("tasks")
-              setSelectedTask(null)
-            }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            role="tab"
+            aria-selected={activeTab === "tasks"}
+            onClick={() => selectTab("tasks")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === "tasks"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -271,7 +282,7 @@ export function WorkTabs({
                 <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   Tác vụ ({tasks.length})
                 </h3>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 max-w-full">
                   <label className="flex items-center gap-1.5 text-xs text-neutral-500">
                     <input
                       type="checkbox"
@@ -284,12 +295,13 @@ export function WorkTabs({
                     value={taskPlanId}
                     onChange={(e) => setTaskPlanId(e.target.value)}
                     aria-label="Lọc theo plan"
-                    className="text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 dark:[color-scheme:dark] [color-scheme:light]"
+                    className="max-w-full text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 dark:[color-scheme:dark] [color-scheme:light]"
                   >
                     <option value="">Tất cả plan</option>
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.requestTitle ?? shortId(p.requestId)}
+                        {typeof p.runCount === "number" ? ` · ${p.runCount} lần chạy` : ""}
                       </option>
                     ))}
                   </select>
@@ -302,14 +314,14 @@ export function WorkTabs({
                     <div
                       key={task.id}
                       onClick={() => setSelectedTask(task)}
-                      className="py-3.5 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-3 rounded-lg cursor-pointer transition-colors"
+                      className="py-3.5 flex items-center justify-between gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-3 rounded-lg cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                           {task.key}
                         </span>
-                        <div>
-                          <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 break-words">
                             {task.title}
                           </p>
                           <p className="text-[10px] text-neutral-500">
@@ -321,7 +333,7 @@ export function WorkTabs({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded font-medium ${
                             task.state === "APPROVED"

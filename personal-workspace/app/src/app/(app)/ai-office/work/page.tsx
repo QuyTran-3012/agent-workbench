@@ -22,9 +22,18 @@ import { requireUser } from "@/server/session"
 import { prisma } from "@/server/db"
 import { WorkTabs } from "./work-tabs"
 
-export default async function AiOfficeWorkPage() {
+interface AiOfficeWorkPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
   const user = await requireUser()
   if (!isAdmin(user)) notFound()
+
+  const resolvedParams = props?.searchParams ? await props.searchParams : undefined
+  const tabParam = typeof resolvedParams?.tab === "string" ? resolvedParams.tab : undefined
+  const initialTab: "requests" | "plans" | "tasks" =
+    tabParam === "plans" || tabParam === "tasks" ? tabParam : "requests"
 
   const locale = await getLocale()
   const t = dictionaries[locale as Locale]
@@ -54,7 +63,7 @@ export default async function AiOfficeWorkPage() {
   const current = rawPlans.filter((p) => p.status !== "superseded")
   const detailed = await Promise.all(current.map((p) => getPlanService(p.id)))
   const titles = new Map(rawRequests.map((r) => [r.id, r.title]))
-  const initialPlans = await Promise.all(
+  const plansWithTasks = await Promise.all(
     current.map(async (p, i) => {
       const planDetail = detailed[i]
       const artifacts = (planDetail?.artifacts ?? []).map((a) => ({
@@ -172,6 +181,14 @@ export default async function AiOfficeWorkPage() {
     }
   }
 
+  const initialPlans = plansWithTasks.map((plan) => ({
+    ...plan,
+    runCount: plan.tasks.reduce(
+      (sum, task) => sum + (taskRunStatsMap.get(task.id)?.runCount ?? 0),
+      0
+    ),
+  }))
+
   const initialTasks = activeTasks.map((t) => ({
     id: t.id,
     key: t.key,
@@ -218,10 +235,12 @@ export default async function AiOfficeWorkPage() {
 
       {/* Main Work Tabs Dashboard */}
       <WorkTabs
+        key={initialTab}
         projects={projects}
         initialRequests={initialRequests}
         initialPlans={initialPlans}
         initialTasks={initialTasks}
+        initialTab={initialTab}
       />
     </section>
   )

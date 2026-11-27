@@ -275,9 +275,9 @@ export function RoleAssignmentTable({
     <div className="flex flex-col gap-6 w-full max-w-full min-w-0">
       {/* Scope Selector Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border bg-card text-card-foreground">
-        <div className="flex items-center gap-3">
-          <FolderGit2 className="size-5 text-primary" />
-          <div className="flex flex-col">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
+          <FolderGit2 className="size-5 text-primary shrink-0" />
+          <div className="flex flex-col min-w-0 max-w-full">
             <span className="text-xs text-muted-foreground font-medium">
               {t.aiOffice.roles.filterProject}
             </span>
@@ -285,7 +285,7 @@ export function RoleAssignmentTable({
               aria-label={t.aiOffice.roles.filterProject}
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="bg-background border rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary"
+              className="max-w-full w-full sm:w-auto bg-background border rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary dark:[color-scheme:dark] [color-scheme:light]"
             >
               <option value="global">{t.aiOffice.roles.globalProfiles}</option>
               {projects.map((p) => (
@@ -297,7 +297,7 @@ export function RoleAssignmentTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -383,32 +383,191 @@ export function RoleAssignmentTable({
           <CardTitle>{t.aiOffice.roles.title}</CardTitle>
           <CardDescription>{t.aiOffice.roles.description}</CardDescription>
         </CardHeader>
-        <CardContent className="p-0 w-full max-w-full overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm border-collapse">
-            <thead>
-              <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider">
-                <th className="p-3 pl-4">{t.aiOffice.roles.stage}</th>
-                <th className="p-3">{t.aiOffice.roles.role}</th>
-                <th className="p-3">{t.aiOffice.roles.cli}</th>
-                <th className="p-3">{t.aiOffice.roles.model}</th>
-                <th className="p-3">{t.aiOffice.roles.effort}</th>
-                <th className="p-3">{t.aiOffice.roles.skills}</th>
-                <th className="p-3">{t.aiOffice.roles.permissions}</th>
-                <th className="p-3 pr-4 text-center">Version</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {profiles.map((p, idx) => {
-                const approver = isApproverRole(p.role)
-                return (
-                  <tr
-                    key={`${p.stage}-${p.role}-${idx}`}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    {/* Stage */}
-                    <td className="p-3 pl-4 font-mono text-xs text-muted-foreground whitespace-nowrap">
-                      {p.stage}
-                    </td>
+        <CardContent className="p-0 w-full max-w-full">
+          {/* Stacked layout under 640px */}
+          <div className="divide-y divide-border sm:hidden">
+            {profiles.map((p, idx) => {
+              const approver = isApproverRole(p.role)
+              return (
+                <div key={`mobile-${p.stage}-${p.role}-${idx}`} className="p-4 flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 font-medium text-sm">
+                        {approver ? (
+                          <UserCheck className="size-4 text-emerald-500 shrink-0" />
+                        ) : (
+                          <Cpu className="size-4 text-primary shrink-0" />
+                        )}
+                        <span className="break-words">{p.role}</span>
+                        {approver && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-normal">
+                            Cổng người
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                        {t.aiOffice.roles.stage}: {p.stage}
+                      </p>
+                    </div>
+                    <span className="text-xs px-2 py-0.5 rounded-full border bg-muted text-muted-foreground font-mono shrink-0">
+                      v{p.version || 1}
+                    </span>
+                  </div>
+
+                  {approver ? (
+                    <span className="text-xs text-muted-foreground italic flex items-center gap-1">
+                      <ShieldAlert className="size-3 text-muted-foreground shrink-0" />
+                      {t.aiOffice.roles.approverNotice}
+                    </span>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {t.aiOffice.roles.cli}
+                        </span>
+                        <div className="relative">
+                          <select
+                            aria-label={`CLI for ${p.role} (mobile)`}
+                            value={p.cli || "claude"}
+                            onChange={(e) => handleCliChange(idx, e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            {AVAILABLE_CLIS.map((c) => (
+                              <option key={c.value} value={c.value}>
+                                {c.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {t.aiOffice.roles.model}
+                        </span>
+                        <div className="relative">
+                          <select
+                            aria-label={`Model for ${p.role} (mobile)`}
+                            value={p.model || ""}
+                            onChange={(e) => handleModelChange(idx, e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1.5 text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            {!p.model && (
+                              <option value="">{t.aiOffice.roles.selectModel}</option>
+                            )}
+                            {modelsFor(p.cli || "claude").map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                            {p.model && !modelsFor(p.cli || "claude").includes(p.model) && (
+                              <option key={p.model} value={p.model}>
+                                {p.model}
+                              </option>
+                            )}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {t.aiOffice.roles.effort}
+                        </span>
+                        <div className="relative">
+                          <select
+                            aria-label={`Effort for ${p.role} (mobile)`}
+                            value={p.effort || ""}
+                            onChange={(e) => updateProfileField(idx, "effort", e.target.value)}
+                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                          >
+                            <option value="">{t.aiOffice.roles.effortDefault}</option>
+                            {effortsFor(p.cli || "claude", p.model).map((ef) => (
+                              <option key={ef} value={ef}>
+                                {ef === "xhigh" ? "X-High" : ef.charAt(0).toUpperCase() + ef.slice(1)}
+                              </option>
+                            ))}
+                            {p.effort && !effortsFor(p.cli || "claude", p.model).includes(p.effort) && (
+                              <option key={p.effort} value={p.effort}>
+                                {p.effort}
+                              </option>
+                            )}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(p.skills?.length > 0 || (p.permissions && Object.keys(p.permissions).length > 0)) && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {p.skills?.map((s) => (
+                        <span
+                          key={s}
+                          className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex items-center gap-1"
+                        >
+                          <span>{s}</span>
+                          {skillScopes?.[s] && (
+                            <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase">
+                              {skillScopes[s] === "ui" ? "UI" : "Backend"}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                      {p.permissions &&
+                        Object.entries(p.permissions).map(([key, value]) => {
+                          const valStr =
+                            typeof value === "boolean"
+                              ? value
+                                ? "true"
+                                : "false"
+                              : String(value ?? "")
+                          return (
+                            <span
+                              key={key}
+                              className="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded border bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-mono"
+                            >
+                              {valStr ? `${key}: ${valStr}` : key}
+                            </span>
+                          )
+                        })}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Horizontal scrollable table with sticky first column from 640px up */}
+          <div className="hidden sm:block w-full max-w-full overflow-x-auto">
+            <table className="w-full min-w-[920px] text-left text-sm border-collapse">
+              <thead>
+                <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider">
+                  <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs border-r border-border/60 p-3 pl-4 w-[120px]">
+                    {t.aiOffice.roles.stage}
+                  </th>
+                  <th className="p-3 w-[180px]">{t.aiOffice.roles.role}</th>
+                  <th className="p-3 min-w-[170px] w-[180px]">{t.aiOffice.roles.cli}</th>
+                  <th className="p-3 min-w-[170px] w-[190px]">{t.aiOffice.roles.model}</th>
+                  <th className="p-3 min-w-[115px] w-[125px]">{t.aiOffice.roles.effort}</th>
+                  <th className="p-3 min-w-[160px]">{t.aiOffice.roles.skills}</th>
+                  <th className="p-3 min-w-[160px]">{t.aiOffice.roles.permissions}</th>
+                  <th className="p-3 pr-4 text-center w-[75px]">Version</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {profiles.map((p, idx) => {
+                  const approver = isApproverRole(p.role)
+                  return (
+                    <tr
+                      key={`${p.stage}-${p.role}-${idx}`}
+                      className="hover:bg-muted/30 transition-colors"
+                    >
+                      {/* Stage (sticky first column) */}
+                      <td className="sticky left-0 z-10 bg-card border-r border-border/60 p-3 pl-4 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                        {p.stage}
+                      </td>
 
                     {/* Role */}
                     <td className="p-3 font-medium whitespace-nowrap flex items-center gap-1.5">
@@ -575,6 +734,7 @@ export function RoleAssignmentTable({
               })}
             </tbody>
           </table>
+          </div>
         </CardContent>
       </Card>
     </div>
