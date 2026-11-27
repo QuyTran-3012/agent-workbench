@@ -90,4 +90,13 @@ describe("AiOfficeNav", () => {
     expect(current(render("/ai-office/settings/roles"))).toEqual(["Cài đặt", "Vai trò"])
     expect(current(render("/ai-office/settings/telegram"))).toEqual(["Cài đặt", "Telegram"])
   })
+
+  it("renders horizontally scrollable tab bar with edge fade cues and non-shrinking tabs", () => {
+    const html = render("/ai-office/settings/projects")
+    expect(html).toContain("overflow-x-auto")
+    expect(html).toContain('data-scroll-cue="left"')
+    expect(html).toContain('data-scroll-cue="right"')
+    expect(html).toContain("shrink-0")
+    expect(html).toContain("Cài đặt")
+  })
 })

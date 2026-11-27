@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server"
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
   listAuditLogs: vi.fn(),
+  userFindMany: vi.fn(),
   taskFindMany: vi.fn(),
   planFindMany: vi.fn(),
   requestFindMany: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("@/modules/ai-office/audit", () => ({
 
 vi.mock("@/server/db", () => ({
   prisma: {
+    user: { findMany: mocks.userFindMany },
     aiOfficeTask: { findMany: mocks.taskFindMany },
     aiOfficePlan: { findMany: mocks.planFindMany },
     aiOfficeRequest: { findMany: mocks.requestFindMany },
@@ -40,6 +42,7 @@ describe("AiOfficeAuditPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
+    mocks.userFindMany.mockResolvedValue([])
     mocks.taskFindMany.mockResolvedValue([])
     mocks.planFindMany.mockResolvedValue([])
     mocks.requestFindMany.mockResolvedValue([])
@@ -147,5 +150,75 @@ describe("AiOfficeAuditPage", () => {
     })
     expect(html).toContain("TASK-1 · Task One")
     expect(html).not.toContain("Plan One (v1)")
+  })
+
+  test("resolves actor display names and detail entity UUIDs in one batched query per entity type with shortId fallback", async () => {
+    mocks.listAuditLogs.mockResolvedValue([
+      {
+        id: "log-a",
+        actor: "kyfX1234567890abcdef",
+        action: "task.start",
+        target: "task-uuid-1",
+        before: null,
+        after: {
+          planId: "plan-uuid-1",
+          requestId: "req-uuid-1",
+          projectId: "proj-uuid-1",
+          taskId: "missing-task-uuid-9999",
+          runId: "run-uuid-987654321",
+        },
+        createdAt: new Date("2026-11-27T10:00:00Z"),
+      },
+      {
+        id: "log-b",
+        actor: "unknownUser12345678",
+        action: "plan.submit",
+        target: "plan-uuid-1",
+        before: null,
+        after: {
+          taskId: "task-uuid-1",
+        },
+        createdAt: new Date("2026-11-27T09:00:00Z"),
+      },
+    ])
+
+    mocks.userFindMany.mockResolvedValue([
+      { id: "kyfX1234567890abcdef", name: "Quy Tran" },
+    ])
+    mocks.taskFindMany.mockResolvedValue([
+      { id: "task-uuid-1", key: "TASK-101", title: "Fix Audit Page" },
+    ])
+    mocks.planFindMany.mockResolvedValue([
+      { id: "plan-uuid-1", planVersion: 2, request: { title: "Audit Overhaul" } },
+    ])
+    mocks.requestFindMany.mockResolvedValue([
+      { id: "req-uuid-1", title: "Add User Lookup" },
+    ])
+    mocks.projectFindMany.mockResolvedValue([
+      { id: "proj-uuid-1", key: "PW", name: "Personal Workspace" },
+    ])
+
+    const jsx = await AiOfficeAuditPage()
+    const html = renderToString(jsx).replace(/<!-- -->/g, "")
+
+    expect(mocks.userFindMany).toHaveBeenCalledTimes(1)
+    expect(mocks.taskFindMany).toHaveBeenCalledTimes(1)
+    expect(mocks.planFindMany).toHaveBeenCalledTimes(1)
+    expect(mocks.requestFindMany).toHaveBeenCalledTimes(1)
+    expect(mocks.projectFindMany).toHaveBeenCalledTimes(1)
+
+    // Actor display name + shortId fallback
+    expect(html).toContain("Quy Tran")
+    expect(html).toContain(">unknownU<")
+
+    // Resolved entity names in Chi tiết
+    expect(html).toContain("Audit Overhaul (v2)")
+    expect(html).toContain("Add User Lookup")
+    expect(html).toContain("PW: Personal Workspace")
+    expect(html).toContain("TASK-101 · Fix Audit Page")
+
+    // Fallback shortId for runId and missing taskId
+    expect(html).toContain("run-uuid")
+    expect(html).toContain("missing-")
   })
 })

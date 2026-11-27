@@ -10,7 +10,11 @@ import { listAuditLogs } from "@/modules/ai-office/audit"
 import { prisma } from "@/server/db"
 import { describeAuditEntry, sanitizeAuditData } from "@/modules/ai-office/audit-format"
 import { shortId, taskDisplayName } from "@/modules/ai-office/display-name"
-import { formatAuditKeyValueLines } from "./audit-details"
+import {
+  collectAuditDetailEntityIds,
+  formatAuditKeyValueLines,
+  resolveAuditDetailLines,
+} from "./audit-details"
 
 type TargetEntityType = "task" | "plan" | "request" | "project"
 
@@ -78,32 +82,50 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
     limit: actionType || targetType ? 300 : 100,
   })
 
-  // Resolve target entity ids (tasks, plans, requests, projects) to display names in ONE batched lookup
+  // Pre-format detail lines to collect entity IDs (taskId, planId, requestId, projectId)
+  // alongside target IDs so each entity type is queried in ONE batched lookup.
+  const rawDetailLinesByLogId = new Map(
+    rawLogs.map((log) => [
+      log.id,
+      formatAuditKeyValueLines(sanitizeAuditData(log.after ?? log.before)),
+    ])
+  )
+  const detailEntityIds = collectAuditDetailEntityIds(Array.from(rawDetailLinesByLogId.values()))
+
   const targetIds = Array.from(
     new Set(rawLogs.map((l) => l.target).filter((t): t is string => Boolean(t)))
   )
+  const taskQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.taskIds]))
+  const planQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.planIds]))
+  const requestQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.requestIds]))
+  const projectQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.projectIds]))
 
-  const [matchingTasks, matchingPlans, matchingRequests, matchingProjects] =
-    targetIds.length > 0
-      ? await Promise.all([
-          prisma.aiOfficeTask.findMany({
-            where: { id: { in: targetIds } },
-            select: { id: true, key: true, title: true },
-          }),
-          prisma.aiOfficePlan.findMany({
-            where: { id: { in: targetIds } },
-            select: { id: true, planVersion: true, request: { select: { title: true } } },
-          }),
-          prisma.aiOfficeRequest.findMany({
-            where: { id: { in: targetIds } },
-            select: { id: true, title: true },
-          }),
-          prisma.aiOfficeProject.findMany({
-            where: { id: { in: targetIds } },
-            select: { id: true, key: true, name: true },
-          }),
-        ])
-      : [[], [], [], []]
+  const [matchingTasks, matchingPlans, matchingRequests, matchingProjects] = await Promise.all([
+    taskQueryIds.length > 0
+      ? prisma.aiOfficeTask.findMany({
+          where: { id: { in: taskQueryIds } },
+          select: { id: true, key: true, title: true },
+        })
+      : [],
+    planQueryIds.length > 0
+      ? prisma.aiOfficePlan.findMany({
+          where: { id: { in: planQueryIds } },
+          select: { id: true, planVersion: true, request: { select: { title: true } } },
+        })
+      : [],
+    requestQueryIds.length > 0
+      ? prisma.aiOfficeRequest.findMany({
+          where: { id: { in: requestQueryIds } },
+          select: { id: true, title: true },
+        })
+      : [],
+    projectQueryIds.length > 0
+      ? prisma.aiOfficeProject.findMany({
+          where: { id: { in: projectQueryIds } },
+          select: { id: true, key: true, name: true },
+        })
+      : [],
+  ])
 
   const targetNameMap = new Map<string, string>()
   const targetTypeMap = new Map<string, TargetEntityType>()
@@ -155,6 +177,21 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
       return true
     })
     .slice(0, 100)
+
+  const actorIds = Array.from(new Set(logs.map((l) => l.actor).filter(Boolean)))
+  const matchingUsers =
+    actorIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, name: true },
+        })
+      : []
+  const actorNameMap = new Map<string, string>()
+  for (const u of matchingUsers) {
+    if (u.name?.trim()) {
+      actorNameMap.set(u.id, u.name.trim())
+    }
+  }
 
   return (
     <section className="flex min-w-0 max-w-full flex-1 flex-col gap-6 overflow-auto p-4 md:p-6">
@@ -324,14 +361,17 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                   logs.map((log) => {
                     const resolvedTarget = log.target ? targetNameMap.get(log.target) : undefined
                     const shortTarget = log.target ? shortId(log.target) : undefined
+                    const actorDisplay = actorNameMap.get(log.actor) ?? shortId(log.actor)
                     const sentence = describeAuditEntry({
                       action: log.action,
                       target: log.target,
                       before: log.before,
                       after: log.after,
                     })
-                    const rawPayload = sanitizeAuditData(log.after ?? log.before)
-                    const detailLines = formatAuditKeyValueLines(rawPayload)
+                    const rawDetailLines =
+                      rawDetailLinesByLogId.get(log.id) ??
+                      formatAuditKeyValueLines(sanitizeAuditData(log.after ?? log.before))
+                    const detailLines = resolveAuditDetailLines(rawDetailLines, targetNameMap)
                     const previewLines = detailLines.slice(0, 3)
                     const remainingLines = detailLines.slice(3)
 
@@ -341,8 +381,11 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                           {new Date(log.createdAt).toLocaleString("vi-VN")}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
-                          <span className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 text-xs">
-                            {log.actor}
+                          <span
+                            className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 text-xs"
+                            title={log.actor}
+                          >
+                            {actorDisplay}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
@@ -375,7 +418,10 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                                   <span className="font-medium text-muted-foreground">
                                     {line.key}:
                                   </span>
-                                  <span className="font-mono text-foreground [overflow-wrap:anywhere]">
+                                  <span
+                                    className="font-mono text-foreground [overflow-wrap:anywhere]"
+                                    title={line.rawValue}
+                                  >
                                     {line.value}
                                   </span>
                                 </div>
@@ -391,7 +437,10 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                                         <span className="font-medium text-muted-foreground">
                                           {line.key}:
                                         </span>
-                                        <span className="font-mono text-foreground [overflow-wrap:anywhere]">
+                                        <span
+                                          className="font-mono text-foreground [overflow-wrap:anywhere]"
+                                          title={line.rawValue}
+                                        >
                                           {line.value}
                                         </span>
                                       </div>

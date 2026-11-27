@@ -228,4 +228,24 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).toContain("overflow-x-auto")
     expect(html).toContain("sticky left-0")
   })
+
+  it("gives CLI, Model, and Effort columns enough min-width without page overflow and wraps header controls", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    expect(html).toContain("min-w-[1320px]")
+    expect(html).toContain("min-w-[225px]")
+    expect(html).toContain("min-w-[250px]")
+    expect(html).toContain("min-w-[155px]")
+    expect(html).toContain("min-w-[200px]")
+    expect(html).toContain("min-w-[226px]")
+    expect(html).toContain("min-w-[130px]")
+    expect(html).toContain("flex-wrap")
+    expect(html).toContain("whitespace-nowrap")
+  })
 })

@@ -275,9 +275,9 @@ export function RoleAssignmentTable({
     <div className="flex flex-col gap-6 w-full max-w-full min-w-0">
       {/* Scope Selector Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border bg-card text-card-foreground">
-        <div className="flex items-center gap-3 min-w-0 max-w-full">
+        <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-3 min-w-0 max-w-full">
           <FolderGit2 className="size-5 text-primary shrink-0" />
-          <div className="flex flex-col min-w-0 max-w-full">
+          <div className="flex flex-col flex-1 min-w-0 max-w-full">
             <span className="text-xs text-muted-foreground font-medium">
               {t.aiOffice.roles.filterProject}
             </span>
@@ -285,7 +285,7 @@ export function RoleAssignmentTable({
               aria-label={t.aiOffice.roles.filterProject}
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="max-w-full w-full sm:w-auto bg-background border rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary dark:[color-scheme:dark] [color-scheme:light]"
+              className="max-w-full w-full sm:w-auto min-w-0 bg-background border rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary dark:[color-scheme:dark] [color-scheme:light]"
             >
               <option value="global">{t.aiOffice.roles.globalProfiles}</option>
               {projects.map((p) => (
@@ -297,14 +297,14 @@ export function RoleAssignmentTable({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleSeedDefaults}
             disabled={loading}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Sparkles className="size-4 text-amber-500" />
             {t.aiOffice.roles.seedDefaults}
@@ -315,7 +315,7 @@ export function RoleAssignmentTable({
             size="sm"
             onClick={handleSave}
             disabled={loading}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             {loading ? (
               <RefreshCw className="size-4 animate-spin" />
@@ -541,16 +541,16 @@ export function RoleAssignmentTable({
 
           {/* Horizontal scrollable table with sticky first column from 640px up */}
           <div className="hidden sm:block w-full max-w-full overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left text-sm border-collapse">
+            <table className="w-full min-w-[1320px] text-left text-sm border-collapse">
               <thead>
                 <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider">
                   <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs border-r border-border/60 p-3 pl-4 w-[120px]">
                     {t.aiOffice.roles.stage}
                   </th>
                   <th className="p-3 w-[180px]">{t.aiOffice.roles.role}</th>
-                  <th className="p-3 min-w-[170px] w-[180px]">{t.aiOffice.roles.cli}</th>
-                  <th className="p-3 min-w-[170px] w-[190px]">{t.aiOffice.roles.model}</th>
-                  <th className="p-3 min-w-[115px] w-[125px]">{t.aiOffice.roles.effort}</th>
+                  <th className="p-3 min-w-[225px]">{t.aiOffice.roles.cli}</th>
+                  <th className="p-3 min-w-[250px]">{t.aiOffice.roles.model}</th>
+                  <th className="p-3 min-w-[155px]">{t.aiOffice.roles.effort}</th>
                   <th className="p-3 min-w-[160px]">{t.aiOffice.roles.skills}</th>
                   <th className="p-3 min-w-[160px]">{t.aiOffice.roles.permissions}</th>
                   <th className="p-3 pr-4 text-center w-[75px]">Version</th>
@@ -585,7 +585,7 @@ export function RoleAssignmentTable({
                     </td>
 
                     {/* CLI */}
-                    <td className="p-3 whitespace-nowrap min-w-[170px]">
+                    <td className="p-3 whitespace-nowrap min-w-[225px]">
                       {approver ? (
                         <span className="text-xs text-muted-foreground italic flex items-center gap-1">
                           <ShieldAlert className="size-3 text-muted-foreground" />
@@ -597,7 +597,7 @@ export function RoleAssignmentTable({
                             aria-label={`CLI for ${p.role}`}
                             value={p.cli || "claude"}
                             onChange={(e) => handleCliChange(idx, e.target.value)}
-                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                            className="w-full min-w-[200px] appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
                           >
                             {AVAILABLE_CLIS.map((c) => (
                               <option key={c.value} value={c.value}>
@@ -611,7 +611,7 @@ export function RoleAssignmentTable({
                     </td>
 
                     {/* Model */}
-                    <td className="p-3 min-w-[160px]">
+                    <td className="p-3 min-w-[250px]">
                       {approver ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (
@@ -620,7 +620,7 @@ export function RoleAssignmentTable({
                             aria-label={`Model for ${p.role}`}
                             value={p.model || ""}
                             onChange={(e) => handleModelChange(idx, e.target.value)}
-                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                            className="w-full min-w-[226px] appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
                           >
                             {!p.model && (
                               <option value="">
@@ -644,7 +644,7 @@ export function RoleAssignmentTable({
                     </td>
 
                     {/* Effort */}
-                    <td className="p-3 min-w-[110px]">
+                    <td className="p-3 min-w-[155px]">
                       {approver ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (
@@ -653,7 +653,7 @@ export function RoleAssignmentTable({
                             aria-label={`Effort for ${p.role}`}
                             value={p.effort || ""}
                             onChange={(e) => updateProfileField(idx, "effort", e.target.value)}
-                            className="w-full appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
+                            className="w-full min-w-[130px] appearance-none pr-10 bg-background border rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary focus:outline-none dark:[color-scheme:dark] [color-scheme:light]"
                           >
                             <option value="">{t.aiOffice.roles.effortDefault}</option>
                             {effortsFor(p.cli || "claude", p.model).map((ef) => (
