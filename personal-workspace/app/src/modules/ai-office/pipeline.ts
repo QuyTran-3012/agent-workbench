@@ -15,6 +15,7 @@ import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, rea
 import { recordAuditLog } from "./audit"
 import { provisionProjectDb } from "./db-provision"
 import { mergeDependencyBranches } from "./dependency-merge"
+import { deployConfigOf, deployProject, deploymentSkipReason } from "./deployment"
 import {
   IntegrationConflictError,
   ensureIntegrationWorktree,
@@ -173,6 +174,8 @@ export interface PipelineDeps {
   ensureWorktree?: typeof ensureTaskWorktree
   ensureIntegrationWorktree?: typeof ensureIntegrationWorktree
   integrateTask?: typeof integrateTask
+  deployProject?: typeof deployProject
+  deploymentSkipReason?: typeof deploymentSkipReason
   /** Installs dependencies in the worktree when missing (retries after a failed first try); tests inject a no-op. */
   prepareWorktree?: typeof prepareWorktree
   commit?: typeof commitTaskBranch
@@ -1269,16 +1272,24 @@ ${execution.verification.join("\n")}` : "",
       await db.aiOfficeTask.update({ where: { id: taskId }, data: { branch: wt.branch, worktreePath: wt.path } })
 
     /**
-     * Stage Push: merge the finished task into the project's shared branch and push that branch.
-     * The task is already COMPLETED; a conflict or a failed push is reported as an event and never changes its state.
+     * Stage Push then stage Deployment, both after the task is COMPLETED.
+     * Push: merge the task into the project's shared branch and push that branch.
+     * Deployment: bring the dev database up to date and rebuild the app container from the shared branch.
+     * A conflict, a failed push or a failed build is reported as events (and the stage turns red); the task stays COMPLETED.
      */
     async function integrateCompletedTask(): Promise<void> {
       if (!sharedBranch) return
-      const record = (type: "task.integrated" | "task.integration_failed", payload: Record<string, unknown>) =>
+      const record = (type: string, payload: Record<string, unknown>) =>
         db.$transaction((tx) => ev(tx, type, payload)).catch(() => undefined)
+      const stageEvent = (type: "run.started" | "run.completed" | "run.failed", stage: "push" | "deployment", extra: Record<string, unknown> = {}) =>
+        record(type, { stage, ...extra })
+
+      let integrationWt = ""
+      await stageEvent("run.started", "push")
+      let result: Awaited<ReturnType<typeof integrateTask>>
       try {
         const work = async () => {
-          const integrationWt = await (deps.ensureIntegrationWorktree ?? ensureIntegrationWorktree)({
+          integrationWt = await (deps.ensureIntegrationWorktree ?? ensureIntegrationWorktree)({
             repoRoot: project.repoRoot,
             worktreesRoot: opts.worktreesRoot,
             projectKey: project.key,
@@ -1296,7 +1307,7 @@ ${execution.verification.join("\n")}` : "",
           })
         }
         // One merge at a time per project: two tasks finishing together must not use the same worktree.
-        const result =
+        result =
           typeof db.$transaction === "function" && typeof db.$executeRaw === "function"
             ? await db.$transaction(
                 async (tx) => {
@@ -1306,13 +1317,6 @@ ${execution.verification.join("\n")}` : "",
                 { timeout: 180_000, maxWait: 60_000 }
               )
             : await work()
-        await record("task.integrated", {
-          branch: sharedBranch,
-          sha: result.sha,
-          merged: result.merged,
-          pushed: result.pushed,
-          ...(result.pushError ? { pushError: redactSecrets(result.pushError) } : {}),
-        })
       } catch (err) {
         const reason = redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 500)
         await record("task.integration_failed", {
@@ -1320,6 +1324,55 @@ ${execution.verification.join("\n")}` : "",
           reason,
           ...(err instanceof IntegrationConflictError ? { files: err.files.slice(0, 20) } : {}),
         })
+        await stageEvent("run.failed", "push", { reason })
+        return
+      }
+      await record("task.integrated", {
+        branch: sharedBranch,
+        sha: result.sha,
+        merged: result.merged,
+        pushed: result.pushed,
+        ...(result.pushError ? { pushError: redactSecrets(result.pushError) } : {}),
+      })
+      if (result.pushed) await stageEvent("run.completed", "push")
+      else await stageEvent("run.failed", "push", { reason: `đã gộp vào nhánh chung nhưng push lỗi: ${redactSecrets(result.pushError ?? "")}`.slice(0, 500) })
+
+      // Stage Deployment (only for projects with a deploy configuration)
+      let deployCfg: ReturnType<typeof deployConfigOf>
+      try {
+        deployCfg = deployConfigOf(project)
+      } catch (err) {
+        const reason = (err as Error).message
+        await record("task.deployment_failed", { reason })
+        await stageEvent("run.failed", "deployment", { reason })
+        return
+      }
+      if (!deployCfg) return
+      const deployInput = { integrationWorktree: integrationWt, projectDir, config: deployCfg }
+      const skip = (deps.deploymentSkipReason ?? deploymentSkipReason)(deployInput)
+      if (skip) {
+        // Nothing to build yet: the Deployment stage stays idle instead of showing "running".
+        await record("stage.skipped", { stage: "deployment", reason: skip })
+        return
+      }
+      await stageEvent("run.started", "deployment")
+      const outcome = await (deps.deployProject ?? deployProject)({
+        project: { id: project.id, key: project.key, repoRoot: project.repoRoot },
+        ...deployInput,
+        storageRoot,
+        sha: result.sha,
+        run,
+      })
+      if (outcome.status === "deployed") {
+        await record("task.deployed", { sha: outcome.sha, projectName: outcome.projectName, ...(outcome.port ? { port: outcome.port } : {}) })
+        await stageEvent("run.completed", "deployment")
+      } else if (outcome.status === "skipped") {
+        await record("stage.skipped", { stage: "deployment", reason: outcome.reason })
+        await stageEvent("run.completed", "deployment", { skipped: true })
+      } else {
+        const reason = redactSecrets(outcome.reason).slice(0, 500)
+        await record("task.deployment_failed", { reason })
+        await stageEvent("run.failed", "deployment", { reason })
       }
     }
 

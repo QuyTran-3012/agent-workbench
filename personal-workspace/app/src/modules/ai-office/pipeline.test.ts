@@ -1942,5 +1942,86 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(runner).not.toHaveBeenCalled()
       expect(String(events.find((e) => e.type === "task.failed")?.payload?.reason)).toContain("chưa tồn tại")
     })
+
+    describe("stage Deployment", () => {
+      const deployProject_ = { ...sharedProject, deployConfig: { integrationBranch: "shared", deploy: { composeFile: "docker-compose.app.yml", projectName: "app-x", appDir: "app", port: 3200 } } }
+      const base = {
+        run: okRun as never,
+        ensureIntegrationWorktree: async () => path.join(tmp, "integration-wt"),
+        integrateTask: async () => ({ sha: "abc123", merged: true, pushed: true }),
+        deploymentSkipReason: () => null,
+      }
+      const stageEvents = (stage: string) => events.filter((e) => e.payload?.stage === stage).map((e) => e.type)
+
+      it("rebuilds the app after a successful push and shows both stages as completed", async () => {
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        const deploy = vi.fn(async () => ({ status: "deployed" as const, sha: "abc123", projectName: "app-x", port: 3200 }))
+        const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...base, deployProject: deploy })
+        expect(res.finalState).toBe("COMPLETED")
+        expect(deploy).toHaveBeenCalledWith(
+          expect.objectContaining({ integrationWorktree: path.join(tmp, "integration-wt"), sha: "abc123", config: expect.objectContaining({ projectName: "app-x", port: 3200 }) })
+        )
+        expect(stageEvents("push")).toEqual(["run.started", "run.completed"])
+        expect(stageEvents("deployment")).toEqual(["run.started", "run.completed"])
+        expect(events.find((e) => e.type === "task.deployed")?.payload).toMatchObject({ sha: "abc123", projectName: "app-x", port: 3200 })
+      })
+
+      it("a failed build turns only the Deployment stage red and keeps the task COMPLETED", async () => {
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+          ...base,
+          deployProject: async () => ({ status: "failed" as const, reason: "docker compose up lỗi (1): boom" }),
+        })
+        expect(res.finalState).toBe("COMPLETED")
+        expect(stageEvents("push")).toEqual(["run.started", "run.completed"])
+        expect(stageEvents("deployment")).toEqual(["run.started", "run.failed"])
+        expect(String(events.find((e) => e.type === "task.deployment_failed")?.payload?.reason)).toContain("boom")
+      })
+
+      it("skips quietly, without ever showing Deployment as running, when the shared branch has no Docker setup yet", async () => {
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        const deploy = vi.fn()
+        await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+          ...base,
+          deploymentSkipReason: () => "chưa có docker-compose.app.yml trong nhánh chung",
+          deployProject: deploy as never,
+        })
+        expect(deploy).not.toHaveBeenCalled()
+        expect(events.find((e) => e.type === "stage.skipped" && e.payload?.stage === "deployment")?.payload?.reason).toContain("docker-compose.app.yml")
+        expect(stageEvents("deployment")).toEqual(["stage.skipped"])
+      })
+
+      it("never deploys when the merge into the shared branch conflicts, and shows Push red", async () => {
+        const { IntegrationConflictError } = await import("./integration-branch")
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        const deploy = vi.fn()
+        await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+          ...base,
+          integrateTask: async () => {
+            throw new IntegrationConflictError("TASK-1", "shared", ["a.ts"])
+          },
+          deployProject: deploy as never,
+        })
+        expect(deploy).not.toHaveBeenCalled()
+        expect(stageEvents("push")).toEqual(["run.started", "run.failed"])
+      })
+
+      it("a push that fails after a good merge turns Push red but still deploys the merged code", async () => {
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        const deploy = vi.fn(async () => ({ status: "deployed" as const, sha: "abc123", projectName: "app-x" }))
+        await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+          ...base,
+          integrateTask: async () => ({ sha: "abc123", merged: true, pushed: false, pushError: "no remote" }),
+          deployProject: deploy,
+        })
+        expect(stageEvents("push")).toEqual(["run.started", "run.failed"])
+        expect(deploy).toHaveBeenCalledTimes(1)
+      })
+    })
   })
 })
