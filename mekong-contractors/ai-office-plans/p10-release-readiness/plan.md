@@ -18,13 +18,14 @@ Schema chain: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-
 
 Active full release: TASK-201–204/301–303/401–403/501–503/601–602/701–703/901–903 và P01-D (TASK-103); không TASK-801–803. Tập release nhỏ hơn phải được orchestrator ghi trước Start cùng dependency của nó, không tự bỏ lát để báo pass. CI/checks và build chạy dev; GH Actions/GHCR để sau. Compose VPS và Caddy nằm app/ops/, scripts ship/backup/restore/load trong app/scripts/release; không FE allowlist. Image ship bằng docker save | ssh … docker load; không next build trên VPS. Backup và restore phải chạy thật khi được cấp môi trường riêng, không chỉ syntax/dry-run.
 
+DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest/amber, heading Georgia; quản lý teal #0F766E và neutral. Mỗi task FE kiểm WCAG AA 4.5:1 cho chữ thường, 3:1 cho chữ lớn và viền/focus UI; axe qua @axe-core/playwright trong spec E2E đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ; screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này.
+
 ## Điểm còn mở
 
-- DS-01: kiểm bằng chứng UI của các lát active trước release; P10 không tự dựng FE. Wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch.
-- Tranh chấp xác thực Admin (phần còn mở của D-01): giữ riêng phần thủ tục Admin, không tự chốt quy trình; các quy tắc email/token/uniqueness/post-moderation đã chốt vẫn triển khai.
+Không còn gate quyết định mở cho plan này; D-02 chỉ là phạm vi hoãn, không phải phần việc được tự Start.
 
 ## Lựa chọn triển khai
 
 File/module/API/fixture ID và tên Prisma field đề xuất được ghi ở architecture.md/tasks.json; không tự coi đã triển khai. BE priority high, FE medium; enum status là ánh xạ kỹ thuật cho nhãn đã chốt. Test/fixture chia file từng task; sửa chung UI có predecessor merge như trên. Không dùng tên thư mục migration cố định.
 
-Đề xuất triển khai P10-A: autocannon devDependency (manifest/lock trong allowlist), Caddy limit128MB; tổng service RAM và mọi pool vẫn phải nằm budget TECH-01 qua kiểm config/load thật. Drift-check wrapper dùng harness rồi spawn `prisma migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` tại appDir, env datasource chỉ DB test đã kiểm, không log URL.
+Đề xuất triển khai P10-A: autocannon devDependency (manifest/lock trong allowlist), Caddy limit 128 MB; tổng service RAM và mọi pool vẫn phải nằm budget TECH-01 qua kiểm config/load thật. Drift-check wrapper dùng harness rồi spawn `prisma migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` tại appDir, env datasource chỉ DB test đã kiểm, không log URL.

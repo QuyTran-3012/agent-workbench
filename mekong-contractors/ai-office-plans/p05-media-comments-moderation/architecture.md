@@ -10,7 +10,7 @@ Presentation → application use case/policy → domain; infrastructure triển 
 
 ### P05-A · Storage, upload stream và vòng đời media
 
-Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh1920px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤30giây≤25MB, không ffmpeg/sharp server/MinIO/transcode. Quota500MB/contractor,tổng10GB, warning80%/block100%,30file/giờ/account; guest không ép login. Job pg-boss concurrency1 giữ deleted media30ngày, dọn incomplete24h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật.
+Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh 1920 px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤ 30 giây≤ 25 MB, không ffmpeg/sharp server/MinIO/transcode. Quota 500 MB/contractor, tổng 10 GB, warning 80%/block 100%, 30 file/giờ/account; guest không ép login. Job pg-boss concurrency 1 giữ deleted media 30 ngày, dọn incomplete 24 h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật.
 
 Ownership đề xuất:
 
@@ -24,7 +24,7 @@ Ownership đề xuất:
 
 ### P05-B · Guest comment, report và hậu kiểm API
 
-Guest draft/ticket/comment không login, quota5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao.
+Guest draft/ticket/comment không login, quota 5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao.
 
 Ownership đề xuất:
 
@@ -39,7 +39,7 @@ Ownership đề xuất:
 
 ### P05-C · Bình luận công khai và Admin xử lý báo cáo
 
-G03 guest form/comment list/report, quota5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực Admin là phần chưa định quy trình, không suy ra từ report nội dung.
+G03 guest form/comment list/report, quota 5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Admin chỉ có thêm Gỡ xác thực, không xác thực thay khách: reason bắt buộc, transaction chuyển verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit, queue email cho contractor và verifier. Sau revoke contractor được mời email khác hoặc mời lại cùng khách trên record postId cũ; liên hệ hai bên ngoài app qua email/phone, không chat và không SLA.
 
 ## Quyền và lỗi
 
@@ -54,3 +54,7 @@ Media comment đề xuất tính quota cho contractor chủ bài; quota byte tí
 Schema chain active: P02-A (nếu đổi schema) → P02-B → P04-A → P05-A → P04-B → P05-B → P06-A (nếu đổi schema) → P07-A. Chờ task schema trước COMPLETED và merge vào `mekong-contractors`; không song song shared schema. P03/P09 không đổi schema; P08 hoãn, P10 chỉ kiểm drift. Task có schema delta sở hữu schema.prisma + prisma/migrations/, chỉ tạo đúng một migration qua `npm --prefix mekong-contractors/app run db:migrate -- --name pNN_x`, rồi db:generate/db:status/test:integration và dùng typed client. Không sửa/đổi tên/xóa migration cũ hay migration_lock.toml, không reset/drop/accept-data-loss; không delta bỏ migration.
 
 Test DB dùng loadWorktreeTestEnv/createTestPrismaClient và chỉ mekong_contractors_test, thiếu/sai thì fail trước kết nối, không fallback dev. Test DB riêng tên pNN-x.test.ts chạy script test; test:integration của P01 chỉ cố định tests/db/integration.test.ts. Thao tác DB khi task chạy phải dump theo rule, tài liệu này không thực hiện DB.
+
+## Ownership Tranh chấp xác thực đã duyệt 2026-11-27
+
+TASK-502 thêm reason/report validation. TASK-701 sở hữu Admin-only API `POST /api/v1/admin/verifications/{id}/revocations` (path đề xuất), transaction state/event/outbox và email cho hai bên. TASK-503 sở hữu G03 report option cùng A04 reason/Gỡ xác thực trong các file Admin đã cho phép; TASK-703 chỉ nhãn public/T02, không sửa Admin files. TASK-503 chờ TASK-701 merge, ghi cross-plan trong description vì JSON chỉ reference key nội bộ. TASK-701 không chờ TASK-503; chuỗi `P05-B → P06-A (nếu schema) → P07-A → P05-C → P07-C` không có vòng. A04 không screen/route mới; nút Gỡ xác thực mới chưa nằm trong frame, so theo chữ UI/UX + Design System.

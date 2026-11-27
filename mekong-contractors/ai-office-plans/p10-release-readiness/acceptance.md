@@ -4,9 +4,9 @@ Các lệnh dưới là verification khi task thực thi, chưa chạy trong lư
 
 ## P10-A · VPS, image, backup và kiểm tải staging
 
-Kết quả §3: Compose VPS web/PG/worker/Caddy có RAM limits; build image dev/ship docker save qua ssh docker load, không next build VPS. Backup pg_dump giữ7/rsync media và restore thật, swap/log/disk alert80%, rate-limit/429/ISR, drift fail, autocannon staging dev~50users; BE/ops không FE.
+Kết quả §3: Compose VPS web/PG/worker/Caddy có RAM limits; build image dev/ship docker save qua ssh docker load, không next build VPS. Backup pg_dump giữ 7/rsync media và restore thật, swap/log/disk alert 80%, rate-limit/429/ISR, drift fail, autocannon staging dev~50 users; BE/ops không FE.
 
-BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency1, pool5–10 và PG max_connections~30/shared_buffers256MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ7 + rsync media về dev, restore thật tách môi trường, runbook swap2GB/log limits/disk alert80%. Kiểm login429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
+BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency 1, pool 5–10 và PG max_connections~30/shared_buffers 256 MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ 7 + rsync media về dev, restore thật tách môi trường, runbook swap 2 GB/log limits/disk alert 80%. Kiểm login 429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50 users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
 
 Chờ: P01-D và các lát active trong đợt release (không P08).
 
@@ -36,7 +36,7 @@ Entrypoint ops ở trên là file task phải thêm. Load-test dùng autocannon 
 
 Kết quả §3: E2E liên vai trò active: auth/email/token/reverify, guest comment hiện ngay/report-hide, media/quota/favorite và status/share public; lưu report, không quote/Project đợt hoãn.
 
-E2E liên vai trò trên bản tích hợp của các lát active: approval/login429, guest bài/comment hiện ngay/report-hide, media10/2–5/1/byte/quota, favorite isolation, email match/token14ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
+E2E liên vai trò trên bản tích hợp của các lát active: approval/login 429, guest bài/comment hiện ngay/report-hide, media 10/2–5/1/byte/quota, favorite isolation, email match/token 14 ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
 
 Chờ: P10-A và các lát active trong đợt release (không P08).
 
@@ -53,4 +53,4 @@ npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/release/ --reporte
 ```
 
 
-Đề xuất cấu hình: Caddy RAM128MB và autocannon là devDependency do P10-A sở hữu manifest/lock sau các task active đã merge. `drift-check.mjs` nạp harness kiểm DB test, dùng cwd app rồi spawn Prisma `migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` với DATABASE_URL ánh xạ từ URL test đã kiểm; không in URL/credential.
+Đề xuất cấu hình: Caddy RAM 128 MB và autocannon là devDependency do P10-A sở hữu manifest/lock sau các task active đã merge. `drift-check.mjs` nạp harness kiểm DB test, dùng cwd app rồi spawn Prisma `migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` với DATABASE_URL ánh xạ từ URL test đã kiểm; không in URL/credential.

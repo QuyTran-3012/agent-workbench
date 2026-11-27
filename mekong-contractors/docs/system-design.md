@@ -2,7 +2,7 @@
 
 Phiên bản 0.3 · 2026-11-20 · **Đồng bộ Business Flow đã chốt; chưa triển khai, benchmark hoặc cam kết SLA**.
 
-Skill chính: [senior-architect](../.claude/skills/senior-architect/SKILL.md); dùng thêm quy tắc PostgreSQL của repo cho thiết kế dữ liệu. Nguồn: [Business Flow](business-flow.md), FR-001–FR-023; ranh giới: [Software Architecture](software-architecture.md). [Quyết định 2026-11-27](README.md#quyết-định-còn-mở): D-01 lõi xác thực/post-moderation, D-03, TECH-01 và MEDIA-01 đã chốt; D-02 hoãn. Chỉ tranh chấp Admin và DS-01 còn mở; UI-01 đã duyệt 2026-11-27.
+Skill chính: [senior-architect](../.claude/skills/senior-architect/SKILL.md); dùng thêm quy tắc PostgreSQL của repo cho thiết kế dữ liệu. Nguồn: [Business Flow](business-flow.md), FR-001–FR-023; ranh giới: [Software Architecture](software-architecture.md). [Quyết định 2026-11-27](README.md#quyết-định-còn-mở): D-01 lõi xác thực/post-moderation, D-03, TECH-01 và MEDIA-01 đã chốt; D-02 hoãn. DS-01 và thủ tục Tranh chấp xác thực đã duyệt 2026-11-27; chỉ D-02 hoãn; UI-01 đã duyệt 2026-11-27.
 
 ## 1. Quyền và phạm vi
 
@@ -85,7 +85,7 @@ ERD là mô hình logic đợt này. Không tạo Project/quote/award/timeline t
 | ShowcasePost / PostRevision | currentRevisionId/version, publication khác houseStatus; houseStatus đề xuất finishing/finished_unverified/verified tương ứng ba nhãn D-03. Contractor chỉ ghi hai giá trị đầu; verified do D-01. URL public bài dùng share, không có token |
 | PostMedia / Asset | Revision/asset FK/type/order; slot + bytes reserved cùng tính quota; storageKey, contentType, sizeBytes, state, deletedAt, cleanupAfter; media comment tách riêng |
 | Comment / CommentMedia / Report | userId nullable, submissionHash; nội dung hợp lệ hiện ngay; report target/reason, hidden reason/audit; không pending approval queue |
-| VerificationRequest | Giữ tên baseline, thêm unique postId (không chỉ post/revision), invitedEmail, verifiedCustomerId, revisionId, tokenHash/tokenVersion, expiresAt, consumedAt, state/version. Một record duy nhất qua resend/reverify/thay email; chỉ thay invitedEmail/verifier sau decline/withdraw hoặc trước lần xác thực đầu, không đổi khi đang verified; token mới/void token cũ, state invited, bài Đã xong chưa xác thực |
+| VerificationRequest | Giữ tên baseline, thêm unique postId (không chỉ post/revision), invitedEmail, verifiedCustomerId, revisionId, tokenHash/tokenVersion, expiresAt, consumedAt, state/version. Một record duy nhất qua resend/reverify/thay email; chỉ thay invitedEmail/verifier sau decline/withdraw hoặc Admin gỡ xác thực hoặc trước lần xác thực đầu, không đổi khi đang verified; token mới/void token cũ, state invited, bài Đã xong chưa xác thực |
 | VerificationEvent | Append-only VerificationEvent/audit cho invite/resend/accept/decline/withdraw/replace-invite/edit/reverify, actor/revision/time; giữ lịch sử cả verifier cũ và mới, không xóa và không biến unique postId thành nhiều record verification |
 | Favorite | Unique customerId/contractorId đã có, private; upsert/delete idempotent |
 | UploadTicket / Intent | Guest draft hoặc actor, parent/type, slot/bytes, hash/hạn/consumed; không chuyển file sang parent khác; upload dở dọn sau 24 giờ |
@@ -132,9 +132,9 @@ sequenceDiagram
     W-->>C: Kết quả đúng bài; public username nếu verified
 ```
 
-Resend cùng email rotate token và vô hiệu link trước, không tạo verifier mới. Đổi email được phép trước lần xác thực đầu hoặc sau decline/withdraw; khi đang verified không được đổi. Sau decline/withdraw, contractor có thể mời email B: transaction khóa post → verification, thay invitedEmail/verifier trên cùng record unique postId, state invited, token mới/void token cũ, bài Đã xong chưa xác thực. VerificationEvent/audit giữ cả A và B, không xóa; A và token cũ không còn quyền thao tác dù phiên A còn hợp lệ. Mọi response/withdraw/replay kiểm actor/email và tokenVersion hiện hành, không lấy quyền từ event lịch sử. Khi contractor sửa bài đã xác thực, trong cùng transaction đưa houseStatus về Đã xong chưa xác thực và giữ cùng customer để xác thực lại. Token mới phục vụ reverify trên cùng record, không thêm người. Decline/withdraw có lịch sử; withdraw gỡ verified và username hiện hành. Dùng idempotency key cho retry cùng thao tác, vẫn kiểm quyền; hai accept độc lập đồng thời chỉ một thành công, bên còn lại conflict, không hai response hoặc hai verifier.
+Resend cùng email rotate token và vô hiệu link trước, không tạo verifier mới. Đổi email được phép trước lần xác thực đầu hoặc sau decline/withdraw hoặc Admin gỡ xác thực; khi đang verified không được đổi. Sau decline/withdraw, contractor có thể mời email B: transaction khóa post → verification, thay invitedEmail/verifier trên cùng record unique postId, state invited, token mới/void token cũ, bài Đã xong chưa xác thực. VerificationEvent/audit giữ cả A và B, không xóa; A và token cũ không còn quyền thao tác dù phiên A còn hợp lệ. Mọi response/withdraw/replay kiểm actor/email và tokenVersion hiện hành, không lấy quyền từ event lịch sử. Khi contractor sửa bài đã xác thực, trong cùng transaction đưa houseStatus về Đã xong chưa xác thực và giữ cùng customer để xác thực lại. Token mới phục vụ reverify trên cùng record, không thêm người. Decline/withdraw có lịch sử; withdraw gỡ verified và username hiện hành. Dùng idempotency key cho retry cùng thao tác, vẫn kiểm quyền; hai accept độc lập đồng thời chỉ một thành công, bên còn lại conflict, không hai response hoặc hai verifier.
 
-Public ISR/cache phải lấy trạng thái/username cùng revision, invalidation ngay khi sửa/accept/withdraw/ẩn. Signed cookie session cache không cho phép bỏ kiểm revoke/ban/email match trên mutation. Không coi email match là kiểm định quyền sở hữu ngôi nhà ngoài ý nghĩa D-01. Quy trình Admin xử lý tranh chấp là phần duy nhất còn mở của D-01; không tự thiết kế kết quả tranh chấp.
+Public ISR/cache phải lấy trạng thái/username cùng revision, invalidation ngay khi sửa/accept/withdraw/ẩn. Signed cookie session cache không cho phép bỏ kiểm revoke/ban/email match trên mutation. Không coi email match là kiểm định quyền sở hữu ngôi nhà ngoài ý nghĩa D-01. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Chỉ thêm quyền Gỡ xác thực, không xác thực thay khách; reason bắt buộc, transaction verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit + outbox email cho contractor và verifier. Sau revoke contractor mời email khác hoặc mời lại cùng khách trên cùng record postId, token mới và token cũ mất hiệu lực; lịch sử giữ nguyên. Liên hệ hai bên ngoài app qua email/phone, không in-app chat, không SLA.
 
 ## 7. Favorites và trạng thái bài công khai
 
@@ -154,11 +154,12 @@ Dưới /api/v1; endpoint minh họa, chưa phải schema API đã triển khai.
 | GET /posts/{id}, /posts/{id}/comments | Bài/comment public; không trả identity bí mật của người xác nhận |
 | POST /posts/{id}/comment-drafts; POST /guest-upload-intents; POST /posts/{id}/comments | Guest hoặc customer; scope/limit mỗi draft/comment |
 | POST /contractor/posts; PATCH /contractor/posts/{id}; POST /contractor/posts/{id}/publications | Contractor đã duyệt, đúng owner, expectedVersion |
-| POST /contractor/posts/{id}/verification-requests | Owner bài đã xong; một email hiện hành, invite/resend rotate token; đổi email trước lần xác thực đầu hoặc sau decline/withdraw trên cùng record unique postId, không đổi khi verified; void token/quyền người cũ và giữ VerificationEvent |
+| POST /contractor/posts/{id}/verification-requests | Owner bài đã xong; một email hiện hành, invite/resend rotate token; đổi email trước lần xác thực đầu hoặc sau decline/withdraw hoặc Admin gỡ xác thực trên cùng record unique postId, không đổi khi verified; void token/quyền người cũ và giữ VerificationEvent |
 | GET /customer/verifications; GET /customer/verifications/{id} | Customer đúng người nhận/được phép |
 | POST /customer/verifications/{id}/responses; POST /customer/verifications/{id}/withdrawals | Customer email verified trùng email mời; accept/decline hoặc withdraw, revision/version và token scope; hai accept chỉ một lần ghi |
 | GET /customer/favorites; PUT /customer/favorites/{contractorId}; DELETE /customer/favorites/{contractorId} | Chỉ danh sách customer hiện tại; PUT/DELETE idempotent |
 | POST /admin/contractor-approvals; /admin/post-decisions; /admin/comment-decisions; POST /reports | Approval account riêng; report public rồi Admin ẩn bài/comment có lý do/audit, không premoderation |
+| POST /admin/verifications/{id}/revocations | Tranh chấp xác thực đã duyệt 2026-11-27: Admin-only, reason bắt buộc, đối chiếu report/post; revoke/state/event/outbox cùng transaction; không set verified |
 | POST /assets/upload-intents; PUT /assets/{id}/content; POST /assets/{id}/finalizations; GET /assets/{id}/download-url | Stream vào storage local, kiểm actor/ticket/parent/type/byte/slot; private file chỉ qua route kiểm quyền |
 | GET /notifications; PATCH /notifications/{id} | Account đúng recipient |
 
@@ -193,7 +194,7 @@ Giữ media đã xóa 30 ngày ở vùng không public; dọn upload dở sau 24
 | Video/file độc | Kiểm content thật, stream giới hạn byte, parser giới hạn tài nguyên; không transcode | MIME giả, codec khác H.264, >30 giây/>25 MB, path traversal và upload lỗi vẫn không phát file sai |
 | Lạm quyền Admin | MFA, least privilege, reason/audit, không impersonate customer | Operator không tự cấp role hoặc ghi response thay khách |
 
-Đăng nhập/khôi phục/email verification theo auth stack; ban/revoke có hiệu lực với phiên đang mở. Không đưa session, invitation token hoặc PII vào analytics/log/URL công khai. Email verification bắt buộc khi trả lời D-01; email match không phải kiểm định chủ nhà ngoài baseline. Public chỉ username; không thu CCCD. Quy trình tranh chấp Admin còn mở riêng.
+Đăng nhập/khôi phục/email verification theo auth stack; ban/revoke có hiệu lực với phiên đang mở. Không đưa session, invitation token hoặc PII vào analytics/log/URL công khai. Email verification bắt buộc khi trả lời D-01; email match không phải kiểm định chủ nhà ngoài baseline. Public chỉ username; không thu CCCD. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Chỉ thêm quyền Gỡ xác thực, không xác thực thay khách; reason bắt buộc, transaction verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit + outbox email cho contractor và verifier. Sau revoke contractor mời email khác hoặc mời lại cùng khách trên cùng record postId, token mới và token cũ mất hiệu lực; lịch sử giữ nguyên. Liên hệ hai bên ngoài app qua email/phone, không in-app chat, không SLA.
 
 ## 11. Worker, vận hành và phục hồi
 
@@ -209,4 +210,14 @@ VPS swap 2 GB, Docker log rotation/limits, alert disk 80%. Backup pg_dump mỗi 
 
 ## 12. Trạng thái bàn giao thiết kế
 
-Đã đồng bộ BF-01–BF-09 và FR-001–FR-023, không triển khai schema/API/test. D-01 lõi xác thực, D-03, TECH-01/MEDIA-01 đã chốt; D-02 hoãn. Tranh chấp Admin và DS-01 còn gate; UI-01 đã duyệt 2026-11-27. Thiết kế chưa phải kết quả test, benchmark hoặc audit bảo mật. [Bảng truy vết và các điểm còn mở](README.md).
+Đã đồng bộ BF-01–BF-09 và FR-001–FR-023, không triển khai schema/API/test. D-01 lõi xác thực, D-03, TECH-01/MEDIA-01 đã chốt; D-02 hoãn. DS-01 và thủ tục Tranh chấp xác thực đã duyệt 2026-11-27; chỉ D-02 hoãn; UI-01 đã duyệt 2026-11-27. Thiết kế chưa phải kết quả test, benchmark hoặc audit bảo mật. [Bảng truy vết và các điểm còn mở](README.md).
+
+## Thực thi Tranh chấp xác thực đã duyệt 2026-11-27
+
+Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Chỉ thêm quyền Gỡ xác thực, không xác thực thay khách; reason bắt buộc, transaction verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit + outbox email cho contractor và verifier. Sau revoke contractor mời email khác hoặc mời lại cùng khách trên cùng record postId, token mới và token cũ mất hiệu lực; lịch sử giữ nguyên. Liên hệ hai bên ngoài app qua email/phone, không in-app chat, không SLA.
+
+Đề xuất API nhận reportId để resolve đúng post phía server. Transaction theo khóa post → verification, kiểm verified/version hiện hành, cập nhật revoked/consumed token và houseStatus finished_unverified, ghi event/audit reason/actor/time và outbox hai recipient snapshot trước mutation. Không gọi provider trong transaction; retry idempotent không nhân đôi email/event. Invalidate ISR và gỡ public badge/username; report không tự thay visibility nếu Admin chưa dùng hành động ẩn riêng. Sau revoke lời mời mới/same customer dùng cùng record unique postId, token mới.
+
+Tests: non-admin, reason thiếu/rỗng, status/event/hai email queued, không Admin set verified, token cũ bị từ chối và invite lại cùng/khác email thành công.
+
+DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest green/amber CTA/Georgia headings, quản lý teal #0F766E + neutral. Mỗi task FE kiểm WCAG AA 4.5:1 chữ thường, 3:1 chữ lớn và viền/focus UI; @axe-core/playwright trong spec đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ, screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này.

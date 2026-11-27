@@ -10,11 +10,11 @@ Không thay schema/migrations. P10 chỉ db:status + prisma migrate diff --exit-
 
 ### P10-A · VPS, image, backup và kiểm tải staging
 
-BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency1, pool5–10 và PG max_connections~30/shared_buffers256MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ7 + rsync media về dev, restore thật tách môi trường, runbook swap2GB/log limits/disk alert80%. Kiểm login429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
+BE/ops theo TECH-01: Compose VPS web/PG/worker/Caddy với RAM limits, pg-boss concurrency 1, pool 5–10 và PG max_connections~30/shared_buffers 256 MB. Build image trên dev rồi docker save | ssh … docker load, không next build trên VPS; staging trên dev, không GH Actions/GHCR. Scripts backup pg_dump hằng ngày giữ 7 + rsync media về dev, restore thật tách môi trường, runbook swap 2 GB/log limits/disk alert 80%. Kiểm login 429/counterPG, publicISR, media volume/private routes, drift fail; thêm autocannon staging~50 users và report RAM/pool/queue/disk/latency. Không FE files, không sửa schema để chữa drift, không tự deploy production.
 
 ### P10-B · Luồng tích hợp giữa các vai trò
 
-E2E liên vai trò trên bản tích hợp của các lát active: approval/login429, guest bài/comment hiện ngay/report-hide, media10/2–5/1/byte/quota, favorite isolation, email match/token14ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
+E2E liên vai trò trên bản tích hợp của các lát active: approval/login 429, guest bài/comment hiện ngay/report-hide, media 10/2–5/1/byte/quota, favorite isolation, email match/token 14 ngày/resend/withdraw/edit-reverify và status/share public. Không chạy quote/award/Project/timeline đã bỏ scope. Lưu Playwright report và kết quả load/restore P10-A để reviewer đối chiếu, không thay test từng task.
 
 ## Quyền và lỗi
 
@@ -28,4 +28,4 @@ Test DB dùng loadWorktreeTestEnv/createTestPrismaClient và chỉ mekong_contra
 
 P10-A không được sửa schema/migrations/prisma.config.ts. `db:status` sạch và migrate diff `--exit-code` phải 0; 1 lỗi/2 drift đều fail. Drift check wrapper gọi harness kiểm test DB rồi spawn Prisma diff với datasource test; không chữa drift bằng schema mutation. Compose và script ship/backup/restore chỉ cấu hình host/image bằng tham số, không nhúng SSH/secret; restore --test chỉ môi trường restore riêng đã được cấp và tắt outbound. Autocannon chạy từ dev vào staging dev ~50 users, không load production. Không build trên VPS.
 
-Đề xuất triển khai P10-A: autocannon devDependency (manifest/lock trong allowlist), Caddy limit128MB; tổng service RAM và mọi pool vẫn phải nằm budget TECH-01 qua kiểm config/load thật. Drift-check wrapper dùng harness rồi spawn `prisma migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` tại appDir, env datasource chỉ DB test đã kiểm, không log URL.
+Đề xuất triển khai P10-A: autocannon devDependency (manifest/lock trong allowlist), Caddy limit 128 MB; tổng service RAM và mọi pool vẫn phải nằm budget TECH-01 qua kiểm config/load thật. Drift-check wrapper dùng harness rồi spawn `prisma migrate diff --config prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code` tại appDir, env datasource chỉ DB test đã kiểm, không log URL.

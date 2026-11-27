@@ -1,6 +1,6 @@
 # Design System — Nhà Thầu Miền Tây
 
-Phiên bản 0.5 · 2026-11-27 · **Đã chọn định hướng hình ảnh cho trang chủ; token và component chi tiết là đề xuất.**
+Phiên bản 0.5 · 2026-11-27 · **DS-01 đã duyệt 2026-11-27: giữ tokens v0.5; mức kiểm theo từng task FE ở §10.**
 
 Skill chính: [design-system-patterns](../.claude/skills/design-system-patterns/SKILL.md). Nguồn nghiệp vụ: [Business Flow](business-flow.md); màn hình và luồng: [UI/UX](ui-ux.md). Tài liệu này là nguồn chuẩn token/component duy nhất, không sinh MASTER.md trùng nội dung.
 
@@ -212,4 +212,4 @@ Byte/duration/codec chưa chốt: không ghi con số giả vào upload helper. 
 
 Thay token/component ghi lý do, màn hình ảnh hưởng và kiểm tương phản; không sửa hex cục bộ để chữa lỗi chung. Khi triển khai ánh xạ token một lần vào theme, xây component theo luồng thật, không tự tạo UI package hoặc pipeline Figma.
 
-Business Flow đã chốt; palette, bố cục, cách eligibility D-01 xuất hiện trên UI và các state là thiết kế đề xuất. D-02/D-03 giữ đúng phạm vi nội bộ/read-only. Bố cục G01–G04 theo phong cách công khai mới chưa được vẽ; tài liệu này mới định nghĩa token và quy tắc component cho các màn đó, không coi wireframe nghiệp vụ hiện có là bản duyệt bố cục mới. Chưa có kết quả accessibility audit, usability test hoặc thư viện component chạy thật.
+DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest green/amber CTA/Georgia headings, quản lý teal #0F766E + neutral. Mỗi task FE kiểm WCAG AA 4.5:1 chữ thường, 3:1 chữ lớn và viền/focus UI; @axe-core/playwright trong spec đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ, screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này. Wireframes đã duyệt (UI-01, 2026-11-27), G04 nằm trong bài theo D-03. A01/C02/C04 và editor T03 đầy đủ chưa có frame riêng, so theo chữ. D-02 hoãn; thủ tục Tranh chấp xác thực đã duyệt 2026-11-27 thêm đúng nút Gỡ xác thực tại A04 với reason, event/email hai bên; nút mới so theo chữ vì chưa có trong frame A04. Đây là mức kiểm chấp thuận, chưa phải kết quả test hoặc audit thực tế.

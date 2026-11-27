@@ -4,7 +4,7 @@ Nguồn [UI/UX §3/§10/§11](../../docs/ui-ux.md#3-inventory-màn-hình-và-rou
 
 ## Luồng
 
-T02 → T03 draft Title/detail → browser resize/poster/media10/2 → preview → gửi hiện ngay. Contractor chọn Đang hoàn thiện hoặc Đã xong chưa xác thực, không chọn Đã xác thực; copy URL bài. Sửa nội dung verified hạ trạng thái ngay và chính khách đó phải reverify.
+T02 → T03 draft Title/detail → browser resize/poster/media 10/2 → preview → gửi hiện ngay. Contractor chọn Đang hoàn thiện hoặc Đã xong chưa xác thực, không chọn Đã xác thực; copy URL bài. Sửa nội dung verified hạ trạng thái ngay và chính khách đó phải reverify.
 
 ## Màn và route kiểm
 
@@ -23,6 +23,6 @@ Fixture IDs là đề xuất; task seed dữ liệu thật ở DB test qua harne
 
 ## Responsive và thao tác
 
-Theo UI/UX §2/§10/§11: desktop header public/sidebar quản lý; 360–767px một cột, 768–1023px thu gọn, từ 1024px sidebar khoảng 240px và content tối đa 1280px. Mobile menu tối đa 5 mục chính; không cuộn ngang toàn trang. G00 mobile title/mô tả/CTA trước ảnh; cards xếp dọc. Kiểm reflow 320px/zoom, keyboard, focus không bị sticky che, label form luôn hiện, password manager/paste, dialog trả focus. Video có poster/controls, click-to-play, caption/transcript phù hợp; không autoplay.
+Theo UI/UX §2/§10/§11: desktop header public/sidebar quản lý; 360–767 px một cột, 768–1023 px thu gọn, từ 1024 px sidebar khoảng 240 px và content tối đa 1280 px. Mobile menu tối đa 5 mục chính; không cuộn ngang toàn trang. G00 mobile title/mô tả/CTA trước ảnh; cards xếp dọc. Kiểm reflow 320 px/zoom, keyboard, focus không bị sticky che, label form luôn hiện, password manager/paste, dialog trả focus. Video có poster/controls, click-to-play, caption/transcript phù hợp; không autoplay.
 
-DS-01 còn gate; wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh, Browser QA vẫn liệt kê mọi độ lệch; lõi D-01/D-03/TECH-01/MEDIA-01 đã chốt. Hình cũ không quyết định policy; tranh chấp Admin được giữ ngoài thủ tục tự định nghĩa.
+DS-01 đã duyệt 2026-11-27; wireframes đã duyệt (UI-01, 2026-11-27) là nguồn so sánh, Browser QA vẫn liệt kê mọi độ lệch; lõi D-01/D-03/TECH-01/MEDIA-01 đã chốt. Hình cũ không quyết định policy; thủ tục Tranh chấp xác thực đã duyệt 2026-11-27, thực hiện đúng A02/A04 và Gỡ xác thực.

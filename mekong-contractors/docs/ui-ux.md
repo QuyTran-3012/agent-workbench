@@ -64,12 +64,12 @@ Chưa có yêu cầu UI chuyển nhiều vai trò cùng tài khoản. Đăng ký
 | T05 | /contractor/opportunities, /contractor/quotations/{id} | Hoãn D-02; không triển khai hoặc mở navigation trong đợt này |
 | T06 | /contractor/projects/{id} (route cũ không triển khai) | Bỏ luồng Project/tiến độ riêng theo D-03; điều khiển trạng thái bài nằm T02/T03 |
 | A01 | /admin/contractors | Duyệt/từ chối/đình chỉ và trạng thái kích hoạt tài khoản |
-| A02 | /admin/posts, /admin/comments | Danh sách báo cáo, Admin ẩn bài/comment có lý do/audit; bài/comment hiện ngay, không queue pre-approval |
+| A02 | /admin/posts, /admin/comments | Báo cáo có reason Tranh chấp xác thực; mở A04 chi tiết, ẩn/hiện lại nội dung như cũ; thủ tục gỡ đã duyệt 2026-11-27, không pre-approval |
 | A03 | /admin/requests/{id} (hoãn) | Hoãn D-02 2026-11-27, ngoài đợt; A03 không có khung riêng, vẫn hoãn; năm wireframe hiện hành **đã duyệt (UI-01, 2026-11-27)** |
-| A04 | /admin/projects/{id} (route cũ không triển khai) | Không Project riêng/timeline trong đợt này; report nội dung ở A02 |
+| A04 | Chi tiết báo cáo thuộc A02, không route riêng | Tranh chấp xác thực đã duyệt 2026-11-27: thêm Gỡ xác thực với reason bắt buộc; trạng thái về Đã xong chưa xác thực, event/email hai bên; không xác thực thay khách. Nút mới chưa có trong A04 frame đã duyệt, so theo chữ UI/UX + Design System |
 | A05 | /admin/audit, /admin/access | Quyền và lịch sử; không ghi lời xác nhận thay khách |
 
-Route là đề xuất, chưa tạo file/code. Các trạng thái đăng nhập không thay đổi quyền public. G04 dùng chính URL G03, không thêm route /progress hoặc quyền đọc Project. Wireframe cũ T05/T06/A03/A04 không phải scope triển khai.
+Route là đề xuất, chưa tạo file/code. Các trạng thái đăng nhập không thay đổi quyền public. G04 dùng chính URL G03, không thêm route /progress hoặc quyền đọc Project. T05/T06/A03 hoãn hoặc ngoài scope; A04 là chi tiết báo cáo thuộc A02, không Project riêng.
 
 ## 4. Luồng công khai — BF-03 và BF-04
 
@@ -100,7 +100,7 @@ Contractor chọn bài đã đánh dấu xong → nhập một email khách → 
 
 T04 cho resend làm link cũ hết hiệu lực, chỉ đổi email trước xác thực. Đã xác thực không thêm người; khi contractor sửa bài verified, bài về Đã xong chưa xác thực và chính khách đó reverify. C04 phân biệt link hết hạn, đã dùng, bị void bởi resend, sai email/chưa verify email; không tự accept sau login. Khách nhận sai email không thấy dữ liệu invite riêng. Hủy auth vẫn tiếp tục xem bài public.
 
-C03/C04 hiển thị lịch sử invite/decline/withdraw/reverify theo quyền. Nhãn Đã xác thực chỉ khi response hiện hành đúng revision; pending/declined/withdrawn không dùng nhãn verified. Lõi D-01 đã chốt; quy trình Admin xử lý tranh chấp còn mở, không tạo nút xử lý tranh chấp tự định nghĩa.
+C03/C04 hiển thị lịch sử invite/decline/withdraw/reverify theo quyền. Nhãn Đã xác thực chỉ khi response hiện hành đúng revision; pending/declined/withdrawn không dùng nhãn verified. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Chỉ thêm quyền Gỡ xác thực, không xác thực thay khách; reason bắt buộc, transaction verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit + outbox email cho contractor và verifier. Sau revoke contractor mời email khác hoặc mời lại cùng khách trên cùng record postId, token mới và token cũ mất hiệu lực; lịch sử giữ nguyên. Liên hệ hai bên ngoài app qua email/phone, không in-app chat, không SLA.
 
 ## 7. Yêu thích nhà thầu — BF-09
 
@@ -116,7 +116,7 @@ Editor T03: Title/detail → ảnh0/10, video0/2 → xem lại → lưu/gửi, n
 
 T04 hiển thị đề nghị và kết quả theo từng bài/revision. Nhà thầu không tự-confirm hoặc sửa phản hồi khách. Khi lưu sửa bài đã xác thực, hạ trạng thái về Đã xong chưa xác thực và hiển thị thông báo cùng khách xác thực lại; không đợi một lần publish để giữ nhãn verified sai nội dung. Chỉ public username hiện hành.
 
-Admin phân biệt duyệt contractor account, moderation nội dung và xử lý tranh chấp xác thực. Không đặt một nút “Duyệt tất cả” cho ba nghiệp vụ đó.
+Admin phân biệt duyệt contractor account, moderation nội dung và Tranh chấp xác thực đã duyệt 2026-11-27 với đúng một quyền mới Gỡ xác thực. Không đặt một nút “Duyệt tất cả” cho ba nghiệp vụ đó.
 
 ## 9. Trạng thái bài và chia sẻ — D-03; D-02 hoãn
 
@@ -124,7 +124,7 @@ T02/T03 chỉ có hai lựa chọn contractor: Đang hoàn thiện và Đã xong
 
 G04 định nghĩa lại là vùng trạng thái và chia sẻ trên cùng URL G03; bố cục **đã duyệt (UI-01, 2026-11-27)**. Nút copy/share chỉ dùng URL bài công khai, khác link token email xác thực. Link cũ của bài ẩn trả không khả dụng; không tạo timeline/filter trạng thái vì chưa có yêu cầu trong nguồn. Có thể hiện status trên thẻ bài đã có, không biến status thành thống kê contractor.
 
-D-02 hoãn nhu cầu/quote/award, P08/A03 ngoài scope; A03 không có khung riêng, vẫn hoãn; năm wireframe hiện hành **đã duyệt (UI-01, 2026-11-27)**. T05/T06/A04 và Project/tiến độ riêng không triển khai trong đợt này. Customer không accept quote, sửa mốc hoặc nghiệm thu.
+D-02 hoãn nhu cầu/quote/award, P08/A03 ngoài scope; A03 không có khung riêng, vẫn hoãn; năm wireframe hiện hành **đã duyệt (UI-01, 2026-11-27)**. T05/T06 và Project/tiến độ riêng không triển khai; A04 là trạng thái chi tiết báo cáo trong A02. Customer không accept quote, sửa mốc hoặc nghiệm thu.
 
 MEDIA-01: browser resize 1920px webp/jpg khoảng 80%, bỏ EXIF/GPS; mp4 H.264 ≤30 giây/≤25 MB và browser poster. Hiển thị quota byte/account, warning 80%/block100%, lỗi giữ draft; không upload original sai chuẩn để chờ server transcode.
 
@@ -187,4 +187,10 @@ Responsive đề xuất:360–767px một cột; 768–1023px thu gọn; từ 10
 
 Giữ hướng flat/directory đã chọn trong lượt đầu. Truy vấn bổ sung `authentication return context` trả hướng accessible authentication (hữu ích) cùng kết quả z-index không liên quan (bỏ); `confirmation informed consent` trả phản hồi thành công và confirmation dialog. Luồng return đúng target, eligibility và revision là quyết định thiết kế của dự án, không gán cho kết quả skill. Chưa nghiên cứu người dùng thật.
 
-D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn. Còn tranh chấp Admin và DS-01; UI-01 đã duyệt 2026-11-27 cho năm wireframe, gồm G04 trạng thái/share URL. A03 vẫn hoãn, không có khung riêng; A01/C02/C04 và editor T03 đầy đủ so theo chữ UI/UX + Design System. Không suy ra quyết định mới từ PNG cũ; chưa có bằng chứng triển khai/QA các màn này.
+D-01/D-03/TECH-01/MEDIA-01 đã chốt 2026-11-27; D-02 hoãn. DS-01 và thủ tục Tranh chấp xác thực đã duyệt 2026-11-27; chỉ D-02 còn hoãn; UI-01 đã duyệt 2026-11-27 cho năm wireframe, gồm G04 trạng thái/share URL. A03 vẫn hoãn, không có khung riêng; A01/C02/C04 và editor T03 đầy đủ so theo chữ UI/UX + Design System. Không suy ra quyết định mới từ PNG cũ; chưa có bằng chứng triển khai/QA các màn này.
+
+## Tranh chấp xác thực đã duyệt 2026-11-27 — tương tác bổ sung
+
+G03 Báo cáo → reason Tranh chấp xác thực → Admin A02/A04 xem báo cáo/liên hệ hai bên ngoài app → nhập lý do → Gỡ xác thực. Sau server xác nhận: bài Đã xong chưa xác thực, badge/username verified gỡ, audit và email contractor/verifier được queue; contractor có thể mời email khác hoặc cùng khách. Admin không có nút Xác thực thay khách. Không màn mới/chat/SLA. Nút Gỡ xác thực chưa nằm trong A04 PNG đã duyệt: so theo chữ và liệt kê khác biệt trong Browser QA, không sửa hình hoặc mở lại UI-01.
+
+DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest green/amber CTA/Georgia headings, quản lý teal #0F766E + neutral. Mỗi task FE kiểm WCAG AA 4.5:1 chữ thường, 3:1 chữ lớn và viền/focus UI; @axe-core/playwright trong spec đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ, screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này.
