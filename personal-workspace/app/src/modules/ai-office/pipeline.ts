@@ -15,6 +15,14 @@ import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, rea
 import { recordAuditLog } from "./audit"
 import { provisionProjectDb } from "./db-provision"
 import { mergeDependencyBranches } from "./dependency-merge"
+import {
+  IntegrationConflictError,
+  ensureIntegrationWorktree,
+  integrateTask,
+  integrationBranchExists,
+  integrationBranchOf,
+  syncTaskWithIntegration,
+} from "./integration-branch"
 import { syncDevDb } from "./dev-db-sync"
 import { writeEnvFiles } from "./env-writer"
 import { recordEvent, type PrismaTransactionClient } from "./events"
@@ -163,6 +171,8 @@ export interface PipelineOptions {
 export interface PipelineDeps {
   run?: HostCommandRunner
   ensureWorktree?: typeof ensureTaskWorktree
+  ensureIntegrationWorktree?: typeof ensureIntegrationWorktree
+  integrateTask?: typeof integrateTask
   /** Installs dependencies in the worktree when missing (retries after a failed first try); tests inject a no-op. */
   prepareWorktree?: typeof prepareWorktree
   commit?: typeof commitTaskBranch
@@ -637,6 +647,8 @@ ${plan.request.body ?? ""}`.trim())
   let projectDir = ""
   let projectPath = ""
   let dependencyBranches: string[] = []
+  // The project's shared branch (deployConfig.integrationBranch): tasks are cut from it and merged back into it.
+  const sharedBranch = integrationBranchOf(project)
 
   async function executeStage(stage: ExecutionStage): Promise<StageStep> {
     const before = await readTask()
@@ -1089,7 +1101,7 @@ ${execution.verification.join("\n")}` : "",
         generated,
         dependencyBranches,
         allowedFiles: execution?.allowedFiles,
-        baseBranch: project.defaultBranch,
+        baseBranch: sharedBranch ?? project.defaultBranch,
         protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
         run,
       })
@@ -1206,12 +1218,15 @@ ${execution.verification.join("\n")}` : "",
         if (!cur.worktreePath || !cur.branch) throw new Error("Missing worktree for the failed stage")
         await fsp.access(path.join(cur.worktreePath, ".git"))
       }
+      if (sharedBranch && !(await integrationBranchExists(project.repoRoot, sharedBranch, run))) {
+        throw new Error(`Nhánh chung '${sharedBranch}' chưa tồn tại trong repo`)
+      }
       wt = await ensureWorktree({
         repoRoot: project.repoRoot,
         worktreesRoot: opts.worktreesRoot,
         projectKey: project.key,
         taskKey: task0.key,
-        baseBranch: project.defaultBranch,
+        baseBranch: sharedBranch ?? project.defaultBranch,
         run,
       })
       const dependencyRows = await db.aiOfficeTaskDependency.findMany({
@@ -1219,16 +1234,18 @@ ${execution.verification.join("\n")}` : "",
         include: { dependsOnTask: true },
         orderBy: { createdAt: "asc" },
       })
-      dependencyBranches = dependencyRows.flatMap((row) => (row.dependsOnTask.branch ? [row.dependsOnTask.branch] : []))
-      await mergeDependencyBranches({
-        worktreePath: wt.path,
-        dependencies: dependencyRows.map((row) => ({
-          key: row.dependsOnTask.key,
-          branch: row.dependsOnTask.branch,
-          state: row.dependsOnTask.state,
-        })),
-        run,
-      })
+      const prerequisites = dependencyRows.map((row) => ({
+        key: row.dependsOnTask.key,
+        branch: row.dependsOnTask.branch,
+        state: row.dependsOnTask.state,
+      }))
+      if (sharedBranch) {
+        // With a shared branch, finished tasks are already merged into it: the worktree only has to be up to date with it.
+        await syncTaskWithIntegration({ worktreePath: wt.path, branch: sharedBranch, prerequisites, run })
+      } else {
+        dependencyBranches = dependencyRows.flatMap((row) => (row.dependsOnTask.branch ? [row.dependsOnTask.branch] : []))
+        await mergeDependencyBranches({ worktreePath: wt.path, dependencies: prerequisites, run })
+      }
       projectDir = await resolveProjectDir(project.repoRoot, run)
       projectPath = await projectPathIn(wt.path, projectDir)
       const { generated } = await prepare(projectPath, opts.signal)
@@ -1250,6 +1267,61 @@ ${execution.verification.join("\n")}` : "",
     }
     if (cur.branch !== wt.branch || cur.worktreePath !== wt.path)
       await db.aiOfficeTask.update({ where: { id: taskId }, data: { branch: wt.branch, worktreePath: wt.path } })
+
+    /**
+     * Stage Push: merge the finished task into the project's shared branch and push that branch.
+     * The task is already COMPLETED; a conflict or a failed push is reported as an event and never changes its state.
+     */
+    async function integrateCompletedTask(): Promise<void> {
+      if (!sharedBranch) return
+      const record = (type: "task.integrated" | "task.integration_failed", payload: Record<string, unknown>) =>
+        db.$transaction((tx) => ev(tx, type, payload)).catch(() => undefined)
+      try {
+        const work = async () => {
+          const integrationWt = await (deps.ensureIntegrationWorktree ?? ensureIntegrationWorktree)({
+            repoRoot: project.repoRoot,
+            worktreesRoot: opts.worktreesRoot,
+            projectKey: project.key,
+            branch: sharedBranch,
+            run,
+          })
+          return (deps.integrateTask ?? integrateTask)({
+            integrationWorktree: integrationWt,
+            branch: sharedBranch,
+            taskKey: task0.key,
+            taskBranch: wt.branch,
+            remote: "origin",
+            protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
+            run,
+          })
+        }
+        // One merge at a time per project: two tasks finishing together must not use the same worktree.
+        const result =
+          typeof db.$transaction === "function" && typeof db.$executeRaw === "function"
+            ? await db.$transaction(
+                async (tx) => {
+                  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`integration-${project.id}`}))`
+                  return work()
+                },
+                { timeout: 180_000, maxWait: 60_000 }
+              )
+            : await work()
+        await record("task.integrated", {
+          branch: sharedBranch,
+          sha: result.sha,
+          merged: result.merged,
+          pushed: result.pushed,
+          ...(result.pushError ? { pushError: redactSecrets(result.pushError) } : {}),
+        })
+      } catch (err) {
+        const reason = redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 500)
+        await record("task.integration_failed", {
+          branch: sharedBranch,
+          reason,
+          ...(err instanceof IntegrationConflictError ? { files: err.files.slice(0, 20) } : {}),
+        })
+      }
+    }
 
     async function preflight(): Promise<TaskState | null> {
       if ((SELF_HOSTED_PROJECT_KEYS as readonly string[]).includes(project.key)) {
@@ -1444,7 +1516,10 @@ ${execution.verification.join("\n")}` : "",
       if (opts.signal.aborted) break
       const step = stage === "git" ? await executeGitStage() : await executeStage(stage)
       await writePlanProgress(db, task0.planId, opts.artifactsRoot)
-      if (step.done) return { finalState: step.state }
+      if (step.done) {
+        if (step.state === "COMPLETED") await integrateCompletedTask()
+        return { finalState: step.state }
+      }
       stage = step.next
     }
     return { finalState: (await readTask()).state as TaskState }

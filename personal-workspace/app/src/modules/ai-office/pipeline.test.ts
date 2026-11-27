@@ -1857,4 +1857,90 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
     expect(res.finalState).toBe("COMPLETED")
     expect(calls.some((c) => c[0] === "git" && c[1] === "merge" && c.includes("refs/heads/ai-office/TASK-0"))).toBe(true)
   })
+
+  describe("stage Push: shared branch", () => {
+    const sharedProject = {
+      id: "p1",
+      key: "proj",
+      repoRoot: "/repo",
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+      deployConfig: { integrationBranch: "shared" },
+    }
+    const okRun = async (_bin: string, args: string[]) => ({
+      exitCode: 0,
+      stdout: args.includes("--show-prefix") ? "" : "",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+    })
+
+    it("cuts the task from the shared branch, then merges and pushes it after COMPLETED", async () => {
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
+      const baseBranches: string[] = []
+      const integrate = vi.fn(async () => ({ sha: "abc123", merged: true, pushed: true }))
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run: okRun as never,
+        ensureWorktree: async (o) => {
+          baseBranches.push(o.baseBranch)
+          return { path: path.join(tmp, "wt"), branch: "ai-office/TASK-1", created: true }
+        },
+        ensureIntegrationWorktree: async () => path.join(tmp, "integration-wt"),
+        integrateTask: integrate,
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(baseBranches).toEqual(["shared"])
+      expect(integrate).toHaveBeenCalledTimes(1)
+      expect(integrate).toHaveBeenCalledWith(
+        expect.objectContaining({ branch: "shared", taskBranch: "ai-office/TASK-1", taskKey: "TASK-1", remote: "origin", protectedBranches: ["main"] })
+      )
+      const ev = events.find((e) => e.type === "task.integrated")
+      expect(ev?.payload).toMatchObject({ branch: "shared", sha: "abc123", merged: true, pushed: true })
+    })
+
+    it("reports a conflict as task.integration_failed and keeps the task COMPLETED", async () => {
+      const { IntegrationConflictError } = await import("./integration-branch")
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run: okRun as never,
+        ensureIntegrationWorktree: async () => path.join(tmp, "integration-wt"),
+        integrateTask: async () => {
+          throw new IntegrationConflictError("TASK-1", "shared", ["src/a.ts", "src/b.ts"])
+        },
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      const ev = events.find((e) => e.type === "task.integration_failed")
+      expect(String(ev?.payload?.reason)).toContain("xung đột")
+      expect(ev?.payload?.files).toEqual(["src/a.ts", "src/b.ts"])
+      expect(events.some((e) => e.type === "task.integrated")).toBe(false)
+    })
+
+    it("does not touch git when the project has no shared branch", async () => {
+      const h = makeDb()
+      const integrate = vi.fn()
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { integrateTask: integrate as never })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(integrate).not.toHaveBeenCalled()
+    })
+
+    it("fails the task before any agent runs when the configured shared branch does not exist", async () => {
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
+      const runner = vi.fn()
+      const res = await go(h, runner, {
+        run: (async (_bin: string, args: string[]) => ({
+          exitCode: args[0] === "rev-parse" && args.includes("--verify") ? 1 : 0,
+          stdout: "",
+          stderr: "",
+          durationMs: 1,
+          timedOut: false,
+        })) as never,
+      })
+      expect(res.finalState).toBe("FAILED")
+      expect(runner).not.toHaveBeenCalled()
+      expect(String(events.find((e) => e.type === "task.failed")?.payload?.reason)).toContain("chưa tồn tại")
+    })
+  })
 })

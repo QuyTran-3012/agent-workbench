@@ -119,6 +119,8 @@ export const EVENT_TYPES = [
   "task.failed",
   "task.needs_input",
   "task.completed",
+  "task.integrated",
+  "task.integration_failed",
   "handoff.created",
   "handoff.accepted",
   "handoff.rejected",
