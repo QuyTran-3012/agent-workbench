@@ -1,10 +1,6 @@
 import { createDatabaseClient } from "@/server/db"
 import type { PrismaClient } from "@/generated/prisma/client"
-import {
-  requireDatabaseDump,
-  resetTargetStateForTest,
-  validateTestDatabaseTarget,
-} from "./target"
+import { validateTestDatabaseTarget } from "./target"
 
 export * from "./target"
 
@@ -25,7 +21,6 @@ export function restoreTestClientFactoryForTest(): void {
 }
 
 export function resetHarnessForTest(): void {
-  resetTargetStateForTest()
   testClientFactory = createDatabaseClient
 }
 
@@ -47,10 +42,6 @@ export function requireTestDatabase(): string {
 }
 
 export function createTestPrismaClient(): PrismaClient {
-  // 1. Validate target isolation & confirmation first
   const { url } = validateTestDatabaseTarget()
-  // 2. Validate dump proof exists and points to real file for target
-  requireDatabaseDump(url)
-
   return testClientFactory(url, 5)
 }

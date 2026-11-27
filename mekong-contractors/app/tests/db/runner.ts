@@ -1,18 +1,17 @@
-import { execFileSync, spawn } from "node:child_process"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
-import {
-  loadLocalTestDbConfig,
-  loadWorktreeTestEnv,
-  parseDatabaseUrl,
-  requireDatabaseDump,
-  validateTestDatabaseTarget,
-} from "./target"
+import { spawn } from "node:child_process"
+import { loadWorktreeTestEnv, validateTestDatabaseTarget } from "./target"
 
 const DISALLOWED_ARG_PREFIXES = ["--config", "--schema", "--url", "--root", "-c"]
 
-export function assertNoForbiddenFlags(args: string[]): void {
+export function isResettableDatabase(databaseName?: string): boolean {
+  return Boolean(databaseName && /(?:_test|_shadow)$/.test(databaseName))
+}
+
+export function assertNoForbiddenFlags(args: string[], targetDatabase?: string): void {
+  if (isResettableDatabase(targetDatabase)) {
+    return
+  }
+
   for (const arg of args) {
     const lower = arg.toLowerCase()
     let forbiddenToken: string | null = null
@@ -28,7 +27,7 @@ export function assertNoForbiddenFlags(args: string[]): void {
     if (forbiddenToken) {
       throw new Error(
         `Từ chối thao tác DB: Lệnh chứa tham số bị cấm '${forbiddenToken}'. ` +
-        "Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm theo quy tắc an toàn cơ sở dữ liệu."
+        "Các lệnh reset, drop, hoặc accept-data-loss chỉ được phép trên database có tên kết thúc bằng '_test' hoặc '_shadow'."
       )
     }
   }
@@ -38,17 +37,22 @@ export interface RunnerPreconditionResult {
   command: string
   subcommand: string
   args: string[]
-  dumpPath: string
+  targetDatabase: string
+}
+
+const PRISMA_COMMANDS: Record<string, string[]> = {
+  migrate: ["prisma", "migrate", "dev", "--config", "prisma.config.ts"],
+  deploy: ["prisma", "migrate", "deploy", "--config", "prisma.config.ts"],
+  status: ["prisma", "migrate", "status", "--config", "prisma.config.ts"],
 }
 
 export function checkPreconditions(command: string, extraArgs: string[] = []): RunnerPreconditionResult {
-  assertNoForbiddenFlags(extraArgs)
-
   for (const arg of extraArgs) {
     for (const prefix of DISALLOWED_ARG_PREFIXES) {
       if (arg.startsWith(prefix)) {
+        const flagName = arg.split("=")[0]
         throw new Error(
-          `Từ chối tham số không hợp lệ '${arg}': không được phép ghi đè cấu hình, schema, url hoặc root.`
+          `Từ chối tham số không hợp lệ '${flagName}': không được phép ghi đè cấu hình, schema, url hoặc root.`
         )
       }
     }
@@ -57,79 +61,42 @@ export function checkPreconditions(command: string, extraArgs: string[] = []): R
   if (command === "integration") {
     for (const arg of extraArgs) {
       if (!arg.startsWith("-")) {
+        const safeArg = arg.includes("://") ? "<redacted>" : arg
         throw new Error(
-          `Từ chối tham số vị trí '${arg}' cho lệnh integration: không được thay đổi tệp kiểm thử tích hợp đã định sẵn.`
+          `Từ chối tham số vị trí '${safeArg}' cho lệnh integration: không được thay đổi tệp kiểm thử tích hợp đã định sẵn.`
         )
       }
     }
   }
 
-  switch (command) {
-    case "migrate": {
-      const devUrl = process.env.DATABASE_URL
-      if (!devUrl || !devUrl.trim()) {
-        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
-      }
-      const dumpEvidence = requireDatabaseDump(devUrl)
-      return {
-        command,
-        subcommand: "npx",
-        args: ["prisma", "migrate", "dev", "--config", "prisma.config.ts", ...extraArgs],
-        dumpPath: dumpEvidence.dumpPath,
-      }
-    }
+  const prismaBaseArgs = PRISMA_COMMANDS[command]
+  if (!prismaBaseArgs && command !== "integration") {
+    throw new Error(`Lệnh runner không hợp lệ: '${command}'. Cho phép: migrate, deploy, status, integration.`)
+  }
 
-    case "deploy": {
-      const devUrl = process.env.DATABASE_URL
-      if (!devUrl || !devUrl.trim()) {
-        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
-      }
-      const dumpEvidence = requireDatabaseDump(devUrl)
-      return {
-        command,
-        subcommand: "npx",
-        args: ["prisma", "migrate", "deploy", "--config", "prisma.config.ts", ...extraArgs],
-        dumpPath: dumpEvidence.dumpPath,
-      }
-    }
+  const { endpoint } = validateTestDatabaseTarget()
+  assertNoForbiddenFlags(extraArgs, endpoint.database)
 
-    case "status": {
-      const devUrl = process.env.DATABASE_URL
-      if (!devUrl || !devUrl.trim()) {
-        throw new Error("DATABASE_URL is required for database operations in prisma.config.ts")
-      }
-      const dumpEvidence = requireDatabaseDump(devUrl)
-      return {
-        command,
-        subcommand: "npx",
-        args: ["prisma", "migrate", "status", "--config", "prisma.config.ts", ...extraArgs],
-        dumpPath: dumpEvidence.dumpPath,
-      }
-    }
-
-    case "integration": {
-      // Validates target isolation, confirmed metadata, and rejects dev target
-      const { url } = validateTestDatabaseTarget()
-      // Validates dump exists and matches test target
-      const dumpEvidence = requireDatabaseDump(url)
-      return {
-        command,
-        subcommand: "npx",
-        args: ["vitest", "run", "tests/db/integration.test.ts", ...extraArgs],
-        dumpPath: dumpEvidence.dumpPath,
-      }
-    }
-
-    default:
-      throw new Error(`Lệnh runner không hợp lệ: '${command}'. Cho phép: migrate, deploy, status, integration.`)
+  return {
+    command,
+    subcommand: "npx",
+    args: prismaBaseArgs
+      ? [...prismaBaseArgs, ...extraArgs]
+      : ["vitest", "run", "tests/db/integration.test.ts", ...extraArgs],
+    targetDatabase: endpoint.database,
   }
 }
 
-export async function runCommand(subcommand: string, args: string[]): Promise<number> {
+export async function runCommand(
+  subcommand: string,
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env
+): Promise<number> {
   return new Promise((resolve, reject) => {
     const child = spawn(subcommand, args, {
       stdio: "inherit",
       shell: false,
+      env,
     })
 
     child.on("error", (err) => {
@@ -151,53 +118,17 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   }
 
   try {
-    if (command === "integration") {
-      const loadedFromEnv = loadWorktreeTestEnv()
-      if (loadedFromEnv) {
-        if (
-          !process.env.DATABASE_DUMP_PATH &&
-          !process.env.DATABASE_DUMP_PROOF &&
-          !process.env.DATABASE_DUMP_EVIDENCE
-        ) {
-          const testUrl = process.env.DATABASE_URL_TEST!
-          const endpoint = parseDatabaseUrl(testUrl)
-          if (endpoint.database.endsWith("_test")) {
-            const dumpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mekong-dump-"))
-            const dumpFile = path.join(dumpDir, `${endpoint.database}.sql`)
-            const parsedUrl = new URL(testUrl)
-            const pgEnv: Record<string, string> = {
-              PGHOST: endpoint.host,
-              PGPORT: String(endpoint.port),
-              PGDATABASE: endpoint.database,
-            }
-            if (endpoint.role) {
-              pgEnv.PGUSER = endpoint.role
-            }
-            if (parsedUrl.password) {
-              pgEnv.PGPASSWORD = decodeURIComponent(parsedUrl.password)
-            }
-            try {
-              execFileSync("pg_dump", ["--schema-only", "-f", dumpFile], {
-                env: { ...process.env, ...pgEnv },
-                stdio: ["ignore", "ignore", "pipe"],
-              })
-            } catch (dumpErr) {
-              const stderr = (dumpErr as { stderr?: Buffer | string }).stderr
-              const detail = stderr ? stderr.toString().trim() : (dumpErr as Error).message
-              throw new Error(`pg_dump thất bại: ${detail}`)
-            }
-            process.env.DATABASE_DUMP_PATH = dumpFile
-          }
-        }
-      } else {
-        loadLocalTestDbConfig()
-      }
-    }
+    loadWorktreeTestEnv()
     const result = checkPreconditions(command, extraArgs)
-    console.log(`[DB RUNNER] Bằng chứng dump hợp lệ: ${result.dumpPath} (không ghi URL/credential)`)
+    console.log(`[DB RUNNER] Đích DB test hợp lệ: ${result.targetDatabase} (không ghi URL/credential)`)
     console.log(`[DB RUNNER] Khởi chạy subprocess: ${result.subcommand} ${result.args.join(" ")}`)
 
-    const exitCode = await runCommand(result.subcommand, result.args)
+    const childEnv: NodeJS.ProcessEnv =
+      command === "integration"
+        ? process.env
+        : { ...process.env, DATABASE_URL: process.env.DATABASE_URL_TEST }
+
+    const exitCode = await runCommand(result.subcommand, result.args, childEnv)
     if (exitCode !== 0) {
       process.exit(exitCode)
     }

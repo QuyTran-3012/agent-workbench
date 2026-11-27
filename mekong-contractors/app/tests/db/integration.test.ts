@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createTestPrismaClient } from "./harness"
+import { createTestPrismaClient, loadWorktreeTestEnv } from "./harness"
 import type { PrismaClient } from "@/generated/prisma/client"
 
 describe("Live Database Integration Gate — PostgreSQL Persistence (TASK-102)", () => {
@@ -8,8 +8,9 @@ describe("Live Database Integration Gate — PostgreSQL Persistence (TASK-102)",
   const createdUserIds: string[] = []
 
   beforeAll(async () => {
-    // Halts immediately with non-zero exit when dedicated test DB or valid dump proof is not provisioned.
+    // Halts immediately when DATABASE_URL_TEST is missing or does not point to mekong_contractors_test.
     // Zero database queries, connections, or mutations occur if safety conditions are unmet.
+    loadWorktreeTestEnv()
     client = createTestPrismaClient()
     await client.$connect()
   })

@@ -1,279 +1,123 @@
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import {
-  assertNoForbiddenFlags,
-  checkPreconditions,
-} from "./runner"
-import {
-  resetTargetStateForTest,
-  setDumpEvidence,
-  setTestDatabaseMetadata,
-  type DatabaseProvisionMetadata,
-} from "./target"
+import { afterEach, describe, expect, it } from "vitest"
+import { assertNoForbiddenFlags, checkPreconditions } from "./runner"
 
-describe("Database Operation Runner — Precondition & Safety Gates (TASK-102 Finding 2)", () => {
-  const dummyDumpDir = path.join(os.tmpdir(), `mekong-runner-dump-${Date.now()}`)
-  const dummyDevDump = path.join(dummyDumpDir, "dev_db.sql")
-  const dummyTestDump = path.join(dummyDumpDir, "test_db.sql")
-
-  const sampleMetadata: DatabaseProvisionMetadata = {
-    confirmed: true,
-    testTarget: {
-      host: "localhost",
-      port: 5433,
-      database: "mekong_test",
-      role: "test_user",
-      aliases: [
-        { host: "127.0.0.1", port: 5433, database: "mekong_test" },
-      ],
-    },
-    devTarget: {
-      host: "localhost",
-      port: 5432,
-      database: "mekong_dev",
-      role: "dev_user",
-      aliases: [
-        { host: "127.0.0.1", port: 5432, database: "mekong_dev" },
-      ],
-    },
-  }
-
-  beforeEach(() => {
-    resetTargetStateForTest()
-    fs.mkdirSync(dummyDumpDir, { recursive: true })
-    fs.writeFileSync(dummyDevDump, "-- PostgreSQL database dump\n")
-    fs.writeFileSync(dummyTestDump, "-- PostgreSQL database dump\n")
-  })
+describe("Database Operation Runner — Precondition & Safety Gates", () => {
+  const savedTestUrl = process.env.DATABASE_URL_TEST
+  const savedDevUrl = process.env.DATABASE_URL
 
   afterEach(() => {
-    resetTargetStateForTest()
-    try {
-      if (fs.existsSync(dummyDevDump)) fs.unlinkSync(dummyDevDump)
-      if (fs.existsSync(dummyTestDump)) fs.unlinkSync(dummyTestDump)
-      if (fs.existsSync(dummyDumpDir)) fs.rmdirSync(dummyDumpDir)
-    } catch {}
+    if (savedTestUrl !== undefined) {
+      process.env.DATABASE_URL_TEST = savedTestUrl
+    } else {
+      delete process.env.DATABASE_URL_TEST
+    }
+    if (savedDevUrl !== undefined) {
+      process.env.DATABASE_URL = savedDevUrl
+    } else {
+      delete process.env.DATABASE_URL
+    }
   })
 
-  it("strictly blocks commands containing reset, drop, or --accept-data-loss", () => {
-    expect(() => assertNoForbiddenFlags(["migrate", "reset"])).toThrowError(
-      /Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm/
-    )
-    expect(() => assertNoForbiddenFlags(["--force-reset"])).toThrowError(
-      /Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm/
-    )
-    expect(() => assertNoForbiddenFlags(["drop", "database"])).toThrowError(
-      /Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm/
-    )
-    expect(() => assertNoForbiddenFlags(["--accept-data-loss"])).toThrowError(
-      /Các lệnh reset, drop, hoặc accept-data-loss bị nghiêm cấm/
-    )
+  it("blocks reset, drop, and --accept-data-loss when target is missing or not _test/_shadow (e.g. mekong_contractors_dev)", () => {
+    for (const target of [undefined, "", "mekong_contractors_dev", "postgres"]) {
+      expect(() => assertNoForbiddenFlags(["migrate", "reset"], target)).toThrowError(
+        /Các lệnh reset, drop, hoặc accept-data-loss/
+      )
+      expect(() => assertNoForbiddenFlags(["db", "push", "--force-reset"], target)).toThrowError(
+        /Các lệnh reset, drop, hoặc accept-data-loss/
+      )
+      expect(() => assertNoForbiddenFlags(["drop", "database"], target)).toThrowError(
+        /Các lệnh reset, drop, hoặc accept-data-loss/
+      )
+      expect(() => assertNoForbiddenFlags(["--accept-data-loss"], target)).toThrowError(
+        /Các lệnh reset, drop, hoặc accept-data-loss/
+      )
+    }
+
     // Safe arguments pass without false positives on substrings like drop_x or reset_schema
     expect(() => assertNoForbiddenFlags(["--name", "add_field"])).not.toThrow()
     expect(() => assertNoForbiddenFlags(["--name", "drop_x"])).not.toThrow()
     expect(() => assertNoForbiddenFlags(["--name", "reset_schema"])).not.toThrow()
   })
 
-  it("blocks migrate when DATABASE_URL is missing", () => {
-    const originalUrl = process.env.DATABASE_URL
-    try {
-      delete process.env.DATABASE_URL
-      expect(() => checkPreconditions("migrate")).toThrowError(
-        /DATABASE_URL is required for database operations/
-      )
-    } finally {
-      if (originalUrl !== undefined) {
-        process.env.DATABASE_URL = originalUrl
-      } else {
-        delete process.env.DATABASE_URL
-      }
+  it("allows migrate reset, db push --force-reset, drop, and --accept-data-loss on _test and _shadow databases", () => {
+    for (const target of ["mekong_contractors_test", "mekong_contractors_shadow"]) {
+      expect(() => assertNoForbiddenFlags(["migrate", "reset"], target)).not.toThrow()
+      expect(() => assertNoForbiddenFlags(["db", "push", "--force-reset"], target)).not.toThrow()
+      expect(() => assertNoForbiddenFlags(["drop", "database"], target)).not.toThrow()
+      expect(() => assertNoForbiddenFlags(["--accept-data-loss"], target)).not.toThrow()
     }
   })
 
-  it("blocks migrate when dump evidence is missing", () => {
-    const originalUrl = process.env.DATABASE_URL
-    try {
-      process.env.DATABASE_URL = "postgresql://dev_user:secret@localhost:5432/mekong_dev"
-      setDumpEvidence(null)
+  it("blocks migrate, deploy, status, and integration when DATABASE_URL_TEST is missing", () => {
+    delete process.env.DATABASE_URL_TEST
+    process.env.DATABASE_URL = "postgresql://dev_user:secret@localhost:5432/mekong_contractors_dev"
 
-      expect(() => checkPreconditions("migrate")).toThrowError(
-        /Chưa có bằng chứng dump database thành công trước thao tác DB/
-      )
-    } finally {
-      if (originalUrl !== undefined) {
-        process.env.DATABASE_URL = originalUrl
-      } else {
-        delete process.env.DATABASE_URL
-      }
-    }
-  })
-
-  it("blocks migrate when dump file does not exist on disk", () => {
-    const originalUrl = process.env.DATABASE_URL
-    try {
-      process.env.DATABASE_URL = "postgresql://dev_user:secret@localhost:5432/mekong_dev"
-      setDumpEvidence({
-        status: "success",
-        dumpPath: "/nonexistent/path/dev.sql",
-      })
-
-      expect(() => checkPreconditions("migrate")).toThrowError(
-        /Tệp dump không tồn tại trên hệ thống tệp/
-      )
-    } finally {
-      if (originalUrl !== undefined) {
-        process.env.DATABASE_URL = originalUrl
-      } else {
-        delete process.env.DATABASE_URL
-      }
-    }
-  })
-
-  it("blocks migrate when dump target does not match target database", () => {
-    const originalUrl = process.env.DATABASE_URL
-    try {
-      process.env.DATABASE_URL = "postgresql://dev_user:secret@localhost:5432/mekong_dev"
-      setDumpEvidence({
-        status: "success",
-        dumpPath: dummyDevDump,
-        target: {
-          host: "localhost",
-          port: 5433,
-          database: "mekong_test", // Wrong target!
-        },
-      })
-
-      expect(() => checkPreconditions("migrate")).toThrowError(
-        /Dump sai đích/
-      )
-    } finally {
-      if (originalUrl !== undefined) {
-        process.env.DATABASE_URL = originalUrl
-      } else {
-        delete process.env.DATABASE_URL
-      }
-    }
-  })
-
-  it("allows migrate and records dump path when dump proof is valid", () => {
-    const originalUrl = process.env.DATABASE_URL
-    try {
-      process.env.DATABASE_URL = "postgresql://dev_user:secret@localhost:5432/mekong_dev"
-      setDumpEvidence({
-        status: "success",
-        dumpPath: dummyDevDump,
-        target: {
-          host: "localhost",
-          port: 5432,
-          database: "mekong_dev",
-        },
-      })
-
-      const result = checkPreconditions("migrate", ["--create-only"])
-      expect(result.subcommand).toBe("npx")
-      expect(result.args).toEqual([
-        "prisma",
-        "migrate",
-        "dev",
-        "--config",
-        "prisma.config.ts",
-        "--create-only",
-      ])
-      expect(result.dumpPath).toBe(dummyDevDump)
-    } finally {
-      if (originalUrl !== undefined) {
-        process.env.DATABASE_URL = originalUrl
-      } else {
-        delete process.env.DATABASE_URL
-      }
-    }
-  })
-
-  it("blocks integration when test DB is not configured", () => {
-    const originalTestUrl = process.env.DATABASE_URL_TEST
-    try {
-      delete process.env.DATABASE_URL_TEST
-      setTestDatabaseMetadata(sampleMetadata)
-
-      expect(() => checkPreconditions("integration")).toThrowError(
+    for (const cmd of ["migrate", "deploy", "status", "integration"]) {
+      expect(() => checkPreconditions(cmd)).toThrowError(
         /DB test riêng chưa được cấp/
       )
-    } finally {
-      if (originalTestUrl !== undefined) {
-        process.env.DATABASE_URL_TEST = originalTestUrl
-      } else {
-        delete process.env.DATABASE_URL_TEST
-      }
     }
   })
 
-  it("blocks integration when test DB points to dev target", () => {
-    const originalTestUrl = process.env.DATABASE_URL_TEST
-    try {
-      process.env.DATABASE_URL_TEST = "postgresql://dev_user:pass@localhost:5432/mekong_dev"
-      setTestDatabaseMetadata(sampleMetadata)
+  it("blocks runner commands when DATABASE_URL_TEST points to mekong_contractors_dev or another non-test DB", () => {
+    process.env.DATABASE_URL_TEST = "postgresql://dev_user:pass@localhost:5432/mekong_contractors_dev"
 
-      expect(() => checkPreconditions("integration")).toThrowError(
-        /Từ chối kết nối: Đích DATABASE_URL_TEST trùng với đích development/
+    for (const cmd of ["migrate", "deploy", "status", "integration"]) {
+      expect(() => checkPreconditions(cmd)).toThrowError(
+        /Tên cơ sở dữ liệu test.*không hợp lệ.*mekong_contractors_test/
       )
-    } finally {
-      if (originalTestUrl !== undefined) {
-        process.env.DATABASE_URL_TEST = originalTestUrl
-      } else {
-        delete process.env.DATABASE_URL_TEST
-      }
     }
   })
 
-  it("blocks integration when dump evidence is missing for test DB", () => {
-    const originalTestUrl = process.env.DATABASE_URL_TEST
-    try {
-      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
-      setTestDatabaseMetadata(sampleMetadata)
-      setDumpEvidence(null)
+  it("allows migrate, deploy, and status using DATABASE_URL_TEST without metadata or dump", () => {
+    process.env.DATABASE_URL_TEST =
+      "postgresql://test_user:secret@localhost:5434/mekong_contractors_test"
 
-      expect(() => checkPreconditions("integration")).toThrowError(
-        /Chưa có bằng chứng dump database thành công trước thao tác DB/
-      )
-    } finally {
-      if (originalTestUrl !== undefined) {
-        process.env.DATABASE_URL_TEST = originalTestUrl
-      } else {
-        delete process.env.DATABASE_URL_TEST
-      }
-    }
+    const migrateResult = checkPreconditions("migrate", ["--create-only"])
+    expect(migrateResult.subcommand).toBe("npx")
+    expect(migrateResult.args).toEqual([
+      "prisma",
+      "migrate",
+      "dev",
+      "--config",
+      "prisma.config.ts",
+      "--create-only",
+    ])
+    expect(migrateResult.targetDatabase).toBe("mekong_contractors_test")
+
+    const deployResult = checkPreconditions("deploy")
+    expect(deployResult.args).toEqual([
+      "prisma",
+      "migrate",
+      "deploy",
+      "--config",
+      "prisma.config.ts",
+    ])
+
+    const statusResult = checkPreconditions("status")
+    expect(statusResult.args).toEqual([
+      "prisma",
+      "migrate",
+      "status",
+      "--config",
+      "prisma.config.ts",
+    ])
+
+    expect(() => checkPreconditions("migrate", ["--accept-data-loss"])).not.toThrow()
   })
 
-  it("allows integration and prepares vitest subprocess when test DB and dump proof are valid", () => {
-    const originalTestUrl = process.env.DATABASE_URL_TEST
-    try {
-      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
-      setTestDatabaseMetadata(sampleMetadata)
-      setDumpEvidence({
-        status: "success",
-        dumpPath: dummyTestDump,
-        target: {
-          host: "localhost",
-          port: 5433,
-          database: "mekong_test",
-        },
-      })
+  it("allows integration and prepares vitest subprocess using DATABASE_URL_TEST without metadata or dump", () => {
+    process.env.DATABASE_URL_TEST =
+      "postgresql://test_user:pass@localhost:5434/mekong_contractors_test"
 
-      const result = checkPreconditions("integration")
-      expect(result.subcommand).toBe("npx")
-      expect(result.args).toEqual(["vitest", "run", "tests/db/integration.test.ts"])
-      expect(result.dumpPath).toBe(dummyTestDump)
-    } finally {
-      if (originalTestUrl !== undefined) {
-        process.env.DATABASE_URL_TEST = originalTestUrl
-      } else {
-        delete process.env.DATABASE_URL_TEST
-      }
-    }
+    const result = checkPreconditions("integration")
+    expect(result.subcommand).toBe("npx")
+    expect(result.args).toEqual(["vitest", "run", "tests/db/integration.test.ts"])
+    expect(result.targetDatabase).toBe("mekong_contractors_test")
   })
 
-  it("blocks dangerous extra arguments starting with --config, --schema, --url, --root, or -c (Finding 2)", () => {
+  it("blocks dangerous extra arguments starting with --config, --schema, --url, --root, or -c without leaking URLs", () => {
     expect(() => checkPreconditions("migrate", ["--config", "malicious.config.ts"])).toThrowError(
       /Từ chối tham số không hợp lệ/
     )
@@ -292,32 +136,24 @@ describe("Database Operation Runner — Precondition & Safety Gates (TASK-102 Fi
     expect(() => checkPreconditions("migrate", ["-c", "other.ts"])).toThrowError(
       /Từ chối tham số không hợp lệ/
     )
+
+    let capturedMessage = ""
+    try {
+      checkPreconditions("migrate", ["--url=postgresql://u:top_secret_pw@localhost:5434/db"])
+    } catch (err) {
+      capturedMessage = (err as Error).message
+    }
+    expect(capturedMessage).toMatch(/Từ chối tham số không hợp lệ/)
+    expect(capturedMessage).not.toContain("top_secret_pw")
+    expect(capturedMessage).not.toContain("postgresql://")
   })
 
-  it("blocks positional arguments for integration command to prevent swapping test files (Finding 2)", () => {
-    const originalTestUrl = process.env.DATABASE_URL_TEST
-    try {
-      process.env.DATABASE_URL_TEST = "postgresql://test_user:pass@localhost:5433/mekong_test"
-      setTestDatabaseMetadata(sampleMetadata)
-      setDumpEvidence({
-        status: "success",
-        dumpPath: dummyTestDump,
-        target: {
-          host: "localhost",
-          port: 5433,
-          database: "mekong_test",
-        },
-      })
+  it("blocks positional arguments for integration command to prevent swapping test files", () => {
+    process.env.DATABASE_URL_TEST =
+      "postgresql://test_user:pass@localhost:5434/mekong_contractors_test"
 
-      expect(() => checkPreconditions("integration", ["tests/db/other.test.ts"])).toThrowError(
-        /Từ chối tham số vị trí/
-      )
-    } finally {
-      if (originalTestUrl !== undefined) {
-        process.env.DATABASE_URL_TEST = originalTestUrl
-      } else {
-        delete process.env.DATABASE_URL_TEST
-      }
-    }
+    expect(() => checkPreconditions("integration", ["tests/db/other.test.ts"])).toThrowError(
+      /Từ chối tham số vị trí/
+    )
   })
 })
