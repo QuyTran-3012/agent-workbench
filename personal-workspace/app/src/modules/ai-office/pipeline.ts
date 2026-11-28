@@ -1,5 +1,5 @@
 import type { TaskPlanItem } from "./validation"
-import { resolveTaskDirectory } from "./task-execution"
+import { projectRelativeAppDir, resolveTaskDirectory } from "./task-execution"
 import { projectPathIn, resolveProjectDir } from "./project-dir"
 import { briefPath, reportPath, writePlanProgress } from "./plan-docs"
 import { recordUsage } from "./usage-record"
@@ -958,7 +958,11 @@ ${plan.request.body ?? ""}`.trim())
     return { prevReviewPath, callSitesPath }
   }
 
-  /** Hash of HEAD + status + diff, so "agent changed nothing" can be told apart from "agent changed something". null = unknown, treated as changed. */
+  /**
+   * Hash of HEAD + status + diff + untracked file contents, so "agent changed nothing" can be told apart
+   * from "agent changed something". `git diff HEAD` skips untracked files, so edits to new files only show
+   * in their blob hashes. null = unknown, treated as changed.
+   */
   async function worktreeFingerprint(cwd: string): Promise<string | null> {
     try {
       const hash = createHash("sha256")
@@ -966,6 +970,13 @@ ${plan.request.body ?? ""}`.trim())
         const r = await run("git", args, { cwd, timeoutMs: 60_000 })
         if (r.exitCode !== 0) return null
         hash.update(r.stdout).update("\0")
+      }
+      const untracked = await run("git", ["ls-files", "--others", "--exclude-standard"], { cwd, timeoutMs: 60_000 })
+      if (untracked.exitCode !== 0) return null
+      if (untracked.stdout.trim()) {
+        const blobs = await run("git", ["hash-object", "--stdin-paths"], { cwd, timeoutMs: 60_000, input: untracked.stdout })
+        if (blobs.exitCode !== 0) return null
+        hash.update(blobs.stdout).update("\0")
       }
       return hash.digest("hex")
     } catch {
@@ -1104,9 +1115,9 @@ ${plan.request.body ?? ""}`.trim())
       evidence = execution ? await stageEvidence(stage, contextDir) : []
       reworkLines = await reworkContextLines(stage, contextDir)
       if (stage === "final-review") deltaReview = await prepareFinalReviewDelta(agentRunId, dir, contextDir)
-      if (verification) verificationDir = await resolveTaskDirectory(projectPath, verification.appDir)
+      if (verification) verificationDir = await resolveTaskDirectory(projectPath, projectRelativeAppDir(projectDir, verification.appDir))
       if (configuredBrowser) {
-        const appDir = await resolveTaskDirectory(projectPath, configuredBrowser.appDir)
+        const appDir = await resolveTaskDirectory(projectPath, projectRelativeAppDir(projectDir, configuredBrowser.appDir))
         browserContext = `Browser QA app directory: ${appDir}. Routes: ${configuredBrowser.routes.join(", ")}.`
       }
     } catch (error) {
@@ -1226,8 +1237,9 @@ ${execution.verification.join("\n")}` : "",
         'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
         stage === "verification" ? (verification ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Build test-report.json from the trimmed output file and exit codes above; run extra commands only if the output is inconclusive, and say why. Write report artifacts only.' : 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.') : "",
 
+        stage === "implementation" && isFixRerun ? "For each review or test finding, find the root cause and fix every place with the same flaw inside the approved file scope (other endpoints, content types, call sites), not only the cited line, and add a test per finding. Do not write a test that can run unbounded (endless streams, loops) without a size or time limit." : "",
         stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
-        stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Under `Verdict: changes`, write every finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make), `Type: docs|code|ui|security` (one value) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
+        stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Split findings into `## Must fix` (blocks acceptance: breaks an acceptance criterion, or an exploitable flaw reachable from the approved file scope) and `## Follow-up` (hardening, edge cases, anything a later task owns). Write `Verdict: changes` only when Must fix has at least one finding; if only Follow-up items remain, write `Verdict: approve` and list them under Follow-up with no `Owner:` line. Do not reverse a design choice made by an earlier fix when the task documents allow it. Under `Verdict: changes`, write every Must fix finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make), `Type: docs|code|ui|security` (one value) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
         rolePolicy
           ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
           : "",

@@ -24,6 +24,8 @@ Chỉ một migration mới khi delta, không sửa/đổi tên/xóa migration c
 
 TASK-201 thêm @axe-core/playwright devDependency/lock cho cả bộ FE; không task FE nào sở hữu package.json. Không cài package thật trong lượt tài liệu.
 
+Quyết định đã chốt cho P02-A (reviewer không đảo lại): `requireCustomer` mặc định `requireEmailVerified: false` (đăng nhập là đủ, ví dụ lưu yêu thích); chỉ thao tác xác thực công trình truyền `requireEmailVerified: true` tường minh. Phạm vi Must fix chỉ gồm vi phạm tiêu chí nghiệm thu ở trên hoặc lỗ hổng khai thác được trong file được giao; hardening khác và mutation admin của P02-B ghi vào Follow-up, không chặn nghiệm thu.
+
 ## P02-B · Duyệt nhà thầu, hồ sơ và audit API
 
 Admin duyệt/từ chối/đình chỉ contractor có lý do/audit; owner sửa hồ sơ, API Admin access/audit riêng. Approval account không đồng nghĩa premoderation bài/comment; C05 dùng auth protocol P02-A.

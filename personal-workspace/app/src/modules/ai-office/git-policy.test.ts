@@ -132,6 +132,22 @@ describe("git policy", () => {
     await expect(commitTaskBranch({ ...options, baseBranch: "main" })).rejects.toThrow(OutsideProjectError)
   })
 
+  it("ignores test-runner cache folders at the repo root but still rejects other outside files", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "mekong-contractors", "ok.txt"), "ok")
+    fs.mkdirSync(path.join(repo, "node_modules", ".vite", "vitest"), { recursive: true })
+    fs.writeFileSync(path.join(repo, "node_modules", ".vite", "vitest", "results.json"), "{}")
+    fs.mkdirSync(path.join(repo, ".vitest-cache"), { recursive: true })
+    fs.writeFileSync(path.join(repo, ".vitest-cache", "_metadata.json"), "{}")
+    const options = { ...base(), projectDir: "mekong-contractors/", branch: "ai-office/TASK-1", message: "cache" }
+    await expect(commitTaskBranch(options)).resolves.toBeTruthy()
+    expect(git("show", "--name-only", "--pretty=format:", "HEAD")).toBe("mekong-contractors/ok.txt")
+
+    fs.writeFileSync(path.join(repo, "other-project.txt"), "outside")
+    await expect(commitTaskBranch({ ...options, message: "again" })).rejects.toThrow(OutsideProjectError)
+  })
+
   it("adds only inside project, root project uses \".\"", async () => {
     git("checkout", "-b", "ai-office/TASK-1")
     fs.mkdirSync(path.join(repo, "mekong-contractors"), { recursive: true })

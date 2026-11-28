@@ -31,7 +31,12 @@ export function createBossClient(config?: JobQueueConfig): PgBoss {
     migrate: true,
   };
 
-  return new PgBoss(options);
+  const boss = new PgBoss(options);
+  // Without a listener, EventEmitter throws on "error": one dropped DB connection would crash the whole worker.
+  boss.on("error", (error) => {
+    console.error("[job-queue] pg-boss error:", error instanceof Error ? error.message : error);
+  });
+  return boss;
 }
 
 export class JobQueueLifecycleManager implements BossManager {

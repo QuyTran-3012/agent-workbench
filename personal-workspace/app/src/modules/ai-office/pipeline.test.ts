@@ -353,6 +353,20 @@ describe("runTaskPipeline", () => {
     expect(String(events.find((e) => e.type === "task.failed")?.payload.reason)).toContain("Owner: human")
   })
 
+  it("final-review separates Must fix vs Follow-up and implementation fix rerun adds root-cause rule", async () => {
+    const h = makeDb()
+    const fake = createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]] }))
+    const promptsByStage: Record<string, string[]> = {}
+    await go(h, async (request) => {
+      ;(promptsByStage[request.stage] ??= []).push(fs.readFileSync(request.promptFile!, "utf8"))
+      return fake(request)
+    })
+    expect(promptsByStage["final-review"][0]).toContain("## Must fix")
+    expect(promptsByStage["final-review"][0]).toContain("Write `Verdict: changes` only when Must fix has at least one finding")
+    expect(promptsByStage["implementation"][0]).not.toContain("every place with the same flaw")
+    expect(promptsByStage["implementation"][1]).toContain("every place with the same flaw")
+  })
+
   it("final-review still loops when one finding is Owner: developer or untagged", async () => {
     const h = makeDb()
     const mixed = fakeHandoffStep({ "final-review.md": "Verdict: changes\nOwner: human\nOwner: developer" })
@@ -389,6 +403,21 @@ describe("runTaskPipeline", () => {
     }))
     const res = await go(h, createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]] })), { run })
     expect(res.finalState).toBe("COMPLETED")
+  })
+
+  it("a fix run that only edits an untracked file still counts as a change", async () => {
+    const h = makeDb()
+    let blobs = 0
+    const run = vi.fn().mockImplementation(async (_bin: string, args: string[]) => ({
+      exitCode: 0,
+      stdout: args.includes("--show-prefix") ? "" : args.includes("hash-object") ? `blob${blobs++}` : "same",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+    }))
+    const res = await go(h, createFakeStageRunner(script({ verification: [failingTests, DEFAULT_FAKE_SCRIPT.verification[0]] })), { run })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(run.mock.calls.some(([, args]) => (args as string[]).includes("hash-object"))).toBe(true)
   })
 
   it("final-review changes still use the shared budget when verification already spent it", async () => {

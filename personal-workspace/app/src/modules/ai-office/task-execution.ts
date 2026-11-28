@@ -31,6 +31,20 @@ export function matchTaskItem(
   if (sameTitle.length === 1) return sameTitle[0]
 }
 
+/**
+ * Plans write app paths from the repo root (like allowedFiles), e.g. "mekong-contractors/app",
+ * while stages resolve them inside the project folder. Strips the project prefix when present
+ * so both spellings work; "mekong-contractors" alone maps to ".".
+ */
+export function projectRelativeAppDir(projectDir: string, appDir: string): string {
+  const prefix = projectDir.replace(/\/+$/, "")
+  const dir = appDir.replace(/^\.\//, "").replace(/\/+$/, "")
+  if (!prefix) return dir || "."
+  if (dir === prefix) return "."
+  if (dir.startsWith(`${prefix}/`)) return dir.slice(prefix.length + 1)
+  return dir || "."
+}
+
 export async function resolveTaskDirectory(worktree: string, relative: string): Promise<string> {
   if (relative === ".") return worktree
   const dir = assertSafeArtifactPath(worktree, relative)

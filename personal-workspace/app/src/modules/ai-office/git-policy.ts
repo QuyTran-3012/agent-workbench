@@ -94,7 +94,13 @@ export async function commitTaskBranch(opts: {
   const untracked = await git(["ls-files", "--others", "--exclude-standard", "-z"])
   const deletedRaw = await git(["diff", "--name-only", "--diff-filter=D", "-z", "--no-renames", from])
   const deleted = [...new Set(deletedRaw.split("\0").filter(Boolean))]
-  const allFiles = [...new Set([...changed.split("\0"), ...untracked.split("\0")].filter(Boolean))]
+  // Test runners started from the repo root leave cache folders there (node_modules/.vite, .vitest-cache); they are
+  // never part of a task's change set, so they must not fail the scope check below.
+  const isRootToolCache = (file: string) =>
+    !!normalizedProjectDir && !file.startsWith(normalizedProjectDir) && /^(node_modules|\.vite|\.vitest-cache)\//.test(file)
+  const allFiles = [...new Set([...changed.split("\0"), ...untracked.split("\0")].filter(Boolean))].filter(
+    (file) => !isRootToolCache(file)
+  )
 
   if (normalizedProjectDir) {
     const outsideProject = allFiles.filter((file) => !file.startsWith(normalizedProjectDir))
