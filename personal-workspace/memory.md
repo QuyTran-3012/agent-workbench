@@ -202,3 +202,10 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 ## 2026-11-28: review delta, verification chạy script (T3)
 - Có `verificationScripts` thì pipeline tự chạy `npm run <script>` qua `runNodeScript` (npm-cli bên cạnh Node của worker) trước agent, rồi ghi `verification-output.md`; agent chỉ chạy thêm lệnh khi output chưa đủ. Thời gian stage verification bằng thời gian script cộng thời gian agent.
 - Review delta chỉ bật ở mode `on`, khi lần final-review trước là `changes` và diff rework có tối đa 200 dòng, 5 file. Thiếu dữ liệu nào thì quay lại review đầy đủ.
+
+## 2026-11-28: chạy TASK-201 (P2 Mekong) qua AI Office
+- `appDir` trong plan ghi từ gốc repo (`mekong-contractors/app`); pipeline giờ bỏ tiền tố project trước khi ghép (`projectRelativeAppDir`). `git diff HEAD` không thấy file chưa track, nên fingerprint "agent không đổi gì" phải băm thêm nội dung file chưa track.
+- `new PgBoss` không có listener `error` thì một lần mất kết nối DB làm sập cả worker (lỗi nổ khi máy hết RAM vì một test stream vô hạn, cgroup lên 54 GB). Đã thêm listener trong `job-queue/client.ts` và `MemoryMax=20G`, `OOMPolicy=continue` trong unit systemd.
+- Review final-review không hội tụ khi mỗi vòng là agent mới và mọi finding đều là "phải sửa": cần tách Must fix/Follow-up, bật `AI_OFFICE_SELECTIVE_RERUN=on` (delta review ~260k token thay vì ~800k) và dặn agy sửa cả lớp lỗi. Plan phải chốt trước các quyết định thiết kế mơ hồ, nếu không reviewer đảo qua đảo lại.
+- Bước `git` coi `node_modules/.vite` và `.vitest-cache` ở gốc worktree là "ngoài thư mục project"; `commitTaskBranch` giờ bỏ qua các thư mục cache này.
+- Container deploy của pipeline dùng compose và `app/.env` trong worktree tích hợp, project `mekong-contractors-app`; đặt biến bí mật vào đó (không phải `.env` ở repo chính) và tạo lại bằng `docker compose -p mekong-contractors-app -f <compose trong worktree> up -d --force-recreate --no-build`.

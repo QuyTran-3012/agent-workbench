@@ -51,3 +51,11 @@ Tổng cộng 6 lần final-review trên 3 attempt. Số finding: 6, 4, 3, 3, 2,
 
 Gate: vitest 72 file, 786 test pass, 1 skip; typecheck pass. Chưa chạy lại TASK-201 và chưa commit.
 - Attempt 6 (16:39): prompt Must fix/Follow-up và delta review đã hoạt động: final-review đầu còn 1 Must fix (841k token input), review lần 2 chỉ 258k token input và cho qua; fail ở bước git (lỗi #4).
+- Attempt 7 (16:52): final-review đầu 1 Must fix (đăng ký lộ email đã có tài khoản), agy sửa, review delta 613k token input cho qua. Bước git qua (lỗi #4 đã hết), **TASK-201 COMPLETED 17:05**, tích hợp `mekong-contractors` (sha 3469276) và pipeline tự push nhánh đó lên origin (`pushed: true`).
+- Tổng: 7 attempt, 4 lỗi pipeline (#1 đến #4), 9 lần final-review.
+
+## Sau khi COMPLETED: chạy container Docker (17:08 đến nay)
+
+- Deploy tự động của pipeline tạo container `mekong-contractors-app` (cổng 3200, sha 3469276, project compose `mekong-contractors-app`, compose và `.env` nằm trong worktree tích hợp, không phải repo chính).
+- Container thiếu `BETTER_AUTH_SECRET` và `BETTER_AUTH_URL` nên `/api/auth/get-session` trả 500 ("BETTER_AUTH_SECRET is required..."). Đã thêm hai biến vào `.env` của worktree tích hợp (người dùng tự làm) và tạo lại container.
+- Sau đó lỗi mới: `BETTER_AUTH_URL must use https in production`. Container chạy `next start` (production) nên auth từ chối `http://localhost:3200`. Đây là hệ quả của finding "cấu hình auth" mà agy đã sửa; chưa có cách chạy đăng nhập qua http local. Cần quyết định: cho phép http với loopback (localhost, 127.0.0.1) hoặc đặt HTTPS (Caddy) phía trước. Sửa app Mekong phải qua task AI Office, chưa làm.
