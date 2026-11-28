@@ -10,7 +10,7 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [codex-delegate](shared/codex-delegate.md): giao việc code cho Codex, rồi review và tự commit
    - [delegate-setup](shared/delegate-setup.md): chia lane, loại việc nào giao cho agent nào với model nào
    - [delegate-plan](shared/delegate-plan.md): lên file plan giao việc, đồng bộ qua tool riêng nếu repo cấu hình, chờ duyệt rồi giao và thu báo cáo
-   - [delegate-handoff](shared/delegate-handoff.md): in prompt giao một task qua IDE cho Claude, Codex hoặc Antigravity
+   - [delegate-handoff](shared/delegate-handoff.md): in prompt giao một task đã duyệt cho Antigravity Desktop (Codex và Antigravity CLI dùng codex-delegate / agy-delegate)
    - [delegate-quota](shared/delegate-quota.md): xem quota còn lại của Codex và agy trước khi giao nhiều việc
    - [notebooklm](shared/notebooklm.md): làm việc với NotebookLM, mỗi dự án một notebook
    - [markitdown](shared/markitdown.md): đổi PDF, Word, Excel... sang Markdown cho AI đọc đỡ tốn token
@@ -35,6 +35,7 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [prisma-orm-setup](personal-workspace/prisma-orm-setup.md) (`personal-workspace`): cài Prisma, nối PostgreSQL
    - [prisma-cli](personal-workspace/prisma-cli.md) (`personal-workspace`): chạy migrate, generate, seed bằng Prisma CLI
    - [shadcn](personal-workspace/shadcn.md) (`personal-workspace`): xây UI bằng các component shadcn/ui
+   - [ai-office-vendor-skills](personal-workspace/ai-office-vendor-skills.md) (`personal-workspace`, AI Office): tổng quan 9 skill vendor, nguồn, hash và vai trò dùng
    - [spec-driven-development](personal-workspace/spec-driven-development.md) (`personal-workspace`, AI Office): viết spec (mục tiêu, phạm vi, tiêu chí) trước khi code
    - [documentation-and-adrs](personal-workspace/documentation-and-adrs.md) (`personal-workspace`, AI Office): ghi quyết định kiến trúc (ADR) và phát hiện tài liệu lệch khỏi code
    - [codebase-design](personal-workspace/codebase-design.md) (`personal-workspace`, AI Office): từ vựng thiết kế module sâu: giao diện nhỏ, ruột lớn, chọn chỗ đặt seam

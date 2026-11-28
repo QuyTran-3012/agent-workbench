@@ -1,5 +1,7 @@
 # Danh sách việc trong repo — Cập nhật 2026-11-12 (Rà soát toàn diện)
 
+> **Bản chụp cũ (2026-11-12):** danh sách việc đã thay đổi từ đó. Đối chiếu với plan hiện hành trước khi dùng.
+
 Đích nhập: http://localhost:3010/tasks. Đây là danh sách đã rà soát toàn bộ tài liệu, kế hoạch, mã nguồn, báo cáo phân công (.delegate) và lịch sử Git tính đến ngày 2026-11-12. Danh sách được phân loại thành 4 nhóm rõ rệt theo yêu cầu: **Đang tiến hành**, **Đã hoàn thành (Done)**, **Ưu tiên cao (High)**, và toàn bộ phần còn lại được gom vào **Backlog**.
 
 ## Nguyên tắc phân loại & Quy ước nhập
