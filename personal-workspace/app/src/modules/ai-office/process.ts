@@ -276,7 +276,7 @@ function resolveBinaryPath(binary: string): Promise<string> {
 export async function runHostCommand(
   binary: HostBinary,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; input?: string }
+  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; input?: string; env?: Record<string, string> }
 ): Promise<ProcessExecutionResult> {
   if (!(HOST_COMMAND_ALLOWLIST as readonly string[]).includes(binary)) {
     throw new Error(`Host binary '${String(binary)}' is not in the allowlist`)

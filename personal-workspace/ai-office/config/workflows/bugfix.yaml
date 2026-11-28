@@ -27,7 +27,7 @@ stages:
     on_failure:
       goto: implementation
       max_fix_cycles: 3
-  - id: git
-    role: git-manager
   - id: final-review
     role: release-reviewer
+  - id: git
+    role: git-manager

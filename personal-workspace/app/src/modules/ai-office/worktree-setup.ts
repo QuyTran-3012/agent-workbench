@@ -3,18 +3,10 @@ import "server-only"
 import fs from "node:fs"
 import path from "node:path"
 import { runNodeScript } from "./process"
+import { findNpmCli } from "./verification-output"
 
 /** Folders (relative to the worktree) that may hold a Node project; first match per folder wins. */
 const NODE_DIRS = [".", "app"]
-
-function findNpmCli(): string | null {
-  const nodeDir = path.dirname(process.execPath)
-  const candidates = [
-    path.join(nodeDir, "node_modules", "npm", "bin", "npm-cli.js"), // Windows / nvm-windows
-    path.join(nodeDir, "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"), // Linux / macOS
-  ]
-  return candidates.find((c) => fs.existsSync(c)) ?? null
-}
 
 function snapshotFiles(rootDir: string): Set<string> {
   const files = new Set<string>()

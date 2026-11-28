@@ -7,8 +7,8 @@ export const EXECUTION_STAGES = [
   "verification",
   "security",
   "browser-qa",
-  "git",
   "final-review",
+  "git",
 ] as const
 export type ExecutionStage = (typeof EXECUTION_STAGES)[number]
 

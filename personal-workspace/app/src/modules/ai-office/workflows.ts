@@ -23,8 +23,8 @@ export const KNOWN_STAGE_IDS = [
   "verification",
   "security",
   "browser-qa",
-  "git",
   "final-review",
+  "git",
   "deploy-approval",
   "deployment",
 ] as const

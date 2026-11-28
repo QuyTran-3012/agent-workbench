@@ -23,8 +23,8 @@ describe("workflows module", () => {
       "implementation",
       "verification",
       "browser-qa",
-      "git",
       "final-review",
+      "git",
     ])
   })
 
@@ -451,7 +451,7 @@ stages:
     expect(smallChange).toBeDefined()
     expect(smallChange.version).toBe(1)
 
-    // Stage order: planning -> approval -> implementation -> verification -> security -> browser-qa -> git -> final-review
+    // Stage order: planning -> approval -> implementation -> verification -> security -> browser-qa -> final-review -> git
     const stageIds = smallChange.stages.map((s) => s.id)
     expect(stageIds).toEqual([
       "planning",
@@ -460,8 +460,8 @@ stages:
       "verification",
       "security",
       "browser-qa",
-      "git",
       "final-review",
+      "git",
     ])
 
     // When touchesBackend: false, security is skipped
@@ -516,16 +516,18 @@ stages:
     expect(bugfixWf).toBeDefined()
     expect(bugfixWf.version).toBe(2)
 
-    // Security stage between verification and git (with browser-qa in between)
+    // Security stage between verification and final-review/git (with browser-qa in between)
     const stageIds = bugfixWf.stages.map((s) => s.id)
     const verifIdx = stageIds.indexOf("verification")
     const secIdx = stageIds.indexOf("security")
     const bqaIdx = stageIds.indexOf("browser-qa")
+    const finalReviewIdx = stageIds.indexOf("final-review")
     const gitIdx = stageIds.indexOf("git")
     expect(verifIdx).toBeGreaterThanOrEqual(0)
     expect(secIdx).toBe(verifIdx + 1)
     expect(bqaIdx).toBe(secIdx + 1)
-    expect(gitIdx).toBe(bqaIdx + 1)
+    expect(finalReviewIdx).toBe(bqaIdx + 1)
+    expect(gitIdx).toBe(finalReviewIdx + 1)
 
     // When touchesBackend: false, security is skipped
     const resolvedWithUi = resolveWorkflowStages(bugfixWf, {
@@ -571,11 +573,12 @@ stages:
 
       const stageIds = wf.stages.map((s) => s.id)
       const bqaIdx = stageIds.indexOf("browser-qa")
+      const finalReviewIdx = stageIds.indexOf("final-review")
       const gitIdx = stageIds.indexOf("git")
 
       expect(bqaIdx, `Workflow '${wfId}' must contain browser-qa`).toBeGreaterThanOrEqual(0)
-      expect(gitIdx, `Workflow '${wfId}' must contain git`).toBeGreaterThan(bqaIdx)
-      expect(gitIdx).toBe(bqaIdx + 1)
+      expect(finalReviewIdx, `Workflow '${wfId}' must contain final-review`).toBe(bqaIdx + 1)
+      expect(gitIdx, `Workflow '${wfId}' must contain git after final-review`).toBe(finalReviewIdx + 1)
 
       const bqaStage = wf.stages[bqaIdx]
       expect(bqaStage.role).toBe("browser-qa-engineer")
@@ -592,5 +595,18 @@ stages:
     const hotfix = workflows.get("hotfix")!
     expect(hotfix).toBeDefined()
     expect(hotfix.stages.map((s) => s.id)).not.toContain("browser-qa")
+  })
+
+  it("every shipped workflow YAML parses and has final-review before git", async () => {
+    const workflows = await loadWorkflows()
+    expect(workflows.size).toBe(7)
+    for (const [id, wf] of workflows.entries()) {
+      const stageIds = wf.stages.map((s) => s.id)
+      const reviewIdx = stageIds.indexOf("final-review")
+      const gitIdx = stageIds.indexOf("git")
+      expect(reviewIdx, `Workflow '${id}' must contain final-review`).toBeGreaterThanOrEqual(0)
+      expect(gitIdx, `Workflow '${id}' must contain git`).toBeGreaterThan(reviewIdx)
+      expect(gitIdx, `Workflow '${id}' must place git right after final-review`).toBe(reviewIdx + 1)
+    }
   })
 })

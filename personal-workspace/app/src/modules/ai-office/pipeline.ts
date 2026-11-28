@@ -7,6 +7,7 @@ import "server-only"
 
 import { createHash } from "node:crypto"
 import fsp from "node:fs/promises"
+import os from "node:os"
 import path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
@@ -37,7 +38,7 @@ import {
   writeInputRequestArtifact,
   type InputRequest,
 } from "./input-request"
-import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, type HostCommandRunner } from "./process"
+import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, runNodeScript, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
 import type { PolicySnapshot } from "./policy"
@@ -65,6 +66,55 @@ import {
 import { ensureTaskWorktree } from "./worktrees"
 import { prepareWorktree } from "./worktree-setup"
 import { resolveWorkflowStages, type WorkflowSnapshot } from "./workflows"
+import {
+  classifyChangedFiles,
+  parseTypeTags,
+  planReworkStages,
+  REWORK_FLAGS,
+  stageNeededByFlags,
+  type ReworkFlag,
+} from "./rework-classify"
+import { scanUiImporters } from "./rework-imports"
+import {
+  decideFinalReviewMode,
+  formatCallSitesMarkdown,
+  parseReworkFilesJson,
+  type CallSiteGroup,
+} from "./review-delta"
+import {
+  findNpmCli,
+  formatVerificationOutput,
+  VERIFICATION_SCRIPT_TIMEOUT_MS,
+  type ScriptCheckResult,
+} from "./verification-output"
+
+export type SelectiveRerunMode = "off" | "shadow" | "on"
+
+const REWORK_DIFF_MAX_BYTES = 200 * 1024
+const REWORK_CONTEXT_STAGES = new Set<ExecutionStage>(["verification", "security", "browser-qa", "final-review"])
+const TREE_HASH_RE = /^[0-9a-f]{40,64}$/i
+
+function resolveSelectiveRerunMode(override?: SelectiveRerunMode): SelectiveRerunMode {
+  const raw = override ?? process.env.AI_OFFICE_SELECTIVE_RERUN
+  if (raw === "off" || raw === "shadow" || raw === "on") return raw
+  return "shadow"
+}
+
+function buildActiveReworkChain(stages: readonly ExecutionStage[], plannedRun: readonly ExecutionStage[]): ExecutionStage[] {
+  const implIdx = stages.indexOf("implementation")
+  const prefix = implIdx >= 0 ? stages.slice(0, implIdx + 1) : []
+  const reviewIdx = stages.indexOf("final-review")
+  const gitIdx = stages.indexOf("git")
+  const afterWindowIdx = reviewIdx >= 0 ? reviewIdx + 1 : gitIdx >= 0 ? gitIdx : stages.length
+  return [...prefix, ...plannedRun, ...stages.slice(afterWindowIdx)]
+}
+
+function truncateDiffUtf8(diff: string, maxBytes = REWORK_DIFF_MAX_BYTES): string {
+  const buf = Buffer.from(diff, "utf8")
+  if (buf.length <= maxBytes) return diff
+  const sliced = buf.subarray(0, maxBytes).toString("utf8").replace(/\uFFFD$/, "")
+  return `${sliced}\n\n[truncated: diff exceeded 200 KB (${buf.length} bytes total); run git diff in the worktree to inspect the remainder]\n`
+}
 
 /** No sandbox yet, so a CLI session cannot be resumed: an interrupted stage restarts with a new agent run (D4). */
 export const RESUME_MODE = "restart-stage" as const
@@ -75,7 +125,7 @@ const STAGE_STATE: Record<ExecutionStage, TaskState> = {
   verification: "VERIFYING",
   security: "VERIFYING",
   "browser-qa": "VERIFYING",
-  git: "VERIFYING",
+  git: "REVIEWING",
   "final-review": "REVIEWING",
 }
 export const DEFAULT_ROLE: Record<string, string | undefined> = {
@@ -172,6 +222,7 @@ export interface PipelineOptions {
 
 export interface PipelineDeps {
   run?: HostCommandRunner
+  runNodeScript?: typeof runNodeScript
   ensureWorktree?: typeof ensureTaskWorktree
   ensureIntegrationWorktree?: typeof ensureIntegrationWorktree
   integrateTask?: typeof integrateTask
@@ -197,6 +248,7 @@ export interface PipelineDeps {
   syncDevDb?: typeof syncDevDb
   writeEnvFiles?: typeof writeEnvFiles
   storageRoot?: string
+  selectiveRerunMode?: SelectiveRerunMode
 }
 
 type Decision =
@@ -213,6 +265,7 @@ export async function runTaskPipeline(
   deps: PipelineDeps = {}
 ): Promise<{ finalState: TaskState }> {
   const run = deps.run ?? runHostCommand
+  const runScript = deps.runNodeScript ?? runNodeScript
   const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
   const prepare = deps.prepareWorktree ?? prepareWorktree
   const commit = deps.commit ?? commitTaskBranch
@@ -227,6 +280,7 @@ export async function runTaskPipeline(
   const heartbeatMs = deps.heartbeatMs ?? 5_000
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
   const abortGraceMs = deps.abortGraceMs ?? 10_000
+  const selectiveRerunMode = resolveSelectiveRerunMode(deps.selectiveRerunMode)
   const validateSkills =
     deps.validateSkills ??
     (async ({ cli, skills }) => {
@@ -510,44 +564,108 @@ ${plan.request.body ?? ""}`.trim())
     return pausing ? "PAUSED" : "CANCELLED"
   }
 
-  async function bugReportFor(): Promise<string> {
+  let activeStages: ExecutionStage[] = [...stages]
+
+  async function readReport(agentRunId: string, file: string, maxChars = 8000): Promise<string> {
+    try {
+      const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
+      const text = redactSecrets((await readArtifact(dir, file)).content)
+      return maxChars > 0 ? text.slice(0, maxChars) : text
+    } catch {
+      return ""
+    }
+  }
+
+  function reportFileForStage(stageName: string | undefined): string | null {
+    if (stageName === "verification") return "test-report.json"
+    if (stageName === "browser-qa") return "browser-report.json"
+    if (stageName === "final-review") return "final-review.md"
+    return null
+  }
+
+  async function loopContextFor(): Promise<{ bug: string; fullReport: string; failedStage: ExecutionStage | null }> {
     const prev = await db.aiOfficeAgentRun.findFirst({
       where: { taskRunId: opts.taskRunId, status: "succeeded" },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     })
-    const file =
-      prev?.stage === "verification"
-        ? "test-report.json"
-        : prev?.stage === "browser-qa"
-          ? "browser-report.json"
-          : prev?.stage === "final-review"
-            ? "final-review.md"
-            : null
-    if (prev && file) return readReport(prev.id, file)
+    // git loops do not create an agentRun row, so check if the latest git event failed after prev.
+    let gitLooped = false
+    try {
+      const runEvents = await db.aiOfficeEvent.findMany({
+        where: { runId: opts.taskRunId, type: { in: ["run.completed", "run.failed"] } },
+        orderBy: { id: "asc" },
+      })
+      const lastRunEv = runEvents[runEvents.length - 1]
+      const lastPayload = lastRunEv?.payload as Record<string, unknown> | null | undefined
+      if (lastRunEv?.type === "run.failed" && lastPayload?.stage === "git") {
+        gitLooped = true
+      }
+    } catch {
+      // ignore if event lookup fails
+    }
+    if (gitLooped) {
+      return { bug: "", fullReport: "", failedStage: "git" }
+    }
+    const file = reportFileForStage(prev?.stage)
+    if (prev && file) {
+      const fullReport = await readReport(prev.id, file, 65_536)
+      return { bug: fullReport.slice(0, 8000), fullReport, failedStage: prev.stage as ExecutionStage }
+    }
+    if (prev && (EXECUTION_STAGES as readonly string[]).includes(prev.stage) && prev.stage !== "implementation") {
+      return { bug: "", fullReport: "", failedStage: prev.stage as ExecutionStage }
+    }
     // A manual retry starts a new task run with no accepted stage yet: carry over the feedback that still stands from the failed run.
     const source = (policySnapshot?.retryCheckpoint as { sourceRunId?: string } | undefined)?.sourceRunId
     if (!prev && source) {
       const last = await db.aiOfficeAgentRun.findFirst({
         where: { taskRunId: source, status: "succeeded", stage: { in: ["verification", "browser-qa", "final-review"] } },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       })
-      if (last) {
-        const lastFile = last.stage === "verification" ? "test-report.json" : last.stage === "browser-qa" ? "browser-report.json" : "final-review.md"
-        const text = await readReport(last.id, lastFile)
+      const lastFile = reportFileForStage(last?.stage)
+      if (last && lastFile) {
+        const fullReport = await readReport(last.id, lastFile, 65_536)
         // A passing report is not a bug report.
-        const stands = last.stage === "final-review" ? /^\s*Verdict:\s*changes\s*$/im.test(text) : /"failed"\s*:\s*[1-9]/.test(text)
-        return stands ? text : ""
+        const stands = last.stage === "final-review" ? /^\s*Verdict:\s*changes\s*$/im.test(fullReport) : /"failed"\s*:\s*[1-9]/.test(fullReport)
+        return stands
+          ? { bug: fullReport.slice(0, 8000), fullReport, failedStage: last.stage as ExecutionStage }
+          : { bug: "", fullReport: "", failedStage: null }
       }
     }
-    return ""
+    return { bug: "", fullReport: "", failedStage: null }
   }
 
-  async function readReport(agentRunId: string, file: string): Promise<string> {
+  async function recoverActiveReworkStages(): Promise<ExecutionStage[] | null> {
+    if (selectiveRerunMode !== "on") return null
     try {
-      const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
-      return redactSecrets((await readArtifact(dir, file)).content).slice(0, 8000)
+      const rows = await db.aiOfficeEvent.findMany({
+        where: { runId: opts.taskRunId, type: { in: ["run.completed", "rework.planned"] } },
+        orderBy: { id: "asc" },
+      })
+      let lastImplCompletedIdx = -1
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const payload = rows[i]?.payload as Record<string, unknown> | null | undefined
+        if (rows[i]?.type === "run.completed" && payload?.stage === "implementation") {
+          lastImplCompletedIdx = i
+          break
+        }
+      }
+      if (lastImplCompletedIdx < 0) return null
+      for (let i = rows.length - 1; i > lastImplCompletedIdx; i--) {
+        if (rows[i]?.type !== "rework.planned") continue
+        const payload = rows[i]?.payload as Record<string, unknown> | null | undefined
+        if (payload?.mode !== "on" || !Array.isArray(payload.run)) return null
+        const valid = payload.run.filter(
+          (s): s is ExecutionStage =>
+            typeof s === "string" &&
+            (EXECUTION_STAGES as readonly string[]).includes(s) &&
+            stages.includes(s as ExecutionStage)
+        )
+        if (valid.length !== payload.run.length) return null
+        return buildActiveReworkChain(stages, valid)
+      }
+      return null
     } catch {
-      return ""
+      return null
     }
   }
 
@@ -559,6 +677,7 @@ ${plan.request.body ?? ""}`.trim())
     })
     // RUNNING after a completed stage only happens through a fix loop (or a resumed implementation).
     if (!last) {
+      activeStages = [...stages]
       const checkpoint = policySnapshot?.retryCheckpoint as { stage?: ExecutionStage } | undefined
       if (checkpoint?.stage) {
         if (!stages.includes(checkpoint.stage)) throw new Error("Retry stage is absent from the current workflow")
@@ -566,8 +685,19 @@ ${plan.request.body ?? ""}`.trim())
       }
       return stages[0]
     }
-    if (state === "RUNNING") return stages[0]
-    if (state === "REVIEWING" && stages.includes("final-review")) return "final-review"
+    if (state === "RUNNING") {
+      activeStages = [...stages]
+      return stages[0]
+    }
+    const recovered = await recoverActiveReworkStages()
+    if (recovered && recovered.includes(last.stage as ExecutionStage)) {
+      activeStages = recovered
+      return activeStages[activeStages.indexOf(last.stage as ExecutionStage) + 1]
+    }
+    activeStages = [...stages]
+    if (state === "REVIEWING" && stages.includes("final-review") && last.stage !== "final-review" && last.stage !== "git") {
+      return "final-review"
+    }
     return stages[stages.indexOf(last.stage as ExecutionStage) + 1]
   }
 
@@ -576,6 +706,256 @@ ${plan.request.body ?? ""}`.trim())
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
       : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+  }
+
+  /** Snapshot working tree into a temporary git index without touching the real index, HEAD, or branches. */
+  async function snapshotWorktreeTree(cwd: string): Promise<string | null> {
+    let tmpDir: string | null = null
+    try {
+      tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "ai-office-idx-"))
+      const indexFile = path.join(tmpDir, "index")
+      const gitOpts = { cwd, timeoutMs: 60_000, env: { GIT_INDEX_FILE: indexFile } }
+      const addRes = await run("git", ["add", "-A"], gitOpts)
+      if (addRes.exitCode !== 0) return null
+      const treeRes = await run("git", ["write-tree"], gitOpts)
+      if (treeRes.exitCode !== 0) return null
+      const tree = treeRes.stdout.trim()
+      return TREE_HASH_RE.test(tree) ? tree : null
+    } catch {
+      return null
+    } finally {
+      if (tmpDir) await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => undefined)
+    }
+  }
+
+  async function computeWorktreeReworkDiff(
+    cwd: string,
+    treeBefore: string | null,
+    treeAfter: string | null
+  ): Promise<{ ok: boolean; changedFiles: string[]; diff: string }> {
+    if (!treeBefore || !treeAfter) return { ok: false, changedFiles: [], diff: "" }
+    try {
+      const namesRes = await run("git", ["diff", "--name-only", "-z", "--no-renames", treeBefore, treeAfter], {
+        cwd,
+        timeoutMs: 60_000,
+      })
+      if (namesRes.exitCode !== 0) return { ok: false, changedFiles: [], diff: "" }
+      const changedFiles = [...new Set(namesRes.stdout.split("\0").map((s) => s.trim()).filter(Boolean))]
+      if (changedFiles.length === 0) return { ok: false, changedFiles: [], diff: "" }
+      const diffRes = await run("git", ["diff", "--no-renames", treeBefore, treeAfter], {
+        cwd,
+        timeoutMs: 60_000,
+      })
+      if (diffRes.exitCode !== 0) return { ok: false, changedFiles: [], diff: "" }
+      return { ok: true, changedFiles, diff: diffRes.stdout }
+    } catch {
+      return { ok: false, changedFiles: [], diff: "" }
+    }
+  }
+
+  function nextStageInChain(stage: ExecutionStage): ExecutionStage | undefined {
+    const idx = activeStages.indexOf(stage)
+    return idx >= 0 ? activeStages[idx + 1] : stages[stages.indexOf(stage) + 1]
+  }
+
+  /** Shared next-stage resolver for executeStage and executeGitStage. */
+  function resolveNextStage(stage: ExecutionStage, decision: Decision): ExecutionStage | undefined {
+    if (decision.kind === "loop") {
+      activeStages = [...stages]
+      return stages[0]
+    }
+    return nextStageInChain(stage)
+  }
+
+  /**
+   * Stages that succeeded at least once AND have not missed a change they would need: an earlier fix whose
+   * stage was planned but never reached (e.g. verification failed first) still counts against that stage.
+   * Any lookup failure returns an empty set, so every stage runs.
+   */
+  async function stagesThatSawEveryFix(currentAgentRunId: string): Promise<Set<ExecutionStage>> {
+    try {
+      const runs = (
+        await db.aiOfficeAgentRun.findMany({
+          where: { taskRunId: opts.taskRunId, status: "succeeded", id: { notIn: [currentAgentRunId] } },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: { id: true, stage: true },
+        })
+      ).reverse()
+      const planned = await db.aiOfficeEvent.findMany({
+        where: { runId: opts.taskRunId, type: { in: ["rework.planned"] } },
+        orderBy: { id: "asc" },
+      })
+      const flagsByImplRun = new Map<string, ReworkFlag[]>()
+      for (const row of planned) {
+        const p = row.payload as Record<string, unknown> | null
+        if (typeof p?.agentRunId === "string" && Array.isArray(p.flags)) {
+          flagsByImplRun.set(p.agentRunId, p.flags.filter((f): f is ReworkFlag => (REWORK_FLAGS as readonly string[]).includes(f as string)))
+        }
+      }
+      const seen = new Set<ExecutionStage>()
+      for (const stage of stages) {
+        if (stage === "implementation") continue
+        const lastOk = runs.map((r) => r.stage).lastIndexOf(stage)
+        if (lastOk < 0) continue
+        const missed = new Set<ReworkFlag>()
+        for (const r of runs.slice(lastOk + 1)) {
+          if (r.stage !== "implementation") continue
+          // A fix without a recorded plan is unknown: assume it needs everything.
+          for (const f of flagsByImplRun.get(r.id) ?? REWORK_FLAGS) missed.add(f)
+        }
+        if (!stageNeededByFlags(stage, missed)) seen.add(stage)
+      }
+      return seen
+    } catch {
+      return new Set()
+    }
+  }
+
+  async function planReworkAfterImplementation(input: {
+    agentRunId: string
+    implRunDir: string
+    failedStage: ExecutionStage | null
+    reportText: string
+    snapshotBefore: string | null
+    snapshotAfter: string | null
+  }): Promise<Record<string, unknown>> {
+    const diffResult = await computeWorktreeReworkDiff(wt.path, input.snapshotBefore, input.snapshotAfter)
+    const succeededOnce = await stagesThatSawEveryFix(input.agentRunId)
+    const tagFlags = parseTypeTags(input.reportText)
+    let flags: Set<ReworkFlag>
+    let perFile: Record<string, ReworkFlag[]> = {}
+
+    if (!diffResult.ok) {
+      flags = new Set<ReworkFlag>(REWORK_FLAGS)
+    } else {
+      const importScan = await scanUiImporters(projectPath, { baseDir: wt.path })
+      const classified = classifyChangedFiles(diffResult.changedFiles, { uiImporters: importScan.uiImporters })
+      flags = new Set<ReworkFlag>([...classified.flags, ...tagFlags])
+      perFile = classified.perFile
+    }
+
+    const plan = planReworkStages({
+      stages,
+      failedStage: input.failedStage,
+      flags,
+      succeededOnce,
+      changedFiles: diffResult.changedFiles,
+    })
+
+    const payload = {
+      mode: selectiveRerunMode,
+      agentRunId: input.agentRunId,
+      failedStage: input.failedStage,
+      flags: REWORK_FLAGS.filter((f) => flags.has(f)),
+      tagFlags: REWORK_FLAGS.filter((f) => tagFlags.has(f)),
+      changedFiles: diffResult.changedFiles.slice(0, 50),
+      run: plan.run,
+      skipped: plan.skipped,
+    }
+
+    if (selectiveRerunMode === "on") {
+      if (diffResult.ok) {
+        await writeArtifactAtomic(input.implRunDir, "rework.diff", truncateDiffUtf8(diffResult.diff))
+        await writeArtifactAtomic(
+          input.implRunDir,
+          "rework-files.json",
+          JSON.stringify(
+            {
+              changedFiles: diffResult.changedFiles,
+              flags: payload.flags,
+              perFile,
+              failedStage: input.failedStage,
+            },
+            null,
+            2
+          )
+        )
+      }
+      activeStages = buildActiveReworkChain(stages, plan.run)
+    }
+
+    return payload
+  }
+
+  async function readLatestReworkArtifacts(): Promise<{ implDir: string; diff: string; filesRaw: string } | null> {
+    const implRuns = await db.aiOfficeAgentRun.findMany({
+      where: { taskRunId: opts.taskRunId, stage: "implementation", status: "succeeded" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true },
+    })
+    const latestImpl = implRuns[0]
+    if (!latestImpl) return null
+    const implDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${latestImpl.id}`)
+    try {
+      const [diffArt, filesArt] = await Promise.all([
+        readArtifact(implDir, "rework.diff"),
+        readArtifact(implDir, "rework-files.json"),
+      ])
+      return { implDir, diff: diffArt.content, filesRaw: filesArt.content }
+    } catch {
+      return null
+    }
+  }
+
+  async function reworkContextLines(stage: ExecutionStage, contextDir?: string): Promise<string[]> {
+    if (selectiveRerunMode !== "on" || !REWORK_CONTEXT_STAGES.has(stage)) return []
+    const latest = await readLatestReworkArtifacts()
+    if (!latest) return []
+    let diffPath = assertSafeArtifactPath(latest.implDir, "rework.diff")
+    if (contextDir) {
+      diffPath = (await writeArtifactAtomic(contextDir, "rework.diff", latest.diff)).path
+      await writeArtifactAtomic(contextDir, "rework-files.json", latest.filesRaw)
+    }
+    return [`Rework diff: ${diffPath} — these are the files changed by the latest fix; focus on them.`]
+  }
+
+  async function prepareFinalReviewDelta(
+    currentAgentRunId: string,
+    runDir: string,
+    contextDir?: string
+  ): Promise<{ prevReviewPath: string; callSitesPath: string } | null> {
+    if (selectiveRerunMode !== "on") return null
+    const prevReviews = await db.aiOfficeAgentRun.findMany({
+      where: { taskRunId: opts.taskRunId, stage: "final-review", status: "succeeded", id: { notIn: [currentAgentRunId] } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true },
+    })
+    const prevReview = prevReviews[0]
+    if (!prevReview) return null
+    const previousReviewText = await readReport(prevReview.id, "final-review.md", 65_536)
+    const latestRework = await readLatestReworkArtifacts()
+    const changedFiles = latestRework ? parseReworkFilesJson(latestRework.filesRaw) : null
+    const decision = decideFinalReviewMode({
+      selectiveRerunMode,
+      previousReviewText,
+      reworkDiff: latestRework?.diff,
+      changedFiles,
+    })
+    if (decision.mode !== "delta") return null
+
+    const prevReviewOutDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${prevReview.id}/out`)
+    const prevReviewPath = contextDir
+      ? (await writeArtifactAtomic(contextDir, "previous-final-review.md", previousReviewText)).path
+      : assertSafeArtifactPath(prevReviewOutDir, "final-review.md")
+
+    const callSiteGroups: CallSiteGroup[] = []
+    if (wt.path) {
+      for (const name of decision.functionNames) {
+        try {
+          const grepRes = await run("git", ["grep", "-n", "-w", name], { cwd: wt.path, timeoutMs: 15_000 })
+          const matches =
+            grepRes.exitCode === 0
+              ? grepRes.stdout.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean)
+              : []
+          callSiteGroups.push({ name, matches })
+        } catch {
+          callSiteGroups.push({ name, matches: [] })
+        }
+      }
+    }
+    const callSitesContent = formatCallSitesMarkdown(callSiteGroups)
+    const callSitesPath = (await writeArtifactAtomic(contextDir ?? runDir, "call-sites.md", callSitesContent)).path
+    return { prevReviewPath, callSitesPath }
   }
 
   /** Hash of HEAD + status + diff, so "agent changed nothing" can be told apart from "agent changed something". null = unknown, treated as changed. */
@@ -707,18 +1087,23 @@ ${plan.request.body ?? ""}`.trim())
     const outputDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
     const promptFile = path.join(dir, "prompt.md")
 
-    const bug = stage === "implementation" ? await bugReportFor() : ""
+    const loopCtx = stage === "implementation" ? await loopContextFor() : { bug: "", fullReport: "", failedStage: null }
+    const bug = loopCtx.bug
     const contextDir = cli === "agy" ? path.join(dir, "context") : undefined
     if (contextDir) await fsp.mkdir(contextDir, { recursive: true })
     const verification = stage === "verification" ? execution?.verificationScripts : undefined
     const configuredBrowser = stage === "browser-qa" ? execution?.browserQa : undefined
     let planContext: string[]
     let evidence: string[]
+    let reworkLines: string[]
+    let deltaReview: { prevReviewPath: string; callSitesPath: string } | null = null
     let verificationDir: string | undefined
     let browserContext = ""
     try {
       planContext = await planContextLines(stage, contextDir)
       evidence = execution ? await stageEvidence(stage, contextDir) : []
+      reworkLines = await reworkContextLines(stage, contextDir)
+      if (stage === "final-review") deltaReview = await prepareFinalReviewDelta(agentRunId, dir, contextDir)
       if (verification) verificationDir = await resolveTaskDirectory(projectPath, verification.appDir)
       if (configuredBrowser) {
         const appDir = await resolveTaskDirectory(projectPath, configuredBrowser.appDir)
@@ -742,51 +1127,13 @@ ${plan.request.body ?? ""}`.trim())
     const approvalLines = approval
       ? [`Platform approval record: plan approved via ${approval.channel} at ${approval.createdAt.toISOString()}, digest ${approval.digest}. The platform only starts tasks of an approved plan, so "awaiting approval" wording left in plan.md is out of date and is not a change request.`]
       : []
-    const prompt = [
-      `Task ${task0.key}: ${task0.title}`,
-      task0.description ? `Task description:
-${task0.description}` : "",
-      `Thư mục project: ${projectPath}. Chỉ đọc và sửa trong thư mục này; thư mục khác của repo chỉ được đọc khi AGENTS.md của project chỉ định.`,
-      // Plan paths (approved file scope, verification commands such as `npm --prefix mekong-contractors/app ...`) are written from the repository root.
-      projectDir ? `Gốc repo: ${wt.path}. Đường dẫn trong plan (phạm vi file, lệnh kiểm tra) tính từ gốc repo, không phải từ thư mục project: chạy các lệnh đó từ gốc repo.` : "",
-      ...graphLines,
-      ...planContext,
-      ...approvalLines,
-      ...evidence,
-      browserContext,
-      stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
-      verification ? `Verification directory: ${verificationDir}. Run each check once: ${verification.scripts.map((script) => `npm run ${script}`).join(", ")}.` : "",
-      !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each, from the repository root; paths are relative to it):
-${execution.verification.join("\n")}` : "",
-      stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only." : "",
-      stage === "final-review" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
-      stage === "final-review" ? "Review the task's acceptance criteria, diff and supplied evidence. Reuse accepted check results when they cover the criterion. Re-run only a missing, stale or inconclusive check, and record why. Write report artifacts only." : "",
-      `Stage: ${stage}; role: ${role}`,
-      `Write your outputs under ${outputDir}.`,
-      `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
-      'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
-      stage === "verification" ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.' : "",
-
-      stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
-      stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Under `Verdict: changes`, write every finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
-      rolePolicy
-        ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
-        : "",
-      skillContext.length
-        ? ["Skills: read each SKILL.md before you start and follow it:", ...skillContext.filter(Boolean)].join("\n")
-        : "",
-      bug ? `Bug report from the previous attempt. Apply each finding's Fix: line to its File:; do not guess other changes, and do not re-explain what is already done:\n${bug}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n")
-    await fsp.mkdir(outputDir, { recursive: true })
-    await fsp.writeFile(promptFile, prompt)
 
     // A fix re-run that leaves the worktree untouched cannot help; stop instead of re-running the whole chain.
     // shortcut: untracked file edits that keep the same path list are not seen; fine because fixes edit tracked files.
     const isFixRerun = stage === "implementation" && ((await fixCyclesUsed(db, opts.taskRunId)) > 0 || !!policySnapshot?.retryCheckpoint)
     const fingerprintBefore = isFixRerun ? await worktreeFingerprint(wt.path) : null
-    // Watch for pause/cancel while the stage runs.
+    const snapshotBefore = isFixRerun && selectiveRerunMode !== "off" ? await snapshotWorktreeTree(wt.path) : null
+    // Watch for pause/cancel while scripted verification or the stage runs.
     const ac = new AbortController()
     const onExternalAbort = () => ac.abort()
     opts.signal.addEventListener("abort", onExternalAbort, { once: true })
@@ -815,36 +1162,113 @@ ${execution.verification.join("\n")}` : "",
 
     type Settled = { outcome: Awaited<ReturnType<StageRunner>> } | { error: unknown }
     let pidWrite: Promise<unknown> = Promise.resolve()
-    const runnerDone: Promise<Settled> = opts
-          .runner({
-            taskId,
-            taskRunId: opts.taskRunId,
-            agentRunId,
-            stage,
-            role,
-            cli,
-            model: profile?.model ?? undefined,
-            effort: profile?.effort ?? undefined,
-            cwd: projectPath,
-            promptFile,
-            outputDir,
-            contextDir,
-            timeoutMs: stageTimeoutMs,
-            signal: ac.signal,
-            // Record the pid at spawn so killOwnedProcessTree can find the process.
-            onSpawn: (pid) => {
-              pidWrite = db.aiOfficeAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)
-            },
-          })
-          .then(
-            async (outcome): Promise<Settled> => {
-              await recordUsage(db, agentRunId, outcome.usage)
-              return { outcome }
-            },
-            (error): Settled => ({ error })
-          )
     let settled: Settled | "control"
     try {
+      let verificationOutputPath = ""
+      let verificationSummary = ""
+      if (verification && verificationDir) {
+        const npmCli = findNpmCli() ?? (deps.runNodeScript ? "npm-cli.js" : null)
+        if (!npmCli) {
+          return { done: true, state: await failTask(agentRunId, "blocked", "npm not found next to the Node binary running the worker", ctx) }
+        }
+        const scriptResults: ScriptCheckResult[] = []
+        for (const script of verification.scripts) {
+          if (control || opts.signal.aborted) break
+          const res = await runScript(npmCli, ["run", script], {
+            cwd: verificationDir,
+            timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS,
+            signal: ac.signal,
+          })
+          scriptResults.push({
+            script,
+            exitCode: res.exitCode,
+            stdout: redactSecrets(res.stdout),
+            stderr: redactSecrets(res.stderr),
+            timedOut: res.timedOut,
+            error: res.error ? redactSecrets(res.error) : undefined,
+          })
+        }
+        if (control) return { done: true, state: await handleControl(control, agentRunId) }
+        if (opts.signal.aborted) return { done: true, state: (await readTask()).state as TaskState }
+        const outputText = formatVerificationOutput(scriptResults)
+        verificationOutputPath = (await writeArtifactAtomic(contextDir ?? dir, "verification-output.md", outputText)).path
+        verificationSummary = scriptResults
+          .map((r) => `${r.script}=${r.exitCode}${r.timedOut ? " (timed out)" : ""}`)
+          .join(", ")
+      }
+
+      const prompt = [
+        `Task ${task0.key}: ${task0.title}`,
+        task0.description ? `Task description:
+${task0.description}` : "",
+        `Thư mục project: ${projectPath}. Chỉ đọc và sửa trong thư mục này; thư mục khác của repo chỉ được đọc khi AGENTS.md của project chỉ định.`,
+        // Plan paths (approved file scope, verification commands such as `npm --prefix mekong-contractors/app ...`) are written from the repository root.
+        projectDir ? `Gốc repo: ${wt.path}. Đường dẫn trong plan (phạm vi file, lệnh kiểm tra) tính từ gốc repo, không phải từ thư mục project: chạy các lệnh đó từ gốc repo.` : "",
+        ...graphLines,
+        ...planContext,
+        ...approvalLines,
+        ...evidence,
+        ...reworkLines,
+        deltaReview ? `Previous final review: ${deltaReview.prevReviewPath}` : "",
+        deltaReview ? `Changed function call sites: ${deltaReview.callSitesPath}` : "",
+        browserContext,
+        stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
+        verification ? `Verification directory: ${verificationDir}. The scripts (${verification.scripts.map((script) => `npm run ${script}`).join(", ")}) have already been run. Exit codes: ${verificationSummary}. Trimmed output file: ${verificationOutputPath}.` : "",
+        !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each, from the repository root; paths are relative to it):
+${execution.verification.join("\n")}` : "",
+        stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only. In security-report.md, give every finding a `File:`, `Problem:`, `Fix:`, `Type: docs|code|ui|security` (one value), and `Owner:` line." : "",
+        stage === "final-review" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
+        stage === "final-review" ? (deltaReview ? "Delta review: for every finding in the previous review, answer `Fixed` or `Not fixed` with evidence from the rework diff; then check only the diff and the listed call sites for new problems. Keep the same Verdict/finding format. Write report artifacts only." : "Review the task's acceptance criteria, diff and supplied evidence. Reuse accepted check results when they cover the criterion. Re-run only a missing, stale or inconclusive check, and record why. Write report artifacts only.") : "",
+        stage === "final-review" && !deltaReview ? `The task changes are not committed yet. Inspect the diff in ${wt.path} with \`git diff $(git merge-base HEAD ${sharedBranch ?? project.defaultBranch})\`, and run \`git status --porcelain -uall\` to find new untracked files and read those directly.` : "",
+        `Stage: ${stage}; role: ${role}`,
+        `Write your outputs under ${outputDir}.`,
+        `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
+        'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
+        stage === "verification" ? (verification ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Build test-report.json from the trimmed output file and exit codes above; run extra commands only if the output is inconclusive, and say why. Write report artifacts only.' : 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.') : "",
+
+        stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
+        stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Under `Verdict: changes`, write every finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make), `Type: docs|code|ui|security` (one value) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
+        rolePolicy
+          ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
+          : "",
+        skillContext.length
+          ? ["Skills: read each SKILL.md before you start and follow it:", ...skillContext.filter(Boolean)].join("\n")
+          : "",
+        bug ? `Bug report from the previous attempt. Apply each finding's Fix: line to its File:; do not guess other changes, and do not re-explain what is already done:\n${bug}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+      await fsp.mkdir(outputDir, { recursive: true })
+      await fsp.writeFile(promptFile, prompt)
+
+      const runnerDone: Promise<Settled> = opts
+            .runner({
+              taskId,
+              taskRunId: opts.taskRunId,
+              agentRunId,
+              stage,
+              role,
+              cli,
+              model: profile?.model ?? undefined,
+              effort: profile?.effort ?? undefined,
+              cwd: projectPath,
+              promptFile,
+              outputDir,
+              contextDir,
+              timeoutMs: stageTimeoutMs,
+              signal: ac.signal,
+              // Record the pid at spawn so killOwnedProcessTree can find the process.
+              onSpawn: (pid) => {
+                pidWrite = db.aiOfficeAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)
+              },
+            })
+            .then(
+              async (outcome): Promise<Settled> => {
+                await recordUsage(db, agentRunId, outcome.usage)
+                return { outcome }
+              },
+              (error): Settled => ({ error })
+            )
       settled = await Promise.race([runnerDone, controlSeen])
       if (settled === "control") {
         // The runner must actually exit after abort; otherwise the process may still be alive.
@@ -917,7 +1341,7 @@ ${execution.verification.join("\n")}` : "",
     }
 
     const accepted = verdict
-    const next = stages[stages.indexOf(stage) + 1]
+    const baseNext = nextStageInChain(stage)
     let decision: Decision = { kind: "next" }
     let browserQaSkipped: { stage: "browser-qa"; reason: string } | null = null
 
@@ -950,7 +1374,7 @@ ${execution.verification.join("\n")}` : "",
       }
       if (!passed) decision = await loopOrFail(detail)
     } else if (stage === "implementation" && fingerprintBefore && fingerprintBefore === (await worktreeFingerprint(wt.path))) {
-      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: next }
+      decision = { kind: "fail", errorKind: "test_fail", reason: "the fix run changed nothing in the worktree; needs human input", retryStage: baseNext }
     } else if (stage === "final-review" && reviewVerdict === "changes") {
       const earlierReviews = await db.aiOfficeAgentRun.count({
         where: { taskRunId: opts.taskRunId, stage: "final-review", status: "succeeded", id: { notIn: [agentRunId] } },
@@ -964,6 +1388,21 @@ ${execution.verification.join("\n")}` : "",
         ? { kind: "fail", errorKind: "test_fail", reason: `final review still requests changes after ${MAX_REVIEW_FIX_CYCLES} fix cycle; needs human input` }
         : await loopOrFail("final review requested changes")
     }
+
+    let reworkPlannedPayload: Record<string, unknown> | null = null
+    if (stage === "implementation" && isFixRerun && decision.kind === "next" && selectiveRerunMode !== "off") {
+      const snapshotAfter = await snapshotWorktreeTree(wt.path)
+      reworkPlannedPayload = await planReworkAfterImplementation({
+        agentRunId,
+        implRunDir: dir,
+        failedStage: loopCtx.failedStage,
+        reportText: loopCtx.fullReport,
+        snapshotBefore,
+        snapshotAfter,
+      })
+    }
+    const next = resolveNextStage(stage, decision)
+    const handoffToStage = (decision.kind === "next" ? next : baseNext) ?? "done"
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
     let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
@@ -991,7 +1430,7 @@ ${execution.verification.join("\n")}` : "",
     }
 
     if (state === "FAILED" || state === "NEEDS_INPUT" || state === "COMPLETED") return { done: true, state }
-    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
+    return { done: false, next }
 
     function completeStage() {
      return db.$transaction(async (tx): Promise<TaskState> => {
@@ -1000,7 +1439,7 @@ ${execution.verification.join("\n")}` : "",
         fromRunId: opts.taskRunId,
         verdict: accepted,
         fromStage: stage,
-        toStage: next ?? "done",
+        toStage: handoffToStage,
         fromRole: role,
       })
       const rel = (p: string) => `${taskId}/${agentRunId}/out/${p}`
@@ -1020,6 +1459,15 @@ ${execution.verification.join("\n")}` : "",
         },
       })
       await ev(tx, "run.completed", { ...ctx, agentRunId, usage: outcome.usage ?? null })
+      if (reworkPlannedPayload) {
+        await ev(tx, "rework.planned", reworkPlannedPayload)
+        await recordAuditLog(tx, {
+          actor: ACTOR,
+          action: "rework.planned",
+          target: taskId,
+          after: { runId: opts.taskRunId, ...reworkPlannedPayload },
+        })
+      }
 
       if (decision.kind === "fail") {
         await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "failed", endedAt: new Date() } })
@@ -1098,7 +1546,6 @@ ${execution.verification.join("\n")}` : "",
       commitMessage = `${task0.key}: ${task0.title}`
     }
 
-    const next = stages[stages.indexOf("git") + 1]
     let receipt: { path: string; sha256: string } | null = null
     let reportArtifact: { path: string; sha256: string } | null = null
     let decision: Decision = { kind: "next" }
@@ -1148,6 +1595,7 @@ ${execution.verification.join("\n")}` : "",
       }
     }
 
+    const next = resolveNextStage("git", decision)
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
 
     let state: TaskState
@@ -1159,7 +1607,7 @@ ${execution.verification.join("\n")}` : "",
     }
 
     if (state === "FAILED" || state === "NEEDS_INPUT" || state === "COMPLETED") return { done: true, state }
-    return { done: false, next: decision.kind === "loop" ? stages[0] : next }
+    return { done: false, next }
 
     function completeGitStage() {
       return db.$transaction(async (tx): Promise<TaskState> => {

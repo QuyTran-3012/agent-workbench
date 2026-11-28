@@ -15,7 +15,7 @@ function usageOf(v: unknown): NodeUsage | undefined {
 
 export const MISSION_STAGES = [
   "requirements", "architecture", "planning", "ui-design", "ux-research", "wireframe", "design-system",
-  "design-validation", "implementation", "verification", "security", "git", "final-review", "deployment",
+  "design-validation", "implementation", "verification", "security", "final-review", "git", "deployment",
 ] as const
 
 export type NodeStatus = "idle" | "running" | "completed" | "failed" | "blocked"

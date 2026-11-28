@@ -56,8 +56,8 @@ export const DEFAULT_EXECUTION_STAGES = [
   "implementation",
   "verification",
   "security",
-  "git",
   "final-review",
+  "git",
   "deployment",
 ]
 

@@ -192,3 +192,13 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Sửa dữ liệu plan đã duyệt (tasks.json, acceptance.md, mã băm trong `ai_office_artifacts`) bị chặn là đúng; dùng lại task bằng yêu cầu mới. `claude` CLI chạm hạn mức 5 giờ thì pipeline báo "claude exited 1" (đọc `stdout.log` của lượt chạy để thấy "hit your 5-hour limit"), chờ reset rồi Retry.
 - Panel Tasks hiện id vì sự kiện của task nhập tay không mang key/title: trang `ai-office/page.tsx` ghi đè key, title, state từ DB lên trạng thái dựng từ sự kiện; `task.cancelled` phải được `event-projection` xử lý.
 
+
+## 2026-11-28: rework chọn stage (T1, T2)
+- Slot worktree không có `.env`: typecheck cần `DATABASE_URL=postgresql://u:p@localhost:1/x npx prisma generate` trước.
+- DB giả trong `pipeline.test.ts` bỏ qua `orderBy`, `aiOfficeAgentRun.findMany` luôn trả mới nhất trước; code cần thứ tự tăng dần thì query `desc` rồi `.reverse()` để test và Prisma thật khớp nhau.
+- `planReworkStages` chỉ nhìn diff của vòng sửa hiện tại: stage đã pass trước đó vẫn phải chạy lại nếu một vòng sửa trước đổi file thuộc cờ của nó mà nó chưa được chạy (vd. verification rớt trước security). Lấy cờ từ `rework.planned` (`agentRunId`) của các lượt implementation sau lần pass cuối.
+- `runHostCommand` nhận `env` (gộp sau env đã lọc); snapshot worktree dùng `GIT_INDEX_FILE` tạm để không đụng index thật.
+
+## 2026-11-28: review delta, verification chạy script (T3)
+- Có `verificationScripts` thì pipeline tự chạy `npm run <script>` qua `runNodeScript` (npm-cli bên cạnh Node của worker) trước agent, rồi ghi `verification-output.md`; agent chỉ chạy thêm lệnh khi output chưa đủ. Thời gian stage verification bằng thời gian script cộng thời gian agent.
+- Review delta chỉ bật ở mode `on`, khi lần final-review trước là `changes` và diff rework có tối đa 200 dòng, 5 file. Thiếu dữ liệu nào thì quay lại review đầy đủ.

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -13,7 +14,7 @@ vi.mock("./process", async (orig) => {
 })
 
 import { recordEvent } from "./events"
-import { killOwnedProcessTree } from "./process"
+import { killOwnedProcessTree, runHostCommand } from "./process"
 import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT, fakeHandoffStep, type FakeStageStep } from "./adapters/fake"
 import type { StageRunner } from "./adapters/types"
 import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
@@ -532,7 +533,8 @@ describe("runTaskPipeline", () => {
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
     expect(res.finalState).toBe("FAILED")
     expect(events.find((e) => e.type === "task.failed")?.payload.errorKind).toBe("blocked")
-    expect(stagesRun(h)).not.toContain("final-review")
+    expect(stagesRun(h)).toContain("final-review")
+    expect(h.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(false)
   })
 
   it("pause then resume does not burn a fix cycle", async () => {
@@ -1043,7 +1045,7 @@ describe("runTaskPipeline", () => {
     const resolvedEv = events.find((e) => e.type === "workflow.resolved")
     expect(resolvedEv).toBeDefined()
     expect(resolvedEv?.payload?.workflowId).toBe("frontend-feature")
-    expect(resolvedEv?.payload?.stages).toEqual(["implementation", "verification", "git", "final-review"])
+    expect(resolvedEv?.payload?.stages).toEqual(["implementation", "verification", "final-review", "git"])
     expect(resolvedEv?.payload?.stages).not.toContain("security")
 
     // Does not re-emit workflow.resolved on pipeline re-run/resume for the same taskRunId
@@ -2044,6 +2046,643 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
         expect(stageEvents("push")).toEqual(["run.started", "run.failed"])
         expect(deploy).toHaveBeenCalledTimes(1)
       })
+    })
+  })
+
+  describe("final-review before git reorder", () => {
+    const reviewBeforeGitWf = {
+      id: "wf-review-before-git",
+      version: 1,
+      sha256: "hash-rbg",
+      stages: [
+        { id: "implementation", role: "developer" },
+        { id: "verification", role: "qa-engineer", on_failure: { goto: "implementation", max_fix_cycles: 3 } },
+        { id: "final-review", role: "release-reviewer" },
+        { id: "git", role: "git-manager" },
+      ],
+    }
+
+    it("final-review approve runs git and reaches COMPLETED without an illegal state transition", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: reviewBeforeGitWf }
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual(["implementation", "verification", "final-review"])
+      expect(commit).toHaveBeenCalledTimes(1)
+      expect(h.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(true)
+      const moves = events.filter((e) => e.type === "task.state_changed").map((e) => e.payload.to)
+      expect(moves).toEqual(["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"])
+      expect(events.some((e) => e.type === "task.failed")).toBe(false)
+    })
+
+    it("final-review Verdict: changes loops back to implementation and git does not run in that cycle", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: reviewBeforeGitWf }
+      let commitCallsAtSecondImpl = -1
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation" && stagesRun(h).filter((s) => s === "implementation").length === 1) {
+          commitCallsAtSecondImpl = commit.mock.calls.length
+        }
+        return inner(req)
+      }
+      const res = await go(h, runner)
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "final-review",
+        "implementation",
+        "verification",
+        "final-review",
+      ])
+      expect(commitCallsAtSecondImpl).toBe(0)
+      expect(commit).toHaveBeenCalledTimes(1)
+    })
+
+    it("resuming in REVIEWING after final-review succeeded goes to git, not final-review again", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: reviewBeforeGitWf }
+      // First run pauses right when git starts (i.e. after final-review succeeded in REVIEWING)
+      commit.mockImplementationOnce(async () => {
+        h.setTaskState("PAUSE_REQUESTED")
+        return { sha: "deadbeef", report: { ignored: [], held: [], outsidePlan: [], deleted: [] } }
+      })
+      const r1 = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      expect(r1.finalState).toBe("PAUSED")
+      expect(stagesRun(h)).toEqual(["implementation", "verification", "final-review"])
+
+      // Simulate interruption before git completed: remove git receipt/event or just test startStage when state is REVIEWING
+      // Reset state to REVIEWING directly (simulating a crash/interruption after final-review succeeded, before git ran)
+      commit.mockClear()
+      h.setTaskState("REVIEWING")
+      const r2 = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      expect(r2.finalState).toBe("COMPLETED")
+      // final-review must NOT have run a second time
+      expect(stagesRun(h).filter((s) => s === "final-review")).toHaveLength(1)
+      expect(commit).toHaveBeenCalledTimes(1)
+    })
+
+    it("final-review prompt contains the merge-base diff and untracked files instructions", async () => {
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { workflow: reviewBeforeGitWf }
+      const prompts: Record<string, string> = {}
+      const inner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      await go(h, async (req) => {
+        prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+        return inner(req)
+      })
+      expect(prompts["final-review"]).toContain("not committed yet")
+      expect(prompts["final-review"]).toContain("git diff $(git merge-base HEAD main)")
+      expect(prompts["final-review"]).toContain("git status --porcelain -uall")
+    })
+  })
+
+  describe("selective rerun (fix loop)", () => {
+    function setupGitWorktree(): string {
+      const wtDir = path.join(tmp, "wt-real")
+      fs.mkdirSync(path.join(wtDir, "src"), { recursive: true })
+      fs.writeFileSync(path.join(wtDir, "README.md"), "# Initial\n", "utf8")
+      fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 1\n", "utf8")
+      fs.writeFileSync(path.join(wtDir, "src/Page.tsx"), "export const Page = () => 'hi'\n", "utf8")
+      fs.writeFileSync(
+        path.join(wtDir, "tsconfig.json"),
+        JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }),
+        "utf8"
+      )
+      execFileSync("git", ["init", "-b", "main"], { cwd: wtDir })
+      execFileSync("git", ["add", "-A"], { cwd: wtDir })
+      execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "init"], {
+        cwd: wtDir,
+      })
+      return wtDir
+    }
+
+    function realGitDb(wtDir: string) {
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+        id: "p1",
+        key: "proj",
+        repoRoot: wtDir,
+        defaultBranch: "main",
+        protectedBranches: ["main"],
+      })
+      return h
+    }
+
+    it("mode off keeps today's full rework order and emits no rework.planned event", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      const prompts: Array<{ stage: string; text: string }> = []
+      let implCalls = 0
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        prompts.push({ stage: req.stage, text: fs.readFileSync(req.promptFile, "utf8") })
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "README.md"), "# Updated docs\n")
+        }
+        return inner(req)
+      }
+
+      const res = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "off",
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+      ])
+      expect(events.some((e) => e.type === "rework.planned")).toBe(false)
+      expect(prompts.some((p) => p.text.includes("these are the files changed by the latest fix"))).toBe(false)
+    })
+
+    it("mode shadow (and default) runs the full chain and emits rework.planned", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      let implCalls = 0
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "README.md"), "# Updated docs\n")
+        }
+        return inner(req)
+      }
+
+      const prevEnv = process.env.AI_OFFICE_SELECTIVE_RERUN
+      process.env.AI_OFFICE_SELECTIVE_RERUN = "invalid-value"
+      try {
+        const res = await go(h, runner, {
+          run: runHostCommand,
+          ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        })
+        expect(res.finalState).toBe("COMPLETED")
+      } finally {
+        if (prevEnv === undefined) delete process.env.AI_OFFICE_SELECTIVE_RERUN
+        else process.env.AI_OFFICE_SELECTIVE_RERUN = prevEnv
+      }
+
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+      ])
+      const planned = events.filter((e) => e.type === "rework.planned")
+      expect(planned).toHaveLength(1)
+      expect(planned[0].payload).toMatchObject({
+        mode: "shadow",
+        failedStage: "final-review",
+        flags: ["docs"],
+        tagFlags: [],
+        changedFiles: ["README.md"],
+        run: ["final-review"],
+      })
+      expect((planned[0].payload.skipped as Array<{ stage: string }>).map((s) => s.stage)).toEqual([
+        "verification",
+        "security",
+        "browser-qa",
+      ])
+    })
+
+    it("mode on with a docs-only fix goes implementation -> final-review -> git and provides rework.diff", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      const prompts: Array<{ stage: string; text: string }> = []
+      let implCalls = 0
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        prompts.push({ stage: req.stage, text: fs.readFileSync(req.promptFile, "utf8") })
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "README.md"), "# Fixed docs only\n")
+        }
+        return inner(req)
+      }
+
+      const res = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+        "implementation",
+        "final-review",
+      ])
+      expect(commit).toHaveBeenCalledTimes(1)
+
+      const firstReviewPrompt = prompts.find((p) => p.stage === "final-review")!.text
+      const secondReviewPrompt = prompts.filter((p) => p.stage === "final-review")[1].text
+      expect(firstReviewPrompt).not.toContain("these are the files changed by the latest fix")
+      expect(secondReviewPrompt).toContain("these are the files changed by the latest fix; focus on them")
+
+      const implRuns = h.get().agentRuns.filter((r) => r.stage === "implementation")
+      const reworkDiffPath = path.join(tmp, "art", "t1", implRuns[1].id, "rework.diff")
+      const reworkFilesPath = path.join(tmp, "art", "t1", implRuns[1].id, "rework-files.json")
+      expect(secondReviewPrompt).toContain(reworkDiffPath)
+      expect(fs.readFileSync(reworkDiffPath, "utf8")).toContain("Fixed docs only")
+      expect(JSON.parse(fs.readFileSync(reworkFilesPath, "utf8"))).toMatchObject({
+        changedFiles: ["README.md"],
+        flags: ["docs"],
+        failedStage: "final-review",
+      })
+    })
+
+    it("mode on copies rework.diff and rework-files.json into contextDir for agy and truncates diffs over 200 KB", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      h.get().taskRuns[0].profileSnapshot = {
+        profiles: [
+          { stage: "implementation", role: "developer", cli: "claude", enabled: true },
+          { stage: "verification", role: "qa-engineer", cli: "claude", enabled: true },
+          { stage: "security", role: "auditor", cli: "claude", enabled: true },
+          { stage: "browser-qa", role: "browser-qa-engineer", cli: "claude", enabled: true },
+          { stage: "final-review", role: "release-reviewer", cli: "agy", enabled: true },
+        ],
+      }
+      let implCalls = 0
+      const reviewContexts: Array<{ contextDir?: string; prompt: string }> = []
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "README.md"), "x".repeat(220 * 1024))
+        }
+        if (req.stage === "final-review") {
+          reviewContexts.push({ contextDir: req.contextDir, prompt: fs.readFileSync(req.promptFile, "utf8") })
+        }
+        return inner(req)
+      }
+
+      const res = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      const second = reviewContexts[1]
+      expect(second.contextDir).toBeTruthy()
+      const ctxDiffPath = path.join(second.contextDir!, "rework.diff")
+      const ctxFilesPath = path.join(second.contextDir!, "rework-files.json")
+      expect(second.prompt).toContain(ctxDiffPath)
+      expect(fs.readFileSync(ctxDiffPath, "utf8")).toContain("[truncated: diff exceeded 200 KB")
+      expect(JSON.parse(fs.readFileSync(ctxFilesPath, "utf8")).changedFiles).toEqual(["README.md"])
+    })
+
+    it("mode on with a browser-qa failure reruns browser-qa and final-review", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      let implCalls = 0
+      const failingBrowser = fakeHandoffStep(
+        { "browser-report.json": '{"passed":0,"failed":1}', "browser-qa.md": "Failed." },
+        { from: "browser-qa-engineer", to: "git-manager" }
+      )
+      const inner = createFakeStageRunner(
+        script({
+          "browser-qa": [failingBrowser, DEFAULT_FAKE_SCRIPT["browser-qa"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "README.md"), "# Doc tweak\n")
+        }
+        return inner(req)
+      }
+
+      const res = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "implementation",
+        "browser-qa",
+        "final-review",
+      ])
+    })
+
+    it("mode on reruns security when an earlier fix touched security files but never reached security", async () => {
+      const wtDir = setupGitWorktree()
+      fs.writeFileSync(path.join(wtDir, "package.json"), '{"name":"x"}\n')
+      execFileSync("git", ["add", "-A"], { cwd: wtDir })
+      execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "pkg"], { cwd: wtDir })
+      const h = realGitDb(wtDir)
+      let implCalls = 0
+      const inner = createFakeStageRunner(
+        script({
+          verification: [DEFAULT_FAKE_SCRIPT.verification[0], failingTests, DEFAULT_FAKE_SCRIPT.verification[0]],
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else if (implCalls === 2) fs.writeFileSync(path.join(wtDir, "package.json"), '{"name":"x","dependencies":{"y":"1"}}\n')
+          else fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 3\n")
+        }
+        return inner(req)
+      }
+
+      const res = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      const order = stagesRun(h)
+      const lastImpl = order.lastIndexOf("implementation")
+      // Fix 2 only touched server.ts, but fix 1's package.json change was never seen by security.
+      expect(order.slice(lastImpl)).toContain("security")
+      const planned = events.filter((e) => e.type === "rework.planned")
+      expect(planned[1].payload.run).toContain("security")
+    })
+
+    it("mode on resumes a shortened chain from rework.planned without running skipped stages", async () => {
+      const wtDir = setupGitWorktree()
+      const h = realGitDb(wtDir)
+      let implCalls = 0
+      let browserCalls = 0
+      const inner = createFakeStageRunner(
+        script({
+          "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+        })
+      )
+      const runner: StageRunner = async (req) => {
+        if (req.stage === "implementation") {
+          implCalls++
+          if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/server.ts"), "export const v = 2\n")
+          else fs.writeFileSync(path.join(wtDir, "src/Page.tsx"), "export const Page = () => 'v2'\n")
+        }
+        if (req.stage === "browser-qa") {
+          browserCalls++
+          if (browserCalls === 2) {
+            // Interrupt mid-way through the shortened rework chain (verification succeeded, security was skipped).
+            h.setTaskState("PAUSE_REQUESTED")
+          }
+        }
+        return inner(req)
+      }
+
+      const run1 = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(run1.finalState).toBe("PAUSED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+        "implementation",
+        "verification",
+        "browser-qa",
+      ])
+
+      // Simulate restart while state was VERIFYING right after verification succeeded (before browser-qa).
+      h.setTaskState("VERIFYING")
+      const run2 = await go(h, runner, {
+        run: runHostCommand,
+        ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+        selectiveRerunMode: "on",
+      })
+      expect(run2.finalState).toBe("COMPLETED")
+      expect(stagesRun(h)).toEqual([
+        "implementation",
+        "verification",
+        "security",
+        "browser-qa",
+        "final-review",
+        "implementation",
+        "verification",
+        "browser-qa",
+        "browser-qa",
+        "final-review",
+      ])
+    })
+
+    it("delta-mode prompt lines and call-sites.md appear on 2nd final-review in mode on, and not in shadow", async () => {
+      const wtDir = setupGitWorktree()
+      fs.writeFileSync(
+        path.join(wtDir, "src/server.ts"),
+        "export function computeScore(n: number) { return n + 1 }\nexport const useScore = () => computeScore(1)\n"
+      )
+      execFileSync("git", ["add", "-A"], { cwd: wtDir })
+      execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "fn"], { cwd: wtDir })
+
+      const runWithMode = async (mode: "on" | "shadow") => {
+        const h = realGitDb(wtDir)
+        h.get().taskRuns[0].profileSnapshot = {
+          profiles: [
+            { stage: "implementation", role: "developer", cli: "claude", enabled: true },
+            { stage: "verification", role: "qa-engineer", cli: "claude", enabled: true },
+            { stage: "security", role: "auditor", cli: "claude", enabled: true },
+            { stage: "browser-qa", role: "browser-qa-engineer", cli: "claude", enabled: true },
+            { stage: "final-review", role: "release-reviewer", cli: "agy", enabled: true },
+          ],
+        }
+        let implCalls = 0
+        const reviewPrompts: Array<{ prompt: string; contextDir?: string }> = []
+        const inner = createFakeStageRunner(
+          script({
+            "final-review": [
+              fakeHandoffStep({
+                "final-review.md": "Verdict: changes\nFile: src/server.ts\nProblem: off by one\nFix: add 2\nType: code\nOwner: developer",
+              }),
+              DEFAULT_FAKE_SCRIPT["final-review"][0],
+            ],
+          })
+        )
+        const runner: StageRunner = async (req) => {
+          if (req.stage === "implementation") {
+            implCalls++
+            if (implCalls === 1) {
+              fs.writeFileSync(
+                path.join(wtDir, "src/server.ts"),
+                "export function computeScore(n: number) { return n + 1 }\nexport const useScore = () => computeScore(1)\n"
+              )
+            } else {
+              fs.writeFileSync(
+                path.join(wtDir, "src/server.ts"),
+                "export function computeScore(n: number) { return n + 2 }\nexport const useScore = () => computeScore(1)\n"
+              )
+            }
+          }
+          if (req.stage === "final-review") {
+            reviewPrompts.push({ prompt: fs.readFileSync(req.promptFile, "utf8"), contextDir: req.contextDir })
+          }
+          return inner(req)
+        }
+        const res = await go(h, runner, {
+          run: runHostCommand,
+          ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+          selectiveRerunMode: mode,
+        })
+        expect(res.finalState).toBe("COMPLETED")
+        return reviewPrompts
+      }
+
+      const onReviews = await runWithMode("on")
+      expect(onReviews).toHaveLength(2)
+      expect(onReviews[0].prompt).not.toContain("Delta review:")
+      expect(onReviews[1].prompt).toContain("Delta review: for every finding in the previous review, answer `Fixed` or `Not fixed`")
+      expect(onReviews[1].prompt).toContain("Previous final review:")
+      expect(onReviews[1].prompt).toContain("Changed function call sites:")
+      expect(onReviews[1].prompt).not.toContain("git diff $(git merge-base")
+      const ctxDir = onReviews[1].contextDir!
+      expect(fs.readFileSync(path.join(ctxDir, "previous-final-review.md"), "utf8")).toContain("Problem: off by one")
+      const callSitesMd = fs.readFileSync(path.join(ctxDir, "call-sites.md"), "utf8")
+      expect(callSitesMd).toContain("computeScore")
+      expect(callSitesMd).toContain("useScore")
+
+      // Reset file before shadow run
+      execFileSync("git", ["checkout", "--", "src/server.ts"], { cwd: wtDir })
+      const shadowReviews = await runWithMode("shadow")
+      expect(shadowReviews).toHaveLength(2)
+      expect(shadowReviews[1].prompt).not.toContain("Delta review:")
+      expect(shadowReviews[1].prompt).not.toContain("Previous final review:")
+      expect(shadowReviews[1].prompt).toContain("git diff $(git merge-base")
+    })
+  })
+
+  describe("scripted verification & typed findings", () => {
+    it("runs verificationScripts before spawning verification agent and writes trimmed verification-output.md", async () => {
+      const h = makeDb()
+      const wtPath = path.join(tmp, "wt")
+      const appPath = path.join(wtPath, "app")
+      fs.mkdirSync(appPath, { recursive: true })
+      h.get().taskRuns[0].policySnapshot = {
+        execution: { verificationScripts: { appDir: "app", scripts: ["lint", "test"] } },
+      }
+
+      const timeline: string[] = []
+      const scriptCalls: Array<{ script: string; args: string[]; cwd: string; timeoutMs?: number }> = []
+      let verificationPrompt = ""
+      let outputFileContent = ""
+
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res = await go(
+        h,
+        async (req) => {
+          timeline.push(`agent:${req.stage}`)
+          if (req.stage === "verification") {
+            verificationPrompt = fs.readFileSync(req.promptFile, "utf8")
+            const runDir = path.dirname(req.promptFile)
+            outputFileContent = fs.readFileSync(path.join(runDir, "verification-output.md"), "utf8")
+          }
+          return fake(req)
+        },
+        {
+          run: async (_bin, args) => ({
+            exitCode: 0,
+            stdout: args.includes("--show-prefix") ? "" : "",
+            stderr: "",
+            durationMs: 1,
+            timedOut: false,
+          }),
+          runNodeScript: async (script, args, opts) => {
+            timeline.push(`script:${args.join(" ")}`)
+            scriptCalls.push({ script, args, cwd: opts.cwd, timeoutMs: opts.timeoutMs })
+            if (args[1] === "test") {
+              return {
+                exitCode: 0,
+                stdout: "✓ src/ok.test.ts (3 tests)\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n",
+                stderr: "",
+                durationMs: 5,
+                timedOut: false,
+              }
+            }
+            return { exitCode: 0, stdout: "", stderr: "", durationMs: 2, timedOut: false }
+          },
+        }
+      )
+
+      expect(res.finalState).toBe("COMPLETED")
+      expect(scriptCalls).toHaveLength(2)
+      expect(scriptCalls.map((c) => c.args)).toEqual([["run", "lint"], ["run", "test"]])
+      expect(scriptCalls.every((c) => c.cwd === appPath && c.timeoutMs === 15 * 60_000)).toBe(true)
+      expect(timeline.indexOf("script:run lint")).toBeLessThan(timeline.indexOf("agent:verification"))
+      expect(timeline.indexOf("script:run test")).toBeLessThan(timeline.indexOf("agent:verification"))
+
+      expect(verificationPrompt).toContain("have already been run")
+      expect(verificationPrompt).toContain("lint=0, test=0")
+      expect(verificationPrompt).toContain("verification-output.md")
+      expect(verificationPrompt).toContain("Build test-report.json from the trimmed output file and exit codes above")
+      expect(verificationPrompt).toContain("only if the output is inconclusive")
+      expect(outputFileContent).toContain("## `npm run lint` (exit code: 0)")
+      expect(outputFileContent).toContain("## `npm run test` (exit code: 0)")
+      expect(outputFileContent).toContain("Tests  3 passed (3)")
+      expect(outputFileContent).not.toContain("✓ src/ok.test.ts")
+    })
+
+    it("requires Type tags in verification, security, and final-review prompts", async () => {
+      const h = makeDb()
+      const prompts: Record<string, string> = {}
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res = await go(h, async (req) => {
+        prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+        return fake(req)
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(prompts.verification).toContain('"type" field')
+      expect(prompts.security).toContain("Type: docs|code|ui|security")
+      expect(prompts["final-review"]).toContain("Type: docs|code|ui|security")
     })
   })
 })
