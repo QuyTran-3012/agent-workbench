@@ -1139,4 +1139,59 @@ describe("MissionControl", () => {
     expect(htmlExpanded).toContain('data-testid="stage-history"')
     expect(htmlExpanded).toContain("Lịch sử chạy · implementation")
   })
+
+  it("clears cross-plan waiting markers in liveContextGroups when the external dependency completes", () => {
+    const contextGroups = [
+      {
+        id: "req-2",
+        title: "P02 · Backend",
+        planId: "plan-2",
+        tasks: [{ id: "t-202", key: "TASK-202", title: "API", state: "RUNNING" }],
+      },
+      {
+        id: "req-3",
+        title: "P03 · UI",
+        planId: "plan-3",
+        tasks: [
+          {
+            id: "t-302",
+            key: "TASK-302",
+            title: "Screen",
+            state: "APPROVED",
+            dependsOn: [{ key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true }],
+          },
+        ],
+      },
+    ]
+
+    const htmlWaiting = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-3"
+        contextGroups={contextGroups}
+      />
+    ).replace(/<!-- -->/g, "")
+    expect(htmlWaiting).toContain('data-testid="plan-tree-waiting-req-3"')
+    expect(htmlWaiting).toContain("Chờ P02")
+    expect(htmlWaiting).toContain("Chờ P02 · TASK-202")
+
+    const completedExternalState = projectEvents(initialMissionState(), [
+      ev("1", "task.state_changed", { key: "TASK-202", title: "API", to: "COMPLETED" }, "t-202"),
+    ])
+    const htmlReady = renderToString(
+      <MissionControl
+        initialState={completedExternalState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-3"
+        contextGroups={contextGroups}
+      />
+    ).replace(/<!-- -->/g, "")
+    expect(htmlReady).not.toContain('data-testid="plan-tree-waiting-req-3"')
+    expect(htmlReady).not.toContain('data-testid="plan-tree-task-blocked-t-302"')
+  })
 })

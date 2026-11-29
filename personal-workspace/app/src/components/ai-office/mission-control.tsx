@@ -18,9 +18,11 @@ import {
   type NodeStatus,
 } from "@/modules/ai-office/event-projection"
 import {
+  extractPlanLabel,
   pickDefaultPlanId,
   type PlanProgressGroup,
   type PlanProgressTask,
+  type PlanTaskDependency,
 } from "@/modules/ai-office/plan-progress"
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
 import { ActivityTabs, type ActivityTabsLabels } from "./activity-tabs"
@@ -89,6 +91,8 @@ export interface ContextRunStats {
   costUsd: number | null
   hasUsage?: boolean
 }
+
+export type { PlanTaskDependency }
 
 export interface MissionTaskItem extends PlanProgressTask {
   requiresUi?: boolean
@@ -242,22 +246,43 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const allPlansLabel = labels.allPlans ?? "Tất cả plan"
   const liveContextGroups = useMemo(() => {
     if (!contextGroups) return undefined
-    return contextGroups.map((group) => {
-      const groupTasks = group.tasks.map((task) => ({
+    const groupsWithLiveTasks = contextGroups.map((group) => ({
+      ...group,
+      tasks: group.tasks.map((task) => ({
         ...task,
         state: tasks?.[task.id]?.state ?? task.state,
-      }))
-      const stateByKey = new Map(groupTasks.map((t) => [t.key, t.state]))
+      })),
+    }))
+    const stateByKey = new Map<string, string>()
+    const stateByPlanAndKey = new Map<string, string>()
+    for (const group of groupsWithLiveTasks) {
+      const groupPlanLabel = extractPlanLabel(group.title)
+      for (const t of group.tasks) {
+        if (!stateByKey.has(t.key)) {
+          stateByKey.set(t.key, t.state)
+        }
+        stateByPlanAndKey.set(`${groupPlanLabel}\0${t.key}`, t.state)
+      }
+    }
+    return groupsWithLiveTasks.map((group) => {
+      const ownStateByKey = new Map(group.tasks.map((t) => [t.key, t.state]))
       return {
         ...group,
-        tasks: groupTasks.map((task) => ({
+        tasks: group.tasks.map((task) => ({
           ...task,
           ...(task.dependsOn
             ? {
-                dependsOn: task.dependsOn.map((dep) => ({
-                  ...dep,
-                  state: stateByKey.get(dep.key) ?? dep.state,
-                })),
+                dependsOn: task.dependsOn.map((dep) => {
+                  const liveState = dep.isExternal
+                    ? (dep.planLabel
+                        ? stateByPlanAndKey.get(`${dep.planLabel}\0${dep.key}`)
+                        : undefined) ?? stateByKey.get(dep.key)
+                    : ownStateByKey.get(dep.key)
+                  return {
+                    ...dep,
+                    state: liveState ?? dep.state,
+                  }
+                }),
               }
             : {}),
         })),

@@ -8,8 +8,9 @@ import { PlanViewer, type PlanData, type PlanViewerLabels } from "@/components/a
 import { TaskDetail, type TaskDetailProps } from "@/components/ai-office/task-detail"
 import { shortId } from "@/modules/ai-office/display-name"
 import {
-  computeBlockedBy,
   computePlanProgress,
+  extractPlanLabel,
+  formatBlockingDeps,
   type PlanProgressLabels,
 } from "@/modules/ai-office/plan-progress"
 import { clearFinishedRunAllTasks } from "@/modules/ai-office/run-all-store"
@@ -157,20 +158,34 @@ export function WorkTabs({
       (!taskPlanId || (t as { planId?: string }).planId === taskPlanId)
   )
 
-  const planTaskDepsById = React.useMemo(() => {
-    const map = new Map<string, WorkTaskItem["dependencies"]>()
+  const { planTaskDepsById, taskPlanIdById, planLabelByPlanId } = React.useMemo(() => {
+    const depsMap = new Map<string, WorkTaskItem["dependencies"]>()
+    const taskPlanMap = new Map<string, string>()
+    const labelMap = new Map<string, string>()
     for (const plan of plans) {
+      const planTitle = plan.requestTitle ?? shortId(plan.requestId)
+      labelMap.set(plan.id, extractPlanLabel(planTitle))
       for (const t of plan.tasks ?? []) {
+        taskPlanMap.set(t.id, plan.id)
         if (t.dependencies) {
-          map.set(
+          depsMap.set(
             t.id,
             t.dependencies as WorkTaskItem["dependencies"]
           )
         }
       }
     }
-    return map
-  }, [plans])
+    for (const t of allTasks) {
+      if (t.planId && !taskPlanMap.has(t.id)) {
+        taskPlanMap.set(t.id, t.planId)
+      }
+    }
+    return {
+      planTaskDepsById: depsMap,
+      taskPlanIdById: taskPlanMap,
+      planLabelByPlanId: labelMap,
+    }
+  }, [allTasks, plans])
 
   const taskGroups = React.useMemo(() => {
     const planById = new Map(plans.map((p, idx) => [p.id, { plan: p, order: idx }]))
@@ -590,11 +605,31 @@ export function WorkTabs({
                               const depsForBlocked = rawDeps
                                 ?.map((d) => d.dependsOnTask)
                                 .filter((d): d is NonNullable<typeof d> => Boolean(d))
-                                .map((d) => ({ key: d.key, state: d.state }))
+                                .map((d) => {
+                                  const depPlanId =
+                                    ("planId" in d && typeof d.planId === "string"
+                                      ? d.planId
+                                      : undefined) ?? taskPlanIdById.get(d.id)
+                                  const isExternal = Boolean(
+                                    depPlanId && task.planId && depPlanId !== task.planId
+                                  )
+                                  const planLabel = depPlanId
+                                    ? planLabelByPlanId.get(depPlanId)
+                                    : undefined
+                                  return {
+                                    key: d.key,
+                                    state: d.state,
+                                    ...("merged" in d && typeof d.merged === "boolean"
+                                      ? { merged: d.merged }
+                                      : {}),
+                                    ...(planLabel ? { planLabel } : {}),
+                                    ...(isExternal ? { isExternal: true } : {}),
+                                  }
+                                })
                               const blockedBy =
                                 task.state === "COMPLETED" || task.state === "CANCELLED"
                                   ? []
-                                  : computeBlockedBy(depsForBlocked)
+                                  : formatBlockingDeps(depsForBlocked)
 
                               return (
                                 <div

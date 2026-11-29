@@ -803,4 +803,100 @@ describe("WorkTabs", () => {
       expect(html).not.toContain(forbidden)
     }
   })
+
+  test("formats cross-plan blockers as 'Chờ P02 · TASK-202' while keeping own-plan blockers as 'Chờ TASK-101' in vi and en", () => {
+    const crossPlans: PlanData[] = [
+      {
+        id: "plan-2",
+        requestId: "req-2",
+        requestTitle: "P02 · Backend API",
+        planVersion: 1,
+        digest: "a".repeat(64),
+        status: "active",
+      },
+      {
+        id: "plan-3",
+        requestId: "req-3",
+        requestTitle: "P03 · Frontend UI",
+        planVersion: 1,
+        digest: "b".repeat(64),
+        status: "active",
+      },
+    ]
+
+    const crossTasks: WorkTaskItem[] = [
+      {
+        id: "t-202",
+        key: "TASK-202",
+        title: "API endpoint",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "RUNNING",
+        version: 1,
+        planId: "plan-2",
+      },
+      {
+        id: "t-301",
+        key: "TASK-301",
+        title: "Local prep",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "APPROVED",
+        version: 1,
+        planId: "plan-3",
+      },
+      {
+        id: "t-302",
+        key: "TASK-302",
+        title: "Cross-plan UI",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "APPROVED",
+        version: 1,
+        planId: "plan-3",
+        dependencies: [
+          {
+            dependsOnTaskId: "t-202",
+            dependsOnTask: { id: "t-202", key: "TASK-202", title: "API endpoint", state: "RUNNING" },
+          },
+          {
+            dependsOnTaskId: "t-301",
+            dependsOnTask: { id: "t-301", key: "TASK-301", title: "Local prep", state: "APPROVED" },
+          },
+        ],
+      },
+    ]
+
+    const htmlVi = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={crossPlans}
+        initialTasks={crossTasks}
+        initialTab="tasks"
+        labels={dictionaries.vi.aiOffice.work}
+        locale="vi"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(htmlVi).toContain("Chờ P02 · TASK-202, TASK-301")
+
+    const htmlEn = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={crossPlans}
+        initialTasks={crossTasks}
+        initialTab="tasks"
+        labels={dictionaries.en.aiOffice.work}
+        locale="en"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(htmlEn).toContain("Waiting for P02 · TASK-202, TASK-301")
+    expect(htmlEn).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
 })

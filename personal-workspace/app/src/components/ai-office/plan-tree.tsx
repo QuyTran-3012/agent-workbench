@@ -17,8 +17,9 @@ import {
 } from "lucide-react"
 
 import {
-  computeBlockedBy,
   computePlanProgress,
+  formatBlockingDeps,
+  getExternalBlockingLabels,
   planStatusKind,
   taskStatusKind,
   type PlanProgressGroup,
@@ -44,6 +45,7 @@ export interface PlanTreeLabels {
   completedPlans?: string
   waitingFor?: string
   waitingComplete?: string
+  waitingOnPlans?: string
   runningPlan?: string
   runAllPlan?: string
 }
@@ -192,6 +194,24 @@ function PlanTreeNode({
   const toggleAriaLabel = isExpanded
     ? (labels?.collapsePlan ?? "Thu gọn {title}").replace("{title}", plan.title)
     : (labels?.expandPlan ?? "Mở rộng {title}").replace("{title}", plan.title)
+  const showWaitingPlansChip =
+    progress.waitingOnPlans.length > 0 &&
+    (planKind === "approved" || planKind === "waiting_approval")
+  const waitingPlansText = progress.waitingOnPlans.join(", ")
+  const waitingPlansChipLabel = (labels?.waitingOnPlans ?? "Chờ {plans}").replace(
+    "{plans}",
+    waitingPlansText
+  )
+  const externalBlockingKeys = showWaitingPlansChip
+    ? getExternalBlockingLabels(plan, usesIntegrationBranch)
+    : []
+  const waitingPlansTooltip =
+    externalBlockingKeys.length > 0
+      ? (labels?.waitingComplete ?? actionLabels?.blockedWait ?? "Chờ {keys} hoàn tất").replace(
+          "{keys}",
+          externalBlockingKeys.join(", ")
+        )
+      : waitingPlansChipLabel
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -251,6 +271,15 @@ function PlanTreeNode({
               testId={`plan-tree-status-${plan.id}`}
               labelOverride={labels?.statuses?.[planKind]}
             />
+            {showWaitingPlansChip && (
+              <span
+                data-testid={`plan-tree-waiting-${plan.id}`}
+                title={waitingPlansTooltip}
+                className="inline-flex max-w-full items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 break-words dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              >
+                {waitingPlansChipLabel}
+              </span>
+            )}
 
             <span className="flex shrink-0 items-center gap-1.5">
               <span
@@ -339,7 +368,7 @@ function PlanTreeNode({
             const isTaskSelected = task.id === selectedTaskId
             const blockedBy =
               task.state !== "COMPLETED" && task.state !== "CANCELLED"
-                ? computeBlockedBy(task.dependsOn, usesIntegrationBranch)
+                ? formatBlockingDeps(task.dependsOn, usesIntegrationBranch)
                 : []
             const fullLabel = `${task.key} · ${task.title}`
             const isApproved = task.state === "APPROVED"
@@ -399,7 +428,7 @@ function PlanTreeNode({
                       {blockedBy.length > 0 && (
                         <span
                           data-testid={`plan-tree-task-blocked-${task.id}`}
-                          className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                          className="inline-flex max-w-full items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 break-words dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                         >
                           {(labels?.waitingFor ?? "Chờ {keys}").replace("{keys}", blockedKeys)}
                         </span>

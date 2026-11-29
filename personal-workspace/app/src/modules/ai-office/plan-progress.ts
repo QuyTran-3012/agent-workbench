@@ -2,6 +2,8 @@ export interface PlanTaskDependency {
   key: string
   state: string
   merged?: boolean
+  planLabel?: string
+  isExternal?: boolean
 }
 
 export interface PlanProgressTask {
@@ -100,6 +102,7 @@ export interface PlanProgressSummary {
   statusLabel: string
   blockedTasks: BlockedTaskInfo[]
   blockedByKeys: string[]
+  waitingOnPlans: string[]
 }
 
 export const ACTIVE_TASK_STATES = new Set([
@@ -110,6 +113,101 @@ export const ACTIVE_TASK_STATES = new Set([
 ])
 
 /**
+ * Extract the short prefix (e.g. "P03" or "P02-E") before the first " · "
+ * in a plan's request title, falling back to the full title.
+ */
+export function extractPlanLabel(title: string): string {
+  const idx = title.indexOf(" · ")
+  if (idx > 0) {
+    const prefix = title.slice(0, idx).trim()
+    if (prefix.length > 0) return prefix
+  }
+  return title
+}
+
+function isBlockingDep(
+  dep: PlanTaskDependency,
+  usesIntegrationBranch: boolean
+): boolean {
+  const isUnmerged =
+    usesIntegrationBranch && dep.state === "COMPLETED" && dep.merged === false
+  return dep.state !== "COMPLETED" || isUnmerged
+}
+
+/**
+ * Return unique blocking dependencies in encounter order.
+ */
+export function getBlockingDependencies(
+  dependsOn: PlanTaskDependency[] | undefined,
+  usesIntegrationBranch = false
+): PlanTaskDependency[] {
+  if (!dependsOn || dependsOn.length === 0) return []
+  const seen = new Set<string>()
+  const result: PlanTaskDependency[] = []
+  for (const dep of dependsOn) {
+    if (isBlockingDep(dep, usesIntegrationBranch)) {
+      const id =
+        dep.isExternal && dep.planLabel ? `${dep.planLabel}\0${dep.key}` : dep.key
+      if (!seen.has(id)) {
+        seen.add(id)
+        result.push(dep)
+      }
+    }
+  }
+  return result
+}
+
+/**
+ * Format a single dependency for UI display:
+ * "P02 · TASK-202" for external plan blockers, "TASK-401" for own-plan blockers.
+ */
+export function formatBlockingDependency(
+  dep: Pick<PlanTaskDependency, "key" | "planLabel" | "isExternal">
+): string {
+  if (dep.isExternal && dep.planLabel) {
+    return `${dep.planLabel} · ${dep.key}`
+  }
+  return dep.key
+}
+
+/**
+ * Return formatted blocking dependency labels for UI display
+ * ("P02 · TASK-202" for external blockers, "TASK-401" for own-plan blockers).
+ */
+export function formatBlockingDeps(
+  dependsOn: PlanTaskDependency[] | undefined,
+  usesIntegrationBranch = false
+): string[] {
+  return getBlockingDependencies(dependsOn, usesIntegrationBranch).map(
+    formatBlockingDependency
+  )
+}
+
+/**
+ * Return unique formatted labels of external blocking dependencies across
+ * non-completed, non-cancelled tasks in a plan, in plan order.
+ */
+export function getExternalBlockingLabels(
+  plan: PlanProgressGroup,
+  usesIntegrationBranch = false
+): string[] {
+  const seen = new Set<string>()
+  const labels: string[] = []
+  for (const task of plan.tasks) {
+    if (task.state === "COMPLETED" || task.state === "CANCELLED") continue
+    for (const dep of getBlockingDependencies(task.dependsOn, usesIntegrationBranch)) {
+      if (!dep.isExternal) continue
+      const formatted = formatBlockingDependency(dep)
+      if (!seen.has(formatted)) {
+        seen.add(formatted)
+        labels.push(formatted)
+      }
+    }
+  }
+  return labels
+}
+
+/**
  * Return the dependency task keys blocking a task from starting.
  * A dependency blocks when its state is not COMPLETED, or when it is
  * COMPLETED with `merged === false` on a project using an integration branch.
@@ -118,17 +216,12 @@ export function computeBlockedBy(
   dependsOn: PlanTaskDependency[] | undefined,
   usesIntegrationBranch = false
 ): string[] {
-  if (!dependsOn || dependsOn.length === 0) return []
   const seen = new Set<string>()
   const result: string[] = []
-  for (const dep of dependsOn) {
-    const isUnmerged =
-      usesIntegrationBranch && dep.state === "COMPLETED" && dep.merged === false
-    if (dep.state !== "COMPLETED" || isUnmerged) {
-      if (!seen.has(dep.key)) {
-        seen.add(dep.key)
-        result.push(dep.key)
-      }
+  for (const dep of getBlockingDependencies(dependsOn, usesIntegrationBranch)) {
+    if (!seen.has(dep.key)) {
+      seen.add(dep.key)
+      result.push(dep.key)
     }
   }
   return result
@@ -158,6 +251,21 @@ export function computePlanProgress(
   const blockedTasks: BlockedTaskInfo[] = []
   const blockedKeySet = new Set<string>()
   const blockedByKeys: string[] = []
+  const waitingOnPlanSet = new Set<string>()
+  const waitingOnPlans: string[] = []
+
+  for (const task of remaining) {
+    const blockingDeps = getBlockingDependencies(
+      task.dependsOn,
+      opts?.usesIntegrationBranch
+    )
+    for (const dep of blockingDeps) {
+      if (dep.isExternal && dep.planLabel && !waitingOnPlanSet.has(dep.planLabel)) {
+        waitingOnPlanSet.add(dep.planLabel)
+        waitingOnPlans.push(dep.planLabel)
+      }
+    }
+  }
 
   if (!allWaitingApproval) {
     for (const task of remaining) {
@@ -210,6 +318,7 @@ export function computePlanProgress(
     statusLabel,
     blockedTasks,
     blockedByKeys,
+    waitingOnPlans,
   }
 }
 

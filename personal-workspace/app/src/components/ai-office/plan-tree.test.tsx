@@ -406,4 +406,116 @@ describe("PlanTree", () => {
       expect(html).not.toContain(forbidden)
     }
   })
+
+  it("shows plan-level waiting chip with tooltip only when ready/waiting and formats external vs own-plan task blockers", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-ready-wait",
+        planId: "plan-3",
+        title: "P03 · Cross-plan UI",
+        tasks: [
+          {
+            id: "t-301",
+            key: "TASK-301",
+            title: "Build UI",
+            state: "APPROVED",
+            dependsOn: [
+              { key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true },
+              { key: "TASK-401", state: "APPROVED", planLabel: "P03" },
+            ],
+          },
+          {
+            id: "t-302",
+            key: "TASK-302",
+            title: "Wire API",
+            state: "APPROVED",
+            dependsOn: [
+              { key: "TASK-401", state: "APPROVED", planLabel: "P04", isExternal: true },
+            ],
+          },
+        ],
+      },
+      {
+        id: "req-waiting-approval",
+        planId: "plan-5",
+        title: "P05 · Waiting Plan",
+        tasks: [
+          {
+            id: "t-501",
+            key: "TASK-501",
+            title: "Follow up",
+            state: "WAITING_APPROVAL",
+            dependsOn: [
+              { key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true },
+            ],
+          },
+        ],
+      },
+      {
+        id: "req-running-blocked",
+        planId: "plan-6",
+        title: "P06 · Active With External Dep",
+        tasks: [
+          { id: "t-601", key: "TASK-601", title: "Running", state: "RUNNING" },
+          {
+            id: "t-602",
+            key: "TASK-602",
+            title: "Waiting",
+            state: "APPROVED",
+            dependsOn: [
+              { key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true },
+            ],
+          },
+        ],
+      },
+    ]
+
+    const htmlVi = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-ready-wait"
+        selectedTaskId=""
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+        labels={dictionaries.vi.aiOffice.mission.tree}
+        actionLabels={dictionaries.vi.aiOffice.mission.overviewActions}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    // Plan rows ready/waiting show amber chip with tooltip of blocking task keys
+    expect(htmlVi).toContain('data-testid="plan-tree-waiting-req-ready-wait"')
+    expect(htmlVi).toContain("Chờ P02, P04")
+    expect(htmlVi).toContain('title="Chờ P02 · TASK-202, P04 · TASK-401 hoàn tất"')
+    expect(htmlVi).toContain('data-testid="plan-tree-waiting-req-waiting-approval"')
+    expect(htmlVi).toContain("Chờ P02")
+    // Running plan does not show plan-level waiting chip
+    expect(htmlVi).not.toContain('data-testid="plan-tree-waiting-req-running-blocked"')
+
+    // Task rows show plan label only for external blockers, own-plan stays raw key, run button disabled with full reason
+    expect(htmlVi).toContain("Chờ P02 · TASK-202, TASK-401")
+    expect(htmlVi).toContain("Chờ P04 · TASK-401")
+    const blockedBtn =
+      htmlVi.match(/<button[^>]*data-testid="plan-tree-task-action-t-301"[^>]*>/)?.[0] ?? ""
+    expect(blockedBtn).toMatch(/\sdisabled(?:=""|\s|>)/)
+    expect(blockedBtn).toContain('title="Chờ P02 · TASK-202, TASK-401 hoàn tất"')
+    expect(blockedBtn).toContain('aria-label="Chờ P02 · TASK-202, TASK-401 hoàn tất"')
+
+    // English locale renders cross-plan labels without Vietnamese diacritics
+    const htmlEn = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-ready-wait"
+        selectedTaskId=""
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+        labels={dictionaries.en.aiOffice.mission.tree}
+        actionLabels={dictionaries.en.aiOffice.mission.overviewActions}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(htmlEn).toContain("Waiting for P02, P04")
+    expect(htmlEn).toContain('title="Waiting for P02 · TASK-202, P04 · TASK-401 to complete"')
+    expect(htmlEn).toContain("Waiting for P02 · TASK-202, TASK-401")
+    expect(htmlEn).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
 })

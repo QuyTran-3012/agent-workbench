@@ -17,6 +17,7 @@ import { isAdmin } from "@/modules/access/is-admin"
 import { shortId } from "@/modules/ai-office/display-name"
 import { initialMissionState, projectEvents } from "@/modules/ai-office/event-projection"
 import { getLatestEvents } from "@/modules/ai-office/events"
+import { extractPlanLabel } from "@/modules/ai-office/plan-progress"
 import { listPlansService, listProjectsService, listRequestsService, listTasksService } from "@/modules/ai-office/service"
 import type { TaskState } from "@/modules/ai-office/types"
 import { prisma } from "@/server/db"
@@ -118,6 +119,15 @@ export default async function AiOfficePage({
       typeof (project.deployConfig as { integrationBranch?: unknown }).integrationBranch === "string" &&
       (project.deployConfig as { integrationBranch: string }).integrationBranch.trim().length > 0
   )
+  const planLabelByPlanId = new Map<string, string>()
+  for (const p of plans) {
+    const reqTitle = requestById.get(p.requestId)?.title
+    if (reqTitle) {
+      planLabelByPlanId.set(p.id, extractPlanLabel(reqTitle))
+    }
+  }
+  const taskPlanIdByTaskId = new Map(tasks.map((t) => [t.id, t.planId]))
+
   const contextGroups = activePlans
     .filter(({ owner }) => owner.id === project?.id)
     .map(({ plan, request }) => ({
@@ -134,13 +144,29 @@ export default async function AiOfficePage({
           state,
           requiresUi: Boolean(requiresUi ?? request.requiresUi ?? false),
           browserQaRequested: Boolean(browserQaRequested ?? false),
-          dependsOn: (dependencies ?? []).map(({ dependsOnTask }) => ({
-            key: dependsOnTask.key,
-            state: dependsOnTask.state,
-            ...("merged" in dependsOnTask && typeof dependsOnTask.merged === "boolean"
-              ? { merged: dependsOnTask.merged }
-              : {}),
-          })),
+          dependsOn: (dependencies ?? []).map((dep) => {
+            const { dependsOnTask } = dep
+            const depTaskId =
+              dependsOnTask.id ??
+              ("dependsOnTaskId" in dep && typeof dep.dependsOnTaskId === "string"
+                ? dep.dependsOnTaskId
+                : undefined)
+            const depPlanId =
+              ("planId" in dependsOnTask && typeof dependsOnTask.planId === "string"
+                ? dependsOnTask.planId
+                : undefined) ?? (depTaskId ? taskPlanIdByTaskId.get(depTaskId) : undefined)
+            const isExternal = Boolean(depPlanId && depPlanId !== plan.id)
+            const planLabel = depPlanId ? planLabelByPlanId.get(depPlanId) : undefined
+            return {
+              key: dependsOnTask.key,
+              state: dependsOnTask.state,
+              ...("merged" in dependsOnTask && typeof dependsOnTask.merged === "boolean"
+                ? { merged: dependsOnTask.merged }
+                : {}),
+              ...(planLabel ? { planLabel } : {}),
+              ...(isExternal ? { isExternal: true } : {}),
+            }
+          }),
         })),
     }))
 

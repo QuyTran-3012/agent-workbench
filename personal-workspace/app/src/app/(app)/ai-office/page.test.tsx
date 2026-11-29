@@ -358,4 +358,67 @@ describe("AiOfficePage", () => {
     expect(html).toContain("Timeline")
     expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
   })
+
+  test("maps cross-plan dependency planLabel and isExternal onto contextGroups and renders plan waiting chip in vi and en", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.listProjects.mockResolvedValue([
+      { id: "p1", name: "Project 1", deployConfig: { integrationBranch: "main" } },
+    ])
+    mocks.listRequests.mockResolvedValue([
+      { id: "req-2", projectId: "p1", title: "P02-E · Backend" },
+      { id: "req-3", projectId: "p1", title: "P03 · Cross-plan UI" },
+      { id: "req-full", projectId: "p1", title: "Full Title Only" },
+    ])
+    mocks.listPlans.mockResolvedValue([
+      { id: "plan-2", requestId: "req-2", status: "active", planVersion: 1 },
+      { id: "plan-3", requestId: "req-3", status: "active", planVersion: 1 },
+      { id: "plan-full", requestId: "req-full", status: "active", planVersion: 1 },
+    ])
+    mocks.listTasks.mockResolvedValue([
+      { id: "t-202", planId: "plan-2", key: "TASK-202", title: "API", state: "RUNNING", dependencies: [] },
+      { id: "t-901", planId: "plan-full", key: "TASK-901", title: "Base", state: "COMPLETED", dependencies: [] },
+      { id: "t-301", planId: "plan-3", key: "TASK-301", title: "Prep", state: "APPROVED", dependencies: [] },
+      {
+        id: "t-302",
+        planId: "plan-3",
+        key: "TASK-302",
+        title: "UI",
+        state: "APPROVED",
+        dependencies: [
+          { dependsOnTask: { id: "t-202", key: "TASK-202", title: "API", state: "RUNNING" } },
+          { dependsOnTask: { id: "t-901", key: "TASK-901", title: "Base", state: "COMPLETED", merged: false } },
+          { dependsOnTask: { id: "t-301", key: "TASK-301", title: "Prep", state: "APPROVED" } },
+        ],
+      },
+    ])
+    mocks.getLatestEvents.mockResolvedValue([])
+
+    mocks.getLocale.mockResolvedValue("vi")
+    const elementVi = await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-3" }) })
+    const children = Array.isArray(elementVi.props.children) ? elementVi.props.children : [elementVi.props.children]
+    const missionEl = children.find(
+      (child: unknown): child is { props: { contextGroups?: Array<{ planId?: string; tasks: Array<{ id: string; dependsOn?: unknown[] }> }> } } =>
+        Boolean(child && typeof child === "object" && "props" in child && (child as { props?: { contextGroups?: unknown } }).props?.contextGroups)
+    ) as { props: { contextGroups?: Array<{ planId?: string; tasks: Array<{ id: string; dependsOn?: unknown[] }> }> } } | undefined
+    const p03Task302 = missionEl?.props.contextGroups
+      ?.find((g) => g.planId === "plan-3")
+      ?.tasks.find((t) => t.id === "t-302")
+    expect(p03Task302?.dependsOn).toEqual([
+      { key: "TASK-202", state: "RUNNING", planLabel: "P02-E", isExternal: true },
+      { key: "TASK-901", state: "COMPLETED", merged: false, planLabel: "Full Title Only", isExternal: true },
+      { key: "TASK-301", state: "APPROVED", planLabel: "P03" },
+    ])
+
+    const htmlVi = renderToString(elementVi).replace(/<!-- -->/g, "")
+    expect(htmlVi).toContain("Chờ P02-E, Full Title Only")
+    expect(htmlVi).toContain("Chờ P02-E · TASK-202, Full Title Only · TASK-901, TASK-301")
+
+    mocks.getLocale.mockResolvedValue("en")
+    const htmlEn = renderToString(
+      await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-3" }) })
+    ).replace(/<!-- -->/g, "")
+    expect(htmlEn).toContain("Waiting for P02-E, Full Title Only")
+    expect(htmlEn).toContain("Waiting for P02-E · TASK-202, Full Title Only · TASK-901, TASK-301")
+    expect(htmlEn).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
 })

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   computeBlockedBy,
   computePlanProgress,
+  extractPlanLabel,
+  formatBlockingDeps,
   pickDefaultPlanId,
   planStatusKind,
   taskStatusKind,
@@ -442,5 +444,100 @@ describe("planStatusKind", () => {
 
     expect(planStatusKind([{ state: "CANCELLED" }])).toBe("cancelled")
     expect(planStatusKind([])).toBe("waiting_approval")
+  })
+})
+
+describe("extractPlanLabel and formatBlockingDeps", () => {
+  it("extracts prefix before first ' · ' or falls back to full title", () => {
+    expect(extractPlanLabel("P03 · Cross-plan UI")).toBe("P03")
+    expect(extractPlanLabel("P02-E · API layer · Extra")).toBe("P02-E")
+    expect(extractPlanLabel("Standalone Plan")).toBe("Standalone Plan")
+  })
+
+  it("formats external blockers with planLabel and keeps own-plan blockers as raw key", () => {
+    expect(
+      formatBlockingDeps([
+        { key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true },
+        { key: "TASK-401", state: "APPROVED", planLabel: "P03" },
+        { key: "TASK-101", state: "COMPLETED", planLabel: "P01", isExternal: true },
+      ])
+    ).toEqual(["P02 · TASK-202", "TASK-401"])
+  })
+})
+
+describe("computePlanProgress waitingOnPlans", () => {
+  it("returns unique external blocking plan labels in plan order while preserving blockedByKeys", () => {
+    const plan: PlanProgressGroup = {
+      id: "req-3",
+      title: "P03 · UI Integration",
+      tasks: [
+        {
+          id: "t-301",
+          key: "TASK-301",
+          title: "First",
+          state: "APPROVED",
+          dependsOn: [
+            { key: "TASK-202", state: "RUNNING", planLabel: "P02", isExternal: true },
+          ],
+        },
+        {
+          id: "t-302",
+          key: "TASK-302",
+          title: "Second",
+          state: "APPROVED",
+          dependsOn: [
+            { key: "TASK-203", state: "APPROVED", planLabel: "P02", isExternal: true },
+            { key: "TASK-401", state: "APPROVED", planLabel: "P04", isExternal: true },
+          ],
+        },
+      ],
+    }
+
+    const res = computePlanProgress(plan)
+    expect(res.waitingOnPlans).toEqual(["P02", "P04"])
+    expect(res.blockedByKeys).toEqual(["TASK-202", "TASK-203", "TASK-401"])
+  })
+
+  it("returns empty waitingOnPlans when external blockers are completed", () => {
+    const plan: PlanProgressGroup = {
+      id: "req-3",
+      title: "P03 · UI Integration",
+      tasks: [
+        {
+          id: "t-301",
+          key: "TASK-301",
+          title: "First",
+          state: "APPROVED",
+          dependsOn: [
+            { key: "TASK-202", state: "COMPLETED", planLabel: "P02", isExternal: true },
+          ],
+        },
+      ],
+    }
+
+    const res = computePlanProgress(plan)
+    expect(res.waitingOnPlans).toEqual([])
+    expect(res.blockedByKeys).toEqual([])
+  })
+
+  it("does not count own-plan blockers in waitingOnPlans", () => {
+    const plan: PlanProgressGroup = {
+      id: "req-3",
+      title: "P03 · UI Integration",
+      tasks: [
+        { id: "t-301", key: "TASK-301", title: "First", state: "RUNNING" },
+        {
+          id: "t-302",
+          key: "TASK-302",
+          title: "Second",
+          state: "APPROVED",
+          dependsOn: [{ key: "TASK-301", state: "RUNNING", planLabel: "P03" }],
+        },
+      ],
+    }
+
+    const res = computePlanProgress(plan)
+    expect(res.waitingOnPlans).toEqual([])
+    expect(res.blockedByKeys).toEqual(["TASK-301"])
   })
 })
