@@ -476,5 +476,78 @@ describe("agent-run-files", () => {
       )
       expect(errFile?.content).toBe("Root stderr")
     })
+
+    it("attaches summary from out/ files and verification-output.md on each attempt", async () => {
+      const runDir = path.join(tempDir, "task-sum", "run-sum")
+      const outDir = path.join(runDir, "out")
+      await fs.promises.mkdir(outDir, { recursive: true })
+      await fs.promises.writeFile(
+        path.join(outDir, "changed-files.json"),
+        JSON.stringify({ files: [{ path: "src/x.ts", status: "added" }] })
+      )
+      await fs.promises.writeFile(
+        path.join(outDir, "test-report.json"),
+        JSON.stringify({ passed: 5, failed: 0, commands: [{ command: "npm test", exitCode: 0 }] })
+      )
+      await fs.promises.writeFile(
+        path.join(runDir, "verification-output.md"),
+        "## `npm run typecheck` (exit code: 0)\n"
+      )
+
+      const mockDb = {
+        aiOfficeAgentRun: {
+          findMany: async () => [
+            {
+              id: "run-sum",
+              stage: "verification",
+              status: "completed",
+              cli: "claude",
+              role: "qa-engineer",
+              startedAt: new Date("2026-11-24T10:00:00.000Z"),
+              endedAt: new Date("2026-11-24T10:01:00.000Z"),
+              exitCode: 0,
+              taskRun: { taskId: "task-sum", attempt: 1 },
+            },
+            {
+              id: "run-missing",
+              stage: "verification",
+              status: "failed",
+              cli: "claude",
+              role: "qa-engineer",
+              startedAt: new Date("2026-11-24T10:05:00.000Z"),
+              endedAt: null,
+              exitCode: 1,
+              taskRun: { taskId: "task-sum", attempt: 2 },
+            },
+          ],
+        },
+        aiOfficeEvent: { findMany: async () => [] },
+      }
+
+      const res = await listStageAttempts(
+        mockDb,
+        { taskId: "task-sum", stage: "verification" },
+        tempDir
+      )
+      expect(res.attempts[0].summary).toEqual({
+        files: [{ path: "src/x.ts", status: "added" }],
+        commands: [
+          { command: "npm test", exitCode: 0 },
+          { command: "npm run typecheck", exitCode: 0 },
+        ],
+        tests: { passed: 5, failed: 0 },
+        failures: [],
+        verdict: null,
+        findings: [],
+      })
+      expect(res.attempts[1].summary).toEqual({
+        files: [],
+        commands: [],
+        tests: { passed: null, failed: null },
+        failures: [],
+        verdict: null,
+        findings: [],
+      })
+    })
   })
 })

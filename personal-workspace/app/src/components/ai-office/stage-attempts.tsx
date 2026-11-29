@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import type {
   AgentRunAttempt,
   StageAttemptsResult,
+  StageSummary,
 } from "@/modules/ai-office/agent-run-files"
 import {
   AgentRunFileDialog,
@@ -82,6 +83,208 @@ function formatDuration(ms: number | null): string {
 function formatCost(cost: number | null): string {
   if (cost == null) return "-"
   return `$${cost.toFixed(4)}`
+}
+
+const MAX_VISIBLE_FILES = 8
+
+function hasSummaryContent(summary: StageSummary | undefined): summary is StageSummary {
+  if (!summary) return false
+  return (
+    summary.files.length > 0 ||
+    summary.commands.length > 0 ||
+    summary.tests.passed !== null ||
+    summary.tests.failed !== null ||
+    summary.failures.length > 0 ||
+    Boolean(summary.verdict) ||
+    summary.findings.length > 0
+  )
+}
+
+function getVerdictBadgeClass(verdict: string): string {
+  const v = verdict.toLowerCase()
+  if (v === "approve" || v === "approved" || v === "pass" || v === "passed") {
+    return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+  }
+  if (v === "changes" || v === "reject" || v === "rejected" || v === "fail" || v === "failed") {
+    return "bg-destructive/15 text-destructive border-destructive/30"
+  }
+  return "bg-muted text-muted-foreground border-border"
+}
+
+function getFileStatusClass(status: string): string {
+  const s = status.toLowerCase()
+  if (s === "added" || s === "created") {
+    return "text-emerald-700 dark:text-emerald-400"
+  }
+  if (s === "deleted" || s === "removed") {
+    return "text-destructive"
+  }
+  return "text-amber-700 dark:text-amber-400"
+}
+
+function AttemptResultSummary({
+  attemptId,
+  summary,
+}: {
+  attemptId: string
+  summary?: StageSummary
+}) {
+  const [filesExpanded, setFilesExpanded] = React.useState(false)
+
+  if (!hasSummaryContent(summary)) return null
+
+  const failedCommands = summary.commands.filter((c) => c.exitCode !== 0)
+  const passedCommands = summary.commands.filter((c) => c.exitCode === 0)
+  const hasTestCounts = summary.tests.passed !== null || summary.tests.failed !== null
+  const visibleFiles = filesExpanded
+    ? summary.files
+    : summary.files.slice(0, MAX_VISIBLE_FILES)
+  const hiddenFilesCount = summary.files.length - visibleFiles.length
+
+  return (
+    <div
+      data-testid={`attempt-summary-${attemptId}`}
+      className="flex flex-col gap-1.5 rounded border border-border/70 bg-muted/30 p-2 text-[11px]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold uppercase tracking-wider text-[10px] text-muted-foreground">
+          Kết quả
+        </span>
+        {summary.verdict && (
+          <span
+            data-testid={`attempt-verdict-${attemptId}`}
+            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${getVerdictBadgeClass(summary.verdict)}`}
+          >
+            {summary.verdict}
+          </span>
+        )}
+      </div>
+
+      {/* Failures first */}
+      {summary.failures.length > 0 && (
+        <div data-testid={`attempt-failures-${attemptId}`} className="flex flex-col gap-0.5">
+          {summary.failures.map((f, idx) => {
+            const firstLine =
+              f.message
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .find(Boolean) ?? ""
+            const lineText = firstLine ? `${f.name}: ${firstLine}` : f.name
+            return (
+              <div
+                key={idx}
+                title={f.message ? `${f.name}\n${f.message}` : f.name}
+                className="truncate text-destructive font-medium"
+              >
+                {lineText}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Failed commands */}
+      {failedCommands.length > 0 && (
+        <div data-testid={`attempt-failed-commands-${attemptId}`} className="flex flex-col gap-0.5">
+          {failedCommands.map((cmd, idx) => (
+            <div key={idx} className="truncate font-mono text-[10px] text-destructive">
+              {`✗ ${cmd.command} (exit ${cmd.exitCode})`}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Tests & passing commands line */}
+      {(hasTestCounts || passedCommands.length > 0) && (
+        <div
+          data-testid={`attempt-tests-commands-${attemptId}`}
+          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+        >
+          {hasTestCounts && (
+            <span className="font-medium">
+              {summary.tests.passed !== null && (
+                <span className="text-emerald-700 dark:text-emerald-400">
+                  {`${summary.tests.passed} pass`}
+                </span>
+              )}
+              {summary.tests.passed !== null && summary.tests.failed !== null && (
+                <span className="text-muted-foreground"> · </span>
+              )}
+              {summary.tests.failed !== null && (
+                <span
+                  className={
+                    summary.tests.failed > 0
+                      ? "text-destructive font-semibold"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {`${summary.tests.failed} fail`}
+                </span>
+              )}
+            </span>
+          )}
+          {passedCommands.map((cmd, idx) => (
+            <span
+              key={idx}
+              className="font-mono text-[10px] text-muted-foreground truncate max-w-full"
+            >
+              {`✓ ${cmd.command}`}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Findings */}
+      {summary.findings.length > 0 && (
+        <ul data-testid={`attempt-findings-${attemptId}`} className="flex flex-col gap-1">
+          {summary.findings.map((finding, idx) => (
+            <li
+              key={idx}
+              className="rounded border border-border/50 bg-background/60 px-1.5 py-1"
+            >
+              {finding.file && (
+                <div className="font-mono text-[10px] font-medium text-foreground break-all">
+                  {finding.file}
+                </div>
+              )}
+              <div className="text-foreground break-words">{finding.problem}</div>
+              {finding.fix && (
+                <div className="text-muted-foreground break-words">{`Sửa: ${finding.fix}`}</div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Files */}
+      {summary.files.length > 0 && (
+        <div data-testid={`attempt-files-${attemptId}`} className="flex flex-col gap-0.5">
+          {visibleFiles.map((file, idx) => (
+            <div key={idx} className="flex items-baseline gap-1.5 min-w-0">
+              <span
+                className={`shrink-0 font-mono text-[10px] font-medium ${getFileStatusClass(file.status)}`}
+              >
+                {file.status}
+              </span>
+              <span className="font-mono text-[10px] text-foreground break-all">
+                {file.path}
+              </span>
+            </div>
+          ))}
+          {summary.files.length > MAX_VISIBLE_FILES && (
+            <button
+              type="button"
+              data-testid={`btn-expand-files-${attemptId}`}
+              onClick={() => setFilesExpanded((v) => !v)}
+              className="self-start text-[10px] font-medium text-primary hover:underline pt-0.5"
+            >
+              {filesExpanded ? "Thu gọn" : `+${hiddenFilesCount} file`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function StageAttempts({
@@ -220,33 +423,6 @@ export function StageAttempts({
                   </span>
                 </div>
 
-                <div
-                  data-testid={`attempt-model-${attempt.id}`}
-                  className="text-[11px] text-muted-foreground break-words"
-                >
-                  <span className="font-medium">{labels.model ?? "Model"}: </span>
-                  {attempt.model ? `${attempt.model}${attempt.effort ? ` · ${attempt.effort}` : ""}` : (labels.modelUnknown ?? "không rõ")}
-                </div>
-
-                <div
-                  data-testid={`attempt-skills-${attempt.id}`}
-                  className="text-[11px] text-muted-foreground break-words"
-                >
-                  <span className="font-medium">{labels.skills ?? "Skill"}: </span>
-                  {attempt.skills.length > 0
-                    ? attempt.skills.join(", ")
-                    : (labels.noSkills ?? "chưa ghi nhận")}
-                </div>
-
-                {/* Tokens and Cost */}
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">
-                  <span className="font-mono">{tokensText}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground">{costText}</span>
-                    <span className="font-mono text-[10px]">{exitText}</span>
-                  </div>
-                </div>
-
                 {/* ErrorKind and Reason (wrapped, not truncated) */}
                 {(attempt.errorKind || attempt.reason) && (
                   <div
@@ -256,6 +432,9 @@ export function StageAttempts({
                     {[attempt.errorKind, attempt.reason].filter(Boolean).join(": ")}
                   </div>
                 )}
+
+                {/* Compact Result Summary */}
+                <AttemptResultSummary attemptId={attempt.id} summary={attempt.summary} />
 
                 {/* Row Action Buttons */}
                 <div className="flex items-center gap-1.5 pt-1">
@@ -292,6 +471,44 @@ export function StageAttempts({
                     {labels.logBtn ?? "Log"}
                   </Button>
                 </div>
+
+                {/* Technical details (collapsed by default) */}
+                <details
+                  data-testid={`attempt-tech-details-${attempt.id}`}
+                  className="pt-0.5 text-[11px] text-muted-foreground"
+                >
+                  <summary className="cursor-pointer select-none font-medium text-[10px] text-muted-foreground hover:text-foreground">
+                    Chi tiết kỹ thuật
+                  </summary>
+                  <div className="flex flex-col gap-1 pt-1">
+                    <div
+                      data-testid={`attempt-model-${attempt.id}`}
+                      className="text-[11px] text-muted-foreground break-words"
+                    >
+                      <span className="font-medium">{labels.model ?? "Model"}: </span>
+                      {attempt.model ? `${attempt.model}${attempt.effort ? ` · ${attempt.effort}` : ""}` : (labels.modelUnknown ?? "không rõ")}
+                    </div>
+
+                    <div
+                      data-testid={`attempt-skills-${attempt.id}`}
+                      className="text-[11px] text-muted-foreground break-words"
+                    >
+                      <span className="font-medium">{labels.skills ?? "Skill"}: </span>
+                      {attempt.skills.length > 0
+                        ? attempt.skills.join(", ")
+                        : (labels.noSkills ?? "chưa ghi nhận")}
+                    </div>
+
+                    {/* Tokens and Cost */}
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">
+                      <span className="font-mono">{tokensText}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-foreground">{costText}</span>
+                        <span className="font-mono text-[10px]">{exitText}</span>
+                      </div>
+                    </div>
+                  </div>
+                </details>
               </div>
             )
           })}

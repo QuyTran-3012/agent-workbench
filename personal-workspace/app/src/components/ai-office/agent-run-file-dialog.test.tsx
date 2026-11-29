@@ -89,4 +89,88 @@ describe("AgentRunFileDialog", () => {
     expect(html).toContain(">stderr<")
     expect(html).not.toContain("không có log cho lần chạy này")
   })
+
+  it("renders Dễ đọc view by default with Thô toggle for stream-json stdout.log", () => {
+    const streamStdout = [
+      JSON.stringify({ type: "system", subtype: "init" }),
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          content: [
+            { type: "text", text: "Đang chạy kiểm tra" },
+            { type: "tool_use", name: "Bash", input: { command: "npm test" } },
+          ],
+        },
+      }),
+      JSON.stringify({
+        type: "result",
+        is_error: false,
+        usage: { input_tokens: 50, output_tokens: 20, cache_read_input_tokens: 0 },
+      }),
+    ].join("\n")
+
+    const attemptWithStdout: AgentRunAttempt = {
+      ...baseAttempt,
+      files: { ...baseAttempt.files, stdout: true },
+    }
+
+    const readableHtml = renderToString(
+      <AgentRunFileDialog
+        open={true}
+        onOpenChange={() => {}}
+        attempt={attemptWithStdout}
+        initialKind="log"
+        initialLogTab="stdout"
+        initialFileCache={{ "stdout.log": { content: streamStdout, truncated: false } }}
+        labels={{}}
+      />
+    )
+
+    expect(readableHtml).toContain('data-testid="agent-run-log-view-toggle"')
+    expect(readableHtml).toContain("Dễ đọc")
+    expect(readableHtml).toContain("Thô")
+    expect(readableHtml).toContain('data-testid="agent-run-file-readable"')
+    expect(readableHtml).toContain("Đang chạy kiểm tra")
+    expect(readableHtml).toContain("Chạy npm test")
+    expect(readableHtml).toContain("Kết quả (ok): 50 in / 20 out")
+    expect(readableHtml).not.toContain('data-testid="agent-run-file-content"')
+
+    const rawHtml = renderToString(
+      <AgentRunFileDialog
+        open={true}
+        onOpenChange={() => {}}
+        attempt={attemptWithStdout}
+        initialKind="log"
+        initialLogTab="stdout"
+        initialLogViewMode="raw"
+        initialFileCache={{ "stdout.log": { content: streamStdout, truncated: false } }}
+        labels={{}}
+      />
+    )
+    expect(rawHtml).toContain('data-testid="agent-run-file-content"')
+    expect(rawHtml).not.toContain('data-testid="agent-run-file-readable"')
+  })
+
+  it("renders plain-text stdout.log directly without readable toggle", () => {
+    const attemptWithStdout: AgentRunAttempt = {
+      ...baseAttempt,
+      files: { ...baseAttempt.files, stdout: true },
+    }
+    const html = renderToString(
+      <AgentRunFileDialog
+        open={true}
+        onOpenChange={() => {}}
+        attempt={attemptWithStdout}
+        initialKind="log"
+        initialLogTab="stdout"
+        initialFileCache={{
+          "stdout.log": { content: "plain line 1\nplain line 2", truncated: false },
+        }}
+        labels={{}}
+      />
+    )
+    expect(html).not.toContain('data-testid="agent-run-log-view-toggle"')
+    expect(html).toContain('data-testid="agent-run-file-content"')
+    expect(html).toContain("plain line 1")
+  })
 })

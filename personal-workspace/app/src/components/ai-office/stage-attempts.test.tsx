@@ -289,4 +289,111 @@ describe("StageAttempts", () => {
     expect(html).toContain("Chưa có lần chạy nào")
     expect(html).not.toContain("data-testid=\"stage-attempts-totals\"")
   })
+
+  it("renders Kết quả summary block above buttons, failed things first, max 8 files with +N file, and collapses technical details", () => {
+    const tenFiles = Array.from({ length: 10 }, (_, i) => ({
+      path: `src/file-${i + 1}.ts`,
+      status: i === 0 ? "added" : "modified",
+    }))
+    const attemptWithSummary: AgentRunAttempt = {
+      ...sampleData.attempts[0],
+      id: "run-summary",
+      summary: {
+        files: tenFiles,
+        commands: [
+          { command: "npm run lint", exitCode: 0 },
+          { command: "npm test", exitCode: 1 },
+        ],
+        tests: { passed: 12, failed: 1 },
+        failures: [
+          {
+            name: "smoke.test.ts > HomePage",
+            message: "AssertionError: expected undefined to be 'Home'\nStack trace line",
+          },
+        ],
+        verdict: "changes",
+        findings: [
+          {
+            file: "src/file-1.ts",
+            problem: "Missing input validation",
+            fix: "Validate with zod",
+          },
+        ],
+      },
+    }
+
+    const html = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="verification"
+        labels={labels}
+        initialData={{ attempts: [attemptWithSummary], totals: sampleData.totals }}
+      />
+    )
+
+    // Kết quả appears above buttons, and Chi tiết kỹ thuật wraps tokens/cost/exit
+    const summaryIdx = html.indexOf('data-testid="attempt-summary-run-summary"')
+    const inputBtnIdx = html.indexOf('data-testid="btn-input-run-summary"')
+    const techDetailsIdx = html.indexOf('data-testid="attempt-tech-details-run-summary"')
+    expect(summaryIdx).toBeGreaterThan(-1)
+    expect(inputBtnIdx).toBeGreaterThan(summaryIdx)
+    expect(techDetailsIdx).toBeGreaterThan(inputBtnIdx)
+    expect(html).toContain("Kết quả")
+    expect(html).toContain("Chi tiết kỹ thuật")
+
+    // Failed things appear before passing tests and files
+    const failuresIdx = html.indexOf('data-testid="attempt-failures-run-summary"')
+    const failedCmdsIdx = html.indexOf('data-testid="attempt-failed-commands-run-summary"')
+    const testsCmdsIdx = html.indexOf('data-testid="attempt-tests-commands-run-summary"')
+    const findingsIdx = html.indexOf('data-testid="attempt-findings-run-summary"')
+    const filesIdx = html.indexOf('data-testid="attempt-files-run-summary"')
+    expect(failuresIdx).toBeLessThan(failedCmdsIdx)
+    expect(failedCmdsIdx).toBeLessThan(testsCmdsIdx)
+    expect(testsCmdsIdx).toBeLessThan(findingsIdx)
+    expect(findingsIdx).toBeLessThan(filesIdx)
+
+    // Failure shows test name + first line only
+    expect(html).toContain("smoke.test.ts &gt; HomePage: AssertionError: expected undefined to be &#x27;Home&#x27;")
+    // Tests line shows 12 pass · 1 fail
+    expect(html).toContain("12 pass")
+    expect(html).toContain("1 fail")
+    // Verdict & findings
+    expect(html).toContain('data-testid="attempt-verdict-run-summary"')
+    expect(html).toContain("changes")
+    expect(html).toContain("Missing input validation")
+    expect(html).toContain("Sửa: Validate with zod")
+    // Max 8 files shown + "+2 file" expand button
+    expect(html).toContain("src/file-8.ts")
+    expect(html).not.toContain("src/file-9.ts")
+    expect(html).toContain("+2 file")
+  })
+
+  it("omits Kết quả block when summary is empty", () => {
+    const emptySummaryAttempt: AgentRunAttempt = {
+      ...sampleData.attempts[0],
+      id: "run-empty-summary",
+      summary: {
+        files: [],
+        commands: [],
+        tests: { passed: null, failed: null },
+        failures: [],
+        verdict: null,
+        findings: [],
+      },
+    }
+
+    const html = renderToString(
+      <StageAttempts
+        contextId="task-101"
+        contextKind="task"
+        stage="implementation"
+        labels={labels}
+        initialData={{ attempts: [emptySummaryAttempt], totals: sampleData.totals }}
+      />
+    )
+
+    expect(html).not.toContain('data-testid="attempt-summary-run-empty-summary"')
+    expect(html).toContain("Chi tiết kỹ thuật")
+  })
 })

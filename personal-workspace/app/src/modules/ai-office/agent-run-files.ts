@@ -5,6 +5,9 @@ import * as path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { DEFAULT_ARTIFACTS_ROOT, assertSafeArtifactPath } from "./artifacts"
 import { redactSecrets } from "./adapters/claude"
+import { emptyStageSummary, readStageSummary, type StageSummary } from "./stage-summary"
+
+export type { StageSummary } from "./stage-summary"
 
 export class InvalidAgentRunFileError extends Error {
   constructor(name: string) {
@@ -44,6 +47,7 @@ export type AgentRunAttempt = {
     createdAt: string
     message: string | null
   }>
+  summary?: StageSummary
 }
 
 export interface StageAttemptsResult {
@@ -201,6 +205,7 @@ export async function listStageAttempts(
       let stdout = false
       let stderr = false
       let outputs: string[] = []
+      let summary: StageSummary = emptyStageSummary()
 
       let relDir: string | null = null
       if (taskId) {
@@ -240,6 +245,8 @@ export async function listStageAttempts(
                 )
                 .sort()
             }
+
+            summary = await readStageSummary(runDir)
           }
         } catch {
           // If directory missing or path traversal, keep defaults
@@ -287,6 +294,7 @@ export async function listStageAttempts(
           createdAt: e.createdAt,
           message: e.message,
         })),
+        summary,
       }
     })
   )

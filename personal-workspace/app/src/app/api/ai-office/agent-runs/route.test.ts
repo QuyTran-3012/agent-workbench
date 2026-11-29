@@ -100,6 +100,14 @@ describe("GET /api/ai-office/agent-runs", () => {
           costUsd: 0.005,
           files: { prompt: true, outputs: ["final-review.md"], stdout: true, stderr: false },
           events: [],
+          summary: {
+            files: [{ path: "src/a.ts", status: "modified" }],
+            commands: [{ command: "npm test", exitCode: 0 }],
+            tests: { passed: 10, failed: 0 },
+            failures: [],
+            verdict: "approved",
+            findings: [],
+          },
         },
       ],
       totals: {
@@ -121,6 +129,8 @@ describe("GET /api/ai-office/agent-runs", () => {
     const json = await res.json()
     expect(json.ok).toBe(true)
     expect(json.data.attempts.length).toBe(1)
+    expect(json.data.attempts[0].summary.verdict).toBe("approved")
+    expect(json.data.attempts[0].summary.tests).toEqual({ passed: 10, failed: 0 })
     expect(json.data.totals.runs).toBe(1)
   })
 

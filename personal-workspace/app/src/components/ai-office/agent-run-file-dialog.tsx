@@ -11,6 +11,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { AgentRunAttempt } from "@/modules/ai-office/agent-run-files"
+import {
+  formatRunLog,
+  isStreamJsonLog,
+} from "@/modules/ai-office/run-log-format"
 import type { StageAttemptsLabels } from "./stage-attempts"
 
 export type AgentRunDialogKind = "input" | "output" | "log"
@@ -21,6 +25,9 @@ export interface AgentRunFileDialogProps {
   attempt: AgentRunAttempt | null
   initialKind: AgentRunDialogKind
   labels: StageAttemptsLabels
+  initialLogTab?: "timeline" | "stdout" | "stderr"
+  initialLogViewMode?: "readable" | "raw"
+  initialFileCache?: Record<string, { content: string; truncated: boolean } | null>
 }
 
 const defaultTypeLabels: Record<string, string> = {
@@ -46,25 +53,34 @@ interface DialogContentInnerProps {
   attempt: AgentRunAttempt
   initialKind: AgentRunDialogKind
   labels: StageAttemptsLabels
+  initialLogTab?: "timeline" | "stdout" | "stderr"
+  initialLogViewMode?: "readable" | "raw"
+  initialFileCache?: Record<string, { content: string; truncated: boolean } | null>
 }
 
 function DialogContentInner({
   attempt,
   initialKind,
   labels,
+  initialLogTab = "timeline",
+  initialLogViewMode = "readable",
+  initialFileCache = {},
 }: DialogContentInnerProps) {
   const [selectedOutput, setSelectedOutput] = React.useState<string>(
     attempt.files.outputs[0] ?? ""
   )
   const [selectedLogTab, setSelectedLogTab] = React.useState<
     "timeline" | "stdout" | "stderr"
-  >("timeline")
+  >(initialLogTab)
   const [fileCache, setFileCache] = React.useState<
     Record<string, { content: string; truncated: boolean } | null>
-  >({})
+  >(initialFileCache)
   const [isLoading, setIsLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  const [logViewMode, setLogViewMode] = React.useState<"readable" | "raw">(
+    initialLogViewMode
+  )
 
   const activeFileName = React.useMemo(() => {
     if (initialKind === "input") return "prompt.md"
@@ -132,6 +148,22 @@ function DialogContentInner({
 
   const currentFileData = activeFileName ? fileCache[activeFileName] : null
 
+  const isStdoutStreamJson = React.useMemo(
+    () =>
+      activeFileName === "stdout.log" &&
+      Boolean(currentFileData?.content) &&
+      isStreamJsonLog(currentFileData?.content ?? ""),
+    [activeFileName, currentFileData]
+  )
+
+  const readableEntries = React.useMemo(
+    () =>
+      isStdoutStreamJson && currentFileData
+        ? formatRunLog(currentFileData.content)
+        : [],
+    [isStdoutStreamJson, currentFileData]
+  )
+
   const copyableText = React.useMemo(() => {
     if (initialKind === "log" && selectedLogTab === "timeline") {
       if (attempt.events.length === 0) return ""
@@ -144,8 +176,20 @@ function DialogContentInner({
         })
         .join("\n")
     }
+    if (isStdoutStreamJson && logViewMode === "readable") {
+      return readableEntries.map((entry) => entry.text).join("\n")
+    }
     return currentFileData?.content ?? ""
-  }, [attempt.events, currentFileData, initialKind, labels.events, selectedLogTab])
+  }, [
+    attempt.events,
+    currentFileData,
+    initialKind,
+    isStdoutStreamJson,
+    labels.events,
+    logViewMode,
+    readableEntries,
+    selectedLogTab,
+  ])
 
   const handleCopy = async () => {
     if (!copyableText) return
@@ -270,6 +314,39 @@ function DialogContentInner({
         </div>
       )}
 
+      {/* Readable / Raw toggle for stream-json stdout.log */}
+      {isStdoutStreamJson && (
+        <div
+          data-testid="agent-run-log-view-toggle"
+          className="flex items-center gap-1"
+        >
+          <button
+            type="button"
+            data-testid="btn-log-readable"
+            onClick={() => setLogViewMode("readable")}
+            className={`px-2 py-0.5 text-xs rounded border transition-colors ${
+              logViewMode === "readable"
+                ? "bg-primary text-primary-foreground border-primary font-semibold"
+                : "text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            Dễ đọc
+          </button>
+          <button
+            type="button"
+            data-testid="btn-log-raw"
+            onClick={() => setLogViewMode("raw")}
+            className={`px-2 py-0.5 text-xs rounded border transition-colors ${
+              logViewMode === "raw"
+                ? "bg-primary text-primary-foreground border-primary font-semibold"
+                : "text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            Thô
+          </button>
+        </div>
+      )}
+
       {/* Content area */}
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {initialKind === "log" && selectedLogTab === "timeline" ? (
@@ -302,6 +379,38 @@ function DialogContentInner({
           </div>
         ) : error ? (
           <div className="p-4 text-xs text-destructive">{error}</div>
+        ) : currentFileData && isStdoutStreamJson && logViewMode === "readable" ? (
+          <div
+            data-testid="agent-run-file-readable"
+            className="text-xs max-h-[70vh] overflow-y-auto p-3.5 rounded-md bg-muted/50 border leading-relaxed flex-1 select-text flex flex-col gap-1"
+          >
+            {readableEntries.length === 0 ? (
+              <span className="text-muted-foreground">
+                {labels.empty ?? "Không có nội dung"}
+              </span>
+            ) : (
+              readableEntries.map((entry, idx) => {
+                let rowClass = "whitespace-pre-wrap break-words text-foreground"
+                if (entry.kind === "tool") {
+                  rowClass = "font-mono text-sky-700 dark:text-sky-400 break-words"
+                } else if (entry.kind === "tool_result") {
+                  rowClass = "font-mono text-emerald-700 dark:text-emerald-400 break-words pl-2"
+                } else if (entry.kind === "error") {
+                  rowClass = "font-mono text-destructive break-words"
+                } else if (entry.kind === "result") {
+                  rowClass =
+                    "font-mono font-semibold text-emerald-700 dark:text-emerald-400 break-words pt-1 border-t border-border/50"
+                } else if (entry.kind === "raw") {
+                  rowClass = "font-mono text-muted-foreground break-words"
+                }
+                return (
+                  <div key={idx} className={rowClass}>
+                    {entry.text}
+                  </div>
+                )
+              })
+            )}
+          </div>
         ) : currentFileData ? (
           <pre
             data-testid="agent-run-file-content"
@@ -330,6 +439,9 @@ export function AgentRunFileDialog({
   attempt,
   initialKind,
   labels,
+  initialLogTab,
+  initialLogViewMode,
+  initialFileCache,
 }: AgentRunFileDialogProps) {
   if (!attempt) return null
 
@@ -341,6 +453,9 @@ export function AgentRunFileDialog({
           attempt={attempt}
           initialKind={initialKind}
           labels={labels}
+          initialLogTab={initialLogTab}
+          initialLogViewMode={initialLogViewMode}
+          initialFileCache={initialFileCache}
         />
       )}
     </Dialog>
