@@ -8,6 +8,8 @@ import { shortId, taskDisplayName } from "@/modules/ai-office/display-name"
 import {
   MISSION_STAGES,
   eventContext,
+  selectEdgeArtifacts,
+  selectEdges,
   selectLanes,
   selectNodes,
   type EdgeStatus,
@@ -194,7 +196,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const [selectedTaskId, setSelectedTaskId] = useState<string>(initialSelection.taskId)
 
   const rawState = useMissionStore(store, (s) => s)
-  const edges = rawState.edges
   const tasks = rawState.tasks
   const log = rawState.log
   const allNodes = rawState.nodes
@@ -518,6 +519,47 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   }, [selectedTaskItem, usesIntegrationBranch])
   const hideStageDiagram = Boolean(liveContextGroups && isProjectContext)
 
+  const activityEdges = useMemo(() => {
+    if (!scopedContextIds) return {}
+    return selectEdges(rawState, scopedContextIds)
+  }, [rawState, scopedContextIds])
+
+  const flowEdges = useMemo(() => {
+    if (isProjectContext) return {}
+    if (isRequestContext) return selectEdges(rawState, [currentContext])
+    return activityEdges
+  }, [isProjectContext, isRequestContext, rawState, currentContext, activityEdges])
+
+  const flowEdgeArtifacts = useMemo(() => {
+    if (isProjectContext) return {}
+    if (isRequestContext) return selectEdgeArtifacts(rawState, [currentContext])
+    if (!scopedContextIds) return {}
+    return selectEdgeArtifacts(rawState, scopedContextIds)
+  }, [isProjectContext, isRequestContext, rawState, currentContext, scopedContextIds])
+
+  const activityNodes = useMemo(() => {
+    if (!scopedContextIds) return {}
+    if (isTaskContext) return nodes
+    const merged: MissionState["nodes"] = {}
+    for (const [k, n] of Object.entries(allNodes ?? {})) {
+      const idx = k.indexOf(":")
+      if (idx <= 0) continue
+      const ctx = k.slice(0, idx)
+      if (!scopedContextIds.has(ctx)) continue
+      const stage = k.slice(idx + 1)
+      const prev = merged[stage]
+      if (!prev || (n.startedAt && (!prev.startedAt || n.startedAt > prev.startedAt))) {
+        merged[stage] = n
+      }
+    }
+    return merged
+  }, [scopedContextIds, isTaskContext, nodes, allNodes])
+
+  const activityLog = useMemo(() => {
+    if (!scopedContextIds) return []
+    return log.filter((e) => scopedContextIds.has(e.contextId ?? eventContext(e)))
+  }, [log, scopedContextIds])
+
   return (
     <div className="flex flex-col gap-4" data-testid="mission-control">
       <div className="flex flex-col gap-1.5">
@@ -654,8 +696,8 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           <div className="hidden md:block">
             <FlowCanvas
               nodes={nodes}
-              edges={edges}
-              edgeArtifacts={rawState.edgeArtifacts}
+              edges={flowEdges}
+              edgeArtifacts={flowEdgeArtifacts}
               labels={labels}
               lanes={hasLanes ? diagramLanes : undefined}
               contextId={canvasContextId}
@@ -719,9 +761,10 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         </>
       )}
       <ActivityTabs
-        edges={edges}
-        nodes={nodes}
-        log={log}
+        hasContext={!isProjectContext}
+        edges={activityEdges}
+        nodes={activityNodes}
+        log={activityLog}
         stageLabel={stageLabel}
         edgeLabels={labels.edge}
         emptyLogLabel={labels.empty}

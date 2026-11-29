@@ -5,6 +5,7 @@ import { Position, type EdgeProps, type Node, type NodeProps } from "@xyflow/rea
 import {
   DEFAULT_EXECUTION_STAGES,
   DEFAULT_PLANNING_STAGES,
+  FLOW_FIT_VIEW_OPTIONS,
   FlowCanvas,
   FlowDetailsPanel,
   FlowStageNode,
@@ -877,6 +878,47 @@ describe("FlowCanvas component", () => {
       expect(panelMatch).not.toBeNull()
       expect(panelMatch![1]).not.toContain("absolute")
       expect(panelMatch![1]).toContain("w-full")
+    })
+
+    it("caps fitView zoom at 1 and sizes planning-only canvas height from actual node rows without inflating full execution diagram", () => {
+      expect(FLOW_FIT_VIEW_OPTIONS).toEqual({ maxZoom: 1 })
+
+      const planning3 = buildFlowLayout({
+        lanes: { planning: ["requirements", "architecture", "planning"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "request",
+      })
+      expect(planning3.canvasHeight).toBe(200)
+
+      const planningHtml = renderToString(
+        <FlowCanvas
+          lanes={{ planning: ["requirements", "architecture", "planning"] }}
+          nodes={{}}
+          labels={labels}
+          contextKind="request"
+        />
+      )
+      expect(planningHtml).toMatch(/style="height:\s*200px/)
+
+      const planning2Rows = buildFlowLayout({
+        lanes: { planning: ["s1", "s2", "s3", "s4", "s5", "s6", "s7"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "request",
+      })
+      expect(planning2Rows.canvasHeight).toBe(340)
+
+      const fullExecution = buildFlowLayout({
+        lanes: { execution: ["implementation", "verification", "security", "git", "final-review"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "task",
+      })
+      expect(fullExecution.canvasHeight).toBe(640)
     })
   })
 })

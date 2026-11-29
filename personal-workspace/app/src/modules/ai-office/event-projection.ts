@@ -40,21 +40,36 @@ export interface ProjectedTask {
   reason?: string
 }
 
+export type ProjectedLogEntry = EventRecord & { contextId?: string }
+
 export interface MissionState {
   lastEventId: string | null
   latestContext?: string | null
   nodes: Record<string, StageNode>
   edges: Record<string, EdgeStatus>
+  edgesByContext?: Record<string, Record<string, EdgeStatus>>
   edgeArtifacts?: Record<string, string[]>
+  edgeArtifactsByContext?: Record<string, Record<string, string[]>>
   tasks: Record<string, ProjectedTask>
   lanes?: Record<string, { planning?: string[]; execution?: string[] }>
-  log: EventRecord[]
+  log: ProjectedLogEntry[]
 }
 
 const LOG_MAX = 500
 
 export function initialMissionState(): MissionState {
-  return { lastEventId: null, latestContext: null, nodes: {}, edges: {}, edgeArtifacts: {}, tasks: {}, lanes: {}, log: [] }
+  return {
+    lastEventId: null,
+    latestContext: null,
+    nodes: {},
+    edges: {},
+    edgesByContext: {},
+    edgeArtifacts: {},
+    edgeArtifactsByContext: {},
+    tasks: {},
+    lanes: {},
+    log: [],
+  }
 }
 
 function safeIso(v: unknown): string | undefined {
@@ -160,6 +175,58 @@ export function selectLanes(
   return state.lanes?.[targetContext] ?? {}
 }
 
+const EDGE_STATUS_PRIORITY: Record<EdgeStatus, number> = {
+  idle: 0,
+  completed: 1,
+  transferring: 2,
+  failed: 3,
+}
+
+/**
+ * Select handoff edges belonging to any of the given context IDs.
+ * When multiple contexts share the same edge key, higher-severity status wins
+ * (failed > transferring > completed > idle).
+ */
+export function selectEdges(
+  projection: MissionState,
+  contextIds: Iterable<string>
+): Record<string, EdgeStatus> {
+  if (!projection?.edgesByContext) return {}
+  const res: Record<string, EdgeStatus> = {}
+  for (const ctx of contextIds) {
+    const ctxEdges = projection.edgesByContext[ctx]
+    if (!ctxEdges) continue
+    for (const [edgeKey, status] of Object.entries(ctxEdges)) {
+      const existing = res[edgeKey]
+      if (!existing || EDGE_STATUS_PRIORITY[status] > EDGE_STATUS_PRIORITY[existing]) {
+        res[edgeKey] = status
+      }
+    }
+  }
+  return res
+}
+
+/**
+ * Select handoff edge artifacts belonging to any of the given context IDs.
+ */
+export function selectEdgeArtifacts(
+  projection: MissionState,
+  contextIds: Iterable<string>
+): Record<string, string[]> {
+  if (!projection?.edgeArtifactsByContext) return {}
+  const res: Record<string, string[]> = {}
+  for (const ctx of contextIds) {
+    const ctxArts = projection.edgeArtifactsByContext[ctx]
+    if (!ctxArts) continue
+    for (const [edgeKey, arts] of Object.entries(ctxArts)) {
+      if (arts.length > 0) {
+        res[edgeKey] = arts
+      }
+    }
+  }
+  return res
+}
+
 function parseStageArray(val: unknown): string[] | undefined {
   if (!Array.isArray(val)) return undefined
   for (const item of val) {
@@ -181,20 +248,26 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
   let latestContext = state.latestContext ?? null
   const nodes = { ...state.nodes }
   const edges = { ...state.edges }
+  const edgesByContext: Record<string, Record<string, EdgeStatus>> = {
+    ...(state.edgesByContext ?? {}),
+  }
   const edgeArtifacts = { ...state.edgeArtifacts }
+  const edgeArtifactsByContext: Record<string, Record<string, string[]>> = {
+    ...(state.edgeArtifactsByContext ?? {}),
+  }
   const tasks = { ...state.tasks }
   const lanes: Record<string, { planning?: string[]; execution?: string[] }> = {
     ...(state.lanes ?? {}),
   }
-  const added: EventRecord[] = []
+  const added: ProjectedLogEntry[] = []
 
   for (const e of events) {
     const id = BigInt(e.id)
     if (last !== null && id <= last) continue
     last = id
-    added.push(e)
 
     const ctx = eventContext(e)
+    added.push({ ...e, contextId: ctx })
     latestContext = ctx
 
     const p = e.payload ?? {}
@@ -229,11 +302,20 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
         const to = str(p.toStage)
         if (from && to) {
           const edgeKey = `${from}->${to}`
-          edges[edgeKey] =
+          const edgeStatus: EdgeStatus =
             e.type === "handoff.created" ? "transferring" : e.type === "handoff.accepted" ? "completed" : "failed"
+          edges[edgeKey] = edgeStatus
+          edgesByContext[ctx] = {
+            ...(edgesByContext[ctx] ?? {}),
+            [edgeKey]: edgeStatus,
+          }
           const arts = extractArtifacts(p.artifacts)
           if (arts.length > 0) {
             edgeArtifacts[edgeKey] = arts
+            edgeArtifactsByContext[ctx] = {
+              ...(edgeArtifactsByContext[ctx] ?? {}),
+              [edgeKey]: arts,
+            }
           }
         }
         break
@@ -318,7 +400,9 @@ export function projectEvents(state: MissionState, events: EventRecord[]): Missi
     latestContext,
     nodes,
     edges,
+    edgesByContext,
     edgeArtifacts,
+    edgeArtifactsByContext,
     tasks,
     lanes,
     log: [...state.log, ...added].slice(-LOG_MAX),

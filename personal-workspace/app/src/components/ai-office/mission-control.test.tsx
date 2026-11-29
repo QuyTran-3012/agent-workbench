@@ -691,4 +691,97 @@ describe("MissionControl", () => {
     expect(htmlTask).toContain('data-testid="activity-tabs"')
     expect(htmlTask).not.toContain("Blocked task")
   })
+
+  it("scopes ActivityTabs handoffs and log to the selected plan or task, and shows empty state on All plans", () => {
+    const multiPlanEvents = projectEvents(initialMissionState(), [
+      {
+        id: "1",
+        projectId: "p",
+        requestId: "req-1",
+        type: "handoff.accepted",
+        payload: { fromStage: "requirements", toStage: "architecture" },
+        createdAt: new Date(0),
+      },
+      ev("2", "handoff.accepted", { fromStage: "implementation", toStage: "verification" }, "t1"),
+      ev("3", "handoff.rejected", { fromStage: "verification", toStage: "security" }, "t2"),
+    ])
+
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Active",
+        tasks: [
+          { id: "t1", key: "TASK-101", title: "First", state: "COMPLETED" },
+          { id: "t2", key: "TASK-102", title: "Second", state: "FAILED" },
+        ],
+      },
+      {
+        id: "req-10",
+        title: "P10 · Never Ran",
+        tasks: [{ id: "t10", key: "TASK-1001", title: "Untouched", state: "WAITING_APPROVAL" }],
+      },
+    ]
+
+    // 1. Plan P10 that never ran: no handoff edges from P01, 0 log lines
+    const htmlP10 = renderToString(
+      <MissionControl
+        initialState={multiPlanEvents}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-10"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlP10).toContain("Chưa có bàn giao nào")
+    expect(htmlP10).toContain("Nhật ký (0)")
+    expect(htmlP10).not.toContain("handoff-edge-")
+
+    // 2. Plan P01: includes planning handoff + t1 & t2 task handoffs, all 3 log lines
+    const htmlP01 = renderToString(
+      <MissionControl
+        initialState={multiPlanEvents}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlP01).toContain("Handoff (3)")
+    expect(htmlP01).toContain("Nhật ký (3)")
+    expect(htmlP01).toContain('data-testid="handoff-edge-implementation-&gt;verification"')
+    expect(htmlP01).toContain('data-testid="handoff-edge-verification-&gt;security"')
+
+    // 3. Task t1 only: includes only t1 handoff and t1 log line
+    const htmlT1 = renderToString(
+      <MissionControl
+        initialState={multiPlanEvents}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlT1).toContain("Handoff (1)")
+    expect(htmlT1).toContain("Nhật ký (1)")
+    expect(htmlT1).toContain('data-testid="handoff-edge-implementation-&gt;verification"')
+    expect(htmlT1).not.toContain('data-testid="handoff-edge-verification-&gt;security"')
+
+    // 4. All plans ("project"): shows empty state message and no handoffs
+    const htmlProject = renderToString(
+      <MissionControl
+        initialState={multiPlanEvents}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="project"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlProject).toContain("Chọn một plan hoặc task để xem hoạt động")
+    expect(htmlProject).not.toContain("handoff-edge-")
+    expect(htmlProject).toContain("Nhật ký (0)")
+  })
 })

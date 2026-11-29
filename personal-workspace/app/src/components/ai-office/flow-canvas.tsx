@@ -764,8 +764,17 @@ export function buildFlowLayout({
     currentY += (laneRowCount - 1) * ROW_GAP + NODE_HEIGHT + LANE_GAP
   })
 
-  return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight: Math.max(390, currentY + 40) }
+  const canvasHeight =
+    drawnLanes.length === 0
+      ? 200
+      : drawnLanes.length === 1
+        ? currentY - LANE_GAP + 40
+        : Math.max(390, currentY + 40)
+
+  return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight }
 }
+
+export const FLOW_FIT_VIEW_OPTIONS = { maxZoom: 1 } as const
 
 export interface FlowCanvasProps {
   lanes?: {
@@ -942,6 +951,7 @@ export function FlowCanvas({
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
+          fitViewOptions={FLOW_FIT_VIEW_OPTIONS}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={true}

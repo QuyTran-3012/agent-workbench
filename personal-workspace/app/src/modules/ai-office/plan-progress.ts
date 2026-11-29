@@ -89,27 +89,32 @@ export function computePlanProgress(
     nonCancelled.find((t) => ACTIVE_TASK_STATES.has(t.state)) ?? null
   const isFullyCompleted = total > 0 && completed === total
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+  const remaining = nonCancelled.filter((t) => t.state !== "COMPLETED")
+  const allWaitingApproval =
+    remaining.length > 0 &&
+    remaining.every((t) => t.state === "WAITING_APPROVAL")
 
   const blockedTasks: BlockedTaskInfo[] = []
   const blockedKeySet = new Set<string>()
   const blockedByKeys: string[] = []
 
-  for (const task of nonCancelled) {
-    if (task.state === "COMPLETED") continue
-    const blockedBy = computeBlockedBy(
-      task.dependsOn,
-      opts?.usesIntegrationBranch
-    )
-    if (blockedBy.length > 0) {
-      blockedTasks.push({
-        taskId: task.id,
-        taskKey: task.key,
-        blockedBy,
-      })
-      for (const key of blockedBy) {
-        if (!blockedKeySet.has(key)) {
-          blockedKeySet.add(key)
-          blockedByKeys.push(key)
+  if (!allWaitingApproval) {
+    for (const task of remaining) {
+      const blockedBy = computeBlockedBy(
+        task.dependsOn,
+        opts?.usesIntegrationBranch
+      )
+      if (blockedBy.length > 0) {
+        blockedTasks.push({
+          taskId: task.id,
+          taskKey: task.key,
+          blockedBy,
+        })
+        for (const key of blockedBy) {
+          if (!blockedKeySet.has(key)) {
+            blockedKeySet.add(key)
+            blockedByKeys.push(key)
+          }
         }
       }
     }
@@ -126,6 +131,9 @@ export function computePlanProgress(
   } else if (isFullyCompleted) {
     statusKind = "completed"
     statusLabel = "Đã xong"
+  } else if (allWaitingApproval) {
+    statusKind = "waiting"
+    statusLabel = "Chờ duyệt"
   }
 
   return {
@@ -145,8 +153,10 @@ export function computePlanProgress(
 /**
  * Pick the default plan context on first load:
  * 1. The plan with a running task (or active run-all loop)
- * 2. Else the newest plan that is not fully COMPLETED
- * 3. Else "project" ("All plans")
+ * 2. Else among plans with at least one APPROVED task, the one with the most
+ *    APPROVED tasks (ties broken by newest createdAt)
+ * 3. Else the newest plan that is not fully COMPLETED
+ * 4. Else "project" ("All plans")
  */
 export function pickDefaultPlanId(
   plans: PlanProgressGroup[],
@@ -169,15 +179,36 @@ export function pickDefaultPlanId(
   const runningPlan = summaries.find((item) => item.progress.runningTask !== null)
   if (runningPlan) return runningPlan.plan.id
 
+  const createdAtMs = (plan: PlanProgressGroup): number => {
+    if (plan.createdAt === undefined) return -Infinity
+    const ms = new Date(plan.createdAt).getTime()
+    return Number.isNaN(ms) ? -Infinity : ms
+  }
+
+  const withApproved = summaries
+    .map((item) => ({
+      plan: item.plan,
+      approvedCount: item.plan.tasks.filter((t) => t.state === "APPROVED").length,
+    }))
+    .filter((item) => item.approvedCount > 0)
+
+  if (withApproved.length > 0) {
+    withApproved.sort((a, b) => {
+      if (b.approvedCount !== a.approvedCount) {
+        return b.approvedCount - a.approvedCount
+      }
+      return createdAtMs(b.plan) - createdAtMs(a.plan)
+    })
+    return withApproved[0].plan.id
+  }
+
   const incomplete = summaries.filter((item) => !item.progress.isFullyCompleted)
   if (incomplete.length === 0) return "project"
 
   const withDates = incomplete.filter((item) => item.plan.createdAt !== undefined)
   if (withDates.length > 0) {
     withDates.sort(
-      (a, b) =>
-        new Date(b.plan.createdAt!).getTime() -
-        new Date(a.plan.createdAt!).getTime()
+      (a, b) => createdAtMs(b.plan) - createdAtMs(a.plan)
     )
     return withDates[0].plan.id
   }

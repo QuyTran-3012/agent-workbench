@@ -34,6 +34,8 @@ export interface ActivityTabsProps {
   stageLabel: (s: string) => string
   edgeLabels: Record<EdgeStatus, string>
   emptyLogLabel: string
+  hasContext?: boolean
+  emptyContextLabel?: string
   defaultTab?: ActivityTabId
   now?: number
 }
@@ -45,6 +47,8 @@ export function ActivityTabs({
   stageLabel,
   edgeLabels,
   emptyLogLabel,
+  hasContext = true,
+  emptyContextLabel = "Chọn một plan hoặc task để xem hoạt động",
   defaultTab = "handoff",
   now,
 }: ActivityTabsProps) {
@@ -111,7 +115,11 @@ export function ActivityTabs({
 
       {activeTab === "handoff" && (
         <div role="tabpanel" data-testid="activity-panel-handoff" className="min-w-0">
-          {sortedEdgeKeys.length > 0 ? (
+          {!hasContext ? (
+            <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
+              {emptyContextLabel}
+            </p>
+          ) : sortedEdgeKeys.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {sortedEdgeKeys.map((k) => {
                 const [from, to] = k.split("->")
@@ -143,7 +151,11 @@ export function ActivityTabs({
 
       {activeTab === "timeline" && (
         <div role="tabpanel" data-testid="activity-panel-timeline" className="min-w-0">
-          {startedStages.length > 0 ? (
+          {!hasContext ? (
+            <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
+              {emptyContextLabel}
+            </p>
+          ) : startedStages.length > 0 ? (
             <ol className="flex flex-col gap-1.5 text-xs">
               {startedStages.map((s) => {
                 const startedAt = nodes[s].startedAt!
@@ -169,15 +181,21 @@ export function ActivityTabs({
 
       {activeTab === "log" && (
         <div role="tabpanel" data-testid="activity-panel-log" className="min-w-0">
-          <pre
-            tabIndex={0}
-            data-testid="terminal-viewer"
-            className="max-h-64 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs"
-          >
-            {logLines.length > 0
-              ? logLines.map((e) => `#${e.id} ${e.type}`).join("\n")
-              : emptyLogLabel}
-          </pre>
+          {!hasContext ? (
+            <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
+              {emptyContextLabel}
+            </p>
+          ) : (
+            <pre
+              tabIndex={0}
+              data-testid="terminal-viewer"
+              className="max-h-64 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs"
+            >
+              {logLines.length > 0
+                ? logLines.map((e) => `#${e.id} ${e.type}`).join("\n")
+                : emptyLogLabel}
+            </pre>
+          )}
         </div>
       )}
     </section>

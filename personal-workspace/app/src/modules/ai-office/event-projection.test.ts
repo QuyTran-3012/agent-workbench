@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { initialMissionState, MISSION_STAGES, projectEvents, selectLanes, selectNodes } from "./event-projection"
+import {
+  initialMissionState,
+  MISSION_STAGES,
+  projectEvents,
+  selectEdgeArtifacts,
+  selectEdges,
+  selectLanes,
+  selectNodes,
+} from "./event-projection"
 import type { EventRecord } from "./types"
 
 let n = 0
@@ -284,5 +292,62 @@ describe("projectEvents", () => {
       title: "Cancel me",
       state: "CANCELLED",
     })
+  })
+
+  it("tracks contextId on log entries and scopes edges/artifacts per context via edgesByContext and selectEdges", () => {
+    const s = projectEvents(initialMissionState(), [
+      {
+        id: "1",
+        projectId: "p",
+        requestId: "req-1",
+        type: "handoff.accepted",
+        payload: { fromStage: "requirements", toStage: "architecture", artifacts: ["req.md"] },
+        createdAt: new Date(0),
+      },
+      {
+        id: "2",
+        projectId: "p",
+        taskId: "t1",
+        type: "handoff.accepted",
+        payload: { fromStage: "implementation", toStage: "verification", artifacts: ["diff.patch"] },
+        createdAt: new Date(0),
+      },
+      {
+        id: "3",
+        projectId: "p",
+        taskId: "t2",
+        type: "handoff.rejected",
+        payload: { fromStage: "implementation", toStage: "verification" },
+        createdAt: new Date(0),
+      },
+    ])
+
+    // Log entries carry contextId
+    expect(s.log.map((entry) => entry.contextId)).toEqual(["req-1", "t1", "t2"])
+
+    // Global edges remain intact
+    expect(s.edges["requirements->architecture"]).toBe("completed")
+    expect(s.edges["implementation->verification"]).toBe("failed")
+
+    // Context-scoped selection returns only matching contexts
+    expect(selectEdges(s, ["t1"])).toEqual({
+      "implementation->verification": "completed",
+    })
+    expect(selectEdges(s, ["req-1", "t1"])).toEqual({
+      "requirements->architecture": "completed",
+      "implementation->verification": "completed",
+    })
+    // Empty for a plan that never ran
+    expect(selectEdges(s, ["req-10", "t10"])).toEqual({})
+
+    // Merging multiple tasks prefers failed over completed
+    expect(selectEdges(s, ["t1", "t2"])).toEqual({
+      "implementation->verification": "failed",
+    })
+
+    expect(selectEdgeArtifacts(s, ["req-1"])).toEqual({
+      "requirements->architecture": ["req.md"],
+    })
+    expect(selectEdgeArtifacts(s, ["req-10"])).toEqual({})
   })
 })

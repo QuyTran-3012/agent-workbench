@@ -147,6 +147,51 @@ describe("computePlanProgress", () => {
       { taskId: "t2", taskKey: "TASK-302", blockedBy: ["TASK-301"] },
     ])
   })
+
+  it("returns 'Chờ duyệt' and clears blockedByKeys when all non-cancelled, non-completed tasks are WAITING_APPROVAL", () => {
+    const plan: PlanProgressGroup = {
+      id: "req-4",
+      title: "P04 · Waiting Approval",
+      tasks: [
+        { id: "t0", key: "TASK-400", title: "Done", state: "COMPLETED" },
+        { id: "t1", key: "TASK-401", title: "A", state: "WAITING_APPROVAL" },
+        {
+          id: "t2",
+          key: "TASK-402",
+          title: "B",
+          state: "WAITING_APPROVAL",
+          dependsOn: [{ key: "TASK-401", state: "WAITING_APPROVAL" }],
+        },
+        { id: "t3", key: "TASK-403", title: "Drop", state: "CANCELLED" },
+      ],
+    }
+    const res = computePlanProgress(plan)
+    expect(res.statusKind).toBe("waiting")
+    expect(res.statusLabel).toBe("Chờ duyệt")
+    expect(res.blockedByKeys).toEqual([])
+    expect(res.blockedTasks).toEqual([])
+  })
+
+  it("keeps blockedByKeys when one task is APPROVED and another is blocked by dependency", () => {
+    const plan: PlanProgressGroup = {
+      id: "req-5",
+      title: "P05 · Mixed",
+      tasks: [
+        { id: "t1", key: "TASK-501", title: "A", state: "APPROVED" },
+        {
+          id: "t2",
+          key: "TASK-502",
+          title: "B",
+          state: "APPROVED",
+          dependsOn: [{ key: "TASK-501", state: "APPROVED" }],
+        },
+      ],
+    }
+    const res = computePlanProgress(plan)
+    expect(res.statusKind).toBe("waiting")
+    expect(res.statusLabel).toBe("Đang chờ")
+    expect(res.blockedByKeys).toEqual(["TASK-501"])
+  })
 })
 
 describe("pickDefaultPlanId", () => {
@@ -168,13 +213,71 @@ describe("pickDefaultPlanId", () => {
     expect(pickDefaultPlanId(plans)).toBe("req-2")
   })
 
-  it("picks the newest non-completed plan when none is running", () => {
+  it("picks the plan with at least one APPROVED task over a newer plan with none", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-3",
+        title: "P03",
+        createdAt: "2026-11-25T00:00:00Z",
+        tasks: [{ id: "t1", key: "T-1", title: "A", state: "APPROVED" }],
+      },
+      {
+        id: "req-10",
+        title: "P10",
+        createdAt: "2026-11-29T00:00:00Z",
+        tasks: [{ id: "t2", key: "T-2", title: "B", state: "WAITING_APPROVAL" }],
+      },
+    ]
+    expect(pickDefaultPlanId(plans)).toBe("req-3")
+  })
+
+  it("picks the plan with the most APPROVED tasks, breaking ties by newest createdAt", () => {
+    const mostApproved: PlanProgressGroup[] = [
+      {
+        id: "req-few-new",
+        title: "P02",
+        createdAt: "2026-11-29T00:00:00Z",
+        tasks: [{ id: "t1", key: "T-1", title: "A", state: "APPROVED" }],
+      },
+      {
+        id: "req-many-old",
+        title: "P01",
+        createdAt: "2026-11-20T00:00:00Z",
+        tasks: [
+          { id: "t2", key: "T-2", title: "B", state: "APPROVED" },
+          { id: "t3", key: "T-3", title: "C", state: "APPROVED" },
+        ],
+      },
+    ]
+    expect(pickDefaultPlanId(mostApproved)).toBe("req-many-old")
+
+    const tieApproved: PlanProgressGroup[] = [
+      {
+        id: "req-tie-old",
+        title: "P01",
+        createdAt: "2026-11-25T00:00:00Z",
+        tasks: [
+          { id: "t1", key: "T-1", title: "A", state: "APPROVED" },
+          { id: "t2", key: "T-2", title: "B", state: "PLANNED" },
+        ],
+      },
+      {
+        id: "req-tie-new",
+        title: "P02",
+        createdAt: "2026-11-28T00:00:00Z",
+        tasks: [{ id: "t3", key: "T-3", title: "C", state: "APPROVED" }],
+      },
+    ]
+    expect(pickDefaultPlanId(tieApproved)).toBe("req-tie-new")
+  })
+
+  it("picks the newest non-completed plan when none is running and none has APPROVED tasks", () => {
     const plans: PlanProgressGroup[] = [
       {
         id: "req-1",
         title: "P01",
         createdAt: "2026-11-26T00:00:00Z",
-        tasks: [{ id: "t1", key: "T-1", title: "A", state: "APPROVED" }],
+        tasks: [{ id: "t1", key: "T-1", title: "A", state: "WAITING_APPROVAL" }],
       },
       {
         id: "req-2",

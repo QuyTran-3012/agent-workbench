@@ -68,7 +68,8 @@ function PlanProgressRow({
           </span>
         )}
 
-        {progress.blockedByKeys.length > 0 && (
+        {progress.blockedByKeys.length > 0 &&
+          progress.statusLabel !== "Chờ duyệt" && (
           <span
             data-testid={`plan-progress-blocked-${plan.id}`}
             className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 whitespace-nowrap"

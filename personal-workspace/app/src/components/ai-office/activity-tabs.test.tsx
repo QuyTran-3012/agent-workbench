@@ -96,4 +96,22 @@ describe("ActivityTabs", () => {
     expect(formatRelativeTimeVi("2026-11-29T10:00:00Z", now)).toBe("2 giờ trước")
     expect(formatRelativeTimeVi("2026-11-27T12:00:00Z", now)).toBe("2 ngày trước")
   })
+
+  it("shows empty context prompt when hasContext is false", () => {
+    const html = renderToString(
+      <ActivityTabs
+        edges={{}}
+        nodes={{}}
+        log={[]}
+        stageLabel={(s) => s}
+        edgeLabels={edgeLabels}
+        emptyLogLabel="Không có sự kiện"
+        hasContext={false}
+      />
+    )
+
+    expect(html).toContain('data-testid="activity-empty-context"')
+    expect(html).toContain("Chọn một plan hoặc task để xem hoạt động")
+    expect(html).not.toContain("Chưa có bàn giao nào")
+  })
 })
