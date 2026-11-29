@@ -30,6 +30,7 @@
       "npm --prefix mekong-contractors/app run db:status",
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p07-a.test.ts",
       "npm --prefix mekong-contractors/app run test -- tests/db/p07-a.test.ts",
       "npm --prefix mekong-contractors/app run test:integration",
@@ -102,6 +103,7 @@
     "verification": [
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p07-b.test.ts",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-b.spec.ts",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-verifier-replacement.spec.ts",
@@ -183,9 +185,12 @@
     "verification": [
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p07-c.test.ts",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-c.spec.ts",
-      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-c.spec.ts --grep \"axe serious-critical\""
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-c.spec.ts --grep \"axe serious-critical\"",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p04-c.spec.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-c.spec.ts"
     ],
     "workflow": "frontend-implementation",
     "requiresUi": true,

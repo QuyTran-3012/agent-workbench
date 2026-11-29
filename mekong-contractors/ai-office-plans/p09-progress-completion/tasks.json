@@ -18,6 +18,7 @@
       "npm --prefix mekong-contractors/app run db:status",
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p09-a.test.ts",
       "npm --prefix mekong-contractors/app run test -- tests/db/p09-a.test.ts",
       "npm --prefix mekong-contractors/app run test:integration"
@@ -86,9 +87,12 @@
     "verification": [
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p09-b.test.ts",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-b.spec.ts",
-      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-b.spec.ts --grep \"axe serious-critical\""
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-b.spec.ts --grep \"axe serious-critical\"",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-a.spec.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-c.spec.ts"
     ],
     "workflow": "frontend-implementation",
     "requiresUi": true,
@@ -164,9 +168,12 @@
     "verification": [
       "npm --prefix mekong-contractors/app run lint",
       "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
       "npm --prefix mekong-contractors/app run test -- tests/p09-c.test.ts",
       "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-c.spec.ts",
-      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-c.spec.ts --grep \"axe serious-critical\""
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p09-c.spec.ts --grep \"axe serious-critical\"",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-c.spec.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p07-c.spec.ts"
     ],
     "workflow": "frontend-implementation",
     "requiresUi": true,
