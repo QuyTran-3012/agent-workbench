@@ -11,6 +11,8 @@ import {
   DEFAULT_EXECUTION_STAGES,
   DEFAULT_PLANNING_STAGES,
   FLOW_FIT_VIEW_OPTIONS,
+  FLOW_MIN_ZOOM,
+  FLOW_PANEL_SIDE_BREAKPOINT,
   FlowCanvas,
   FlowDetailsBar,
   FlowDetailsPanel,
@@ -22,6 +24,7 @@ import {
   MAX_PER_ROW,
   buildFlowLayout,
   resolveEdgeStatus,
+  resolveFlowPanelLayout,
   type FlowCanvasLabels,
   type FlowStageNodeData,
 } from "./flow-canvas"
@@ -1109,6 +1112,78 @@ describe("FlowCanvas component", () => {
         />
       )
       expect(html).not.toContain('data-testid="flow-details-panel"')
+    })
+
+    it("keeps FLOW_MIN_ZOOM at 0.6 or above and decides side vs stacked panel layout from container width", () => {
+      expect(FLOW_MIN_ZOOM).toBeGreaterThanOrEqual(0.6)
+      expect(FLOW_PANEL_SIDE_BREAKPOINT).toBe(900)
+
+      expect(resolveFlowPanelLayout(undefined)).toBe("side")
+      expect(resolveFlowPanelLayout(null)).toBe("side")
+      expect(resolveFlowPanelLayout(0)).toBe("side")
+      expect(resolveFlowPanelLayout(430)).toBe("stacked")
+      expect(resolveFlowPanelLayout(720)).toBe("stacked")
+      expect(resolveFlowPanelLayout(899)).toBe("stacked")
+      expect(resolveFlowPanelLayout(900)).toBe("side")
+      expect(resolveFlowPanelLayout(1298)).toBe("side")
+    })
+
+    it("renders side-by-side wrapper with flex-1 self-stretch min-h-[420px], h-full canvas, and panel after diagram", () => {
+      for (const selected of [null, { type: "node" as const, stage: "implementation" }]) {
+        const html = renderToString(
+          <FlowCanvas
+            nodes={{ implementation: { status: "running" } }}
+            labels={labels}
+            selected={selected}
+          />
+        )
+
+        const frameMatch = html.match(/data-testid="flow-frame"[^>]*class="([^"]*)"/)
+        expect(frameMatch).not.toBeNull()
+        expect(frameMatch![1]).toContain("@container/flow")
+        expect(frameMatch![1]).not.toContain("@min-[900px]/flow:flex-row")
+
+        const layoutMatch = html.match(/data-testid="flow-layout"[^>]*class="([^"]*)"/)
+        expect(layoutMatch).not.toBeNull()
+        expect(layoutMatch![1]).toContain("flex-col")
+        expect(layoutMatch![1]).toContain("@min-[900px]/flow:flex-row")
+        expect(layoutMatch![1]).toContain("min-h-[420px]")
+        expect(layoutMatch![1]).toContain("flex-1")
+
+        const diagramMatch = html.match(/data-testid="flow-diagram-wrapper"[^>]*class="([^"]*)"/)
+        expect(diagramMatch).not.toBeNull()
+        expect(diagramMatch![1]).toContain("relative")
+        expect(diagramMatch![1]).toContain("min-w-0")
+        expect(diagramMatch![1]).toContain("flex-1")
+        expect(diagramMatch![1]).toContain("self-stretch")
+        expect(diagramMatch![1]).toContain("min-h-[420px]")
+        expect(diagramMatch![1]).not.toContain("@min-[900px]/flow:min-h-0")
+
+        const rfMatch = html.match(/data-testid="rf__wrapper"[^>]*class="([^"]*)"/)
+        expect(rfMatch).not.toBeNull()
+        expect(rfMatch![1]).toContain("h-full")
+        expect(rfMatch![1]).toContain("w-full")
+
+        const diagramIdx = html.indexOf('data-testid="flow-diagram-wrapper"')
+        const rfIdx = html.indexOf('data-testid="rf__wrapper"')
+        expect(rfIdx).toBeGreaterThan(diagramIdx)
+
+        const betweenHtml = html.slice(diagramIdx, rfIdx)
+        expect(betweenHtml).toContain("h-full")
+        expect(betweenHtml).toContain("w-full")
+        expect(betweenHtml).not.toContain("@min-[900px]/flow:min-h-0")
+
+        if (selected) {
+          const panelIdx = html.indexOf('data-testid="flow-details-panel"')
+          expect(panelIdx).toBeGreaterThan(rfIdx)
+          const panelMatch = html.match(/data-testid="flow-details-panel"[^>]*class="([^"]*)"/)
+          expect(panelMatch).not.toBeNull()
+          expect(panelMatch![1]).toContain("@min-[900px]/flow:shrink-0")
+          expect(panelMatch![1]).toContain("@min-[900px]/flow:self-stretch")
+          expect(panelMatch![1]).toContain("@min-[900px]/flow:border-l")
+          expect(panelMatch![1]).toContain("overflow-y-auto")
+        }
+      }
     })
   })
 

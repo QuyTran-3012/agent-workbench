@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { X } from "lucide-react"
 import {
   BaseEdge,
@@ -8,10 +8,10 @@ import {
   Handle,
   Position,
   ReactFlow,
+  useReactFlow,
   type EdgeProps,
   type Node,
   type NodeProps,
-  type ReactFlowInstance,
 } from "@xyflow/react"
 
 import type {
@@ -638,7 +638,81 @@ export const FlowDetailsBar = FlowDetailsPanel
 
 export const FLOW_FIT_VIEW_OPTIONS = { maxZoom: 1 } as const
 const CANVAS_FIT_VIEW_OPTIONS = { ...FLOW_FIT_VIEW_OPTIONS, padding: 0.05 } as const
-const FLOW_MIN_ZOOM = 0.45
+export const FLOW_MIN_ZOOM = 0.6
+export const FLOW_PANEL_SIDE_BREAKPOINT = 900
+
+export type FlowPanelLayout = "side" | "stacked"
+
+/**
+ * Picks side-by-side details panel docking at >= 900px and stacked below 900px.
+ */
+export function resolveFlowPanelLayout(containerWidth?: number | null): FlowPanelLayout {
+  if (containerWidth === undefined || containerWidth === null || containerWidth <= 0) {
+    return "side"
+  }
+  return containerWidth >= FLOW_PANEL_SIDE_BREAKPOINT ? "side" : "stacked"
+}
+
+function FlowResizeFitter({
+  wrapperRef,
+  isInitialized,
+  layoutSignature,
+}: {
+  wrapperRef: RefObject<HTMLDivElement | null>
+  isInitialized: boolean
+  layoutSignature: string
+}) {
+  const { fitView } = useReactFlow()
+
+  // Re-fit when node layout or container orientation changes after initialization.
+  useEffect(() => {
+    if (!isInitialized) return
+    const rafId = requestAnimationFrame(() => {
+      void fitView(CANVAS_FIT_VIEW_OPTIONS)
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [fitView, isInitialized, layoutSignature])
+
+  // Re-fit whenever the diagram wrapper resizes (panel open/close, window resize, side<->stacked).
+  useEffect(() => {
+    const el = wrapperRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+
+    let rafId: number | null = null
+    let prevWidth = Math.round(el.getBoundingClientRect().width)
+    let prevHeight = Math.round(el.getBoundingClientRect().height)
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
+      const nextWidth = Math.round(entry.contentRect.width)
+      const nextHeight = Math.round(entry.contentRect.height)
+      if (nextWidth === prevWidth && nextHeight === prevHeight) return
+      prevWidth = nextWidth
+      prevHeight = nextHeight
+      if (nextWidth <= 0 || nextHeight <= 0) return
+
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        void fitView(CANVAS_FIT_VIEW_OPTIONS)
+      })
+    })
+
+    observer.observe(el)
+
+    return () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
+      observer.disconnect()
+    }
+  }, [fitView, wrapperRef])
+
+  return null
+}
 
 export interface FlowCanvasProps {
   lanes?: {
@@ -681,10 +755,11 @@ export function FlowCanvas({
   )
   const [isFlowInitialized, setIsFlowInitialized] = useState(false)
   const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null)
+  const [frameWidth, setFrameWidth] = useState<number | null>(null)
   const containerWidth = containerSize?.width ?? null
   const containerHeight = containerSize?.height ?? null
+  const frameRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const flowInstanceRef = useRef<ReactFlowInstance | null>(null)
 
   const isControlled = propSelected !== undefined
   const currentSelection = isControlled ? propSelected : internalSelected
@@ -701,7 +776,8 @@ export function FlowCanvas({
 
   useEffect(() => {
     const el = containerRef.current
-    if (!el) return
+    const frameEl = frameRef.current
+    if (!el && !frameEl) return
 
     const updateSize = (rawWidth: number, rawHeight: number) => {
       const width = Math.round(rawWidth)
@@ -718,9 +794,21 @@ export function FlowCanvas({
       }
     }
 
+    const updateFrameWidth = (rawWidth: number) => {
+      const width = Math.round(rawWidth)
+      if (width > 0) {
+        setFrameWidth((prev) => (prev === width ? prev : width))
+      }
+    }
+
     const rafId = requestAnimationFrame(() => {
-      const rect = el.getBoundingClientRect()
-      updateSize(rect.width, rect.height)
+      if (el) {
+        const rect = el.getBoundingClientRect()
+        updateSize(rect.width, rect.height)
+      }
+      if (frameEl) {
+        updateFrameWidth(frameEl.getBoundingClientRect().width)
+      }
     })
 
     if (typeof ResizeObserver === "undefined") {
@@ -729,10 +817,15 @@ export function FlowCanvas({
 
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        updateSize(entry.contentRect.width, entry.contentRect.height)
+        if (entry.target === el) {
+          updateSize(entry.contentRect.width, entry.contentRect.height)
+        } else if (entry.target === frameEl) {
+          updateFrameWidth(entry.contentRect.width)
+        }
       }
     })
-    observer.observe(el)
+    if (el) observer.observe(el)
+    if (frameEl) observer.observe(frameEl)
 
     return () => {
       cancelAnimationFrame(rafId)
@@ -801,7 +894,7 @@ export function FlowCanvas({
   }, [nodes])
 
   // Precomputed fixed positions layout
-  const { flowNodes, flowEdges, orientation, maxPerRow } = useMemo(() => {
+  const { flowNodes, flowEdges, canvasHeight, orientation, maxPerRow } = useMemo(() => {
     return buildFlowLayout({
       lanes,
       nodes,
@@ -834,13 +927,14 @@ export function FlowCanvas({
       .join(",")
   }, [flowNodes])
 
-  useEffect(() => {
-    if (!isFlowInitialized || !flowInstanceRef.current) return
-    const rafId = requestAnimationFrame(() => {
-      flowInstanceRef.current?.fitView(CANVAS_FIT_VIEW_OPTIONS)
-    })
-    return () => cancelAnimationFrame(rafId)
-  }, [isFlowInitialized, containerWidth, containerHeight, orientation, maxPerRow, flowKey])
+  const panelLayout = resolveFlowPanelLayout(frameWidth)
+  const layoutSignature = `${flowKey}|${orientation}|${maxPerRow}|${canvasHeight}|${panelLayout}|${Boolean(detailsInline && currentSelection)}`
+  const minCanvasHeight =
+    containerHeight !== null && containerHeight > 0 && canvasHeight * FLOW_MIN_ZOOM > containerHeight
+      ? orientation === "vertical"
+        ? canvasHeight
+        : Math.ceil(canvasHeight * FLOW_MIN_ZOOM)
+      : undefined
 
   return (
     <div
@@ -855,86 +949,103 @@ export function FlowCanvas({
       className={`flex h-full min-h-0 flex-col gap-3 ${className}`.trim()}
     >
       <div
+        ref={frameRef}
         data-testid="flow-frame"
-        className="@container/flow flex h-full min-h-[420px] w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card/40 @min-[900px]/flow:flex-row"
+        data-panel-layout={panelLayout}
+        className="@container/flow flex h-full min-h-[420px] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card/40"
       >
         <div
-          ref={containerRef}
-          className="relative flex min-h-[400px] w-full min-w-0 flex-1 flex-col p-2 @min-[900px]/flow:h-full @min-[900px]/flow:min-h-0"
+          data-testid="flow-layout"
+          className="flex h-full min-h-[420px] w-full min-w-0 flex-1 flex-col @min-[900px]/flow:flex-row"
         >
-          {!isFlowInitialized && (
+          <div
+            ref={containerRef}
+            data-testid="flow-diagram-wrapper"
+            className="relative flex min-h-[420px] w-full min-w-0 flex-1 flex-col self-stretch overflow-y-auto p-2"
+          >
+            {!isFlowInitialized && (
+              <div
+                data-testid="flow-canvas-skeleton"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
+              >
+                <div className="flex w-full items-center justify-around gap-4">
+                  <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                  <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                  <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                  <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                </div>
+              </div>
+            )}
+
             <div
-              data-testid="flow-canvas-skeleton"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
+              className="relative h-full min-h-[404px] w-full flex-1"
+              style={minCanvasHeight ? { minHeight: minCanvasHeight } : undefined}
             >
-              <div className="flex w-full items-center justify-around gap-4">
-                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+              <div className="absolute inset-0 h-full w-full">
+                <ReactFlow
+                  key={flowKey}
+                  nodes={flowNodes}
+                  edges={flowEdges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  className="h-full w-full"
+                  fitView
+                  fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
+                  minZoom={FLOW_MIN_ZOOM}
+                  maxZoom={FLOW_FIT_VIEW_OPTIONS.maxZoom}
+                  nodesDraggable={false}
+                  nodesConnectable={false}
+                  elementsSelectable={true}
+                  panOnDrag={false}
+                  zoomOnScroll={false}
+                  zoomOnPinch={false}
+                  zoomOnDoubleClick={false}
+                  panOnScroll={false}
+                  preventScrolling={false}
+                  onInit={() => {
+                    setIsFlowInitialized(true)
+                  }}
+                  onNodeClick={(_evt, node) => {
+                    if (node.type === "stageNode") {
+                      handleSelect({ type: "node", stage: node.id })
+                    }
+                  }}
+                  onEdgeClick={(_evt, edge) =>
+                    handleSelect({
+                      type: "edge",
+                      edgeId: edge.id,
+                      from: edge.source,
+                      to: edge.target,
+                    })
+                  }
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <FlowResizeFitter
+                    wrapperRef={containerRef}
+                    isInitialized={isFlowInitialized}
+                    layoutSignature={layoutSignature}
+                  />
+                </ReactFlow>
               </div>
             </div>
-          )}
-
-          <div className="relative min-h-[384px] w-full flex-1 @min-[900px]/flow:min-h-0">
-            <div className="absolute inset-0">
-              <ReactFlow
-                key={flowKey}
-                nodes={flowNodes}
-                edges={flowEdges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                fitView
-                fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
-                minZoom={FLOW_MIN_ZOOM}
-                maxZoom={FLOW_FIT_VIEW_OPTIONS.maxZoom}
-                nodesDraggable={false}
-                nodesConnectable={false}
-                elementsSelectable={true}
-                panOnDrag={false}
-                zoomOnScroll={false}
-                zoomOnPinch={false}
-                zoomOnDoubleClick={false}
-                panOnScroll={false}
-                preventScrolling={false}
-                onInit={(instance) => {
-                  flowInstanceRef.current = instance
-                  setIsFlowInitialized(true)
-                }}
-                onNodeClick={(_evt, node) => {
-                  if (node.type === "stageNode") {
-                    handleSelect({ type: "node", stage: node.id })
-                  }
-                }}
-                onEdgeClick={(_evt, edge) =>
-                  handleSelect({
-                    type: "edge",
-                    edgeId: edge.id,
-                    from: edge.source,
-                    to: edge.target,
-                  })
-                }
-                proOptions={{ hideAttribution: true }}
-              />
-            </div>
           </div>
-        </div>
 
-        {detailsInline && currentSelection && (
-          <FlowDetailsPanel
-            selection={currentSelection}
-            nodes={nodes}
-            edges={edges}
-            edgeArtifacts={edgeArtifacts}
-            labels={labels}
-            contextId={contextId}
-            contextKind={contextKind}
-            latestAttempt={latestAttempt}
-            onClose={() => handleSelect(null)}
-            className="border-t border-border @min-[900px]/flow:h-full @min-[900px]/flow:w-[300px] @min-[900px]/flow:shrink-0 @min-[900px]/flow:border-t-0 @min-[900px]/flow:border-l"
-          />
-        )}
+          {detailsInline && currentSelection && (
+            <FlowDetailsPanel
+              selection={currentSelection}
+              nodes={nodes}
+              edges={edges}
+              edgeArtifacts={edgeArtifacts}
+              labels={labels}
+              contextId={contextId}
+              contextKind={contextKind}
+              latestAttempt={latestAttempt}
+              onClose={() => handleSelect(null)}
+              className="min-h-0 border-t border-border @min-[900px]/flow:h-full @min-[900px]/flow:w-[300px] @min-[900px]/flow:shrink-0 @min-[900px]/flow:self-stretch @min-[900px]/flow:border-t-0 @min-[900px]/flow:border-l"
+            />
+          )}
+        </div>
       </div>
 
       {/* Accessible edge summary for SSR and assistive tech */}
