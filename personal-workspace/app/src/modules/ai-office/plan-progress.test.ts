@@ -3,6 +3,8 @@ import {
   computeBlockedBy,
   computePlanProgress,
   pickDefaultPlanId,
+  planStatusKind,
+  taskStatusKind,
   type PlanProgressGroup,
 } from "./plan-progress"
 
@@ -304,5 +306,108 @@ describe("pickDefaultPlanId", () => {
       },
     ]
     expect(pickDefaultPlanId(plans)).toBe("project")
+  })
+})
+
+describe("taskStatusKind", () => {
+  it("maps every active/request state to 'running'", () => {
+    for (const state of [
+      "RUNNING",
+      "VERIFYING",
+      "REVIEWING",
+      "QUEUED",
+      "PAUSE_REQUESTED",
+      "CANCEL_REQUESTED",
+    ]) {
+      expect(taskStatusKind(state)).toBe("running")
+    }
+  })
+
+  it("maps FAILED to 'failed'", () => {
+    expect(taskStatusKind("FAILED")).toBe("failed")
+  })
+
+  it("maps NEEDS_INPUT and BLOCKED to 'needs_input'", () => {
+    expect(taskStatusKind("NEEDS_INPUT")).toBe("needs_input")
+    expect(taskStatusKind("BLOCKED")).toBe("needs_input")
+  })
+
+  it("maps COMPLETED to 'completed'", () => {
+    expect(taskStatusKind("COMPLETED")).toBe("completed")
+  })
+
+  it("maps APPROVED to 'approved'", () => {
+    expect(taskStatusKind("APPROVED")).toBe("approved")
+  })
+
+  it("maps WAITING_APPROVAL (and pre-approval states) to 'waiting_approval'", () => {
+    expect(taskStatusKind("WAITING_APPROVAL")).toBe("waiting_approval")
+    expect(taskStatusKind("PLANNED")).toBe("waiting_approval")
+    expect(taskStatusKind("DRAFT")).toBe("waiting_approval")
+  })
+
+  it("maps CANCELLED to 'cancelled'", () => {
+    expect(taskStatusKind("CANCELLED")).toBe("cancelled")
+  })
+})
+
+describe("planStatusKind", () => {
+  it("follows priority: failed > needs_input > running > approved > waiting_approval > completed > cancelled", () => {
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "WAITING_APPROVAL" },
+        { state: "APPROVED" },
+        { state: "RUNNING" },
+        { state: "NEEDS_INPUT" },
+        { state: "FAILED" },
+        { state: "CANCELLED" },
+      ])
+    ).toBe("failed")
+
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "WAITING_APPROVAL" },
+        { state: "APPROVED" },
+        { state: "RUNNING" },
+        { state: "BLOCKED" },
+        { state: "CANCELLED" },
+      ])
+    ).toBe("needs_input")
+
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "WAITING_APPROVAL" },
+        { state: "APPROVED" },
+        { state: "VERIFYING" },
+      ])
+    ).toBe("running")
+
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "WAITING_APPROVAL" },
+        { state: "APPROVED" },
+      ])
+    ).toBe("approved")
+
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "WAITING_APPROVAL" },
+      ])
+    ).toBe("waiting_approval")
+
+    expect(
+      planStatusKind([
+        { state: "COMPLETED" },
+        { state: "CANCELLED" },
+      ])
+    ).toBe("completed")
+
+    expect(planStatusKind([{ state: "CANCELLED" }])).toBe("cancelled")
+    expect(planStatusKind([])).toBe("waiting_approval")
   })
 })

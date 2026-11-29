@@ -28,6 +28,60 @@ export interface BlockedTaskInfo {
 
 export type PlanProgressStatusKind = "running" | "failed" | "completed" | "waiting"
 
+export type TaskStatusKind =
+  | "running"
+  | "failed"
+  | "needs_input"
+  | "completed"
+  | "approved"
+  | "waiting_approval"
+  | "cancelled"
+
+const RUNNING_STATUS_STATES = new Set([
+  "RUNNING",
+  "VERIFYING",
+  "REVIEWING",
+  "QUEUED",
+  "PAUSE_REQUESTED",
+  "CANCEL_REQUESTED",
+])
+
+const PLAN_STATUS_PRIORITY: readonly TaskStatusKind[] = [
+  "failed",
+  "needs_input",
+  "running",
+  "approved",
+  "waiting_approval",
+  "completed",
+  "cancelled",
+]
+
+/**
+ * Map a task state string to its normalized UI status kind.
+ */
+export function taskStatusKind(state: string): TaskStatusKind {
+  if (RUNNING_STATUS_STATES.has(state)) return "running"
+  if (state === "FAILED") return "failed"
+  if (state === "NEEDS_INPUT" || state === "BLOCKED") return "needs_input"
+  if (state === "COMPLETED") return "completed"
+  if (state === "APPROVED") return "approved"
+  if (state === "CANCELLED") return "cancelled"
+  return "waiting_approval"
+}
+
+/**
+ * Aggregate a plan's task states into a single plan status kind by priority:
+ * Lỗi > Cần bạn > Đang chạy > Sẵn sàng > Chờ duyệt > Hoàn tất (> Đã hủy).
+ */
+export function planStatusKind(tasks: ReadonlyArray<{ state: string }>): TaskStatusKind {
+  if (tasks.length === 0) return "waiting_approval"
+  const kinds = new Set(tasks.map((t) => taskStatusKind(t.state)))
+  for (const candidate of PLAN_STATUS_PRIORITY) {
+    if (kinds.has(candidate)) return candidate
+  }
+  return "waiting_approval"
+}
+
 export interface PlanProgressSummary {
   completed: number
   total: number

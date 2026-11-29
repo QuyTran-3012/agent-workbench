@@ -137,9 +137,9 @@ describe("AiOfficePage", () => {
     const html = renderToString(await AiOfficePage())
 
     expect(html).not.toContain('data-testid="active-plans-details"')
-    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(planSelect).toContain("P01 · Nền tảng ứng dụng")
-    expect(planSelect).toContain('value="req"')
+    const planTree = html.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(planTree).toContain("P01 · Nền tảng ứng dụng")
+    expect(planTree).toContain('data-testid="plan-tree-plan-req"')
     expect(mocks.getLatestEvents).toHaveBeenCalledWith("mekong", 2000)
   })
 
@@ -193,17 +193,18 @@ describe("AiOfficePage", () => {
     expect(html).toContain("Personal Workspace")
     expect(html).toContain("Nhà Thầu Miền Tây")
 
-    // Plan select filters out other project's active plans and selects req-2 from request param
-    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(planSelect).not.toContain("WS-01 · Workspace Plan")
-    expect(planSelect).toContain("P01 · Nền tảng")
-    expect(planSelect).toContain("P02 · Quản lý kho")
-    expect(planSelect).toMatch(/<option[^>]*value="req-2"[^>]*selected/)
+    // Plan tree filters out other project's active plans and selects req-2 from request param
+    const planTree = html.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(planTree).not.toContain("WS-01 · Workspace Plan")
+    expect(planTree).toContain("P01 · Nền tảng")
+    expect(planTree).toContain("P02 · Quản lý kho")
+    expect(planTree).toMatch(/data-testid="plan-tree-plan-req-2"[^>]*aria-pressed="true"/)
 
-    // Task select holds only selected plan's tasks
-    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-2 · Kho")
-    expect(taskSelect.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · Init")
+    // Expanded task rows hold only selected plan's tasks
+    expect(planTree).toContain("TASK-2")
+    expect(planTree).toContain("Kho")
+    expect(planTree).not.toContain("TASK-1")
+    expect(planTree).not.toContain("Init")
   })
 
   test("aggregates batched agent runs per task and plan so task-scoped runs/tokens/cost are accurate even outside event window", async () => {
@@ -268,7 +269,9 @@ describe("AiOfficePage", () => {
     )
 
     expect(html).toContain("Chờ TASK-301")
-    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-302 · Second (Chờ TASK-301)")
+    const planTree = html.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(planTree).toContain("TASK-302")
+    expect(planTree).toContain("Second")
+    expect(planTree).toContain('data-testid="plan-tree-task-blocked-t-302"')
   })
 })

@@ -80,11 +80,12 @@ describe("MissionControl", () => {
     // Event count in Nhật ký tab: (4)
     expect(html).toContain("Hoạt động")
     expect(html).toContain("Nhật ký (4)")
-    // Plan and Task selectors
-    expect(html).toContain('data-testid="plan-selector"')
-    expect(html).toContain('data-testid="task-selector"')
-    expect(html).toContain('for="mission-plan-select"')
-    expect(html).toContain('for="mission-task-select"')
+    // Plan tree workspace without legacy <select> dropdowns
+    expect(html).toContain('data-testid="mission-workspace"')
+    expect(html).toContain('data-testid="plan-tree"')
+    expect(html).not.toContain("<select")
+    expect(html).not.toContain('data-testid="plan-selector"')
+    expect(html).not.toContain('data-testid="task-selector"')
   })
 
   it("calculates tokens and cost for completed nodes with usage", () => {
@@ -213,12 +214,12 @@ describe("MissionControl", () => {
         contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database", state: "PLANNED" }] }]}
       />
     )
-    const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(planSelect).toContain("P01 · Foundation")
-    expect(planSelect).not.toContain("unknown-request")
-    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
-    expect(taskSelect).not.toContain("other-task")
+    const treeHtml = html.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(treeHtml).toContain("P01 · Foundation")
+    expect(treeHtml).not.toContain("unknown-request")
+    expect(treeHtml).toContain("TASK-101")
+    expect(treeHtml).toContain("Setup Database")
+    expect(treeHtml).not.toContain("other-task")
   })
 
   it("labels context options as Plan · <first 8 chars> for contexts without a known task", () => {
@@ -238,7 +239,7 @@ describe("MissionControl", () => {
     expect(html).toContain("Plan · dd8f3acc")
   })
 
-  it("renders separate Plan and Task selects, disables Task when no plan selected, and scopes tasks to selected plan", () => {
+  it("renders PlanTree without dropdowns, keeps unselected plans collapsed, and expands selected plan tasks", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -255,7 +256,7 @@ describe("MissionControl", () => {
       },
     ]
 
-    // All plans selected explicitly -> Plan is All plans, Task is disabled, stage diagram hidden
+    // All plans selected explicitly -> plans rendered collapsed, stage diagram hidden
     const htmlAll = renderToString(
       <MissionControl
         initialState={state}
@@ -266,24 +267,15 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const planSelectAll = htmlAll.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    const taskSelectAll = htmlAll.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(htmlAll).not.toContain("<select")
+    expect(htmlAll).toContain('data-testid="plan-tree-plan-req-1"')
+    expect(htmlAll).toContain("P01 · Foundation")
+    expect(htmlAll).toContain('data-testid="plan-tree-plan-req-2"')
+    expect(htmlAll).toContain("P02 · Architecture")
+    expect(htmlAll).not.toContain('data-testid="plan-tree-task-task-101"')
+    expect(htmlAll).not.toContain('data-testid="plan-tree-task-task-201"')
 
-    expect(planSelectAll).toContain('aria-label="Plan"')
-    expect(planSelectAll).toContain('value="project"')
-    expect(planSelectAll).toContain("All plans")
-    expect(planSelectAll).toContain('value="req-1"')
-    expect(planSelectAll).toContain("P01 · Foundation")
-    expect(planSelectAll).toContain('value="req-2"')
-    expect(planSelectAll).toContain("P02 · Architecture")
-    expect(planSelectAll).not.toContain("task-101")
-
-    expect(taskSelectAll).toContain('aria-label="Task"')
-    expect(taskSelectAll).toMatch(/disabled(?:=""|\s|>)/)
-    expect(taskSelectAll).toContain("All plan tasks")
-    expect(taskSelectAll).not.toContain("task-101")
-
-    // Plan req-1 selected -> Task is enabled and lists only req-1 tasks
+    // Plan req-1 selected -> req-1 is expanded and lists only req-1 tasks
     const htmlPlan1 = renderToString(
       <MissionControl
         initialState={state}
@@ -294,13 +286,13 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const taskSelectPlan1 = htmlPlan1.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(taskSelectPlan1).not.toMatch(/\sdisabled(?:=""|\s|>)/)
-    expect(taskSelectPlan1).toContain("All plan tasks")
-    expect(taskSelectPlan1.replaceAll("<!-- -->", "")).toContain("TASK-101 · Setup Database")
-    expect(taskSelectPlan1.replaceAll("<!-- -->", "")).toContain("TASK-102 · Setup Auth")
-    expect(taskSelectPlan1).not.toContain("task-201")
-    expect(taskSelectPlan1).not.toContain("req-1")
+    expect(htmlPlan1).toMatch(/data-testid="plan-tree-plan-req-1"[^>]*aria-pressed="true"/)
+    expect(htmlPlan1).toContain('data-testid="plan-tree-tasks-req-1"')
+    expect(htmlPlan1).toContain("TASK-101")
+    expect(htmlPlan1).toContain("Setup Database")
+    expect(htmlPlan1).toContain("TASK-102")
+    expect(htmlPlan1).toContain("Setup Auth")
+    expect(htmlPlan1).not.toContain('data-testid="plan-tree-task-task-201"')
 
     // Task task-101 selected -> Plan resolves to req-1 and Task selects task-101
     const resolved = resolveInitialPlanAndTask("task-101", contextGroups, state)
@@ -433,7 +425,7 @@ describe("MissionControl", () => {
       },
     ]
 
-    // Selected plan req-1: only P01 stats and P01 tasks in dropdown
+    // Selected plan req-1: only P01 stats and P01 tasks expanded
     const htmlP1 = renderToString(
       <MissionControl
         initialState={multiPlanState}
@@ -444,12 +436,12 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const planSelectP1 = htmlP1.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    const taskSelectP1 = htmlP1.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(planSelectP1).toContain("P01 · Plan One")
-    expect(planSelectP1).toContain("P02 · Plan Two")
-    expect(taskSelectP1.replaceAll("<!-- -->", "")).toContain("TASK-1 · P1 Task")
-    expect(taskSelectP1.replaceAll("<!-- -->", "")).not.toContain("TASK-2 · P2 Task A")
+    const treeP1 = htmlP1.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(treeP1).toContain("P01 · Plan One")
+    expect(treeP1).toContain("P02 · Plan Two")
+    expect(treeP1).toContain("TASK-1")
+    expect(treeP1).toContain("P1 Task")
+    expect(treeP1).not.toContain("P2 Task A")
 
     expect(htmlP1.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
     expect(htmlP1.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
@@ -457,7 +449,7 @@ describe("MissionControl", () => {
     expect(htmlP1.match(/data-testid="metric-ready"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
     expect(htmlP1.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("1,500 / $0.02")
 
-    // Selected plan req-2: only P02 stats and P02 tasks in dropdown
+    // Selected plan req-2: only P02 stats and P02 tasks expanded
     const htmlP2 = renderToString(
       <MissionControl
         initialState={multiPlanState}
@@ -468,9 +460,10 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const taskSelectP2 = htmlP2.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(taskSelectP2.replaceAll("<!-- -->", "")).toContain("TASK-2 · P2 Task A")
-    expect(taskSelectP2.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · P1 Task")
+    const treeP2 = htmlP2.match(/data-testid="plan-tree"[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(treeP2).toContain("TASK-2")
+    expect(treeP2).toContain("P2 Task A")
+    expect(treeP2).not.toContain("P1 Task")
 
     expect(htmlP2.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP2.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
@@ -479,7 +472,7 @@ describe("MissionControl", () => {
     expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("4,000 / $0.04")
   })
 
-  it("wraps the context control row at narrow viewports so action buttons are not clipped", () => {
+  it("places OverviewActions at the top of column 1 with full-width narrow viewport wrapping", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -498,11 +491,15 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const controlRow = html.match(/<div[^>]*data-testid="context-control-row"[^>]*>/)?.[0] ?? ""
-    expect(controlRow).toContain("flex-col")
-    expect(controlRow).toContain("sm:flex-row")
-    expect(controlRow).toContain("min-w-0")
-    expect(html).toContain("Chạy tất cả task")
+    const colTree = html.match(/<aside[^>]*data-testid="mission-col-tree"[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? ""
+    expect(colTree).toContain("w-full")
+    expect(colTree).toContain("min-w-0")
+    expect(colTree).toContain("lg:w-[320px]")
+    expect(colTree).toContain("Chạy tất cả task")
+    // OverviewActions appears before the PlanTree inside Column 1
+    expect(colTree.indexOf('data-testid="overview-run-all"')).toBeLessThan(
+      colTree.indexOf('data-testid="plan-tree"')
+    )
   })
 
   it("computes runs, tokens, and cost task-scoped when a single task is selected, falling back to plan then project", () => {
@@ -611,7 +608,7 @@ describe("MissionControl", () => {
     expect(htmlCompleted).toContain("Đã xong 1/1")
   })
 
-  it("renders PlanProgress, hides stage diagram on All plans, and draws only planning lane when a plan is selected", () => {
+  it("renders PlanTree, hides stage diagram on All plans, and draws only planning lane when a plan is selected", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -630,7 +627,7 @@ describe("MissionControl", () => {
       },
     ]
 
-    // All plans selected -> no stage diagram, shows hint + PlanProgress
+    // All plans selected -> no stage diagram, shows hint + PlanTree
     const htmlAll = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -641,12 +638,12 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    expect(htmlAll).toContain('data-testid="plan-progress"')
+    expect(htmlAll).toContain('data-testid="plan-tree"')
     expect(htmlAll).toContain('data-testid="select-plan-hint"')
     expect(htmlAll).toContain("Chọn một plan để xem sơ đồ")
     expect(htmlAll).not.toContain('data-testid="mobile-stage-groups"')
 
-    // Plan selected (no task) -> planning lane only on mobile, task dropdown shows Chờ TASK-301
+    // Plan selected (no task) -> planning lane only on mobile, task row shows Chờ TASK-301
     const htmlPlan = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -659,8 +656,8 @@ describe("MissionControl", () => {
     )
     expect(htmlPlan).toContain('data-testid="mobile-lane-title-planning"')
     expect(htmlPlan).not.toContain('data-testid="mobile-lane-title-execution"')
-    const taskSelect = htmlPlan.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
-    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-302 · Second (Chờ TASK-301)")
+    expect(htmlPlan).toContain('data-testid="plan-tree-task-blocked-t2"')
+    expect(htmlPlan).toContain("Chờ TASK-301")
 
     // Blocked task selected -> OverviewActions button disabled with reason
     const htmlTask = renderToString(
@@ -783,5 +780,51 @@ describe("MissionControl", () => {
     expect(htmlProject).toContain("Chọn một plan hoặc task để xem hoạt động")
     expect(htmlProject).not.toContain("handoff-edge-")
     expect(htmlProject).toContain("Nhật ký (0)")
+  })
+
+  it("uses three-column layout with FlowDetailsPanel hidden until a stage is selected and rendered in column 3 when selected", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Plan One",
+        planId: "plan-1",
+        tasks: [{ id: "t1", key: "TASK-101", title: "First", state: "RUNNING" }],
+      },
+    ]
+
+    // Hidden by default -> no column 3, column 2 uses remaining width
+    const htmlHidden = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlHidden).toContain('data-testid="mission-workspace"')
+    expect(htmlHidden).toContain('data-testid="mission-col-tree"')
+    expect(htmlHidden).toContain('data-testid="mission-col-diagram"')
+    expect(htmlHidden).toContain('data-testid="mobile-tree-toggle"')
+    expect(htmlHidden).not.toContain('data-testid="mission-col-details"')
+    expect(htmlHidden).not.toContain('data-testid="flow-details-panel"')
+
+    // With stage selected -> column 3 renders FlowDetailsPanel outside FlowCanvas
+    const htmlSelected = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+        initialFlowSelection={{ type: "node", stage: "requirements" }}
+      />
+    )
+    expect(htmlSelected).toContain('data-testid="mission-col-details"')
+    expect(htmlSelected).toContain('data-testid="flow-details-panel"')
+    expect(htmlSelected).toContain("xl:w-[360px]")
+    expect(htmlSelected).toContain("xl:flex-row")
   })
 })

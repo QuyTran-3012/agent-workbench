@@ -920,5 +920,17 @@ describe("FlowCanvas component", () => {
       })
       expect(fullExecution.canvasHeight).toBe(640)
     })
+
+    it("hides inline FlowDetailsPanel when detailsInline={false}", () => {
+      const html = renderToString(
+        <FlowCanvas
+          nodes={{ requirements: { status: "running" } }}
+          labels={labels}
+          selected={{ type: "node", stage: "requirements" }}
+          detailsInline={false}
+        />
+      )
+      expect(html).not.toContain('data-testid="flow-details-panel"')
+    })
   })
 })

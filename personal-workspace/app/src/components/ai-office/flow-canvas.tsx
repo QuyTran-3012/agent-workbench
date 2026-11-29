@@ -791,6 +791,7 @@ export interface FlowCanvasProps {
   initialSelected?: FlowSelection | null
   contextId?: string
   contextKind?: "task" | "request"
+  detailsInline?: boolean
 }
 
 export function FlowCanvas({
@@ -805,6 +806,7 @@ export function FlowCanvas({
   initialSelected,
   contextId,
   contextKind,
+  detailsInline = true,
 }: FlowCanvasProps) {
   const [internalSelected, setInternalSelected] = useState<FlowSelection | null>(
     initialSelected ?? null
@@ -979,7 +981,7 @@ export function FlowCanvas({
         />
       </div>
 
-      {currentSelection && (
+      {detailsInline && currentSelection && (
         <FlowDetailsPanel
           selection={currentSelection}
           nodes={nodes}
