@@ -50,9 +50,45 @@ export interface PlanData {
   approvals?: unknown[]
 }
 
+export interface PlanViewerLabels {
+  browserQaError?: string
+  workflowError?: string
+  noPlan?: string
+  artifactLoadError?: string
+  artifactFetchError?: string
+  rewriteConfirm?: string
+  rewriteError?: string
+  selectPlanAriaLabel?: string
+  runCount?: string
+  planPrefix?: string
+  requestPrefix?: string
+  taskCount?: string
+  statusApproved?: string
+  statusWaitingApproval?: string
+  rewritePlan?: string
+  designApproved?: string
+  approveDesign?: string
+  approved?: string
+  updateApproval?: string
+  approvePlan?: string
+  stopRunAll?: string
+  runAll?: string
+  tasksHeading?: string
+  taskMeta?: string
+  onDemandWorkflow?: string
+  dependencies?: string
+  browserQaAriaLabel?: string
+  runBrowserQa?: string
+  selectWorkflowAriaLabel?: string
+  emptyTasks?: string
+  artifactsHeading?: string
+  emptyArtifacts?: string
+}
+
 export interface PlanViewerProps {
   plans: PlanData[]
   activePlanId?: string
+  labels?: PlanViewerLabels
   onSelectPlan?: (planId: string) => void
   onPlanApproved?: () => void
   onSelectTask?: (task: PlanTaskItem) => void
@@ -71,7 +107,11 @@ const FALLBACK_WORKFLOW_IDS = [
   "hotfix",
 ]
 
-export async function updateTaskBrowserQa(taskId: string, checked: boolean) {
+export async function updateTaskBrowserQa(
+  taskId: string,
+  checked: boolean,
+  errorFallback = "Không thể cập nhật cài đặt Browser QA"
+) {
   const res = await fetch(`/api/ai-office/tasks/${taskId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -79,7 +119,7 @@ export async function updateTaskBrowserQa(taskId: string, checked: boolean) {
   })
   const json = await res.json()
   if (!res.ok || !json.ok) {
-    throw new Error(json.error || "Không thể cập nhật cài đặt Browser QA")
+    throw new Error(json.error || errorFallback)
   }
   return json.data as {
     id: string
@@ -92,6 +132,7 @@ export async function updateTaskBrowserQa(taskId: string, checked: boolean) {
 export function PlanViewer({
   plans,
   activePlanId,
+  labels,
   onSelectPlan,
   onPlanApproved,
   onSelectTask,
@@ -151,7 +192,7 @@ export function PlanViewer({
       })
       const json = await res.json()
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Không thể cập nhật quy trình")
+        throw new Error(json.error || (labels?.workflowError ?? "Không thể cập nhật quy trình"))
       }
       setTaskWorkflowOverrides((prev) => ({
         ...prev,
@@ -175,7 +216,11 @@ export function PlanViewer({
     setTaskErrors((prev) => ({ ...prev, [taskId]: null }))
     setUpdatingTaskIds((prev) => ({ ...prev, [taskId]: true }))
     try {
-      const data = await updateTaskBrowserQa(taskId, checked)
+      const data = await updateTaskBrowserQa(
+        taskId,
+        checked,
+        labels?.browserQaError ?? "Không thể cập nhật cài đặt Browser QA"
+      )
       setTaskWorkflowOverrides((prev) => ({
         ...prev,
         [taskId]: {
@@ -219,7 +264,7 @@ export function PlanViewer({
   if (!currentPlan) {
     return (
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center text-sm text-neutral-500">
-        Chưa có kế hoạch nào được lập cho yêu cầu này.
+        {labels?.noPlan ?? "Chưa có kế hoạch nào được lập cho yêu cầu này."}
       </div>
     )
   }
@@ -245,13 +290,19 @@ export function PlanViewer({
       } else {
         setActiveArtifact({
           ...artifact,
-          content: `// Không thể tải nội dung: ${json.error || "Unknown error"}`,
+          content: (labels?.artifactLoadError ?? "// Không thể tải nội dung: {error}").replace(
+            "{error}",
+            json.error || "Unknown error"
+          ),
         })
       }
     } catch (err) {
       setActiveArtifact({
         ...artifact,
-        content: `// Lỗi tải file: ${err instanceof Error ? err.message : String(err)}`,
+        content: (labels?.artifactFetchError ?? "// Lỗi tải file: {error}").replace(
+          "{error}",
+          err instanceof Error ? err.message : String(err)
+        ),
       })
     } finally {
       setIsLoadingArtifact(false)
@@ -259,7 +310,13 @@ export function PlanViewer({
   }
 
   const handleRewrite = async () => {
-    if (!window.confirm("Viết lại plan? Plan hiện tại bị thay thế và các task phải duyệt lại.")) return
+    if (
+      !window.confirm(
+        labels?.rewriteConfirm ??
+          "Viết lại plan? Plan hiện tại bị thay thế và các task phải duyệt lại."
+      )
+    )
+      return
     setIsRewriting(true)
     setRewriteError(null)
     try {
@@ -272,7 +329,7 @@ export function PlanViewer({
       if (res.ok && json.ok) {
         notifyPlanUpdated()
       } else {
-        setRewriteError(json.error || "Không viết lại được plan")
+        setRewriteError(json.error || (labels?.rewriteError ?? "Không viết lại được plan"))
       }
     } catch (err) {
       setRewriteError(err instanceof Error ? err.message : String(err))
@@ -312,7 +369,7 @@ export function PlanViewer({
             }
             onSelectPlan?.(nextPlanId)
           }}
-          aria-label="Chọn plan"
+          aria-label={labels?.selectPlanAriaLabel ?? "Chọn plan"}
           disabled={runningPlanId !== null}
           className="w-full sm:w-80 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 dark:[color-scheme:dark] [color-scheme:light]"
         >
@@ -325,7 +382,9 @@ export function PlanViewer({
             return (
               <option key={p.id} value={p.id}>
                 {p.requestTitle ?? shortId(p.requestId)}
-                {typeof p.runCount === "number" ? ` · ${p.runCount} lần chạy` : ""}
+                {typeof p.runCount === "number"
+                  ? ` · ${(labels?.runCount ?? "{count} lần chạy").replace("{count}", String(p.runCount))}`
+                  : ""}
                 {` · ${progress.completed}/${progress.total}`}
               </option>
             )
@@ -337,12 +396,27 @@ export function PlanViewer({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 truncate">
-            Plan: {currentPlan.requestTitle ?? `Yêu cầu ${shortId(currentPlan.requestId)}`}
+            {(labels?.planPrefix ?? "Plan: {title}").replace(
+              "{title}",
+              currentPlan.requestTitle ??
+                (labels?.requestPrefix ?? "Yêu cầu {id}").replace(
+                  "{id}",
+                  shortId(currentPlan.requestId)
+                )
+            )}
           </h2>
           <p className="mt-1 text-xs text-neutral-500">
-            v{currentPlan.planVersion} • {currentPlan.tasks?.length ?? 0} tác vụ
-            {typeof currentPlan.runCount === "number" ? ` • ${currentPlan.runCount} lần chạy` : ""}
-            {isApproved ? " • đã duyệt" : " • chờ duyệt"}
+            v{currentPlan.planVersion} •{" "}
+            {(labels?.taskCount ?? "{count} tác vụ").replace(
+              "{count}",
+              String(currentPlan.tasks?.length ?? 0)
+            )}
+            {typeof currentPlan.runCount === "number"
+              ? ` • ${(labels?.runCount ?? "{count} lần chạy").replace("{count}", String(currentPlan.runCount))}`
+              : ""}
+            {isApproved
+              ? ` • ${labels?.statusApproved ?? "đã duyệt"}`
+              : ` • ${labels?.statusWaitingApproval ?? "chờ duyệt"}`}
           </p>
         </div>
 
@@ -355,7 +429,7 @@ export function PlanViewer({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isRewriting ? "animate-spin" : ""}`} />
-              Viết lại plan
+              {labels?.rewritePlan ?? "Viết lại plan"}
             </button>
           )}
 
@@ -363,7 +437,7 @@ export function PlanViewer({
             designInfo.approved ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
                 <CheckCircle className="w-4 h-4" />
-                Thiết kế đã duyệt
+                {labels?.designApproved ?? "Thiết kế đã duyệt"}
               </span>
             ) : (
               <button
@@ -372,14 +446,14 @@ export function PlanViewer({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition-colors shadow-xs"
               >
                 <CheckCircle className="w-4 h-4" />
-                Duyệt thiết kế
+                {labels?.approveDesign ?? "Duyệt thiết kế"}
               </button>
             )
           )}
           {hasApprovalRecord ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
               <CheckCircle className="w-4 h-4" />
-              Đã duyệt
+              {labels?.approved ?? "Đã duyệt"}
             </span>
           ) : (
             <button
@@ -389,7 +463,9 @@ export function PlanViewer({
               className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-xs"
             >
               <CheckCircle className="w-4 h-4" />
-              {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
+              {isApproved
+                ? (labels?.updateApproval ?? "Cập nhật phê duyệt")
+                : (labels?.approvePlan ?? "Phê duyệt kế hoạch")}
             </button>
           )}
           <button
@@ -409,7 +485,9 @@ export function PlanViewer({
             className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs"
           >
             <Play className="w-4 h-4" />
-            {runningPlanId === currentPlan.id ? "Dừng Run All" : "Run All"}
+            {runningPlanId === currentPlan.id
+              ? (labels?.stopRunAll ?? "Dừng Run All")
+              : (labels?.runAll ?? "Run All")}
           </button>
         </div>
       </div>
@@ -424,7 +502,10 @@ export function PlanViewer({
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3 flex items-center gap-1.5">
           <ListTodo className="w-4 h-4" />
-          Danh sách tác vụ ({currentPlan.tasks?.length ?? 0})
+          {(labels?.tasksHeading ?? "Danh sách tác vụ ({count})").replace(
+            "{count}",
+            String(currentPlan.tasks?.length ?? 0)
+          )}
         </h3>
 
         <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -474,7 +555,17 @@ export function PlanViewer({
                         })()}
                       </div>
                       <p className="text-[10px] text-neutral-500">
-                        {`Vai trò: ${task.assignedRole} • Giai đoạn: ${task.phase} • Ưu tiên: ${task.priority} • Quy trình: ${task.workflowId ?? "theo yêu cầu"}`}
+                        {(
+                          labels?.taskMeta ??
+                          "Vai trò: {role} • Giai đoạn: {phase} • Ưu tiên: {priority} • Quy trình: {workflow}"
+                        )
+                          .replace("{role}", task.assignedRole)
+                          .replace("{phase}", task.phase)
+                          .replace("{priority}", task.priority)
+                          .replace(
+                            "{workflow}",
+                            task.workflowId ?? (labels?.onDemandWorkflow ?? "theo yêu cầu")
+                          )}
                       </p>
                       {task.workflowReason && (
                         <p className="text-[10px] text-neutral-400 truncate">
@@ -483,7 +574,7 @@ export function PlanViewer({
                       )}
                       {depKeys ? (
                         <p className="text-[10px] text-neutral-400">
-                          {`Phụ thuộc: ${depKeys}`}
+                          {(labels?.dependencies ?? "Phụ thuộc: {keys}").replace("{keys}", depKeys)}
                         </p>
                       ) : null}
                       {taskErrors[task.id] && (
@@ -509,17 +600,23 @@ export function PlanViewer({
                             type="checkbox"
                             checked={Boolean(task.browserQaRequested)}
                             disabled={!task.requiresUi || updatingTaskIds[task.id]}
-                            aria-label={`Chạy Browser QA cho ${task.key}`}
+                            aria-label={(labels?.browserQaAriaLabel ?? "Chạy Browser QA cho {key}").replace(
+                              "{key}",
+                              task.key
+                            )}
                             onChange={(e) => {
                               e.stopPropagation()
                               handleBrowserQaChange(task.id, e.target.checked)
                             }}
                             className="rounded border-neutral-300 dark:border-neutral-700 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
                           />
-                          <span>Chạy Browser QA</span>
+                          <span>{labels?.runBrowserQa ?? "Chạy Browser QA"}</span>
                         </label>
                         <select
-                          aria-label={`Chọn quy trình cho ${task.key}`}
+                          aria-label={(labels?.selectWorkflowAriaLabel ?? "Chọn quy trình cho {key}").replace(
+                            "{key}",
+                            task.key
+                          )}
                           value={task.workflowId ?? ""}
                           disabled={updatingTaskIds[task.id]}
                           onClick={(e) => e.stopPropagation()}
@@ -531,7 +628,7 @@ export function PlanViewer({
                         >
                           {!task.workflowId && (
                             <option value="" disabled>
-                              theo yêu cầu
+                              {labels?.onDemandWorkflow ?? "theo yêu cầu"}
                             </option>
                           )}
                           {workflowOptions.map((wId) => (
@@ -561,7 +658,9 @@ export function PlanViewer({
               )
             })
           ) : (
-            <p className="text-xs text-neutral-500 py-2">Kế hoạch chưa có tác vụ nào.</p>
+            <p className="text-xs text-neutral-500 py-2">
+              {labels?.emptyTasks ?? "Kế hoạch chưa có tác vụ nào."}
+            </p>
           )}
         </div>
       </div>
@@ -570,7 +669,10 @@ export function PlanViewer({
       <details className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs">
         <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
           <FileText className="w-4 h-4" />
-          Tài liệu kỹ thuật ({currentPlan.artifacts?.length ?? 0})
+          {(labels?.artifactsHeading ?? "Tài liệu kỹ thuật ({count})").replace(
+            "{count}",
+            String(currentPlan.artifacts?.length ?? 0)
+          )}
         </summary>
 
         <p className="mt-3 text-[10px] text-neutral-400 font-mono break-all">
@@ -602,7 +704,9 @@ export function PlanViewer({
               )
             })
           ) : (
-            <p className="text-xs text-neutral-500 col-span-full">Chưa có tài liệu nào được liên kết.</p>
+            <p className="text-xs text-neutral-500 col-span-full">
+              {labels?.emptyArtifacts ?? "Chưa có tài liệu nào được liên kết."}
+            </p>
           )}
         </div>
       </details>

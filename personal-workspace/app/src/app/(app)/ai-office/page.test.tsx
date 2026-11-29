@@ -327,4 +327,35 @@ describe("AiOfficePage", () => {
       expect.objectContaining({ id: "t-defaults", requiresUi: false, browserQaRequested: false }),
     ])
   })
+
+  test("renders English Overview page with plans and tasks without Vietnamese diacritics when locale is en", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.getLocale.mockResolvedValue("en")
+    mocks.listProjects.mockResolvedValue([{ id: "p1", name: "Project 1" }])
+    mocks.listRequests.mockResolvedValue([{ id: "req-1", projectId: "p1", title: "P01 · English Plan" }])
+    mocks.listPlans.mockResolvedValue([{ id: "plan-1", requestId: "req-1", status: "active", planVersion: 1 }])
+    mocks.listTasks.mockResolvedValue([
+      { id: "t-1", planId: "plan-1", key: "TASK-101", title: "Setup", state: "APPROVED" },
+      {
+        id: "t-2",
+        planId: "plan-1",
+        key: "TASK-102",
+        title: "Integrate",
+        state: "WAITING_APPROVAL",
+        dependencies: [{ dependsOnTask: { id: "t-1", key: "TASK-101", title: "Setup", state: "APPROVED" } }],
+      },
+    ])
+    mocks.getLatestEvents.mockResolvedValue([])
+
+    const html = renderToString(
+      await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-1" }) })
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Ready")
+    expect(html).toContain("Needs you")
+    expect(html).toContain("Waiting approval")
+    expect(html).toContain("Activity")
+    expect(html).toContain("Timeline")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
 })

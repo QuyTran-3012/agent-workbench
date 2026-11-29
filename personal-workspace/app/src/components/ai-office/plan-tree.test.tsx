@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server"
 import { PlanTree } from "./plan-tree"
 import { runAllStore } from "@/modules/ai-office/run-all-store"
 import type { PlanProgressGroup } from "@/modules/ai-office/plan-progress"
+import { dictionaries } from "@/lib/i18n"
 
 describe("PlanTree", () => {
   afterEach(() => {
@@ -317,5 +318,92 @@ describe("PlanTree", () => {
     // Selected task has aria-pressed="true", parent plan does not
     expect(html).toMatch(/data-testid="plan-tree-task-t-needs"[^>]*aria-pressed="true"/)
     expect(html).toMatch(/data-testid="plan-tree-plan-req-all"[^>]*aria-pressed="false"/)
+  })
+
+  it("renders with English labels without any Vietnamese diacritics", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-en-1",
+        planId: "plan-en-1",
+        title: "P01 · English Plan",
+        tasks: [
+          { id: "t1", key: "TASK-401", title: "Setup", state: "COMPLETED" },
+          { id: "t2", key: "TASK-402", title: "Build", state: "APPROVED", dependsOn: [{ key: "TASK-401", state: "COMPLETED" }] },
+          { id: "t3", key: "TASK-403", title: "Blocked", state: "APPROVED", dependsOn: [{ key: "TASK-402", state: "APPROVED" }] },
+          { id: "t4", key: "TASK-404", title: "Waiting", state: "WAITING_APPROVAL" },
+          { id: "t5", key: "TASK-405", title: "Broken", state: "FAILED" },
+        ],
+      },
+      {
+        id: "req-en-done",
+        planId: "plan-en-done",
+        title: "P02 · Completed",
+        tasks: [{ id: "t6", key: "TASK-501", title: "Finished", state: "COMPLETED" }],
+      },
+    ]
+
+    const html = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-en-1"
+        selectedTaskId=""
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+        labels={dictionaries.en.aiOffice.mission.tree}
+        actionLabels={dictionaries.en.aiOffice.mission.overviewActions}
+        defaultExpandedCompleted
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Completed")
+    expect(html).toContain("Ready")
+    expect(html).toContain("Waiting approval")
+    expect(html).toContain("Failed")
+    expect(html).toContain("Waiting for TASK-402")
+    expect(html).toContain("1 completed plans")
+    expect(html).toContain("Done 1/1")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
+
+  it("renders with Vietnamese labels without English defaults", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-vi-1",
+        planId: "plan-vi-1",
+        title: "P01 · Kế hoạch Việt",
+        tasks: [
+          { id: "t1", key: "TASK-401", title: "Bước 1", state: "NEEDS_INPUT" },
+          { id: "t2", key: "TASK-402", title: "Bước 2", state: "FAILED" },
+          { id: "t3", key: "TASK-403", title: "Bước 3", state: "APPROVED" },
+        ],
+      },
+    ]
+
+    const html = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-vi-1"
+        selectedTaskId=""
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+        labels={dictionaries.vi.aiOffice.mission.tree}
+        actionLabels={dictionaries.vi.aiOffice.mission.overviewActions}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Cần bạn")
+    expect(html).toContain("Lỗi")
+    expect(html).toContain("Sẵn sàng")
+    for (const forbidden of [
+      "Stage details",
+      "Run history",
+      "Totals",
+      "Needs you",
+      "Failed",
+      "Work &amp; Tasks",
+      "Waiting approval",
+    ]) {
+      expect(html).not.toContain(forbidden)
+    }
   })
 })

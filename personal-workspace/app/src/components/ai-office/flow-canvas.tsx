@@ -52,8 +52,12 @@ import {
   RunningProgressBar,
   StatusIndicator,
 } from "./status-indicator"
-import { fetchStageAttempts, type StageAttemptsLabels } from "./stage-attempts"
-import { formatLatestAttemptLine, sortAttemptsNewestFirst } from "./stage-history"
+import { fetchStageAttempts } from "./stage-attempts"
+import {
+  formatLatestAttemptLine,
+  sortAttemptsNewestFirst,
+  type StageHistoryLabels,
+} from "./stage-history"
 
 export {
   buildFlowLayout,
@@ -327,7 +331,7 @@ export interface FlowCanvasLabels extends FlowLayoutLabels {
     artifacts?: string
     noArtifacts?: string
     close?: string
-    stageAttempts?: StageAttemptsLabels
+    stageAttempts?: StageHistoryLabels
   }
 }
 
@@ -358,8 +362,14 @@ function formatShortLocalTime(iso: string): string {
   })
 }
 
-function LatestAttemptBadge({ attempt }: { attempt: AgentRunAttempt }) {
-  const line = formatLatestAttemptLine(attempt)
+function LatestAttemptBadge({
+  attempt,
+  labels,
+}: {
+  attempt: AgentRunAttempt
+  labels?: StageHistoryLabels
+}) {
+  const line = formatLatestAttemptLine(attempt, 1, labels)
   return (
     <span
       data-testid="panel-latest-attempt"
@@ -375,10 +385,12 @@ function LatestAttemptFetcher({
   contextId,
   contextKind,
   stage,
+  labels,
 }: {
   contextId: string
   contextKind: "task" | "request"
   stage: string
+  labels?: StageHistoryLabels
 }) {
   const fetchKey = `${contextId}:${contextKind}:${stage}`
   const [fetched, setFetched] = useState<{
@@ -408,7 +420,7 @@ function LatestAttemptFetcher({
   }, [fetchKey, contextId, contextKind, stage])
 
   if (fetched?.key !== fetchKey || !fetched.attempt) return null
-  return <LatestAttemptBadge attempt={fetched.attempt} />
+  return <LatestAttemptBadge attempt={fetched.attempt} labels={labels} />
 }
 
 /**
@@ -574,12 +586,15 @@ export function FlowDetailsPanel({
             )}
           </dl>
 
-          {latestAttempt && <LatestAttemptBadge attempt={latestAttempt} />}
+          {latestAttempt && (
+            <LatestAttemptBadge attempt={latestAttempt} labels={panelLabels.stageAttempts} />
+          )}
           {latestAttempt === undefined && contextId && stage && (
             <LatestAttemptFetcher
               contextId={contextId}
               contextKind={contextKind ?? "task"}
               stage={stage}
+              labels={panelLabels.stageAttempts}
             />
           )}
         </div>

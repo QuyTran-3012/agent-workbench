@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { WorkTabs, type WorkTaskItem } from "./work-tabs"
 import type { PlanData } from "@/components/ai-office/plan-viewer"
+import { dictionaries } from "@/lib/i18n"
 
 function createMockDom(initialHref: string) {
   let currentHref = initialHref
@@ -686,5 +687,120 @@ describe("WorkTabs", () => {
     await act(async () => {
       root.unmount()
     })
+  })
+
+  test("renders tasks tab with English dictionary labels without Vietnamese diacritics", () => {
+    const enTasks: WorkTaskItem[] = [
+      {
+        id: "t-1",
+        key: "TASK-101",
+        title: "Build auth",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "APPROVED",
+        version: 1,
+        planId: "plan-1",
+        runCount: 0,
+      },
+      {
+        id: "t-2",
+        key: "TASK-102",
+        title: "Write tests",
+        phase: "verification",
+        assignedRole: "qa",
+        priority: "medium",
+        state: "WAITING_APPROVAL",
+        version: 1,
+        planId: "plan-1",
+        runCount: 2,
+        lastFailedStage: "verification",
+        dependencies: [
+          {
+            dependsOnTaskId: "t-1",
+            dependsOnTask: { id: "t-1", key: "TASK-101", title: "Build auth", state: "APPROVED" },
+          },
+        ],
+      },
+    ]
+
+    const html = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={samplePlans}
+        initialTasks={enTasks}
+        initialTab="tasks"
+        labels={dictionaries.en.aiOffice.work}
+        locale="en"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Tasks (2)")
+    expect(html).toContain("Ready")
+    expect(html).toContain("Waiting approval")
+    expect(html).toContain("Waiting for TASK-101")
+    expect(html).toContain("Not run yet")
+    expect(html).toContain("Ran 2 times · failed at verification")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
+
+  test("renders tasks tab with Vietnamese dictionary labels without English defaults", () => {
+    const viTasks: WorkTaskItem[] = [
+      {
+        id: "t-1",
+        key: "TASK-101",
+        title: "Xây dựng xác thực",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "FAILED",
+        version: 1,
+        planId: "plan-1",
+        runCount: 1,
+        lastFailedStage: "verification",
+      },
+      {
+        id: "t-2",
+        key: "TASK-102",
+        title: "Kiểm thử",
+        phase: "verification",
+        assignedRole: "qa",
+        priority: "medium",
+        state: "WAITING_APPROVAL",
+        version: 1,
+        planId: "plan-1",
+        runCount: 0,
+      },
+    ]
+
+    const html = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={samplePlans}
+        initialTasks={viTasks}
+        initialTab="tasks"
+        labels={dictionaries.vi.aiOffice.work}
+        locale="vi"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Tác vụ (2)")
+    expect(html).toContain("Lỗi")
+    expect(html).toContain("Chờ duyệt")
+    expect(html).toContain("Chưa chạy")
+    for (const forbidden of [
+      "Stage details",
+      "Run history",
+      "Totals",
+      "Needs you",
+      "Failed",
+      "Work &amp; Tasks",
+      "Waiting approval",
+      "Not run yet",
+    ]) {
+      expect(html).not.toContain(forbidden)
+    }
   })
 })

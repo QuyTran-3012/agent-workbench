@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { renderToString } from "react-dom/server"
 import { ActivityTabs, formatRelativeTimeVi } from "./activity-tabs"
 import type { EventRecord } from "@/modules/ai-office/types"
+import { dictionaries } from "@/lib/i18n"
 
 const edgeLabels = {
   idle: "Chờ",
@@ -113,5 +114,64 @@ describe("ActivityTabs", () => {
     expect(html).toContain('data-testid="activity-empty-context"')
     expect(html).toContain("Chọn một plan hoặc task để xem hoạt động")
     expect(html).not.toContain("Chưa có bàn giao nào")
+  })
+
+  it("renders with English dictionary labels without Vietnamese diacritics", () => {
+    const now = Date.parse("2026-11-29T10:03:00Z")
+    const enMission = dictionaries.en.aiOffice.mission
+    const html = renderToString(
+      <ActivityTabs
+        edges={{}}
+        nodes={{ implementation: { status: "completed", startedAt: "2026-11-29T10:00:00Z" } }}
+        log={sampleLog}
+        stageLabel={(s) => enMission.stages[s as keyof typeof enMission.stages] ?? s}
+        edgeLabels={enMission.edge}
+        emptyLogLabel={enMission.empty}
+        labels={enMission.activity}
+        defaultTab="timeline"
+        now={now}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Activity")
+    expect(html).toContain("Timeline")
+    expect(html).toContain("Log (2)")
+    expect(html).toContain("3m ago")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
+
+  it("renders with Vietnamese dictionary labels without English defaults", () => {
+    const now = Date.parse("2026-11-29T10:03:00Z")
+    const viMission = dictionaries.vi.aiOffice.mission
+    const html = renderToString(
+      <ActivityTabs
+        edges={{}}
+        nodes={{ implementation: { status: "completed", startedAt: "2026-11-29T10:00:00Z" } }}
+        log={sampleLog}
+        stageLabel={(s) => viMission.stages[s as keyof typeof viMission.stages] ?? s}
+        edgeLabels={viMission.edge}
+        emptyLogLabel={viMission.empty}
+        labels={viMission.activity}
+        defaultTab="timeline"
+        now={now}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Hoạt động")
+    expect(html).toContain("Dòng thời gian")
+    expect(html).toContain("Nhật ký (2)")
+    expect(html).toContain("3 phút trước")
+    for (const forbidden of [
+      "Stage details",
+      "Run history",
+      "Totals",
+      "Needs you",
+      "Failed",
+      "Work &amp; Tasks",
+      "Timeline",
+      "Activity",
+    ]) {
+      expect(html).not.toContain(forbidden)
+    }
   })
 })

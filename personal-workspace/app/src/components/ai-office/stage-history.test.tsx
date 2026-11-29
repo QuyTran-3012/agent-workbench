@@ -10,6 +10,7 @@ import {
 } from "./stage-history"
 import type { StageAttemptsLabels } from "./stage-attempts"
 import type { AgentRunAttempt, StageAttemptsResult } from "@/modules/ai-office/agent-run-files"
+import { dictionaries } from "@/lib/i18n"
 
 const labels: StageAttemptsLabels = {
   empty: "Stage này chưa chạy",
@@ -433,5 +434,61 @@ describe("StageHistory", () => {
     expect(html).toContain("Đang chạy")
     expect(html).toContain("border-l-teal-600")
     expect(html).toContain("motion-reduce:animate-none")
+  })
+
+  it("renders with English dictionary labels without any Vietnamese diacritics", () => {
+    const html = renderToString(
+      <StageHistory
+        contextId="task-1"
+        contextKind="task"
+        stage="implementation"
+        stageLabel="Implementation"
+        labels={dictionaries.en.aiOffice.mission.panel.stageAttempts}
+        initialData={sampleData}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Run history · Implementation")
+    expect(html).toContain("3 runs")
+    expect(html).toContain("Test results")
+    expect(html).toContain("Changed files")
+    expect(html).toContain("Review")
+    expect(html).toContain("Technical details")
+    expect(html).toContain("Succeeded")
+    expect(html).toContain("Failed")
+    expect(html).toContain("Cancelled")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
+
+  it("renders with Vietnamese dictionary labels without English defaults", () => {
+    const html = renderToString(
+      <StageHistory
+        contextId="task-1"
+        contextKind="task"
+        stage="implementation"
+        stageLabel="Triển khai code"
+        labels={dictionaries.vi.aiOffice.mission.panel.stageAttempts}
+        initialData={sampleData}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Lịch sử chạy · Triển khai code")
+    expect(html).toContain("Kết quả kiểm tra")
+    expect(html).toContain("File đã sửa")
+    expect(html).toContain("Nhận xét")
+    expect(html).toContain("Chi tiết kỹ thuật")
+    for (const forbidden of [
+      "Stage details",
+      "Run history",
+      "Totals",
+      "Needs you",
+      "Failed",
+      "Work &amp; Tasks",
+      "Test results",
+      "Changed files",
+      "Technical details",
+    ]) {
+      expect(html).not.toContain(forbidden)
+    }
   })
 })

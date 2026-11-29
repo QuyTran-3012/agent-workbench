@@ -23,7 +23,7 @@ import {
   type PlanProgressTask,
 } from "@/modules/ai-office/plan-progress"
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
-import { ActivityTabs } from "./activity-tabs"
+import { ActivityTabs, type ActivityTabsLabels } from "./activity-tabs"
 import { AgentNode } from "./agent-node"
 import {
   DEFAULT_EXECUTION_STAGES,
@@ -35,7 +35,7 @@ import {
   type FlowSelection,
 } from "./flow-canvas"
 import { type InputRequestDialogLabels } from "./input-request-dialog"
-import { PlanTree } from "./plan-tree"
+import { PlanTree, type PlanTreeLabels } from "./plan-tree"
 import { StageHistory } from "./stage-history"
 import { SummaryMetrics } from "./summary-metrics"
 import { type OverviewActionsLabels } from "./overview-actions"
@@ -44,7 +44,15 @@ export interface MissionLabels {
   stages: Record<string, string>
   status: Record<NodeStatus, string>
   edge: Record<EdgeStatus, string>
-  metrics: { runs: string; running: string; needsYou?: string; failed: string; tokensCost: string; events?: string }
+  metrics: {
+    runs: string
+    running: string
+    needsYou?: string
+    failed: string
+    ready?: string
+    tokensCost: string
+    events?: string
+  }
   input?: InputRequestDialogLabels & { open?: string }
   board: string
   taskStates: Record<string, string>
@@ -60,6 +68,7 @@ export interface MissionLabels {
   allPlans?: string
   allPlanTasks?: string
   onDemandCaption?: string
+  selectPlanHint?: string
   lanes?: {
     planning: string
     execution: string
@@ -67,6 +76,8 @@ export interface MissionLabels {
     release?: string
     caption?: string
   }
+  tree?: PlanTreeLabels
+  activity?: ActivityTabsLabels
   panel?: FlowCanvasLabels["panel"]
   overviewActions?: OverviewActionsLabels
 }
@@ -660,7 +671,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
               value: failedTasksCount,
               testId: "metric-failed",
             },
-            { label: "Chờ chạy", value: readyTasksCount, testId: "metric-ready" },
+            { label: labels.metrics.ready ?? "Chờ chạy", value: readyTasksCount, testId: "metric-ready" },
           ]}
         />
         <p
@@ -705,6 +716,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                     onSelectPlan={handlePlanChange}
                     onSelectTask={handleTaskSelect}
                     usesIntegrationBranch={usesIntegrationBranch}
+                    labels={labels.tree}
                     actionLabels={labels.overviewActions}
                   />
                 </div>
@@ -722,7 +734,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
               data-testid="select-plan-hint"
               className="flex min-h-[200px] flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
             >
-              Chọn một plan để xem sơ đồ
+              {labels.selectPlanHint ?? "Chọn một plan để xem sơ đồ"}
             </p>
           ) : (
             <>
@@ -798,6 +810,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         stageLabel={stageLabel}
         edgeLabels={labels.edge}
         emptyLogLabel={labels.empty}
+        labels={labels.activity}
       />
     </div>
   )

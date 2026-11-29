@@ -102,7 +102,7 @@ describe("AiOfficeWorkPage", () => {
     const jsx = await AiOfficeWorkPage()
     const html = renderToString(jsx)
 
-    expect(html).toContain("Công việc (Work)")
+    expect(html).toContain("Công việc và tác vụ")
     expect(html).toContain("Bản nháp chờ lập plan")
     expect(html).toContain("Add OAuth2 Login")
   })
@@ -284,5 +284,35 @@ describe("AiOfficeWorkPage", () => {
     expect(html).toContain("Đã duyệt")
     expect(html).toContain("đã duyệt")
     expect(html).not.toContain("Phê duyệt kế hoạch")
+  })
+
+  test("renders English Work & Tasks page without Vietnamese diacritics when locale is en", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
+    mocks.getLocale.mockResolvedValue("en")
+    mocks.listProjectsService.mockResolvedValue([])
+    mocks.listRequestsService.mockResolvedValue([
+      { id: "req-1", title: "Plan One", body: "body", state: "PLANNED", projectId: "p1", createdAt: new Date() },
+    ])
+    mocks.listPlansService.mockResolvedValue([
+      { id: "plan-1", requestId: "req-1", planVersion: 2, digest: "a".repeat(64), status: "active", createdAt: new Date() },
+    ])
+    mocks.getPlanService.mockResolvedValue({
+      artifacts: [],
+      tasks: [{ id: "task-1", key: "TASK-1", title: "Setup", phase: "impl", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 }],
+    })
+    mocks.listTasksService.mockResolvedValue([
+      { id: "task-1", planId: "plan-1", key: "TASK-1", title: "Setup", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 },
+    ])
+    mocks.aiOfficeTaskRunGroupBy.mockResolvedValue([])
+    mocks.aiOfficeAgentRunFindMany.mockResolvedValue([])
+
+    const html = renderToString(
+      await AiOfficeWorkPage({ searchParams: Promise.resolve({ tab: "tasks" }) })
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Work &amp; Tasks")
+    expect(html).toContain("Ready")
+    expect(html).toContain("Not run yet")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
   })
 })

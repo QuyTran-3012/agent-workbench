@@ -39,4 +39,17 @@ describe("formatTaskStateLabel", () => {
     expect(formatTaskStateLabel("VERIFYING")).toBe("VERIFYING")
     expect(formatTaskStateLabel("PLANNED")).toBe("PLANNED")
   })
+
+  test("maps states using custom dictionary labels when provided", () => {
+    const enStates = {
+      WAITING_APPROVAL: "Waiting approval",
+      APPROVED: "Ready",
+      COMPLETED: "Done",
+      FAILED: "Failed",
+    }
+    expect(formatTaskStateLabel("WAITING_APPROVAL", enStates)).toBe("Waiting approval")
+    expect(formatTaskStateLabel("APPROVED", enStates)).toBe("Ready")
+    expect(formatTaskStateLabel("COMPLETED", enStates)).toBe("Done")
+    expect(formatTaskStateLabel("CANCELLED", enStates)).toBe("CANCELLED")
+  })
 })

@@ -319,4 +319,15 @@ describe("AiOfficeAuditPage", () => {
     expect(enHtml).toMatch(/id="from"[^>]*lang="en-US"/)
     expect(enHtml).toMatch(/id="to"[^>]*lang="en-US"/)
   })
+
+  test("renders English Audit page labels without Vietnamese diacritics when locale is en", async () => {
+    mocks.getLocale.mockResolvedValue("en")
+    mocks.listAuditLogs.mockResolvedValue([])
+
+    const enHtml = renderToString(await AiOfficeAuditPage()).replace(/<!-- -->/g, "")
+    expect(enHtml).toContain("Audit Log")
+    expect(enHtml).toContain("Show state transitions")
+    expect(enHtml).toContain("No audit log entries yet.")
+    expect(enHtml).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
+  })
 })

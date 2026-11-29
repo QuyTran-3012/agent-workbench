@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { ChevronRight, History, Shield, Workflow } from "lucide-react"
 
 import { getLocale } from "@/lib/get-locale"
+import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
 import { requireUser } from "@/server/session"
 import { listAuditLogs } from "@/modules/ai-office/audit"
@@ -18,29 +19,6 @@ import {
 } from "./audit-details"
 
 type TargetEntityType = "task" | "plan" | "request" | "project"
-
-const ACTION_TYPE_OPTIONS = [
-  { value: "", label: "Tất cả loại" },
-  { value: "task", label: "Tác vụ (task.*)" },
-  { value: "plan", label: "Kế hoạch (plan.*)" },
-  { value: "request", label: "Yêu cầu (request.*)" },
-  { value: "project", label: "Dự án (project.*)" },
-  { value: "design", label: "Thiết kế (design.*)" },
-  { value: "push", label: "Đẩy git (push.*)" },
-  { value: "release", label: "Phát hành (release.*)" },
-  { value: "agent_profile", label: "Vai trò agent (agent_profile.*)" },
-  { value: "telegram", label: "Telegram (telegram.*)" },
-  { value: "maintenance", label: "Bảo trì / Skills" },
-] as const
-
-const TARGET_TYPE_OPTIONS = [
-  { value: "", label: "Tất cả mục tiêu" },
-  { value: "task", label: "Tác vụ" },
-  { value: "plan", label: "Kế hoạch" },
-  { value: "request", label: "Yêu cầu" },
-  { value: "project", label: "Dự án" },
-  { value: "other", label: "Khác" },
-] as const
 
 function parseDateBoundary(value: string | undefined, endOfDay: boolean): Date | undefined {
   if (!value) return undefined
@@ -60,7 +38,32 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
   if (!isAdmin(user)) notFound()
 
   const locale = await getLocale()
+  const t = dictionaries[locale]
+  const auditLabels = t.aiOffice.audit
   const dateInputLang = locale === "vi" ? "vi-VN" : "en-US"
+
+  const actionTypeOptions = [
+    { value: "", label: auditLabels.actionTypes.all },
+    { value: "task", label: auditLabels.actionTypes.task },
+    { value: "plan", label: auditLabels.actionTypes.plan },
+    { value: "request", label: auditLabels.actionTypes.request },
+    { value: "project", label: auditLabels.actionTypes.project },
+    { value: "design", label: auditLabels.actionTypes.design },
+    { value: "push", label: auditLabels.actionTypes.push },
+    { value: "release", label: auditLabels.actionTypes.release },
+    { value: "agent_profile", label: auditLabels.actionTypes.agent_profile },
+    { value: "telegram", label: auditLabels.actionTypes.telegram },
+    { value: "maintenance", label: auditLabels.actionTypes.maintenance },
+  ] as const
+
+  const targetTypeOptions = [
+    { value: "", label: auditLabels.targetTypes.all },
+    { value: "task", label: auditLabels.targetTypes.task },
+    { value: "plan", label: auditLabels.targetTypes.plan },
+    { value: "request", label: auditLabels.targetTypes.request },
+    { value: "project", label: auditLabels.targetTypes.project },
+    { value: "other", label: auditLabels.targetTypes.other },
+  ] as const
 
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
   const getParam = (key: string) => {
@@ -214,12 +217,12 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
             className="flex items-center gap-1 transition-colors hover:text-foreground"
           >
             <Workflow className="size-3.5" />
-            AI Office
+            {t.nav.aiOffice}
           </Link>
           <ChevronRight className="size-3.5" />
           <span className="flex items-center gap-1 font-medium text-foreground">
             <History className="size-3.5" />
-            Nhật ký kiểm toán
+            {auditLabels.title}
           </span>
         </nav>
 
@@ -227,11 +230,11 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
           <div className="flex items-center gap-2">
             <Shield className="size-6 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Nhật ký kiểm toán
+              {auditLabels.title}
             </h1>
           </div>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Ghi lại mọi hoạt động bất biến (approve, start, push, deploy, maintenance) trong hệ thống.
+            {auditLabels.description}
           </p>
         </div>
       </header>
@@ -246,21 +249,21 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
         >
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="actor" className="text-xs font-medium text-muted-foreground">
-              Tác nhân
+              {auditLabels.actorLabel}
             </label>
             <input
               id="actor"
               name="actor"
               type="text"
               defaultValue={actor ?? ""}
-              placeholder="vd: admin"
+              placeholder={auditLabels.actorPlaceholder}
               className="h-8 w-full sm:w-32 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="actionType" className="text-xs font-medium text-muted-foreground">
-              Loại hành động
+              {auditLabels.actionTypeLabel}
             </label>
             <select
               id="actionType"
@@ -268,7 +271,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               defaultValue={actionType ?? ""}
               className="h-8 w-full sm:w-44 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
             >
-              {ACTION_TYPE_OPTIONS.map((opt) => (
+              {actionTypeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -278,21 +281,21 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
 
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="action" className="text-xs font-medium text-muted-foreground">
-              Hành động cụ thể
+              {auditLabels.actionLabel}
             </label>
             <input
               id="action"
               name="action"
               type="text"
               defaultValue={action ?? ""}
-              placeholder="vd: task.start"
+              placeholder={auditLabels.actionPlaceholder}
               className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="targetType" className="text-xs font-medium text-muted-foreground">
-              Loại mục tiêu
+              {auditLabels.targetTypeLabel}
             </label>
             <select
               id="targetType"
@@ -300,7 +303,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               defaultValue={targetType ?? ""}
               className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
             >
-              {TARGET_TYPE_OPTIONS.map((opt) => (
+              {targetTypeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -310,7 +313,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
 
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="from" className="text-xs font-medium text-muted-foreground">
-              Từ ngày
+              {auditLabels.fromLabel}
             </label>
             <input
               id="from"
@@ -324,7 +327,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
 
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="to" className="text-xs font-medium text-muted-foreground">
-              Đến ngày
+              {auditLabels.toLabel}
             </label>
             <input
               id="to"
@@ -349,7 +352,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               htmlFor="showState"
               className="cursor-pointer select-none text-xs font-medium text-foreground"
             >
-              Hiện chuyển trạng thái
+              {auditLabels.showStateLabel}
             </label>
           </div>
 
@@ -358,14 +361,14 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               type="submit"
               className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Lọc
+              {auditLabels.filterBtn}
             </button>
 
             <Link
               href="/ai-office/audit"
               className="text-xs text-muted-foreground transition-colors hover:text-foreground underline underline-offset-4"
             >
-              Bỏ lọc
+              {auditLabels.clearFilterBtn}
             </Link>
           </div>
         </form>
@@ -378,18 +381,18 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
             <table className="w-full text-left text-sm border-collapse min-w-[700px]">
               <thead className="border-b bg-muted/50 text-xs font-semibold text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-4 py-3 whitespace-nowrap">Thời gian</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Tác nhân</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Hành động</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Mục tiêu</th>
-                  <th className="px-4 py-3">Chi tiết</th>
+                  <th className="px-4 py-3 whitespace-nowrap">{auditLabels.colTime}</th>
+                  <th className="px-4 py-3 whitespace-nowrap">{auditLabels.colActor}</th>
+                  <th className="px-4 py-3 whitespace-nowrap">{auditLabels.colAction}</th>
+                  <th className="px-4 py-3 whitespace-nowrap">{auditLabels.colTarget}</th>
+                  <th className="px-4 py-3">{auditLabels.colDetails}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {logs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                      Chưa có bản ghi kiểm toán nào.
+                      {auditLabels.empty}
                     </td>
                   </tr>
                 ) : (
@@ -413,7 +416,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                     return (
                       <tr key={log.id} className="hover:bg-muted/30 transition-colors align-top">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground font-mono">
-                          {new Date(log.createdAt).toLocaleString("vi-VN")}
+                          {new Date(log.createdAt).toLocaleString(dateInputLang)}
                         </td>
                         <td className="px-4 py-3 font-medium text-foreground max-w-[220px] min-w-0">
                           <span
@@ -464,7 +467,10 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                               {remainingLines.length > 0 && (
                                 <details className="pt-0.5 text-muted-foreground">
                                   <summary className="cursor-pointer hover:text-foreground">
-                                    Xem thêm {remainingLines.length} trường
+                                    {auditLabels.showMoreFields.replace(
+                                      "{count}",
+                                      String(remainingLines.length)
+                                    )}
                                   </summary>
                                   <div className="mt-1 space-y-0.5 border-l-2 border-border pl-2">
                                     {remainingLines.map((line) => (

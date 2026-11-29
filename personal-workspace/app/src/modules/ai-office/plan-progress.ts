@@ -82,6 +82,13 @@ export function planStatusKind(tasks: ReadonlyArray<{ state: string }>): TaskSta
   return "waiting_approval"
 }
 
+export interface PlanProgressLabels {
+  waiting?: string
+  failedCount?: string
+  completed?: string
+  waitingApproval?: string
+}
+
 export interface PlanProgressSummary {
   completed: number
   total: number
@@ -133,7 +140,7 @@ export function computeBlockedBy(
  */
 export function computePlanProgress(
   plan: PlanProgressGroup,
-  opts?: { usesIntegrationBranch?: boolean }
+  opts?: { usesIntegrationBranch?: boolean; labels?: PlanProgressLabels }
 ): PlanProgressSummary {
   const nonCancelled = plan.tasks.filter((t) => t.state !== "CANCELLED")
   const total = nonCancelled.length
@@ -174,20 +181,22 @@ export function computePlanProgress(
     }
   }
 
+  const labels = opts?.labels
   let statusKind: PlanProgressStatusKind = "waiting"
-  let statusLabel = "Đang chờ"
+  let statusLabel = labels?.waiting ?? "Đang chờ"
   if (runningTask) {
     statusKind = "running"
     statusLabel = runningTask.key
   } else if (failedCount > 0) {
     statusKind = "failed"
-    statusLabel = `Có lỗi (${failedCount})`
+    const template = labels?.failedCount ?? "Có lỗi ({count})"
+    statusLabel = template.replace("{count}", String(failedCount))
   } else if (isFullyCompleted) {
     statusKind = "completed"
-    statusLabel = "Đã xong"
+    statusLabel = labels?.completed ?? "Đã xong"
   } else if (allWaitingApproval) {
     statusKind = "waiting"
-    statusLabel = "Chờ duyệt"
+    statusLabel = labels?.waitingApproval ?? "Chờ duyệt"
   }
 
   return {

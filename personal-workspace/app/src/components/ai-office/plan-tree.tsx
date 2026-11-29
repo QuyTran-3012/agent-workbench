@@ -22,6 +22,7 @@ import {
   planStatusKind,
   taskStatusKind,
   type PlanProgressGroup,
+  type PlanProgressLabels,
   type TaskStatusKind,
 } from "@/modules/ai-office/plan-progress"
 import {
@@ -34,6 +35,19 @@ import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
 import { executeOverviewTaskAction, type OverviewActionsLabels } from "./overview-actions"
 import { BouncingDots } from "./status-indicator"
 
+export interface PlanTreeLabels {
+  statuses?: Partial<Record<TaskStatusKind, string>>
+  progress?: PlanProgressLabels
+  collapsePlan?: string
+  expandPlan?: string
+  doneCount?: string
+  completedPlans?: string
+  waitingFor?: string
+  waitingComplete?: string
+  runningPlan?: string
+  runAllPlan?: string
+}
+
 export interface PlanTreeProps {
   plans: PlanProgressGroup[]
   selectedPlanId: string
@@ -42,6 +56,7 @@ export interface PlanTreeProps {
   onSelectTask: (planId: string, taskId: string) => void
   usesIntegrationBranch?: boolean
   defaultExpandedCompleted?: boolean
+  labels?: PlanTreeLabels
   actionLabels?: OverviewActionsLabels
   fetchImpl?: typeof fetch
 }
@@ -90,8 +105,17 @@ const STATUS_BADGE_META: Record<TaskStatusKind, StatusBadgeMeta> = {
   },
 }
 
-function StatusBadge({ kind, testId }: { kind: TaskStatusKind; testId: string }) {
-  const { label, icon: Icon, cls, spin } = STATUS_BADGE_META[kind]
+function StatusBadge({
+  kind,
+  testId,
+  labelOverride,
+}: {
+  kind: TaskStatusKind
+  testId: string
+  labelOverride?: string
+}) {
+  const { label: defaultLabel, icon: Icon, cls, spin } = STATUS_BADGE_META[kind]
+  const label = labelOverride ?? defaultLabel
   return (
     <span
       data-testid={testId}
@@ -120,6 +144,7 @@ function PlanTreeNode({
   isExpanded,
   isRunAllActive,
   usesIntegrationBranch,
+  labels,
   actionLabels,
   fetchImpl,
   loadingTaskId,
@@ -136,6 +161,7 @@ function PlanTreeNode({
   isExpanded: boolean
   isRunAllActive: boolean
   usesIntegrationBranch: boolean
+  labels?: PlanTreeLabels
   actionLabels?: OverviewActionsLabels
   fetchImpl?: typeof fetch
   loadingTaskId: string | null
@@ -146,7 +172,10 @@ function PlanTreeNode({
   onSelectPlan: (planId: string) => void
   onSelectTask: (planId: string, taskId: string) => void
 }) {
-  const progress = computePlanProgress(plan, { usesIntegrationBranch })
+  const progress = computePlanProgress(plan, {
+    usesIntegrationBranch,
+    labels: labels?.progress,
+  })
   const planKind = planStatusKind(plan.tasks)
   const isPlanSelected = plan.id === selectedPlanId && !selectedTaskId
   const hasSelectedTask = plan.id === selectedPlanId && Boolean(selectedTaskId)
@@ -156,9 +185,13 @@ function PlanTreeNode({
   const showPlanAction =
     Boolean(plan.planId) &&
     (isPlanRunAllActive || (!progress.isFullyCompleted && approvedCount > 0))
-  const runAllLabel = actionLabels?.runAllPlan ?? "Chạy tất cả task của plan"
+  const runAllLabel = labels?.runAllPlan ?? actionLabels?.runAllPlan ?? "Chạy tất cả task của plan"
   const stopLabel = actionLabels?.stop ?? "Dừng"
-  const runAllMessage = runAllState.message || "Đang chạy plan, giữ tab này mở"
+  const runAllMessage =
+    runAllState.message || (labels?.runningPlan ?? "Đang chạy plan, giữ tab này mở")
+  const toggleAriaLabel = isExpanded
+    ? (labels?.collapsePlan ?? "Thu gọn {title}").replace("{title}", plan.title)
+    : (labels?.expandPlan ?? "Mở rộng {title}").replace("{title}", plan.title)
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -176,7 +209,7 @@ function PlanTreeNode({
           type="button"
           data-testid={`plan-tree-toggle-${plan.id}`}
           aria-expanded={isExpanded}
-          aria-label={isExpanded ? `Thu gọn ${plan.title}` : `Mở rộng ${plan.title}`}
+          aria-label={toggleAriaLabel}
           onClick={() => onToggleExpand(plan.id)}
           className="mt-1.5 ml-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -216,6 +249,7 @@ function PlanTreeNode({
             <StatusBadge
               kind={planKind}
               testId={`plan-tree-status-${plan.id}`}
+              labelOverride={labels?.statuses?.[planKind]}
             />
 
             <span className="flex shrink-0 items-center gap-1.5">
@@ -241,7 +275,9 @@ function PlanTreeNode({
                 }`}
               >
                 {progress.isFullyCompleted
-                  ? `Đã xong ${progress.completed}/${progress.total}`
+                  ? (labels?.doneCount ?? "Đã xong {completed}/{total}")
+                      .replace("{completed}", String(progress.completed))
+                      .replace("{total}", String(progress.total))
                   : `${progress.completed}/${progress.total}`}
               </span>
             </span>
@@ -308,8 +344,12 @@ function PlanTreeNode({
             const fullLabel = `${task.key} · ${task.title}`
             const isApproved = task.state === "APPROVED"
             const isBlocked = isApproved && blockedBy.length > 0
+            const blockedKeys = blockedBy.join(", ")
             const blockedReason = isBlocked
-              ? `Chờ ${blockedBy.join(", ")} hoàn tất`
+              ? (labels?.waitingComplete ?? actionLabels?.blockedWait ?? "Chờ {keys} hoàn tất").replace(
+                  "{keys}",
+                  blockedKeys
+                )
               : null
             const isRetryable = isRetryableTaskState(task.state)
             const hasAction = isApproved || isRetryable
@@ -354,13 +394,14 @@ function PlanTreeNode({
                       <StatusBadge
                         kind={taskKind}
                         testId={`plan-tree-task-status-${task.id}`}
+                        labelOverride={labels?.statuses?.[taskKind]}
                       />
                       {blockedBy.length > 0 && (
                         <span
                           data-testid={`plan-tree-task-blocked-${task.id}`}
                           className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                         >
-                          {`Chờ ${blockedBy.join(", ")}`}
+                          {(labels?.waitingFor ?? "Chờ {keys}").replace("{keys}", blockedKeys)}
                         </span>
                       )}
                     </span>
@@ -437,6 +478,7 @@ export function PlanTree({
   onSelectTask,
   usesIntegrationBranch = false,
   defaultExpandedCompleted = false,
+  labels,
   actionLabels,
   fetchImpl = fetch,
 }: PlanTreeProps) {
@@ -472,7 +514,11 @@ export function PlanTree({
       taskId,
       retry,
       fetchImpl,
-      actionLabels?.queued ?? "Đã đưa task vào hàng đợi."
+      actionLabels?.queued ?? "Đã đưa task vào hàng đợi.",
+      {
+        loadTaskError: actionLabels?.loadTaskError,
+        startTaskError: actionLabels?.startTaskError,
+      }
     ).then((res) => {
       setLoadingTaskId((current) => (current === taskId ? null : current))
       setTaskStatus({ taskId, ok: res.ok, text: res.message })
@@ -485,7 +531,7 @@ export function PlanTree({
 
   const items = plans.map((plan) => ({
     plan,
-    progress: computePlanProgress(plan, { usesIntegrationBranch }),
+    progress: computePlanProgress(plan, { usesIntegrationBranch, labels: labels?.progress }),
   }))
 
   const activeItems = items.filter((item) => !item.progress.isFullyCompleted)
@@ -561,6 +607,7 @@ export function PlanTree({
           isExpanded={expandedPlanIds.has(plan.id)}
           isRunAllActive={Boolean(runningPlanId && plan.planId === runningPlanId)}
           usesIntegrationBranch={usesIntegrationBranch}
+          labels={labels}
           actionLabels={actionLabels}
           fetchImpl={fetchImpl}
           loadingTaskId={loadingTaskId}
@@ -587,7 +634,12 @@ export function PlanTree({
             ) : (
               <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{`${completedItems.length} plan đã xong`}</span>
+            <span>
+              {(labels?.completedPlans ?? "{count} plan đã xong").replace(
+                "{count}",
+                String(completedItems.length)
+              )}
+            </span>
           </button>
 
           {showCompleted && (
@@ -601,6 +653,7 @@ export function PlanTree({
                   isExpanded={expandedPlanIds.has(plan.id)}
                   isRunAllActive={Boolean(runningPlanId && plan.planId === runningPlanId)}
                   usesIntegrationBranch={usesIntegrationBranch}
+                  labels={labels}
                   actionLabels={actionLabels}
                   fetchImpl={fetchImpl}
                   loadingTaskId={loadingTaskId}

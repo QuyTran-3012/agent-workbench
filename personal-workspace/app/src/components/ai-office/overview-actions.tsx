@@ -13,6 +13,10 @@ export interface OverviewActionsLabels {
   runAllPlan?: string
   stop?: string
   queued?: string
+  blockedWait?: string
+  doneCount?: string
+  loadTaskError?: string
+  startTaskError?: string
 }
 
 export interface OverviewActionsProps {
@@ -31,7 +35,8 @@ export async function executeOverviewTaskAction(
   taskId: string,
   retry: boolean,
   fetchImpl: typeof fetch = fetch,
-  successMessage: string = "Đã đưa task vào hàng đợi."
+  successMessage: string = "Đã đưa task vào hàng đợi.",
+  errorMessages?: { loadTaskError?: string; startTaskError?: string }
 ): Promise<{ ok: boolean; message: string; expectedVersion?: number; idempotencyKey?: string }> {
   try {
     const getRes = await fetchImpl(`/api/ai-office/tasks/${encodeURIComponent(taskId)}`, {
@@ -39,7 +44,10 @@ export async function executeOverviewTaskAction(
     })
     const getJson = await getRes.json()
     if (!getRes.ok || !getJson.ok) {
-      return { ok: false, message: getJson.error || "Không thể tải thông tin task" }
+      return {
+        ok: false,
+        message: getJson.error || (errorMessages?.loadTaskError ?? "Không thể tải thông tin task"),
+      }
     }
 
     const task = getJson.data
@@ -60,7 +68,7 @@ export async function executeOverviewTaskAction(
     if (!postRes.ok || !postJson.ok) {
       return {
         ok: false,
-        message: postJson.error || "Không thể khởi động task",
+        message: postJson.error || (errorMessages?.startTaskError ?? "Không thể khởi động task"),
         expectedVersion,
         idempotencyKey,
       }
@@ -98,7 +106,9 @@ export function OverviewActions({
   const isTask = kind === "task"
   const isApproved = isTask && taskState === "APPROVED"
   const isBlocked = isApproved && Boolean(blockedBy && blockedBy.length > 0)
-  const blockedReason = isBlocked ? `Chờ ${blockedBy!.join(", ")} hoàn tất` : null
+  const blockedReason = isBlocked
+    ? (labels?.blockedWait ?? "Chờ {keys} hoàn tất").replace("{keys}", blockedBy!.join(", "))
+    : null
   const isRetryable = isTask && Boolean(taskState && isRetryableTaskState(taskState))
   const isRequest = kind === "request" && Boolean(planId)
   const isRunningAll = isRequest && runAllState.running
@@ -127,7 +137,11 @@ export function OverviewActions({
       context,
       retry,
       fetchImpl,
-      labels?.queued ?? "Đã đưa task vào hàng đợi."
+      labels?.queued ?? "Đã đưa task vào hàng đợi.",
+      {
+        loadTaskError: labels?.loadTaskError,
+        startTaskError: labels?.startTaskError,
+      }
     )
     setTaskMessage(res.message)
     setIsLoading(false)
@@ -201,7 +215,9 @@ export function OverviewActions({
           data-testid="overview-plan-done"
           className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
         >
-          {`Đã xong ${completedCount}/${nonCancelledCount}`}
+          {(labels?.doneCount ?? "Đã xong {completed}/{total}")
+            .replace("{completed}", String(completedCount))
+            .replace("{total}", String(nonCancelledCount))}
         </span>
       )}
 

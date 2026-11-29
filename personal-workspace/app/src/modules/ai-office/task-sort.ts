@@ -41,9 +41,13 @@ export const TASK_STATE_LABELS: Record<string, string> = {
 }
 
 /**
- * Map internal task enum states to Vietnamese display labels;
- * unknown states are returned as is.
+ * Map internal task enum states to display labels using provided dictionary
+ * (defaulting to Vietnamese); unknown states are returned as is.
  */
-export function formatTaskStateLabel(state: string): string {
-  return TASK_STATE_LABELS[state] ?? state
+export function formatTaskStateLabel(
+  state: string,
+  labels?: Record<string, string>
+): string {
+  const map = labels ?? TASK_STATE_LABELS
+  return map[state] ?? state
 }

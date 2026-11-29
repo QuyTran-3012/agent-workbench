@@ -27,12 +27,35 @@ import { fetchStageAttempts, type StageAttemptsLabels } from "./stage-attempts"
 const MAX_FILES_PER_GROUP = 6
 const MAX_DIR_CHARS = 34
 
+export interface StageHistoryLabels extends StageAttemptsLabels {
+  historyTitle?: string
+  attemptLine?: string
+  runsCount?: string
+  filterAriaLabel?: string
+  filterAll?: string
+  filterFailed?: string
+  testResultsTitle?: string
+  changedFilesTitle?: string
+  fileCount?: string
+  fileAdded?: string
+  fileModified?: string
+  fileDeleted?: string
+  expandMoreFiles?: string
+  collapseFiles?: string
+  reviewTitle?: string
+  verdictPass?: string
+  verdictChanges?: string
+  techDetails?: string
+  effort?: string
+  statuses?: Partial<Record<"success" | "failed" | "cancelled" | "running" | "paused", string>>
+}
+
 export interface StageHistoryProps {
   contextId: string
   contextKind: "task" | "request"
   stage: string
   stageLabel: string
-  labels?: StageAttemptsLabels
+  labels?: StageHistoryLabels
   initialData?: StageAttemptsResult
   onLatestAttempt?: (attempt: AgentRunAttempt | null) => void
 }
@@ -99,22 +122,25 @@ const ATTEMPT_STATUS_MAP: Record<AttemptStatusKind, Omit<AttemptStatusStyle, "la
 }
 
 /** Resolve the semantic status label and styles for an agent run attempt. */
-export function resolveAttemptStatus(status: string): AttemptStatusStyle {
+export function resolveAttemptStatus(
+  status: string,
+  statusLabels?: StageHistoryLabels["statuses"]
+): AttemptStatusStyle {
   const s = status.toLowerCase()
   if (s === "succeeded" || s === "completed") {
-    return { ...ATTEMPT_STATUS_MAP.success, label: "Thành công" }
+    return { ...ATTEMPT_STATUS_MAP.success, label: statusLabels?.success ?? "Thành công" }
   }
   if (s === "failed" || s === "timed_out") {
-    return { ...ATTEMPT_STATUS_MAP.failed, label: "Lỗi" }
+    return { ...ATTEMPT_STATUS_MAP.failed, label: statusLabels?.failed ?? "Lỗi" }
   }
   if (s === "cancelled" || s === "canceled") {
-    return { ...ATTEMPT_STATUS_MAP.cancelled, label: "Đã hủy" }
+    return { ...ATTEMPT_STATUS_MAP.cancelled, label: statusLabels?.cancelled ?? "Đã hủy" }
   }
   if (s === "running") {
-    return { ...ATTEMPT_STATUS_MAP.running, label: "Đang chạy" }
+    return { ...ATTEMPT_STATUS_MAP.running, label: statusLabels?.running ?? "Đang chạy" }
   }
   if (s === "paused") {
-    return { ...ATTEMPT_STATUS_MAP.paused, label: "Đã tạm dừng" }
+    return { ...ATTEMPT_STATUS_MAP.paused, label: statusLabels?.paused ?? "Đã tạm dừng" }
   }
   return { ...ATTEMPT_STATUS_MAP.unknown, label: status }
 }
@@ -159,14 +185,16 @@ export function sortAttemptsNewestFirst(
 /** Format the single-line summary used in the compact Stage details panel. */
 export function formatLatestAttemptLine(
   attempt: AgentRunAttempt,
-  fallbackNumber = 1
+  fallbackNumber = 1,
+  labels?: StageHistoryLabels
 ): string {
   const num = attempt.attempt ?? fallbackNumber
-  const { label } = resolveAttemptStatus(attempt.status)
+  const { label } = resolveAttemptStatus(attempt.status, labels?.statuses)
+  const prefix = (labels?.attemptLine ?? "Lần chạy #{num}").replace("{num}", String(num))
   if (attempt.durationMs != null) {
-    return `Lần chạy #${num} · ${label} · ${formatDuration(attempt.durationMs)}`
+    return `${prefix} · ${label} · ${formatDuration(attempt.durationMs)}`
   }
-  return `Lần chạy #${num} · ${label}`
+  return `${prefix} · ${label}`
 }
 
 /** Truncate the middle of a long directory path so prefix and leaf remain visible. */
@@ -223,11 +251,14 @@ function resolveFileGroup(status: string): FileGroupKey {
   return "modified"
 }
 
-function resolveVerdictMeta(verdict: string): { label: string; badgeClass: string } {
+function resolveVerdictMeta(
+  verdict: string,
+  labels?: StageHistoryLabels
+): { label: string; badgeClass: string } {
   const v = verdict.toLowerCase()
   if (v === "approve" || v === "approved" || v === "pass" || v === "passed") {
     return {
-      label: "Đạt",
+      label: labels?.verdictPass ?? "Đạt",
       badgeClass:
         "border-emerald-600/30 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-400",
     }
@@ -240,7 +271,7 @@ function resolveVerdictMeta(verdict: string): { label: string; badgeClass: strin
     v === "failed"
   ) {
     return {
-      label: "Cần sửa",
+      label: labels?.verdictChanges ?? "Cần sửa",
       badgeClass:
         "border-red-600/30 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-400",
     }
@@ -263,9 +294,11 @@ function formatTestCountLabel(passed: number | null, failed: number | null): str
 function TestResultsSection({
   attemptId,
   summary,
+  labels,
 }: {
   attemptId: string
   summary: StageSummary
+  labels: StageHistoryLabels
 }) {
   const hasTestCounts = summary.tests.passed !== null || summary.tests.failed !== null
   const hasContent =
@@ -286,7 +319,7 @@ function TestResultsSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Kết quả kiểm tra
+          {labels.testResultsTitle ?? "Kết quả kiểm tra"}
         </h4>
         {hasTestCounts && (
           <span
@@ -403,9 +436,11 @@ function TestResultsSection({
 function ChangedFilesSection({
   attemptId,
   files,
+  labels,
 }: {
   attemptId: string
   files: StageSummaryFile[]
+  labels: StageHistoryLabels
 }) {
   const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({})
 
@@ -420,6 +455,12 @@ function ChangedFilesSection({
     grouped[resolveFileGroup(file.status)].push(file)
   }
 
+  const groupLabels: Record<FileGroupKey, string> = {
+    added: labels.fileAdded ?? "Thêm",
+    modified: labels.fileModified ?? "Sửa",
+    deleted: labels.fileDeleted ?? "Xóa",
+  }
+
   return (
     <section
       data-testid={`history-files-${attemptId}`}
@@ -427,10 +468,10 @@ function ChangedFilesSection({
     >
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          File đã sửa
+          {labels.changedFilesTitle ?? "File đã sửa"}
         </h4>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {`${files.length} file`}
+          {(labels.fileCount ?? "{count} file").replace("{count}", String(files.length))}
         </span>
       </div>
 
@@ -454,7 +495,7 @@ function ChangedFilesSection({
                 <span
                   className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium ${group.badgeClass}`}
                 >
-                  {`${group.label} (${groupFiles.length})`}
+                  {`${groupLabels[group.key]} (${groupFiles.length})`}
                 </span>
               </div>
               <ul className="flex min-w-0 flex-col gap-1 pl-1">
@@ -491,7 +532,9 @@ function ChangedFilesSection({
                   }
                   className="self-start rounded px-1 py-0.5 text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  {isExpanded ? "Thu gọn" : `+${hiddenCount} file`}
+                  {isExpanded
+                    ? (labels.collapseFiles ?? "Thu gọn")
+                    : (labels.expandMoreFiles ?? "+{count} file").replace("{count}", String(hiddenCount))}
                 </button>
               )}
             </div>
@@ -505,13 +548,15 @@ function ChangedFilesSection({
 function ReviewSection({
   attemptId,
   summary,
+  labels,
 }: {
   attemptId: string
   summary: StageSummary
+  labels: StageHistoryLabels
 }) {
   if (!summary.verdict && summary.findings.length === 0) return null
 
-  const verdictMeta = summary.verdict ? resolveVerdictMeta(summary.verdict) : null
+  const verdictMeta = summary.verdict ? resolveVerdictMeta(summary.verdict, labels) : null
 
   return (
     <section
@@ -520,7 +565,7 @@ function ReviewSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Nhận xét
+          {labels.reviewTitle ?? "Nhận xét"}
         </h4>
         {verdictMeta && (
           <span
@@ -591,10 +636,10 @@ function AttemptCard({
   attempt: AgentRunAttempt
   displayNumber: number
   isLatest: boolean
-  labels: StageAttemptsLabels
+  labels: StageHistoryLabels
   onOpenDialog: (attempt: AgentRunAttempt, kind: AgentRunDialogKind) => void
 }) {
-  const statusMeta = resolveAttemptStatus(attempt.status)
+  const statusMeta = resolveAttemptStatus(attempt.status, labels.statuses)
   const StatusIcon = statusMeta.icon
   const summary = attempt.summary
   const hasTokens = attempt.inputTokens !== null || attempt.outputTokens !== null
@@ -661,9 +706,9 @@ function AttemptCard({
       {/* Card Body: 3 collapsible-when-empty sections */}
       {summary && (
         <div className="flex min-w-0 flex-col gap-2.5">
-          <TestResultsSection attemptId={attempt.id} summary={summary} />
-          <ChangedFilesSection attemptId={attempt.id} files={summary.files} />
-          <ReviewSection attemptId={attempt.id} summary={summary} />
+          <TestResultsSection attemptId={attempt.id} summary={summary} labels={labels} />
+          <ChangedFilesSection attemptId={attempt.id} files={summary.files} labels={labels} />
+          <ReviewSection attemptId={attempt.id} summary={summary} labels={labels} />
         </div>
       )}
 
@@ -709,11 +754,11 @@ function AttemptCard({
           className="min-w-0 text-xs text-muted-foreground"
         >
           <summary className="cursor-pointer select-none rounded font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-            Chi tiết kỹ thuật
+            {labels.techDetails ?? "Chi tiết kỹ thuật"}
           </summary>
           <dl className="mt-2 grid min-w-0 grid-cols-1 gap-x-4 gap-y-1.5 rounded bg-muted/35 p-2.5 text-xs sm:grid-cols-2">
             <div className="flex min-w-0 gap-1.5">
-              <dt className="shrink-0 font-medium text-muted-foreground">Model:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.model ?? "Model"}:`}</dt>
               <dd
                 data-testid={`attempt-model-${attempt.id}`}
                 className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]"
@@ -722,13 +767,13 @@ function AttemptCard({
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5">
-              <dt className="shrink-0 font-medium text-muted-foreground">Effort:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.effort ?? "Effort"}:`}</dt>
               <dd className="min-w-0 font-mono text-foreground">
                 {attempt.effort ?? "-"}
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5 sm:col-span-2">
-              <dt className="shrink-0 font-medium text-muted-foreground">Skill:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.skills ?? "Skill"}:`}</dt>
               <dd
                 data-testid={`attempt-skills-${attempt.id}`}
                 className="min-w-0 text-foreground [overflow-wrap:anywhere]"
@@ -739,25 +784,25 @@ function AttemptCard({
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5 sm:col-span-2">
-              <dt className="shrink-0 font-medium text-muted-foreground">Token:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.tokens ?? "Token"}:`}</dt>
               <dd className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">
                 {tokensSplit}
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5">
-              <dt className="shrink-0 font-medium text-muted-foreground">Mã thoát:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.exitCode ?? "Mã thoát"}:`}</dt>
               <dd className="min-w-0 font-mono text-foreground">
                 {attempt.exitCode != null ? String(attempt.exitCode) : "-"}
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5">
-              <dt className="shrink-0 font-medium text-muted-foreground">Loại lỗi:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.errorKind ?? "Loại lỗi"}:`}</dt>
               <dd className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">
                 {attempt.errorKind ?? "-"}
               </dd>
             </div>
             <div className="flex min-w-0 gap-1.5 sm:col-span-2">
-              <dt className="shrink-0 font-medium text-muted-foreground">Lý do:</dt>
+              <dt className="shrink-0 font-medium text-muted-foreground">{`${labels.reason ?? "Lý do"}:`}</dt>
               <dd className="min-w-0 text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">
                 {attempt.reason ?? "-"}
               </dd>
@@ -868,10 +913,14 @@ export function StageHistory({
   }, [filter, failedCount, sortedAttempts])
 
   const latestAttemptId = sortedAttempts[0]?.attempt.id
+  const historyHeading = (labels.historyTitle ?? "Lịch sử chạy · {stage}").replace(
+    "{stage}",
+    stageLabel
+  )
 
   return (
     <section
-      aria-label={`Lịch sử chạy · ${stageLabel}`}
+      aria-label={historyHeading}
       data-testid="stage-history"
       className="flex min-w-0 w-full flex-col gap-3 rounded-lg border bg-card/40 p-3 sm:p-4"
     >
@@ -879,7 +928,7 @@ export function StageHistory({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
-            {`Lịch sử chạy · ${stageLabel}`}
+            {historyHeading}
           </h2>
           {data && (
             <span
@@ -895,7 +944,7 @@ export function StageHistory({
           {!isLoading && !error && failedCount > 0 && (
             <div
               role="group"
-              aria-label="Lọc lần chạy"
+              aria-label={labels.filterAriaLabel ?? "Lọc lần chạy"}
               className="inline-flex items-center rounded-md border bg-background p-0.5"
             >
               <button
@@ -909,7 +958,7 @@ export function StageHistory({
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Tất cả
+                {labels.filterAll ?? "Tất cả"}
               </button>
               <button
                 type="button"
@@ -922,7 +971,7 @@ export function StageHistory({
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Lỗi
+                {labels.filterFailed ?? "Lỗi"}
               </button>
             </div>
           )}
@@ -933,7 +982,10 @@ export function StageHistory({
               className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground tabular-nums"
             >
               <span className="font-medium text-foreground">
-                {`${data.totals.runs} lần chạy`}
+                {(labels.runsCount ?? "{count} lần chạy").replace(
+                  "{count}",
+                  String(data.totals.runs)
+                )}
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono">
@@ -990,7 +1042,7 @@ export function StageHistory({
           data-testid="stage-history-empty"
           className="py-2 text-xs text-muted-foreground"
         >
-          Stage này chưa chạy
+          {labels.empty ?? "Stage này chưa chạy"}
         </p>
       )}
 

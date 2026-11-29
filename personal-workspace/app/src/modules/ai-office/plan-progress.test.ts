@@ -194,6 +194,39 @@ describe("computePlanProgress", () => {
     expect(res.statusLabel).toBe("Đang chờ")
     expect(res.blockedByKeys).toEqual(["TASK-501"])
   })
+
+  it("uses custom labels when provided", () => {
+    const enLabels = {
+      waiting: "Waiting",
+      failedCount: "Failed ({count})",
+      completed: "Done",
+      waitingApproval: "Waiting approval",
+    }
+    expect(
+      computePlanProgress(
+        { id: "r1", title: "P", tasks: [{ id: "1", key: "T-1", title: "A", state: "COMPLETED" }] },
+        { labels: enLabels }
+      ).statusLabel
+    ).toBe("Done")
+    expect(
+      computePlanProgress(
+        { id: "r2", title: "P", tasks: [{ id: "1", key: "T-1", title: "A", state: "FAILED" }] },
+        { labels: enLabels }
+      ).statusLabel
+    ).toBe("Failed (1)")
+    expect(
+      computePlanProgress(
+        { id: "r3", title: "P", tasks: [{ id: "1", key: "T-1", title: "A", state: "WAITING_APPROVAL" }] },
+        { labels: enLabels }
+      ).statusLabel
+    ).toBe("Waiting approval")
+    expect(
+      computePlanProgress(
+        { id: "r4", title: "P", tasks: [{ id: "1", key: "T-1", title: "A", state: "APPROVED" }] },
+        { labels: enLabels }
+      ).statusLabel
+    ).toBe("Waiting")
+  })
 })
 
 describe("pickDefaultPlanId", () => {

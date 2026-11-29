@@ -162,7 +162,7 @@ export default async function AiOfficePage({
       </header>
 
       {projects.length > 0 && (
-        <nav aria-label={locale === "vi" ? "Dự án AI Office" : "AI Office projects"} className="flex flex-wrap gap-2">
+        <nav aria-label={t.aiOffice.projectsNav} className="flex flex-wrap gap-2">
           {projects.map((item) => (
             <Link
               key={item.id}

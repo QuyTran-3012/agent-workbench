@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 
 import { PlanViewer, updateTaskBrowserQa, type PlanData } from "./plan-viewer"
 import { runAllStore } from "@/modules/ai-office/run-all-store"
+import { dictionaries } from "@/lib/i18n"
 
 describe("PlanViewer Component", () => {
   const samplePlans: PlanData[] = [
@@ -351,5 +352,20 @@ describe("PlanViewer Component", () => {
     const html = renderToString(<PlanViewer plans={plans} />).replace(/<!-- -->/g, "")
     expect(html).toContain("P03 · Trang chủ · 3/3")
     expect(html).toContain("P04 · Cài đặt · 1/2")
+  })
+
+  it("renders with English labels without Vietnamese diacritics", () => {
+    const html = renderToString(
+      <PlanViewer
+        plans={[{ ...samplePlans[0], id: "plan-en-1", requestTitle: "Demo Plan" }]}
+        labels={dictionaries.en.aiOffice.work.planViewer}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Rewrite plan")
+    expect(html).toContain("Approve plan")
+    expect(html).toContain("Tasks (1)")
+    expect(html).toContain("Technical artifacts (2)")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
   })
 })

@@ -267,6 +267,8 @@ export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
         initialTab={initialTab}
         initialPlanId={initialPlanId}
         initialTaskId={initialTaskId}
+        labels={t.aiOffice.work}
+        locale={locale}
       />
     </section>
   )

@@ -13,18 +13,58 @@ export type ActivityTabId = "handoff" | "timeline" | "log"
 
 const MAX_LOG_LINES = 200
 
+export interface RelativeTimeLabels {
+  justNow?: string
+  secondsAgo?: string
+  minutesAgo?: string
+  hoursAgo?: string
+  daysAgo?: string
+}
+
+export interface ActivityTabsLabels {
+  title?: string
+  handoff?: string
+  handoffCount?: string
+  timeline?: string
+  logCount?: string
+  emptyContext?: string
+  emptyHandoffs?: string
+  emptyTimeline?: string
+  relativeTime?: RelativeTimeLabels
+}
+
 /**
- * Format an ISO timestamp into a concise Vietnamese relative time string.
+ * Format an ISO timestamp into a concise relative time string using optional labels
+ * (defaulting to Vietnamese).
  */
-export function formatRelativeTimeVi(iso: string, nowMs: number = Date.now()): string {
+export function formatRelativeTimeVi(
+  iso: string,
+  nowMs: number = Date.now(),
+  labels?: RelativeTimeLabels
+): string {
   const ts = Date.parse(iso)
   if (Number.isNaN(ts)) return iso
   const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000))
-  if (diffSec < 10) return "vừa xong"
-  if (diffSec < 60) return `${diffSec} giây trước`
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`
-  return `${Math.floor(diffSec / 86400)} ngày trước`
+  if (diffSec < 10) return labels?.justNow ?? "vừa xong"
+  if (diffSec < 60) {
+    return (labels?.secondsAgo ?? "{count} giây trước").replace("{count}", String(diffSec))
+  }
+  if (diffSec < 3600) {
+    return (labels?.minutesAgo ?? "{count} phút trước").replace(
+      "{count}",
+      String(Math.floor(diffSec / 60))
+    )
+  }
+  if (diffSec < 86400) {
+    return (labels?.hoursAgo ?? "{count} giờ trước").replace(
+      "{count}",
+      String(Math.floor(diffSec / 3600))
+    )
+  }
+  return (labels?.daysAgo ?? "{count} ngày trước").replace(
+    "{count}",
+    String(Math.floor(diffSec / 86400))
+  )
 }
 
 export interface ActivityTabsProps {
@@ -36,6 +76,7 @@ export interface ActivityTabsProps {
   emptyLogLabel: string
   hasContext?: boolean
   emptyContextLabel?: string
+  labels?: ActivityTabsLabels
   defaultTab?: ActivityTabId
   now?: number
 }
@@ -48,11 +89,16 @@ export function ActivityTabs({
   edgeLabels,
   emptyLogLabel,
   hasContext = true,
-  emptyContextLabel = "Chọn một plan hoặc task để xem hoạt động",
+  emptyContextLabel,
+  labels,
   defaultTab = "handoff",
   now,
 }: ActivityTabsProps) {
   const [activeTab, setActiveTab] = useState<ActivityTabId>(defaultTab)
+
+  const resolvedEmptyContext =
+    emptyContextLabel ?? labels?.emptyContext ?? "Chọn một plan hoặc task để xem hoạt động"
+  const headingLabel = labels?.title ?? "Hoạt động"
 
   const sortedEdgeKeys = Object.keys(edges).sort((a, b) => {
     const aFailed = edges[a] === "failed"
@@ -67,29 +113,35 @@ export function ActivityTabs({
   const tabs: Array<{ id: ActivityTabId; label: string }> = [
     {
       id: "handoff",
-      label: sortedEdgeKeys.length > 0 ? `Handoff (${sortedEdgeKeys.length})` : "Handoff",
+      label:
+        sortedEdgeKeys.length > 0
+          ? (labels?.handoffCount ?? "Handoff ({count})").replace(
+              "{count}",
+              String(sortedEdgeKeys.length)
+            )
+          : (labels?.handoff ?? "Handoff"),
     },
     {
       id: "timeline",
-      label: "Dòng thời gian",
+      label: labels?.timeline ?? "Dòng thời gian",
     },
     {
       id: "log",
-      label: `Nhật ký (${log.length})`,
+      label: (labels?.logCount ?? "Nhật ký ({count})").replace("{count}", String(log.length)),
     },
   ]
 
   return (
     <section
-      aria-label="Hoạt động"
+      aria-label={headingLabel}
       data-testid="activity-tabs"
       className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card/40 p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Hoạt động
+          {headingLabel}
         </h2>
-        <div role="tablist" aria-label="Hoạt động" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label={headingLabel} className="flex flex-wrap gap-1">
           {tabs.map((tab) => {
             const isSelected = activeTab === tab.id
             return (
@@ -117,7 +169,7 @@ export function ActivityTabs({
         <div role="tabpanel" data-testid="activity-panel-handoff" className="min-w-0">
           {!hasContext ? (
             <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
-              {emptyContextLabel}
+              {resolvedEmptyContext}
             </p>
           ) : sortedEdgeKeys.length > 0 ? (
             <ul className="flex flex-col gap-1">
@@ -144,7 +196,9 @@ export function ActivityTabs({
               })}
             </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">Chưa có bàn giao nào</p>
+            <p className="text-xs text-muted-foreground">
+              {labels?.emptyHandoffs ?? "Chưa có bàn giao nào"}
+            </p>
           )}
         </div>
       )}
@@ -153,7 +207,7 @@ export function ActivityTabs({
         <div role="tabpanel" data-testid="activity-panel-timeline" className="min-w-0">
           {!hasContext ? (
             <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
-              {emptyContextLabel}
+              {resolvedEmptyContext}
             </p>
           ) : startedStages.length > 0 ? (
             <ol className="flex flex-col gap-1.5 text-xs">
@@ -167,14 +221,16 @@ export function ActivityTabs({
                       title={startedAt}
                       className="shrink-0 tabular-nums text-muted-foreground"
                     >
-                      {formatRelativeTimeVi(startedAt, now)}
+                      {formatRelativeTimeVi(startedAt, now, labels?.relativeTime)}
                     </time>
                   </li>
                 )
               })}
             </ol>
           ) : (
-            <p className="text-xs text-muted-foreground">Chưa có mốc thời gian nào</p>
+            <p className="text-xs text-muted-foreground">
+              {labels?.emptyTimeline ?? "Chưa có mốc thời gian nào"}
+            </p>
           )}
         </div>
       )}
@@ -183,7 +239,7 @@ export function ActivityTabs({
         <div role="tabpanel" data-testid="activity-panel-log" className="min-w-0">
           {!hasContext ? (
             <p data-testid="activity-empty-context" className="text-xs text-muted-foreground">
-              {emptyContextLabel}
+              {resolvedEmptyContext}
             </p>
           ) : (
             <pre
