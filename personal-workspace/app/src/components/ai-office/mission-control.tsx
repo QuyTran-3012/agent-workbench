@@ -18,9 +18,9 @@ import {
   type NodeStatus,
 } from "@/modules/ai-office/event-projection"
 import {
-  computeBlockedBy,
   pickDefaultPlanId,
   type PlanProgressGroup,
+  type PlanProgressTask,
 } from "@/modules/ai-office/plan-progress"
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
 import { ActivityTabs } from "./activity-tabs"
@@ -38,7 +38,7 @@ import { type InputRequestDialogLabels } from "./input-request-dialog"
 import { PlanTree } from "./plan-tree"
 import { StageHistory } from "./stage-history"
 import { SummaryMetrics } from "./summary-metrics"
-import { OverviewActions, type OverviewActionsLabels } from "./overview-actions"
+import { type OverviewActionsLabels } from "./overview-actions"
 
 export interface MissionLabels {
   stages: Record<string, string>
@@ -79,6 +79,15 @@ export interface ContextRunStats {
   hasUsage?: boolean
 }
 
+export interface MissionTaskItem extends PlanProgressTask {
+  requiresUi?: boolean
+  browserQaRequested?: boolean
+}
+
+export interface MissionContextGroup extends Omit<PlanProgressGroup, "tasks"> {
+  tasks: MissionTaskItem[]
+}
+
 export interface MissionControlProps {
   initialState: MissionState
   projectId: string
@@ -86,7 +95,7 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
-  contextGroups?: PlanProgressGroup[]
+  contextGroups?: MissionContextGroup[]
   contextStats?: Record<string, ContextRunStats>
   usesIntegrationBranch?: boolean
   initialFlowSelection?: FlowSelection | null
@@ -332,6 +341,16 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return lanes
   }, [currentTaskId, isRequestContext, lanes])
 
+  const selectedTaskItem = useMemo(
+    () => (currentTaskId ? activePlanGroup?.tasks.find((t) => t.id === currentTaskId) : undefined),
+    [currentTaskId, activePlanGroup]
+  )
+  const browserQaStatus = nodes["browser-qa"]?.status ?? "idle"
+  const showBrowserQa = selectedTaskItem
+    ? Boolean(selectedTaskItem.requiresUi && selectedTaskItem.browserQaRequested) ||
+      browserQaStatus !== "idle"
+    : true
+
   const hasLanes = Boolean(
     (diagramLanes.execution && diagramLanes.execution.length > 0) ||
     (diagramLanes.planning && diagramLanes.planning.length > 0)
@@ -346,7 +365,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     const executionStages = isTaskLane
       ? rawExec.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
       : []
-    const browserQaStages = isTaskLane ? ["browser-qa"] : []
+    const browserQaStages = isTaskLane && showBrowserQa ? ["browser-qa"] : []
     const releaseStages = isTaskLane ? ["push", "deployment"] : []
 
     const groups: Array<{
@@ -377,7 +396,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     ]
 
     return groups.filter((g) => g.stages.length > 0)
-  }, [hasLanes, diagramLanes, labels.lanes])
+  }, [hasLanes, diagramLanes, labels.lanes, showBrowserQa])
 
   useEffect(() => {
     if (!live) return
@@ -522,18 +541,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       ? "request"
       : "task"
   const canvasContextId = isProjectContext ? undefined : currentContext
-
-  const selectedTaskItem = useMemo(
-    () => (isTaskContext ? selectedPlanGroup?.tasks.find((t) => t.id === currentContext) : undefined),
-    [isTaskContext, selectedPlanGroup, currentContext]
-  )
-  const selectedTaskBlockedBy = useMemo(() => {
-    if (!selectedTaskItem || selectedTaskItem.state === "COMPLETED" || selectedTaskItem.state === "CANCELLED") {
-      return undefined
-    }
-    const deps = computeBlockedBy(selectedTaskItem.dependsOn, usesIntegrationBranch)
-    return deps.length > 0 ? deps : undefined
-  }, [selectedTaskItem, usesIntegrationBranch])
   const hideStageDiagram = Boolean(liveContextGroups && isProjectContext)
 
   const activityEdges = useMemo(() => {
@@ -651,27 +658,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             </button>
 
             <div className={`${mobileTreeOpen ? "flex" : "hidden"} min-w-0 flex-col gap-2 lg:flex`}>
-              <OverviewActions
-                key={currentContext}
-                context={currentContext}
-                kind={
-                  isRequestContext
-                    ? "request"
-                    : selectedTaskItem || (tasks && currentContext in tasks)
-                      ? "task"
-                      : "project"
-                }
-                taskState={selectedTaskItem?.state ?? tasks?.[currentContext]?.state}
-                planId={liveContextGroups?.find((group) => group.id === currentContext)?.planId}
-                taskStates={
-                  selectedPlanGroup && isRequestContext
-                    ? selectedPlanGroup.tasks.map((t) => t.state)
-                    : undefined
-                }
-                blockedBy={selectedTaskBlockedBy}
-                labels={labels.overviewActions}
-              />
-
               {treePlans.length > 0 && (
                 <div className="min-w-0 max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-14rem)]">
                   <PlanTree
@@ -681,6 +667,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                     onSelectPlan={handlePlanChange}
                     onSelectTask={handleTaskSelect}
                     usesIntegrationBranch={usesIntegrationBranch}
+                    actionLabels={labels.overviewActions}
                   />
                 </div>
               )}
@@ -731,6 +718,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                     selected={flowSelection}
                     onSelect={setFlowSelection}
                     detailsInline={false}
+                    showBrowserQa={showBrowserQa}
                   />
                 </div>
 

@@ -472,7 +472,7 @@ describe("MissionControl", () => {
     expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("4,000 / $0.04")
   })
 
-  it("places OverviewActions at the top of column 1 with full-width narrow viewport wrapping", () => {
+  it("places PlanTree row actions inside column 1 without floating OverviewActions strip", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -485,7 +485,7 @@ describe("MissionControl", () => {
       <MissionControl
         initialState={state}
         projectId="p"
-        labels={{ ...labels, overviewActions: { runAll: "Chạy tất cả task" } }}
+        labels={{ ...labels, overviewActions: { runAllPlan: "Chạy tất cả task của plan" } }}
         live={false}
         initialContext="req-1"
         contextGroups={contextGroups}
@@ -495,11 +495,10 @@ describe("MissionControl", () => {
     expect(colTree).toContain("w-full")
     expect(colTree).toContain("min-w-0")
     expect(html).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
-    expect(colTree).toContain("Chạy tất cả task")
-    // OverviewActions appears before the PlanTree inside Column 1
-    expect(colTree.indexOf('data-testid="overview-run-all"')).toBeLessThan(
-      colTree.indexOf('data-testid="plan-tree"')
-    )
+    expect(colTree).not.toContain('data-testid="overview-run-all"')
+    expect(colTree).not.toContain('data-testid="overview-run-task"')
+    expect(colTree).toContain('data-testid="plan-tree-run-all-btn-req-1"')
+    expect(colTree).toContain("Chạy tất cả task của plan")
   })
 
   it("computes runs, tokens, and cost task-scoped when a single task is selected, falling back to plan then project", () => {
@@ -563,7 +562,7 @@ describe("MissionControl", () => {
     expect(htmlProject.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("4,050 / $0.27")
   })
 
-  it("passes plan task states to OverviewActions to hide Run all when none APPROVED and show Đã xong when completed", () => {
+  it("hides plan row Run all when none APPROVED and shows Đã xong n/n badge on completed plan row", () => {
     const htmlWaiting = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -581,7 +580,7 @@ describe("MissionControl", () => {
         ]}
       />
     )
-    expect(htmlWaiting).not.toContain('data-testid="overview-run-all"')
+    expect(htmlWaiting).not.toContain('data-testid="plan-tree-run-all-btn-req-1"')
 
     const htmlCompleted = renderToString(
       <MissionControl
@@ -603,8 +602,8 @@ describe("MissionControl", () => {
         ]}
       />
     )
-    expect(htmlCompleted).not.toContain('data-testid="overview-run-all"')
-    expect(htmlCompleted).toContain('data-testid="overview-plan-done"')
+    expect(htmlCompleted).not.toContain('data-testid="plan-tree-run-all-btn-req-1"')
+    expect(htmlCompleted).toContain('data-testid="plan-tree-count-req-1"')
     expect(htmlCompleted).toContain("Đã xong 1/1")
   })
 
@@ -659,7 +658,7 @@ describe("MissionControl", () => {
     expect(htmlPlan).toContain('data-testid="plan-tree-task-blocked-t2"')
     expect(htmlPlan).toContain("Chờ TASK-301")
 
-    // Blocked task selected -> OverviewActions button disabled with reason
+    // Blocked task selected -> row action button disabled with reason tooltip
     const htmlTask = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -670,9 +669,9 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    const runBtn = htmlTask.match(/<button[^>]*data-testid="overview-run-task"[^>]*>/)?.[0] ?? ""
-    expect(runBtn).toMatch(/disabled(?:=""|\s|>)/)
-    expect(htmlTask).toContain("Chờ TASK-301 hoàn tất")
+    const runBtn = htmlTask.match(/<button[^>]*data-testid="plan-tree-task-action-t2"[^>]*>/)?.[0] ?? ""
+    expect(runBtn).toMatch(/\sdisabled(?:=""|\s|>)/)
+    expect(runBtn).toContain("Chờ TASK-301 hoàn tất")
     // Task with no events yet draws only execution/browser-qa/release lanes, never planning, and shows plan link
     expect(htmlTask).toContain('data-testid="lane-title-execution"')
     expect(htmlTask).toContain('data-testid="mobile-lane-title-execution"')
@@ -859,5 +858,116 @@ describe("MissionControl", () => {
     expect(htmlSelected).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
     expect(htmlSelected).toContain("@min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]")
     expect(htmlSelected).toContain("@min-[1092px]/workspace:contents")
+  })
+
+  it("controls Browser QA visibility from requiresUi, browserQaRequested, and projection status on desktop and mobile", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Browser QA visibility",
+        planId: "plan-1",
+        tasks: [
+          {
+            id: "t-backend",
+            key: "TASK-301",
+            title: "Backend API",
+            state: "COMPLETED",
+            requiresUi: false,
+            browserQaRequested: false,
+          },
+          {
+            id: "t-ui-no-qa",
+            key: "TASK-302",
+            title: "UI without QA",
+            state: "APPROVED",
+            requiresUi: true,
+            browserQaRequested: false,
+          },
+          {
+            id: "t-ui-qa",
+            key: "TASK-303",
+            title: "UI with QA",
+            state: "APPROVED",
+            requiresUi: true,
+            browserQaRequested: true,
+          },
+          {
+            id: "t-ran",
+            key: "TASK-304",
+            title: "QA already ran",
+            state: "COMPLETED",
+            requiresUi: false,
+            browserQaRequested: false,
+          },
+        ],
+      },
+    ]
+
+    const ranState = projectEvents(initialMissionState(), [
+      ev("1", "run.started", { stage: "browser-qa" }, "t-ran"),
+      ev("2", "run.completed", { stage: "browser-qa" }, "t-ran"),
+    ])
+
+    // 1. Backend task (requiresUi false, idle) -> no Browser QA node on desktop or mobile
+    const htmlBackend = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t-backend"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlBackend).not.toContain('data-testid="node-browser-qa"')
+    expect(htmlBackend).not.toContain('data-testid="lane-title-browser-qa"')
+    expect(htmlBackend).not.toContain('data-testid="mobile-lane-title-browser-qa"')
+
+    // 2. UI task without browserQaRequested (idle) -> no Browser QA node
+    const htmlUiNoQa = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t-ui-no-qa"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlUiNoQa).not.toContain('data-testid="node-browser-qa"')
+    expect(htmlUiNoQa).not.toContain('data-testid="lane-title-browser-qa"')
+    expect(htmlUiNoQa).not.toContain('data-testid="mobile-lane-title-browser-qa"')
+
+    // 3. UI task with browserQaRequested true (idle) -> dimmed Browser QA node + caption
+    const htmlUiQa = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t-ui-qa"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlUiQa).toContain('data-testid="lane-title-browser-qa"')
+    expect(htmlUiQa).toContain('data-testid="mobile-lane-title-browser-qa"')
+    expect(htmlUiQa).toMatch(/data-testid="node-browser-qa"[^>]*data-dimmed="true"/)
+    expect(htmlUiQa).toContain("Chạy khi bạn yêu cầu")
+
+    // 4. Task whose browser-qa stage already ran -> shown undimmed on desktop and mobile
+    const htmlRan = renderToString(
+      <MissionControl
+        initialState={ranState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t-ran"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlRan).toContain('data-testid="lane-title-browser-qa"')
+    expect(htmlRan).toContain('data-testid="mobile-lane-title-browser-qa"')
+    expect(htmlRan).toMatch(/data-testid="node-browser-qa"[^>]*data-dimmed="false"/)
+    expect(htmlRan).not.toContain('data-testid="caption-browser-qa"')
   })
 })

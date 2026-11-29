@@ -897,6 +897,25 @@ describe("FlowCanvas component", () => {
       expect(html).toContain('data-testid="lane-title-release"')
     })
 
+    it("omits Browser QA lane and bridges execution directly to push when showBrowserQa is false", () => {
+      const html = renderToString(
+        <FlowCanvas
+          lanes={{ execution: ["implementation", "verification", "git", "final-review"] }}
+          nodes={{}}
+          labels={labels}
+          contextKind="task"
+          showBrowserQa={false}
+        />
+      )
+
+      expect(html).toContain('data-testid="lane-title-execution"')
+      expect(html).toContain('data-testid="lane-title-release"')
+      expect(html).not.toContain('data-testid="lane-title-browser-qa"')
+      expect(html).not.toContain('data-testid="node-browser-qa"')
+      expect(html).toMatch(/data-testid="edge-final-review(?:->|-&gt;)push"/)
+      expect(html).toMatch(/style="height:\s*460px/)
+    })
+
     it("docks FlowDetailsPanel below the diagram as a normal block instead of an absolute overlay", () => {
       const html = renderToString(
         <FlowCanvas

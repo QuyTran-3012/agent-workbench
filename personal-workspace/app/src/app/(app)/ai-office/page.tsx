@@ -127,11 +127,13 @@ export default async function AiOfficePage({
       ...(plan.createdAt ? { createdAt: plan.createdAt } : {}),
       tasks: tasks
         .filter((task) => task.planId === plan.id)
-        .map(({ id, key, title, state, dependencies }) => ({
+        .map(({ id, key, title, state, requiresUi, browserQaRequested, dependencies }) => ({
           id,
           key,
           title,
           state,
+          requiresUi: Boolean(requiresUi ?? request.requiresUi ?? false),
+          browserQaRequested: Boolean(browserQaRequested ?? false),
           dependsOn: (dependencies ?? []).map(({ dependsOnTask }) => ({
             key: dependsOnTask.key,
             state: dependsOnTask.state,

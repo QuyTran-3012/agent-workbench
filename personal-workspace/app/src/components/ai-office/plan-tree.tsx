@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   AlertTriangle,
   Ban,
@@ -11,6 +11,9 @@ import {
   Clock,
   Loader2,
   OctagonX,
+  Play,
+  RotateCcw,
+  Square,
   type LucideIcon,
 } from "lucide-react"
 
@@ -22,7 +25,14 @@ import {
   type PlanProgressGroup,
   type TaskStatusKind,
 } from "@/modules/ai-office/plan-progress"
-import { useRunningPlanId } from "@/modules/ai-office/run-all-store"
+import {
+  start as startRunAll,
+  stop as stopRunAll,
+  useRunAllState,
+  useRunningPlanId,
+} from "@/modules/ai-office/run-all-store"
+import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
+import { executeOverviewTaskAction, type OverviewActionsLabels } from "./overview-actions"
 
 export interface PlanTreeProps {
   plans: PlanProgressGroup[]
@@ -32,6 +42,8 @@ export interface PlanTreeProps {
   onSelectTask: (planId: string, taskId: string) => void
   usesIntegrationBranch?: boolean
   defaultExpandedCompleted?: boolean
+  actionLabels?: OverviewActionsLabels
+  fetchImpl?: typeof fetch
 }
 
 interface StatusBadgeMeta {
@@ -104,6 +116,12 @@ function PlanTreeNode({
   isExpanded,
   isRunAllActive,
   usesIntegrationBranch,
+  actionLabels,
+  fetchImpl,
+  loadingTaskId,
+  taskStatus,
+  onBeforeAction,
+  onTaskAction,
   onToggleExpand,
   onSelectPlan,
   onSelectTask,
@@ -114,6 +132,12 @@ function PlanTreeNode({
   isExpanded: boolean
   isRunAllActive: boolean
   usesIntegrationBranch: boolean
+  actionLabels?: OverviewActionsLabels
+  fetchImpl?: typeof fetch
+  loadingTaskId: string | null
+  taskStatus: { taskId: string; ok: boolean; text: string } | null
+  onBeforeAction: () => void
+  onTaskAction: (taskId: string, retry: boolean) => void
   onToggleExpand: (planId: string) => void
   onSelectPlan: (planId: string) => void
   onSelectTask: (planId: string, taskId: string) => void
@@ -122,12 +146,21 @@ function PlanTreeNode({
   const planKind = planStatusKind(plan.tasks)
   const isPlanSelected = plan.id === selectedPlanId && !selectedTaskId
   const hasSelectedTask = plan.id === selectedPlanId && Boolean(selectedTaskId)
+  const runAllState = useRunAllState(plan.planId)
+  const isPlanRunAllActive = Boolean(runAllState.running || isRunAllActive)
+  const approvedCount = plan.tasks.filter((t) => t.state === "APPROVED").length
+  const showPlanAction =
+    Boolean(plan.planId) &&
+    (isPlanRunAllActive || (!progress.isFullyCompleted && approvedCount > 0))
+  const runAllLabel = actionLabels?.runAllPlan ?? "Chạy tất cả task của plan"
+  const stopLabel = actionLabels?.stop ?? "Dừng"
+  const runAllMessage = runAllState.message || "Đang chạy plan, giữ tab này mở"
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div
         data-testid={`plan-tree-row-${plan.id}`}
-        className={`flex min-w-0 items-start gap-1 rounded-md border transition-colors ${
+        className={`group/plan flex min-w-0 items-start gap-1 rounded-md border transition-colors ${
           isPlanSelected
             ? "border-primary bg-primary/5 ring-1 ring-primary/30"
             : hasSelectedTask
@@ -156,7 +189,7 @@ function PlanTreeNode({
           aria-pressed={isPlanSelected}
           title={plan.title}
           onClick={() => onSelectPlan(plan.id)}
-          className="flex min-w-0 flex-1 flex-col gap-1 py-1.5 pr-2 text-left text-xs focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex min-w-0 flex-1 flex-col gap-1 py-1.5 pr-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span
             title={plan.title}
@@ -164,6 +197,16 @@ function PlanTreeNode({
           >
             {plan.title}
           </span>
+
+          {isPlanRunAllActive && (
+            <span
+              data-testid="plan-tree-run-all"
+              title={runAllMessage}
+              className="block w-full truncate text-[11px] font-medium text-primary"
+            >
+              {runAllMessage}
+            </span>
+          )}
 
           <span className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
             <StatusBadge
@@ -187,22 +230,61 @@ function PlanTreeNode({
               </span>
               <span
                 data-testid={`plan-tree-count-${plan.id}`}
-                className="tabular-nums text-[11px] text-muted-foreground whitespace-nowrap"
+                className={`tabular-nums text-[11px] whitespace-nowrap ${
+                  progress.isFullyCompleted
+                    ? "font-medium text-emerald-700 dark:text-emerald-400"
+                    : "text-muted-foreground"
+                }`}
               >
-                {`${progress.completed}/${progress.total}`}
+                {progress.isFullyCompleted
+                  ? `Đã xong ${progress.completed}/${progress.total}`
+                  : `${progress.completed}/${progress.total}`}
               </span>
             </span>
-
-            {isRunAllActive && (
-              <span
-                data-testid="plan-tree-run-all"
-                className="inline-flex items-center rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary whitespace-nowrap"
-              >
-                Run all đang chạy
-              </span>
-            )}
           </span>
         </button>
+
+        {showPlanAction && (
+          <button
+            type="button"
+            data-testid={`plan-tree-run-all-btn-${plan.id}`}
+            aria-label={isPlanRunAllActive ? stopLabel : runAllLabel}
+            title={isPlanRunAllActive ? stopLabel : runAllLabel}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (!plan.planId) return
+              onBeforeAction()
+              if (isPlanRunAllActive) {
+                stopRunAll(plan.planId)
+              } else {
+                void startRunAll(plan.planId, { fetchImpl })
+              }
+            }}
+            className={`mt-1 mr-1 inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5 text-[11px] font-medium transition-opacity focus-visible:outline-2 focus-visible:outline-ring ${
+              isPlanRunAllActive
+                ? "w-7 border-border bg-background text-foreground hover:bg-muted opacity-100"
+                : `min-w-7 border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 ${
+                    isPlanSelected
+                      ? "opacity-100"
+                      : "opacity-100 md:opacity-0 md:group-hover/plan:opacity-100 md:group-focus-within/plan:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                  }`
+            }`}
+          >
+            {isPlanRunAllActive ? (
+              <Square className="size-3.5 shrink-0 fill-current" aria-hidden="true" />
+            ) : (
+              <>
+                <Play className="size-3.5 shrink-0 fill-current" aria-hidden="true" />
+                <span
+                  data-testid={`plan-tree-run-all-count-${plan.id}`}
+                  className="tabular-nums leading-none"
+                >
+                  {approvedCount}
+                </span>
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {isExpanded && plan.tasks.length > 0 && (
@@ -220,48 +302,121 @@ function PlanTreeNode({
                 ? computeBlockedBy(task.dependsOn, usesIntegrationBranch)
                 : []
             const fullLabel = `${task.key} · ${task.title}`
+            const isApproved = task.state === "APPROVED"
+            const isBlocked = isApproved && blockedBy.length > 0
+            const blockedReason = isBlocked
+              ? `Chờ ${blockedBy.join(", ")} hoàn tất`
+              : null
+            const isRetryable = isRetryableTaskState(task.state)
+            const hasAction = isApproved || isRetryable
+            const isLoading = loadingTaskId === task.id
+            const actionLabel = isApproved
+              ? (blockedReason ?? (actionLabels?.runTask ?? "Chạy task"))
+              : task.state === "CANCELLED"
+                ? (actionLabels?.restoreTask ?? "Khôi phục và chạy lại")
+                : (actionLabels?.retryTask ?? "Chạy lại")
 
             return (
-              <button
-                key={task.id}
-                type="button"
-                data-testid={`plan-tree-task-${task.id}`}
-                aria-pressed={isTaskSelected}
-                title={fullLabel}
-                onClick={() => onSelectTask(plan.id, task.id)}
-                className={`flex w-full min-w-0 flex-col gap-1 rounded-md border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                  isTaskSelected
-                    ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                    : "border-border/70 bg-background hover:bg-muted/50"
-                }`}
-              >
-                <span className="flex w-full min-w-0 items-center gap-1.5">
-                  <span className="shrink-0 font-mono text-[11px] font-semibold text-foreground">
-                    {task.key}
-                  </span>
-                  <span
-                    title={task.title}
-                    className="min-w-0 flex-1 truncate text-muted-foreground"
+              <div key={task.id} className="flex min-w-0 flex-col gap-0.5">
+                <div
+                  data-testid={`plan-tree-task-row-${task.id}`}
+                  className={`group/task flex w-full min-w-0 items-center gap-1 rounded-md border transition-colors ${
+                    isTaskSelected
+                      ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                      : "border-border/70 bg-background hover:bg-muted/50"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    data-testid={`plan-tree-task-${task.id}`}
+                    aria-pressed={isTaskSelected}
+                    title={fullLabel}
+                    onClick={() => onSelectTask(plan.id, task.id)}
+                    className="flex min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    {task.title}
-                  </span>
-                </span>
-
-                <span className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
-                  <StatusBadge
-                    kind={taskKind}
-                    testId={`plan-tree-task-status-${task.id}`}
-                  />
-                  {blockedBy.length > 0 && (
-                    <span
-                      data-testid={`plan-tree-task-blocked-${task.id}`}
-                      className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                    >
-                      {`Chờ ${blockedBy.join(", ")}`}
+                    <span className="flex w-full min-w-0 items-center gap-1.5">
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-foreground">
+                        {task.key}
+                      </span>
+                      <span
+                        title={task.title}
+                        className="min-w-0 flex-1 truncate text-muted-foreground"
+                      >
+                        {task.title}
+                      </span>
                     </span>
+
+                    <span className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
+                      <StatusBadge
+                        kind={taskKind}
+                        testId={`plan-tree-task-status-${task.id}`}
+                      />
+                      {blockedBy.length > 0 && (
+                        <span
+                          data-testid={`plan-tree-task-blocked-${task.id}`}
+                          className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                        >
+                          {`Chờ ${blockedBy.join(", ")}`}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+
+                  {hasAction && (
+                    <button
+                      type="button"
+                      data-testid={`plan-tree-task-action-${task.id}`}
+                      data-action-kind={isApproved ? "run" : "retry"}
+                      disabled={isLoading || isBlocked}
+                      aria-label={actionLabel}
+                      title={actionLabel}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onTaskAction(task.id, !isApproved)
+                      }}
+                      className={`mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md border transition-opacity focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed ${
+                        isBlocked
+                          ? "border-border bg-muted/40 text-muted-foreground"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      } ${
+                        isTaskSelected
+                          ? "opacity-100"
+                          : "opacity-100 md:opacity-0 md:group-hover/task:opacity-100 md:group-focus-within/task:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                      }`}
+                    >
+                      {isApproved ? (
+                        <Play
+                          className={`size-3.5 shrink-0 fill-current ${
+                            isBlocked || isLoading ? "opacity-45" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <RotateCcw
+                          className={`size-3.5 shrink-0 ${
+                            isLoading ? "opacity-45" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
                   )}
-                </span>
-              </button>
+                </div>
+
+                {taskStatus?.taskId === task.id && (
+                  <p
+                    role="status"
+                    data-testid={`plan-tree-task-status-msg-${task.id}`}
+                    className={`px-2 text-[11px] leading-snug ${
+                      taskStatus.ok
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-destructive"
+                    }`}
+                  >
+                    {taskStatus.text}
+                  </p>
+                )}
+              </div>
             )
           })}
         </div>
@@ -278,8 +433,51 @@ export function PlanTree({
   onSelectTask,
   usesIntegrationBranch = false,
   defaultExpandedCompleted = false,
+  actionLabels,
+  fetchImpl = fetch,
 }: PlanTreeProps) {
   const runningPlanId = useRunningPlanId()
+  const [loadingTaskId, setLoadingTaskId] = useState<string | null>(null)
+  const [taskStatus, setTaskStatus] = useState<{
+    taskId: string
+    ok: boolean
+    text: string
+  } | null>(null)
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) {
+        clearTimeout(statusTimerRef.current)
+      }
+    }
+  }, [])
+
+  const clearTaskStatus = () => {
+    if (statusTimerRef.current) {
+      clearTimeout(statusTimerRef.current)
+      statusTimerRef.current = null
+    }
+    setTaskStatus(null)
+  }
+
+  const handleTaskAction = (taskId: string, retry: boolean) => {
+    clearTaskStatus()
+    setLoadingTaskId(taskId)
+    void executeOverviewTaskAction(
+      taskId,
+      retry,
+      fetchImpl,
+      actionLabels?.queued ?? "Đã đưa task vào hàng đợi."
+    ).then((res) => {
+      setLoadingTaskId((current) => (current === taskId ? null : current))
+      setTaskStatus({ taskId, ok: res.ok, text: res.message })
+      statusTimerRef.current = setTimeout(() => {
+        setTaskStatus(null)
+        statusTimerRef.current = null
+      }, 6000)
+    })
+  }
 
   const items = plans.map((plan) => ({
     plan,
@@ -359,6 +557,12 @@ export function PlanTree({
           isExpanded={expandedPlanIds.has(plan.id)}
           isRunAllActive={Boolean(runningPlanId && plan.planId === runningPlanId)}
           usesIntegrationBranch={usesIntegrationBranch}
+          actionLabels={actionLabels}
+          fetchImpl={fetchImpl}
+          loadingTaskId={loadingTaskId}
+          taskStatus={taskStatus}
+          onBeforeAction={clearTaskStatus}
+          onTaskAction={handleTaskAction}
           onToggleExpand={handleToggleExpand}
           onSelectPlan={handleSelectPlan}
           onSelectTask={handleSelectTask}
@@ -393,6 +597,12 @@ export function PlanTree({
                   isExpanded={expandedPlanIds.has(plan.id)}
                   isRunAllActive={Boolean(runningPlanId && plan.planId === runningPlanId)}
                   usesIntegrationBranch={usesIntegrationBranch}
+                  actionLabels={actionLabels}
+                  fetchImpl={fetchImpl}
+                  loadingTaskId={loadingTaskId}
+                  taskStatus={taskStatus}
+                  onBeforeAction={clearTaskStatus}
+                  onTaskAction={handleTaskAction}
                   onToggleExpand={handleToggleExpand}
                   onSelectPlan={handleSelectPlan}
                   onSelectTask={handleSelectTask}

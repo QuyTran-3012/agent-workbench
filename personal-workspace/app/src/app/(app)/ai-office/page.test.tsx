@@ -274,4 +274,57 @@ describe("AiOfficePage", () => {
     expect(planTree).toContain("Second")
     expect(planTree).toContain('data-testid="plan-tree-task-blocked-t-302"')
   })
+
+  test("forwards requiresUi and browserQaRequested booleans (default false) onto contextGroups tasks", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.getLocale.mockResolvedValue("vi")
+    mocks.listProjects.mockResolvedValue([{ id: "p1", name: "Project 1" }])
+    mocks.listRequests.mockResolvedValue([
+      { id: "req-1", projectId: "p1", title: "P01 · Plan", requiresUi: false },
+    ])
+    mocks.listPlans.mockResolvedValue([{ id: "plan-1", requestId: "req-1", status: "active", planVersion: 1 }])
+    mocks.listTasks.mockResolvedValue([
+      {
+        id: "t-backend",
+        planId: "plan-1",
+        key: "TASK-301",
+        title: "Backend API",
+        state: "APPROVED",
+        requiresUi: false,
+        browserQaRequested: false,
+      },
+      {
+        id: "t-ui-qa",
+        planId: "plan-1",
+        key: "TASK-302",
+        title: "UI Form",
+        state: "APPROVED",
+        requiresUi: true,
+        browserQaRequested: true,
+      },
+      {
+        id: "t-defaults",
+        planId: "plan-1",
+        key: "TASK-303",
+        title: "Legacy",
+        state: "APPROVED",
+      },
+    ])
+    mocks.getLatestEvents.mockResolvedValue([])
+
+    const element = await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-1" }) })
+    const html = renderToString(element)
+    expect(html).toContain("TASK-301")
+
+    const children = Array.isArray(element.props.children) ? element.props.children : [element.props.children]
+    const missionEl = children.find(
+      (child: unknown): child is { props: { contextGroups?: Array<{ tasks: Array<Record<string, unknown>> }> } } =>
+        Boolean(child && typeof child === "object" && "props" in child && (child as { props?: { contextGroups?: unknown } }).props?.contextGroups)
+    )
+    expect(missionEl?.props.contextGroups?.[0]?.tasks).toEqual([
+      expect.objectContaining({ id: "t-backend", requiresUi: false, browserQaRequested: false }),
+      expect.objectContaining({ id: "t-ui-qa", requiresUi: true, browserQaRequested: true }),
+      expect.objectContaining({ id: "t-defaults", requiresUi: false, browserQaRequested: false }),
+    ])
+  })
 })

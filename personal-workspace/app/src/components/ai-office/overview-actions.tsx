@@ -10,6 +10,7 @@ export interface OverviewActionsLabels {
   retryTask?: string
   restoreTask?: string
   runAll?: string
+  runAllPlan?: string
   stop?: string
   queued?: string
 }

@@ -131,7 +131,7 @@ describe("PlanTree", () => {
     expect(expandedHtml).toContain("Hoàn tất")
   })
 
-  it("shows 'Run all đang chạy' when run-all-store is active for the plan", () => {
+  it("shows Square stop button and store status text under title when run-all-store is active for the plan", () => {
     const neverResolvingFetch = vi.fn(() => new Promise<Response>(() => {}))
     void runAllStore.start("plan-run-all", {
       fetchImpl: neverResolvingFetch as unknown as typeof fetch,
@@ -156,7 +156,133 @@ describe("PlanTree", () => {
       />
     )
     expect(html).toContain('data-testid="plan-tree-run-all"')
-    expect(html).toContain("Run all đang chạy")
+    expect(html).toContain("Đang chạy plan")
+    expect(html).toContain('data-testid="plan-tree-run-all-btn-req-active"')
+    expect(html).toContain('aria-label="Dừng"')
+    expect(html).toContain('title="Dừng"')
+    expect(html).toContain("lucide-square")
+  })
+
+  it("shows plan row run-all button with count badge only when plan has APPROVED tasks, and hides on completed or non-APPROVED plans", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-runnable",
+        planId: "plan-runnable",
+        title: "P01 · Runnable",
+        tasks: [
+          { id: "t1", key: "TASK-101", title: "A", state: "APPROVED" },
+          { id: "t2", key: "TASK-102", title: "B", state: "APPROVED" },
+          { id: "t3", key: "TASK-103", title: "C", state: "APPROVED" },
+          { id: "t4", key: "TASK-104", title: "D", state: "COMPLETED" },
+        ],
+      },
+      {
+        id: "req-waiting",
+        planId: "plan-waiting",
+        title: "P02 · No Approved",
+        tasks: [
+          { id: "t5", key: "TASK-201", title: "E", state: "WAITING_APPROVAL" },
+          { id: "t6", key: "TASK-202", title: "F", state: "FAILED" },
+        ],
+      },
+      {
+        id: "req-done",
+        planId: "plan-done",
+        title: "P03 · Done",
+        tasks: [
+          { id: "t7", key: "TASK-301", title: "G", state: "COMPLETED" },
+          { id: "t8", key: "TASK-302", title: "H", state: "CANCELLED" },
+        ],
+      },
+    ]
+
+    const html = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-runnable"
+        selectedTaskId=""
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+        defaultExpandedCompleted
+      />
+    )
+
+    expect(html).toContain('data-testid="plan-tree-run-all-btn-req-runnable"')
+    expect(html).toContain('aria-label="Chạy tất cả task của plan"')
+    expect(html).toContain('title="Chạy tất cả task của plan"')
+    expect(html).toContain('data-testid="plan-tree-run-all-count-req-runnable"')
+    expect(html).toMatch(/data-testid="plan-tree-run-all-count-req-runnable"[^>]*>3</)
+
+    expect(html).not.toContain('data-testid="plan-tree-run-all-btn-req-waiting"')
+    expect(html).not.toContain('data-testid="plan-tree-run-all-btn-req-done"')
+    expect(html).toContain("Đã xong 1/1")
+  })
+
+  it("renders task row Play/RotateCcw actions, disables blocked task with reason tooltip, and restores CANCELLED", () => {
+    const plans: PlanProgressGroup[] = [
+      {
+        id: "req-tasks",
+        planId: "plan-tasks",
+        title: "P05 · Task Actions",
+        tasks: [
+          { id: "t-ready", key: "TASK-300", title: "Ready", state: "APPROVED" },
+          {
+            id: "t-blocked",
+            key: "TASK-302",
+            title: "Blocked dep",
+            state: "APPROVED",
+            dependsOn: [{ key: "TASK-301", state: "RUNNING" }],
+          },
+          { id: "t-failed", key: "TASK-303", title: "Failed", state: "FAILED" },
+          { id: "t-needs", key: "TASK-304", title: "Needs input", state: "NEEDS_INPUT" },
+          { id: "t-blk", key: "TASK-305", title: "Blocked state", state: "BLOCKED" },
+          { id: "t-cancel", key: "TASK-306", title: "Cancelled", state: "CANCELLED" },
+          { id: "t-run", key: "TASK-307", title: "Running", state: "RUNNING" },
+          { id: "t-done", key: "TASK-308", title: "Done", state: "COMPLETED" },
+        ],
+      },
+    ]
+
+    const html = renderToString(
+      <PlanTree
+        plans={plans}
+        selectedPlanId="req-tasks"
+        selectedTaskId="t-ready"
+        onSelectPlan={vi.fn()}
+        onSelectTask={vi.fn()}
+      />
+    )
+
+    // Unblocked APPROVED (selected) -> enabled Play, visible on selected row
+    const readyBtn = html.match(/<button[^>]*data-testid="plan-tree-task-action-t-ready"[^>]*>/)?.[0] ?? ""
+    expect(readyBtn).toContain('aria-label="Chạy task"')
+    expect(readyBtn).toContain('title="Chạy task"')
+    expect(readyBtn).not.toMatch(/\sdisabled(?:=""|\s|>)/)
+    expect(readyBtn).toContain("opacity-100")
+    expect(readyBtn).not.toContain("md:opacity-0")
+
+    // Blocked APPROVED (unselected) -> disabled Play with reason tooltip, hover/focus reveal on wide screens
+    const blockedBtn = html.match(/<button[^>]*data-testid="plan-tree-task-action-t-blocked"[^>]*>/)?.[0] ?? ""
+    expect(blockedBtn).toMatch(/\sdisabled(?:=""|\s|>)/)
+    expect(blockedBtn).toContain('title="Chờ TASK-301 hoàn tất"')
+    expect(blockedBtn).toContain('aria-label="Chờ TASK-301 hoàn tất"')
+    expect(blockedBtn).toContain("md:opacity-0")
+    expect(blockedBtn).toContain("md:group-hover/task:opacity-100")
+    expect(blockedBtn).toContain("md:group-focus-within/task:opacity-100")
+
+    // Retryable states -> RotateCcw
+    for (const id of ["t-failed", "t-needs", "t-blk"]) {
+      const btn = html.match(new RegExp(`<button[^>]*data-testid="plan-tree-task-action-${id}"[^>]*>`))?.[0] ?? ""
+      expect(btn).toContain('data-action-kind="retry"')
+      expect(btn).toContain('aria-label="Chạy lại"')
+    }
+    const cancelBtn = html.match(/<button[^>]*data-testid="plan-tree-task-action-t-cancel"[^>]*>/)?.[0] ?? ""
+    expect(cancelBtn).toContain('aria-label="Khôi phục và chạy lại"')
+    expect(cancelBtn).toContain('title="Khôi phục và chạy lại"')
+
+    // Non-actionable states -> no button
+    expect(html).not.toContain('data-testid="plan-tree-task-action-t-run"')
+    expect(html).not.toContain('data-testid="plan-tree-task-action-t-done"')
   })
 
   it("renders status icon + Vietnamese label for all 7 task status kinds including NEEDS_INPUT/BLOCKED and WAITING_APPROVAL", () => {
