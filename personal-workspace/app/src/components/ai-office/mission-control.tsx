@@ -20,15 +20,18 @@ import {
   type PlanProgressGroup,
 } from "@/modules/ai-office/plan-progress"
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
+import { ActivityTabs } from "./activity-tabs"
 import { AgentNode } from "./agent-node"
-import { ExecutionTimeline } from "./execution-timeline"
-import { DEFAULT_PLANNING_STAGES, FlowCanvas, STAGE_LANE, type FlowCanvasLabels } from "./flow-canvas"
-import { HandoffEdge } from "./handoff-edge"
-import { InputRequestDialog, type InputRequestDialogLabels } from "./input-request-dialog"
+import {
+  DEFAULT_EXECUTION_STAGES,
+  DEFAULT_PLANNING_STAGES,
+  FlowCanvas,
+  STAGE_LANE,
+  type FlowCanvasLabels,
+} from "./flow-canvas"
+import { type InputRequestDialogLabels } from "./input-request-dialog"
 import { PlanProgress } from "./plan-progress"
 import { SummaryMetrics } from "./summary-metrics"
-import { TaskBoard } from "./task-board"
-import { TerminalViewer } from "./terminal-viewer"
 import { OverviewActions, type OverviewActionsLabels } from "./overview-actions"
 
 export interface MissionLabels {
@@ -189,8 +192,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   )
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialSelection.planId)
   const [selectedTaskId, setSelectedTaskId] = useState<string>(initialSelection.taskId)
-  const [taskFilter, setTaskFilter] = useState<"all" | "errors" | "needsYou">("all")
-  const [openInputTaskId, setOpenInputTaskId] = useState<string | null>(null)
 
   const rawState = useMissionStore(store, (s) => s)
   const edges = rawState.edges
@@ -294,6 +295,14 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const isTaskContext = !isProjectContext && !isRequestContext
 
   const diagramLanes = useMemo(() => {
+    if (currentTaskId) {
+      return {
+        execution:
+          lanes.execution && lanes.execution.length > 0
+            ? lanes.execution
+            : DEFAULT_EXECUTION_STAGES,
+      }
+    }
     if (isRequestContext) {
       return {
         planning:
@@ -303,7 +312,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       }
     }
     return lanes
-  }, [isRequestContext, lanes])
+  }, [currentTaskId, isRequestContext, lanes])
 
   const hasLanes = Boolean(
     (diagramLanes.execution && diagramLanes.execution.length > 0) ||
@@ -371,7 +380,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
 
   const stageLabel = (s: string) => labels.stages[s] ?? s
   const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
-  const edgeKeys = Object.keys(edges)
 
   const selectedPlanGroup = useMemo(() => {
     if (!liveContextGroups || currentContext === "project") return undefined
@@ -490,20 +498,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return tokensStr
   }, [contextStats, scopedContextIds, scopedNodes])
 
-  // Filter tasks for task board if needs-you or error tile clicked
-  const displayedTasks = useMemo(() => {
-    if (taskFilter === "all") return scopedTasks
-    const res: MissionState["tasks"] = {}
-    for (const [id, t] of Object.entries(scopedTasks ?? {})) {
-      if (taskFilter === "needsYou" && t.state === "NEEDS_INPUT") {
-        res[id] = t
-      } else if (taskFilter === "errors" && (t.state === "FAILED" || t.state === "BLOCKED")) {
-        res[id] = t
-      }
-    }
-    return res
-  }, [scopedTasks, taskFilter])
-
   const canvasContextKind: "task" | "request" | undefined = isProjectContext
     ? undefined
     : isRequestContext
@@ -533,15 +527,11 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             {
               label: labels.metrics.needsYou ?? "Cần bạn",
               value: needsInputTasksCount,
-              onClick: () => setTaskFilter((p) => (p === "needsYou" ? "all" : "needsYou")),
-              active: taskFilter === "needsYou",
               testId: "metric-needs-you",
             },
             {
               label: labels.metrics.failed,
               value: failedTasksCount,
-              onClick: () => setTaskFilter((p) => (p === "errors" ? "all" : "errors")),
-              active: taskFilter === "errors",
               testId: "metric-failed",
             },
             { label: "Chờ chạy", value: readyTasksCount, testId: "metric-ready" },
@@ -638,6 +628,19 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         />
       )}
 
+      {currentTaskId && (
+        <div className="flex items-center">
+          <button
+            type="button"
+            data-testid="plan-stages-link"
+            onClick={() => setSelectedTaskId("")}
+            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Giai đoạn plan: đã xong
+          </button>
+        </div>
+      )}
+
       {hideStageDiagram ? (
         <p
           data-testid="select-plan-hint"
@@ -715,34 +718,13 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           )}
         </>
       )}
-      {edgeKeys.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {edgeKeys.map((k) => {
-            const [from, to] = k.split("->")
-            return (
-              <HandoffEdge key={k} from={stageLabel(from)} to={stageLabel(to)} status={edges[k]} label={labels.edge[edges[k]]} />
-            )
-          })}
-        </ul>
-      )}
-      <TaskBoard
-        tasks={displayedTasks}
-        title={labels.board}
-        stateLabels={labels.taskStates}
-        onOpenInput={(taskId) => setOpenInputTaskId(taskId)}
-        inputOpenLabel={labels.input?.open}
-      />
-      <ExecutionTimeline nodes={nodes} title={labels.timeline} stageLabel={stageLabel} />
-      <TerminalViewer log={log} title={labels.terminal} empty={labels.empty} />
-      <InputRequestDialog
-        taskId={openInputTaskId ?? ""}
-        open={openInputTaskId !== null}
-        onOpenChange={(open) => {
-          if (!open) setOpenInputTaskId(null)
-        }}
-        inputKind={openInputTaskId ? tasks?.[openInputTaskId]?.inputKind : undefined}
-        itemLabels={openInputTaskId ? tasks?.[openInputTaskId]?.itemLabels : undefined}
-        labels={labels.input}
+      <ActivityTabs
+        edges={edges}
+        nodes={nodes}
+        log={log}
+        stageLabel={stageLabel}
+        edgeLabels={labels.edge}
+        emptyLogLabel={labels.empty}
       />
     </div>
   )

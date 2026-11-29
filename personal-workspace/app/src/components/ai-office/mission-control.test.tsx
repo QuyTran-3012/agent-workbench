@@ -53,7 +53,6 @@ describe("MissionControl", () => {
     const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
     for (const w of ["Running", "Failed", "Blocked", "Idle"]) expect(html).toContain(w)
     expect(html).toContain("<svg")
-    expect(html).toContain("Blocked task")
     const handoffList = html.match(/<ul class="flex flex-col gap-1">[\s\S]*?<\/ul>/)?.[0]
     expect(handoffList).not.toMatch(/ to /)
   })
@@ -78,9 +77,9 @@ describe("MissionControl", () => {
     // Tokens/Cost line under tiles when none: "- "
     expect(html).toContain('data-testid="metric-tokens-cost"')
     expect(html).toContain("Tokens / Cost: - ")
-    // Event count in terminal header: (4)
-    expect(html).toContain("Log")
-    expect(html).toContain("(4)")
+    // Event count in Nhật ký tab: (4)
+    expect(html).toContain("Hoạt động")
+    expect(html).toContain("Nhật ký (4)")
     // Plan and Task selectors
     expect(html).toContain('data-testid="plan-selector"')
     expect(html).toContain('data-testid="task-selector"')
@@ -103,13 +102,13 @@ describe("MissionControl", () => {
   })
 
   it("renders context selector and choosing a different context changes stage cards", () => {
-    // Multi-context state: t1 has requirements running; t2 has requirements completed
+    // Multi-context state: t1 has implementation running; t2 has implementation completed
     const multiState = projectEvents(initialMissionState(), [
       ev("1", "task.created", { key: "TASK-101", title: "Setup Database" }, "t1"),
-      ev("2", "run.started", { stage: "requirements" }, "t1"),
+      ev("2", "run.started", { stage: "implementation" }, "t1"),
       ev("3", "task.created", { key: "TASK-102", title: "Add Payments" }, "t2"),
-      ev("4", "run.started", { stage: "requirements" }, "t2"),
-      ev("5", "run.completed", { stage: "requirements" }, "t2"),
+      ev("4", "run.started", { stage: "implementation" }, "t2"),
+      ev("5", "run.completed", { stage: "implementation" }, "t2"),
     ])
 
     // Render with t1
@@ -120,18 +119,18 @@ describe("MissionControl", () => {
     expect(htmlT1).toContain("TASK-101 · Setup Database")
     expect(htmlT1).toContain("TASK-102 · Add Payments")
 
-    // t1 stage card for requirements is Running
-    const t1ReqCard = htmlT1.match(/data-testid="node-requirements"[\s\S]*?<\/li>/)?.[0]
-    expect(t1ReqCard).toContain("Running")
-    expect(t1ReqCard).not.toContain("Completed")
+    // t1 stage card for implementation is Running
+    const t1ImplCard = htmlT1.match(/data-testid="node-implementation"[\s\S]*?<\/li>/)?.[0]
+    expect(t1ImplCard).toContain("Running")
+    expect(t1ImplCard).not.toContain("Completed")
 
     // Render with t2
     const htmlT2 = renderToString(
       <MissionControl initialState={multiState} projectId="p" labels={labels} live={false} initialContext="t2" />
     )
-    // t2 stage card for requirements is Completed
-    const t2ReqCard = htmlT2.match(/data-testid="node-requirements"[\s\S]*?<\/li>/)?.[0]
-    expect(t2ReqCard).toContain("Completed")
+    // t2 stage card for implementation is Completed
+    const t2ImplCard = htmlT2.match(/data-testid="node-implementation"[\s\S]*?<\/li>/)?.[0]
+    expect(t2ImplCard).toContain("Completed")
   })
 
   it("passes lanes from events to FlowCanvas so only workflow stages and release lanes are drawn", () => {
@@ -188,7 +187,7 @@ describe("MissionControl", () => {
   })
 
   it("keeps flat MISSION_STAGES list for old state without events", () => {
-    const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
+    const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} initialContext="project" />)
 
     // No mobile groups
     expect(html).not.toContain('data-testid="mobile-stage-groups"')
@@ -677,5 +676,19 @@ describe("MissionControl", () => {
     const runBtn = htmlTask.match(/<button[^>]*data-testid="overview-run-task"[^>]*>/)?.[0] ?? ""
     expect(runBtn).toMatch(/disabled(?:=""|\s|>)/)
     expect(htmlTask).toContain("Chờ TASK-301 hoàn tất")
+    // Task with no events yet draws only execution/browser-qa/release lanes, never planning, and shows plan link
+    expect(htmlTask).toContain('data-testid="lane-title-execution"')
+    expect(htmlTask).toContain('data-testid="mobile-lane-title-execution"')
+    expect(htmlTask).not.toContain('data-testid="lane-title-planning"')
+    expect(htmlTask).not.toContain('data-testid="mobile-lane-title-planning"')
+    expect(htmlTask).toContain('data-testid="plan-stages-link"')
+    expect(htmlTask).toContain("Giai đoạn plan: đã xong")
+    // Plan selected -> no plan-stages-link, no execution lane on desktop or mobile
+    expect(htmlPlan).not.toContain('data-testid="plan-stages-link"')
+    expect(htmlPlan).toContain('data-testid="lane-title-planning"')
+    expect(htmlPlan).not.toContain('data-testid="lane-title-execution"')
+    // TaskBoard ("Tasks (n)" cards) removed; ActivityTabs ("Hoạt động") rendered
+    expect(htmlTask).toContain('data-testid="activity-tabs"')
+    expect(htmlTask).not.toContain("Blocked task")
   })
 })

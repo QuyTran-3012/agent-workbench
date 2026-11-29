@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 
 import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
+import { groupHandoffs } from "@/modules/ai-office/handoff-group"
 import { ArtifactViewer, type ArtifactViewerProps } from "./artifact-viewer"
 import { InputRequestDialog } from "./input-request-dialog"
 import { dictionaries, type Locale } from "@/lib/i18n"
@@ -330,6 +331,14 @@ export function TaskDetail({
     })
     return initial
   })
+  const [expandedHandoffPairs, setExpandedHandoffPairs] = React.useState<Record<string, boolean>>({})
+  const toggleHandoffPair = (runId: string, pairKey: string) => {
+    const k = `${runId}:${pairKey}`
+    setExpandedHandoffPairs((prev) => ({
+      ...prev,
+      [k]: !(defaultExpandedAll ? (prev[k] ?? true) : prev[k]),
+    }))
+  }
   const [selectedArtifact, setSelectedArtifact] = React.useState<
     ArtifactViewerProps["artifact"] | null
   >(null)
@@ -881,101 +890,148 @@ export function TaskDetail({
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 font-sans">
-                                {runHandoffs.map((h) => {
-                                  const isRejected = h.status === "rejected"
-                                  const rejectionReason = extractRejectionReason(h)
+                                {groupHandoffs(runHandoffs).flatMap((group) => {
+                                  const pairStateKey = `${run.id}:${group.key}`
+                                  const isPairExpanded = defaultExpandedAll
+                                    ? (expandedHandoffPairs[pairStateKey] ?? true)
+                                    : Boolean(expandedHandoffPairs[pairStateKey])
+                                  const hasOlder = group.older.length > 0
 
-                                  const artifactsList = Array.isArray(h.artifacts)
-                                    ? (h.artifacts as ArtifactItem[])
-                                    : []
+                                  const renderRow = (h: HandoffItem, isOlderRow: boolean) => {
+                                    const isRejected = h.status === "rejected"
+                                    const rejectionReason = extractRejectionReason(h)
+                                    const artifactsList = Array.isArray(h.artifacts)
+                                      ? (h.artifacts as ArtifactItem[])
+                                      : []
+                                    const rowHighlight = isRejected
+                                      ? "bg-red-50/70 text-red-900 dark:bg-red-950/30 dark:text-red-200 hover:bg-red-100/60 dark:hover:bg-red-950/50"
+                                      : isOlderRow
+                                      ? "bg-neutral-50/70 dark:bg-neutral-800/20 hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40"
+                                      : "hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30"
 
-                                  return (
-                                    <tr
-                                      key={h.id}
-                                      className="align-top hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 transition-colors"
-                                    >
-                                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap">
-                                        <span>{h.fromRole}</span>
-                                        <span className="mx-1 text-neutral-400">&rarr;</span>
-                                        <span className="text-indigo-600 dark:text-indigo-400">
-                                          {h.toRole}
-                                        </span>
-                                      </td>
-                                      <td className="py-2.5 px-3 whitespace-nowrap">
-                                        <span
-                                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                                            h.status === "accepted"
-                                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                              : h.status === "rejected"
-                                              ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                                              : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-                                          }`}
-                                        >
-                                          {h.status}
-                                        </span>
-                                        {isRejected && rejectionReason && (
-                                          <div className="mt-1 text-[11px] font-mono text-red-600 dark:text-red-400 flex items-start gap-1">
-                                            <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
-                                            <span>
-                                              {t.rejectionReason}: {rejectionReason}
+                                    return (
+                                      <tr
+                                        key={h.id}
+                                        data-testid={isOlderRow ? `handoff-older-row-${h.id}` : `handoff-row-${group.key}`}
+                                        className={`align-top transition-colors ${rowHighlight}`}
+                                      >
+                                        <td className={`py-2.5 px-3 font-mono font-medium whitespace-nowrap ${isOlderRow ? "pl-7 text-neutral-500" : ""}`}>
+                                          <div className="flex items-center gap-1.5">
+                                            {!isOlderRow && hasOlder && (
+                                              <button
+                                                type="button"
+                                                aria-expanded={isPairExpanded}
+                                                data-testid={`handoff-toggle-${group.key}`}
+                                                onClick={() => toggleHandoffPair(run.id, group.key)}
+                                                className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] font-semibold bg-neutral-200/80 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                                              >
+                                                {isPairExpanded ? (
+                                                  <ChevronDown className="w-3 h-3" />
+                                                ) : (
+                                                  <ChevronRight className="w-3 h-3" />
+                                                )}
+                                                <span>{`×${group.totalCount}`}</span>
+                                              </button>
+                                            )}
+                                            <span className={isRejected && !isOlderRow ? "text-red-700 dark:text-red-300" : ""}>
+                                              {h.fromRole}
+                                            </span>
+                                            <span className="text-neutral-400">&rarr;</span>
+                                            <span
+                                              className={
+                                                isRejected && !isOlderRow
+                                                  ? "text-red-700 dark:text-red-300"
+                                                  : "text-indigo-600 dark:text-indigo-400"
+                                              }
+                                            >
+                                              {h.toRole}
                                             </span>
                                           </div>
-                                        )}
-                                      </td>
-                                      <td className="py-2.5 px-3 text-neutral-500 whitespace-nowrap font-mono text-[11px]">
-                                        {h.validatedAt
-                                          ? new Date(h.validatedAt).toLocaleString(
-                                              locale === "en" ? "en-US" : "vi-VN"
-                                            )
-                                          : "—"}
-                                      </td>
-                                      <td className="py-2.5 px-3">
-                                        {artifactsList.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5">
-                                            {artifactsList.map((art, aIdx) => {
-                                              const name =
-                                                art.path?.split(/[/\\]/).pop() ||
-                                                art.path ||
-                                                `artifact-${aIdx}`
-                                              const shaShort = art.sha256
-                                                ? art.sha256.slice(0, 8)
-                                                : ""
-                                              return (
-                                                <button
-                                                  key={`${h.id}-art-${aIdx}`}
-                                                  type="button"
-                                                  onClick={() =>
-                                                    setSelectedArtifact({
-                                                      path: art.path || name,
-                                                      type: art.type || "file",
-                                                      sha256: art.sha256 || "",
-                                                      content: art.content,
-                                                    })
-                                                  }
-                                                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-[11px] font-mono text-neutral-700 dark:text-neutral-300 transition-colors"
-                                                >
-                                                  <FileText className="w-3 h-3 text-neutral-500" />
-                                                  <span className="underline decoration-dotted">
-                                                    {name}
-                                                  </span>
-                                                  {shaShort && (
-                                                    <span className="text-[10px] text-neutral-400">
-                                                      ({shaShort})
-                                                    </span>
-                                                  )}
-                                                </button>
+                                        </td>
+                                        <td className="py-2.5 px-3 whitespace-nowrap">
+                                          <span
+                                            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                                              h.status === "accepted"
+                                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                                : h.status === "rejected"
+                                                ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+                                                : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+                                            }`}
+                                          >
+                                            {h.status}
+                                          </span>
+                                          {isRejected && rejectionReason && (
+                                            <div className="mt-1 text-[11px] font-mono text-red-600 dark:text-red-400 flex items-start gap-1">
+                                              <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
+                                              <span>
+                                                {t.rejectionReason}: {rejectionReason}
+                                              </span>
+                                            </div>
+                                          )}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-neutral-500 whitespace-nowrap font-mono text-[11px]">
+                                          {h.validatedAt
+                                            ? new Date(h.validatedAt).toLocaleString(
+                                                locale === "en" ? "en-US" : "vi-VN"
                                               )
-                                            })}
-                                          </div>
-                                        ) : (
-                                          <span className="text-neutral-400 italic">—</span>
-                                        )}
-                                      </td>
-                                      <td className="py-2.5 px-3">
-                                        {renderClaimedChecks(h.claimedChecks)}
-                                      </td>
-                                    </tr>
-                                  )
+                                            : "—"}
+                                        </td>
+                                        <td className="py-2.5 px-3">
+                                          {artifactsList.length > 0 ? (
+                                            <div className="flex flex-wrap gap-1.5">
+                                              {artifactsList.map((art, aIdx) => {
+                                                const name =
+                                                  art.path?.split(/[/\\]/).pop() ||
+                                                  art.path ||
+                                                  `artifact-${aIdx}`
+                                                const shaShort = art.sha256
+                                                  ? art.sha256.slice(0, 8)
+                                                  : ""
+                                                return (
+                                                  <button
+                                                    key={`${h.id}-art-${aIdx}`}
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setSelectedArtifact({
+                                                        path: art.path || name,
+                                                        type: art.type || "file",
+                                                        sha256: art.sha256 || "",
+                                                        content: art.content,
+                                                      })
+                                                    }
+                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-[11px] font-mono text-neutral-700 dark:text-neutral-300 transition-colors"
+                                                  >
+                                                    <FileText className="w-3 h-3 text-neutral-500" />
+                                                    <span className="underline decoration-dotted">
+                                                      {name}
+                                                    </span>
+                                                    {shaShort && (
+                                                      <span className="text-[10px] text-neutral-400">
+                                                        ({shaShort})
+                                                      </span>
+                                                    )}
+                                                  </button>
+                                                )
+                                              })}
+                                            </div>
+                                          ) : (
+                                            <span className="text-neutral-400 italic">—</span>
+                                          )}
+                                        </td>
+                                        <td className="py-2.5 px-3">
+                                          {renderClaimedChecks(h.claimedChecks)}
+                                        </td>
+                                      </tr>
+                                    )
+                                  }
+
+                                  const rows = [renderRow(group.latest, false)]
+                                  if (hasOlder && isPairExpanded) {
+                                    for (const olderItem of group.older) {
+                                      rows.push(renderRow(olderItem, true))
+                                    }
+                                  }
+                                  return rows
                                 })}
                               </tbody>
                             </table>

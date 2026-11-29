@@ -447,7 +447,7 @@ describe("FlowCanvas component", () => {
     expect(attemptsHtml).toContain('data-testid="stage-attempts"')
   })
 
-  it("renders details panel with inset-y-3 and not max-h-[360px]", () => {
+  it("renders details panel docked below the diagram without overlay or max-h-[360px]", () => {
     const html = renderToString(
       <FlowCanvas
         nodes={{ requirements: { status: "running" } }}
@@ -456,7 +456,8 @@ describe("FlowCanvas component", () => {
       />
     )
     expect(html).toContain('data-testid="flow-details-panel"')
-    expect(html).toContain("inset-y-3")
+    expect(html).not.toContain("inset-y-3")
+    expect(html).not.toContain("absolute right-3")
     expect(html).not.toContain("max-h-[360px]")
   })
 
@@ -826,6 +827,56 @@ describe("FlowCanvas component", () => {
       )
       expect(activeSourceEdgeHtml).toContain("#10b981")
       expect(activeSourceEdgeHtml).not.toContain("#94a3b8")
+    })
+
+    it("draws only planning lane when caller passes lanes without execution (plan context)", () => {
+      const html = renderToString(
+        <FlowCanvas
+          lanes={{ planning: ["requirements", "architecture", "planning"] }}
+          nodes={{}}
+          labels={labels}
+          contextKind="request"
+        />
+      )
+
+      expect(html).toContain('data-testid="lane-title-planning"')
+      expect(html).toContain('data-testid="node-requirements"')
+      expect(html).not.toContain('data-testid="lane-title-execution"')
+      expect(html).not.toContain('data-testid="node-implementation"')
+      expect(html).not.toContain('data-testid="lane-title-browser-qa"')
+      expect(html).not.toContain('data-testid="lane-title-release"')
+    })
+
+    it("draws only execution, browser-qa, and release lanes when contextKind is task with no lanes/events", () => {
+      const html = renderToString(
+        <FlowCanvas
+          nodes={{}}
+          labels={labels}
+          contextKind="task"
+        />
+      )
+
+      expect(html).not.toContain('data-testid="lane-title-planning"')
+      expect(html).not.toContain('data-testid="node-requirements"')
+      expect(html).toContain('data-testid="lane-title-execution"')
+      expect(html).toContain('data-testid="node-implementation"')
+      expect(html).toContain('data-testid="lane-title-browser-qa"')
+      expect(html).toContain('data-testid="lane-title-release"')
+    })
+
+    it("docks FlowDetailsPanel below the diagram as a normal block instead of an absolute overlay", () => {
+      const html = renderToString(
+        <FlowCanvas
+          nodes={{ implementation: { status: "running" } }}
+          labels={labels}
+          initialSelected={{ type: "node", stage: "implementation" }}
+        />
+      )
+
+      const panelMatch = html.match(/data-testid="flow-details-panel"[^>]*class="([^"]*)"/)
+      expect(panelMatch).not.toBeNull()
+      expect(panelMatch![1]).not.toContain("absolute")
+      expect(panelMatch![1]).toContain("w-full")
     })
   })
 })

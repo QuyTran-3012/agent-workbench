@@ -386,7 +386,7 @@ export function FlowDetailsPanel({
           onClose()
         }
       }}
-      className="absolute right-3 inset-y-3 z-30 flex w-72 flex-col gap-2 overflow-y-auto rounded-lg border bg-background/95 p-3.5 shadow-md backdrop-blur-xs sm:w-80"
+      className="flex w-full flex-col gap-2 rounded-lg border bg-background p-4 shadow-xs"
     >
       <div className="flex items-center justify-between border-b pb-2">
         <div className="flex min-w-0 flex-col pr-2">
@@ -531,6 +531,7 @@ export interface BuildFlowLayoutOptions {
   defaultPlanningStages: string[]
   currentSelection?: FlowSelection | null
   onSelect?: (selection: FlowSelection | null) => void
+  contextKind?: "task" | "request"
 }
 
 export function buildFlowLayout({
@@ -541,20 +542,35 @@ export function buildFlowLayout({
   defaultPlanningStages,
   currentSelection,
   onSelect,
+  contextKind,
 }: BuildFlowLayoutOptions): { flowNodes: Node[]; flowEdges: Edge[]; canvasHeight: number } {
   const stageLabel = (s: string) => labels.stages[s] ?? s
   const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
   const onDemandCaption = labels.onDemandCaption ?? labels.lanes?.caption ?? "Chạy khi bạn yêu cầu"
 
   const isLanesProvided = lanes !== undefined
-  const isTaskContext = Boolean(lanes?.execution)
+  const isTaskContext = contextKind === "task" || Boolean(lanes?.execution)
 
-  const planningStages = isLanesProvided ? (lanes.planning ?? []) : defaultPlanningStages
-  const executionStages = isLanesProvided
-    ? isTaskContext
-      ? (lanes.execution ?? []).filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
-      : (lanes.execution ?? DEFAULT_EXECUTION_STAGES)
-    : DEFAULT_EXECUTION_STAGES
+  const planningStages =
+    contextKind === "task"
+      ? []
+      : isLanesProvided
+        ? (lanes.planning ?? [])
+        : defaultPlanningStages
+
+  let executionStages: string[] = []
+  if (isLanesProvided) {
+    if (lanes.execution) {
+      executionStages = lanes.execution.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
+    } else if (contextKind === "task") {
+      executionStages = DEFAULT_EXECUTION_STAGES.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
+    }
+  } else if (contextKind === "task") {
+    executionStages = DEFAULT_EXECUTION_STAGES.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
+  } else {
+    executionStages = DEFAULT_EXECUTION_STAGES
+  }
+
   const browserQaStages = isTaskContext ? ["browser-qa"] : []
   const releaseStages = isTaskContext ? ["push", "deployment"] : []
 
@@ -869,6 +885,7 @@ export function FlowCanvas({
       defaultPlanningStages,
       currentSelection,
       onSelect: handleSelect,
+      contextKind,
     })
   }, [
     lanes,
@@ -878,6 +895,7 @@ export function FlowCanvas({
     labels,
     currentSelection,
     handleSelect,
+    contextKind,
   ])
 
   const flowKey = useMemo(() => {
@@ -896,56 +914,60 @@ export function FlowCanvas({
           handleSelect(null)
         }
       }}
-      style={{ height: canvasHeight }}
-      className={`relative w-full rounded-xl border bg-card/40 ${className}`}
+      className={`flex flex-col gap-3 ${className}`}
     >
-      {!isFlowInitialized && (
-        <div
-          data-testid="flow-canvas-skeleton"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
-        >
-          <div className="flex w-full items-center justify-around gap-4">
-            <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-            <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-            <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-            <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+      <div
+        style={{ height: canvasHeight }}
+        className="relative w-full rounded-xl border bg-card/40"
+      >
+        {!isFlowInitialized && (
+          <div
+            data-testid="flow-canvas-skeleton"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
+          >
+            <div className="flex w-full items-center justify-around gap-4">
+              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <ReactFlow
-        key={flowKey}
-        nodes={flowNodes}
-        edges={flowEdges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        fitView
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={true}
-        panOnDrag={false}
-        zoomOnScroll={false}
-        zoomOnPinch={false}
-        zoomOnDoubleClick={false}
-        panOnScroll={false}
-        preventScrolling={false}
-        onInit={() => setIsFlowInitialized(true)}
-        onNodeClick={(_evt, node) => {
-          if (node.type === "stageNode") {
-            handleSelect({ type: "node", stage: node.id })
+        <ReactFlow
+          key={flowKey}
+          nodes={flowNodes}
+          edges={flowEdges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={true}
+          panOnDrag={false}
+          zoomOnScroll={false}
+          zoomOnPinch={false}
+          zoomOnDoubleClick={false}
+          panOnScroll={false}
+          preventScrolling={false}
+          onInit={() => setIsFlowInitialized(true)}
+          onNodeClick={(_evt, node) => {
+            if (node.type === "stageNode") {
+              handleSelect({ type: "node", stage: node.id })
+            }
+          }}
+          onEdgeClick={(_evt, edge) =>
+            handleSelect({
+              type: "edge",
+              edgeId: edge.id,
+              from: edge.source,
+              to: edge.target,
+            })
           }
-        }}
-        onEdgeClick={(_evt, edge) =>
-          handleSelect({
-            type: "edge",
-            edgeId: edge.id,
-            from: edge.source,
-            to: edge.target,
-          })
-        }
-        proOptions={{ hideAttribution: true }}
-      />
+          proOptions={{ hideAttribution: true }}
+        />
+      </div>
 
       {currentSelection && (
         <FlowDetailsPanel

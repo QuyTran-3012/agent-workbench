@@ -217,4 +217,64 @@ describe("TaskDetail Component", () => {
     expect(html).toContain("Xem cần làm gì")
     expect(html).not.toContain("Duyệt và chạy lại")
   })
+
+  it("groups handoffs by pair with count badge and sorts rejected pairs first in red", () => {
+    const taskWithGroupedHandoffs = {
+      ...sampleTask,
+      runs: [
+        {
+          id: "run-group",
+          attempt: 1,
+          status: "COMPLETED",
+          handoffs: [
+            {
+              id: "g1",
+              fromRole: "developer",
+              toRole: "qa-engineer",
+              status: "rejected",
+              validatedAt: "2026-11-29T09:00:00Z",
+              claimedChecks: { tests: false },
+            },
+            {
+              id: "g2",
+              fromRole: "developer",
+              toRole: "qa-engineer",
+              status: "rejected",
+              validatedAt: "2026-11-29T09:05:00Z",
+              claimedChecks: { tests: false },
+            },
+            {
+              id: "g3",
+              fromRole: "developer",
+              toRole: "qa-engineer",
+              status: "accepted",
+              validatedAt: "2026-11-29T09:10:00Z",
+              claimedChecks: { tests: true },
+            },
+            {
+              id: "g4",
+              fromRole: "security",
+              toRole: "final-review",
+              status: "rejected",
+              validatedAt: "2026-11-29T09:15:00Z",
+              rejectionReason: "missing audit",
+              claimedChecks: { audit: false },
+            },
+          ],
+        },
+      ],
+    }
+
+    const html = renderToString(<TaskDetail task={taskWithGroupedHandoffs} defaultExpandedAll={true} />)
+    expect(html).toContain("×3")
+    expect(html).toContain('data-testid="handoff-toggle-developer-&gt;qa-engineer"')
+    // Rejected pair appears before accepted pair
+    const rejectedIdx = html.indexOf('data-testid="handoff-row-security-&gt;final-review"')
+    const acceptedIdx = html.indexOf('data-testid="handoff-row-developer-&gt;qa-engineer"')
+    expect(rejectedIdx).toBeGreaterThan(-1)
+    expect(acceptedIdx).toBeGreaterThan(-1)
+    expect(rejectedIdx).toBeLessThan(acceptedIdx)
+    // Rejected row has red styling
+    expect(html).toContain("bg-red-50/70")
+  })
 })
