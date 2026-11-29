@@ -80,6 +80,14 @@ export const TaskDependencySchema = z.object({
   dependsOnTaskId: z.string().min(1),
 })
 
+export const DependencyMapItemSchema = z.object({
+  task: z.string().min(1, "Task key is required"),
+  dependsOn: z.array(z.string().min(1, "Dependency task key is required")),
+})
+
+export const DependencyMapSchema = z.array(DependencyMapItemSchema)
+export type DependencyMapItem = z.infer<typeof DependencyMapItemSchema>
+
 export const ApprovalInputSchema = z.object({
   scope: z.enum(APPROVAL_SCOPES),
   targetId: z.string().min(1),
@@ -196,6 +204,9 @@ export const TaskPlanItemSchema = z.object({
   dependencies: z
     .array(z.string().regex(/^TASK-\d+$/i, "Dependency must match TASK-<n> format"))
     .default([]),
+  externalDependencies: z
+    .array(z.string().regex(/^TASK-\d+$/i, "External dependency must match TASK-<n> format"))
+    .default([]),
   inputs: z.array(z.string()).default([]),
   outputs: z.array(z.string()).default([]),
   skills: z.array(z.string()).default([]),
@@ -290,6 +301,19 @@ export const TasksJsonSchema = z
             code: "custom",
             path: [i, "dependencies", j],
             message: `Task '${task.key}' depends on non-existent task '${depKey}'`,
+          })
+        }
+      }
+
+      for (let j = 0; j < task.externalDependencies.length; j++) {
+        const extKey = task.externalDependencies[j]
+        const normExt = extKey.toUpperCase()
+
+        if (keyMap.has(normExt)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "externalDependencies", j],
+            message: `Task '${task.key}' lists '${extKey}' in externalDependencies, which belongs to the same plan (use dependencies)`,
           })
         }
       }

@@ -27,6 +27,7 @@ import {
   getLatestCliCheck,
   getPlanWithDetails,
   getProjectById,
+  getProjectByKey,
   getRequestWithDetails,
   getTaskDependencies,
   getTaskWithDetails,
@@ -65,6 +66,7 @@ import { type TaskState } from "./types"
 import {
   type ApprovalInput,
   ApprovalInputSchema,
+  DependencyMapSchema,
   type DesignApprovalInput,
   DesignApprovalInputSchema,
   type PlanCreateInput,
@@ -137,6 +139,20 @@ export class TaskDependencyBlockedError extends Error {
       `Cannot start task '${taskId}': unfulfilled dependencies [${blockingTaskIds.join(", ")}].`
     )
     this.name = "TaskDependencyBlockedError"
+  }
+}
+
+export class TaskDependencyLockedError extends Error {
+  constructor(public readonly taskId: string, public readonly state: string) {
+    super(`Cannot remove dependency from task '${taskId}' in state '${state}'.`)
+    this.name = "TaskDependencyLockedError"
+  }
+}
+
+export class TaskDependencyNotFoundError extends Error {
+  constructor(public readonly taskId: string, public readonly dependsOnTaskId: string) {
+    super(`Dependency '${dependsOnTaskId}' not found for task '${taskId}'.`)
+    this.name = "TaskDependencyNotFoundError"
   }
 }
 
@@ -530,12 +546,244 @@ export async function approveDesignService(
 // Dependency Management Service
 // -------------------------------------------------------------
 
+export interface DependencyMapEntry {
+  task: string
+  dependsOn: string[]
+}
+
+export interface DependencyMapApplyResult {
+  added: DependencyMapEntry[]
+  skipped: DependencyMapEntry[]
+}
+
+/**
+ * Pure graph validation for dependency maps: checks that all referenced task
+ * keys exist in `knownKeys`, partitions new vs existing edges, and detects cycles
+ * across the combined graph (`existingEdges` + `newEntries`).
+ */
+export function validateDependencyGraph(params: {
+  knownKeys: Iterable<string>
+  existingEdges: Array<{ task: string; dependsOn: string }>
+  newEntries: DependencyMapEntry[]
+}): DependencyMapApplyResult {
+  const canonicalKey = new Map<string, string>()
+  for (const k of params.knownKeys) {
+    canonicalKey.set(k.toUpperCase(), k)
+  }
+
+  const unknown = new Set<string>()
+  for (const entry of params.newEntries) {
+    if (!canonicalKey.has(entry.task.toUpperCase())) unknown.add(entry.task)
+    for (const dep of entry.dependsOn) {
+      if (!canonicalKey.has(dep.toUpperCase())) unknown.add(dep)
+    }
+  }
+  if (unknown.size > 0) {
+    throw new Error(`Unknown task key(s): ${[...unknown].join(", ")}.`)
+  }
+
+  const adj = new Map<string, Set<string>>()
+  const addToAdj = (taskUpper: string, depUpper: string) => {
+    let set = adj.get(taskUpper)
+    if (!set) {
+      set = new Set<string>()
+      adj.set(taskUpper, set)
+    }
+    set.add(depUpper)
+  }
+
+  const existingSet = new Set<string>()
+  for (const edge of params.existingEdges) {
+    const tUpper = edge.task.toUpperCase()
+    const dUpper = edge.dependsOn.toUpperCase()
+    existingSet.add(`${tUpper}::${dUpper}`)
+    addToAdj(tUpper, dUpper)
+  }
+
+  const addedByTask = new Map<string, string[]>()
+  const skippedByTask = new Map<string, string[]>()
+
+  for (const entry of params.newEntries) {
+    const tUpper = entry.task.toUpperCase()
+    const tKey = canonicalKey.get(tUpper)!
+    for (const dep of entry.dependsOn) {
+      const dUpper = dep.toUpperCase()
+      const dKey = canonicalKey.get(dUpper)!
+      const edgeKey = `${tUpper}::${dUpper}`
+      if (existingSet.has(edgeKey)) {
+        const list = skippedByTask.get(tKey) ?? []
+        list.push(dKey)
+        skippedByTask.set(tKey, list)
+      } else {
+        existingSet.add(edgeKey)
+        addToAdj(tUpper, dUpper)
+        const list = addedByTask.get(tKey) ?? []
+        list.push(dKey)
+        addedByTask.set(tKey, list)
+      }
+    }
+  }
+
+  const state = new Map<string, 0 | 1 | 2>()
+  const stack: string[] = []
+  const dfs = (node: string): string[] | null => {
+    state.set(node, 1)
+    stack.push(node)
+    for (const neighbor of adj.get(node) ?? []) {
+      const s = state.get(neighbor) ?? 0
+      if (s === 1) {
+        return [...stack, neighbor]
+      }
+      if (s === 0) {
+        const cycle = dfs(neighbor)
+        if (cycle) return cycle
+      }
+    }
+    stack.pop()
+    state.set(node, 2)
+    return null
+  }
+
+  for (const node of adj.keys()) {
+    if ((state.get(node) ?? 0) === 0) {
+      const cycle = dfs(node)
+      if (cycle) {
+        const readable = cycle.map((u) => canonicalKey.get(u) ?? u).join(" -> ")
+        throw new Error(`Cyclic dependency detected: ${readable}`)
+      }
+    }
+  }
+
+  return {
+    added: [...addedByTask.entries()].map(([task, dependsOn]) => ({ task, dependsOn })),
+    skipped: [...skippedByTask.entries()].map(([task, dependsOn]) => ({ task, dependsOn })),
+  }
+}
+
+export async function applyDependencyMapService(
+  projectKey: string,
+  map: DependencyMapEntry[],
+  actorId: string,
+  client?: DbClient
+): Promise<DependencyMapApplyResult> {
+  const entries = DependencyMapSchema.parse(map)
+  const db = (client ?? prisma) as PrismaClient
+
+  return db.$transaction(async (tx) => {
+    const project = await getProjectByKey(tx, projectKey)
+    if (!project) {
+      throw new Error(`Project '${projectKey}' not found.`)
+    }
+
+    if (entries.length === 0) {
+      return { added: [], skipped: [] }
+    }
+
+    const allKeys = [...new Set(entries.flatMap((e) => [e.task, ...e.dependsOn]))]
+    const queryKeys = [...new Set(allKeys.flatMap((k) => [k, k.toUpperCase()]))]
+    const tasks = await tx.aiOfficeTask.findMany({
+      where: {
+        projectId: project.id,
+        key: { in: queryKeys },
+      },
+      select: { id: true, key: true, projectId: true },
+    })
+
+    const taskByUpperKey = new Map<string, { id: string; key: string }>()
+    for (const t of tasks) {
+      taskByUpperKey.set(t.key.toUpperCase(), { id: t.id, key: t.key })
+    }
+
+    const missingKeys = allKeys.filter((k) => !taskByUpperKey.has(k.toUpperCase()))
+    if (missingKeys.length > 0) {
+      throw new Error(
+        `Unknown task key(s) in project '${projectKey}': ${missingKeys.join(", ")}.`
+      )
+    }
+
+    const targetTaskIds = [
+      ...new Set(entries.map((e) => taskByUpperKey.get(e.task.toUpperCase())!.id)),
+    ]
+    const existingDeps = await tx.aiOfficeTaskDependency.findMany({
+      where: { taskId: { in: targetTaskIds } },
+      select: { taskId: true, dependsOnTaskId: true },
+    })
+    const existingSet = new Set(
+      existingDeps.map((d) => `${d.taskId}::${d.dependsOnTaskId}`)
+    )
+
+    const addedByTask = new Map<
+      string,
+      { taskId: string; taskKey: string; deps: Array<{ id: string; key: string }> }
+    >()
+    const skippedByTask = new Map<string, { taskKey: string; depKeys: string[] }>()
+
+    for (const entry of entries) {
+      const taskInfo = taskByUpperKey.get(entry.task.toUpperCase())!
+      for (const depKey of entry.dependsOn) {
+        const depInfo = taskByUpperKey.get(depKey.toUpperCase())!
+        const edgeKey = `${taskInfo.id}::${depInfo.id}`
+        if (existingSet.has(edgeKey)) {
+          const bucket = skippedByTask.get(taskInfo.id) ?? {
+            taskKey: taskInfo.key,
+            depKeys: [],
+          }
+          bucket.depKeys.push(depInfo.key)
+          skippedByTask.set(taskInfo.id, bucket)
+          continue
+        }
+
+        await addTaskDependency(tx, taskInfo.id, depInfo.id)
+        existingSet.add(edgeKey)
+
+        const bucket = addedByTask.get(taskInfo.id) ?? {
+          taskId: taskInfo.id,
+          taskKey: taskInfo.key,
+          deps: [],
+        }
+        bucket.deps.push(depInfo)
+        addedByTask.set(taskInfo.id, bucket)
+      }
+    }
+
+    for (const { taskId, deps } of addedByTask.values()) {
+      const depIds = deps.map((d) => d.id)
+      const depKeys = deps.map((d) => d.key)
+      await recordAuditLog(tx, {
+        actor: actorId,
+        action: "task.add_dependencies",
+        target: taskId,
+        after: { dependencies: depIds, dependencyKeys: depKeys },
+      })
+      await recordEvent(tx, {
+        projectId: project.id,
+        taskId,
+        type: "task.updated",
+        payload: { addedDependencies: depIds },
+      })
+    }
+
+    return {
+      added: [...addedByTask.values()].map((b) => ({
+        task: b.taskKey,
+        dependsOn: b.deps.map((d) => d.key),
+      })),
+      skipped: [...skippedByTask.values()].map((b) => ({
+        task: b.taskKey,
+        dependsOn: b.depKeys,
+      })),
+    }
+  })
+}
+
 export async function addDependenciesService(
   taskId: string,
   dependsOnTaskIds: string[],
-  actorId: string
+  actorId: string,
+  client?: DbClient
 ) {
-  return prisma.$transaction(async (tx) => {
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
     const task = await tx.aiOfficeTask.findUniqueOrThrow({
       where: { id: taskId },
     })
@@ -561,6 +809,61 @@ export async function addDependenciesService(
     })
 
     return results
+  })
+}
+
+export async function removeDependencyService(
+  taskId: string,
+  dependsOnTaskId: string,
+  actorId: string,
+  client?: DbClient
+) {
+  const db = (client ?? prisma) as PrismaClient
+  return db.$transaction(async (tx) => {
+    const task = await tx.aiOfficeTask.findUniqueOrThrow({
+      where: { id: taskId },
+    })
+
+    if (task.state === "RUNNING" || task.state === "COMPLETED") {
+      throw new TaskDependencyLockedError(task.id, task.state)
+    }
+
+    const existing = await tx.aiOfficeTaskDependency.findUnique({
+      where: {
+        taskId_dependsOnTaskId: {
+          taskId,
+          dependsOnTaskId,
+        },
+      },
+    })
+    if (!existing) {
+      throw new TaskDependencyNotFoundError(taskId, dependsOnTaskId)
+    }
+
+    await tx.aiOfficeTaskDependency.delete({
+      where: {
+        taskId_dependsOnTaskId: {
+          taskId,
+          dependsOnTaskId,
+        },
+      },
+    })
+
+    await recordAuditLog(tx, {
+      actor: actorId,
+      action: "task.remove_dependency",
+      target: taskId,
+      before: { dependsOnTaskId },
+    })
+
+    await recordEvent(tx, {
+      projectId: task.projectId,
+      taskId: task.id,
+      type: "task.updated",
+      payload: { removedDependency: dependsOnTaskId },
+    })
+
+    return { taskId, dependsOnTaskId }
   })
 }
 

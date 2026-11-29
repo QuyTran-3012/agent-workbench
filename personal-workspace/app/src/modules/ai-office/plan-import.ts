@@ -89,7 +89,7 @@ export type ImportInput = {
 export type ImportPreview = {
   project: { id: string; key: string }
   stages: StageCoverage[]
-  tasks: Array<{ key: string; title: string; workflowId: string; requiresUi: boolean; dependencies: string[] }>
+  tasks: Array<{ key: string; title: string; workflowId: string; requiresUi: boolean; dependencies: string[]; externalDependencies: string[] }>
   overlaps: ReturnType<typeof findFileOverlaps>
   docs: string[]
   skipped: string[]
@@ -98,7 +98,10 @@ export type ImportPreview = {
 type Db = PrismaClient
 
 /** Check everything an import needs; throws before any write. */
-export async function validateImport(db: Db, input: ImportInput): Promise<ImportPreview & { items: TaskPlanItem[] }> {
+export async function validateImport(
+  db: Db,
+  input: ImportInput
+): Promise<ImportPreview & { items: TaskPlanItem[]; externalKeyToId: Map<string, string> }> {
   const title = input.title.trim()
   if (!title || title.length > 200) throw new Error("title must be 1-200 characters")
   if (!input.body.trim()) throw new Error("body is empty")
@@ -124,10 +127,40 @@ export async function validateImport(db: Db, input: ImportInput): Promise<Import
   }
 
   const keys = items.map((i) => i.key.toUpperCase())
+  const keySet = new Set(keys)
   const taken = await db.aiOfficeTask.findMany({ where: { projectId: project.id, key: { in: items.map((i) => i.key) } }, select: { key: true } })
   const takenSet = new Set(taken.map((t) => t.key.toUpperCase()))
   const clash = keys.filter((k) => takenSet.has(k))
   if (clash.length) throw new Error(`task keys already used in ${project.key}: ${clash.join(", ")}`)
+
+  const externalKeys = [...new Set(items.flatMap((i) => i.externalDependencies))]
+  for (const item of items) {
+    for (const dep of item.externalDependencies) {
+      if (keySet.has(dep.toUpperCase())) {
+        throw new Error(`${item.key} lists ${dep} in externalDependencies, which belongs to the same plan (use dependencies)`)
+      }
+    }
+  }
+  const externalKeyToId = new Map<string, string>()
+  if (externalKeys.length) {
+    const queryKeys = [...new Set(externalKeys.flatMap((k) => [k, k.toUpperCase()]))]
+    const externalRows = await db.aiOfficeTask.findMany({
+      where: {
+        projectId: project.id,
+        key: { in: queryKeys },
+        plan: { status: { notIn: ["superseded"] } },
+      },
+      select: { id: true, key: true, plan: { select: { status: true } } },
+    })
+    for (const row of externalRows) {
+      if (row.plan?.status === "superseded") continue
+      externalKeyToId.set(row.key.toUpperCase(), row.id)
+    }
+    const unknownExternal = externalKeys.filter((k) => !externalKeyToId.has(k.toUpperCase()))
+    if (unknownExternal.length) {
+      throw new Error(`unknown external dependency keys in ${project.key}: ${unknownExternal.join(", ")}`)
+    }
+  }
 
   const dup = await db.aiOfficeRequest.findFirst({ where: { projectId: project.id, title, state: { not: "CANCELLED" } }, select: { id: true } })
   if (dup) throw new Error(`a request titled "${title}" already exists (${dup.id})`)
@@ -138,9 +171,17 @@ export async function validateImport(db: Db, input: ImportInput): Promise<Import
     project,
     stages,
     items,
+    externalKeyToId,
     tasks: items.map((item) => {
       const r = resolveTaskWorkflow(item, request, ids)
-      return { key: item.key, title: item.title, workflowId: r.workflowId, requiresUi: r.requiresUi, dependencies: item.dependencies }
+      return {
+        key: item.key,
+        title: item.title,
+        workflowId: r.workflowId,
+        requiresUi: r.requiresUi,
+        dependencies: item.dependencies,
+        externalDependencies: item.externalDependencies,
+      }
     }),
     overlaps: findFileOverlaps(items),
     docs: Object.keys(input.source.docs).sort(),
@@ -247,6 +288,15 @@ export async function applyImport(db: Db, input: ImportInput): Promise<ImportRes
         for (const item of preview.items) {
           for (const dep of item.dependencies) {
             await addTaskDependency(tx, keyToId.get(item.key.toUpperCase())!, keyToId.get(dep.toUpperCase())!)
+          }
+        }
+        for (const item of preview.items) {
+          for (const dep of item.externalDependencies) {
+            await addTaskDependency(
+              tx,
+              keyToId.get(item.key.toUpperCase())!,
+              preview.externalKeyToId.get(dep.toUpperCase())!
+            )
           }
         }
         for (const o of preview.overlaps) {

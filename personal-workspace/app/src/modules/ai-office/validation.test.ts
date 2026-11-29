@@ -334,4 +334,35 @@ describe("AI Office Contracts & Validation", () => {
     expect(TaskPlanItemSchema.safeParse(item("final-review")).success).toBe(true)
     expect(TaskPlanItemSchema.safeParse(item("Implementation")).success).toBe(false)
   })
+
+  describe("externalDependencies validation", () => {
+    it("defaults externalDependencies to [] and accepts valid external task keys", () => {
+      const payload = [
+        { key: "TASK-301", title: "Catalog", externalDependencies: ["TASK-201"] },
+        { key: "TASK-302", title: "Search" },
+      ]
+      const parsed = parseAndValidateTasksJson(JSON.stringify(payload))
+      expect(parsed[0].externalDependencies).toEqual(["TASK-201"])
+      expect(parsed[1].externalDependencies).toEqual([])
+    })
+
+    it("rejects invalid key format in externalDependencies", () => {
+      const payload = [
+        { key: "TASK-301", title: "Catalog", externalDependencies: ["BAD-KEY"] },
+      ]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(payload))).toThrowError(
+        /External dependency must match TASK-<n> format/
+      )
+    })
+
+    it("rejects externalDependencies referencing a key from the same plan with 'use dependencies'", () => {
+      const payload = [
+        { key: "TASK-301", title: "Catalog" },
+        { key: "TASK-302", title: "Search", externalDependencies: ["TASK-301"] },
+      ]
+      expect(() => parseAndValidateTasksJson(JSON.stringify(payload))).toThrowError(
+        /use dependencies/
+      )
+    })
+  })
 })

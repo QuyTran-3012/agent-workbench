@@ -3,6 +3,7 @@ import fsp from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { applyImport, backfillStages, readPlanSource, stageCoverage, validateImport, type ImportInput } from "./plan-import"
 import { createProjectService } from "./service"
@@ -78,6 +79,166 @@ describe("stageCoverage", () => {
   it("needs a Verdict: PASSED line for design-validation", () => {
     expect(stageCoverage(["design-validation"], { "design-validation.md": "Verdict: FAILED" })[0].satisfied).toBe(false)
     expect(stageCoverage(["design-validation"], { "design-validation.md": "# x\nVerdict: PASSED\n" })[0].satisfied).toBe(true)
+  })
+})
+
+describe("plan import externalDependencies (fake Prisma)", () => {
+  interface FakeTask {
+    id: string
+    projectId: string
+    planId: string
+    key: string
+    planStatus: string
+  }
+
+  function createFakeDb(seedTasks: FakeTask[]) {
+    const project = { id: "prj-1", key: "demo" }
+    const tasks: FakeTask[] = [...seedTasks]
+    const deps: Array<{ taskId: string; dependsOnTaskId: string }> = []
+    let seq = 0
+
+    const db = {
+      aiOfficeProject: {
+        findUnique: async ({ where }: { where: { key?: string; id?: string } }) =>
+          where.key === project.key || where.id === project.id ? project : null,
+      },
+      aiOfficeRequest: {
+        findFirst: async () => null,
+        create: async ({ data }: { data: Record<string, unknown> }) => ({ id: `req-${++seq}`, ...data }),
+      },
+      aiOfficePlan: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({ id: `plan-${++seq}`, ...data }),
+        findUnique: async ({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          request: { projectId: project.id },
+        }),
+      },
+      aiOfficeArtifact: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({ id: `art-${++seq}`, ...data }),
+      },
+      aiOfficeTask: {
+        findMany: async ({
+          where,
+        }: {
+          where: { projectId: string; key?: { in: string[] }; plan?: { status?: { notIn?: string[] } } }
+        }) => {
+          const wantedKeys = where.key?.in.map((k) => k.toUpperCase())
+          const excludedStatuses = new Set(where.plan?.status?.notIn ?? [])
+          return tasks
+            .filter(
+              (t) =>
+                t.projectId === where.projectId &&
+                (!wantedKeys || wantedKeys.includes(t.key.toUpperCase())) &&
+                !excludedStatuses.has(t.planStatus)
+            )
+            .map((t) => ({ id: t.id, key: t.key, plan: { status: t.planStatus } }))
+        },
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          tasks.find((t) => t.id === where.id) ?? null,
+        create: async ({ data }: { data: { projectId: string; planId: string; key: string } }) => {
+          const row: FakeTask = {
+            id: `task-${++seq}`,
+            projectId: data.projectId,
+            planId: data.planId,
+            key: data.key,
+            planStatus: "active",
+          }
+          tasks.push(row)
+          return row
+        },
+      },
+      aiOfficeTaskDependency: {
+        findMany: async ({ where }: { where: { taskId: string } }) =>
+          deps.filter((d) => d.taskId === where.taskId),
+        upsert: async ({
+          create,
+        }: {
+          create: { taskId: string; dependsOnTaskId: string }
+        }) => {
+          const existing = deps.find(
+            (d) => d.taskId === create.taskId && d.dependsOnTaskId === create.dependsOnTaskId
+          )
+          if (existing) return existing
+          deps.push(create)
+          return create
+        },
+      },
+      aiOfficeEvent: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({ id: BigInt(++seq), createdAt: new Date(), ...data }),
+      },
+      aiOfficeAuditLog: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({ id: `audit-${++seq}`, createdAt: new Date(), ...data }),
+      },
+      $executeRaw: async () => 1,
+      $transaction: async <T>(cb: (tx: unknown) => Promise<T>): Promise<T> => cb(db),
+    }
+
+    return { db: db as unknown as PrismaClient, deps, tasks }
+  }
+
+  async function buildImportInput(tasksJson: unknown): Promise<ImportInput> {
+    const dir = await makeDir({
+      "plan.md": "# Plan",
+      "tasks.json": JSON.stringify(tasksJson),
+    })
+    const artifactsRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "plan-import-ext-"))
+    return {
+      projectKey: "demo",
+      source: await readPlanSource(dir),
+      title: `Plan ${randomUUID().slice(0, 6)}`,
+      body: "plan body",
+      requiresUi: false,
+      actorId: "admin-1",
+      artifactsRoot,
+    }
+  }
+
+  it("resolves externalDependencies in existing non-superseded plans and creates edges after intra-plan edges", async () => {
+    const { db, deps, tasks } = createFakeDb([
+      { id: "ext-201", projectId: "prj-1", planId: "plan-old", key: "TASK-201", planStatus: "active" },
+    ])
+    const input = await buildImportInput([
+      { key: "TASK-301", title: "Step 1", externalDependencies: ["TASK-201"] },
+      { key: "TASK-302", title: "Step 2", dependencies: ["TASK-301"] },
+    ])
+
+    const preview = await validateImport(db, input)
+    expect(preview.tasks[0].externalDependencies).toEqual(["TASK-201"])
+
+    await applyImport(db, input)
+    const t301 = tasks.find((t) => t.key === "TASK-301")!
+    const t302 = tasks.find((t) => t.key === "TASK-302")!
+    expect(deps).toEqual([
+      { taskId: t302.id, dependsOnTaskId: t301.id },
+      { taskId: t301.id, dependsOnTaskId: "ext-201" },
+    ])
+  })
+
+  it("rejects unknown externalDependencies key naming the key", async () => {
+    const { db } = createFakeDb([])
+    const input = await buildImportInput([
+      { key: "TASK-301", title: "Step 1", externalDependencies: ["TASK-999"] },
+    ])
+    await expect(validateImport(db, input)).rejects.toThrow(/TASK-999/)
+  })
+
+  it("ignores tasks from superseded plans when resolving externalDependencies", async () => {
+    const { db } = createFakeDb([
+      { id: "ext-201", projectId: "prj-1", planId: "plan-sup", key: "TASK-201", planStatus: "superseded" },
+    ])
+    const input = await buildImportInput([
+      { key: "TASK-301", title: "Step 1", externalDependencies: ["TASK-201"] },
+    ])
+    await expect(validateImport(db, input)).rejects.toThrow(/TASK-201/)
+  })
+
+  it("rejects externalDependencies key belonging to the same plan with 'use dependencies'", async () => {
+    const { db } = createFakeDb([])
+    const input = await buildImportInput([
+      { key: "TASK-301", title: "Step 1" },
+      { key: "TASK-302", title: "Step 2", externalDependencies: ["TASK-301"] },
+    ])
+    await expect(validateImport(db, input)).rejects.toThrow(/use dependencies/)
   })
 })
 

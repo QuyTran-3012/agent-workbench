@@ -9,9 +9,12 @@ import { type PrismaTransactionClient } from "./events"
 import { FixCyclesExhaustedError } from "./verification"
 import {
   ConcurrencyVersionError,
+  DependencyCycleError,
   IdempotencyConflictError,
 } from "./repository"
+import { parseAndValidateTasksJson } from "./validation"
 import {
+  applyDependencyMapService,
   approveDesignService,
   approvePlanService,
   ConcurrencyLimitExceededError,
@@ -21,12 +24,16 @@ import {
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
+  removeDependencyService,
   retryTaskService,
   startTaskService,
   submitPlanService,
   TaskDependencyBlockedError,
+  TaskDependencyLockedError,
+  TaskDependencyNotFoundError,
   TaskMissingApprovalError,
   TaskSkillBlockedError,
+  validateDependencyGraph,
 } from "./service"
 
 type MockFunction = ReturnType<typeof vi.fn>
@@ -1607,5 +1614,330 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(4)
     const err = await retryTaskService("t1", 4, "user-1", "k").catch((e: unknown) => e)
     expect(err).not.toBeInstanceOf(FixCyclesExhaustedError)
+  })
+})
+
+describe("Cross-plan dependency map & removal services (fake Prisma)", () => {
+  interface FakeTaskRow {
+    id: string
+    projectId: string
+    key: string
+    state: string
+  }
+  interface FakeDepRow {
+    taskId: string
+    dependsOnTaskId: string
+  }
+  interface FakeAuditRow {
+    actor: string
+    action: string
+    target: string
+    before: unknown
+    after: unknown
+  }
+
+  function createFakeDb(seedTasks: FakeTaskRow[], seedDeps: FakeDepRow[] = []) {
+    const project = { id: "prj-mekong", key: "mekong" }
+    const tasks = [...seedTasks]
+    let deps = [...seedDeps]
+    let audits: FakeAuditRow[] = []
+    let seq = 0
+
+    const buildTx = () => ({
+      aiOfficeProject: {
+        findUnique: async ({ where }: { where: { key?: string; id?: string } }) =>
+          where.key === project.key || where.id === project.id ? project : null,
+      },
+      aiOfficeTask: {
+        findMany: async ({
+          where,
+        }: {
+          where: { projectId: string; key?: { in: string[] } }
+        }) => {
+          const wanted = where.key?.in.map((k) => k.toUpperCase())
+          return tasks.filter(
+            (t) =>
+              t.projectId === where.projectId &&
+              (!wanted || wanted.includes(t.key.toUpperCase()))
+          )
+        },
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          tasks.find((t) => t.id === where.id) ?? null,
+        findUniqueOrThrow: async ({ where }: { where: { id: string } }) => {
+          const found = tasks.find((t) => t.id === where.id)
+          if (!found) throw new Error(`Task '${where.id}' not found.`)
+          return found
+        },
+      },
+      aiOfficeTaskDependency: {
+        findMany: async ({
+          where,
+        }: {
+          where: { taskId: string | { in: string[] } }
+        }) => {
+          if (typeof where.taskId === "string") {
+            return deps.filter((d) => d.taskId === where.taskId)
+          }
+          const ids = new Set(where.taskId.in)
+          return deps.filter((d) => ids.has(d.taskId))
+        },
+        findUnique: async ({
+          where,
+        }: {
+          where: { taskId_dependsOnTaskId: { taskId: string; dependsOnTaskId: string } }
+        }) =>
+          deps.find(
+            (d) =>
+              d.taskId === where.taskId_dependsOnTaskId.taskId &&
+              d.dependsOnTaskId === where.taskId_dependsOnTaskId.dependsOnTaskId
+          ) ?? null,
+        upsert: async ({
+          create,
+        }: {
+          create: { taskId: string; dependsOnTaskId: string }
+        }) => {
+          const existing = deps.find(
+            (d) => d.taskId === create.taskId && d.dependsOnTaskId === create.dependsOnTaskId
+          )
+          if (existing) return existing
+          deps.push(create)
+          return create
+        },
+        delete: async ({
+          where,
+        }: {
+          where: { taskId_dependsOnTaskId: { taskId: string; dependsOnTaskId: string } }
+        }) => {
+          const idx = deps.findIndex(
+            (d) =>
+              d.taskId === where.taskId_dependsOnTaskId.taskId &&
+              d.dependsOnTaskId === where.taskId_dependsOnTaskId.dependsOnTaskId
+          )
+          if (idx === -1) throw new Error("Not found")
+          const [removed] = deps.splice(idx, 1)
+          return removed
+        },
+      },
+      aiOfficeAuditLog: {
+        create: async ({ data }: { data: FakeAuditRow }) => {
+          const row = { id: `audit-${++seq}`, createdAt: new Date(), ...data }
+          audits.push(row)
+          return row
+        },
+      },
+      aiOfficeEvent: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({
+          id: BigInt(++seq),
+          createdAt: new Date(),
+          ...data,
+        }),
+      },
+      $executeRaw: async () => 1,
+    })
+
+    const client = {
+      $transaction: async <T>(cb: (tx: unknown) => Promise<T>): Promise<T> => {
+        const depsSnapshot = deps.map((d) => ({ ...d }))
+        const auditsSnapshot = [...audits]
+        try {
+          return await cb(buildTx())
+        } catch (err) {
+          deps = depsSnapshot
+          audits = auditsSnapshot
+          throw err
+        }
+      },
+    } as unknown as PrismaClient
+
+    return {
+      client,
+      getDeps: () => deps,
+      getAudits: () => audits,
+    }
+  }
+
+  it("applyDependencyMapService adds edges, writes one audit log per task, and is idempotent on second run", async () => {
+    const { client, getDeps, getAudits } = createFakeDb([
+      { id: "t-201", projectId: "prj-mekong", key: "TASK-201", state: "COMPLETED" },
+      { id: "t-301", projectId: "prj-mekong", key: "TASK-301", state: "WAITING_APPROVAL" },
+      { id: "t-302", projectId: "prj-mekong", key: "TASK-302", state: "WAITING_APPROVAL" },
+    ])
+
+    const map = [
+      { task: "TASK-301", dependsOn: ["TASK-201"] },
+      { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+    ]
+
+    const first = await applyDependencyMapService("mekong", map, "admin-1", client)
+    expect(first).toEqual({
+      added: [
+        { task: "TASK-301", dependsOn: ["TASK-201"] },
+        { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+      ],
+      skipped: [],
+    })
+    expect(getDeps()).toHaveLength(3)
+    expect(getAudits()).toHaveLength(2)
+    expect(getAudits().map((a) => ({ action: a.action, target: a.target }))).toEqual([
+      { action: "task.add_dependencies", target: "t-301" },
+      { action: "task.add_dependencies", target: "t-302" },
+    ])
+
+    const second = await applyDependencyMapService("mekong", map, "admin-1", client)
+    expect(second).toEqual({
+      added: [],
+      skipped: [
+        { task: "TASK-301", dependsOn: ["TASK-201"] },
+        { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+      ],
+    })
+    expect(getDeps()).toHaveLength(3)
+    expect(getAudits()).toHaveLength(2)
+  })
+
+  it("applyDependencyMapService rejects cycles and rolls back all writes", async () => {
+    const { client, getDeps, getAudits } = createFakeDb(
+      [
+        { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "APPROVED" },
+        { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "APPROVED" },
+        { id: "t-3", projectId: "prj-mekong", key: "TASK-3", state: "APPROVED" },
+      ],
+      [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+    )
+
+    await expect(
+      applyDependencyMapService(
+        "mekong",
+        [
+          { task: "TASK-3", dependsOn: ["TASK-2"] },
+          { task: "TASK-1", dependsOn: ["TASK-3"] },
+        ],
+        "admin-1",
+        client
+      )
+    ).rejects.toThrow(DependencyCycleError)
+
+    expect(getDeps()).toEqual([{ taskId: "t-2", dependsOnTaskId: "t-1" }])
+    expect(getAudits()).toHaveLength(0)
+  })
+
+  it("applyDependencyMapService rejects unknown task keys before any write", async () => {
+    const { client, getDeps, getAudits } = createFakeDb([
+      { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "APPROVED" },
+    ])
+
+    await expect(
+      applyDependencyMapService(
+        "mekong",
+        [{ task: "TASK-1", dependsOn: ["TASK-999"] }],
+        "admin-1",
+        client
+      )
+    ).rejects.toThrow(/TASK-999/)
+
+    expect(getDeps()).toHaveLength(0)
+    expect(getAudits()).toHaveLength(0)
+  })
+
+  it("removeDependencyService removes edge and writes task.remove_dependency audit log", async () => {
+    const { client, getDeps, getAudits } = createFakeDb(
+      [
+        { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+        { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "WAITING_APPROVAL" },
+      ],
+      [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+    )
+
+    const removed = await removeDependencyService("t-2", "t-1", "admin-1", client)
+    expect(removed).toEqual({ taskId: "t-2", dependsOnTaskId: "t-1" })
+    expect(getDeps()).toHaveLength(0)
+    expect(getAudits()).toHaveLength(1)
+    expect(getAudits()[0]).toMatchObject({
+      actor: "admin-1",
+      action: "task.remove_dependency",
+      target: "t-2",
+      before: { dependsOnTaskId: "t-1" },
+    })
+  })
+
+  it.each(["RUNNING", "COMPLETED"])(
+    "removeDependencyService refuses to remove edge when task is %s",
+    async (state) => {
+      const { client, getDeps } = createFakeDb(
+        [
+          { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+          { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state },
+        ],
+        [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+      )
+
+      await expect(
+        removeDependencyService("t-2", "t-1", "admin-1", client)
+      ).rejects.toThrow(TaskDependencyLockedError)
+      expect(getDeps()).toHaveLength(1)
+    }
+  )
+
+  it("removeDependencyService throws TaskDependencyNotFoundError when edge does not exist", async () => {
+    const { client } = createFakeDb([
+      { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+      { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "APPROVED" },
+    ])
+
+    await expect(
+      removeDependencyService("t-2", "t-1", "admin-1", client)
+    ).rejects.toThrow(TaskDependencyNotFoundError)
+  })
+
+  it("validateDependencyGraph detects unknown keys and cycles cleanly", () => {
+    expect(() =>
+      validateDependencyGraph({
+        knownKeys: ["TASK-1", "TASK-2"],
+        existingEdges: [{ task: "TASK-2", dependsOn: "TASK-1" }],
+        newEntries: [{ task: "TASK-1", dependsOn: ["TASK-2"] }],
+      })
+    ).toThrow(/Cyclic dependency/)
+
+    expect(() =>
+      validateDependencyGraph({
+        knownKeys: ["TASK-1"],
+        existingEdges: [],
+        newEntries: [{ task: "TASK-1", dependsOn: ["TASK-404"] }],
+      })
+    ).toThrow(/TASK-404/)
+  })
+
+  it("validates mekong-contractors cross-plan-dependencies.json against all plans/*/tasks.json with no cycles or missing keys", () => {
+    const plansDir = path.resolve(process.cwd(), "../../mekong-contractors/ai-office-plans")
+    const crossMapPath = path.join(plansDir, "cross-plan-dependencies.json")
+    const crossMap = JSON.parse(fs.readFileSync(crossMapPath, "utf8")) as Array<{
+      task: string
+      dependsOn: string[]
+    }>
+
+    const knownKeys: string[] = []
+    const existingEdges: Array<{ task: string; dependsOn: string }> = []
+
+    for (const entry of fs.readdirSync(plansDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const tasksPath = path.join(plansDir, entry.name, "tasks.json")
+      if (!fs.existsSync(tasksPath)) continue
+      const tasks = parseAndValidateTasksJson(fs.readFileSync(tasksPath, "utf8"))
+      for (const task of tasks) {
+        knownKeys.push(task.key)
+        for (const dep of task.dependencies) {
+          existingEdges.push({ task: task.key, dependsOn: dep })
+        }
+      }
+    }
+
+    const result = validateDependencyGraph({
+      knownKeys,
+      existingEdges,
+      newEntries: crossMap,
+    })
+
+    expect(result.added).toHaveLength(crossMap.length)
+    expect(result.skipped).toEqual([])
   })
 })
