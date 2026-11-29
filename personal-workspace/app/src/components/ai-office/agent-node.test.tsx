@@ -5,20 +5,42 @@ import { AgentNode } from "./agent-node"
 describe("AgentNode", () => {
   it("applies the shared stage status palette and reduced-motion guards across all 5 states", () => {
     const runningHtml = renderToString(
-      <AgentNode stage="implementation" stageLabel="Triển khai code" status="running" statusLabel="Đang chạy" />
+      <AgentNode
+        stage="implementation"
+        stageLabel="Triển khai code"
+        status="running"
+        statusLabel="Đang chạy"
+        startedAt="2026-11-29T10:00:00.000Z"
+      />
     )
+    expect(runningHtml).toContain('data-status="running"')
+    expect(runningHtml).toContain("ai-stage-node")
     expect(runningHtml).toContain("bg-teal-50/90")
     expect(runningHtml).toContain("border-primary")
-    expect(runningHtml).toContain("animate-pulse")
+    expect(runningHtml).toContain('data-testid="running-dots"')
+    expect(runningHtml).toContain('data-testid="progress-implementation"')
+    expect(runningHtml).toContain('data-testid="elapsed-implementation"')
+    expect(runningHtml).toContain("--:--")
+    expect(runningHtml).toContain('aria-live="polite"')
     expect(runningHtml).toContain("motion-reduce:animate-none")
     expect(runningHtml).toContain("Đang chạy")
 
     const completedHtml = renderToString(
-      <AgentNode stage="implementation" stageLabel="Triển khai code" status="completed" statusLabel="Hoàn tất" />
+      <AgentNode
+        stage="implementation"
+        stageLabel="Triển khai code"
+        status="completed"
+        statusLabel="Hoàn tất"
+        startedAt="2026-11-29T10:00:00.000Z"
+      />
     )
+    expect(completedHtml).toContain('data-status="completed"')
     expect(completedHtml).toContain("bg-emerald-50/90")
     expect(completedHtml).toContain("border-l-4")
     expect(completedHtml).toContain("Hoàn tất")
+    expect(completedHtml).not.toContain('data-testid="running-dots"')
+    expect(completedHtml).not.toContain('data-testid="progress-implementation"')
+    expect(completedHtml).not.toContain('data-testid="elapsed-implementation"')
 
     const failedHtml = renderToString(
       <AgentNode stage="implementation" stageLabel="Triển khai code" status="failed" statusLabel="Lỗi" />

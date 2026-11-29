@@ -58,8 +58,9 @@ describe("PlanTree", () => {
     expect(html).toMatch(/data-testid="plan-tree-toggle-req-1"[^>]*aria-expanded="true"/)
     expect(html).toMatch(/data-testid="plan-tree-toggle-req-2"[^>]*aria-expanded="false"/)
 
-    // Plan rows show status badges (icon + text) and n/N progress even when collapsed
+    // Plan rows show status badges (dots for running / icon + text) and n/N progress even when collapsed
     expect(html).toContain('data-testid="plan-tree-status-req-1"')
+    expect(html).toContain('data-testid="running-dots"')
     expect(html).toContain("Đang chạy")
     expect(html).toContain("1/3")
     expect(html).toContain('data-testid="plan-tree-status-req-2"')

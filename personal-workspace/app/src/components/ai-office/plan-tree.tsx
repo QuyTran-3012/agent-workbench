@@ -9,7 +9,6 @@ import {
   ChevronRight,
   CircleDot,
   Clock,
-  Loader2,
   OctagonX,
   Play,
   RotateCcw,
@@ -33,6 +32,7 @@ import {
 } from "@/modules/ai-office/run-all-store"
 import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
 import { executeOverviewTaskAction, type OverviewActionsLabels } from "./overview-actions"
+import { BouncingDots } from "./status-indicator"
 
 export interface PlanTreeProps {
   plans: PlanProgressGroup[]
@@ -48,7 +48,7 @@ export interface PlanTreeProps {
 
 interface StatusBadgeMeta {
   label: string
-  icon: LucideIcon
+  icon?: LucideIcon
   cls: string
   spin?: boolean
 }
@@ -56,8 +56,6 @@ interface StatusBadgeMeta {
 const STATUS_BADGE_META: Record<TaskStatusKind, StatusBadgeMeta> = {
   running: {
     label: "Đang chạy",
-    icon: Loader2,
-    spin: true,
     cls: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
   },
   failed: {
@@ -100,10 +98,16 @@ function StatusBadge({ kind, testId }: { kind: TaskStatusKind; testId: string })
       data-status-kind={kind}
       className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls}`}
     >
-      <Icon
-        className={`size-3 shrink-0 ${spin ? "animate-spin motion-reduce:animate-none" : ""}`}
-        aria-hidden="true"
-      />
+      {kind === "running" ? (
+        <BouncingDots />
+      ) : (
+        Icon && (
+          <Icon
+            className={`size-3 shrink-0 ${spin ? "animate-spin motion-reduce:animate-none" : ""}`}
+            aria-hidden="true"
+          />
+        )
+      )}
       <span>{label}</span>
     </span>
   )

@@ -233,6 +233,170 @@
   }
 }
 
+/* AI Office running stage & handoff edge animations */
+@keyframes ai-stage-border-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes ai-stage-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes ai-stage-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes ai-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes ai-edge-flow {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ai-stage-node[data-status="running"] {
+  border-color: var(--primary);
+  background-color: rgb(240 253 250 / 0.9);
+  box-shadow: 0 1px 3px 0 rgb(15 118 110 / 0.2);
+}
+
+.dark .ai-stage-node[data-status="running"] {
+  background-color: rgb(4 47 46 / 0.5);
+  box-shadow: 0 1px 4px 0 rgb(94 234 212 / 0.16);
+}
+
+.ai-stage-node[data-status="running"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    90deg,
+    #0f766e 0%,
+    #2563eb 25%,
+    #14b8a6 50%,
+    #2563eb 75%,
+    #0f766e 100%
+  );
+  background-size: 200% 100%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+  animation: ai-stage-border-sweep 2.5s linear infinite;
+}
+
+.dark .ai-stage-node[data-status="running"]::before {
+  background: linear-gradient(
+    90deg,
+    #2dd4bf 0%,
+    #60a5fa 25%,
+    #5eead4 50%,
+    #60a5fa 75%,
+    #2dd4bf 100%
+  );
+  background-size: 200% 100%;
+}
+
+.ai-stage-node[data-status="running"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgb(20 184 166 / 0.12) 46%,
+    rgb(59 130 246 / 0.14) 50%,
+    rgb(20 184 166 / 0.12) 54%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: ai-stage-shimmer 2.5s ease-in-out infinite;
+}
+
+.dark .ai-stage-node[data-status="running"]::after {
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgb(94 234 212 / 0.12) 46%,
+    rgb(96 165 250 / 0.15) 50%,
+    rgb(94 234 212 / 0.12) 54%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+}
+
+.ai-stage-node[data-status="running"] .ai-stage-progress-bar {
+  animation: ai-stage-progress 1.6s ease-in-out infinite;
+}
+
+.ai-stage-edge[data-status="running"] .react-flow__edge-path {
+  stroke-dasharray: 2 10 !important;
+  stroke-linecap: round;
+  animation: ai-edge-flow 0.7s linear infinite;
+}
+
+.ai-stage-edge[data-status="running"]:not([data-selected="true"]) .react-flow__edge-path {
+  stroke: #14b8a6 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-stage-node[data-status="running"]::before,
+  .ai-stage-node[data-status="running"]::after {
+    animation: none !important;
+    display: none !important;
+  }
+  .ai-stage-node[data-status="running"] .ai-stage-progress-bar {
+    animation: none !important;
+    transform: none !important;
+    width: 40%;
+  }
+  .ai-running-dot {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .ai-stage-edge[data-status="running"] .react-flow__edge-path {
+    animation: none !important;
+  }
+}
+
 /* Engineering Studio Markdown syntax highlighting */
 .es-markdown pre code.hljs {
   display: block;

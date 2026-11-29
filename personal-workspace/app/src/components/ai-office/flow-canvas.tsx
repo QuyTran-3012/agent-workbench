@@ -42,7 +42,13 @@ import {
   type LaneTitleNodeData,
 } from "@/modules/ai-office/flow-layout"
 import type { AgentRunAttempt } from "@/modules/ai-office/agent-run-files"
-import { NODE_STATUS_STYLE, StatusIndicator } from "./status-indicator"
+import {
+  ElapsedTimer,
+  formatElapsedSeconds,
+  NODE_STATUS_STYLE,
+  RunningProgressBar,
+  StatusIndicator,
+} from "./status-indicator"
 import { fetchStageAttempts, type StageAttemptsLabels } from "./stage-attempts"
 import { formatLatestAttemptLine, sortAttemptsNewestFirst } from "./stage-history"
 
@@ -51,6 +57,7 @@ export {
   DEFAULT_EXECUTION_STAGES,
   DEFAULT_PLANNING_STAGES,
   FLOW_VERTICAL_BREAKPOINT,
+  formatElapsedSeconds,
   LANE_GAP,
   MAX_PER_ROW,
   NODE_HEIGHT,
@@ -89,6 +96,7 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
     statusLabel,
     cli,
     role,
+    startedAt,
     usage,
     isSelected = false,
     onSelect,
@@ -97,6 +105,7 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
   } = data
 
   const statusStyle = NODE_STATUS_STYLE[status]
+  const isRunning = status === "running"
   const selectedClass = isSelected
     ? "ring-2 ring-primary ring-offset-2 ring-offset-background shadow-md"
     : ""
@@ -122,60 +131,65 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
           handleClick()
         }
       }}
-      className={`relative flex min-w-[150px] max-w-[168px] cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-2 shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${statusStyle.card} ${selectedClass} ${dimmedClass}`}
+      className={`ai-stage-node relative flex min-w-[150px] max-w-[168px] cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-2 shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${isRunning ? "pb-3" : ""} ${statusStyle.card} ${selectedClass} ${dimmedClass}`}
     >
-      {status === "running" && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-px rounded-[inherit] ring-2 ring-primary/45 animate-pulse motion-reduce:animate-none"
-        />
-      )}
       <Handle
         type="target"
         position={Position.Left}
         id="left"
-        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
+        className="!z-10 !size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
       <Handle
         type="target"
         position={Position.Top}
         id="top"
-        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
+        className="!z-10 !size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
-      <span className={`truncate text-[13px] font-semibold leading-tight ${statusStyle.title}`.trim()}>
+      <span className={`relative z-[1] truncate text-[13px] font-semibold leading-tight ${statusStyle.title}`.trim()}>
         {stageLabel}
       </span>
-      <StatusIndicator status={status} label={statusLabel} />
+      <div className="relative z-[1] flex items-center justify-between gap-1.5">
+        <StatusIndicator status={status} label={statusLabel} />
+        {isRunning && startedAt && (
+          <ElapsedTimer
+            startedAt={startedAt}
+            isRunning
+            testId={`elapsed-${stage}`}
+            className="text-[11px] font-medium text-primary"
+          />
+        )}
+      </div>
       {caption && (
         <span
           data-testid={`caption-${stage}`}
-          className="truncate text-[11px] font-medium text-muted-foreground"
+          className="relative z-[1] truncate text-[11px] font-medium text-muted-foreground"
         >
           {caption}
         </span>
       )}
       {(cli || role) && (
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="relative z-[1] truncate text-[11px] text-muted-foreground">
           {[role, cli].filter(Boolean).join(" / ")}
         </span>
       )}
       {usage && (
-        <span data-testid={`usage-${stage}`} className="truncate text-[11px] text-muted-foreground">
+        <span data-testid={`usage-${stage}`} className="relative z-[1] truncate text-[11px] text-muted-foreground">
           {`${usage.inputTokens.toLocaleString("en-US")} in / ${usage.outputTokens.toLocaleString("en-US")} out`}
           {usage.costUsd !== null && ` · $${usage.costUsd.toFixed(4)}`}
         </span>
       )}
+      {isRunning && <RunningProgressBar testId={`progress-${stage}`} />}
       <Handle
         type="source"
         position={Position.Right}
         id="right"
-        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
+        className="!z-10 !size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
       <Handle
         type="source"
         position={Position.Bottom}
         id="bottom"
-        className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
+        className="!z-10 !size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
     </div>
   )
@@ -216,6 +230,7 @@ export function HandoffFlowEdge({
   const from = (data?.from as string) ?? ""
   const to = (data?.to as string) ?? ""
   const fromStatus = data?.fromStatus as NodeStatus | undefined
+  const toStatus = data?.toStatus as NodeStatus | undefined
   const isNeutralEdge = from === "git" && to === "final-review"
   const onSelect = data?.onSelect as
     | ((edgeId: string, from: string, to: string) => void)
@@ -228,14 +243,14 @@ export function HandoffFlowEdge({
         edgeVisual = "failed"
       } else if (fromStatus === "blocked") {
         edgeVisual = "blocked"
-      } else if (fromStatus === "running" || status === "transferring") {
+      } else if (toStatus === "running" || status === "transferring") {
         edgeVisual = "running"
       } else if (fromStatus === "completed") {
         edgeVisual = "completed"
       }
     } else if (status === "failed") {
       edgeVisual = "failed"
-    } else if (status === "transferring") {
+    } else if (toStatus === "running" || status === "transferring") {
       edgeVisual = "running"
     } else if (status === "completed") {
       edgeVisual = "completed"
@@ -252,9 +267,9 @@ export function HandoffFlowEdge({
   return (
     <g
       data-testid={`edge-${id}`}
-      data-status={status}
+      data-status={edgeVisual}
       data-selected={isSelected ? "true" : "false"}
-      className="react-flow__edge-custom cursor-pointer"
+      className="react-flow__edge-custom ai-stage-edge cursor-pointer"
       tabIndex={0}
       role="button"
       aria-label={`Handoff from ${from} to ${to}`}
@@ -276,15 +291,11 @@ export function HandoffFlowEdge({
       <BaseEdge
         id={id}
         path={edgePath}
-        className={
-          isAnimated
-            ? "animated animate-[dashdraw_0.5s_linear_infinite] motion-reduce:animate-none"
-            : undefined
-        }
+        className={isAnimated ? "animated motion-reduce:animate-none" : undefined}
         style={{
           stroke: isSelected ? "#3b82f6" : strokeColor,
           strokeWidth: isSelected ? 3 : 2,
-          ...(isAnimated ? { strokeDasharray: "6 4" } : {}),
+          ...(isAnimated ? { strokeDasharray: "2 10", strokeLinecap: "round" as const } : {}),
           ...style,
         }}
         markerEnd={markerEnd}
@@ -459,6 +470,14 @@ export function FlowDetailsPanel({
                 <span className="sr-only">{`${panelLabels.status ?? "Status"}: `}</span>
                 <StatusIndicator status={status!} label={statusLabel} />
               </span>
+              {status === "running" && node?.startedAt && (
+                <ElapsedTimer
+                  startedAt={node.startedAt}
+                  isRunning
+                  testId="panel-node-elapsed"
+                  className="rounded border bg-background px-1.5 py-0.5 text-xs font-medium text-primary"
+                />
+              )}
             </div>
 
             {node?.cli && (

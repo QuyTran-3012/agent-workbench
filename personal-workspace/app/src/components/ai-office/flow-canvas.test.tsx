@@ -160,12 +160,13 @@ describe("FlowCanvas component", () => {
     expect(htmlOld).toContain('data-testid="node-design-system"')
   })
 
-  it("marks running node with running status text and pulsing ring", () => {
+  it("marks running node with running status text, bouncing dots, progress bar, and elapsed timer", () => {
     const nodes: Record<string, StageNode> = {
       requirements: {
         status: "running",
         role: "Lead Spec",
         cli: "claude",
+        startedAt: "2026-11-29T10:00:00.000Z",
       },
     }
 
@@ -174,8 +175,14 @@ describe("FlowCanvas component", () => {
     )
 
     expect(html).toContain('data-testid="node-requirements"')
+    expect(html).toContain('data-status="running"')
     expect(html).toContain("Running")
-    expect(html).toContain("animate-pulse")
+    expect(html).toContain('data-testid="running-dots"')
+    expect(html).toContain('data-testid="progress-requirements"')
+    expect(html).toContain('data-testid="elapsed-requirements"')
+    expect(html).toContain("--:--")
+    expect(html).toContain('aria-live="polite"')
+    expect(html).toContain("motion-reduce:animate-none")
     expect(html).toContain("border-primary")
   })
 
@@ -296,6 +303,8 @@ describe("FlowCanvas component", () => {
     expect(html).toContain("requirement-analyst")
     expect(html).toContain('data-testid="panel-node-started-at"')
     expect(html).toContain('title="2026-11-20T10:00:00.000Z"')
+    expect(html).toContain('data-testid="panel-node-elapsed"')
+    expect(html).toContain("--:--")
     expect(html).toContain('data-testid="panel-node-usage"')
     expect(html).toContain("1,200 in / 800 out")
     expect(html).toContain("$0.0150")
@@ -1064,18 +1073,26 @@ describe("FlowCanvas component", () => {
         )
 
       const runningHtml = renderNode("running")
+      expect(runningHtml).toContain('data-status="running"')
+      expect(runningHtml).toContain("ai-stage-node")
       expect(runningHtml).toContain("bg-teal-50/90")
       expect(runningHtml).toContain("border-2")
       expect(runningHtml).toContain("border-primary")
-      expect(runningHtml).toContain("animate-pulse")
+      expect(runningHtml).toContain('data-testid="running-dots"')
+      expect(runningHtml).toContain('data-testid="progress-implementation"')
+      expect(runningHtml).toContain('aria-live="polite"')
       expect(runningHtml).toContain("motion-reduce:animate-none")
       expect(runningHtml).toContain("Đang chạy")
 
       const completedHtml = renderNode("completed")
+      expect(completedHtml).toContain('data-status="completed"')
       expect(completedHtml).toContain("bg-emerald-50/90")
       expect(completedHtml).toContain("border-l-4")
       expect(completedHtml).toContain("border-l-emerald-600")
       expect(completedHtml).toContain("Hoàn tất")
+      expect(completedHtml).not.toContain('data-testid="running-dots"')
+      expect(completedHtml).not.toContain('data-testid="progress-implementation"')
+      expect(completedHtml).not.toContain('data-testid="elapsed-implementation"')
 
       const failedHtml = renderNode("failed")
       expect(failedHtml).toContain("bg-red-50/90")
@@ -1104,8 +1121,12 @@ describe("FlowCanvas component", () => {
       expect(selectedFailedHtml).toContain("bg-red-50/90")
     })
 
-    it("colors HandoffFlowEdge by outgoing stage status (completed green, running animated teal dashes, failed red, blocked amber, idle grey)", () => {
-      const renderEdge = (fromStatus: FlowStageNodeData["status"], status: "idle" | "transferring" | "completed" | "failed" = "idle") =>
+    it("colors HandoffFlowEdge so incoming edge to running stage shows flowing teal dots while outgoing edge stays idle grey", () => {
+      const renderEdge = (
+        fromStatus: FlowStageNodeData["status"],
+        status: "idle" | "transferring" | "completed" | "failed" = "idle",
+        toStatus?: FlowStageNodeData["status"]
+      ) =>
         renderToString(
           <svg>
             <HandoffFlowEdge
@@ -1123,6 +1144,7 @@ describe("FlowCanvas component", () => {
                 from: "implementation",
                 to: "verification",
                 fromStatus,
+                toStatus,
               }}
             />
           </svg>
@@ -1130,20 +1152,31 @@ describe("FlowCanvas component", () => {
 
       const completedEdge = renderEdge("completed")
       expect(completedEdge).toContain("#10b981")
+      expect(completedEdge).toContain('data-status="completed"')
 
-      const runningEdge = renderEdge("running")
-      expect(runningEdge).toContain("#14b8a6")
-      expect(runningEdge).toContain("stroke-dasharray:6 4")
-      expect(runningEdge).toContain("motion-reduce:animate-none")
+      const incomingRunningEdge = renderEdge("completed", "idle", "running")
+      expect(incomingRunningEdge).toContain("#14b8a6")
+      expect(incomingRunningEdge).toContain('data-status="running"')
+      expect(incomingRunningEdge).toContain("ai-stage-edge")
+      expect(incomingRunningEdge).toContain("stroke-dasharray:2 10")
+      expect(incomingRunningEdge).toContain("motion-reduce:animate-none")
+
+      const outgoingRunningEdge = renderEdge("running", "idle", "idle")
+      expect(outgoingRunningEdge).toContain("#94a3b8")
+      expect(outgoingRunningEdge).toContain('data-status="idle"')
+      expect(outgoingRunningEdge).not.toContain("stroke-dasharray")
 
       const failedEdge = renderEdge("failed")
       expect(failedEdge).toContain("#ef4444")
+      expect(failedEdge).toContain('data-status="failed"')
 
       const blockedEdge = renderEdge("blocked")
       expect(blockedEdge).toContain("#f59e0b")
+      expect(blockedEdge).toContain('data-status="blocked"')
 
       const idleEdge = renderEdge("idle")
       expect(idleEdge).toContain("#94a3b8")
+      expect(idleEdge).toContain('data-status="idle"')
     })
   })
 
