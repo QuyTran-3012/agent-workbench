@@ -1,6 +1,6 @@
 [
  {"task":"TASK-301","dependsOn":["TASK-201"]},
- {"task":"TASK-302","dependsOn":["TASK-202","TASK-402"]},
+ {"task":"TASK-302","dependsOn":["TASK-202"]},
  {"task":"TASK-401","dependsOn":["TASK-202"]},
  {"task":"TASK-402","dependsOn":["TASK-501"]},
  {"task":"TASK-501","dependsOn":["TASK-401"]},
