@@ -209,7 +209,7 @@ describe("MissionControl", () => {
         labels={labels}
         live={false}
         initialContext="p01"
-        contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database" }] }]}
+        contextGroups={[{ id: "p01", title: "P01 · Foundation", tasks: [{ id: "t1", key: "TASK-101", title: "Setup Database", state: "PLANNED" }] }]}
       />
     )
     const planSelect = html.match(/<select[^>]+data-testid="plan-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
@@ -243,14 +243,14 @@ describe("MissionControl", () => {
         id: "req-1",
         title: "P01 · Foundation",
         tasks: [
-          { id: "task-101", key: "TASK-101", title: "Setup Database" },
-          { id: "task-102", key: "TASK-102", title: "Setup Auth" },
+          { id: "task-101", key: "TASK-101", title: "Setup Database", state: "PLANNED" },
+          { id: "task-102", key: "TASK-102", title: "Setup Auth", state: "PLANNED" },
         ],
       },
       {
         id: "req-2",
         title: "P02 · Architecture",
-        tasks: [{ id: "task-201", key: "TASK-201", title: "Design API" }],
+        tasks: [{ id: "task-201", key: "TASK-201", title: "Design API", state: "PLANNED" }],
       },
     ]
 
@@ -336,8 +336,8 @@ describe("MissionControl", () => {
         id: "req-1",
         title: "P01",
         tasks: [
-          { id: "t1", key: "TASK-1", title: "Task 1" },
-          { id: "t2", key: "TASK-2", title: "Task 2" },
+          { id: "t1", key: "TASK-1", title: "Task 1", state: "PLANNED" },
+          { id: "t2", key: "TASK-2", title: "Task 2", state: "PLANNED" },
         ],
       },
     ]
@@ -383,7 +383,7 @@ describe("MissionControl", () => {
       {
         id: "req-1",
         title: "Feature Request 1",
-        tasks: [{ id: "task-1", key: "TASK-1", title: "Task One" }],
+        tasks: [{ id: "task-1", key: "TASK-1", title: "Task One", state: "PLANNED" }],
       },
     ]
 
@@ -457,14 +457,14 @@ describe("MissionControl", () => {
       {
         id: "req-1",
         title: "P01 · Plan One",
-        tasks: [{ id: "t1", key: "TASK-1", title: "P1 Task" }],
+        tasks: [{ id: "t1", key: "TASK-1", title: "P1 Task", state: "NEEDS_INPUT" }],
       },
       {
         id: "req-2",
         title: "P02 · Plan Two",
         tasks: [
-          { id: "t2", key: "TASK-2", title: "P2 Task A" },
-          { id: "t3", key: "TASK-3", title: "P2 Task B" },
+          { id: "t2", key: "TASK-2", title: "P2 Task A", state: "FAILED" },
+          { id: "t3", key: "TASK-3", title: "P2 Task B", state: "RUNNING" },
         ],
       },
     ]
@@ -517,7 +517,12 @@ describe("MissionControl", () => {
 
   it("wraps the context control row at narrow viewports so action buttons are not clipped", () => {
     const contextGroups = [
-      { id: "req-1", title: "P01 · Plan One", planId: "plan-1", tasks: [] },
+      {
+        id: "req-1",
+        title: "P01 · Plan One",
+        planId: "plan-1",
+        tasks: [{ id: "t-approved", key: "TASK-1", title: "Task 1", state: "APPROVED" }],
+      },
     ]
     const html = renderToString(
       <MissionControl
@@ -542,8 +547,8 @@ describe("MissionControl", () => {
         id: "req-1",
         title: "P01 · Plan One",
         tasks: [
-          { id: "t1", key: "TASK-101", title: "Task 101" },
-          { id: "t2", key: "TASK-102", title: "Task 102" },
+          { id: "t1", key: "TASK-101", title: "Task 101", state: "COMPLETED" },
+          { id: "t2", key: "TASK-102", title: "Task 102", state: "COMPLETED" },
         ],
       },
     ]
@@ -596,5 +601,50 @@ describe("MissionControl", () => {
     )
     expect(htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">27</dd>")
     expect(htmlProject.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,050 / $0.27")
+  })
+
+  it("passes plan task states to OverviewActions to hide Run all when none APPROVED and show Đã xong when completed", () => {
+    const htmlWaiting = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={[
+          {
+            id: "req-1",
+            title: "P01 · Waiting",
+            planId: "plan-1",
+            tasks: [{ id: "t1", key: "TASK-1", title: "Task 1", state: "WAITING_APPROVAL" }],
+          },
+        ]}
+      />
+    )
+    expect(htmlWaiting).not.toContain('data-testid="overview-run-all"')
+
+    const htmlCompleted = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={[
+          {
+            id: "req-1",
+            title: "P01 · Done",
+            planId: "plan-1",
+            tasks: [
+              { id: "t1", key: "TASK-1", title: "Task 1", state: "COMPLETED" },
+              { id: "t2", key: "TASK-2", title: "Task 2", state: "CANCELLED" },
+            ],
+          },
+        ]}
+      />
+    )
+    expect(htmlCompleted).not.toContain('data-testid="overview-run-all"')
+    expect(htmlCompleted).toContain('data-testid="overview-plan-done"')
+    expect(htmlCompleted).toContain("Đã xong 1/1")
   })
 })

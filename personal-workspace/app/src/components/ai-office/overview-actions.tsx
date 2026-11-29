@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
-import { runAllPlan } from "@/modules/ai-office/run-all-plan"
+import { start as startRunAll, stop as stopRunAll, useRunAllState } from "@/modules/ai-office/run-all-store"
 
 export interface OverviewActionsLabels {
   runTask?: string
@@ -19,6 +19,7 @@ export interface OverviewActionsProps {
   kind: "task" | "request" | "project"
   taskState?: string
   planId?: string
+  taskStates?: string[]
   labels?: OverviewActionsLabels
   initialMessage?: string
   fetchImpl?: typeof fetch
@@ -78,21 +79,14 @@ export function OverviewActions({
   kind,
   taskState,
   planId,
+  taskStates,
   labels,
   initialMessage,
   fetchImpl = fetch,
 }: OverviewActionsProps) {
   const [isLoading, setIsLoading] = React.useState(false)
-  const [isRunningAll, setIsRunningAll] = React.useState(false)
-  const [message, setMessage] = React.useState<string | null>(initialMessage ?? null)
-  const runAllControllerRef = React.useRef<AbortController | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      runAllControllerRef.current?.abort()
-      runAllControllerRef.current = null
-    }
-  }, [context, planId])
+  const [taskMessage, setTaskMessage] = React.useState<string | null>(initialMessage ?? null)
+  const runAllState = useRunAllState(kind === "request" ? planId : undefined)
 
   if (kind === "project") {
     return null
@@ -102,14 +96,27 @@ export function OverviewActions({
   const isApproved = isTask && taskState === "APPROVED"
   const isRetryable = isTask && Boolean(taskState && isRetryableTaskState(taskState))
   const isRequest = kind === "request" && Boolean(planId)
+  const isRunningAll = isRequest && runAllState.running
+  const states = taskStates ?? []
+  const hasApprovedTask = isRequest && states.some((s) => s === "APPROVED")
+  const nonCancelledCount = states.filter((s) => s !== "CANCELLED").length
+  const completedCount = states.filter((s) => s === "COMPLETED").length
+  const isAllDone =
+    isRequest &&
+    states.length > 0 &&
+    nonCancelledCount > 0 &&
+    states.every((s) => s === "COMPLETED" || s === "CANCELLED")
+  const showRunAllButton = isRequest && (isRunningAll || hasApprovedTask)
+  const showDoneBadge = isRequest && !isRunningAll && !hasApprovedTask && isAllDone
+  const message = isRequest ? (runAllState.message || taskMessage) : taskMessage
 
-  if (!isApproved && !isRetryable && !isRequest && !message) {
+  if (!isApproved && !isRetryable && !showRunAllButton && !showDoneBadge && !message) {
     return null
   }
 
   const handleTaskAction = async (retry: boolean) => {
     setIsLoading(true)
-    setMessage(null)
+    setTaskMessage(null)
 
     const res = await executeOverviewTaskAction(
       context,
@@ -117,40 +124,21 @@ export function OverviewActions({
       fetchImpl,
       labels?.queued ?? "Đã đưa task vào hàng đợi."
     )
-    setMessage(res.message)
+    setTaskMessage(res.message)
     setIsLoading(false)
   }
 
   const handleRunAll = () => {
     if (!planId) return
-    const controller = new AbortController()
-    runAllControllerRef.current = controller
-    setIsRunningAll(true)
-    setMessage(null)
-
-    runAllPlan({
-      planId,
-      signal: controller.signal,
+    setTaskMessage(null)
+    void startRunAll(planId, {
       fetchImpl,
-      onMessage: (msg) => setMessage(msg),
     })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setMessage(err instanceof Error ? err.message : String(err))
-        }
-      })
-      .finally(() => {
-        if (runAllControllerRef.current === controller) {
-          runAllControllerRef.current = null
-          setIsRunningAll(false)
-        }
-      })
   }
 
   const handleStop = () => {
-    runAllControllerRef.current?.abort()
-    runAllControllerRef.current = null
-    setIsRunningAll(false)
+    if (!planId) return
+    stopRunAll(planId)
   }
 
   return (
@@ -181,7 +169,7 @@ export function OverviewActions({
         </Button>
       )}
 
-      {isRequest && (
+      {showRunAllButton && (
         <Button
           type="button"
           size="sm"
@@ -192,6 +180,15 @@ export function OverviewActions({
         >
           {isRunningAll ? (labels?.stop ?? "Dừng") : (labels?.runAll ?? "Chạy tất cả task")}
         </Button>
+      )}
+
+      {showDoneBadge && (
+        <span
+          data-testid="overview-plan-done"
+          className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {`Đã xong ${completedCount}/${nonCancelledCount}`}
+        </span>
       )}
 
       {message ? (

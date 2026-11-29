@@ -314,4 +314,49 @@ describe("runAllPlan", () => {
     const errorMessages = messages.filter((m) => m.includes("Không thể") || m.includes("Error"))
     expect(errorMessages).toHaveLength(0)
   })
+
+  it("ignores a second concurrent call for the same planId", async () => {
+    let releaseFirst!: () => void
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+
+    const firstFetch = vi.fn(async () => {
+      await firstGate
+      return {
+        ok: true,
+        json: async () => ({ ok: true, data: { status: "active", tasks: [] } }),
+      } as Response
+    })
+    const secondFetch = vi.fn()
+
+    const messages1: string[] = []
+    const messages2: string[] = []
+    const ac = new AbortController()
+
+    const firstRun = runAllPlan({
+      planId: "plan-same",
+      signal: ac.signal,
+      fetchImpl: firstFetch as unknown as typeof fetch,
+      intervalMs: 0,
+      onMessage: (msg) => messages1.push(msg),
+    })
+
+    const secondRun = runAllPlan({
+      planId: "plan-same",
+      signal: ac.signal,
+      fetchImpl: secondFetch as unknown as typeof fetch,
+      intervalMs: 0,
+      onMessage: (msg) => messages2.push(msg),
+    })
+
+    await secondRun
+    expect(secondFetch).not.toHaveBeenCalled()
+    expect(messages2).toHaveLength(0)
+
+    releaseFirst()
+    await firstRun
+    expect(firstFetch).toHaveBeenCalledTimes(1)
+    expect(messages1.length).toBeGreaterThan(0)
+  })
 })

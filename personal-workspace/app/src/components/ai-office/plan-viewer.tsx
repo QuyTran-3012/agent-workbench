@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import {
   FileText,
   CheckCircle,
@@ -13,7 +14,14 @@ import {
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
 import { shortId } from "@/modules/ai-office/display-name"
-import { runAllPlan, type PlanTaskItem } from "@/modules/ai-office/run-all-plan"
+import type { PlanTaskItem } from "@/modules/ai-office/run-all-plan"
+import {
+  clearRunAllTasks,
+  start as startRunAll,
+  stop as stopRunAll,
+  useRunAllState,
+  useRunningPlanId,
+} from "@/modules/ai-office/run-all-store"
 
 export type { PlanTaskItem } from "@/modules/ai-office/run-all-plan"
 
@@ -43,6 +51,7 @@ export interface PlanData {
 export interface PlanViewerProps {
   plans: PlanData[]
   activePlanId?: string
+  onSelectPlan?: (planId: string) => void
   onPlanApproved?: () => void
   onSelectTask?: (task: PlanTaskItem) => void
 }
@@ -81,11 +90,15 @@ export async function updateTaskBrowserQa(taskId: string, checked: boolean) {
 export function PlanViewer({
   plans,
   activePlanId,
+  onSelectPlan,
   onPlanApproved,
   onSelectTask,
 }: PlanViewerProps) {
-  const [userSelectedPlanId, setUserSelectedPlanId] = React.useState<string | null>(null)
-  const selectedPlanId = userSelectedPlanId ?? activePlanId ?? plans[0]?.id ?? ""
+  const router = useRouter()
+  const [uncontrolledPlanId, setUncontrolledPlanId] = React.useState<string | null>(null)
+  const selectedPlanId = onSelectPlan
+    ? (activePlanId ?? plans[0]?.id ?? "")
+    : (uncontrolledPlanId ?? activePlanId ?? plans[0]?.id ?? "")
   const [isApprovalOpen, setIsApprovalOpen] = React.useState(false)
   const [isDesignApprovalOpen, setIsDesignApprovalOpen] = React.useState(false)
   const [designInfo, setDesignInfo] = React.useState<{ digest: string | null; approved: boolean } | null>(null)
@@ -103,12 +116,7 @@ export function PlanViewer({
   const [taskErrors, setTaskErrors] = React.useState<Record<string, string | null>>({})
   const [updatingTaskIds, setUpdatingTaskIds] = React.useState<Record<string, boolean>>({})
 
-  const [runningPlanId, setRunningPlanId] = React.useState<string | null>(null)
-  const [runAllMessage, setRunAllMessage] = React.useState("")
-  const [liveTasks, setLiveTasks] = React.useState<{ planId: string; tasks: PlanTaskItem[] } | null>(null)
-  const runAllController = React.useRef<AbortController | null>(null)
-
-  React.useEffect(() => () => runAllController.current?.abort(), [])
+  const runningPlanId = useRunningPlanId()
 
   React.useEffect(() => {
     let ignore = false
@@ -184,15 +192,18 @@ export function PlanViewer({
   }
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0]
-  const currentPlan = selectedPlan && liveTasks?.planId === selectedPlan.id
-    ? { ...selectedPlan, tasks: liveTasks.tasks }
+  const runAllState = useRunAllState(selectedPlan?.id)
+  const currentPlan = selectedPlan && runAllState.tasks
+    ? { ...selectedPlan, tasks: runAllState.tasks }
     : selectedPlan
+  const runAllMessage = runAllState.message
+  const effectivePlanId = selectedPlan?.id ?? ""
 
   // The design approval is a separate gate (UI tasks refuse to start without it): show where it stands for the selected plan.
   React.useEffect(() => {
-    if (!selectedPlanId) return
+    if (!effectivePlanId) return
     let active = true
-    fetch(`/api/ai-office/designs/${encodeURIComponent(selectedPlanId)}`)
+    fetch(`/api/ai-office/designs/${encodeURIComponent(effectivePlanId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (active) setDesignInfo(json?.ok ? json.data : null)
@@ -201,7 +212,7 @@ export function PlanViewer({
     return () => {
       active = false
     }
-  }, [selectedPlanId, designReload])
+  }, [effectivePlanId, designReload])
 
   if (!currentPlan) {
     return (
@@ -209,6 +220,15 @@ export function PlanViewer({
         Chưa có kế hoạch nào được lập cho yêu cầu này.
       </div>
     )
+  }
+
+  const notifyPlanUpdated = () => {
+    clearRunAllTasks(currentPlan.id)
+    if (onPlanApproved) {
+      onPlanApproved()
+    } else {
+      router.refresh()
+    }
   }
 
   const handleOpenArtifact = async (artifact: PlanArtifactItem) => {
@@ -248,7 +268,7 @@ export function PlanViewer({
       })
       const json = await res.json()
       if (res.ok && json.ok) {
-        onPlanApproved?.()
+        notifyPlanUpdated()
       } else {
         setRewriteError(json.error || "Không viết lại được plan")
       }
@@ -259,28 +279,15 @@ export function PlanViewer({
     }
   }
 
-  const handleRunAll = async () => {
-    if (runAllController.current) return
+  const handleRunAll = () => {
+    if (runningPlanId) return
     const planId = currentPlan.id
     const selectedIds = new Set(currentPlan.tasks?.filter((task) => task.state === "APPROVED").map((task) => task.id))
     if (!selectedIds.size) return
 
-    const controller = new AbortController()
-    runAllController.current = controller
-    setRunningPlanId(planId)
-
-    try {
-      await runAllPlan({
-        planId,
-        signal: controller.signal,
-        selectedTaskIds: selectedIds,
-        onTasks: (tasks) => setLiveTasks({ planId, tasks }),
-        onMessage: setRunAllMessage,
-      })
-    } finally {
-      runAllController.current = null
-      setRunningPlanId(null)
-    }
+    void startRunAll(planId, {
+      selectedTaskIds: selectedIds,
+    })
   }
 
   const isApproved = currentPlan.tasks?.some((t) => t.state === "APPROVED")
@@ -292,7 +299,13 @@ export function PlanViewer({
       {plans.length > 1 && (
         <select
           value={currentPlan.id}
-          onChange={(e) => setUserSelectedPlanId(e.target.value)}
+          onChange={(e) => {
+            const nextPlanId = e.target.value
+            if (!onSelectPlan) {
+              setUncontrolledPlanId(nextPlanId)
+            }
+            onSelectPlan?.(nextPlanId)
+          }}
           aria-label="Chọn plan"
           disabled={runningPlanId !== null}
           className="w-full sm:w-80 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 dark:[color-scheme:dark] [color-scheme:light]"
@@ -361,14 +374,17 @@ export function PlanViewer({
           <button
             type="button"
             onClick={() => {
-              if (runningPlanId) {
-                runAllController.current?.abort()
-                setRunAllMessage("Đã dừng gửi Start. Các task đã vào hàng đợi vẫn tiếp tục.")
+              if (runningPlanId === currentPlan.id) {
+                stopRunAll(currentPlan.id)
               } else {
-                void handleRunAll()
+                handleRunAll()
               }
             }}
-            disabled={!runningPlanId && (!isApproved || currentPlan.status !== "active")}
+            disabled={
+              runningPlanId !== null
+                ? runningPlanId !== currentPlan.id
+                : !isApproved || currentPlan.status !== "active"
+            }
             className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs"
           >
             <Play className="w-4 h-4" />
@@ -586,7 +602,7 @@ export function PlanViewer({
           plan={{ id: currentPlan.id, planVersion: currentPlan.planVersion, digest: designInfo.digest }}
           onApproved={() => {
             setDesignReload((n) => n + 1)
-            onPlanApproved?.()
+            notifyPlanUpdated()
           }}
         />
       )}
@@ -597,7 +613,7 @@ export function PlanViewer({
         onClose={() => setIsApprovalOpen(false)}
         plan={currentPlan}
         onApproved={() => {
-          onPlanApproved?.()
+          notifyPlanUpdated()
         }}
       />
     </div>

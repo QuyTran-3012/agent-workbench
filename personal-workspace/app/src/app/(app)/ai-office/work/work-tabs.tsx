@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { Layers, FileText, ListTodo, Plus, ArrowRight } from "lucide-react"
 import { IntakeForm, type IntakePlanResult } from "@/components/ai-office/intake-form"
 import { PlanViewer, type PlanData } from "@/components/ai-office/plan-viewer"
 import { TaskDetail, type TaskDetailProps } from "@/components/ai-office/task-detail"
 import { shortId } from "@/modules/ai-office/display-name"
+import { clearFinishedRunAllTasks } from "@/modules/ai-office/run-all-store"
 
 export interface WorkRequestItem {
   id: string
@@ -27,6 +29,35 @@ export interface WorkTabsProps {
   initialPlans: PlanData[]
   initialTasks: WorkTaskItem[]
   initialTab?: "requests" | "plans" | "tasks"
+  initialPlanId?: string
+  initialTaskId?: string
+}
+
+function updateWorkUrl(updates: {
+  tab?: "requests" | "plans" | "tasks"
+  plan?: string | null
+  task?: string | null
+}) {
+  if (typeof window === "undefined") return
+  const url = new URL(window.location.href)
+  if (updates.tab !== undefined) {
+    url.searchParams.set("tab", updates.tab)
+  }
+  if (updates.plan !== undefined) {
+    if (updates.plan) {
+      url.searchParams.set("plan", updates.plan)
+    } else {
+      url.searchParams.delete("plan")
+    }
+  }
+  if (updates.task !== undefined) {
+    if (updates.task) {
+      url.searchParams.set("task", updates.task)
+    } else {
+      url.searchParams.delete("task")
+    }
+  }
+  window.history.replaceState(null, "", url.toString())
 }
 
 export function WorkTabs({
@@ -35,23 +66,49 @@ export function WorkTabs({
   initialPlans,
   initialTasks,
   initialTab = "requests",
+  initialPlanId,
+  initialTaskId,
 }: WorkTabsProps) {
+  const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<"requests" | "plans" | "tasks">(initialTab)
   const [showIntakeForm, setShowIntakeForm] = React.useState(false)
 
-  const selectTab = (nextTab: "requests" | "plans" | "tasks") => {
-    setActiveTab(nextTab)
-    setSelectedTask(null)
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href)
-      url.searchParams.set("tab", nextTab)
-      window.history.replaceState(null, "", url.toString())
-    }
-  }
+  const [addedRequests, setAddedRequests] = React.useState<WorkRequestItem[]>([])
+  const [removedRequestIds, setRemovedRequestIds] = React.useState<Set<string>>(() => new Set())
+  const [addedPlans, setAddedPlans] = React.useState<PlanData[]>([])
+  const [addedTasks, setAddedTasks] = React.useState<WorkTaskItem[]>([])
 
-  const [requests, setRequests] = React.useState(initialRequests)
-  const [plans, setPlans] = React.useState(initialPlans)
-  const [allTasks] = React.useState(initialTasks)
+  const initialRequestIds = React.useMemo(
+    () => new Set(initialRequests.map((r) => r.id)),
+    [initialRequests]
+  )
+  const requests = React.useMemo(
+    () => [
+      ...addedRequests.filter((r) => !initialRequestIds.has(r.id) && !removedRequestIds.has(r.id)),
+      ...initialRequests.filter((r) => !removedRequestIds.has(r.id)),
+    ],
+    [addedRequests, initialRequests, initialRequestIds, removedRequestIds]
+  )
+
+  const initialPlanIds = React.useMemo(() => new Set(initialPlans.map((p) => p.id)), [initialPlans])
+  const initialPlanRequestIds = React.useMemo(
+    () => new Set(initialPlans.map((p) => p.requestId)),
+    [initialPlans]
+  )
+  const plans = React.useMemo(
+    () => [
+      ...addedPlans.filter((p) => !initialPlanIds.has(p.id) && !initialPlanRequestIds.has(p.requestId)),
+      ...initialPlans,
+    ],
+    [addedPlans, initialPlans, initialPlanIds, initialPlanRequestIds]
+  )
+
+  const initialTaskIds = React.useMemo(() => new Set(initialTasks.map((t) => t.id)), [initialTasks])
+  const allTasks = React.useMemo(
+    () => [...addedTasks.filter((t) => !initialTaskIds.has(t.id)), ...initialTasks],
+    [addedTasks, initialTasks, initialTaskIds]
+  )
+
   const [taskPlanId, setTaskPlanId] = React.useState("")
   const [showCancelled, setShowCancelled] = React.useState(false)
   const tasks = allTasks.filter(
@@ -60,17 +117,61 @@ export function WorkTabs({
       (!taskPlanId || (t as { planId?: string }).planId === taskPlanId)
   )
 
-  const [selectedPlanId, setSelectedPlanId] = React.useState<string | undefined>(
-    initialPlans[0]?.id
+  const [selectedPlanId, setSelectedPlanId] = React.useState<string | undefined>(() =>
+    initialPlanId && initialPlans.some((p) => p.id === initialPlanId)
+      ? initialPlanId
+      : initialPlans[0]?.id
   )
-  const [selectedTask, setSelectedTask] = React.useState<WorkTaskItem | null>(null)
+  const effectivePlanId =
+    selectedPlanId && plans.some((p) => p.id === selectedPlanId) ? selectedPlanId : plans[0]?.id
+
+  const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(() =>
+    initialTaskId && initialTasks.some((t) => t.id === initialTaskId) ? initialTaskId : null
+  )
+  const [fallbackTask, setFallbackTask] = React.useState<WorkTaskItem | null>(null)
+  const selectedTask = selectedTaskId
+    ? (allTasks.find((t) => t.id === selectedTaskId) ??
+      (fallbackTask?.id === selectedTaskId ? fallbackTask : null))
+    : null
+
+  const selectTab = (nextTab: "requests" | "plans" | "tasks") => {
+    setActiveTab(nextTab)
+    setSelectedTaskId(null)
+    setFallbackTask(null)
+    updateWorkUrl({
+      tab: nextTab,
+      task: null,
+      ...(nextTab === "plans" && effectivePlanId ? { plan: effectivePlanId } : {}),
+    })
+  }
+
+  const handleSelectPlan = (nextPlanId: string) => {
+    setSelectedPlanId(nextPlanId)
+    updateWorkUrl({ tab: "plans", plan: nextPlanId })
+  }
+
+  const handleSelectTask = (task: WorkTaskItem) => {
+    setSelectedTaskId(task.id)
+    setFallbackTask(task)
+    updateWorkUrl({ tab: "tasks", task: task.id })
+  }
 
   const handleRequestCreated = (newReq: WorkRequestItem) => {
-    setRequests((prev) => [newReq, ...prev])
+    setAddedRequests((prev) => [newReq, ...prev])
   }
 
   const handlePlanGenerated = (pipelineResult: IntakePlanResult) => {
-    // Refresh plans list or add newly generated plan
+    const newTasks: WorkTaskItem[] = pipelineResult.createdTasks.map((t) => ({
+      id: t.id,
+      key: t.key,
+      title: t.title,
+      phase: "implementation",
+      assignedRole: "developer",
+      priority: "high",
+      state: "WAITING_APPROVAL",
+      version: 1,
+    }))
+
     const newPlan: PlanData = {
       id: pipelineResult.planId,
       requestId: pipelineResult.requestId,
@@ -84,28 +185,27 @@ export function WorkTabs({
         type: name.endsWith(".json") ? "application/json" : "text/markdown",
         sha256: art.sha256,
       })),
-      tasks: pipelineResult.createdTasks.map((t) => ({
-        id: t.id,
-        key: t.key,
-        title: t.title,
-        phase: "implementation",
-        assignedRole: "developer",
-        priority: "high",
-        state: "WAITING_APPROVAL",
-        version: 1,
-      })),
+      tasks: newTasks,
     }
 
-    setRequests((prev) => prev.filter((r) => r.id !== pipelineResult.requestId))
-    setPlans((prev) => [newPlan, ...prev.filter((p) => p.requestId !== newPlan.requestId)])
+    setRemovedRequestIds((prev) => {
+      const next = new Set(prev)
+      next.add(pipelineResult.requestId)
+      return next
+    })
+    setAddedPlans((prev) => [newPlan, ...prev.filter((p) => p.requestId !== newPlan.requestId)])
+    setAddedTasks((prev) => [...newTasks, ...prev])
     setSelectedPlanId(newPlan.id)
+    setSelectedTaskId(null)
+    setFallbackTask(null)
     setActiveTab("plans")
     setShowIntakeForm(false)
+    updateWorkUrl({ tab: "plans", plan: newPlan.id, task: null })
   }
 
   const handleTaskUpdated = () => {
-    // Optionally refetch tasks or reload
-    window.location.reload()
+    clearFinishedRunAllTasks()
+    router.refresh()
   }
 
   return (
@@ -225,13 +325,13 @@ export function WorkTabs({
                       <button
                         type="button"
                         onClick={() => {
-                          // real plan from the server, then reload so the Plans tab shows it
+                          // real plan from the server, then refresh so the Plans tab shows it
                           fetch(`/api/ai-office/requests/${req.id}/plan`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: "{}",
                           })
-                            .then((res) => (res.ok ? window.location.reload() : res.json().then((j) => window.alert(j.error ?? "Không lập được plan"))))
+                            .then((res) => (res.ok ? router.refresh() : res.json().then((j) => window.alert(j.error ?? "Không lập được plan"))))
                             .catch((err) => window.alert(String(err)))
                         }}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -256,13 +356,21 @@ export function WorkTabs({
       {activeTab === "plans" && (
         <PlanViewer
           plans={plans}
-          activePlanId={selectedPlanId}
+          activePlanId={effectivePlanId}
+          onSelectPlan={handleSelectPlan}
           onPlanApproved={() => {
-            window.location.reload()
+            if (effectivePlanId) {
+              updateWorkUrl({ tab: "plans", plan: effectivePlanId })
+            }
+            clearFinishedRunAllTasks()
+            router.refresh()
           }}
           onSelectTask={(task) => {
-            setSelectedTask(task as unknown as WorkTaskItem)
+            const taskItem = task as unknown as WorkTaskItem
+            setSelectedTaskId(task.id)
+            setFallbackTask(taskItem)
             setActiveTab("tasks")
+            updateWorkUrl({ tab: "tasks", task: task.id })
           }}
         />
       )}
@@ -273,7 +381,11 @@ export function WorkTabs({
           {selectedTask ? (
             <TaskDetail
               task={selectedTask}
-              onBack={() => setSelectedTask(null)}
+              onBack={() => {
+                setSelectedTaskId(null)
+                setFallbackTask(null)
+                updateWorkUrl({ tab: "tasks", task: null })
+              }}
               onTaskUpdated={handleTaskUpdated}
             />
           ) : (
@@ -313,7 +425,7 @@ export function WorkTabs({
                   {tasks.map((task) => (
                     <div
                       key={task.id}
-                      onClick={() => setSelectedTask(task)}
+                      onClick={() => handleSelectTask(task)}
                       className="py-3.5 flex items-center justify-between gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-3 rounded-lg cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">

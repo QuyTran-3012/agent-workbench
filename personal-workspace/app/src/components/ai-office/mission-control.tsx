@@ -71,7 +71,7 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
-  contextGroups?: Array<{ id: string; title: string; planId?: string; tasks: Array<{ id: string; key: string; title: string }> }>
+  contextGroups?: Array<{ id: string; title: string; planId?: string; tasks: Array<{ id: string; key: string; title: string; state: string }> }>
   contextStats?: Record<string, ContextRunStats>
 }
 
@@ -562,6 +562,11 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             }
             taskState={tasks?.[currentContext]?.state}
             planId={contextGroups?.find((group) => group.id === currentContext)?.planId}
+            taskStates={
+              selectedPlanGroup && isRequestContext
+                ? selectedPlanGroup.tasks.map((t) => tasks?.[t.id]?.state ?? t.state)
+                : undefined
+            }
             labels={labels.overviewActions}
           />
         </div>

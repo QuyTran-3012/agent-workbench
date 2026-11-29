@@ -45,6 +45,7 @@ vi.mock("@/modules/ai-office/service", () => ({
 
 vi.mock("next/navigation", () => ({
   notFound: mocks.notFound,
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 import AiOfficeWorkPage from "./page"
@@ -204,5 +205,48 @@ describe("AiOfficeWorkPage", () => {
 
     expect(html).toContain("5 lần chạy")
     expect(html).toContain("v7")
+  })
+
+  test("honors plan and task searchParams for initialPlanId and initialTaskId", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
+    mocks.listProjectsService.mockResolvedValue([])
+    mocks.listRequestsService.mockResolvedValue([
+      { id: "req-1", title: "Plan One", body: "b1", state: "PLANNED", projectId: "p1", createdAt: new Date() },
+      { id: "req-2", title: "Plan Two", body: "b2", state: "PLANNED", projectId: "p1", createdAt: new Date() },
+    ])
+    mocks.listPlansService.mockResolvedValue([
+      { id: "plan-1", requestId: "req-1", planVersion: 1, digest: "a".repeat(64), status: "active", createdAt: new Date() },
+      { id: "plan-2", requestId: "req-2", planVersion: 9, digest: "b".repeat(64), status: "active", createdAt: new Date() },
+    ])
+    mocks.getPlanService
+      .mockResolvedValueOnce({ artifacts: [], tasks: [] })
+      .mockResolvedValueOnce({
+        artifacts: [],
+        tasks: [{ id: "task-2", key: "TASK-2", title: "Target Task", phase: "impl", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 }],
+      })
+    mocks.listTasksService.mockResolvedValue([
+      { id: "task-2", planId: "plan-2", key: "TASK-2", title: "Target Task", phase: "impl", assignedRole: "developer", priority: "high", state: "APPROVED", version: 1 },
+    ])
+    mocks.aiOfficeTaskRunGroupBy.mockResolvedValue([])
+    mocks.aiOfficeAgentRunFindMany.mockResolvedValue([])
+
+    const htmlPlans = renderToString(
+      await AiOfficeWorkPage({
+        searchParams: Promise.resolve({ tab: "plans", plan: "plan-2" }),
+      })
+    ).replace(/<!-- -->/g, "")
+    expect(htmlPlans).toContain("Plan: Plan Two")
+    expect(htmlPlans).toContain("v9")
+
+    mocks.getPlanService
+      .mockResolvedValueOnce({ artifacts: [], tasks: [] })
+      .mockResolvedValueOnce({ artifacts: [], tasks: [] })
+    const htmlTask = renderToString(
+      await AiOfficeWorkPage({
+        searchParams: Promise.resolve({ tab: "tasks", task: "task-2" }),
+      })
+    ).replace(/<!-- -->/g, "")
+    expect(htmlTask).toContain("TASK-2")
+    expect(htmlTask).toContain("Target Task")
   })
 })

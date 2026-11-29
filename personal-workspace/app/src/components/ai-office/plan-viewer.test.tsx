@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
+
+const mockRefresh = vi.fn()
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}))
+
 import { PlanViewer, updateTaskBrowserQa, type PlanData } from "./plan-viewer"
+import { runAllStore } from "@/modules/ai-office/run-all-store"
 
 describe("PlanViewer Component", () => {
   const samplePlans: PlanData[] = [
@@ -268,6 +275,32 @@ describe("PlanViewer Component", () => {
       expect(data.browserQaRequested).toBe(true)
     } finally {
       globalThis.fetch = originalFetch
+    }
+  })
+
+  it("reads active run-all state and message from runAllStore", async () => {
+    let releaseFetch!: () => void
+    const pending = new Promise<Response>((resolve) => {
+      releaseFetch = () =>
+        resolve({
+          ok: true,
+          json: async () => ({ ok: true, data: { status: "active", tasks: [] } }),
+        } as Response)
+    })
+
+    const runPromise = runAllStore.start("plan-1", {
+      fetchImpl: vi.fn(() => pending) as unknown as typeof fetch,
+      intervalMs: 0,
+    })
+
+    try {
+      const html = renderToString(<PlanViewer plans={samplePlans} activePlanId="plan-1" />)
+      expect(html).toContain("Dừng Run All")
+      expect(html).toContain("Đang chạy plan")
+    } finally {
+      runAllStore.stop("plan-1")
+      releaseFetch()
+      await runPromise
     }
   })
 })

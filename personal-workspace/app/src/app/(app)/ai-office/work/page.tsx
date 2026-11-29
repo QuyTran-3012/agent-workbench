@@ -34,6 +34,14 @@ export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
   const tabParam = typeof resolvedParams?.tab === "string" ? resolvedParams.tab : undefined
   const initialTab: "requests" | "plans" | "tasks" =
     tabParam === "plans" || tabParam === "tasks" ? tabParam : "requests"
+  const initialPlanId =
+    typeof resolvedParams?.plan === "string" && resolvedParams.plan.length > 0
+      ? resolvedParams.plan
+      : undefined
+  const initialTaskId =
+    typeof resolvedParams?.task === "string" && resolvedParams.task.length > 0
+      ? resolvedParams.task
+      : undefined
 
   const locale = await getLocale()
   const t = dictionaries[locale as Locale]
@@ -241,6 +249,8 @@ export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
         initialPlans={initialPlans}
         initialTasks={initialTasks}
         initialTab={initialTab}
+        initialPlanId={initialPlanId}
+        initialTaskId={initialTaskId}
       />
     </section>
   )

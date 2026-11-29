@@ -118,7 +118,7 @@ export default async function AiOfficePage({
       id: request.id,
       title: request.title,
       planId: plan.id,
-      tasks: tasks.filter((task) => task.planId === plan.id).map(({ id, key, title }) => ({ id, key, title })),
+      tasks: tasks.filter((task) => task.planId === plan.id).map(({ id, key, title, state }) => ({ id, key, title, state })),
     }))
 
   return (
