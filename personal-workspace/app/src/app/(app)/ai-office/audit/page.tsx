@@ -4,6 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronRight, History, Shield, Workflow } from "lucide-react"
 
+import { getLocale } from "@/lib/get-locale"
 import { isAdmin } from "@/modules/access/is-admin"
 import { requireUser } from "@/server/session"
 import { listAuditLogs } from "@/modules/ai-office/audit"
@@ -58,6 +59,9 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
   const user = await requireUser()
   if (!isAdmin(user)) notFound()
 
+  const locale = await getLocale()
+  const dateInputLang = locale === "vi" ? "vi-VN" : "en-US"
+
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
   const getParam = (key: string) => {
     const val = resolvedParams?.[key]
@@ -70,6 +74,9 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
   const targetType = getParam("targetType")
   const fromParam = getParam("from")
   const toParam = getParam("to")
+  const showState = getParam("showState") === "1"
+  // A person who types the action name wants those rows, so the checkbox is not required
+  const includeState = showState || action === "task.state_changed"
 
   const fromDate = parseDateBoundary(fromParam, false)
   const toDate = parseDateBoundary(toParam, true)
@@ -79,13 +86,17 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
     actor,
     from: fromDate,
     to: toDate,
-    limit: actionType || targetType ? 300 : 100,
+    limit: actionType || targetType || !includeState ? 300 : 100,
   })
+
+  const candidateLogs = includeState
+    ? rawLogs
+    : rawLogs.filter((log) => log.action !== "task.state_changed")
 
   // Pre-format detail lines to collect entity IDs (taskId, planId, requestId, projectId)
   // alongside target IDs so each entity type is queried in ONE batched lookup.
   const rawDetailLinesByLogId = new Map(
-    rawLogs.map((log) => [
+    candidateLogs.map((log) => [
       log.id,
       formatAuditKeyValueLines(sanitizeAuditData(log.after ?? log.before)),
     ])
@@ -93,7 +104,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
   const detailEntityIds = collectAuditDetailEntityIds(Array.from(rawDetailLinesByLogId.values()))
 
   const targetIds = Array.from(
-    new Set(rawLogs.map((l) => l.target).filter((t): t is string => Boolean(t)))
+    new Set(candidateLogs.map((l) => l.target).filter((t): t is string => Boolean(t)))
   )
   const taskQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.taskIds]))
   const planQueryIds = Array.from(new Set([...targetIds, ...detailEntityIds.planIds]))
@@ -151,7 +162,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
     targetTypeMap.set(prj.id, "project")
   }
 
-  const logs = rawLogs
+  const logs = candidateLogs
     .filter((log) => {
       if (actionType) {
         if (actionType === "maintenance") {
@@ -227,7 +238,12 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
 
       {/* Filter Form */}
       <div className="rounded-xl border bg-card p-4 text-card-foreground">
-        <form method="GET" action="/ai-office/audit" className="flex flex-wrap items-end gap-3">
+        <form
+          key={`${actor ?? ""}|${actionType ?? ""}|${action ?? ""}|${targetType ?? ""}|${fromParam ?? ""}|${toParam ?? ""}|${showState ? "1" : "0"}`}
+          method="GET"
+          action="/ai-office/audit"
+          className="flex flex-wrap items-end gap-3"
+        >
           <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label htmlFor="actor" className="text-xs font-medium text-muted-foreground">
               Tác nhân
@@ -300,6 +316,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               id="from"
               name="from"
               type="date"
+              lang={dateInputLang}
               defaultValue={fromParam ?? ""}
               className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
             />
@@ -313,9 +330,27 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
               id="to"
               name="to"
               type="date"
+              lang={dateInputLang}
               defaultValue={toParam ?? ""}
               className="h-8 w-full sm:w-36 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [color-scheme:light]"
             />
+          </div>
+
+          <div className="flex h-8 items-center gap-2">
+            <input
+              id="showState"
+              name="showState"
+              type="checkbox"
+              value="1"
+              defaultChecked={showState}
+              className="size-4 rounded border border-input accent-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
+            />
+            <label
+              htmlFor="showState"
+              className="cursor-pointer select-none text-xs font-medium text-foreground"
+            >
+              Hiện chuyển trạng thái
+            </label>
           </div>
 
           <div className="flex items-center gap-3">
@@ -361,7 +396,7 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                   logs.map((log) => {
                     const resolvedTarget = log.target ? targetNameMap.get(log.target) : undefined
                     const shortTarget = log.target ? shortId(log.target) : undefined
-                    const actorDisplay = actorNameMap.get(log.actor) ?? shortId(log.actor)
+                    const actorDisplay = actorNameMap.get(log.actor) ?? log.actor
                     const sentence = describeAuditEntry({
                       action: log.action,
                       target: log.target,
@@ -380,9 +415,9 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground font-mono">
                           {new Date(log.createdAt).toLocaleString("vi-VN")}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
+                        <td className="px-4 py-3 font-medium text-foreground max-w-[220px] min-w-0">
                           <span
-                            className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 text-xs"
+                            className="inline-flex max-w-full items-center rounded-md bg-secondary/80 px-2 py-0.5 text-xs break-words [overflow-wrap:anywhere]"
                             title={log.actor}
                           >
                             {actorDisplay}

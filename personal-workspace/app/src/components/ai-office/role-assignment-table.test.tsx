@@ -238,14 +238,47 @@ describe("RoleAssignmentTable Component", () => {
       />
     )
 
-    expect(html).toContain("min-w-[1320px]")
+    expect(html).toContain("min-w-[1440px]")
     expect(html).toContain("min-w-[225px]")
     expect(html).toContain("min-w-[250px]")
     expect(html).toContain("min-w-[155px]")
+    expect(html).toContain("min-w-[260px]")
     expect(html).toContain("min-w-[200px]")
     expect(html).toContain("min-w-[226px]")
     expect(html).toContain("min-w-[130px]")
     expect(html).toContain("flex-wrap")
     expect(html).toContain("whitespace-nowrap")
+  })
+
+  it("gives Skills column min-width 260px, wraps skill chips as whole items without mid-word breaks, and scrolls horizontally", () => {
+    const profileWithLongSkills: EditableProfile = {
+      id: "prof-skills",
+      stage: "implementation",
+      role: "developer",
+      cli: "agy",
+      model: "gemini-4-hydrogen-high",
+      effort: "high",
+      skills: ["api-design-principles", "supabase-postgres-best-practices"],
+      permissions: {},
+      enabled: true,
+      version: 1,
+    }
+
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={[profileWithLongSkills]}
+        projects={sampleProjects}
+        locale="vi"
+        skillScopes={{ "api-design-principles": "backend" }}
+      />
+    )
+
+    expect(html).toContain("min-w-[260px]")
+    expect(html).toContain("min-w-[236px]")
+    expect(html).not.toContain("max-w-[200px]")
+    expect(html).toContain("api-design-principles")
+    expect(html).toContain("supabase-postgres-best-practices")
+    expect(html).toContain("overflow-x-auto")
+    expect(html).toMatch(/inline-flex items-center gap-1 whitespace-nowrap[^>]*><span>api-design-principles<\/span>/)
   })
 })

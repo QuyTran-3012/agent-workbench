@@ -505,11 +505,11 @@ export function RoleAssignmentTable({
                       {p.skills?.map((s) => (
                         <span
                           key={s}
-                          className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex items-center gap-1"
+                          className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex max-w-full items-center gap-1 break-words"
                         >
                           <span>{s}</span>
                           {skillScopes?.[s] && (
-                            <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase">
+                            <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase shrink-0">
                               {skillScopes[s] === "ui" ? "UI" : "Backend"}
                             </span>
                           )}
@@ -541,19 +541,19 @@ export function RoleAssignmentTable({
 
           {/* Horizontal scrollable table with sticky first column from 640px up */}
           <div className="hidden sm:block w-full max-w-full overflow-x-auto">
-            <table className="w-full min-w-[1320px] text-left text-sm border-collapse">
+            <table className="w-full min-w-[1440px] text-left text-sm border-collapse">
               <thead>
                 <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider">
-                  <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs border-r border-border/60 p-3 pl-4 w-[120px]">
+                  <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs border-r border-border/60 p-3 pl-4 w-[120px] min-w-[120px]">
                     {t.aiOffice.roles.stage}
                   </th>
-                  <th className="p-3 w-[180px]">{t.aiOffice.roles.role}</th>
+                  <th className="p-3 w-[180px] min-w-[180px]">{t.aiOffice.roles.role}</th>
                   <th className="p-3 min-w-[225px]">{t.aiOffice.roles.cli}</th>
                   <th className="p-3 min-w-[250px]">{t.aiOffice.roles.model}</th>
                   <th className="p-3 min-w-[155px]">{t.aiOffice.roles.effort}</th>
-                  <th className="p-3 min-w-[160px]">{t.aiOffice.roles.skills}</th>
+                  <th className="p-3 min-w-[260px]">{t.aiOffice.roles.skills}</th>
                   <th className="p-3 min-w-[160px]">{t.aiOffice.roles.permissions}</th>
-                  <th className="p-3 pr-4 text-center w-[75px]">Version</th>
+                  <th className="p-3 pr-4 text-center w-[75px] min-w-[75px]">Version</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -570,18 +570,20 @@ export function RoleAssignmentTable({
                       </td>
 
                     {/* Role */}
-                    <td className="p-3 font-medium whitespace-nowrap flex items-center gap-1.5">
-                      {approver ? (
-                        <UserCheck className="size-4 text-emerald-500 shrink-0" />
-                      ) : (
-                        <Cpu className="size-4 text-primary shrink-0" />
-                      )}
-                      <span>{p.role}</span>
-                      {approver && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-normal">
-                          Cổng người
-                        </span>
-                      )}
+                    <td className="p-3 font-medium whitespace-nowrap min-w-[180px]">
+                      <div className="flex items-center gap-1.5">
+                        {approver ? (
+                          <UserCheck className="size-4 text-emerald-500 shrink-0" />
+                        ) : (
+                          <Cpu className="size-4 text-primary shrink-0" />
+                        )}
+                        <span>{p.role}</span>
+                        {approver && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-normal">
+                            Cổng người
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* CLI */}
@@ -673,17 +675,17 @@ export function RoleAssignmentTable({
                     </td>
 
                     {/* Skills */}
-                    <td className="p-3 max-w-[200px]">
-                      <div className="flex flex-wrap gap-1">
+                    <td className="p-3 min-w-[260px]">
+                      <div className="flex flex-wrap gap-1.5 min-w-[236px]">
                         {p.skills && p.skills.length > 0 ? (
                           p.skills.map((s) => (
                             <span
                               key={s}
-                              className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex items-center gap-1"
+                              className="text-[10px] px-1.5 py-0.5 rounded border bg-muted/60 font-mono text-muted-foreground inline-flex items-center gap-1 whitespace-nowrap"
                             >
                               <span>{s}</span>
                               {skillScopes?.[s] && (
-                                <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase">
+                                <span className="text-[9px] px-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-sans font-medium uppercase shrink-0">
                                   {skillScopes[s] === "ui" ? "UI" : "Backend"}
                                 </span>
                               )}
@@ -698,7 +700,7 @@ export function RoleAssignmentTable({
                     </td>
 
                     {/* Permissions (read-only) */}
-                    <td className="p-3 max-w-[200px]">
+                    <td className="p-3 min-w-[160px] max-w-[240px]">
                       <div className="flex flex-wrap gap-1">
                         {p.permissions && Object.keys(p.permissions).length > 0 ? (
                           Object.entries(p.permissions).map(([key, value]) => {

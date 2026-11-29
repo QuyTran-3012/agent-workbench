@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { renderToString } from "react-dom/server"
 
 const mocks = vi.hoisted(() => ({
+  getLocale: vi.fn(),
   requireUser: vi.fn(),
   listAuditLogs: vi.fn(),
   userFindMany: vi.fn(),
@@ -12,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
   }),
+}))
+
+vi.mock("@/lib/get-locale", () => ({
+  getLocale: mocks.getLocale,
 }))
 
 vi.mock("@/server/session", () => ({
@@ -41,6 +46,7 @@ import AiOfficeAuditPage from "./page"
 describe("AiOfficeAuditPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.getLocale.mockResolvedValue("vi")
     mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
     mocks.userFindMany.mockResolvedValue([])
     mocks.taskFindMany.mockResolvedValue([])
@@ -85,7 +91,9 @@ describe("AiOfficeAuditPage", () => {
       { id: "plan-uuid-1", planVersion: 3, request: { title: "Audit Overhaul" } },
     ])
 
-    const jsx = await AiOfficeAuditPage()
+    const jsx = await AiOfficeAuditPage({
+      searchParams: Promise.resolve({ showState: "1" }),
+    })
     const html = renderToString(jsx).replace(/<!-- -->/g, "")
 
     expect(mocks.taskFindMany).toHaveBeenCalledTimes(1)
@@ -207,9 +215,10 @@ describe("AiOfficeAuditPage", () => {
     expect(mocks.requestFindMany).toHaveBeenCalledTimes(1)
     expect(mocks.projectFindMany).toHaveBeenCalledTimes(1)
 
-    // Actor display name + shortId fallback
+    // Actor display name + full fallback without truncation
     expect(html).toContain("Quy Tran")
-    expect(html).toContain(">unknownU<")
+    expect(html).toContain(">unknownUser12345678<")
+    expect(html).toContain('title="unknownUser12345678"')
 
     // Resolved entity names in Chi tiết
     expect(html).toContain("Audit Overhaul (v2)")
@@ -220,5 +229,94 @@ describe("AiOfficeAuditPage", () => {
     // Fallback shortId for runId and missing taskId
     expect(html).toContain("run-uuid")
     expect(html).toContain("missing-")
+  })
+
+  test("excludes task.state_changed by default and includes it when showState=1", async () => {
+    mocks.listAuditLogs.mockResolvedValue([
+      {
+        id: "log-state",
+        actor: "system:worker",
+        action: "task.state_changed",
+        target: "task-1",
+        before: { state: "QUEUED" },
+        after: { state: "RUNNING" },
+        createdAt: new Date("2026-11-27T10:05:00Z"),
+      },
+      {
+        id: "log-real",
+        actor: "admin",
+        action: "task.start",
+        target: "task-1",
+        before: null,
+        after: { state: "QUEUED" },
+        createdAt: new Date("2026-11-27T10:00:00Z"),
+      },
+    ])
+    mocks.taskFindMany.mockResolvedValue([
+      { id: "task-1", key: "TASK-1", title: "Run Task" },
+    ])
+
+    const defaultHtml = renderToString(await AiOfficeAuditPage()).replace(/<!-- -->/g, "")
+    expect(defaultHtml).not.toContain("task.state_changed")
+    expect(defaultHtml).toContain("task.start")
+    expect(defaultHtml).toContain("Hiện chuyển trạng thái")
+    expect(defaultHtml).not.toMatch(/id="showState"[^>]*checked/)
+
+    const withStateHtml = renderToString(
+      await AiOfficeAuditPage({
+        searchParams: Promise.resolve({ showState: "1", actor: "admin" }),
+      })
+    ).replace(/<!-- -->/g, "")
+    expect(withStateHtml).toContain("task.state_changed")
+    expect(withStateHtml).toContain("task.start")
+    expect(withStateHtml).toMatch(/id="showState"[^>]*checked/)
+    expect(withStateHtml).toContain('href="/ai-office/audit"')
+  })
+
+  test("includes task.state_changed without the checkbox when the action filter names it", async () => {
+    mocks.listAuditLogs.mockResolvedValue([
+      {
+        id: "log-state",
+        actor: "system:worker",
+        action: "task.state_changed",
+        target: "task-1",
+        before: { state: "QUEUED" },
+        after: { state: "RUNNING" },
+        createdAt: new Date("2026-11-27T10:05:00Z"),
+      },
+    ])
+    mocks.taskFindMany.mockResolvedValue([{ id: "task-1", key: "TASK-1", title: "Run Task" }])
+
+    const html = renderToString(
+      await AiOfficeAuditPage({ searchParams: Promise.resolve({ action: "task.state_changed" }) })
+    ).replace(/<!-- -->/g, "")
+    expect(html).toContain("task.state_changed")
+    expect(html).not.toMatch(/id="showState"[^>]*checked/)
+  })
+
+  test("renders full actor values like system:worker without truncation and sets date input lang from locale", async () => {
+    mocks.listAuditLogs.mockResolvedValue([
+      {
+        id: "log-worker",
+        actor: "system:worker",
+        action: "task.completed",
+        target: "task-1",
+        before: null,
+        after: { runId: "run-123456789" },
+        createdAt: new Date("2026-11-27T10:00:00Z"),
+      },
+    ])
+
+    const viHtml = renderToString(await AiOfficeAuditPage()).replace(/<!-- -->/g, "")
+    expect(viHtml).toContain(">system:worker<")
+    expect(viHtml).toContain('title="system:worker"')
+    expect(viHtml).not.toContain(">system:w<")
+    expect(viHtml).toMatch(/id="from"[^>]*lang="vi-VN"/)
+    expect(viHtml).toMatch(/id="to"[^>]*lang="vi-VN"/)
+
+    mocks.getLocale.mockResolvedValue("en")
+    const enHtml = renderToString(await AiOfficeAuditPage()).replace(/<!-- -->/g, "")
+    expect(enHtml).toMatch(/id="from"[^>]*lang="en-US"/)
+    expect(enHtml).toMatch(/id="to"[^>]*lang="en-US"/)
   })
 })
