@@ -435,7 +435,7 @@ describe("FlowCanvas component", () => {
     )
     expect(openHtml).toContain('data-testid="flow-details-panel"')
 
-    // 5. FlowCanvas with node selection and contextId renders StageAttempts
+    // 5. FlowCanvas with node selection and contextId no longer embeds StageAttempts
     const attemptsHtml = renderToString(
       <FlowCanvas
         nodes={{ requirements: { status: "running" } }}
@@ -445,7 +445,39 @@ describe("FlowCanvas component", () => {
         contextKind="task"
       />
     )
-    expect(attemptsHtml).toContain('data-testid="stage-attempts"')
+    expect(attemptsHtml).not.toContain('data-testid="stage-attempts"')
+
+    // 6. FlowDetailsPanel renders compact one-line summary of the latest attempt when provided
+    const latestHtml = renderToString(
+      <FlowDetailsPanel
+        selection={{ type: "node", stage: "requirements" }}
+        nodes={{ requirements: { status: "completed", cli: "claude", role: "coder" } }}
+        labels={labels}
+        latestAttempt={{
+          id: "run-3",
+          attempt: 3,
+          status: "succeeded",
+          cli: "claude",
+          role: "coder",
+          startedAt: "2026-11-28T10:10:00.000Z",
+          endedAt: "2026-11-28T10:10:54.000Z",
+          durationMs: 54000,
+          exitCode: 0,
+          errorKind: null,
+          reason: null,
+          skills: [],
+          inputTokens: 100,
+          outputTokens: 50,
+          cachedTokens: 0,
+          costUsd: null,
+          files: { prompt: true, outputs: [], stdout: true, stderr: false },
+          events: [],
+        }}
+        onClose={onCloseSpy}
+      />
+    )
+    expect(latestHtml).toContain('data-testid="panel-latest-attempt"')
+    expect(latestHtml).toContain("Lần chạy #3 · Thành công · 54s")
   })
 
   it("renders details panel docked below the diagram without overlay or max-h-[360px]", () => {

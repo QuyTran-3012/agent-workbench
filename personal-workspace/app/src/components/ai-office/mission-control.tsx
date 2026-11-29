@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { ChevronDown, ChevronRight } from "lucide-react"
 
 import { createMissionStore, useMissionStore } from "@/modules/ai-office/client-store"
+import type { AgentRunAttempt } from "@/modules/ai-office/agent-run-files"
 import { shortId } from "@/modules/ai-office/display-name"
 import {
   MISSION_STAGES,
@@ -35,6 +36,7 @@ import {
 } from "./flow-canvas"
 import { type InputRequestDialogLabels } from "./input-request-dialog"
 import { PlanTree } from "./plan-tree"
+import { StageHistory } from "./stage-history"
 import { SummaryMetrics } from "./summary-metrics"
 import { OverviewActions, type OverviewActionsLabels } from "./overview-actions"
 
@@ -205,6 +207,10 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialSelection.planId)
   const [selectedTaskId, setSelectedTaskId] = useState<string>(initialSelection.taskId)
   const [flowSelection, setFlowSelection] = useState<FlowSelection | null>(initialFlowSelection)
+  const [latestAttemptInfo, setLatestAttemptInfo] = useState<{
+    key: string
+    attempt: AgentRunAttempt | null
+  } | null>(null)
   const [mobileTreeOpen, setMobileTreeOpen] = useState<boolean>(true)
 
   const rawState = useMissionStore(store, (s) => s)
@@ -573,6 +579,10 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
 
   const showTreeColumn = treePlans.length > 0 || !isProjectContext
   const showDetailsColumn = !hideStageDiagram && Boolean(flowSelection)
+  const selectedNodeHistoryKey =
+    !hideStageDiagram && flowSelection?.type === "node" && canvasContextId
+      ? `${canvasContextId}:${flowSelection.stage}`
+      : null
 
   // Three columns need 300 + 420 + 340 + 32px gaps = 1092px (~1380px viewport with sidebar).
   const workspaceGridClass = showTreeColumn
@@ -794,12 +804,32 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                 labels={labels}
                 contextId={canvasContextId}
                 contextKind={canvasContextKind}
+                latestAttempt={
+                  selectedNodeHistoryKey
+                    ? latestAttemptInfo?.key === selectedNodeHistoryKey
+                      ? latestAttemptInfo.attempt
+                      : null
+                    : undefined
+                }
                 onClose={() => setFlowSelection(null)}
               />
             </aside>
           )}
         </div>
       </div>
+      {selectedNodeHistoryKey && flowSelection?.type === "node" && canvasContextId && (
+        <StageHistory
+          key={selectedNodeHistoryKey}
+          contextId={canvasContextId}
+          contextKind={canvasContextKind ?? "task"}
+          stage={flowSelection.stage}
+          stageLabel={stageLabel(flowSelection.stage)}
+          labels={labels.panel?.stageAttempts}
+          onLatestAttempt={(attempt) =>
+            setLatestAttemptInfo({ key: selectedNodeHistoryKey, attempt })
+          }
+        />
+      )}
       <ActivityTabs
         hasContext={!isProjectContext}
         edges={activityEdges}

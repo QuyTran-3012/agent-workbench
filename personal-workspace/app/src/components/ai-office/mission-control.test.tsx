@@ -810,7 +810,7 @@ describe("MissionControl", () => {
     expect(htmlHidden).not.toContain('data-testid="mission-col-details"')
     expect(htmlHidden).not.toContain('data-testid="flow-details-panel"')
 
-    // With stage selected -> column 3 renders FlowDetailsPanel outside FlowCanvas
+    // With stage selected -> column 3 renders FlowDetailsPanel outside FlowCanvas and StageHistory appears below workspace & above ActivityTabs
     const htmlSelected = renderToString(
       <MissionControl
         initialState={state}
@@ -824,6 +824,38 @@ describe("MissionControl", () => {
     )
     expect(htmlSelected).toContain('data-testid="mission-col-details"')
     expect(htmlSelected).toContain('data-testid="flow-details-panel"')
+    expect(htmlSelected).not.toContain('data-testid="stage-attempts"')
+    expect(htmlSelected).toContain('data-testid="stage-history"')
+    expect(htmlSelected).toContain("Lịch sử chạy · requirements")
+    expect(htmlHidden).not.toContain('data-testid="stage-history"')
+
+    const workspaceEndIdx = htmlSelected.indexOf('data-testid="mission-col-details"')
+    const historyIdx = htmlSelected.indexOf('data-testid="stage-history"')
+    const activityIdx = htmlSelected.indexOf('data-testid="activity-tabs"')
+    expect(workspaceEndIdx).toBeGreaterThan(-1)
+    expect(historyIdx).toBeGreaterThan(workspaceEndIdx)
+    expect(activityIdx).toBeGreaterThan(historyIdx)
+
+    // With edge selected -> column 3 renders FlowDetailsPanel, StageHistory stays hidden
+    const htmlEdgeSelected = renderToString(
+      <MissionControl
+        initialState={state}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+        initialFlowSelection={{
+          type: "edge",
+          edgeId: "requirements->architecture",
+          from: "requirements",
+          to: "architecture",
+        }}
+      />
+    )
+    expect(htmlEdgeSelected).toContain('data-testid="flow-details-panel"')
+    expect(htmlEdgeSelected).not.toContain('data-testid="stage-history"')
+
     expect(htmlSelected).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
     expect(htmlSelected).toContain("@min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]")
     expect(htmlSelected).toContain("@min-[1092px]/workspace:contents")

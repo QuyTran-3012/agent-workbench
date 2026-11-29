@@ -41,8 +41,10 @@ import {
   type LaneId,
   type LaneTitleNodeData,
 } from "@/modules/ai-office/flow-layout"
+import type { AgentRunAttempt } from "@/modules/ai-office/agent-run-files"
 import { NODE_STATUS_STYLE, StatusIndicator } from "./status-indicator"
-import { StageAttempts, type StageAttemptsLabels } from "./stage-attempts"
+import { fetchStageAttempts, type StageAttemptsLabels } from "./stage-attempts"
+import { formatLatestAttemptLine, sortAttemptsNewestFirst } from "./stage-history"
 
 export {
   buildFlowLayout,
@@ -320,7 +322,61 @@ export interface FlowDetailsPanelProps {
   labels: FlowCanvasLabels
   contextId?: string
   contextKind?: "task" | "request"
+  latestAttempt?: AgentRunAttempt | null
   onClose: () => void
+}
+
+function LatestAttemptBadge({ attempt }: { attempt: AgentRunAttempt }) {
+  const line = formatLatestAttemptLine(attempt)
+  return (
+    <p
+      data-testid="panel-latest-attempt"
+      title={line}
+      className="truncate border-t pt-1.5 text-xs text-muted-foreground"
+    >
+      {line}
+    </p>
+  )
+}
+
+function LatestAttemptFetcher({
+  contextId,
+  contextKind,
+  stage,
+}: {
+  contextId: string
+  contextKind: "task" | "request"
+  stage: string
+}) {
+  const fetchKey = `${contextId}:${contextKind}:${stage}`
+  const [fetched, setFetched] = useState<{
+    key: string
+    attempt: AgentRunAttempt | null
+  } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchStageAttempts(contextId, contextKind, stage)
+      .then((res) => {
+        if (cancelled) return
+        const first = sortAttemptsNewestFirst(res.attempts)[0]
+        setFetched({
+          key: fetchKey,
+          attempt: first ? { ...first.attempt, attempt: first.displayNumber } : null,
+        })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetched({ key: fetchKey, attempt: null })
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [fetchKey, contextId, contextKind, stage])
+
+  if (fetched?.key !== fetchKey || !fetched.attempt) return null
+  return <LatestAttemptBadge attempt={fetched.attempt} />
 }
 
 export function FlowDetailsPanel({
@@ -331,6 +387,7 @@ export function FlowDetailsPanel({
   labels,
   contextId,
   contextKind,
+  latestAttempt,
   onClose,
 }: FlowDetailsPanelProps) {
   const isNode = selection.type === "node"
@@ -442,12 +499,12 @@ export function FlowDetailsPanel({
         </dl>
       )}
 
-      {isNode && contextId && (
-        <StageAttempts
+      {isNode && latestAttempt && <LatestAttemptBadge attempt={latestAttempt} />}
+      {isNode && latestAttempt === undefined && contextId && stage && (
+        <LatestAttemptFetcher
           contextId={contextId}
           contextKind={contextKind ?? "task"}
-          stage={stage!}
-          labels={panelLabels.stageAttempts}
+          stage={stage}
         />
       )}
 
