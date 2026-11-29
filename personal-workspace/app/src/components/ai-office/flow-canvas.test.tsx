@@ -1045,4 +1045,40 @@ describe("FlowCanvas component", () => {
       expect(idleEdge).toContain("#94a3b8")
     })
   })
+
+  describe("Responsive vertical vs horizontal layout", () => {
+    it("renders horizontal orientation by default on SSR and lays out vertically when containerWidth < 720", () => {
+      const ssrHtml = renderToString(
+        <FlowCanvas
+          lanes={{ execution: ["implementation", "verification", "security", "git", "final-review"] }}
+          nodes={{}}
+          labels={labels}
+          contextKind="task"
+        />
+      )
+      expect(ssrHtml).toContain('data-orientation="horizontal"')
+
+      const narrowLayout = buildFlowLayout({
+        lanes: { execution: ["implementation", "verification", "security", "git", "final-review"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "task",
+        containerWidth: 430,
+      })
+      expect(narrowLayout.orientation).toBe("vertical")
+      const impl = narrowLayout.flowNodes.find((n) => n.id === "implementation")!
+      const git = narrowLayout.flowNodes.find((n) => n.id === "git")!
+      const browserQa = narrowLayout.flowNodes.find((n) => n.id === "browser-qa")!
+      const push = narrowLayout.flowNodes.find((n) => n.id === "push")!
+      expect(git.position.x).toBe(impl.position.x)
+      expect(git.position.y).toBeGreaterThan(impl.position.y)
+      expect(browserQa.position.y).toBeGreaterThan(git.position.y)
+      expect(push.position.y).toBeGreaterThan(browserQa.position.y)
+      for (const edge of narrowLayout.flowEdges) {
+        expect(edge.sourceHandle).toBe("bottom")
+        expect(edge.targetHandle).toBe("top")
+      }
+    })
+  })
 })

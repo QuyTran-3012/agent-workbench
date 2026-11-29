@@ -494,7 +494,7 @@ describe("MissionControl", () => {
     const colTree = html.match(/<aside[^>]*data-testid="mission-col-tree"[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? ""
     expect(colTree).toContain("w-full")
     expect(colTree).toContain("min-w-0")
-    expect(colTree).toContain("lg:w-[320px]")
+    expect(html).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
     expect(colTree).toContain("Chạy tất cả task")
     // OverviewActions appears before the PlanTree inside Column 1
     expect(colTree.indexOf('data-testid="overview-run-all"')).toBeLessThan(
@@ -824,7 +824,8 @@ describe("MissionControl", () => {
     )
     expect(htmlSelected).toContain('data-testid="mission-col-details"')
     expect(htmlSelected).toContain('data-testid="flow-details-panel"')
-    expect(htmlSelected).toContain("xl:w-[360px]")
-    expect(htmlSelected).toContain("xl:flex-row")
+    expect(htmlSelected).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
+    expect(htmlSelected).toContain("@min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]")
+    expect(htmlSelected).toContain("@min-[1092px]/workspace:contents")
   })
 })

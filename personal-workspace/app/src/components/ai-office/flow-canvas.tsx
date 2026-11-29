@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
 import {
   BaseEdge,
@@ -8,96 +8,63 @@ import {
   Handle,
   Position,
   ReactFlow,
-  type Edge,
   type EdgeProps,
   type Node,
   type NodeProps,
+  type ReactFlowInstance,
 } from "@xyflow/react"
 
 import type {
   EdgeStatus,
   NodeStatus,
-  NodeUsage,
   StageNode,
 } from "@/modules/ai-office/event-projection"
+import {
+  buildFlowLayout,
+  DEFAULT_EXECUTION_STAGES,
+  DEFAULT_PLANNING_STAGES,
+  FLOW_VERTICAL_BREAKPOINT,
+  LANE_GAP,
+  MAX_PER_ROW,
+  NODE_HEIGHT,
+  resolveEdgeStatus,
+  resolveFlowLayoutMode,
+  ROW_GAP,
+  STAGE_LANE,
+  type BuildFlowLayoutOptions,
+  type BuildFlowLayoutResult,
+  type FlowLayoutLabels,
+  type FlowLayoutMode,
+  type FlowOrientation,
+  type FlowSelection,
+  type FlowStageNodeData,
+  type LaneId,
+  type LaneTitleNodeData,
+} from "@/modules/ai-office/flow-layout"
 import { NODE_STATUS_STYLE, StatusIndicator } from "./status-indicator"
 import { StageAttempts, type StageAttemptsLabels } from "./stage-attempts"
 
-export type LaneId = "planning" | "execution" | "browser-qa" | "release"
-
-export const STAGE_LANE: Record<string, LaneId> = {
-  requirements: "planning",
-  architecture: "planning",
-  planning: "planning",
-  "ui-design": "planning",
-  "ux-research": "planning",
-  wireframe: "planning",
-  "design-system": "planning",
-  "design-validation": "planning",
-  implementation: "execution",
-  verification: "execution",
-  security: "execution",
-  git: "execution",
-  "final-review": "execution",
-  "browser-qa": "browser-qa",
-  push: "release",
-  deployment: "release",
-}
-
-export const DEFAULT_PLANNING_STAGES = [
-  "requirements",
-  "architecture",
-  "planning",
-  "ui-design",
-  "design-validation",
-]
-
-export const DEFAULT_EXECUTION_STAGES = [
-  "implementation",
-  "verification",
-  "security",
-  "final-review",
-  "git",
-  "deployment",
-]
-
-export const NODE_HEIGHT = 100
-export const LANE_GAP = 80
-export const ROW_GAP = 140
-export const MAX_PER_ROW = 5
-
-export function resolveEdgeStatus(
-  explicit: EdgeStatus | undefined,
-  fromStatus: NodeStatus,
-  toStatus: NodeStatus
-): EdgeStatus {
-  if (explicit && explicit !== "idle") {
-    return explicit
-  }
-  if (fromStatus === "completed" && toStatus === "completed") {
-    return "completed"
-  }
-  return "idle"
-}
-
-export interface FlowStageNodeData extends Record<string, unknown> {
-  stage: string
-  stageLabel: string
-  status: NodeStatus
-  statusLabel: string
-  cli?: string
-  role?: string
-  startedAt?: string
-  usage?: NodeUsage
-  isSelected?: boolean
-  onSelect?: (stage: string) => void
-  isDimmed?: boolean
-  caption?: string
-}
-
-export interface LaneTitleNodeData extends Record<string, unknown> {
-  laneId: string
-  title: string
+export {
+  buildFlowLayout,
+  DEFAULT_EXECUTION_STAGES,
+  DEFAULT_PLANNING_STAGES,
+  FLOW_VERTICAL_BREAKPOINT,
+  LANE_GAP,
+  MAX_PER_ROW,
+  NODE_HEIGHT,
+  resolveEdgeStatus,
+  resolveFlowLayoutMode,
+  ROW_GAP,
+  STAGE_LANE,
+  type BuildFlowLayoutOptions,
+  type BuildFlowLayoutResult,
+  type FlowLayoutLabels,
+  type FlowLayoutMode,
+  type FlowOrientation,
+  type FlowSelection,
+  type FlowStageNodeData,
+  type LaneId,
+  type LaneTitleNodeData,
 }
 
 export function LaneTitleNode({ data }: NodeProps<Node<LaneTitleNodeData>>) {
@@ -324,18 +291,8 @@ export function HandoffFlowEdge({
   )
 }
 
-export interface FlowCanvasLabels {
-  stages: Record<string, string>
-  status: Record<NodeStatus, string>
+export interface FlowCanvasLabels extends FlowLayoutLabels {
   edge: Record<EdgeStatus, string>
-  lanes?: {
-    planning?: string
-    execution?: string
-    browserQa?: string
-    release?: string
-    caption?: string
-  }
-  onDemandCaption?: string
   panel?: {
     title?: string
     handoffTitle?: string
@@ -354,10 +311,6 @@ export interface FlowCanvasLabels {
     stageAttempts?: StageAttemptsLabels
   }
 }
-
-export type FlowSelection =
-  | { type: "node"; stage: string }
-  | { type: "edge"; edgeId: string; from: string; to: string }
 
 export interface FlowDetailsPanelProps {
   selection: FlowSelection
@@ -548,261 +501,9 @@ export function FlowDetailsPanel({
   )
 }
 
-export interface BuildFlowLayoutOptions {
-  lanes?: {
-    planning?: string[]
-    execution?: string[]
-  }
-  nodes: Record<string, StageNode>
-  edges?: Record<string, EdgeStatus>
-  labels: FlowCanvasLabels
-  defaultPlanningStages: string[]
-  currentSelection?: FlowSelection | null
-  onSelect?: (selection: FlowSelection | null) => void
-  contextKind?: "task" | "request"
-}
-
-export function buildFlowLayout({
-  lanes,
-  nodes,
-  edges = {},
-  labels,
-  defaultPlanningStages,
-  currentSelection,
-  onSelect,
-  contextKind,
-}: BuildFlowLayoutOptions): { flowNodes: Node[]; flowEdges: Edge[]; canvasHeight: number } {
-  const stageLabel = (s: string) => labels.stages[s] ?? s
-  const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
-  const onDemandCaption = labels.onDemandCaption ?? labels.lanes?.caption ?? "Chạy khi bạn yêu cầu"
-
-  const isLanesProvided = lanes !== undefined
-  const isTaskContext = contextKind === "task" || Boolean(lanes?.execution)
-
-  const planningStages =
-    contextKind === "task"
-      ? []
-      : isLanesProvided
-        ? (lanes.planning ?? [])
-        : defaultPlanningStages
-
-  let executionStages: string[] = []
-  if (isLanesProvided) {
-    if (lanes.execution) {
-      executionStages = lanes.execution.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
-    } else if (contextKind === "task") {
-      executionStages = DEFAULT_EXECUTION_STAGES.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
-    }
-  } else if (contextKind === "task") {
-    executionStages = DEFAULT_EXECUTION_STAGES.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
-  } else {
-    executionStages = DEFAULT_EXECUTION_STAGES
-  }
-
-  const browserQaStages = isTaskContext ? ["browser-qa"] : []
-  const releaseStages = isTaskContext ? ["push", "deployment"] : []
-
-  const candidateLanes = [
-    {
-      laneId: "planning" as const,
-      title: labels.lanes?.planning ?? "Planning",
-      stages: planningStages,
-    },
-    {
-      laneId: "execution" as const,
-      title: labels.lanes?.execution ?? "Execution",
-      stages: executionStages,
-    },
-    {
-      laneId: "browser-qa" as const,
-      title: labels.lanes?.browserQa ?? "Browser QA",
-      stages: browserQaStages,
-    },
-    {
-      laneId: "release" as const,
-      title: labels.lanes?.release ?? "Release",
-      stages: releaseStages,
-    },
-  ]
-
-  const drawnLanes = candidateLanes.filter((l) => l.stages.length > 0)
-
-  const listNodes: Node[] = []
-  const listEdges: Edge[] = []
-
-  const X_START = 40
-  const X_GAP = 220
-  const Y_START = 60
-  const rowOf = (idx: number) => Math.floor(idx / MAX_PER_ROW)
-  const colOf = (idx: number) => idx % MAX_PER_ROW
-
-  let prevLaneLastStage: string | null = null
-  let prevLaneLastX = X_START
-  let currentY = Y_START
-
-  drawnLanes.forEach((lane, laneIdx) => {
-    let startX = X_START
-    if (isLanesProvided && laneIdx > 0) {
-      startX = prevLaneLastX
-    }
-
-    // Lane title node placed above the lane's first node
-    listNodes.push({
-      id: `lane-title-${lane.laneId}`,
-      type: "laneTitleNode",
-      position: { x: startX, y: currentY - 30 },
-      selectable: false,
-      draggable: false,
-      data: {
-        laneId: lane.laneId,
-        title: lane.title,
-      },
-    })
-
-    // Inter-lane edge from previous lane last node to current lane first node
-    if (prevLaneLastStage && lane.stages.length > 0) {
-      const firstStage = lane.stages[0]
-      const edgeKey = `${prevLaneLastStage}->${firstStage}`
-      const fromStatus = statusOf(prevLaneLastStage)
-      const toStatus = statusOf(firstStage)
-      const rawEdgeStatus = resolveEdgeStatus(
-        edges[edgeKey],
-        fromStatus,
-        toStatus
-      )
-      const edgeStatus =
-        rawEdgeStatus === "completed" && fromStatus === "idle"
-          ? "idle"
-          : rawEdgeStatus
-      const isEdgeSelected =
-        currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
-
-      listEdges.push({
-        id: edgeKey,
-        source: prevLaneLastStage,
-        target: firstStage,
-        sourceHandle: "bottom",
-        targetHandle: "top",
-        type: "handoff-edge",
-        animated: edgeStatus === "transferring",
-        data: {
-          status: edgeStatus,
-          from: prevLaneLastStage,
-          to: firstStage,
-          fromStatus,
-          toStatus,
-          isSelected: isEdgeSelected,
-          onSelect: (edgeId: string, from: string, to: string) =>
-            onSelect?.({ type: "edge", edgeId, from, to }),
-        },
-      })
-    }
-
-    let lastNodeX = startX
-    let laneRowCount = 1
-
-    lane.stages.forEach((stage, idx) => {
-      const isSelected =
-        currentSelection?.type === "node" && currentSelection.stage === stage
-
-      const row = rowOf(idx)
-      const col = colOf(idx)
-      if (row > 0) {
-        laneRowCount = Math.max(laneRowCount, row + 1)
-      }
-
-      const nodeX = startX + col * X_GAP
-      const nodeY = currentY + row * ROW_GAP
-
-      lastNodeX = nodeX
-
-      const isBrowserQaDimmed = stage === "browser-qa" && statusOf("browser-qa") === "idle"
-      const isReleaseDimmed =
-        (stage === "push" || stage === "deployment") &&
-        statusOf("push") === "idle" &&
-        statusOf("deployment") === "idle"
-      const isDimmed = isBrowserQaDimmed || isReleaseDimmed
-
-      listNodes.push({
-        id: stage,
-        type: "stageNode",
-        position: { x: nodeX, y: nodeY },
-        data: {
-          stage,
-          stageLabel: stageLabel(stage),
-          status: statusOf(stage),
-          statusLabel: labels.status[statusOf(stage)] ?? statusOf(stage),
-          cli: nodes[stage]?.cli,
-          role: nodes[stage]?.role,
-          startedAt: nodes[stage]?.startedAt,
-          usage: nodes[stage]?.usage,
-          isSelected,
-          onSelect: (stg: string) => onSelect?.({ type: "node", stage: stg }),
-          isDimmed,
-          caption: isDimmed ? onDemandCaption : undefined,
-        },
-      })
-
-      if (idx < lane.stages.length - 1) {
-        const nextStage = lane.stages[idx + 1]
-        const nextRow = rowOf(idx + 1)
-        const edgeKey = `${stage}->${nextStage}`
-        const isNeutralEdge = stage === "git" && nextStage === "final-review"
-        const fromStatus = statusOf(stage)
-        const toStatus = statusOf(nextStage)
-        const rawEdgeStatus = isNeutralEdge
-          ? "idle"
-          : resolveEdgeStatus(
-              edges[edgeKey],
-              fromStatus,
-              toStatus
-            )
-        const edgeStatus =
-          rawEdgeStatus === "completed" && fromStatus === "idle"
-            ? "idle"
-            : rawEdgeStatus
-        const isEdgeSelected =
-          currentSelection?.type === "edge" && currentSelection.edgeId === edgeKey
-
-        const isWrapping = nextRow > row
-        listEdges.push({
-          id: edgeKey,
-          source: stage,
-          target: nextStage,
-          sourceHandle: isWrapping ? "bottom" : "right",
-          targetHandle: isWrapping ? "top" : "left",
-          type: "handoff-edge",
-          animated: edgeStatus === "transferring",
-          data: {
-            status: edgeStatus,
-            from: stage,
-            to: nextStage,
-            fromStatus,
-            toStatus,
-            isSelected: isEdgeSelected,
-            onSelect: (edgeId: string, from: string, to: string) =>
-              onSelect?.({ type: "edge", edgeId, from, to }),
-          },
-        })
-      }
-    })
-
-    prevLaneLastStage = lane.stages[lane.stages.length - 1]
-    prevLaneLastX = lastNodeX
-    currentY += (laneRowCount - 1) * ROW_GAP + NODE_HEIGHT + LANE_GAP
-  })
-
-  const canvasHeight =
-    drawnLanes.length === 0
-      ? 200
-      : drawnLanes.length === 1
-        ? currentY - LANE_GAP + 40
-        : Math.max(390, currentY + 40)
-
-  return { flowNodes: listNodes, flowEdges: listEdges, canvasHeight }
-}
-
 export const FLOW_FIT_VIEW_OPTIONS = { maxZoom: 1 } as const
+const CANVAS_FIT_VIEW_OPTIONS = { ...FLOW_FIT_VIEW_OPTIONS, padding: 0.05 } as const
+const FLOW_MIN_ZOOM = 0.85
 
 export interface FlowCanvasProps {
   lanes?: {
@@ -840,6 +541,9 @@ export function FlowCanvas({
     initialSelected ?? null
   )
   const [isFlowInitialized, setIsFlowInitialized] = useState(false)
+  const [containerWidth, setContainerWidth] = useState<number | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const flowInstanceRef = useRef<ReactFlowInstance | null>(null)
 
   const isControlled = propSelected !== undefined
   const currentSelection = isControlled ? propSelected : internalSelected
@@ -853,6 +557,38 @@ export function FlowCanvas({
     },
     [isControlled, propOnSelect]
   )
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+
+    const updateWidth = (rawWidth: number) => {
+      const next = Math.round(rawWidth)
+      if (next > 0) {
+        setContainerWidth((prev) => (prev === next ? prev : next))
+      }
+    }
+
+    const rafId = requestAnimationFrame(() => {
+      updateWidth(el.getBoundingClientRect().width)
+    })
+
+    if (typeof ResizeObserver === "undefined") {
+      return () => cancelAnimationFrame(rafId)
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateWidth(entry.contentRect.width)
+      }
+    })
+    observer.observe(el)
+
+    return () => {
+      cancelAnimationFrame(rafId)
+      observer.disconnect()
+    }
+  }, [])
 
   useEffect(() => {
     if (!currentSelection) return
@@ -915,7 +651,7 @@ export function FlowCanvas({
   }, [nodes])
 
   // Precomputed fixed positions layout
-  const { flowNodes, flowEdges, canvasHeight } = useMemo(() => {
+  const { flowNodes, flowEdges, canvasHeight, orientation, maxPerRow } = useMemo(() => {
     return buildFlowLayout({
       lanes,
       nodes,
@@ -925,6 +661,7 @@ export function FlowCanvas({
       currentSelection,
       onSelect: handleSelect,
       contextKind,
+      containerWidth,
     })
   }, [
     lanes,
@@ -935,6 +672,7 @@ export function FlowCanvas({
     currentSelection,
     handleSelect,
     contextKind,
+    containerWidth,
   ])
 
   const flowKey = useMemo(() => {
@@ -944,9 +682,18 @@ export function FlowCanvas({
       .join(",")
   }, [flowNodes])
 
+  useEffect(() => {
+    if (!isFlowInitialized || !flowInstanceRef.current) return
+    const rafId = requestAnimationFrame(() => {
+      flowInstanceRef.current?.fitView(CANVAS_FIT_VIEW_OPTIONS)
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [isFlowInitialized, containerWidth, orientation, maxPerRow, flowKey])
+
   return (
     <div
       data-testid="flow-canvas"
+      data-orientation={orientation}
       tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -956,6 +703,7 @@ export function FlowCanvas({
       className={`flex flex-col gap-3 ${className}`}
     >
       <div
+        ref={containerRef}
         style={{ height: canvasHeight }}
         className="relative w-full rounded-xl border bg-card/40"
       >
@@ -981,7 +729,9 @@ export function FlowCanvas({
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={FLOW_FIT_VIEW_OPTIONS}
+          fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
+          minZoom={FLOW_MIN_ZOOM}
+          maxZoom={FLOW_FIT_VIEW_OPTIONS.maxZoom}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={true}
@@ -991,7 +741,10 @@ export function FlowCanvas({
           zoomOnDoubleClick={false}
           panOnScroll={false}
           preventScrolling={false}
-          onInit={() => setIsFlowInitialized(true)}
+          onInit={(instance) => {
+            flowInstanceRef.current = instance
+            setIsFlowInitialized(true)
+          }}
           onNodeClick={(_evt, node) => {
             if (node.type === "stageNode") {
               handleSelect({ type: "node", stage: node.id })

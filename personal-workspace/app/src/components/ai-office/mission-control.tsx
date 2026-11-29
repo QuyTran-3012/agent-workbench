@@ -571,8 +571,26 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return log.filter((e) => scopedContextIds.has(e.contextId ?? eventContext(e)))
   }, [log, scopedContextIds])
 
+  const showTreeColumn = treePlans.length > 0 || !isProjectContext
+  const showDetailsColumn = !hideStageDiagram && Boolean(flowSelection)
+
+  // Three columns need 300 + 420 + 340 + 32px gaps = 1092px (~1380px viewport with sidebar).
+  const workspaceGridClass = showTreeColumn
+    ? showDetailsColumn
+      ? "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] @min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]"
+      : "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
+    : showDetailsColumn
+      ? "grid min-w-0 grid-cols-1 items-start gap-4 @min-[776px]/workspace:grid-cols-[minmax(420px,1fr)_340px]"
+      : "grid min-w-0 grid-cols-1 items-start gap-4"
+
+  const rightPaneGridClass = showDetailsColumn
+    ? showTreeColumn
+      ? "grid min-w-0 grid-cols-1 items-start gap-4 @min-[1092px]/workspace:contents"
+      : "grid min-w-0 grid-cols-1 items-start gap-4 @min-[776px]/workspace:contents"
+    : "grid min-w-0 grid-cols-1 items-start gap-4"
+
   return (
-    <div className="flex flex-col gap-4" data-testid="mission-control">
+    <div className="@container/workspace flex min-w-0 w-full flex-col gap-4" data-testid="mission-control">
       <div className="flex flex-col gap-1.5">
         <SummaryMetrics
           items={[
@@ -600,12 +618,12 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
 
       <div
         data-testid="mission-workspace"
-        className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start"
+        className={workspaceGridClass}
       >
-        {(treePlans.length > 0 || !isProjectContext) && (
+        {showTreeColumn && (
           <aside
             data-testid="mission-col-tree"
-            className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card/50 p-2.5 lg:w-[320px] lg:shrink-0"
+            className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card/50 p-2.5"
           >
             <button
               type="button"
@@ -660,10 +678,10 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           </aside>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4 xl:flex-row xl:items-start">
+        <div className={rightPaneGridClass}>
           <div
             data-testid="mission-col-diagram"
-            className="flex min-w-0 flex-1 flex-col gap-3"
+            className="flex min-w-0 flex-col gap-3"
           >
             {currentTaskId && (
               <div className="flex items-center">
@@ -763,10 +781,10 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             )}
           </div>
 
-          {!hideStageDiagram && flowSelection && (
+          {showDetailsColumn && flowSelection && (
             <aside
               data-testid="mission-col-details"
-              className="w-full min-w-0 xl:w-[360px] xl:shrink-0"
+              className="w-full min-w-0"
             >
               <FlowDetailsPanel
                 selection={flowSelection}
