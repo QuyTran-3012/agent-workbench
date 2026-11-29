@@ -286,4 +286,20 @@ describe("OverviewActions Component", () => {
     releaseFetch()
     await runPromise
   })
+
+  it("disables 'Chạy task' and shows 'Chờ TASK-301 hoàn tất' when APPROVED task is blocked", () => {
+    const html = renderToString(
+      <OverviewActions
+        context="task-blocked"
+        kind="task"
+        taskState="APPROVED"
+        blockedBy={["TASK-301"]}
+        labels={labels}
+      />
+    )
+    const runBtn = html.match(/<button[^>]*data-testid="overview-run-task"[^>]*>/)?.[0] ?? ""
+    expect(runBtn).toMatch(/disabled(?:=""|\s|>)/)
+    expect(html).toContain('data-testid="overview-blocked-reason"')
+    expect(html).toContain("Chờ TASK-301 hoàn tất")
+  })
 })

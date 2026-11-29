@@ -65,17 +65,19 @@ describe("MissionControl", () => {
     for (const c of animated) expect(c).toContain("motion-reduce:animate-none")
   })
 
-  it("renders the 4 new metrics and event count in terminal header", () => {
+  it("renders the 4 new metrics, single-line Tokens / Cost, and event count in terminal header", () => {
     const html = renderToString(<MissionControl initialState={state} projectId="p" labels={labels} live={false} />)
-    // Runs: 1 (run.started event in t1 context)
-    expect(html).toContain('data-testid="metric-runs"')
-    expect(html).toContain(">1</dd>")
+    expect(html).not.toContain('data-testid="metric-runs"')
+    expect(html).toContain('data-testid="metric-running"')
+    expect(html).toContain('data-testid="metric-needs-you"')
+    expect(html).toContain('data-testid="metric-failed"')
+    expect(html).toContain('data-testid="metric-ready"')
+    expect(html).toContain("Chờ chạy")
     // Running across all contexts: 1
     expect(html).toContain(">1</dd>")
-    // Failed/blocked tasks: 1 (t1 is BLOCKED)
-    expect(html).toContain("Tokens / Cost")
-    // Tokens/Cost when none: "- "
-    expect(html).toContain(">- </dd>")
+    // Tokens/Cost line under tiles when none: "- "
+    expect(html).toContain('data-testid="metric-tokens-cost"')
+    expect(html).toContain("Tokens / Cost: - ")
     // Event count in terminal header: (4)
     expect(html).toContain("Log")
     expect(html).toContain("(4)")
@@ -254,13 +256,14 @@ describe("MissionControl", () => {
       },
     ]
 
-    // No plan selected -> Plan defaults to All plans, Task is disabled
+    // All plans selected explicitly -> Plan is All plans, Task is disabled, stage diagram hidden
     const htmlAll = renderToString(
       <MissionControl
         initialState={state}
         projectId="p"
         labels={labels}
         live={false}
+        initialContext="project"
         contextGroups={contextGroups}
       />
     )
@@ -309,73 +312,35 @@ describe("MissionControl", () => {
     expect(buildPlanSelectionUrl("/ai-office", "?project=p&request=req-2", "p", "project")).toBe("/ai-office?project=p")
   })
 
-  it("counts run.started events for the selected context in the runs tile", () => {
-    const multiRunState = projectEvents(initialMissionState(), [
-      ev("1", "run.started", { stage: "requirements" }, "t1"),
-      ev("2", "run.started", { stage: "planning" }, "t1"),
-      ev("3", "run.started", { stage: "requirements" }, "t2"),
-      {
-        id: "4",
-        projectId: "p",
-        requestId: "req-1",
-        type: "run.started",
-        payload: { stage: "architecture" },
-        createdAt: new Date(0),
-      },
-      {
-        id: "5",
-        projectId: "p",
-        type: "run.started",
-        payload: { stage: "git" },
-        createdAt: new Date(0),
-      },
-    ])
-
+  it("counts APPROVED tasks in Chờ chạy tile scoped to selected plan or all plans", () => {
     const contextGroups = [
       {
         id: "req-1",
         title: "P01",
         tasks: [
-          { id: "t1", key: "TASK-1", title: "Task 1", state: "PLANNED" },
+          { id: "t1", key: "TASK-1", title: "Task 1", state: "APPROVED" },
           { id: "t2", key: "TASK-2", title: "Task 2", state: "PLANNED" },
+        ],
+      },
+      {
+        id: "req-2",
+        title: "P02",
+        tasks: [
+          { id: "t3", key: "TASK-3", title: "Task 3", state: "APPROVED" },
+          { id: "t4", key: "TASK-4", title: "Task 4", state: "APPROVED" },
         ],
       },
     ]
 
-    // Context t1: 2 runs
-    const htmlT1 = renderToString(
-      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="t1" contextGroups={contextGroups} />
-    )
-    const t1Tile = htmlT1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
-    expect(t1Tile).toContain(">2</dd>")
-
-    // Context t2: 1 run
-    const htmlT2 = renderToString(
-      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="t2" contextGroups={contextGroups} />
-    )
-    const t2Tile = htmlT2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
-    expect(t2Tile).toContain(">1</dd>")
-
-    // Context req-1: counts plan runs + its tasks' runs (1 + 2 + 1 = 4)
     const htmlReq1 = renderToString(
-      <MissionControl initialState={multiRunState} projectId="p" labels={labels} live={false} initialContext="req-1" contextGroups={contextGroups} />
+      <MissionControl initialState={initialMissionState()} projectId="p" labels={labels} live={false} initialContext="req-1" contextGroups={contextGroups} />
     )
-    const req1Tile = htmlReq1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
-    expect(req1Tile).toContain(">4</dd>")
+    expect(htmlReq1.match(/data-testid="metric-ready"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
 
-    // Project-level context (when currentContext is "project"): counts all 5 run.started events
-    const projectOnlyState = projectEvents(initialMissionState(), [
-      ev("1", "run.started", { stage: "requirements" }, "t1"),
-      ev("2", "run.started", { stage: "planning" }, "t1"),
-      ev("3", "run.started", { stage: "requirements" }, "t2"),
-      { id: "4", projectId: "p", type: "run.started", payload: { stage: "git" }, createdAt: new Date(0) },
-      { id: "5", projectId: "p", type: "run.started", payload: { stage: "final-review" }, createdAt: new Date(0) },
-    ])
-    const htmlProject = renderToString(
-      <MissionControl initialState={projectOnlyState} projectId="p" labels={labels} live={false} initialContext="project" />
+    const htmlAll = renderToString(
+      <MissionControl initialState={initialMissionState()} projectId="p" labels={labels} live={false} initialContext="project" contextGroups={contextGroups} />
     )
-    const projectTile = htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]
-    expect(projectTile).toContain(">5</dd>")
+    expect(htmlAll.match(/data-testid="metric-ready"[\s\S]*?<\/dd>/)?.[0]).toContain(">3</dd>")
   })
 
   it("determines contextKind as request for planning group and task for task context", () => {
@@ -487,11 +452,11 @@ describe("MissionControl", () => {
     expect(taskSelectP1.replaceAll("<!-- -->", "")).toContain("TASK-1 · P1 Task")
     expect(taskSelectP1.replaceAll("<!-- -->", "")).not.toContain("TASK-2 · P2 Task A")
 
-    expect(htmlP1.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP1.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
     expect(htmlP1.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP1.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
-    expect(htmlP1.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("1,500 / $0.02")
+    expect(htmlP1.match(/data-testid="metric-ready"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
+    expect(htmlP1.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("1,500 / $0.02")
 
     // Selected plan req-2: only P02 stats and P02 tasks in dropdown
     const htmlP2 = renderToString(
@@ -508,11 +473,11 @@ describe("MissionControl", () => {
     expect(taskSelectP2.replaceAll("<!-- -->", "")).toContain("TASK-2 · P2 Task A")
     expect(taskSelectP2.replaceAll("<!-- -->", "")).not.toContain("TASK-1 · P1 Task")
 
-    expect(htmlP2.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">2</dd>")
     expect(htmlP2.match(/data-testid="metric-running"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
     expect(htmlP2.match(/data-testid="metric-needs-you"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
     expect(htmlP2.match(/data-testid="metric-failed"[\s\S]*?<\/dd>/)?.[0]).toContain(">1</dd>")
-    expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,000 / $0.04")
+    expect(htmlP2.match(/data-testid="metric-ready"[\s\S]*?<\/dd>/)?.[0]).toContain(">0</dd>")
+    expect(htmlP2.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("4,000 / $0.04")
   })
 
   it("wraps the context control row at narrow viewports so action buttons are not clipped", () => {
@@ -559,7 +524,7 @@ describe("MissionControl", () => {
       "req-other": { runs: 5, inputTokens: 500, outputTokens: 250, costUsd: 0.05, hasUsage: true },
     }
 
-    // Task-scoped (t1): 17 runs, 2,550 / $0.17
+    // Task-scoped (t1): 2,550 / $0.17
     const htmlTask = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -571,10 +536,9 @@ describe("MissionControl", () => {
         contextStats={contextStats}
       />
     )
-    expect(htmlTask.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">17</dd>")
-    expect(htmlTask.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("2,550 / $0.17")
+    expect(htmlTask.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("2,550 / $0.17")
 
-    // Plan-scoped (req-1): 17 + 3 + 2 = 22 runs, 3,300 / $0.22
+    // Plan-scoped (req-1): 3,300 / $0.22
     const htmlPlan = renderToString(
       <MissionControl
         initialState={initialMissionState()}
@@ -586,21 +550,21 @@ describe("MissionControl", () => {
         contextStats={contextStats}
       />
     )
-    expect(htmlPlan.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">22</dd>")
-    expect(htmlPlan.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("3,300 / $0.22")
+    expect(htmlPlan.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("3,300 / $0.22")
 
-    // Project-scoped fallback: 17 + 3 + 2 + 5 = 27 runs
+    // Project-scoped fallback: 4,050 / $0.27
     const htmlProject = renderToString(
       <MissionControl
         initialState={initialMissionState()}
         projectId="p"
         labels={labels}
         live={false}
+        initialContext="project"
+        contextGroups={contextGroups}
         contextStats={contextStats}
       />
     )
-    expect(htmlProject.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">27</dd>")
-    expect(htmlProject.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("4,050 / $0.27")
+    expect(htmlProject.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("4,050 / $0.27")
   })
 
   it("passes plan task states to OverviewActions to hide Run all when none APPROVED and show Đã xong when completed", () => {
@@ -646,5 +610,72 @@ describe("MissionControl", () => {
     expect(htmlCompleted).not.toContain('data-testid="overview-run-all"')
     expect(htmlCompleted).toContain('data-testid="overview-plan-done"')
     expect(htmlCompleted).toContain("Đã xong 1/1")
+  })
+
+  it("renders PlanProgress, hides stage diagram on All plans, and draws only planning lane when a plan is selected", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Plan One",
+        planId: "plan-1",
+        tasks: [
+          { id: "t1", key: "TASK-301", title: "First", state: "RUNNING" },
+          {
+            id: "t2",
+            key: "TASK-302",
+            title: "Second",
+            state: "APPROVED",
+            dependsOn: [{ key: "TASK-301", state: "RUNNING" }],
+          },
+        ],
+      },
+    ]
+
+    // All plans selected -> no stage diagram, shows hint + PlanProgress
+    const htmlAll = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="project"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlAll).toContain('data-testid="plan-progress"')
+    expect(htmlAll).toContain('data-testid="select-plan-hint"')
+    expect(htmlAll).toContain("Chọn một plan để xem sơ đồ")
+    expect(htmlAll).not.toContain('data-testid="mobile-stage-groups"')
+
+    // Plan selected (no task) -> planning lane only on mobile, task dropdown shows Chờ TASK-301
+    const htmlPlan = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="req-1"
+        contextGroups={contextGroups}
+      />
+    )
+    expect(htmlPlan).toContain('data-testid="mobile-lane-title-planning"')
+    expect(htmlPlan).not.toContain('data-testid="mobile-lane-title-execution"')
+    const taskSelect = htmlPlan.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-302 · Second (Chờ TASK-301)")
+
+    // Blocked task selected -> OverviewActions button disabled with reason
+    const htmlTask = renderToString(
+      <MissionControl
+        initialState={initialMissionState()}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t2"
+        contextGroups={contextGroups}
+      />
+    )
+    const runBtn = htmlTask.match(/<button[^>]*data-testid="overview-run-task"[^>]*>/)?.[0] ?? ""
+    expect(runBtn).toMatch(/disabled(?:=""|\s|>)/)
+    expect(htmlTask).toContain("Chờ TASK-301 hoàn tất")
   })
 })

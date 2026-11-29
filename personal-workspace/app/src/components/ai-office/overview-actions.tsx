@@ -20,6 +20,7 @@ export interface OverviewActionsProps {
   taskState?: string
   planId?: string
   taskStates?: string[]
+  blockedBy?: string[]
   labels?: OverviewActionsLabels
   initialMessage?: string
   fetchImpl?: typeof fetch
@@ -80,6 +81,7 @@ export function OverviewActions({
   taskState,
   planId,
   taskStates,
+  blockedBy,
   labels,
   initialMessage,
   fetchImpl = fetch,
@@ -94,6 +96,8 @@ export function OverviewActions({
 
   const isTask = kind === "task"
   const isApproved = isTask && taskState === "APPROVED"
+  const isBlocked = isApproved && Boolean(blockedBy && blockedBy.length > 0)
+  const blockedReason = isBlocked ? `Chờ ${blockedBy!.join(", ")} hoàn tất` : null
   const isRetryable = isTask && Boolean(taskState && isRetryableTaskState(taskState))
   const isRequest = kind === "request" && Boolean(planId)
   const isRunningAll = isRequest && runAllState.running
@@ -142,18 +146,27 @@ export function OverviewActions({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {isApproved && (
         <Button
           type="button"
           size="sm"
-          disabled={isLoading}
+          disabled={isLoading || isBlocked}
           data-testid="overview-run-task"
           onClick={() => handleTaskAction(false)}
         >
           {labels?.runTask ?? "Chạy task"}
         </Button>
       )}
+
+      {blockedReason ? (
+        <p
+          data-testid="overview-blocked-reason"
+          className="text-xs text-amber-600 dark:text-amber-400"
+        >
+          {blockedReason}
+        </p>
+      ) : null}
 
       {isRetryable && (
         <Button

@@ -238,8 +238,37 @@ describe("AiOfficePage", () => {
     )
 
     expect(mocks.agentRunFindMany).toHaveBeenCalledTimes(1)
-    // Plan req-1 selected: 17 task runs + 1 planning run = 18
-    expect(html.match(/data-testid="metric-runs"[\s\S]*?<\/dd>/)?.[0]).toContain(">18</dd>")
-    expect(html.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/dd>/)?.[0]).toContain("2,850 / $0.19")
+    // Plan req-1 selected: 17 task runs + 1 planning run = 18 -> 2,850 / $0.19
+    expect(html.match(/data-testid="metric-tokens-cost"[\s\S]*?<\/p>/)?.[0]).toContain("2,850 / $0.19")
+  })
+
+  test("maps task dependencies onto contextGroups so blocked tasks show waiting label", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "admin", role: "admin", banned: false })
+    mocks.getLocale.mockResolvedValue("vi")
+    mocks.listProjects.mockResolvedValue([
+      { id: "p1", name: "Project 1", deployConfig: { integrationBranch: "mekong" } },
+    ])
+    mocks.listRequests.mockResolvedValue([{ id: "req-1", projectId: "p1", title: "P01 · Plan" }])
+    mocks.listPlans.mockResolvedValue([{ id: "plan-1", requestId: "req-1", status: "active", planVersion: 1 }])
+    mocks.listTasks.mockResolvedValue([
+      { id: "t-301", planId: "plan-1", key: "TASK-301", title: "First", state: "RUNNING", dependencies: [] },
+      {
+        id: "t-302",
+        planId: "plan-1",
+        key: "TASK-302",
+        title: "Second",
+        state: "APPROVED",
+        dependencies: [{ dependsOnTask: { id: "t-301", key: "TASK-301", title: "First", state: "RUNNING" } }],
+      },
+    ])
+    mocks.getLatestEvents.mockResolvedValue([])
+
+    const html = renderToString(
+      await AiOfficePage({ searchParams: Promise.resolve({ project: "p1", request: "req-1" }) })
+    )
+
+    expect(html).toContain("Chờ TASK-301")
+    const taskSelect = html.match(/<select[^>]+data-testid="task-selector"[\s\S]*?<\/select>/)?.[0] ?? ""
+    expect(taskSelect.replaceAll("<!-- -->", "")).toContain("TASK-302 · Second (Chờ TASK-301)")
   })
 })

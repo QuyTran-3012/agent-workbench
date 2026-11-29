@@ -14,12 +14,18 @@ import {
   type MissionState,
   type NodeStatus,
 } from "@/modules/ai-office/event-projection"
+import {
+  computeBlockedBy,
+  pickDefaultPlanId,
+  type PlanProgressGroup,
+} from "@/modules/ai-office/plan-progress"
 import { EVENT_TYPES, type EventRecord } from "@/modules/ai-office/types"
 import { AgentNode } from "./agent-node"
 import { ExecutionTimeline } from "./execution-timeline"
-import { FlowCanvas, STAGE_LANE, type FlowCanvasLabels } from "./flow-canvas"
+import { DEFAULT_PLANNING_STAGES, FlowCanvas, STAGE_LANE, type FlowCanvasLabels } from "./flow-canvas"
 import { HandoffEdge } from "./handoff-edge"
 import { InputRequestDialog, type InputRequestDialogLabels } from "./input-request-dialog"
+import { PlanProgress } from "./plan-progress"
 import { SummaryMetrics } from "./summary-metrics"
 import { TaskBoard } from "./task-board"
 import { TerminalViewer } from "./terminal-viewer"
@@ -71,8 +77,9 @@ export interface MissionControlProps {
   /** Set false to skip opening the EventSource (server render tests). */
   live?: boolean
   initialContext?: string
-  contextGroups?: Array<{ id: string; title: string; planId?: string; tasks: Array<{ id: string; key: string; title: string; state: string }> }>
+  contextGroups?: PlanProgressGroup[]
   contextStats?: Record<string, ContextRunStats>
+  usesIntegrationBranch?: boolean
 }
 
 function determineLatestContext(state: MissionState): string {
@@ -123,21 +130,28 @@ function getLegacyContextOptions(state: MissionState, planLabel: string) {
 export function resolveInitialPlanAndTask(
   initialContext: string | undefined,
   contextGroups: MissionControlProps["contextGroups"],
-  rawState: MissionState
+  rawState: MissionState,
+  opts?: { usesIntegrationBranch?: boolean }
 ): { planId: string; taskId: string } {
   if (contextGroups) {
-    if (!initialContext || initialContext === "project") {
+    if (initialContext === "project") {
       return { planId: "project", taskId: "" }
     }
-    const matchingGroup = contextGroups.find((g) => g.id === initialContext)
-    if (matchingGroup) {
-      return { planId: matchingGroup.id, taskId: "" }
+    if (initialContext) {
+      const matchingGroup = contextGroups.find((g) => g.id === initialContext)
+      if (matchingGroup) {
+        return { planId: matchingGroup.id, taskId: "" }
+      }
+      const parentGroup = contextGroups.find((g) => g.tasks.some((t) => t.id === initialContext))
+      if (parentGroup) {
+        return { planId: parentGroup.id, taskId: initialContext }
+      }
+      return { planId: "project", taskId: "" }
     }
-    const parentGroup = contextGroups.find((g) => g.tasks.some((t) => t.id === initialContext))
-    if (parentGroup) {
-      return { planId: parentGroup.id, taskId: initialContext }
+    return {
+      planId: pickDefaultPlanId(contextGroups, opts),
+      taskId: "",
     }
-    return { planId: "project", taskId: "" }
   }
 
   const target = initialContext ?? determineLatestContext(rawState)
@@ -167,11 +181,11 @@ export function buildPlanSelectionUrl(
   return qs ? `${pathname}?${qs}` : pathname
 }
 
-export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups, contextStats }: MissionControlProps) {
+export function MissionControl({ initialState, projectId, labels, live = true, initialContext, contextGroups, contextStats, usesIntegrationBranch = false }: MissionControlProps) {
   const store = useMemo(() => createMissionStore(initialState), [initialState])
   const initialSelection = useMemo(
-    () => resolveInitialPlanAndTask(initialContext, contextGroups, initialState),
-    [initialContext, contextGroups, initialState]
+    () => resolveInitialPlanAndTask(initialContext, contextGroups, initialState, { usesIntegrationBranch }),
+    [initialContext, contextGroups, initialState, usesIntegrationBranch]
   )
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialSelection.planId)
   const [selectedTaskId, setSelectedTaskId] = useState<string>(initialSelection.taskId)
@@ -185,14 +199,39 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const allNodes = rawState.nodes
 
   const planLabel = labels.plan ?? "Plan"
+  const liveContextGroups = useMemo(() => {
+    if (!contextGroups) return undefined
+    return contextGroups.map((group) => {
+      const groupTasks = group.tasks.map((task) => ({
+        ...task,
+        state: tasks?.[task.id]?.state ?? task.state,
+      }))
+      const stateByKey = new Map(groupTasks.map((t) => [t.key, t.state]))
+      return {
+        ...group,
+        tasks: groupTasks.map((task) => ({
+          ...task,
+          ...(task.dependsOn
+            ? {
+                dependsOn: task.dependsOn.map((dep) => ({
+                  ...dep,
+                  state: stateByKey.get(dep.key) ?? dep.state,
+                })),
+              }
+            : {}),
+        })),
+      }
+    })
+  }, [contextGroups, tasks])
+
   const legacyOptions = useMemo(
-    () => (contextGroups ? null : getLegacyContextOptions(rawState, planLabel)),
-    [contextGroups, rawState, planLabel]
+    () => (liveContextGroups ? null : getLegacyContextOptions(rawState, planLabel)),
+    [liveContextGroups, rawState, planLabel]
   )
 
   const planOptions = useMemo(
-    () => (contextGroups ? contextGroups.map(({ id, title }) => ({ id, title })) : (legacyOptions?.planOptions ?? [])),
-    [contextGroups, legacyOptions]
+    () => (liveContextGroups ? liveContextGroups.map(({ id, title }) => ({ id, title })) : (legacyOptions?.planOptions ?? [])),
+    [liveContextGroups, legacyOptions]
   )
 
   const currentPlanId = useMemo(() => {
@@ -201,20 +240,27 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   }, [selectedPlanId, planOptions])
 
   const activePlanGroup = useMemo(() => {
-    if (!contextGroups || currentPlanId === "project") return undefined
-    return contextGroups.find((group) => group.id === currentPlanId)
-  }, [contextGroups, currentPlanId])
+    if (!liveContextGroups || currentPlanId === "project") return undefined
+    return liveContextGroups.find((group) => group.id === currentPlanId)
+  }, [liveContextGroups, currentPlanId])
 
   const taskOptions = useMemo(() => {
-    if (contextGroups) {
+    if (liveContextGroups) {
       if (!activePlanGroup) return []
-      return activePlanGroup.tasks.map((task) => ({
-        id: task.id,
-        label: taskDisplayName(task),
-      }))
+      return activePlanGroup.tasks.map((task) => {
+        const blockedBy =
+          task.state !== "COMPLETED" && task.state !== "CANCELLED"
+            ? computeBlockedBy(task.dependsOn, usesIntegrationBranch)
+            : []
+        const baseLabel = taskDisplayName(task)
+        return {
+          id: task.id,
+          label: blockedBy.length > 0 ? `${baseLabel} (Chờ ${blockedBy.join(", ")})` : baseLabel,
+        }
+      })
     }
     return legacyOptions?.taskOptions ?? []
-  }, [contextGroups, activePlanGroup, legacyOptions])
+  }, [liveContextGroups, activePlanGroup, legacyOptions, usesIntegrationBranch])
 
   const currentTaskId = useMemo(() => {
     if (!selectedTaskId) return ""
@@ -241,22 +287,40 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const contextFilter = useMemo(() => ({ taskId: currentContext, requestId: currentContext }), [currentContext])
   const nodes = useMemo(() => selectNodes(rawState, contextFilter), [rawState, contextFilter])
   const lanes = useMemo(() => selectLanes(rawState, contextFilter), [rawState, contextFilter])
+  const isProjectContext = currentContext === "project"
+  const isRequestContext = Boolean(
+    !isProjectContext && liveContextGroups?.some((group) => group.id === currentContext)
+  )
+  const isTaskContext = !isProjectContext && !isRequestContext
+
+  const diagramLanes = useMemo(() => {
+    if (isRequestContext) {
+      return {
+        planning:
+          lanes.planning && lanes.planning.length > 0
+            ? lanes.planning
+            : DEFAULT_PLANNING_STAGES,
+      }
+    }
+    return lanes
+  }, [isRequestContext, lanes])
+
   const hasLanes = Boolean(
-    (lanes.execution && lanes.execution.length > 0) ||
-    (lanes.planning && lanes.planning.length > 0)
+    (diagramLanes.execution && diagramLanes.execution.length > 0) ||
+    (diagramLanes.planning && diagramLanes.planning.length > 0)
   )
 
   const mobileGroups = useMemo(() => {
     if (!hasLanes) return []
 
-    const planningStages = lanes.planning ?? []
-    const isTaskContext = Boolean(lanes.execution)
-    const rawExec = lanes.execution ?? []
-    const executionStages = isTaskContext
+    const planningStages = diagramLanes.planning ?? []
+    const isTaskLane = Boolean(diagramLanes.execution)
+    const rawExec = diagramLanes.execution ?? []
+    const executionStages = isTaskLane
       ? rawExec.filter((s) => (STAGE_LANE[s] ?? "execution") === "execution")
       : []
-    const browserQaStages = isTaskContext ? ["browser-qa"] : []
-    const releaseStages = isTaskContext ? ["push", "deployment"] : []
+    const browserQaStages = isTaskLane ? ["browser-qa"] : []
+    const releaseStages = isTaskLane ? ["push", "deployment"] : []
 
     const groups: Array<{
       laneId: "planning" | "execution" | "browser-qa" | "release"
@@ -286,7 +350,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     ]
 
     return groups.filter((g) => g.stages.length > 0)
-  }, [hasLanes, lanes, labels.lanes])
+  }, [hasLanes, diagramLanes, labels.lanes])
 
   useEffect(() => {
     if (!live) return
@@ -310,11 +374,11 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   const edgeKeys = Object.keys(edges)
 
   const selectedPlanGroup = useMemo(() => {
-    if (!contextGroups || currentContext === "project") return undefined
-    return contextGroups.find(
+    if (!liveContextGroups || currentContext === "project") return undefined
+    return liveContextGroups.find(
       (group) => group.id === currentContext || group.tasks.some((t) => t.id === currentContext)
     )
-  }, [contextGroups, currentContext])
+  }, [liveContextGroups, currentContext])
 
   const planContextIds = useMemo(() => {
     if (!selectedPlanGroup) return null
@@ -327,12 +391,6 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     if (!selectedPlanGroup) return null
     return new Set<string>(selectedPlanGroup.tasks.map((t) => t.id))
   }, [selectedPlanGroup])
-
-  const isProjectContext = currentContext === "project"
-  const isRequestContext = Boolean(
-    !isProjectContext && contextGroups?.some((group) => group.id === currentContext)
-  )
-  const isTaskContext = !isProjectContext && !isRequestContext
 
   const scopedContextIds = useMemo(() => {
     if (isProjectContext) return null
@@ -364,56 +422,34 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
     return res
   }, [tasks, planTaskIds])
 
-  // Tile 1: count of runs matching current context (task-scoped -> plan-scoped -> project-scoped)
-  const runsCount = useMemo(() => {
-    if (contextStats) {
-      let total = 0
-      if (scopedContextIds) {
-        for (const id of scopedContextIds) {
-          total += contextStats[id]?.runs ?? 0
-        }
-      } else {
-        for (const stat of Object.values(contextStats)) {
-          total += stat.runs
-        }
-      }
-      if (log && log.length > 0 && initialState.lastEventId !== null) {
-        const baseline = BigInt(initialState.lastEventId)
-        for (const e of log) {
-          if (e.type !== "run.started") continue
-          if (BigInt(e.id) <= baseline) continue
-          if (!scopedContextIds || scopedContextIds.has(eventContext(e))) {
-            total += 1
-          }
-        }
-      }
-      return total
-    }
-    if (!log || log.length === 0) return 0
-    return log.filter((e) => {
-      if (e.type !== "run.started") return false
-      if (!scopedContextIds) return true
-      return scopedContextIds.has(eventContext(e))
-    }).length
-  }, [contextStats, scopedContextIds, log, initialState.lastEventId])
-
-  // Tile 2: running nodes in selected context (task, plan, or project)
+  // Tile 1: running nodes in selected context (task, plan, or project)
   const runningCount = useMemo(
     () => scopedNodes.filter((n) => n.status === "running").length,
     [scopedNodes]
   )
 
-  // Tile 3: tasks in NEEDS_INPUT in selected plan (or all contexts)
+  // Tile 2: tasks in NEEDS_INPUT in selected plan (or all contexts)
   const needsInputTasksCount = useMemo(
     () => Object.values(scopedTasks ?? {}).filter((t) => t.state === "NEEDS_INPUT").length,
     [scopedTasks]
   )
 
-  // Tile 4: tasks in state failed/blocked in selected plan (excludes NEEDS_INPUT)
+  // Tile 3: tasks in state failed/blocked in selected plan (excludes NEEDS_INPUT)
   const failedTasksCount = useMemo(
     () => Object.values(scopedTasks ?? {}).filter((t) => t.state === "FAILED" || t.state === "BLOCKED").length,
     [scopedTasks]
   )
+
+  // Tile 4: APPROVED tasks ready to run in selected plan (or all plans)
+  const readyTasksCount = useMemo(() => {
+    if (liveContextGroups) {
+      const targetTasks = selectedPlanGroup
+        ? selectedPlanGroup.tasks
+        : liveContextGroups.flatMap((g) => g.tasks)
+      return targetTasks.filter((t) => t.state === "APPROVED").length
+    }
+    return Object.values(scopedTasks ?? {}).filter((t) => t.state === "APPROVED").length
+  }, [liveContextGroups, selectedPlanGroup, scopedTasks])
 
   // Tile 5: sum of usage (tokens and costUsd if present) in selected context (task, plan, or project)
   const tokensCostValue = useMemo(() => {
@@ -475,29 +511,49 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       : "task"
   const canvasContextId = isProjectContext ? undefined : currentContext
 
+  const selectedTaskItem = useMemo(
+    () => (isTaskContext ? selectedPlanGroup?.tasks.find((t) => t.id === currentContext) : undefined),
+    [isTaskContext, selectedPlanGroup, currentContext]
+  )
+  const selectedTaskBlockedBy = useMemo(() => {
+    if (!selectedTaskItem || selectedTaskItem.state === "COMPLETED" || selectedTaskItem.state === "CANCELLED") {
+      return undefined
+    }
+    const deps = computeBlockedBy(selectedTaskItem.dependsOn, usesIntegrationBranch)
+    return deps.length > 0 ? deps : undefined
+  }, [selectedTaskItem, usesIntegrationBranch])
+  const hideStageDiagram = Boolean(liveContextGroups && isProjectContext)
+
   return (
     <div className="flex flex-col gap-4" data-testid="mission-control">
-      <SummaryMetrics
-        items={[
-          { label: labels.metrics.runs, value: runsCount, testId: "metric-runs" },
-          { label: labels.metrics.running, value: runningCount, testId: "metric-running" },
-          {
-            label: labels.metrics.needsYou ?? "Cần bạn",
-            value: needsInputTasksCount,
-            onClick: () => setTaskFilter((p) => (p === "needsYou" ? "all" : "needsYou")),
-            active: taskFilter === "needsYou",
-            testId: "metric-needs-you",
-          },
-          {
-            label: labels.metrics.failed,
-            value: failedTasksCount,
-            onClick: () => setTaskFilter((p) => (p === "errors" ? "all" : "errors")),
-            active: taskFilter === "errors",
-            testId: "metric-failed",
-          },
-          { label: labels.metrics.tokensCost, value: tokensCostValue, testId: "metric-tokens-cost" },
-        ]}
-      />
+      <div className="flex flex-col gap-1.5">
+        <SummaryMetrics
+          items={[
+            { label: labels.metrics.running, value: runningCount, testId: "metric-running" },
+            {
+              label: labels.metrics.needsYou ?? "Cần bạn",
+              value: needsInputTasksCount,
+              onClick: () => setTaskFilter((p) => (p === "needsYou" ? "all" : "needsYou")),
+              active: taskFilter === "needsYou",
+              testId: "metric-needs-you",
+            },
+            {
+              label: labels.metrics.failed,
+              value: failedTasksCount,
+              onClick: () => setTaskFilter((p) => (p === "errors" ? "all" : "errors")),
+              active: taskFilter === "errors",
+              testId: "metric-failed",
+            },
+            { label: "Chờ chạy", value: readyTasksCount, testId: "metric-ready" },
+          ]}
+        />
+        <p
+          data-testid="metric-tokens-cost"
+          className="text-xs text-muted-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis"
+        >
+          {`${labels.metrics.tokensCost}: ${tokensCostValue}`}
+        </p>
+      </div>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3" data-testid="context-control-row">
@@ -554,89 +610,110 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             key={currentContext}
             context={currentContext}
             kind={
-              contextGroups?.some((group) => group.id === currentContext)
+              isRequestContext
                 ? "request"
-                : tasks && currentContext in tasks
+                : selectedTaskItem || (tasks && currentContext in tasks)
                   ? "task"
                   : "project"
             }
-            taskState={tasks?.[currentContext]?.state}
-            planId={contextGroups?.find((group) => group.id === currentContext)?.planId}
+            taskState={selectedTaskItem?.state ?? tasks?.[currentContext]?.state}
+            planId={liveContextGroups?.find((group) => group.id === currentContext)?.planId}
             taskStates={
               selectedPlanGroup && isRequestContext
-                ? selectedPlanGroup.tasks.map((t) => tasks?.[t.id]?.state ?? t.state)
+                ? selectedPlanGroup.tasks.map((t) => t.state)
                 : undefined
             }
+            blockedBy={selectedTaskBlockedBy}
             labels={labels.overviewActions}
           />
         </div>
       </div>
 
-      {/* Desktop view: ReactFlow canvas (md and up) */}
-      <div className="hidden md:block">
-        <FlowCanvas
-          nodes={nodes}
-          edges={edges}
-          edgeArtifacts={rawState.edgeArtifacts}
-          labels={labels}
-          lanes={hasLanes ? lanes : undefined}
-          contextId={canvasContextId}
-          contextKind={canvasContextKind}
+      {liveContextGroups && liveContextGroups.length > 0 && (
+        <PlanProgress
+          plans={liveContextGroups}
+          selectedPlanId={currentPlanId}
+          onSelectPlan={handlePlanChange}
+          usesIntegrationBranch={usesIntegrationBranch}
         />
-      </div>
+      )}
 
-      {/* Mobile view: stage cards list (below md) */}
-      {hasLanes ? (
-        <div className="flex flex-col gap-4 md:hidden" data-testid="mobile-stage-groups">
-          {mobileGroups.map((group) => (
-            <div key={group.laneId} className="flex flex-col gap-2">
-              <h3
-                data-testid={`mobile-lane-title-${group.laneId}`}
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                {group.title}
-              </h3>
-              <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {group.stages.map((s) => {
-                  const isBrowserQaDimmed = s === "browser-qa" && statusOf("browser-qa") === "idle"
-                  const isReleaseDimmed =
-                    (s === "push" || s === "deployment") &&
-                    statusOf("push") === "idle" &&
-                    statusOf("deployment") === "idle"
-                  const isDimmed = isBrowserQaDimmed || isReleaseDimmed
-                  return (
-                    <div key={s} className={isDimmed ? "opacity-50" : ""}>
-                      <AgentNode
-                        stage={s}
-                        stageLabel={stageLabel(s)}
-                        status={statusOf(s)}
-                        statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-                        cli={nodes[s]?.cli}
-                        role={nodes[s]?.role}
-                        usage={nodes[s]?.usage}
-                      />
-                    </div>
-                  )
-                })}
-              </ol>
-            </div>
-          ))}
-        </div>
+      {hideStageDiagram ? (
+        <p
+          data-testid="select-plan-hint"
+          className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
+        >
+          Chọn một plan để xem sơ đồ
+        </p>
       ) : (
-        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
-          {MISSION_STAGES.map((s) => (
-            <AgentNode
-              key={s}
-              stage={s}
-              stageLabel={stageLabel(s)}
-              status={statusOf(s)}
-              statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-              cli={nodes[s]?.cli}
-              role={nodes[s]?.role}
-              usage={nodes[s]?.usage}
+        <>
+          {/* Desktop view: ReactFlow canvas (md and up) */}
+          <div className="hidden md:block">
+            <FlowCanvas
+              nodes={nodes}
+              edges={edges}
+              edgeArtifacts={rawState.edgeArtifacts}
+              labels={labels}
+              lanes={hasLanes ? diagramLanes : undefined}
+              contextId={canvasContextId}
+              contextKind={canvasContextKind}
             />
-          ))}
-        </ol>
+          </div>
+
+          {/* Mobile view: stage cards list (below md) */}
+          {hasLanes ? (
+            <div className="flex flex-col gap-4 md:hidden" data-testid="mobile-stage-groups">
+              {mobileGroups.map((group) => (
+                <div key={group.laneId} className="flex flex-col gap-2">
+                  <h3
+                    data-testid={`mobile-lane-title-${group.laneId}`}
+                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  >
+                    {group.title}
+                  </h3>
+                  <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {group.stages.map((s) => {
+                      const isBrowserQaDimmed = s === "browser-qa" && statusOf("browser-qa") === "idle"
+                      const isReleaseDimmed =
+                        (s === "push" || s === "deployment") &&
+                        statusOf("push") === "idle" &&
+                        statusOf("deployment") === "idle"
+                      const isDimmed = isBrowserQaDimmed || isReleaseDimmed
+                      return (
+                        <div key={s} className={isDimmed ? "opacity-50" : ""}>
+                          <AgentNode
+                            stage={s}
+                            stageLabel={stageLabel(s)}
+                            status={statusOf(s)}
+                            statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+                            cli={nodes[s]?.cli}
+                            role={nodes[s]?.role}
+                            usage={nodes[s]?.usage}
+                          />
+                        </div>
+                      )
+                    })}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
+              {MISSION_STAGES.map((s) => (
+                <AgentNode
+                  key={s}
+                  stage={s}
+                  stageLabel={stageLabel(s)}
+                  status={statusOf(s)}
+                  statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+                  cli={nodes[s]?.cli}
+                  role={nodes[s]?.role}
+                  usage={nodes[s]?.usage}
+                />
+              ))}
+            </ol>
+          )}
+        </>
       )}
       {edgeKeys.length > 0 && (
         <ul className="flex flex-col gap-1">

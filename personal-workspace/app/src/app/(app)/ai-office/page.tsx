@@ -112,13 +112,34 @@ export default async function AiOfficePage({
       }
     }
   }
+  const usesIntegrationBranch = Boolean(
+    project?.deployConfig &&
+      typeof project.deployConfig === "object" &&
+      typeof (project.deployConfig as { integrationBranch?: unknown }).integrationBranch === "string" &&
+      (project.deployConfig as { integrationBranch: string }).integrationBranch.trim().length > 0
+  )
   const contextGroups = activePlans
     .filter(({ owner }) => owner.id === project?.id)
     .map(({ plan, request }) => ({
       id: request.id,
       title: request.title,
       planId: plan.id,
-      tasks: tasks.filter((task) => task.planId === plan.id).map(({ id, key, title, state }) => ({ id, key, title, state })),
+      ...(plan.createdAt ? { createdAt: plan.createdAt } : {}),
+      tasks: tasks
+        .filter((task) => task.planId === plan.id)
+        .map(({ id, key, title, state, dependencies }) => ({
+          id,
+          key,
+          title,
+          state,
+          dependsOn: (dependencies ?? []).map(({ dependsOnTask }) => ({
+            key: dependsOnTask.key,
+            state: dependsOnTask.state,
+            ...("merged" in dependsOnTask && typeof dependsOnTask.merged === "boolean"
+              ? { merged: dependsOnTask.merged }
+              : {}),
+          })),
+        })),
     }))
 
   return (
@@ -160,6 +181,7 @@ export default async function AiOfficePage({
           initialContext={selectedRequest}
           contextGroups={contextGroups}
           contextStats={contextStats}
+          usesIntegrationBranch={usesIntegrationBranch}
           projectId={project.id}
           labels={t.aiOffice.mission}
         />
