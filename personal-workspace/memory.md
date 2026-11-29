@@ -209,3 +209,10 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Review final-review không hội tụ khi mỗi vòng là agent mới và mọi finding đều là "phải sửa": cần tách Must fix/Follow-up, bật `AI_OFFICE_SELECTIVE_RERUN=on` (delta review ~260k token thay vì ~800k) và dặn agy sửa cả lớp lỗi. Plan phải chốt trước các quyết định thiết kế mơ hồ, nếu không reviewer đảo qua đảo lại.
 - Bước `git` coi `node_modules/.vite` và `.vitest-cache` ở gốc worktree là "ngoài thư mục project"; `commitTaskBranch` giờ bỏ qua các thư mục cache này.
 - Container deploy của pipeline dùng compose và `app/.env` trong worktree tích hợp, project `mekong-contractors-app`; đặt biến bí mật vào đó (không phải `.env` ở repo chính) và tạo lại bằng `docker compose -p mekong-contractors-app -f <compose trong worktree> up -d --force-recreate --no-build`.
+
+## 2026-11-29: UX Overview AI Office (T1–T21)
+- `dependsOnTask` từ `listTasks`/`getPlanWithDetails` không select `planId`; UI tra `taskId -> planId` từ tập task của project khi cần nhãn plan của tiền đề.
+- Tab Releases đọc lịch sử deploy từ sự kiện `task.integrated` / `task.deployed` / `task.deployment_failed` / `stage.skipped` (`modules/ai-office/deploy-history.ts`), không từ bảng `AiOfficeRelease` (chỉ có phát hành thủ công).
+- Chuỗi hiển thị của AI Office đi qua `lib/i18n.ts` (vi và en); component mới nhận `labels`, mặc định tiếng Việt chỉ để test.
+- Hai node `browser-qa` chỉ vẽ khi task có `requiresUi && browserQaRequested` hoặc stage đã chạy; workflow `backend-feature` không chạy nó.
+
