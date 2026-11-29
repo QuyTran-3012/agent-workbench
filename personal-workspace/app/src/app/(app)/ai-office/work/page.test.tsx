@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listTasksService: vi.fn(),
   aiOfficeTaskRunGroupBy: vi.fn(),
   aiOfficeAgentRunFindMany: vi.fn(),
+  aiOfficeApprovalFindMany: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
   }),
@@ -23,6 +24,9 @@ vi.mock("@/server/db", () => ({
     },
     aiOfficeAgentRun: {
       findMany: mocks.aiOfficeAgentRunFindMany,
+    },
+    aiOfficeApproval: {
+      findMany: mocks.aiOfficeApprovalFindMany,
     },
   },
 }))
@@ -70,6 +74,7 @@ describe("AiOfficeWorkPage", () => {
     mocks.listPlansService.mockResolvedValue([])
     mocks.getPlanService.mockResolvedValue({ artifacts: [], tasks: [] })
     mocks.listTasksService.mockResolvedValue([])
+    mocks.aiOfficeApprovalFindMany.mockResolvedValue([])
   })
 
   test("rejects non-admin users with notFound", async () => {
@@ -248,5 +253,36 @@ describe("AiOfficeWorkPage", () => {
     ).replace(/<!-- -->/g, "")
     expect(htmlTask).toContain("TASK-2")
     expect(htmlTask).toContain("Target Task")
+  })
+
+  test("passes approved=true to PlanViewer when plan has an approval record", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "u-admin", role: "admin" })
+    mocks.listProjectsService.mockResolvedValue([])
+    mocks.listRequestsService.mockResolvedValue([
+      { id: "req-1", title: "Done Plan", body: "b", state: "PLANNED", projectId: "p1", createdAt: new Date() },
+    ])
+    mocks.listPlansService.mockResolvedValue([
+      { id: "plan-1", requestId: "req-1", planVersion: 1, digest: "a".repeat(64), status: "active", createdAt: new Date() },
+    ])
+    mocks.getPlanService.mockResolvedValue({
+      artifacts: [],
+      tasks: [{ id: "task-1", key: "TASK-1", title: "T1", phase: "impl", assignedRole: "developer", priority: "high", state: "COMPLETED", version: 1 }],
+    })
+    mocks.listTasksService.mockResolvedValue([
+      { id: "task-1", planId: "plan-1", key: "TASK-1", title: "T1", assignedRole: "developer", priority: "high", state: "COMPLETED", version: 1 },
+    ])
+    mocks.aiOfficeTaskRunGroupBy.mockResolvedValue([])
+    mocks.aiOfficeAgentRunFindMany.mockResolvedValue([])
+    mocks.aiOfficeApprovalFindMany.mockResolvedValue([{ targetId: "plan-1" }])
+
+    const html = renderToString(
+      await AiOfficeWorkPage({
+        searchParams: Promise.resolve({ tab: "plans" }),
+      })
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Đã duyệt")
+    expect(html).toContain("đã duyệt")
+    expect(html).not.toContain("Phê duyệt kế hoạch")
   })
 })

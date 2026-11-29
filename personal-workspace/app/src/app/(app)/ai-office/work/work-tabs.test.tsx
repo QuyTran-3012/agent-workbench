@@ -534,4 +534,157 @@ describe("WorkTabs", () => {
       root.unmount()
     })
   })
+
+  test("groups tasks by plan, sorts keys naturally, shows Vietnamese states and blockedBy", () => {
+    const groupedPlans: PlanData[] = [
+      {
+        id: "plan-active",
+        requestId: "req-a",
+        requestTitle: "P04 · Work Tab",
+        planVersion: 1,
+        digest: "a".repeat(64),
+        status: "active",
+        tasks: [],
+      },
+      {
+        id: "plan-done",
+        requestId: "req-b",
+        requestTitle: "P03 · Trang chủ",
+        planVersion: 1,
+        digest: "b".repeat(64),
+        status: "active",
+        tasks: [],
+      },
+    ]
+
+    const groupedTasks: WorkTaskItem[] = [
+      {
+        id: "t-1001",
+        key: "TASK-1001",
+        title: "Late task",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "medium",
+        state: "WAITING_APPROVAL",
+        version: 1,
+        planId: "plan-active",
+        dependencies: [
+          {
+            dependsOnTaskId: "t-301",
+            dependsOnTask: { id: "t-301", key: "TASK-301", title: "Dep", state: "RUNNING" },
+          },
+        ],
+      },
+      {
+        id: "t-101",
+        key: "TASK-101",
+        title: "Early task",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "APPROVED",
+        version: 1,
+        planId: "plan-active",
+      },
+      {
+        id: "t-done-1",
+        key: "TASK-201",
+        title: "Finished task",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "COMPLETED",
+        version: 1,
+        planId: "plan-done",
+      },
+    ]
+
+    const html = renderToString(
+      <WorkTabs
+        projects={[]}
+        initialRequests={[]}
+        initialPlans={groupedPlans}
+        initialTasks={groupedTasks}
+        initialTab="tasks"
+      />
+    ).replace(/<!-- -->/g, "")
+
+    // Group headers with n/N xong
+    expect(html).toContain("P04 · Work Tab")
+    expect(html).toContain("0/2 xong")
+    expect(html).toContain("P03 · Trang chủ")
+    expect(html).toContain("1/1 xong")
+
+    // Natural sort: TASK-101 appears before TASK-1001
+    expect(html.indexOf("TASK-101")).toBeLessThan(html.indexOf("TASK-1001"))
+
+    // Vietnamese state labels
+    expect(html).toContain("Sẵn sàng")
+    expect(html).toContain("Chờ duyệt")
+    expect(html).not.toContain(">WAITING_APPROVAL<")
+
+    // Blocked indicator
+    expect(html).toContain("Chờ TASK-301")
+
+    // Completed plan starts collapsed so its task is not rendered initially
+    expect(html).not.toContain("Finished task")
+  })
+
+  test("toggles collapsed plan group on click", async () => {
+    const dom = createMockDom("http://localhost:3000/ai-office/work?tab=tasks")
+    const donePlan: PlanData[] = [
+      {
+        id: "plan-done",
+        requestId: "req-done",
+        requestTitle: "Done Plan",
+        planVersion: 1,
+        digest: "c".repeat(64),
+        status: "active",
+      },
+    ]
+    const doneTasks: WorkTaskItem[] = [
+      {
+        id: "t-done",
+        key: "TASK-1",
+        title: "Completed Work",
+        phase: "implementation",
+        assignedRole: "developer",
+        priority: "high",
+        state: "COMPLETED",
+        version: 1,
+        planId: "plan-done",
+      },
+    ]
+
+    const root = createRoot(dom.container as unknown as HTMLElement)
+    await act(async () => {
+      root.render(
+        <WorkTabs
+          projects={[]}
+          initialRequests={[]}
+          initialPlans={donePlan}
+          initialTasks={doneTasks}
+          initialTab="tasks"
+        />
+      )
+    })
+
+    expect(dom.container.getText()).not.toContain("Completed Work")
+
+    const headerBtn = dom.container.findAll(
+      (el) => el.tagName === "BUTTON" && el.getText().includes("Done Plan")
+    )[0]
+    expect(headerBtn).toBeDefined()
+
+    await act(async () => {
+      headerBtn.dispatchEvent("click")
+    })
+
+    expect(dom.container.getText()).toContain("Completed Work")
+    expect(dom.container.getText()).toContain("Xong")
+
+    await act(async () => {
+      root.unmount()
+    })
+  })
 })

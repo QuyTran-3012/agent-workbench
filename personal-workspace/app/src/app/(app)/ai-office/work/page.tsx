@@ -139,6 +139,21 @@ export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
 
   const taskRunStatsMap = new Map<string, { runCount: number; maxStartedAt: Date | null }>()
   const lastFailedStageMap = new Map<string, string>()
+  const approvedPlanIds = new Set<string>()
+
+  if (currentPlanIds.size > 0) {
+    const planApprovals = await prisma.aiOfficeApproval.findMany({
+      where: {
+        scope: "plan",
+        targetId: { in: Array.from(currentPlanIds) },
+        action: "approve",
+      },
+      select: { targetId: true },
+    })
+    for (const row of planApprovals) {
+      approvedPlanIds.add(row.targetId)
+    }
+  }
 
   if (taskIds.length > 0) {
     const runStats = await prisma.aiOfficeTaskRun.groupBy({
@@ -191,6 +206,7 @@ export default async function AiOfficeWorkPage(props?: AiOfficeWorkPageProps) {
 
   const initialPlans = plansWithTasks.map((plan) => ({
     ...plan,
+    approved: approvedPlanIds.has(plan.id),
     runCount: plan.tasks.reduce(
       (sum, task) => sum + (taskRunStatsMap.get(task.id)?.runCount ?? 0),
       0

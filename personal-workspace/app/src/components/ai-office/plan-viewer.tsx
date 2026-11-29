@@ -14,6 +14,7 @@ import {
 import { ApprovalDialog } from "./approval-dialog"
 import { ArtifactViewer } from "./artifact-viewer"
 import { shortId } from "@/modules/ai-office/display-name"
+import { computePlanProgress } from "@/modules/ai-office/plan-progress"
 import type { PlanTaskItem } from "@/modules/ai-office/run-all-plan"
 import {
   clearRunAllTasks,
@@ -45,6 +46,7 @@ export interface PlanData {
   createdAt?: string
   artifacts?: PlanArtifactItem[]
   tasks?: PlanTaskItem[]
+  approved?: boolean
   approvals?: unknown[]
 }
 
@@ -290,7 +292,11 @@ export function PlanViewer({
     })
   }
 
-  const isApproved = currentPlan.tasks?.some((t) => t.state === "APPROVED")
+  const hasApprovedTask = Boolean(currentPlan.tasks?.some((t) => t.state === "APPROVED"))
+  const hasApprovalRecord =
+    Boolean(currentPlan.approved) ||
+    (Array.isArray(currentPlan.approvals) && currentPlan.approvals.length > 0)
+  const isApproved = hasApprovalRecord || hasApprovedTask
   const canRewrite = (currentPlan.tasks ?? []).every((t) => REWRITABLE_STATES.has(t.state))
 
   return (
@@ -310,12 +316,20 @@ export function PlanViewer({
           disabled={runningPlanId !== null}
           className="w-full sm:w-80 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2 dark:[color-scheme:dark] [color-scheme:light]"
         >
-          {plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.requestTitle ?? shortId(p.requestId)}
-              {typeof p.runCount === "number" ? ` · ${p.runCount} lần chạy` : ""}
-            </option>
-          ))}
+          {plans.map((p) => {
+            const progress = computePlanProgress({
+              id: p.id,
+              title: p.requestTitle ?? shortId(p.requestId),
+              tasks: p.tasks ?? [],
+            })
+            return (
+              <option key={p.id} value={p.id}>
+                {p.requestTitle ?? shortId(p.requestId)}
+                {typeof p.runCount === "number" ? ` · ${p.runCount} lần chạy` : ""}
+                {` · ${progress.completed}/${progress.total}`}
+              </option>
+            )
+          })}
         </select>
       )}
 
@@ -362,15 +376,22 @@ export function PlanViewer({
               </button>
             )
           )}
-          <button
-            type="button"
-            onClick={() => setIsApprovalOpen(true)}
-            disabled={!currentPlan.tasks?.length}
-            className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-xs"
-          >
-            <CheckCircle className="w-4 h-4" />
-            {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
-          </button>
+          {hasApprovalRecord ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+              <CheckCircle className="w-4 h-4" />
+              Đã duyệt
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsApprovalOpen(true)}
+              disabled={!currentPlan.tasks?.length}
+              className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-xs"
+            >
+              <CheckCircle className="w-4 h-4" />
+              {isApproved ? "Cập nhật phê duyệt" : "Phê duyệt kế hoạch"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -383,7 +404,7 @@ export function PlanViewer({
             disabled={
               runningPlanId !== null
                 ? runningPlanId !== currentPlan.id
-                : !isApproved || currentPlan.status !== "active"
+                : !hasApprovedTask || currentPlan.status !== "active"
             }
             className="disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs"
           >

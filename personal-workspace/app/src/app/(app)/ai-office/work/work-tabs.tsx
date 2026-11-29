@@ -2,12 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Layers, FileText, ListTodo, Plus, ArrowRight } from "lucide-react"
+import { Layers, FileText, ListTodo, Plus, ArrowRight, ChevronDown, ChevronRight } from "lucide-react"
 import { IntakeForm, type IntakePlanResult } from "@/components/ai-office/intake-form"
 import { PlanViewer, type PlanData } from "@/components/ai-office/plan-viewer"
 import { TaskDetail, type TaskDetailProps } from "@/components/ai-office/task-detail"
 import { shortId } from "@/modules/ai-office/display-name"
+import { computeBlockedBy, computePlanProgress } from "@/modules/ai-office/plan-progress"
 import { clearFinishedRunAllTasks } from "@/modules/ai-office/run-all-store"
+import { compareTaskKeys, formatTaskStateLabel } from "@/modules/ai-office/task-sort"
 
 export interface WorkRequestItem {
   id: string
@@ -111,11 +113,83 @@ export function WorkTabs({
 
   const [taskPlanId, setTaskPlanId] = React.useState("")
   const [showCancelled, setShowCancelled] = React.useState(false)
+  const [toggledPlanGroups, setToggledPlanGroups] = React.useState<Record<string, boolean>>({})
   const tasks = allTasks.filter(
     (t) =>
       (showCancelled || t.state !== "CANCELLED") &&
       (!taskPlanId || (t as { planId?: string }).planId === taskPlanId)
   )
+
+  const planTaskDepsById = React.useMemo(() => {
+    const map = new Map<string, WorkTaskItem["dependencies"]>()
+    for (const plan of plans) {
+      for (const t of plan.tasks ?? []) {
+        if (t.dependencies) {
+          map.set(
+            t.id,
+            t.dependencies as WorkTaskItem["dependencies"]
+          )
+        }
+      }
+    }
+    return map
+  }, [plans])
+
+  const taskGroups = React.useMemo(() => {
+    const planById = new Map(plans.map((p, idx) => [p.id, { plan: p, order: idx }]))
+    const grouped = new Map<string, WorkTaskItem[]>()
+    for (const task of tasks) {
+      const groupId = task.planId ?? "__other__"
+      const list = grouped.get(groupId)
+      if (list) {
+        list.push(task)
+      } else {
+        grouped.set(groupId, [task])
+      }
+    }
+
+    const allByPlan = new Map<string, WorkTaskItem[]>()
+    for (const task of allTasks) {
+      const groupId = task.planId ?? "__other__"
+      const list = allByPlan.get(groupId)
+      if (list) {
+        list.push(task)
+      } else {
+        allByPlan.set(groupId, [task])
+      }
+    }
+
+    return Array.from(grouped.entries())
+      .sort(([idA], [idB]) => {
+        const orderA = planById.get(idA)?.order ?? Number.MAX_SAFE_INTEGER
+        const orderB = planById.get(idB)?.order ?? Number.MAX_SAFE_INTEGER
+        return orderA - orderB
+      })
+      .map(([groupId, groupTasks]) => {
+        const planEntry = planById.get(groupId)?.plan
+        const title = planEntry
+          ? (planEntry.requestTitle ?? shortId(planEntry.requestId))
+          : "Kế hoạch khác"
+        const sortedTasks = [...groupTasks].sort((a, b) => compareTaskKeys(a.key, b.key))
+        const fullGroupTasks = allByPlan.get(groupId) ?? sortedTasks
+        const progress = computePlanProgress({
+          id: groupId,
+          title,
+          tasks: fullGroupTasks,
+        })
+        const defaultCollapsed =
+          fullGroupTasks.length > 0 &&
+          fullGroupTasks.every((t) => t.state === "COMPLETED" || t.state === "CANCELLED")
+        return {
+          id: groupId,
+          title,
+          tasks: sortedTasks,
+          completed: progress.completed,
+          total: progress.total,
+          defaultCollapsed,
+        }
+      })
+  }, [allTasks, plans, tasks])
 
   const [selectedPlanId, setSelectedPlanId] = React.useState<string | undefined>(() =>
     initialPlanId && initialPlans.some((p) => p.id === initialPlanId)
@@ -420,47 +494,101 @@ export function WorkTabs({
                 </div>
               </div>
 
-              {tasks.length > 0 ? (
-                <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {tasks.map((task) => (
-                    <div
-                      key={task.id}
-                      onClick={() => handleSelectTask(task)}
-                      className="py-3.5 flex items-center justify-between gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-3 rounded-lg cursor-pointer transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
-                          {task.key}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 break-words">
-                            {task.title}
-                          </p>
-                          <p className="text-[10px] text-neutral-500">
-                            Vai trò: {task.assignedRole} •{" "}
-                            {(task.runCount ?? 0) > 0
-                              ? `Đã chạy ${task.runCount} lần${task.lastFailedStage ? ` · lỗi ở ${task.lastFailedStage}` : ""}`
-                              : "Chưa chạy"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded font-medium ${
-                            task.state === "APPROVED"
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                              : task.state === "WAITING_APPROVAL"
-                              ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                              : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
-                          }`}
+              {taskGroups.length > 0 ? (
+                <div className="space-y-4">
+                  {taskGroups.map((group) => {
+                    const isCollapsed = toggledPlanGroups[group.id] ?? group.defaultCollapsed
+                    return (
+                      <div key={group.id} className="space-y-1">
+                        <button
+                          type="button"
+                          aria-expanded={!isCollapsed}
+                          onClick={() =>
+                            setToggledPlanGroups((prev) => ({
+                              ...prev,
+                              [group.id]: !isCollapsed,
+                            }))
+                          }
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-left transition-colors"
                         >
-                          {task.state}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
+                          <span className="flex items-center gap-2 min-w-0">
+                            {isCollapsed ? (
+                              <ChevronRight className="w-4 h-4 text-neutral-500 shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-neutral-500 shrink-0" />
+                            )}
+                            <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 truncate">
+                              {group.title}
+                            </span>
+                          </span>
+                          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 shrink-0">
+                            {group.completed}/{group.total} xong
+                          </span>
+                        </button>
+
+                        {!isCollapsed && (
+                          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                            {group.tasks.map((task) => {
+                              const rawDeps = task.dependencies ?? planTaskDepsById.get(task.id)
+                              const depsForBlocked = rawDeps
+                                ?.map((d) => d.dependsOnTask)
+                                .filter((d): d is NonNullable<typeof d> => Boolean(d))
+                                .map((d) => ({ key: d.key, state: d.state }))
+                              const blockedBy =
+                                task.state === "COMPLETED" || task.state === "CANCELLED"
+                                  ? []
+                                  : computeBlockedBy(depsForBlocked)
+
+                              return (
+                                <div
+                                  key={task.id}
+                                  onClick={() => handleSelectTask(task)}
+                                  className="py-3.5 flex items-center justify-between gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 px-3 rounded-lg cursor-pointer transition-colors"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                                      {task.key}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-medium text-neutral-900 dark:text-neutral-100 break-words">
+                                        {task.title}
+                                      </p>
+                                      {blockedBy.length > 0 && (
+                                        <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                          Chờ {blockedBy.join(", ")}
+                                        </p>
+                                      )}
+                                      <p className="text-[10px] text-neutral-500">
+                                        Vai trò: {task.assignedRole} •{" "}
+                                        {(task.runCount ?? 0) > 0
+                                          ? `Đã chạy ${task.runCount} lần${task.lastFailedStage ? ` · lỗi ở ${task.lastFailedStage}` : ""}`
+                                          : "Chưa chạy"}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span
+                                      className={`text-[10px] px-2 py-0.5 rounded font-medium ${
+                                        task.state === "APPROVED"
+                                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                          : task.state === "WAITING_APPROVAL"
+                                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                          : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+                                      }`}
+                                    >
+                                      {formatTaskStateLabel(task.state)}
+                                    </span>
+                                    <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <p className="text-xs text-neutral-500 text-center py-8">

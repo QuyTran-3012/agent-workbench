@@ -303,4 +303,53 @@ describe("PlanViewer Component", () => {
       await runPromise
     }
   })
+
+  it("hides approve button and shows 'Đã duyệt' when plan already has an approval record", () => {
+    const completedPlan: PlanData = {
+      ...samplePlans[0],
+      approved: true,
+      tasks: [
+        {
+          ...samplePlans[0].tasks![0],
+          state: "COMPLETED",
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[completedPlan]} />).replace(/<!-- -->/g, "")
+    expect(html).toContain("Đã duyệt")
+    expect(html).toContain("đã duyệt")
+    expect(html).not.toContain("Phê duyệt kế hoạch")
+    expect(html).not.toContain("Cập nhật phê duyệt")
+  })
+
+  it("shows progress n/N in plan dropdown options", () => {
+    const plans: PlanData[] = [
+      {
+        ...samplePlans[0],
+        id: "plan-1",
+        requestTitle: "P03 · Trang chủ",
+        tasks: [
+          { ...samplePlans[0].tasks![0], id: "t1", key: "TASK-1", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t2", key: "TASK-2", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t3", key: "TASK-3", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t4", key: "TASK-4", state: "CANCELLED" },
+        ],
+      },
+      {
+        ...samplePlans[0],
+        id: "plan-2",
+        requestId: "req-2",
+        requestTitle: "P04 · Cài đặt",
+        tasks: [
+          { ...samplePlans[0].tasks![0], id: "t5", key: "TASK-5", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t6", key: "TASK-6", state: "WAITING_APPROVAL" },
+        ],
+      },
+    ]
+
+    const html = renderToString(<PlanViewer plans={plans} />).replace(/<!-- -->/g, "")
+    expect(html).toContain("P03 · Trang chủ · 3/3")
+    expect(html).toContain("P04 · Cài đặt · 1/2")
+  })
 })
