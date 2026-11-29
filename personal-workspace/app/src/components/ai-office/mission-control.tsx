@@ -29,7 +29,6 @@ import {
   DEFAULT_EXECUTION_STAGES,
   DEFAULT_PLANNING_STAGES,
   FlowCanvas,
-  FlowDetailsPanel,
   STAGE_LANE,
   type FlowCanvasLabels,
   type FlowSelection,
@@ -585,29 +584,17 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   }, [log, scopedContextIds])
 
   const showTreeColumn = treePlans.length > 0 || !isProjectContext
-  const showDetailsColumn = !hideStageDiagram && Boolean(flowSelection)
   const selectedNodeHistoryKey =
     !hideStageDiagram && flowSelection?.type === "node" && canvasContextId
       ? `${canvasContextId}:${flowSelection.stage}`
       : null
 
-  // Three columns need 300 + 420 + 340 + 32px gaps = 1092px (~1380px viewport with sidebar).
   const workspaceGridClass = showTreeColumn
-    ? showDetailsColumn
-      ? "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] @min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]"
-      : "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
-    : showDetailsColumn
-      ? "grid min-w-0 grid-cols-1 items-start gap-4 @min-[776px]/workspace:grid-cols-[minmax(420px,1fr)_340px]"
-      : "grid min-w-0 grid-cols-1 items-start gap-4"
-
-  const rightPaneGridClass = showDetailsColumn
-    ? showTreeColumn
-      ? "grid min-w-0 grid-cols-1 items-start gap-4 @min-[1092px]/workspace:contents"
-      : "grid min-w-0 grid-cols-1 items-start gap-4 @min-[776px]/workspace:contents"
+    ? "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
     : "grid min-w-0 grid-cols-1 items-start gap-4"
 
   return (
-    <div className="@container/workspace flex min-w-0 w-full flex-col gap-4" data-testid="mission-control">
+    <div className="flex min-w-0 w-full flex-col gap-4" data-testid="mission-control">
       <div className="flex flex-col gap-1.5">
         <SummaryMetrics
           items={[
@@ -675,133 +662,112 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
           </aside>
         )}
 
-        <div className={rightPaneGridClass}>
-          <div
-            data-testid="mission-col-diagram"
-            className="flex min-w-0 flex-col gap-3"
-          >
-            {currentTaskId && (
-              <div className="flex items-center">
-                <button
-                  type="button"
-                  data-testid="plan-stages-link"
-                  onClick={() => {
-                    setSelectedTaskId("")
-                    setFlowSelection(null)
-                  }}
-                  className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  Giai đoạn plan: đã xong
-                </button>
-              </div>
-            )}
-
-            {hideStageDiagram ? (
-              <p
-                data-testid="select-plan-hint"
-                className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
+        <div
+          data-testid="mission-col-diagram"
+          className="flex min-w-0 flex-col gap-3"
+        >
+          {currentTaskId && (
+            <div className="flex items-center">
+              <button
+                type="button"
+                data-testid="plan-stages-link"
+                onClick={() => {
+                  setSelectedTaskId("")
+                  setFlowSelection(null)
+                }}
+                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
-                Chọn một plan để xem sơ đồ
-              </p>
-            ) : (
-              <>
-                {/* Desktop view: ReactFlow canvas (md and up) */}
-                <div className="hidden md:block">
-                  <FlowCanvas
-                    nodes={nodes}
-                    edges={flowEdges}
-                    edgeArtifacts={flowEdgeArtifacts}
-                    labels={labels}
-                    lanes={hasLanes ? diagramLanes : undefined}
-                    contextId={canvasContextId}
-                    contextKind={canvasContextKind}
-                    selected={flowSelection}
-                    onSelect={setFlowSelection}
-                    detailsInline={false}
-                    showBrowserQa={showBrowserQa}
-                  />
-                </div>
+                Giai đoạn plan: đã xong
+              </button>
+            </div>
+          )}
 
-                {/* Mobile view: stage cards list (below md) */}
-                {hasLanes ? (
-                  <div className="flex flex-col gap-4 md:hidden" data-testid="mobile-stage-groups">
-                    {mobileGroups.map((group) => (
-                      <div key={group.laneId} className="flex flex-col gap-2">
-                        <h3
-                          data-testid={`mobile-lane-title-${group.laneId}`}
-                          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                        >
-                          {group.title}
-                        </h3>
-                        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {group.stages.map((s) => {
-                            const isBrowserQaDimmed = s === "browser-qa" && statusOf("browser-qa") === "idle"
-                            const isReleaseDimmed =
-                              (s === "push" || s === "deployment") &&
-                              statusOf("push") === "idle" &&
-                              statusOf("deployment") === "idle"
-                            const isDimmed = isBrowserQaDimmed || isReleaseDimmed
-                            return (
-                              <div key={s} className={isDimmed ? "opacity-50" : ""}>
-                                <AgentNode
-                                  stage={s}
-                                  stageLabel={stageLabel(s)}
-                                  status={statusOf(s)}
-                                  statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-                                  cli={nodes[s]?.cli}
-                                  role={nodes[s]?.role}
-                                  usage={nodes[s]?.usage}
-                                />
-                              </div>
-                            )
-                          })}
-                        </ol>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
-                    {MISSION_STAGES.map((s) => (
-                      <AgentNode
-                        key={s}
-                        stage={s}
-                        stageLabel={stageLabel(s)}
-                        status={statusOf(s)}
-                        statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-                        cli={nodes[s]?.cli}
-                        role={nodes[s]?.role}
-                        usage={nodes[s]?.usage}
-                      />
-                    ))}
-                  </ol>
-                )}
-              </>
-            )}
-          </div>
-
-          {showDetailsColumn && flowSelection && (
-            <aside
-              data-testid="mission-col-details"
-              className="w-full min-w-0"
+          {hideStageDiagram ? (
+            <p
+              data-testid="select-plan-hint"
+              className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
             >
-              <FlowDetailsPanel
-                selection={flowSelection}
-                nodes={nodes}
-                edges={flowEdges}
-                edgeArtifacts={flowEdgeArtifacts}
-                labels={labels}
-                contextId={canvasContextId}
-                contextKind={canvasContextKind}
-                latestAttempt={
-                  selectedNodeHistoryKey
-                    ? latestAttemptInfo?.key === selectedNodeHistoryKey
-                      ? latestAttemptInfo.attempt
-                      : null
-                    : undefined
-                }
-                onClose={() => setFlowSelection(null)}
-              />
-            </aside>
+              Chọn một plan để xem sơ đồ
+            </p>
+          ) : (
+            <>
+              {/* Desktop view: ReactFlow canvas (md and up) */}
+              <div className="hidden md:block">
+                <FlowCanvas
+                  nodes={nodes}
+                  edges={flowEdges}
+                  edgeArtifacts={flowEdgeArtifacts}
+                  labels={labels}
+                  lanes={hasLanes ? diagramLanes : undefined}
+                  contextId={canvasContextId}
+                  contextKind={canvasContextKind}
+                  selected={flowSelection}
+                  onSelect={setFlowSelection}
+                  latestAttempt={
+                    selectedNodeHistoryKey
+                      ? latestAttemptInfo?.key === selectedNodeHistoryKey
+                        ? latestAttemptInfo.attempt
+                        : null
+                      : undefined
+                  }
+                  showBrowserQa={showBrowserQa}
+                />
+              </div>
+
+              {/* Mobile view: stage cards list (below md) */}
+              {hasLanes ? (
+                <div className="flex flex-col gap-4 md:hidden" data-testid="mobile-stage-groups">
+                  {mobileGroups.map((group) => (
+                    <div key={group.laneId} className="flex flex-col gap-2">
+                      <h3
+                        data-testid={`mobile-lane-title-${group.laneId}`}
+                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                      >
+                        {group.title}
+                      </h3>
+                      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {group.stages.map((s) => {
+                          const isBrowserQaDimmed = s === "browser-qa" && statusOf("browser-qa") === "idle"
+                          const isReleaseDimmed =
+                            (s === "push" || s === "deployment") &&
+                            statusOf("push") === "idle" &&
+                            statusOf("deployment") === "idle"
+                          const isDimmed = isBrowserQaDimmed || isReleaseDimmed
+                          return (
+                            <div key={s} className={isDimmed ? "opacity-50" : ""}>
+                              <AgentNode
+                                stage={s}
+                                stageLabel={stageLabel(s)}
+                                status={statusOf(s)}
+                                statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+                                cli={nodes[s]?.cli}
+                                role={nodes[s]?.role}
+                                usage={nodes[s]?.usage}
+                              />
+                            </div>
+                          )
+                        })}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
+                  {MISSION_STAGES.map((s) => (
+                    <AgentNode
+                      key={s}
+                      stage={s}
+                      stageLabel={stageLabel(s)}
+                      status={statusOf(s)}
+                      statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
+                      cli={nodes[s]?.cli}
+                      role={nodes[s]?.role}
+                      usage={nodes[s]?.usage}
+                    />
+                  ))}
+                </ol>
+              )}
+            </>
           )}
         </div>
       </div>

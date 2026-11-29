@@ -781,7 +781,7 @@ describe("MissionControl", () => {
     expect(htmlProject).toContain("Nhật ký (0)")
   })
 
-  it("uses three-column layout with FlowDetailsPanel hidden until a stage is selected and rendered in column 3 when selected", () => {
+  it("uses two-column layout with compact details bar inside the flow frame when selected and no third column", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -791,10 +791,32 @@ describe("MissionControl", () => {
       },
     ]
 
-    // Hidden by default -> no column 3, column 2 uses remaining width
+    const richState = projectEvents(initialMissionState(), [
+      ev(
+        "1",
+        "run.started",
+        {
+          stage: "requirements",
+          cli: "claude",
+          role: "requirement-analyst",
+        },
+        "t1"
+      ),
+      ev(
+        "2",
+        "run.completed",
+        {
+          stage: "requirements",
+          usage: { inputTokens: 1500, outputTokens: 600, costUsd: 0.025 },
+        },
+        "t1"
+      ),
+    ])
+
+    // Hidden by default -> no column 3, no details bar, column 2 uses remaining width
     const htmlHidden = renderToString(
       <MissionControl
-        initialState={state}
+        initialState={richState}
         projectId="p"
         labels={labels}
         live={false}
@@ -808,11 +830,12 @@ describe("MissionControl", () => {
     expect(htmlHidden).toContain('data-testid="mobile-tree-toggle"')
     expect(htmlHidden).not.toContain('data-testid="mission-col-details"')
     expect(htmlHidden).not.toContain('data-testid="flow-details-panel"')
+    expect(htmlHidden).not.toContain('data-testid="stage-history"')
 
-    // With stage selected -> column 3 renders FlowDetailsPanel outside FlowCanvas and StageHistory appears below workspace & above ActivityTabs
+    // With stage selected -> details bar renders inside flow frame in column 2 (no column 3), StageHistory below workspace & above ActivityTabs
     const htmlSelected = renderToString(
       <MissionControl
-        initialState={state}
+        initialState={richState}
         projectId="p"
         labels={labels}
         live={false}
@@ -821,21 +844,32 @@ describe("MissionControl", () => {
         initialFlowSelection={{ type: "node", stage: "requirements" }}
       />
     )
-    expect(htmlSelected).toContain('data-testid="mission-col-details"')
+    expect(htmlSelected).not.toContain('data-testid="mission-col-details"')
     expect(htmlSelected).toContain('data-testid="flow-details-panel"')
+    expect(htmlSelected).toContain('data-testid="panel-node-cli"')
+    expect(htmlSelected).toContain("claude")
+    expect(htmlSelected).toContain('data-testid="panel-node-role"')
+    expect(htmlSelected).toContain("requirement-analyst")
+    expect(htmlSelected).toContain('data-testid="panel-node-usage"')
+    expect(htmlSelected).toContain("1,500 in / 600 out")
     expect(htmlSelected).not.toContain('data-testid="stage-attempts"')
     expect(htmlSelected).toContain('data-testid="stage-history"')
     expect(htmlSelected).toContain("Lịch sử chạy · requirements")
-    expect(htmlHidden).not.toContain('data-testid="stage-history"')
 
-    const workspaceEndIdx = htmlSelected.indexOf('data-testid="mission-col-details"')
+    const diagramColIdx = htmlSelected.indexOf('data-testid="mission-col-diagram"')
+    const frameIdx = htmlSelected.indexOf('data-testid="flow-frame"')
+    const barIdx = htmlSelected.indexOf('data-testid="flow-details-panel"')
+    const skeletonIdx = htmlSelected.indexOf('data-testid="flow-canvas-skeleton"')
     const historyIdx = htmlSelected.indexOf('data-testid="stage-history"')
     const activityIdx = htmlSelected.indexOf('data-testid="activity-tabs"')
-    expect(workspaceEndIdx).toBeGreaterThan(-1)
-    expect(historyIdx).toBeGreaterThan(workspaceEndIdx)
+    expect(diagramColIdx).toBeGreaterThan(-1)
+    expect(frameIdx).toBeGreaterThan(diagramColIdx)
+    expect(barIdx).toBeGreaterThan(frameIdx)
+    expect(skeletonIdx).toBeGreaterThan(barIdx)
+    expect(historyIdx).toBeGreaterThan(skeletonIdx)
     expect(activityIdx).toBeGreaterThan(historyIdx)
 
-    // With edge selected -> column 3 renders FlowDetailsPanel, StageHistory stays hidden
+    // With edge selected -> details bar renders inside flow frame, StageHistory stays hidden
     const htmlEdgeSelected = renderToString(
       <MissionControl
         initialState={state}
@@ -852,12 +886,13 @@ describe("MissionControl", () => {
         }}
       />
     )
+    expect(htmlEdgeSelected).not.toContain('data-testid="mission-col-details"')
     expect(htmlEdgeSelected).toContain('data-testid="flow-details-panel"')
     expect(htmlEdgeSelected).not.toContain('data-testid="stage-history"')
 
     expect(htmlSelected).toContain("lg:grid-cols-[300px_minmax(0,1fr)]")
-    expect(htmlSelected).toContain("@min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]")
-    expect(htmlSelected).toContain("@min-[1092px]/workspace:contents")
+    expect(htmlSelected).not.toContain("@min-[1092px]/workspace:grid-cols-[300px_minmax(420px,1fr)_340px]")
+    expect(htmlSelected).not.toContain("@min-[1092px]/workspace:contents")
   })
 
   it("controls Browser QA visibility from requiresUi, browserQaRequested, and projection status on desktop and mobile", () => {

@@ -7,6 +7,7 @@ import {
   DEFAULT_PLANNING_STAGES,
   FLOW_FIT_VIEW_OPTIONS,
   FlowCanvas,
+  FlowDetailsBar,
   FlowDetailsPanel,
   FlowStageNode,
   HandoffFlowEdge,
@@ -284,6 +285,7 @@ describe("FlowCanvas component", () => {
       />
     )
 
+    expect(html).toContain('data-testid="flow-frame"')
     expect(html).toContain('data-testid="flow-details-panel"')
     expect(html).toContain("Stage details")
     expect(html).toContain("Requirements")
@@ -293,10 +295,16 @@ describe("FlowCanvas component", () => {
     expect(html).toContain('data-testid="panel-node-role"')
     expect(html).toContain("requirement-analyst")
     expect(html).toContain('data-testid="panel-node-started-at"')
-    expect(html).toContain("2026-11-20T10:00:00.000Z")
+    expect(html).toContain('title="2026-11-20T10:00:00.000Z"')
     expect(html).toContain('data-testid="panel-node-usage"')
     expect(html).toContain("1,200 in / 800 out")
     expect(html).toContain("$0.0150")
+    expect(html.indexOf('data-testid="flow-details-panel"')).toBeGreaterThan(
+      html.indexOf('data-testid="flow-frame"')
+    )
+    expect(html.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+      html.indexOf('data-testid="flow-canvas-skeleton"')
+    )
   })
 
   it("handles edge click to show handoff summary with status and artifacts list", () => {
@@ -364,11 +372,8 @@ describe("FlowCanvas component", () => {
 
     expect(html).toContain('data-testid="flow-details-panel"')
     expect(html).toContain("Handoff summary")
+    expect(html).toContain('data-testid="panel-heading"')
     expect(html).toContain("Requirements → Architecture")
-    expect(html).toContain('data-testid="panel-edge-from"')
-    expect(html).toContain("Requirements")
-    expect(html).toContain('data-testid="panel-edge-to"')
-    expect(html).toContain("Architecture")
     expect(html).toContain('data-testid="panel-edge-status"')
     expect(html).toContain("Done")
     expect(html).toContain('data-testid="panel-edge-artifacts"')
@@ -413,17 +418,52 @@ describe("FlowCanvas component", () => {
     expect(onCloseSpy).toHaveBeenCalledTimes(1)
 
     // 2. FlowDetailsPanel close button click
-    const headerRow = panelEl.props.children[0]
-    const closeBtn = headerRow.props.children[1]
+    const closeBtn = panelEl.props.children[1]
     expect(closeBtn.props["data-testid"]).toBe("panel-close-btn")
     closeBtn.props.onClick()
     expect(onCloseSpy).toHaveBeenCalledTimes(2)
 
-    // 3. FlowCanvas without selection renders no details panel
+    // 2b. FlowDetailsBar alias delegates to the same compact bar
+    expect(FlowDetailsBar).toBe(FlowDetailsPanel)
+
+    // 3. FlowCanvas without selection renders no details panel and frame holds just the diagram
     const closedHtml = renderToString(
       <FlowCanvas nodes={{}} labels={labels} selected={null} />
     )
+    expect(closedHtml).toContain('data-testid="flow-frame"')
     expect(closedHtml).not.toContain('data-testid="flow-details-panel"')
+    expect(closedHtml).not.toContain("bg-muted/40 px-3 py-2")
+
+    // 3b. FlowCanvas forwards latestAttempt into the details bar when selected
+    const withLatestHtml = renderToString(
+      <FlowCanvas
+        nodes={{ requirements: { status: "completed", cli: "claude", role: "coder" } }}
+        labels={labels}
+        selected={{ type: "node", stage: "requirements" }}
+        latestAttempt={{
+          id: "run-3",
+          attempt: 3,
+          status: "succeeded",
+          cli: "claude",
+          role: "coder",
+          startedAt: "2026-11-28T10:10:00.000Z",
+          endedAt: "2026-11-28T10:10:54.000Z",
+          durationMs: 54000,
+          exitCode: 0,
+          errorKind: null,
+          reason: null,
+          skills: [],
+          inputTokens: 100,
+          outputTokens: 50,
+          cachedTokens: 0,
+          costUsd: null,
+          files: { prompt: true, outputs: [], stdout: true, stderr: false },
+          events: [],
+        }}
+      />
+    )
+    expect(withLatestHtml).toContain('data-testid="panel-latest-attempt"')
+    expect(withLatestHtml).toContain("Lần chạy #3 · Thành công · 54s")
 
     // 4. FlowCanvas with selection renders details panel
     const openHtml = renderToString(
@@ -480,7 +520,7 @@ describe("FlowCanvas component", () => {
     expect(latestHtml).toContain("Lần chạy #3 · Thành công · 54s")
   })
 
-  it("renders details panel docked below the diagram without overlay or max-h-[360px]", () => {
+  it("renders details bar inside the flow frame above the diagram without overlay or max-h-[360px]", () => {
     const html = renderToString(
       <FlowCanvas
         nodes={{ requirements: { status: "running" } }}
@@ -488,7 +528,12 @@ describe("FlowCanvas component", () => {
         selected={{ type: "node", stage: "requirements" }}
       />
     )
-    expect(html).toContain('data-testid="flow-details-panel"')
+    const frameIdx = html.indexOf('data-testid="flow-frame"')
+    const barIdx = html.indexOf('data-testid="flow-details-panel"')
+    const skeletonIdx = html.indexOf('data-testid="flow-canvas-skeleton"')
+    expect(frameIdx).toBeGreaterThan(-1)
+    expect(barIdx).toBeGreaterThan(frameIdx)
+    expect(skeletonIdx).toBeGreaterThan(barIdx)
     expect(html).not.toContain("inset-y-3")
     expect(html).not.toContain("absolute right-3")
     expect(html).not.toContain("max-h-[360px]")
@@ -916,7 +961,7 @@ describe("FlowCanvas component", () => {
       expect(html).toMatch(/style="height:\s*460px/)
     })
 
-    it("docks FlowDetailsPanel below the diagram as a normal block instead of an absolute overlay", () => {
+    it("docks FlowDetailsPanel inside the flow frame above the diagram with subtle surface and bottom border", () => {
       const html = renderToString(
         <FlowCanvas
           nodes={{ implementation: { status: "running" } }}
@@ -929,6 +974,11 @@ describe("FlowCanvas component", () => {
       expect(panelMatch).not.toBeNull()
       expect(panelMatch![1]).not.toContain("absolute")
       expect(panelMatch![1]).toContain("w-full")
+      expect(panelMatch![1]).toContain("border-b")
+      expect(panelMatch![1]).toContain("bg-muted/40")
+      expect(html.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+        html.indexOf('data-testid="flow-canvas-skeleton"')
+      )
     })
 
     it("caps fitView zoom at 1 and sizes planning-only canvas height from actual node rows without inflating full execution diagram", () => {

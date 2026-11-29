@@ -326,16 +326,29 @@ export interface FlowDetailsPanelProps {
   onClose: () => void
 }
 
+export type FlowDetailsBarProps = FlowDetailsPanelProps
+
+function formatShortLocalTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  })
+}
+
 function LatestAttemptBadge({ attempt }: { attempt: AgentRunAttempt }) {
   const line = formatLatestAttemptLine(attempt)
   return (
-    <p
+    <span
       data-testid="panel-latest-attempt"
       title={line}
-      className="truncate border-t pt-1.5 text-xs text-muted-foreground"
+      className="inline-flex max-w-full items-center truncate rounded border bg-background/80 px-2 py-0.5 text-xs font-medium text-foreground tabular-nums"
     >
       {line}
-    </p>
+    </span>
   )
 }
 
@@ -379,6 +392,9 @@ function LatestAttemptFetcher({
   return <LatestAttemptBadge attempt={fetched.attempt} />
 }
 
+/**
+ * Compact details bar rendered inside the stage flow frame when a node or edge is selected.
+ */
 export function FlowDetailsPanel({
   selection,
   nodes,
@@ -414,7 +430,7 @@ export function FlowDetailsPanel({
 
   return (
     <div
-      role="dialog"
+      role="region"
       aria-label={title}
       data-testid="flow-details-panel"
       tabIndex={-1}
@@ -424,120 +440,115 @@ export function FlowDetailsPanel({
           onClose()
         }
       }}
-      className="flex w-full flex-col gap-2 rounded-lg border bg-background p-4 shadow-xs"
+      className="flex w-full min-w-0 items-start justify-between gap-2 rounded-lg border-b bg-muted/40 px-3 py-2 text-xs"
     >
-      <div className="flex items-center justify-between border-b pb-2">
-        <div className="flex min-w-0 flex-col pr-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {title}
-          </span>
-          <span
-            data-testid="panel-heading"
-            className="truncate text-sm font-bold text-foreground"
-          >
-            {isNode ? (labels.stages[stage!] ?? stage) : `${fromLabel} → ${toLabel}`}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={closeLabel}
-          data-testid="panel-close-btn"
-          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </button>
-      </div>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+        {isNode ? (
+          <>
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                data-testid="panel-heading"
+                className="truncate text-sm font-semibold text-foreground"
+              >
+                {labels.stages[stage!] ?? stage}
+              </span>
+              <span
+                data-testid="panel-node-status"
+                className="inline-flex shrink-0 items-center rounded-full border bg-background px-2 py-0.5"
+              >
+                <span className="sr-only">{`${panelLabels.status ?? "Status"}: `}</span>
+                <StatusIndicator status={status!} label={statusLabel} />
+              </span>
+            </div>
 
-      {isNode && (
-        <dl className="flex flex-col gap-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">{panelLabels.status ?? "Status"}</dt>
-            <dd data-testid="panel-node-status">
-              <StatusIndicator status={status!} label={statusLabel} />
-            </dd>
-          </div>
-          {node?.cli && (
-            <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">{panelLabels.cli ?? "CLI"}</dt>
-              <dd data-testid="panel-node-cli" className="font-mono font-medium">
-                {node.cli}
-              </dd>
-            </div>
-          )}
-          {node?.role && (
-            <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">{panelLabels.role ?? "Role"}</dt>
-              <dd data-testid="panel-node-role" className="font-medium">
-                {node.role}
-              </dd>
-            </div>
-          )}
-          {node?.startedAt && (
-            <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">{panelLabels.startedAt ?? "Started at"}</dt>
-              <dd data-testid="panel-node-started-at" className="font-mono text-muted-foreground">
-                {node.startedAt}
-              </dd>
-            </div>
-          )}
-          {node?.usage && (
-            <div className="flex flex-col gap-0.5 border-t pt-1.5">
-              <dt className="text-muted-foreground">{panelLabels.usage ?? "Usage"}</dt>
-              <dd data-testid="panel-node-usage" className="text-muted-foreground">
-                <span>
-                  {`${node.usage.inputTokens.toLocaleString("en-US")} in / ${node.usage.outputTokens.toLocaleString("en-US")} out`}
+            {node?.cli && (
+              <span className="inline-flex items-baseline gap-1 text-xs">
+                <span className="text-muted-foreground">{`${panelLabels.cli ?? "CLI"}:`}</span>
+                <span data-testid="panel-node-cli" className="font-mono font-medium text-foreground">
+                  {node.cli}
                 </span>
-                {node.usage.costUsd !== null && (
-                  <span className="ml-1 font-semibold text-foreground">
-                    · ${node.usage.costUsd.toFixed(4)}
+              </span>
+            )}
+
+            {node?.role && (
+              <span className="inline-flex items-baseline gap-1 text-xs">
+                <span className="text-muted-foreground">{`${panelLabels.role ?? "Role"}:`}</span>
+                <span data-testid="panel-node-role" className="font-medium text-foreground">
+                  {node.role}
+                </span>
+              </span>
+            )}
+
+            {node?.startedAt && (
+              <span className="inline-flex items-baseline gap-1 text-xs">
+                <span className="text-muted-foreground">{`${panelLabels.startedAt ?? "Started at"}:`}</span>
+                <time
+                  dateTime={node.startedAt}
+                  title={node.startedAt}
+                  suppressHydrationWarning
+                  data-testid="panel-node-started-at"
+                  className="font-mono text-foreground tabular-nums"
+                >
+                  {formatShortLocalTime(node.startedAt)}
+                </time>
+              </span>
+            )}
+
+            {node?.usage && (
+              <span className="inline-flex items-baseline gap-1 text-xs">
+                <span className="text-muted-foreground">{`${panelLabels.usage ?? "Usage"}:`}</span>
+                <span data-testid="panel-node-usage" className="text-muted-foreground tabular-nums">
+                  <span>
+                    {`${node.usage.inputTokens.toLocaleString("en-US")} in / ${node.usage.outputTokens.toLocaleString("en-US")} out`}
                   </span>
-                )}
-              </dd>
+                  {node.usage.costUsd !== null && (
+                    <span className="ml-1 font-semibold text-foreground">
+                      · ${node.usage.costUsd.toFixed(4)}
+                    </span>
+                  )}
+                </span>
+              </span>
+            )}
+
+            {latestAttempt && <LatestAttemptBadge attempt={latestAttempt} />}
+            {latestAttempt === undefined && contextId && stage && (
+              <LatestAttemptFetcher
+                contextId={contextId}
+                contextKind={contextKind ?? "task"}
+                stage={stage}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                data-testid="panel-heading"
+                className="truncate text-sm font-semibold text-foreground"
+              >
+                {`${fromLabel} → ${toLabel}`}
+              </span>
+              <span
+                data-testid="panel-edge-status"
+                className="inline-flex shrink-0 items-center rounded-full border bg-background px-2 py-0.5"
+              >
+                <span className="sr-only">{`${panelLabels.status ?? "Status"}: `}</span>
+                <StatusIndicator status={edgeStatus!} label={edgeStatusLabel} />
+              </span>
             </div>
-          )}
-        </dl>
-      )}
 
-      {isNode && latestAttempt && <LatestAttemptBadge attempt={latestAttempt} />}
-      {isNode && latestAttempt === undefined && contextId && stage && (
-        <LatestAttemptFetcher
-          contextId={contextId}
-          contextKind={contextKind ?? "task"}
-          stage={stage}
-        />
-      )}
-
-      {!isNode && (
-        <dl className="flex flex-col gap-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">{panelLabels.from ?? "From"}</dt>
-            <dd data-testid="panel-edge-from" className="font-medium">
-              {fromLabel}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">{panelLabels.to ?? "To"}</dt>
-            <dd data-testid="panel-edge-to" className="font-medium">
-              {toLabel}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">{panelLabels.status ?? "Status"}</dt>
-            <dd data-testid="panel-edge-status" className="font-medium">
-              {edgeStatusLabel}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1 border-t pt-1.5">
-            <dt className="text-muted-foreground">{panelLabels.artifacts ?? "Artifacts"}</dt>
-            <dd>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted-foreground">{`${panelLabels.artifacts ?? "Artifacts"}:`}</span>
               {artifacts.length > 0 ? (
                 <ul
                   data-testid="panel-edge-artifacts"
-                  className="list-inside list-disc space-y-0.5 font-mono text-xs"
+                  className="flex min-w-0 flex-wrap items-center gap-1 font-mono text-xs"
                 >
                   {artifacts.map((art) => (
-                    <li key={art} className="truncate">
+                    <li
+                      key={art}
+                      className="max-w-full truncate rounded border bg-background/80 px-1.5 py-0.5 text-foreground"
+                    >
                       {art}
                     </li>
                   ))}
@@ -550,13 +561,25 @@ export function FlowDetailsPanel({
                   {panelLabels.noArtifacts ?? "None"}
                 </span>
               )}
-            </dd>
-          </div>
-        </dl>
-      )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={closeLabel}
+        data-testid="panel-close-btn"
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
     </div>
   )
 }
+
+export const FlowDetailsBar = FlowDetailsPanel
 
 export const FLOW_FIT_VIEW_OPTIONS = { maxZoom: 1 } as const
 const CANVAS_FIT_VIEW_OPTIONS = { ...FLOW_FIT_VIEW_OPTIONS, padding: 0.05 } as const
@@ -664,6 +687,7 @@ export interface FlowCanvasProps {
   contextId?: string
   contextKind?: "task" | "request"
   detailsInline?: boolean
+  latestAttempt?: AgentRunAttempt | null
   showBrowserQa?: boolean
 }
 
@@ -680,6 +704,7 @@ export function FlowCanvas({
   contextId,
   contextKind,
   detailsInline = true,
+  latestAttempt,
   showBrowserQa = true,
 }: FlowCanvasProps) {
   const [internalSelected, setInternalSelected] = useState<FlowSelection | null>(
@@ -856,77 +881,83 @@ export function FlowCanvas({
       className={`flex flex-col gap-3 ${className}`}
     >
       <div
-        ref={containerRef}
-        style={{ height: canvasHeight }}
-        className="relative w-full rounded-xl border bg-card/40"
+        data-testid="flow-frame"
+        className="flex w-full min-w-0 flex-col gap-2 rounded-xl border bg-card/40 p-2"
       >
-        {!isFlowInitialized && (
-          <div
-            data-testid="flow-canvas-skeleton"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
-          >
-            <div className="flex w-full items-center justify-around gap-4">
-              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-              <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
-            </div>
-          </div>
+        {detailsInline && currentSelection && (
+          <FlowDetailsPanel
+            selection={currentSelection}
+            nodes={nodes}
+            edges={edges}
+            edgeArtifacts={edgeArtifacts}
+            labels={labels}
+            contextId={contextId}
+            contextKind={contextKind}
+            latestAttempt={latestAttempt}
+            onClose={() => handleSelect(null)}
+          />
         )}
 
-        <ReactFlow
-          key={flowKey}
-          nodes={flowNodes}
-          edges={flowEdges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          fitView
-          fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
-          minZoom={FLOW_MIN_ZOOM}
-          maxZoom={FLOW_FIT_VIEW_OPTIONS.maxZoom}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          elementsSelectable={true}
-          panOnDrag={false}
-          zoomOnScroll={false}
-          zoomOnPinch={false}
-          zoomOnDoubleClick={false}
-          panOnScroll={false}
-          preventScrolling={false}
-          onInit={(instance) => {
-            flowInstanceRef.current = instance
-            setIsFlowInitialized(true)
-          }}
-          onNodeClick={(_evt, node) => {
-            if (node.type === "stageNode") {
-              handleSelect({ type: "node", stage: node.id })
-            }
-          }}
-          onEdgeClick={(_evt, edge) =>
-            handleSelect({
-              type: "edge",
-              edgeId: edge.id,
-              from: edge.source,
-              to: edge.target,
-            })
-          }
-          proOptions={{ hideAttribution: true }}
-        />
-      </div>
+        <div
+          ref={containerRef}
+          style={{ height: canvasHeight }}
+          className="relative w-full"
+        >
+          {!isFlowInitialized && (
+            <div
+              data-testid="flow-canvas-skeleton"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-around p-8"
+            >
+              <div className="flex w-full items-center justify-around gap-4">
+                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+                <div className="h-20 w-44 rounded-lg border border-border/50 bg-muted/40 animate-pulse motion-reduce:animate-none" />
+              </div>
+            </div>
+          )}
 
-      {detailsInline && currentSelection && (
-        <FlowDetailsPanel
-          selection={currentSelection}
-          nodes={nodes}
-          edges={edges}
-          edgeArtifacts={edgeArtifacts}
-          labels={labels}
-          contextId={contextId}
-          contextKind={contextKind}
-          onClose={() => handleSelect(null)}
-        />
-      )}
+          <ReactFlow
+            key={flowKey}
+            nodes={flowNodes}
+            edges={flowEdges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            fitView
+            fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
+            minZoom={FLOW_MIN_ZOOM}
+            maxZoom={FLOW_FIT_VIEW_OPTIONS.maxZoom}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            elementsSelectable={true}
+            panOnDrag={false}
+            zoomOnScroll={false}
+            zoomOnPinch={false}
+            zoomOnDoubleClick={false}
+            panOnScroll={false}
+            preventScrolling={false}
+            onInit={(instance) => {
+              flowInstanceRef.current = instance
+              setIsFlowInitialized(true)
+            }}
+            onNodeClick={(_evt, node) => {
+              if (node.type === "stageNode") {
+                handleSelect({ type: "node", stage: node.id })
+              }
+            }}
+            onEdgeClick={(_evt, edge) =>
+              handleSelect({
+                type: "edge",
+                edgeId: edge.id,
+                from: edge.source,
+                to: edge.target,
+              })
+            }
+            proOptions={{ hideAttribution: true }}
+          />
+        </div>
+      </div>
 
       {/* Accessible edge summary for SSR and assistive tech */}
       <div className="sr-only" data-testid="flow-edges-summary">
