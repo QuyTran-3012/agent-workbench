@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
-import { Position, type EdgeProps, type Node, type NodeProps } from "@xyflow/react"
+import { Position, ReactFlowProvider, type EdgeProps, type Node, type NodeProps } from "@xyflow/react"
 
 import {
   DEFAULT_EXECUTION_STAGES,
@@ -45,7 +45,7 @@ const labels: FlowCanvasLabels = {
     running: "Running",
     completed: "Completed",
     failed: "Failed",
-    blocked: "Blocked",
+    blocked: "Needs you",
   },
   edge: {
     idle: "Idle",
@@ -88,7 +88,7 @@ const viLabels: FlowCanvasLabels = {
     running: "Đang chạy",
     completed: "Hoàn tất",
     failed: "Lỗi",
-    blocked: "Bị chặn",
+    blocked: "Cần bạn",
   },
   edge: {
     idle: "Chờ",
@@ -931,6 +931,118 @@ describe("FlowCanvas component", () => {
         />
       )
       expect(html).not.toContain('data-testid="flow-details-panel"')
+    })
+  })
+
+  describe("Stage status palette and edge colors", () => {
+    it("renders distinct accessible styles for all 5 stage statuses in FlowStageNode", () => {
+      const renderNode = (status: FlowStageNodeData["status"], isSelected = false) =>
+        renderToString(
+          <ReactFlowProvider>
+            <FlowStageNode
+              id="implementation"
+              type="stageNode"
+              selected={isSelected}
+              zIndex={0}
+              selectable={true}
+              deletable={false}
+              draggable={false}
+              isConnectable={false}
+              positionAbsoluteX={0}
+              positionAbsoluteY={0}
+              dragging={false}
+              data={{
+                stage: "implementation",
+                stageLabel: "Triển khai code",
+                status,
+                statusLabel: viLabels.status[status],
+                isSelected,
+              }}
+            />
+          </ReactFlowProvider>
+        )
+
+      const runningHtml = renderNode("running")
+      expect(runningHtml).toContain("bg-teal-50/90")
+      expect(runningHtml).toContain("border-2")
+      expect(runningHtml).toContain("border-primary")
+      expect(runningHtml).toContain("animate-pulse")
+      expect(runningHtml).toContain("motion-reduce:animate-none")
+      expect(runningHtml).toContain("Đang chạy")
+
+      const completedHtml = renderNode("completed")
+      expect(completedHtml).toContain("bg-emerald-50/90")
+      expect(completedHtml).toContain("border-l-4")
+      expect(completedHtml).toContain("border-l-emerald-600")
+      expect(completedHtml).toContain("Hoàn tất")
+
+      const failedHtml = renderNode("failed")
+      expect(failedHtml).toContain("bg-red-50/90")
+      expect(failedHtml).toContain("border-2")
+      expect(failedHtml).toContain("border-destructive")
+      expect(failedHtml).toContain('text-destructive">Triển khai code')
+      expect(failedHtml).toContain("Lỗi")
+
+      const blockedHtml = renderNode("blocked")
+      expect(blockedHtml).toContain("bg-amber-50/90")
+      expect(blockedHtml).toContain("border-dashed")
+      expect(blockedHtml).toContain("border-amber-500")
+      expect(blockedHtml).toContain("animate-pulse")
+      expect(blockedHtml).toContain("motion-reduce:animate-none")
+      expect(blockedHtml).toContain("Cần bạn")
+
+      const idleHtml = renderNode("idle")
+      expect(idleHtml).toContain("bg-card")
+      expect(idleHtml).toContain("border-border")
+      expect(idleHtml).toContain("Chờ")
+
+      // Selected node keeps strong focus/selection ring along with status surface
+      const selectedFailedHtml = renderNode("failed", true)
+      expect(selectedFailedHtml).toContain("ring-2")
+      expect(selectedFailedHtml).toContain("ring-primary")
+      expect(selectedFailedHtml).toContain("bg-red-50/90")
+    })
+
+    it("colors HandoffFlowEdge by outgoing stage status (completed green, running animated teal dashes, failed red, blocked amber, idle grey)", () => {
+      const renderEdge = (fromStatus: FlowStageNodeData["status"], status: "idle" | "transferring" | "completed" | "failed" = "idle") =>
+        renderToString(
+          <svg>
+            <HandoffFlowEdge
+              id="implementation->verification"
+              source="implementation"
+              target="verification"
+              sourceX={0}
+              sourceY={0}
+              targetX={100}
+              targetY={0}
+              sourcePosition={Position.Right}
+              targetPosition={Position.Left}
+              data={{
+                status,
+                from: "implementation",
+                to: "verification",
+                fromStatus,
+              }}
+            />
+          </svg>
+        )
+
+      const completedEdge = renderEdge("completed")
+      expect(completedEdge).toContain("#10b981")
+
+      const runningEdge = renderEdge("running")
+      expect(runningEdge).toContain("#14b8a6")
+      expect(runningEdge).toContain("stroke-dasharray:6 4")
+      expect(runningEdge).toContain("motion-reduce:animate-none")
+
+      const failedEdge = renderEdge("failed")
+      expect(failedEdge).toContain("#ef4444")
+
+      const blockedEdge = renderEdge("blocked")
+      expect(blockedEdge).toContain("#f59e0b")
+
+      const idleEdge = renderEdge("idle")
+      expect(idleEdge).toContain("#94a3b8")
     })
   })
 })

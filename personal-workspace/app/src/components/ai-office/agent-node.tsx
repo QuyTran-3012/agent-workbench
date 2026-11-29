@@ -1,5 +1,5 @@
 import type { NodeStatus, NodeUsage } from "@/modules/ai-office/event-projection"
-import { StatusIndicator } from "./status-indicator"
+import { NODE_STATUS_STYLE, StatusIndicator } from "./status-indicator"
 
 export interface AgentNodeProps {
   stage: string
@@ -12,19 +12,21 @@ export interface AgentNodeProps {
 }
 
 export function AgentNode({ stage, stageLabel, status, statusLabel, cli, role, usage }: AgentNodeProps) {
-  const ring =
-    status === "running"
-      ? "border-primary animate-pulse motion-reduce:animate-none"
-      : status === "failed"
-        ? "border-destructive"
-        : ""
+  const statusStyle = NODE_STATUS_STYLE[status]
   return (
     <li
       tabIndex={0}
       data-testid={`node-${stage}`}
-      className={`flex min-w-0 flex-col gap-1 rounded-lg border p-3 focus-visible:outline-2 focus-visible:outline-ring ${ring}`}
+      data-status={status}
+      className={`relative flex min-w-0 flex-col gap-1 rounded-lg p-3 focus-visible:outline-2 focus-visible:outline-ring ${statusStyle.card}`}
     >
-      <span className="truncate text-sm font-semibold">{stageLabel}</span>
+      {status === "running" && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px rounded-[inherit] ring-2 ring-primary/45 animate-pulse motion-reduce:animate-none"
+        />
+      )}
+      <span className={`truncate text-sm font-semibold ${statusStyle.title}`.trim()}>{stageLabel}</span>
       <StatusIndicator status={status} label={statusLabel} />
       {(cli || role) && (
         <span className="truncate text-xs text-muted-foreground">{[role, cli].filter(Boolean).join(" / ")}</span>

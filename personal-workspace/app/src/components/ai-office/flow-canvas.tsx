@@ -20,7 +20,7 @@ import type {
   NodeUsage,
   StageNode,
 } from "@/modules/ai-office/event-projection"
-import { StatusIndicator } from "./status-indicator"
+import { NODE_STATUS_STYLE, StatusIndicator } from "./status-indicator"
 import { StageAttempts, type StageAttemptsLabels } from "./stage-attempts"
 
 export type LaneId = "planning" | "execution" | "browser-qa" | "release"
@@ -127,14 +127,10 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
     caption,
   } = data
 
-  const ring = isSelected
-    ? "border-primary ring-2 ring-primary shadow-sm"
-    : status === "running"
-      ? "border-primary ring-2 ring-primary animate-pulse motion-reduce:animate-none"
-      : status === "failed"
-        ? "border-destructive"
-        : "border-border"
-
+  const statusStyle = NODE_STATUS_STYLE[status]
+  const selectedClass = isSelected
+    ? "ring-2 ring-primary ring-offset-2 ring-offset-background shadow-md"
+    : ""
   const dimmedClass = isDimmed ? "opacity-50" : ""
 
   const handleClick = () => {
@@ -157,8 +153,14 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
           handleClick()
         }
       }}
-      className={`flex min-w-[150px] max-w-[168px] cursor-pointer flex-col gap-0.5 rounded-md border bg-card px-2.5 py-2 text-card-foreground shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${ring} ${dimmedClass}`}
+      className={`relative flex min-w-[150px] max-w-[168px] cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-2 shadow-xs transition-shadow focus-visible:outline-2 focus-visible:outline-ring ${statusStyle.card} ${selectedClass} ${dimmedClass}`}
     >
+      {status === "running" && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px rounded-[inherit] ring-2 ring-primary/45 animate-pulse motion-reduce:animate-none"
+        />
+      )}
       <Handle
         type="target"
         position={Position.Left}
@@ -171,7 +173,9 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
         id="top"
         className="!size-2.5 !rounded-full !border-2 !border-card !bg-muted-foreground opacity-80 transition-transform hover:scale-125"
       />
-      <span className="truncate text-[13px] font-semibold leading-tight">{stageLabel}</span>
+      <span className={`truncate text-[13px] font-semibold leading-tight ${statusStyle.title}`.trim()}>
+        {stageLabel}
+      </span>
       <StatusIndicator status={status} label={statusLabel} />
       {caption && (
         <span
@@ -208,6 +212,14 @@ export function FlowStageNode({ data }: NodeProps<Node<FlowStageNodeData>>) {
   )
 }
 
+const EDGE_STROKE = {
+  completed: "#10b981", // green
+  running: "#14b8a6",   // teal
+  failed: "#ef4444",    // red
+  blocked: "#f59e0b",   // amber
+  idle: "#94a3b8",      // grey
+} as const
+
 export function HandoffFlowEdge({
   id,
   sourceX,
@@ -236,22 +248,33 @@ export function HandoffFlowEdge({
   const to = (data?.to as string) ?? ""
   const fromStatus = data?.fromStatus as NodeStatus | undefined
   const isNeutralEdge = from === "git" && to === "final-review"
-  const isSourcePending = fromStatus === "idle"
-  const isAnimated = !isNeutralEdge && status === "transferring"
   const onSelect = data?.onSelect as
     | ((edgeId: string, from: string, to: string) => void)
     | undefined
 
-  let strokeColor = "#94a3b8" // grey otherwise
+  let edgeVisual: keyof typeof EDGE_STROKE = "idle"
   if (!isNeutralEdge) {
-    if (status === "completed" && !isSourcePending) {
-      strokeColor = "#10b981" // green when completed and source stage has run or completed
+    if (fromStatus !== undefined) {
+      if (status === "failed" || fromStatus === "failed") {
+        edgeVisual = "failed"
+      } else if (fromStatus === "blocked") {
+        edgeVisual = "blocked"
+      } else if (fromStatus === "running" || status === "transferring") {
+        edgeVisual = "running"
+      } else if (fromStatus === "completed") {
+        edgeVisual = "completed"
+      }
     } else if (status === "failed") {
-      strokeColor = "#ef4444" // red when failed
+      edgeVisual = "failed"
     } else if (status === "transferring") {
-      strokeColor = "#3b82f6" // animated transferring
+      edgeVisual = "running"
+    } else if (status === "completed") {
+      edgeVisual = "completed"
     }
   }
+
+  const strokeColor = EDGE_STROKE[edgeVisual]
+  const isAnimated = edgeVisual === "running"
 
   const handleClick = () => {
     onSelect?.(id, from, to)
@@ -284,10 +307,15 @@ export function HandoffFlowEdge({
       <BaseEdge
         id={id}
         path={edgePath}
-        className={isAnimated ? "animated" : undefined}
+        className={
+          isAnimated
+            ? "animated animate-[dashdraw_0.5s_linear_infinite] motion-reduce:animate-none"
+            : undefined
+        }
         style={{
           stroke: isSelected ? "#3b82f6" : strokeColor,
           strokeWidth: isSelected ? 3 : 2,
+          ...(isAnimated ? { strokeDasharray: "6 4" } : {}),
           ...style,
         }}
         markerEnd={markerEnd}
