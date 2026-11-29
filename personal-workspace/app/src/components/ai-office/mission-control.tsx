@@ -29,6 +29,7 @@ import {
   DEFAULT_EXECUTION_STAGES,
   DEFAULT_PLANNING_STAGES,
   FlowCanvas,
+  FlowDetailsPanel,
   STAGE_LANE,
   type FlowCanvasLabels,
   type FlowSelection,
@@ -589,6 +590,56 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
       ? `${canvasContextId}:${flowSelection.stage}`
       : null
 
+  const selectedLatestAttempt = selectedNodeHistoryKey
+    ? latestAttemptInfo?.key === selectedNodeHistoryKey
+      ? latestAttemptInfo.attempt
+      : null
+    : undefined
+
+  const handleMobileStageSelect = (stage: string) => {
+    setFlowSelection((prev) =>
+      prev?.type === "node" && prev.stage === stage ? null : { type: "node", stage }
+    )
+  }
+
+  const renderMobileStageCard = (stage: string, isDimmed: boolean) => {
+    const isExpanded = flowSelection?.type === "node" && flowSelection.stage === stage
+    const detailsId = `mobile-stage-details-${stage}`
+    return (
+      <AgentNode
+        key={stage}
+        stage={stage}
+        stageLabel={stageLabel(stage)}
+        status={statusOf(stage)}
+        statusLabel={labels.status[statusOf(stage)] ?? statusOf(stage)}
+        cli={nodes[stage]?.cli}
+        role={nodes[stage]?.role}
+        startedAt={nodes[stage]?.startedAt}
+        usage={nodes[stage]?.usage}
+        isDimmed={isDimmed}
+        isSelected={isExpanded}
+        detailsId={detailsId}
+        onSelect={() => handleMobileStageSelect(stage)}
+      >
+        {isExpanded && (
+          <FlowDetailsPanel
+            id={detailsId}
+            selection={{ type: "node", stage }}
+            nodes={nodes}
+            edges={flowEdges}
+            edgeArtifacts={flowEdgeArtifacts}
+            labels={labels}
+            contextId={canvasContextId}
+            contextKind={canvasContextKind}
+            latestAttempt={selectedLatestAttempt}
+            onClose={() => setFlowSelection(null)}
+            className="border border-border"
+          />
+        )}
+      </AgentNode>
+    )
+  }
+
   const workspaceGridClass = showTreeColumn
     ? "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
     : "grid min-w-0 grid-cols-1 items-start gap-4"
@@ -703,13 +754,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                   contextKind={canvasContextKind}
                   selected={flowSelection}
                   onSelect={setFlowSelection}
-                  latestAttempt={
-                    selectedNodeHistoryKey
-                      ? latestAttemptInfo?.key === selectedNodeHistoryKey
-                        ? latestAttemptInfo.attempt
-                        : null
-                      : undefined
-                  }
+                  latestAttempt={selectedLatestAttempt}
                   showBrowserQa={showBrowserQa}
                 />
               </div>
@@ -732,20 +777,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                             (s === "push" || s === "deployment") &&
                             statusOf("push") === "idle" &&
                             statusOf("deployment") === "idle"
-                          const isDimmed = isBrowserQaDimmed || isReleaseDimmed
-                          return (
-                            <div key={s} className={isDimmed ? "opacity-50" : ""}>
-                              <AgentNode
-                                stage={s}
-                                stageLabel={stageLabel(s)}
-                                status={statusOf(s)}
-                                statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-                                cli={nodes[s]?.cli}
-                                role={nodes[s]?.role}
-                                usage={nodes[s]?.usage}
-                              />
-                            </div>
-                          )
+                          return renderMobileStageCard(s, isBrowserQaDimmed || isReleaseDimmed)
                         })}
                       </ol>
                     </div>
@@ -753,18 +785,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                 </div>
               ) : (
                 <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden">
-                  {MISSION_STAGES.map((s) => (
-                    <AgentNode
-                      key={s}
-                      stage={s}
-                      stageLabel={stageLabel(s)}
-                      status={statusOf(s)}
-                      statusLabel={labels.status[statusOf(s)] ?? statusOf(s)}
-                      cli={nodes[s]?.cli}
-                      role={nodes[s]?.role}
-                      usage={nodes[s]?.usage}
-                    />
-                  ))}
+                  {MISSION_STAGES.map((s) => renderMobileStageCard(s, false))}
                 </ol>
               )}
             </>

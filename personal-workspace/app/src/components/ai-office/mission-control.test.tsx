@@ -1005,4 +1005,130 @@ describe("MissionControl", () => {
     expect(htmlRan).toMatch(/data-testid="node-browser-qa"[^>]*data-dimmed="false"/)
     expect(htmlRan).not.toContain('data-testid="caption-browser-qa"')
   })
+
+  it("passes startedAt to mobile AgentNode cards so running stages show live timer, dots, and progress bar", () => {
+    const runningState = projectEvents(initialMissionState(), [
+      ev("1", "task.created", { key: "TASK-101", title: "Running task" }, "t1"),
+      ev("2", "workflow.resolved", {
+        workflowId: "frontend-feature",
+        workflowVersion: "1.0",
+        stages: ["implementation", "verification", "git", "final-review"],
+      }, "t1"),
+      ev("3", "run.started", {
+        stage: "implementation",
+        cli: "claude",
+        role: "coder",
+        startedAt: "2026-11-29T10:00:00.000Z",
+      }, "t1"),
+    ])
+
+    const html = renderToString(
+      <MissionControl
+        initialState={runningState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={[{ id: "req-1", title: "P01", tasks: [{ id: "t1", key: "TASK-101", title: "Running task", state: "RUNNING" }] }]}
+      />
+    )
+
+    const mobileGroups = html.slice(html.indexOf('data-testid="mobile-stage-groups"'))
+    expect(mobileGroups).toContain('data-testid="elapsed-implementation"')
+    expect(mobileGroups).toContain('data-testid="running-dots"')
+    expect(mobileGroups).toContain('data-testid="progress-implementation"')
+    expect(mobileGroups).toContain("--:--")
+  })
+
+  it("renders tappable mobile stage cards with aria-expanded, expands only one inline FlowDetailsPanel, and drives StageHistory", () => {
+    const contextGroups = [
+      {
+        id: "req-1",
+        title: "P01 · Mobile details",
+        planId: "plan-1",
+        tasks: [{ id: "t1", key: "TASK-101", title: "Mobile task", state: "RUNNING" }],
+      },
+    ]
+
+    const richState = projectEvents(initialMissionState(), [
+      ev("1", "workflow.resolved", {
+        workflowId: "frontend-feature",
+        workflowVersion: "1.0",
+        stages: ["implementation", "verification", "git", "final-review"],
+      }, "t1"),
+      ev("2", "run.started", {
+        stage: "implementation",
+        cli: "claude",
+        role: "coder",
+        startedAt: "2026-11-29T10:00:00.000Z",
+      }, "t1"),
+      ev("3", "run.completed", {
+        stage: "implementation",
+        usage: { inputTokens: 1500, outputTokens: 600, costUsd: 0.025 },
+      }, "t1"),
+    ])
+
+    // Unselected: all mobile cards have button semantics with aria-expanded="false" and no inline details
+    const htmlCollapsed = renderToString(
+      <MissionControl
+        initialState={richState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+      />
+    )
+    const collapsedMobile = htmlCollapsed.slice(
+      htmlCollapsed.indexOf('data-testid="mobile-stage-groups"'),
+      htmlCollapsed.indexOf('data-testid="activity-tabs"')
+    )
+    expect(collapsedMobile).toContain('<button type="button" aria-expanded="false" data-testid="node-implementation"')
+    expect(collapsedMobile).not.toContain('aria-expanded="true"')
+    expect(collapsedMobile).not.toContain('data-testid="flow-details-panel"')
+    expect(htmlCollapsed).not.toContain('data-testid="stage-history"')
+
+    // Selected stage: only implementation expands inline FlowDetailsPanel and drives StageHistory
+    const htmlExpanded = renderToString(
+      <MissionControl
+        initialState={richState}
+        projectId="p"
+        labels={labels}
+        live={false}
+        initialContext="t1"
+        contextGroups={contextGroups}
+        initialFlowSelection={{ type: "node", stage: "implementation" }}
+      />
+    )
+    const expandedMobile = htmlExpanded.slice(
+      htmlExpanded.indexOf('data-testid="mobile-stage-groups"'),
+      htmlExpanded.indexOf('data-testid="stage-history"')
+    )
+    const expandedButtons = expandedMobile.match(/aria-expanded="true"/g) ?? []
+    expect(expandedButtons).toHaveLength(1)
+    expect(expandedMobile).toMatch(
+      /aria-expanded="true"[^>]*data-testid="node-implementation"/
+    )
+    expect(expandedMobile).toMatch(
+      /aria-expanded="false"[^>]*data-testid="node-verification"/
+    )
+
+    const inlinePanels = expandedMobile.match(/data-testid="flow-details-panel"/g) ?? []
+    expect(inlinePanels).toHaveLength(1)
+    expect(expandedMobile.indexOf('data-testid="flow-details-panel"')).toBeGreaterThan(
+      expandedMobile.indexOf('data-testid="node-implementation"')
+    )
+    expect(expandedMobile.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+      expandedMobile.indexOf('data-testid="node-verification"')
+    )
+    expect(expandedMobile).toContain('data-testid="panel-node-cli"')
+    expect(expandedMobile).toContain("claude")
+    expect(expandedMobile).toContain('data-testid="panel-node-role"')
+    expect(expandedMobile).toContain("coder")
+    expect(expandedMobile).toContain('data-testid="panel-node-started-at"')
+    expect(expandedMobile).toContain('data-testid="panel-node-usage"')
+    expect(expandedMobile).toContain("1,500 in / 600 out")
+    expect(htmlExpanded).toContain('data-testid="stage-history"')
+    expect(htmlExpanded).toContain("Lịch sử chạy · implementation")
+  })
 })

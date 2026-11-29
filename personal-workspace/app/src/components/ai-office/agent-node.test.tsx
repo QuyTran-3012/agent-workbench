@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
 import { AgentNode } from "./agent-node"
 
@@ -66,5 +66,56 @@ describe("AgentNode", () => {
     expect(idleHtml).toContain("bg-card")
     expect(idleHtml).toContain("border-border")
     expect(idleHtml).toContain("Chờ")
+  })
+
+  it("renders button semantics with aria-expanded, handles click, and mounts children only when selected", () => {
+    const collapsedHtml = renderToString(
+      <AgentNode
+        stage="implementation"
+        stageLabel="Triển khai code"
+        status="completed"
+        statusLabel="Hoàn tất"
+        isSelected={false}
+        detailsId="mobile-stage-details-implementation"
+      >
+        <div data-testid="inline-details">Details body</div>
+      </AgentNode>
+    )
+    expect(collapsedHtml).toContain("<button")
+    expect(collapsedHtml).toContain('type="button"')
+    expect(collapsedHtml).toContain('aria-expanded="false"')
+    expect(collapsedHtml).not.toContain('data-testid="inline-details"')
+
+    const expandedHtml = renderToString(
+      <AgentNode
+        stage="implementation"
+        stageLabel="Triển khai code"
+        status="completed"
+        statusLabel="Hoàn tất"
+        isSelected={true}
+        detailsId="mobile-stage-details-implementation"
+      >
+        <div data-testid="inline-details">Details body</div>
+      </AgentNode>
+    )
+    expect(expandedHtml).toContain('aria-expanded="true"')
+    expect(expandedHtml).toContain('aria-controls="mobile-stage-details-implementation"')
+    expect(expandedHtml).toContain('data-testid="inline-details"')
+    expect(expandedHtml.indexOf('data-testid="node-implementation"')).toBeLessThan(
+      expandedHtml.indexOf('data-testid="inline-details"')
+    )
+
+    const onSelect = vi.fn()
+    const el = AgentNode({
+      stage: "implementation",
+      stageLabel: "Triển khai code",
+      status: "idle",
+      statusLabel: "Chờ",
+      onSelect,
+    })
+    const button = el.props.children[0]
+    expect(button.type).toBe("button")
+    button.props.onClick()
+    expect(onSelect).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
 import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
 import { Position, ReactFlowProvider, type EdgeProps, type Node, type NodeProps } from "@xyflow/react"
+
+import { AgentNode } from "./agent-node"
+import { StatusIndicator } from "./status-indicator"
 
 import {
   DEFAULT_EXECUTION_STAGES,
@@ -1213,6 +1218,89 @@ describe("FlowCanvas component", () => {
         expect(edge.sourceHandle).toBe("bottom")
         expect(edge.targetHandle).toBe("top")
       }
+    })
+  })
+
+  describe("Reduced motion support", () => {
+    it("pairs every animate-* class on running/blocked nodes, edges, and badges with motion-reduce and defines reduced-motion rules in globals.css", () => {
+      const renderedHtml = [
+        renderToString(
+          <FlowCanvas
+            lanes={{ execution: ["implementation", "verification"] }}
+            nodes={{
+              implementation: { status: "completed" },
+              verification: { status: "running", startedAt: "2026-11-29T10:00:00.000Z" },
+            }}
+            edges={{ "implementation->verification": "transferring" }}
+            labels={labels}
+            contextKind="task"
+          />
+        ),
+        renderToString(
+          <AgentNode
+            stage="verification"
+            stageLabel="Verification"
+            status="running"
+            statusLabel="Running"
+            startedAt="2026-11-29T10:00:00.000Z"
+          />
+        ),
+        renderToString(
+          <AgentNode
+            stage="git"
+            stageLabel="Git"
+            status="blocked"
+            statusLabel="Needs you"
+          />
+        ),
+        renderToString(<StatusIndicator status="running" label="Running" />),
+        renderToString(<StatusIndicator status="transferring" label="Transferring" />),
+        renderToString(<StatusIndicator status="blocked" label="Needs you" />),
+        renderToString(
+          <svg>
+            <HandoffFlowEdge
+              id="implementation->verification"
+              source="implementation"
+              target="verification"
+              sourceX={0}
+              sourceY={0}
+              targetX={100}
+              targetY={0}
+              sourcePosition={Position.Right}
+              targetPosition={Position.Left}
+              data={{
+                status: "transferring",
+                from: "implementation",
+                to: "verification",
+                fromStatus: "completed",
+                toStatus: "running",
+              }}
+            />
+          </svg>
+        ),
+      ].join("\n")
+
+      const animatedClassAttrs = renderedHtml.match(/class="[^"]*\banimate-[^"]*"/g) ?? []
+      expect(animatedClassAttrs.length).toBeGreaterThan(0)
+      for (const attr of animatedClassAttrs) {
+        expect(attr).toContain("motion-reduce:animate-none")
+      }
+
+      const globalsCss = readFileSync(
+        path.resolve(process.cwd(), "src/app/globals.css"),
+        "utf8"
+      )
+      const reducedMotionBlocks =
+        globalsCss.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\n\}/g) ?? []
+      const reducedMotionCss = reducedMotionBlocks.join("\n")
+
+      expect(reducedMotionCss).toContain('.ai-stage-node[data-status="running"]::before')
+      expect(reducedMotionCss).toContain('.ai-stage-node[data-status="running"]::after')
+      expect(reducedMotionCss).toContain('.ai-stage-node[data-status="running"] .ai-stage-progress-bar')
+      expect(reducedMotionCss).toContain(".ai-running-dot")
+      expect(reducedMotionCss).toContain('.ai-stage-edge[data-status="running"] .react-flow__edge-path')
+      expect(reducedMotionCss).toContain(".react-flow__edge.animated path")
+      expect(reducedMotionCss).toContain("animation: none")
     })
   })
 })

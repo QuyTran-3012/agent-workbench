@@ -4,10 +4,14 @@ import {
   buildFlowLayout,
   DEFAULT_PLANNING_STAGES,
   FLOW_VERTICAL_BREAKPOINT,
+  LANE_GAP,
   MAX_PER_ROW,
   NODE_HEIGHT,
   resolveFlowLayoutMode,
   ROW_GAP,
+  VERTICAL_LANE_GAP,
+  VERTICAL_NODE_HEIGHT,
+  VERTICAL_ROW_GAP,
   type FlowLayoutLabels,
 } from "./flow-layout"
 
@@ -97,10 +101,27 @@ describe("flow-layout", () => {
         expect(stageNodes[i].position.x).toBe(expectedX)
         if (i > 0) {
           expect(stageNodes[i].position.y).toBeGreaterThanOrEqual(
-            stageNodes[i - 1].position.y + ROW_GAP
+            stageNodes[i - 1].position.y + VERTICAL_ROW_GAP
           )
         }
       }
+
+      // Vertical mode uses tighter node gaps (~40px above VERTICAL_NODE_HEIGHT) and lane gaps (~56px)
+      expect(VERTICAL_ROW_GAP - VERTICAL_NODE_HEIGHT).toBe(40)
+      expect(VERTICAL_LANE_GAP).toBe(56)
+      const implNode = layout.flowNodes.find((n) => n.id === "implementation")!
+      const verifNode = layout.flowNodes.find((n) => n.id === "verification")!
+      expect(verifNode.position.y - implNode.position.y).toBe(VERTICAL_ROW_GAP)
+
+      const reviewNode = layout.flowNodes.find((n) => n.id === "final-review")!
+      const browserQaTitle = layout.flowNodes.find((n) => n.id === "lane-title-browser-qa")!
+      const browserQaNode = layout.flowNodes.find((n) => n.id === "browser-qa")!
+      expect(browserQaNode.position.y - reviewNode.position.y).toBe(
+        VERTICAL_NODE_HEIGHT + VERTICAL_LANE_GAP
+      )
+      expect(browserQaTitle.position.y - reviewNode.position.y).toBe(
+        VERTICAL_NODE_HEIGHT + VERTICAL_LANE_GAP - 30
+      )
 
       // Lane labels remain present above their first node
       for (const laneId of ["execution", "browser-qa", "release"]) {
@@ -108,8 +129,6 @@ describe("flow-layout", () => {
         expect(titleNode).toBeDefined()
         expect(titleNode.position.x).toBe(expectedX)
       }
-      const browserQaTitle = layout.flowNodes.find((n) => n.id === "lane-title-browser-qa")!
-      const browserQaNode = layout.flowNodes.find((n) => n.id === "browser-qa")!
       expect(browserQaTitle.position.y).toBeLessThan(browserQaNode.position.y)
 
       // All edges connect downward
@@ -173,6 +192,48 @@ describe("flow-layout", () => {
       const wrapEdge = layout.flowEdges.find((e) => e.id === "git->final-review")!
       expect(wrapEdge.sourceHandle).toBe("bottom")
       expect(wrapEdge.targetHandle).toBe("top")
+    })
+
+    it("supports showBrowserQa: false directly in buildFlowLayout for horizontal and vertical layouts", () => {
+      const horiz = buildFlowLayout({
+        lanes: { execution: ["implementation", "verification", "security", "final-review", "git"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "task",
+        containerWidth: 1120,
+        showBrowserQa: false,
+      })
+
+      expect(horiz.flowNodes.some((n) => n.id === "browser-qa")).toBe(false)
+      expect(horiz.flowNodes.some((n) => n.id === "lane-title-browser-qa")).toBe(false)
+      expect(horiz.flowEdges.some((e) => e.id === "git->push")).toBe(true)
+      const horizGit = horiz.flowNodes.find((n) => n.id === "git")!
+      const horizPush = horiz.flowNodes.find((n) => n.id === "push")!
+      expect(horizPush.position.y - horizGit.position.y).toBe(NODE_HEIGHT + LANE_GAP)
+      expect(horiz.canvasHeight).toBe(460)
+
+      const vert = buildFlowLayout({
+        lanes: { execution: ["implementation", "verification", "security", "final-review", "git"] },
+        nodes: {},
+        labels,
+        defaultPlanningStages: DEFAULT_PLANNING_STAGES,
+        contextKind: "task",
+        containerWidth: 430,
+        showBrowserQa: false,
+      })
+
+      expect(vert.flowNodes.some((n) => n.id === "browser-qa")).toBe(false)
+      expect(vert.flowEdges.some((e) => e.id === "git->push")).toBe(true)
+      const vertGit = vert.flowNodes.find((n) => n.id === "git")!
+      const vertReleaseTitle = vert.flowNodes.find((n) => n.id === "lane-title-release")!
+      const vertPush = vert.flowNodes.find((n) => n.id === "push")!
+      expect(vertPush.position.y - vertGit.position.y).toBe(
+        VERTICAL_NODE_HEIGHT + VERTICAL_LANE_GAP
+      )
+      expect(vertReleaseTitle.position.y - vertGit.position.y).toBe(
+        VERTICAL_NODE_HEIGHT + VERTICAL_LANE_GAP - 30
+      )
     })
   })
 })

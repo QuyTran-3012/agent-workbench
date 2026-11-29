@@ -31,6 +31,9 @@ import {
   resolveFlowLayoutMode,
   ROW_GAP,
   STAGE_LANE,
+  VERTICAL_LANE_GAP,
+  VERTICAL_NODE_HEIGHT,
+  VERTICAL_ROW_GAP,
   type BuildFlowLayoutOptions,
   type BuildFlowLayoutResult,
   type FlowLayoutLabels,
@@ -65,6 +68,9 @@ export {
   resolveFlowLayoutMode,
   ROW_GAP,
   STAGE_LANE,
+  VERTICAL_LANE_GAP,
+  VERTICAL_NODE_HEIGHT,
+  VERTICAL_ROW_GAP,
   type BuildFlowLayoutOptions,
   type BuildFlowLayoutResult,
   type FlowLayoutLabels,
@@ -326,6 +332,7 @@ export interface FlowCanvasLabels extends FlowLayoutLabels {
 }
 
 export interface FlowDetailsPanelProps {
+  id?: string
   selection: FlowSelection
   nodes: Record<string, StageNode>
   edges?: Record<string, EdgeStatus>
@@ -334,6 +341,7 @@ export interface FlowDetailsPanelProps {
   contextId?: string
   contextKind?: "task" | "request"
   latestAttempt?: AgentRunAttempt | null
+  className?: string
   onClose: () => void
 }
 
@@ -407,6 +415,7 @@ function LatestAttemptFetcher({
  * Compact details bar rendered inside the stage flow frame when a node or edge is selected.
  */
 export function FlowDetailsPanel({
+  id,
   selection,
   nodes,
   edges = {},
@@ -415,6 +424,7 @@ export function FlowDetailsPanel({
   contextId,
   contextKind,
   latestAttempt,
+  className = "",
   onClose,
 }: FlowDetailsPanelProps) {
   const isNode = selection.type === "node"
@@ -441,6 +451,7 @@ export function FlowDetailsPanel({
 
   return (
     <div
+      id={id}
       role="region"
       aria-label={title}
       data-testid="flow-details-panel"
@@ -451,7 +462,7 @@ export function FlowDetailsPanel({
           onClose()
         }
       }}
-      className="flex w-full min-w-0 items-start justify-between gap-2 rounded-lg border-b bg-muted/40 px-3 py-2 text-xs"
+      className={`flex w-full min-w-0 items-start justify-between gap-2 rounded-lg border-b bg-muted/40 px-3 py-2 text-xs ${className}`.trim()}
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
         {isNode ? (
@@ -604,92 +615,6 @@ export const FLOW_FIT_VIEW_OPTIONS = { maxZoom: 1 } as const
 const CANVAS_FIT_VIEW_OPTIONS = { ...FLOW_FIT_VIEW_OPTIONS, padding: 0.05 } as const
 const FLOW_MIN_ZOOM = 0.85
 
-const RELEASE_NODE_IDS = new Set(["lane-title-release", "push", "deployment"])
-
-function omitBrowserQaFromLayout(
-  layout: BuildFlowLayoutResult,
-  opts: {
-    nodes: Record<string, StageNode>
-    edges: Record<string, EdgeStatus>
-    currentSelection?: FlowSelection | null
-    onSelect?: (selection: FlowSelection | null) => void
-  }
-): BuildFlowLayoutResult {
-  const hasBrowserQa = layout.flowNodes.some((n) => n.id === "browser-qa")
-  if (!hasBrowserQa) return layout
-
-  const shift = NODE_HEIGHT + LANE_GAP
-  const flowNodes = layout.flowNodes
-    .filter((n) => n.id !== "browser-qa" && n.id !== "lane-title-browser-qa")
-    .map((n) =>
-      RELEASE_NODE_IDS.has(n.id)
-        ? { ...n, position: { ...n.position, y: n.position.y - shift } }
-        : n
-    )
-
-  const incoming = layout.flowEdges.find((e) => e.target === "browser-qa")
-  const outgoing = layout.flowEdges.find((e) => e.source === "browser-qa")
-  const flowEdges = layout.flowEdges.filter(
-    (e) => e.source !== "browser-qa" && e.target !== "browser-qa"
-  )
-
-  if (incoming && outgoing) {
-    const from = incoming.source
-    const to = outgoing.target
-    const edgeKey = `${from}->${to}`
-    const fromStatus: NodeStatus = opts.nodes[from]?.status ?? "idle"
-    const toStatus: NodeStatus = opts.nodes[to]?.status ?? "idle"
-    const rawEdgeStatus = resolveEdgeStatus(opts.edges[edgeKey], fromStatus, toStatus)
-    const edgeStatus =
-      rawEdgeStatus === "completed" && fromStatus === "idle" ? "idle" : rawEdgeStatus
-    const isEdgeSelected =
-      opts.currentSelection?.type === "edge" && opts.currentSelection.edgeId === edgeKey
-
-    flowEdges.push({
-      id: edgeKey,
-      source: from,
-      target: to,
-      sourceHandle: "bottom",
-      targetHandle: "top",
-      type: "handoff-edge",
-      animated: edgeStatus === "transferring",
-      data: {
-        status: edgeStatus,
-        from,
-        to,
-        fromStatus,
-        toStatus,
-        isSelected: isEdgeSelected,
-        onSelect: (edgeId: string, f: string, t: string) =>
-          opts.onSelect?.({ type: "edge", edgeId, from: f, to: t }),
-      },
-    })
-  }
-
-  const remainingLanes = flowNodes.filter((n) => n.type === "laneTitleNode")
-  const stageNodes = flowNodes.filter((n) => n.type === "stageNode")
-  let canvasHeight: number
-  if (remainingLanes.length === 0 || stageNodes.length === 0) {
-    canvasHeight = 200
-  } else if (layout.orientation === "vertical") {
-    const firstTitleY = Math.min(...remainingLanes.map((n) => n.position.y))
-    const lastNodeBottom = Math.max(...stageNodes.map((n) => n.position.y)) + NODE_HEIGHT
-    canvasHeight = Math.max(200, Math.ceil((lastNodeBottom - firstTitleY + 20) / 0.9))
-  } else if (remainingLanes.length === 1) {
-    const lastStageY = Math.max(...stageNodes.map((n) => n.position.y))
-    canvasHeight = lastStageY + NODE_HEIGHT + 40
-  } else {
-    canvasHeight = Math.max(390, layout.canvasHeight - shift)
-  }
-
-  return {
-    ...layout,
-    flowNodes,
-    flowEdges,
-    canvasHeight,
-  }
-}
-
 export interface FlowCanvasProps {
   lanes?: {
     planning?: string[]
@@ -841,7 +766,7 @@ export function FlowCanvas({
 
   // Precomputed fixed positions layout
   const { flowNodes, flowEdges, canvasHeight, orientation, maxPerRow } = useMemo(() => {
-    const layout = buildFlowLayout({
+    return buildFlowLayout({
       lanes,
       nodes,
       edges,
@@ -851,13 +776,7 @@ export function FlowCanvas({
       onSelect: handleSelect,
       contextKind,
       containerWidth,
-    })
-    if (showBrowserQa) return layout
-    return omitBrowserQaFromLayout(layout, {
-      nodes,
-      edges,
-      currentSelection,
-      onSelect: handleSelect,
+      showBrowserQa,
     })
   }, [
     lanes,

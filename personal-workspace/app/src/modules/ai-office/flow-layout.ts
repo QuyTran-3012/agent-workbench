@@ -48,6 +48,9 @@ export const DEFAULT_EXECUTION_STAGES = [
 export const NODE_HEIGHT = 100
 export const LANE_GAP = 80
 export const ROW_GAP = 140
+export const VERTICAL_NODE_HEIGHT = 80
+export const VERTICAL_LANE_GAP = 56
+export const VERTICAL_ROW_GAP = 120
 export const MAX_PER_ROW = 5
 export const FLOW_VERTICAL_BREAKPOINT = 720
 
@@ -142,6 +145,7 @@ export interface BuildFlowLayoutOptions {
   onSelect?: (selection: FlowSelection | null) => void
   contextKind?: "task" | "request"
   containerWidth?: number | null
+  showBrowserQa?: boolean
 }
 
 export interface BuildFlowLayoutResult {
@@ -162,9 +166,13 @@ export function buildFlowLayout({
   onSelect,
   contextKind,
   containerWidth,
+  showBrowserQa = true,
 }: BuildFlowLayoutOptions): BuildFlowLayoutResult {
   const { orientation, maxPerRow } = resolveFlowLayoutMode(containerWidth)
   const isVertical = orientation === "vertical"
+  const nodeHeight = isVertical ? VERTICAL_NODE_HEIGHT : NODE_HEIGHT
+  const laneGap = isVertical ? VERTICAL_LANE_GAP : LANE_GAP
+  const rowGap = isVertical ? VERTICAL_ROW_GAP : ROW_GAP
 
   const stageLabel = (s: string) => labels.stages[s] ?? s
   const statusOf = (s: string): NodeStatus => nodes[s]?.status ?? "idle"
@@ -193,7 +201,7 @@ export function buildFlowLayout({
     executionStages = DEFAULT_EXECUTION_STAGES
   }
 
-  const browserQaStages = isTaskContext ? ["browser-qa"] : []
+  const browserQaStages = isTaskContext && showBrowserQa ? ["browser-qa"] : []
   const releaseStages = isTaskContext ? ["push", "deployment"] : []
 
   const candidateLanes = [
@@ -306,7 +314,7 @@ export function buildFlowLayout({
       }
 
       const nodeX = startX + col * X_GAP
-      const nodeY = currentY + row * ROW_GAP
+      const nodeY = currentY + row * rowGap
 
       lastNodeX = nodeX
 
@@ -383,7 +391,7 @@ export function buildFlowLayout({
 
     prevLaneLastStage = lane.stages[lane.stages.length - 1]
     prevLaneLastX = lastNodeX
-    currentY += (laneRowCount - 1) * ROW_GAP + NODE_HEIGHT + LANE_GAP
+    currentY += (laneRowCount - 1) * rowGap + nodeHeight + laneGap
   })
 
   let canvasHeight: number
@@ -391,12 +399,12 @@ export function buildFlowLayout({
     canvasHeight = 200
   } else if (isVertical) {
     const firstTitleY = Y_START - 30
-    const lastNodeBottom = currentY - LANE_GAP
+    const lastNodeBottom = currentY - laneGap
     const contentSpan = lastNodeBottom - firstTitleY
     // Keep vertical bounds within 90% of canvas height so fitView stays at zoom 1 with padding 0.05.
     canvasHeight = Math.max(200, Math.ceil((contentSpan + 20) / 0.9))
   } else if (drawnLanes.length === 1) {
-    canvasHeight = currentY - LANE_GAP + 40
+    canvasHeight = currentY - laneGap + 40
   } else {
     canvasHeight = Math.max(390, currentY + 40)
   }

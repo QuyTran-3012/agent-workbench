@@ -392,7 +392,9 @@
     transform: none !important;
     opacity: 1 !important;
   }
-  .ai-stage-edge[data-status="running"] .react-flow__edge-path {
+  .ai-stage-edge[data-status="running"] .react-flow__edge-path,
+  .react-flow__edge.animated path,
+  .ai-stage-edge .animated {
     animation: none !important;
   }
 }
