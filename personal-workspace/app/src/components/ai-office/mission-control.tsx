@@ -633,7 +633,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
             contextKind={canvasContextKind}
             latestAttempt={selectedLatestAttempt}
             onClose={() => setFlowSelection(null)}
-            className="border border-border"
+            className="rounded-lg border border-border"
           />
         )}
       </AgentNode>
@@ -641,8 +641,8 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
   }
 
   const workspaceGridClass = showTreeColumn
-    ? "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
-    : "grid min-w-0 grid-cols-1 items-start gap-4"
+    ? "grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
+    : "grid min-w-0 grid-cols-1 items-stretch gap-4"
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-4" data-testid="mission-control">
@@ -678,7 +678,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
         {showTreeColumn && (
           <aside
             data-testid="mission-col-tree"
-            className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card/50 p-2.5"
+            className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card/50 p-2.5 lg:max-h-[calc(100vh-220px)]"
           >
             <button
               type="button"
@@ -695,9 +695,9 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
               )}
             </button>
 
-            <div className={`${mobileTreeOpen ? "flex" : "hidden"} min-w-0 flex-col gap-2 lg:flex`}>
+            <div className={`${mobileTreeOpen ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col gap-2 lg:flex`}>
               {treePlans.length > 0 && (
-                <div className="min-w-0 max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-14rem)]">
+                <div className="min-h-0 min-w-0 flex-1 max-h-[60vh] overflow-y-auto lg:max-h-none">
                   <PlanTree
                     plans={treePlans}
                     selectedPlanId={currentPlanId}
@@ -715,35 +715,19 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
 
         <div
           data-testid="mission-col-diagram"
-          className="flex min-w-0 flex-col gap-3"
+          className="flex min-w-0 flex-col gap-3 lg:max-h-[calc(100vh-220px)]"
         >
-          {currentTaskId && (
-            <div className="flex items-center">
-              <button
-                type="button"
-                data-testid="plan-stages-link"
-                onClick={() => {
-                  setSelectedTaskId("")
-                  setFlowSelection(null)
-                }}
-                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Giai đoạn plan: đã xong
-              </button>
-            </div>
-          )}
-
           {hideStageDiagram ? (
             <p
               data-testid="select-plan-hint"
-              className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
+              className="flex min-h-[200px] flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground"
             >
               Chọn một plan để xem sơ đồ
             </p>
           ) : (
             <>
               {/* Desktop view: ReactFlow canvas (md and up) */}
-              <div className="hidden md:block">
+              <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
                 <FlowCanvas
                   nodes={nodes}
                   edges={flowEdges}
@@ -756,6 +740,7 @@ export function MissionControl({ initialState, projectId, labels, live = true, i
                   onSelect={setFlowSelection}
                   latestAttempt={selectedLatestAttempt}
                   showBrowserQa={showBrowserQa}
+                  className="h-full min-h-0 flex-1"
                 />
               </div>
 

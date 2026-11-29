@@ -316,8 +316,11 @@ describe("FlowCanvas component", () => {
     expect(html.indexOf('data-testid="flow-details-panel"')).toBeGreaterThan(
       html.indexOf('data-testid="flow-frame"')
     )
-    expect(html.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+    expect(html.indexOf('data-testid="flow-details-panel"')).toBeGreaterThan(
       html.indexOf('data-testid="flow-canvas-skeleton"')
+    )
+    expect(html.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+      html.indexOf('data-testid="flow-edges-summary"')
     )
   })
 
@@ -432,12 +435,13 @@ describe("FlowCanvas component", () => {
     expect(onCloseSpy).toHaveBeenCalledTimes(1)
 
     // 2. FlowDetailsPanel close button click
-    const closeBtn = panelEl.props.children[1]
+    const headerEl = panelEl.props.children[0]
+    const closeBtn = headerEl.props.children[1]
     expect(closeBtn.props["data-testid"]).toBe("panel-close-btn")
     closeBtn.props.onClick()
     expect(onCloseSpy).toHaveBeenCalledTimes(2)
 
-    // 2b. FlowDetailsBar alias delegates to the same compact bar
+    // 2b. FlowDetailsBar alias delegates to the same details panel
     expect(FlowDetailsBar).toBe(FlowDetailsPanel)
 
     // 3. FlowCanvas without selection renders no details panel and frame holds just the diagram
@@ -446,7 +450,7 @@ describe("FlowCanvas component", () => {
     )
     expect(closedHtml).toContain('data-testid="flow-frame"')
     expect(closedHtml).not.toContain('data-testid="flow-details-panel"')
-    expect(closedHtml).not.toContain("bg-muted/40 px-3 py-2")
+    expect(closedHtml).not.toContain("bg-muted/40 p-3")
 
     // 3b. FlowCanvas forwards latestAttempt into the details bar when selected
     const withLatestHtml = renderToString(
@@ -534,23 +538,76 @@ describe("FlowCanvas component", () => {
     expect(latestHtml).toContain("Lần chạy #3 · Thành công · 54s")
   })
 
-  it("renders details bar inside the flow frame above the diagram without overlay or max-h-[360px]", () => {
+  it("renders docked side panel inside the flow frame with vertical labelled rows when selected and no panel when unselected", () => {
+    const emptyHtml = renderToString(
+      <FlowCanvas
+        nodes={{ requirements: { status: "running", cli: "claude", role: "analyst" } }}
+        labels={labels}
+      />
+    )
+    expect(emptyHtml).toContain('data-testid="flow-frame"')
+    expect(emptyHtml).not.toContain('data-testid="flow-details-panel"')
+
     const html = renderToString(
       <FlowCanvas
-        nodes={{ requirements: { status: "running" } }}
+        nodes={{
+          requirements: {
+            status: "running",
+            cli: "claude",
+            role: "requirement-analyst",
+            startedAt: "2026-11-20T10:00:00.000Z",
+            usage: { inputTokens: 1200, outputTokens: 800, costUsd: 0.015 },
+          },
+        }}
         labels={labels}
         selected={{ type: "node", stage: "requirements" }}
+        latestAttempt={{
+          id: "run-3",
+          attempt: 3,
+          status: "succeeded",
+          cli: "claude",
+          role: "requirement-analyst",
+          startedAt: "2026-11-28T10:10:00.000Z",
+          endedAt: "2026-11-28T10:10:54.000Z",
+          durationMs: 54000,
+          exitCode: 0,
+          errorKind: null,
+          reason: null,
+          skills: [],
+          inputTokens: 1200,
+          outputTokens: 800,
+          cachedTokens: 0,
+          costUsd: 0.015,
+          files: { prompt: true, outputs: [], stdout: true, stderr: false },
+          events: [],
+        }}
       />
     )
     const frameIdx = html.indexOf('data-testid="flow-frame"')
-    const barIdx = html.indexOf('data-testid="flow-details-panel"')
     const skeletonIdx = html.indexOf('data-testid="flow-canvas-skeleton"')
+    const panelIdx = html.indexOf('data-testid="flow-details-panel"')
+    const edgesSummaryIdx = html.indexOf('data-testid="flow-edges-summary"')
     expect(frameIdx).toBeGreaterThan(-1)
-    expect(barIdx).toBeGreaterThan(frameIdx)
-    expect(skeletonIdx).toBeGreaterThan(barIdx)
+    expect(skeletonIdx).toBeGreaterThan(frameIdx)
+    expect(panelIdx).toBeGreaterThan(skeletonIdx)
+    expect(edgesSummaryIdx).toBeGreaterThan(panelIdx)
     expect(html).not.toContain("inset-y-3")
     expect(html).not.toContain("absolute right-3")
-    expect(html).not.toContain("max-h-[360px]")
+
+    const frameHtml = html.slice(frameIdx, edgesSummaryIdx)
+    expect(frameHtml).toContain("@container/flow")
+    expect(frameHtml).toContain("@min-[900px]/flow:flex-row")
+    expect(frameHtml).toContain("@min-[900px]/flow:w-[300px]")
+    expect(frameHtml).toContain("@min-[900px]/flow:border-l")
+    expect(frameHtml).toContain("border-t")
+    expect(frameHtml).toContain("overflow-y-auto")
+    expect(frameHtml).toContain("<dt")
+    expect(frameHtml).toContain(">Status</dt>")
+    expect(frameHtml).toContain(">CLI</dt>")
+    expect(frameHtml).toContain(">Role</dt>")
+    expect(frameHtml).toContain(">Started at</dt>")
+    expect(frameHtml).toContain(">Usage</dt>")
+    expect(frameHtml).toContain("Lần chạy #3 · Thành công · 54s")
   })
 
   it("renders bilingual labels properly in Vietnamese", () => {
@@ -694,9 +751,11 @@ describe("FlowCanvas component", () => {
     expect(html).toContain('aria-hidden="true"')
     expect(html).toContain("animate-pulse")
 
-    // Canvas container has fixed height and background
+    // Canvas container fills parent height with sensible minimum height and background
     expect(html).toContain('data-testid="flow-canvas"')
-    expect(html).toMatch(/style="height:\s*\d+px/)
+    expect(html).toContain("h-full")
+    expect(html).toContain("min-h-[420px]")
+    expect(html).not.toMatch(/style="height:\s*\d+px/)
     expect(html).toContain("bg-card/40")
   })
 
@@ -972,10 +1031,10 @@ describe("FlowCanvas component", () => {
       expect(html).not.toContain('data-testid="lane-title-browser-qa"')
       expect(html).not.toContain('data-testid="node-browser-qa"')
       expect(html).toMatch(/data-testid="edge-final-review(?:->|-&gt;)push"/)
-      expect(html).toMatch(/style="height:\s*460px/)
+      expect(html).toContain("min-h-[420px]")
     })
 
-    it("docks FlowDetailsPanel inside the flow frame above the diagram with subtle surface and bottom border", () => {
+    it("docks FlowDetailsPanel inside the flow frame on the right (>=900px) or below (<900px) with subtle surface and border", () => {
       const html = renderToString(
         <FlowCanvas
           nodes={{ implementation: { status: "running" } }}
@@ -987,15 +1046,17 @@ describe("FlowCanvas component", () => {
       const panelMatch = html.match(/data-testid="flow-details-panel"[^>]*class="([^"]*)"/)
       expect(panelMatch).not.toBeNull()
       expect(panelMatch![1]).not.toContain("absolute")
-      expect(panelMatch![1]).toContain("w-full")
-      expect(panelMatch![1]).toContain("border-b")
+      expect(panelMatch![1]).toContain("border-t")
+      expect(panelMatch![1]).toContain("@min-[900px]/flow:w-[300px]")
+      expect(panelMatch![1]).toContain("@min-[900px]/flow:border-l")
+      expect(panelMatch![1]).toContain("overflow-y-auto")
       expect(panelMatch![1]).toContain("bg-muted/40")
-      expect(html.indexOf('data-testid="flow-details-panel"')).toBeLessThan(
+      expect(html.indexOf('data-testid="flow-details-panel"')).toBeGreaterThan(
         html.indexOf('data-testid="flow-canvas-skeleton"')
       )
     })
 
-    it("caps fitView zoom at 1 and sizes planning-only canvas height from actual node rows without inflating full execution diagram", () => {
+    it("caps fitView zoom at 1 and sizes planning-only layout height without forcing fixed inline canvas height", () => {
       expect(FLOW_FIT_VIEW_OPTIONS).toEqual({ maxZoom: 1 })
 
       const planning3 = buildFlowLayout({
@@ -1015,7 +1076,9 @@ describe("FlowCanvas component", () => {
           contextKind="request"
         />
       )
-      expect(planningHtml).toMatch(/style="height:\s*200px/)
+      expect(planningHtml).toContain("h-full")
+      expect(planningHtml).toContain("min-h-[420px]")
+      expect(planningHtml).not.toMatch(/style="height:\s*200px/)
 
       const planning2Rows = buildFlowLayout({
         lanes: { planning: ["s1", "s2", "s3", "s4", "s5", "s6", "s7"] },

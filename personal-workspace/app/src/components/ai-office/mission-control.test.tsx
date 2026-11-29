@@ -672,15 +672,17 @@ describe("MissionControl", () => {
     const runBtn = htmlTask.match(/<button[^>]*data-testid="plan-tree-task-action-t2"[^>]*>/)?.[0] ?? ""
     expect(runBtn).toMatch(/\sdisabled(?:=""|\s|>)/)
     expect(runBtn).toContain("Chờ TASK-301 hoàn tất")
-    // Task with no events yet draws only execution/browser-qa/release lanes, never planning, and shows plan link
+    // Task with no events yet draws only execution/browser-qa/release lanes, never planning, and no plan-stages-link
     expect(htmlTask).toContain('data-testid="lane-title-execution"')
     expect(htmlTask).toContain('data-testid="mobile-lane-title-execution"')
     expect(htmlTask).not.toContain('data-testid="lane-title-planning"')
     expect(htmlTask).not.toContain('data-testid="mobile-lane-title-planning"')
-    expect(htmlTask).toContain('data-testid="plan-stages-link"')
-    expect(htmlTask).toContain("Giai đoạn plan: đã xong")
+    expect(htmlTask).not.toContain('data-testid="plan-stages-link"')
+    expect(htmlTask).not.toContain("Giai đoạn plan")
     // Plan selected -> no plan-stages-link, no execution lane on desktop or mobile
     expect(htmlPlan).not.toContain('data-testid="plan-stages-link"')
+    expect(htmlPlan).not.toContain("Giai đoạn plan")
+    expect(htmlAll).not.toContain("Giai đoạn plan")
     expect(htmlPlan).toContain('data-testid="lane-title-planning"')
     expect(htmlPlan).not.toContain('data-testid="lane-title-execution"')
     // TaskBoard ("Tasks (n)" cards) removed; ActivityTabs ("Hoạt động") rendered
@@ -781,7 +783,7 @@ describe("MissionControl", () => {
     expect(htmlProject).toContain("Nhật ký (0)")
   })
 
-  it("uses two-column layout with compact details bar inside the flow frame when selected and no third column", () => {
+  it("uses two-column items-stretch grid with docked details panel inside the flow frame when selected and no third column", () => {
     const contextGroups = [
       {
         id: "req-1",
@@ -813,7 +815,7 @@ describe("MissionControl", () => {
       ),
     ])
 
-    // Hidden by default -> no column 3, no details bar, column 2 uses remaining width
+    // Hidden by default -> no column 3, no details panel, column 2 uses remaining width and stretches to row height
     const htmlHidden = renderToString(
       <MissionControl
         initialState={richState}
@@ -824,15 +826,21 @@ describe("MissionControl", () => {
         contextGroups={contextGroups}
       />
     )
-    expect(htmlHidden).toContain('data-testid="mission-workspace"')
+    const workspaceMatch = htmlHidden.match(/data-testid="mission-workspace"[^>]*class="([^"]*)"/)
+    expect(workspaceMatch).not.toBeNull()
+    expect(workspaceMatch![1]).toContain("items-stretch")
+    expect(workspaceMatch![1]).not.toContain("items-start")
+    expect(htmlHidden).toContain("lg:max-h-[calc(100vh-220px)]")
+    expect(htmlHidden).toContain("overflow-y-auto")
     expect(htmlHidden).toContain('data-testid="mission-col-tree"')
     expect(htmlHidden).toContain('data-testid="mission-col-diagram"')
     expect(htmlHidden).toContain('data-testid="mobile-tree-toggle"')
     expect(htmlHidden).not.toContain('data-testid="mission-col-details"')
     expect(htmlHidden).not.toContain('data-testid="flow-details-panel"')
     expect(htmlHidden).not.toContain('data-testid="stage-history"')
+    expect(htmlHidden).not.toContain("Giai đoạn plan")
 
-    // With stage selected -> details bar renders inside flow frame in column 2 (no column 3), StageHistory below workspace & above ActivityTabs
+    // With stage selected -> docked details panel renders inside flow frame after diagram (no column 3), StageHistory below workspace & above ActivityTabs
     const htmlSelected = renderToString(
       <MissionControl
         initialState={richState}
@@ -858,18 +866,18 @@ describe("MissionControl", () => {
 
     const diagramColIdx = htmlSelected.indexOf('data-testid="mission-col-diagram"')
     const frameIdx = htmlSelected.indexOf('data-testid="flow-frame"')
-    const barIdx = htmlSelected.indexOf('data-testid="flow-details-panel"')
     const skeletonIdx = htmlSelected.indexOf('data-testid="flow-canvas-skeleton"')
+    const panelIdx = htmlSelected.indexOf('data-testid="flow-details-panel"')
     const historyIdx = htmlSelected.indexOf('data-testid="stage-history"')
     const activityIdx = htmlSelected.indexOf('data-testid="activity-tabs"')
     expect(diagramColIdx).toBeGreaterThan(-1)
     expect(frameIdx).toBeGreaterThan(diagramColIdx)
-    expect(barIdx).toBeGreaterThan(frameIdx)
-    expect(skeletonIdx).toBeGreaterThan(barIdx)
-    expect(historyIdx).toBeGreaterThan(skeletonIdx)
+    expect(skeletonIdx).toBeGreaterThan(frameIdx)
+    expect(panelIdx).toBeGreaterThan(skeletonIdx)
+    expect(historyIdx).toBeGreaterThan(panelIdx)
     expect(activityIdx).toBeGreaterThan(historyIdx)
 
-    // With edge selected -> details bar renders inside flow frame, StageHistory stays hidden
+    // With edge selected -> details panel renders inside flow frame, StageHistory stays hidden
     const htmlEdgeSelected = renderToString(
       <MissionControl
         initialState={state}
