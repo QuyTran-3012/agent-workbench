@@ -158,7 +158,9 @@ Plan này chia hai nhóm theo phụ thuộc:
 
 ### Task M4: Runtime — snapshot, delta, thu candidate
 
-**Điều kiện:** `run-context.ts`, `lifecycle-hooks.ts`, `handoff-contract.ts` đã có và run context có trường `memoryManifest?: MemoryManifest`, handoff V2 có `memoryDigest?: string`. Thiếu thì dừng.
+**Tách đôi (ruling 2026-11-30):** M4a = chỉ `project-memory-runtime.ts` + test (Steps 1, 3 phần runtime, 4–6 cho riêng file này), làm ngay sau M3, không phụ thuộc file rules. M4b = phần nối vào `planning.ts`, `pipeline.ts`, `run-context.ts`, `handoff-contract.ts` và hai test pipeline ở Step 2; chờ plan rules.
+
+**Điều kiện (chỉ áp cho M4b):** `run-context.ts`, `lifecycle-hooks.ts`, `handoff-contract.ts` đã có và run context có trường `memoryManifest?: MemoryManifest`, handoff V2 có `memoryDigest?: string`. Thiếu thì dừng.
 
 **Files:**
 - Create: `project-memory-runtime.ts`, `project-memory-runtime.test.ts`
