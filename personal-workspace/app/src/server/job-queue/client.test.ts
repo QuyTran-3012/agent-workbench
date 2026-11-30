@@ -13,6 +13,7 @@ const mockStop = vi.fn().mockResolvedValue(undefined);
 const mockCreateQueue = vi.fn().mockResolvedValue(undefined);
 const mockSend = vi.fn().mockResolvedValue("mock-job-id");
 const mockFetch = vi.fn().mockResolvedValue([]);
+const mockOn = vi.fn();
 
 vi.mock("pg-boss", () => {
   class MockPgBoss {
@@ -22,6 +23,7 @@ vi.mock("pg-boss", () => {
     createQueue = mockCreateQueue;
     send = mockSend;
     fetch = mockFetch;
+    on = mockOn;
     constructor(options: ConstructorOptions) {
       this.options = options;
     }
@@ -49,6 +51,8 @@ describe("Job Queue Client Lifecycle", () => {
     });
 
     expect(client).toBeDefined();
+    // An unhandled "error" event would crash the worker on one dropped DB connection.
+    expect(mockOn).toHaveBeenCalledWith("error", expect.any(Function));
     expect((client as unknown as { options: ConstructorOptions }).options).toEqual(
       expect.objectContaining({
         connectionString:
