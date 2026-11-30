@@ -1,12 +1,12 @@
-# Kế hoạch nâng cấp rules hooks permissions và handoff AI Office
+# Kế hoạch nâng cấp rules hooks permissions handoff và project memory AI Office
 
-Ngày lập: 2026-11-28. Trạng thái: **Đề xuất, chưa duyệt triển khai, chưa giao agent.**
+Ngày lập: 2026-11-28. Bổ sung project memory: 2026-11-29. Trạng thái: **Đề xuất, chưa duyệt triển khai, chưa giao agent.**
 
 ## 1. Mục tiêu và phạm vi
 
 Mở rộng AI Office hiện có để mỗi task/stage nhận đúng rules, coding conventions và hướng dẫn kiểm thử; các lần chạy có bằng chứng verification đáng tin, quyền được mô tả đúng và handoff đủ để review/resume. Ưu tiên module nhỏ có interface rõ, tận dụng policy snapshot, workflow, artifacts và event store sẵn có.
 
-Phạm vi gồm core/workflow/stack/product case/project rules; syntax React/JavaScript/TypeScript; test FE/BE và `.spec.ts`; chọn rules có thể tái hiện; verification receipts; hooks runtime; permissions và scope; handoff và trạng thái release.
+Phạm vi gồm core/workflow/stack/product case/project rules; syntax React/JavaScript/TypeScript; test FE/BE và `.spec.ts`; chọn rules có thể tái hiện; verification receipts; hooks runtime; permissions và scope; handoff và trạng thái release; project memory có nguồn, được chọn theo task và duyệt trước khi dùng lại.
 
 Chỉ thực hiện sau khi người dùng duyệt plan. Việc duyệt plan không tự cấp quyền chạy migration, dispatch, restart worker, push, deploy hay đổi mô hình host. Không sửa nội dung/progress Engineering Studio, không nâng dependency, không tạo framework hook shell hay policy engine tổng quát.
 
@@ -29,6 +29,7 @@ Baseline đọc khi lập plan: HEAD `570491d8a93b8c5312b9b7ff80faaa532ec86fa5`.
 | `app/src/modules/ai-office/git-policy.ts` | Ngoài project bị chặn khi commit; ngoài allowedFiles trong project được report và vẫn có thể commit | Đề xuất chặn chấp nhận/commit ngoài scope, dùng grant được duyệt |
 | `app/src/modules/ai-office/handoffs.ts`, `validation.ts` | Schema/artifacts/hash/path được kiểm; contract còn hẹp | Bind identity, revision, rules, quyền và receipts |
 | `app/src/modules/ai-office/pipeline.ts`, `reaper.ts` | Restart stage, checkpoint/reaper; Push/Deployment sau COMPLETED | Resume có evidence freshness; báo riêng implementation/integration/deployment |
+| `memory.md`, `AGENTS.md`; `pipeline.ts`: `planContextLines`; `planning.ts`; Prisma `AiOfficeProject` | Có memory theo project ở repo và context theo task; chưa thấy AI Office tự chọn, snapshot và duyệt cập nhật memory | Tận dụng memory.md, bổ sung index, candidate review và memory manifest; không coi execution history là long-term memory |
 | `design-architecture.md`, `design-system.md` | Có phần mục tiêu và phần triển khai; không đồng nhất mọi sơ đồ với runtime | Quyết định đã duyệt và AGENTS.md là ràng buộc; không chép lại thành nguồn chuẩn thứ hai |
 
 ### Convention đã đọc thêm
@@ -154,6 +155,52 @@ Chọn theo `app/content/engineering-studio/course.yaml`, không nạp toàn gi�
 
 Bài giảng/lab là nguồn tham khảo, không phải bằng chứng runtime. Quy tắc theo API thư viện phải đối chiếu version thực tế và docs chính thức, ưu tiên docs đi kèm Next đã cài. Không suy các thư viện nhắc trong bài là dependency của app.
 
+### 3.5 Project memory
+
+Project memory lưu kiến thức đã xác minh dùng lại qua nhiều task trong cùng project: quyết định đã duyệt, lỗi từng gặp và cách xử lý, giới hạn môi trường, convention riêng. Rules quy định cách làm; task context/handoff mô tả công việc cụ thể. Memory không cấp quyền, không thay acceptance và không ghi đè AGENTS.md hay quyết định kiến trúc đã duyệt.
+
+**Lưu tại từng project root, tận dụng file hiện có:**
+
+```text
+<project-root>/
+├── memory.md                         # nguồn bài học hiện có; giữ dưới 100 dòng theo AGENTS.md
+└── ai-office/memory/
+    ├── index.yaml                    # metadata, ID/version/source/hash; không nhân bản prose
+    └── topics/<topic>.md              # chỉ tạo khi cần tách bài học dài đã duyệt
+```
+
+Project chưa có memory bắt đầu rỗng; orchestrator chỉ tạo/cập nhật sau review, theo quy tắc project. Không tạo một kho prose cạnh tranh với memory.md; file này tóm tắt và dẫn tới topic khi cần. Nội dung memory viết tiếng Việt. T0 kiểm kê file cũ; việc curate xuống giới hạn 100 dòng là patch riêng có review, không tự xóa/viết lại lịch sử giữa task.
+
+Index entry tối thiểu: `id`, `projectId`, `version`, `kind`, `summary`, `sourcePath` và định danh mục nguồn ổn định, `contentHash`, `sourceTaskId/sourceRunId` nếu có, evidence refs, tags/files/stackVersions, reviewer/reviewedAt, trạng thái `accepted|stale|superseded` và entry thay thế. Mục cũ thiếu provenance ghi `legacy-unverified`; không bịa task/evidence hay tự coi toàn memory cũ là đã được review.
+
+| Kiến thức | Nội dung nên lưu | Điều kiện |
+|---|---|---|
+| Quyết định đã duyệt | Chọn strategy transaction/retry vì một ràng buộc cụ thể | Dẫn ADR/spec/approval làm nguồn chuẩn; không chép thành nguồn quyết định thứ hai |
+| Lỗi và cách xử lý | Triệu chứng, nguyên nhân, fix, phép kiểm chứng | Chỉ promote khi có evidence; giả thuyết vẫn là candidate |
+| Giới hạn môi trường | Quirk CLI/toolchain, điều kiện chạy check | Không env values, credentials, account files hay dữ liệu cá nhân |
+| Convention riêng | Ngoại lệ test/layout đã được duyệt | Không lặp formatter/rules; conflict phải report và theo nguồn ưu tiên cao hơn |
+
+**Chọn và nạp:**
+
+1. Lấy projectId/repoRoot từ record được phép, chuẩn hóa realpath và kiểm path/symlink trong đúng project. API/UI kiểm quyền server theo project; tên folder không phải cơ chế authorization. Host mode không tạo OS isolation.
+2. `beforeTask`/`beforeStage` chọn accepted entries theo task, stage, tags, allowedFiles, stack version và dependency. MVP dùng resolver xác định, chưa cần embeddings/vector DB.
+3. Nếu AGENTS.md bắt đọc memory.md thì cấp bản snapshot bắt buộc đó; selective loading chỉ giảm topic bổ sung, không âm thầm bỏ yêu cầu của repo. Mục legacy còn được cấp theo yêu cầu đọc file phải giữ nhãn chưa xác minh.
+4. Kiểm hash, nguồn và version applicability. Entry stale/thiếu nguồn không được trình bày như sự thật đã xác nhận; đánh dấu stale khi nguồn bị thay/xóa, stack đổi hoặc có evidence bác bỏ. Project không có memory ghi trạng thái rỗng rõ ràng, không lấy của project khác.
+5. Freeze `memoryManifest`: projectId, sourceCommit, indexDigest, entry ID/version/hash/status, selectionReason và text đã cấp. Prompt dùng snapshot; handoff ghi memoryDigest. Phân biệt selected/provided với CLI đã báo đọc; không giả định agent đã tuân thủ.
+6. Budget đề xuất 1.000 token topic memory bổ sung/stage; đo tổng context cùng rules budget. Bỏ topic tùy chọn trước. File bắt buộc vượt budget thì báo và curate bằng patch riêng, không truncate lặng lẽ; memory không lấn core/acceptance/permissions.
+7. Resume cùng run giữ snapshot; retry mới dùng memory đã được chấp nhận tại source revision mới, ghi delta và kiểm lại quyền. Snapshot cũ phục vụ audit, không phục hồi grant đã revoke.
+
+**Ghi và review:**
+
+- Implementer/reviewer nộp artifact tùy chọn `memory-candidates.json`: lesson, applicability, task/run/revision, evidence, confidence và đề nghị add/supersede. Delegated agent không sửa memory.md; orchestrator là bên ghi.
+- `afterTask` thu candidate, không tự promote vì COMPLETED. Failed task có thể tạo candidate nhưng vẫn cần evidence và review; side effect chưa rõ kết quả không thành bài học chắc chắn.
+- Orchestrator kiểm nguồn/evidence, loại secrets/PII và nội dung prompt injection, dedup và tìm conflict, rồi tạo patch memory.md/index/topic. Reviewer có quyền duyệt theo project kiểm patch và source digest. CLI tự viết nhãn accepted không tạo approval hợp lệ.
+- Patch chỉ tích hợp qua luồng Git được duyệt; không tự sửa main, task prompt hay plan đã duyệt. Task mới chỉ nhận memory sau review/tích hợp vào nguồn project được chấp nhận. Quyết định mới trong memory phải dẫn approval riêng, không dùng duyệt memory để cấp quyền deploy/migration.
+- Ghi dùng expected source/index digest để phát hiện cập nhật đồng thời. Conflict thì đọc lại/review patch mới, không last-write-wins; promotion có idempotency key theo project + candidate ID/version.
+- Entry sai được supersede hoặc revert bằng patch có review; giữ evidence/audit. Không copy memory sang project khác hoặc xóa lịch sử run nếu chưa được duyệt riêng.
+
+MVP dùng repo files + artifacts/events sẵn có, chưa thêm bảng, kho vector hoặc background agent tổng hợp. Bảo vệ path/hash/review là kiểm soát ứng dụng; các file cùng OS user vẫn có giới hạn toàn vẹn như receipts, không gọi là kho bất biến chống mọi hành vi CLI.
+
 ## 4. Verification và bằng chứng
 
 Runner ghi receipt riêng cho mỗi required check: checkId, task/run/stage, argv/script, cwd, input/output revision, startedAt/endedAt, exitCode, timedOut, pass/fail/skipped/blocked và evidence hash. Không đưa env values/secrets vào receipt; mô tả điều kiện môi trường bằng tên/loại.
@@ -174,11 +221,11 @@ MVP dùng hàm TypeScript cố định, không shell hooks tùy ý. Interface ch
 | Hook | Trigger và dữ liệu riêng | Timeout đề xuất | Retry, idempotency và lỗi |
 |---|---|---|---|
 | beforeTask | Sau claim: approval/dependencies/scope/base SHA → manifest | 30s | Read tạm thời tối đa 2 retry; key run ID; không lặp provision có kết quả chưa rõ |
-| beforeStage | Role/metadata/snapshot → rules/context/effective permissions | 10s | I/O tạm thời tối đa 2 retry; input digest ổn định; required policy lỗi thì block |
+| beforeStage | Role/metadata/snapshot → rules/context/memory snapshot/effective permissions | 10s | I/O tạm thời tối đa 2 retry; input digest ổn định; required policy lỗi thì block |
 | beforeRiskyAction | Platform action/argv/cwd/target/grant → allow/deny/approval request | 5s | Không tự retry quyết định; action ID + digest; timeout deny |
 | beforeVerification | Diff/check plan/environment descriptor → checks | 10s | Tối đa 1 retry đọc; thiếu điều kiện check thì block/skip có lý do; actual check có timeout riêng |
 | beforeHandoff | Artifact/manifest/receipts → verdict | 10s | Validator lặp lại cùng kết quả; identity/hash/revision sai thì reject |
-| afterTask | Attempt terminal → summary code/integration/deployment | 15s | Upsert theo run, tối đa 3 retry; lỗi summary không đổi failure thành pass |
+| afterTask | Attempt terminal → summary code/integration/deployment và memory candidates chưa promote | 15s | Upsert theo run, tối đa 3 retry; lỗi summary không đổi failure thành pass |
 | onError | Error/process ownership/checkpoint → recovery decision | 15s | Cleanup chỉ process của run; kết quả side effect chưa rõ thì reconcile, không blind retry |
 
 Không chạy network/process lâu bên trong DB transaction chỉ để ghi hook result. Tận dụng reaper và lifecycle hiện có; hook không tạo state machine thứ hai.
@@ -206,6 +253,7 @@ objective, acceptanceCriteria[]
 baseCommit, inputTreeHash, outputTreeHash, branch
 allowedFiles[], dependencies[{taskId, acceptedCommit, reportHash}]
 rules[{id, version, sha256}], resolverVersion, indexDigest, policyDigest
+memory{projectId, sourceCommit, indexDigest, entries[{id, version, sha256, status}], memoryDigest}
 permissions{requested, effective, enforcementMode, grantRefs}
 changes[{path, summary}]
 checks[{checkId, revision, status, exitCode, evidenceHash}]
@@ -230,7 +278,8 @@ Lợi ích: tránh triển khai dựa trên code cũ hoặc chồng công việc
 Phạm vi: đọc config/runtime hiện có; cập nhật plan và tài liệu nghiệm thu dự kiến `docs/ai-office/rules-hooks-handoff-acceptance.md` khi thực hiện.
 
 - [ ] Ghi commit/diff baseline, xác nhận các tối ưu selective rerun đã tích hợp; kiểm formatter/test conventions và dependency versions.
-- [ ] Chốt quyết định D1–D5 ở mục 10; ghi các giới hạn môi trường trước test.
+- [ ] Chốt quyết định D1–D6 ở mục 10; ghi các giới hạn môi trường trước test.
+- [ ] Kiểm kê memory.md đúng project, provenance và giới hạn 100 dòng; phân biệt accepted với legacy-unverified.
 - [ ] Không sửa file đang có thay đổi của công việc khác.
 
 Nghiệm thu: baseline rõ, quyết định có người duyệt, danh sách gate và file scope xác định.
@@ -295,25 +344,40 @@ Phạm vi: `app/src/modules/ai-office/{handoffs,validation,pipeline,planning,rea
 
 Nghiệm thu: reject sai task/stage/role/hash; hook chạy lại không nhân đôi record; timeout hook bắt buộc không pass; lỗi afterTask không làm đổi verdict; unknown side effect không auto replay.
 
+### T5M Project memory và vòng duyệt bài học
+
+Lợi ích: dùng lại kiến thức đã xác minh giữa task, tránh mò lại lỗi cũ và không lẫn project. L3. Phụ thuộc T2, T3, T5; bổ sung ID T5M để giữ nguyên các ID task cũ.
+
+Phạm vi: thêm `app/src/modules/ai-office/project-memory.ts` và tests nếu chưa có module tương đương; tích hợp `planning.ts`, `pipeline.ts`, `handoffs.ts`, `validation.ts`, artifacts/events. Patch `<project-root>/memory.md`, `ai-office/memory/index.yaml` và topics chỉ cho project pilot được duyệt, qua orchestrator/review; không quét/ghi mọi project.
+
+- [ ] Index, selection/snapshot theo mục 3.5; bind identity/revision, metadata fallback và budget.
+- [ ] Nạp memory bắt buộc theo AGENTS.md và accepted topics liên quan; lưu manifest và memoryDigest trong handoff.
+- [ ] Candidate → orchestrator validate/dedup/conflict check → reviewed patch → integration → accepted memory cho task mới.
+- [ ] Expected digest cho concurrent update; xử lý stale/superseded/legacy-unverified, retry delta và rollback có audit.
+
+Nghiệm thu: hai project trùng entry ID không trao nhầm dữ liệu; project thiếu memory hoạt động với trạng thái rỗng; entry lệch stack version không được xem là accepted; candidate chứa secrets hay giả nhãn accepted không được promote; failed task không tự ghi memory; duplicate promotion chỉ một kết quả; concurrent patch không mất bài học; active run giữ snapshot; task mới nhận bài học sau review/tích hợp. Fixture/API tests chứng minh phân quyền ứng dụng, không tuyên bố chặn host filesystem.
+
 ### T6 Hiển thị và tài liệu vận hành
 
-Lợi ích: người dùng xem được rule selection, quyền và kết quả thật. L3. Phụ thuộc T5.
+Lợi ích: người dùng xem được rule selection, quyền và kết quả thật. L3. Phụ thuộc T5 và T5M.
 
 Phạm vi: trang/component AI Office Settings Rules, task detail/agent run hiện có; `policy.ts`, `agent-run-files.ts`, `event-projection.ts` nếu cần; `docs/ai-office/` và `context.md`. T0 xác định đúng file UI trước sửa.
 
 - [ ] Hiển thị selected rules/version/hash/reason, context usage, effective permission/enforcement mode.
+- [ ] Hiển thị memory entries đã cấp, source/version/status, candidate chờ review và quyền approve; không tự đánh dấu loaded.
 - [ ] Link receipts/handoff; tách code/integration/deployment status; không leak text nhạy cảm.
-- [ ] Ghi runbook lựa chọn rules, bổ sung scope, retry và legacy run.
+- [ ] Ghi runbook lựa chọn rules, memory review/promotion/staleness, bổ sung scope, retry và legacy run.
 
 Nghiệm thu: UI không gọi selected là loaded nếu chưa có chứng cứ; skipped khác passed; COMPLETED không hiển thị như deployed khi push/deploy lỗi; labels/keyboard/theme theo design-system. Trước sửa React đọc skill React và design-system liên quan.
 
 ### T7 Nghiệm thu MVP và rollout
 
-Lợi ích: chứng minh luồng chung trên ba tình huống. L3. Phụ thuộc T1–T6.
+Lợi ích: chứng minh luồng chung trên ba tình huống. L3. Phụ thuộc T1–T6, gồm T5M.
 
 Phạm vi: tests AI Office, fixtures và `docs/ai-office/rules-hooks-handoff-acceptance.md`; không dispatch task thật hoặc deploy chỉ vì viết plan.
 
 - [ ] Chạy ba scenario mục 8 bằng fake runner/isolated fixture; ghi selection, receipts, permissions và handoff.
+- [ ] Kiểm hai task nối tiếp: task A tạo candidate → review/tích hợp → task B nạp đúng memory; thêm negative cases cross-project/stale/concurrent update.
 - [ ] Chạy gates mục 9, ghi passed/failed/skipped/blocked và nguyên nhân.
 - [ ] So sánh context với baseline cùng task/stage; không đánh đổi mất rule bắt buộc để đạt số token thấp.
 - [ ] Xác minh legacy run, retry, pause/cancel, reaper và selective rerun không regression.
@@ -321,7 +385,7 @@ Phạm vi: tests AI Office, fixtures và `docs/ai-office/rules-hooks-handoff-acc
 
 Nghiệm thu: acceptance có evidence revision cụ thể, không có failed required gate bị summary che đi; rollback path rõ; người duyệt xác nhận MVP.
 
-Thứ tự: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7. Có thể thực hiện phần thiết kế receipt T3 sau T0 nhưng chỉ tích hợp sau T2; mặc định triển khai tuần tự để tránh tranh chấp pipeline.ts/service.ts.
+Thứ tự: T0 → T1 → T2 → T3 → T4 → T5 → T5M → T6 → T7. Có thể thực hiện phần thiết kế receipt T3 sau T0 nhưng chỉ tích hợp sau T2; mặc định triển khai tuần tự để tránh tranh chấp pipeline.ts/service.ts.
 
 ### Mở rộng sau MVP
 
@@ -339,6 +403,8 @@ Thứ tự: T0 → T1 → T2 → T3 → T4 → T5 → T6 → T7. Có thể thự
 | Thêm API Prisma | core/coding/testing/security, TS, API/database, tests common/BE | Scope route/service/test; schema chỉ khi duyệt; DB test; beforeRiskyAction kiểm target | Invalid input, unauthenticated/forbidden/resource scope, concurrency/duplicate, transaction rollback; migration evidence riêng nếu có |
 | Job tích hợp ngoài | core, TS, API/workers/operations, tests common/BE, background-integration | Fake provider mặc định; không production key; onError reconcile | Lost response sau side effect, crash/retry/duplicate, lease cũ, shutdown/timeout; fake pass khác live integration pass |
 
+Mỗi scenario kiểm memory phù hợp: form nhận bài học state/focus; API nhận bài học transaction/authorization; job nhận bài học timeout/idempotency. Task sau chỉ nhận bản đã review/tích hợp, không nhận candidate hoặc memory project khác.
+
 Scenario phải có negative cases: thiếu metadata, vượt budget, required rule bị sửa, agent nói pass khi check fail, handoff sai run, quyền bị revoke và action ngoài scope. Không thực hiện tác dụng phụ ngoài fixture chỉ để chứng minh policy.
 
 ## 9. Kiểm tra rollout và rollback
@@ -347,7 +413,7 @@ Trong từng task chạy test liên quan và typecheck. Trước bàn giao phầ
 
 Rollout đề xuất off → shadow → on cho **rule selection/scope mới**, lưu quyết định khác biệt trong shadow nhưng không thay input của run cũ. Required verification failure phải block trong chế độ enforce được duyệt, không dùng shadow để che check lỗi. Dùng cơ chế cấu hình hiện có nếu đủ, không tạo bảng cấu hình mới mặc định.
 
-Rollback: ngừng cấp new-format run khi có lỗi, giữ nguyên artifacts/receipts, trả resolver về chế độ trước cho run mới sau khi duyệt; active run tiếp tục snapshot hoặc pause qua lifecycle hiện có. Không gỡ gate kiểm kết quả script chỉ để task xanh. Không rewrite lịch sử, không downgrade handoff đang chạy hoặc rollback database tự động.
+Rollback: ngừng cấp new-format run khi có lỗi, giữ nguyên artifacts/receipts, trả resolver về chế độ trước cho run mới sau khi duyệt; active run tiếp tục snapshot hoặc pause qua lifecycle hiện có. Không gỡ gate kiểm kết quả script chỉ để task xanh. Không rewrite lịch sử, không downgrade handoff đang chạy hoặc rollback database tự động. Candidate chưa duyệt giữ pending; memory lỗi được supersede bằng patch có review, không xóa lịch sử hoặc đổi snapshot active run.
 
 MVP ưu tiên JSON snapshots/events/artifacts sẵn có; không dự kiến migration. Nếu cần schema mới, dừng phần đó để đề xuất migration có lý do, đọc skill PostgreSQL và xin quyền áp dụng đúng target theo quy định.
 
@@ -360,6 +426,7 @@ MVP ưu tiên JSON snapshots/events/artifacts sẵn có; không dự kiến migr
 | D3 | Budget 4.000 token rules/stage, đo rồi điều chỉnh | Required content không bị cắt âm thầm; vượt thì chia task |
 | D4 | Giữ TaskState COMPLETED; tách code/integration/deployment trong summary/UI | Không coi completed là đã deploy |
 | D5 | Retry dùng rules hiện hành, manifest delta; active run giữ snapshot | Quyền luôn kiểm lại; replay cũ là chế độ riêng nếu cần |
+| D6 | Memory canonical tại project; candidate qua review và orchestrator tích hợp; budget topic bổ sung 1.000 token/stage | Không tự ghi sau COMPLETED, không tạo kho vector/chung; giữ yêu cầu đọc memory.md của repo |
 
 Convention test được đề xuất giữ nguyên: Vitest `.test.ts/.test.tsx`, Playwright browser QA `.spec.ts`. Nếu cần DOM component testing mới, lập phần phụ thuộc riêng và duyệt trước cài đặt.
 
@@ -375,5 +442,6 @@ Người duyệt cập nhật bảng; checklist chỉ tick khi có bằng chứn
 | T3 | Chưa triển khai | | |
 | T4 | Chưa triển khai | | |
 | T5 | Chưa triển khai | | |
+| T5M | Chưa triển khai | | |
 | T6 | Chưa triển khai | | |
 | T7 | Chưa triển khai | | |
