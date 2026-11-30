@@ -31,7 +31,7 @@ const CONFIDENCE = new Set(["low", "medium", "high"]);
 const SECRET_PATTERNS: RegExp[] = [
   /\bsk-[A-Za-z0-9_-]{16,}/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi,
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
   /\b(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{16,}/g,
   /\bAKIA[0-9A-Z]{16}\b/g,
   /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
@@ -96,11 +96,19 @@ function parseOne(raw: unknown, ctx: CandidateContext): MemoryCandidate | Quaran
   if (typeof raw.projectId === "string" && raw.projectId !== ctx.projectId) reasons.push("cross_project");
   else if (raw.projectId !== undefined && typeof raw.projectId !== "string") reasons.push("schema");
 
-  if (typeof lessonRaw === "string") {
-    if (matches(lessonRaw, SECRET_PATTERNS)) reasons.push("secret");
-    if (matches(lessonRaw, PII_PATTERNS)) reasons.push("pii");
-    if (matches(lessonRaw, INSTRUCTION_PATTERNS)) reasons.push("instruction");
-  }
+  // Scan every free-text field, not only the lesson. " | " is not a phone separator,
+  // so digits from adjacent items are never joined into a fake number.
+  const scanned = [
+    typeof lessonRaw === "string" ? lessonRaw : "",
+    ...(evidence ?? []),
+    ...(tags ?? []),
+    ...(files ?? []),
+    ...(svOk ? Object.values(sv as Record<string, string>) : []),
+    typeof src.revision === "string" ? src.revision : "",
+  ].join(" | ");
+  if (matches(scanned, SECRET_PATTERNS)) reasons.push("secret");
+  if (matches(scanned, PII_PATTERNS)) reasons.push("pii");
+  if (matches(scanned, INSTRUCTION_PATTERNS)) reasons.push("instruction");
   if (reasons.length > 0) return [...new Set(reasons)];
 
   const lesson = (lessonRaw as string).slice(0, MAX_LESSON);
