@@ -1556,6 +1556,15 @@ model AiOfficeCliCheck {
   @@map("ai_office_cli_checks")
 }
 
+model AiOfficeCliUsage {
+  cli       String   @id @db.Text
+  windows   Json     @default("[]")
+  error     String?  @db.Text
+  checkedAt DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@map("ai_office_cli_usage")
+}
+
 model AiOfficeAgentProfile {
   id          String                @id @default(uuid()) @db.Text
   projectId   String?               @map("project_id") @db.Text

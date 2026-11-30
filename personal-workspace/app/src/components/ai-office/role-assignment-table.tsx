@@ -553,7 +553,7 @@ export function RoleAssignmentTable({
                   <th className="p-3 min-w-[155px]">{t.aiOffice.roles.effort}</th>
                   <th className="p-3 min-w-[260px]">{t.aiOffice.roles.skills}</th>
                   <th className="p-3 min-w-[160px]">{t.aiOffice.roles.permissions}</th>
-                  <th className="p-3 pr-4 text-center w-[75px] min-w-[75px]">Version</th>
+                  <th className="p-3 pr-4 text-center w-[75px] min-w-[75px]">Phiên bản</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

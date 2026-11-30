@@ -354,7 +354,7 @@ export function ProjectSettingsForm({
                 id="proj-repoRoot"
                 value={repoRoot}
                 onChange={(e) => setRepoRoot(e.target.value)}
-                placeholder="D:\Claude-storage"
+                placeholder="/home/yuki/Projects/Claude-storage"
                 required
               />
               <span className="text-xs text-muted-foreground">

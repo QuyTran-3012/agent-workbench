@@ -161,6 +161,37 @@ export async function enqueueCliCheckJob(
   }
 }
 
+export interface AiOfficeCliUsagePayload {
+  payloadVersion: 1
+  kind: "cli-usage"
+  createdAt: string
+}
+
+/** Ask the worker (which can run the CLIs on the host) to re-read the usage windows of all three CLIs. */
+export async function enqueueCliUsageJob(
+  boss: PgBoss | null | undefined,
+  options?: SendOptions
+): Promise<EnqueueResult> {
+  if (!boss) return { enqueued: false, error: "PgBoss instance not provided or unavailable" }
+  const payload: AiOfficeCliUsagePayload = {
+    payloadVersion: 1,
+    kind: "cli-usage",
+    createdAt: new Date().toISOString(),
+  }
+  try {
+    const jobId = await boss.send(AI_OFFICE_QUEUE, payload, {
+      singletonKey: "cli-usage",
+      expireInSeconds: 120,
+      retryLimit: 0,
+      ...options,
+    })
+    if (!jobId) return { enqueued: false, error: "A usage refresh is already in progress" }
+    return { enqueued: true, jobId }
+  } catch (err) {
+    return { enqueued: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
 export interface AiOfficePlanningPayload {
   payloadVersion: 1
   kind: "planning"

@@ -18,7 +18,8 @@ import { runReaperPass } from "./reaper"
 import { reapStaleDeployments, runApprovedReleases } from "./deploy"
 import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
-import type { AiOfficeCliCheckPayload, AiOfficePlanningPayload } from "./queue"
+import type { AiOfficeCliCheckPayload, AiOfficeCliUsagePayload, AiOfficePlanningPayload } from "./queue"
+import { refreshCliUsage } from "./cli-usage"
 import {
   AI_OFFICE_MAINTENANCE_QUEUE,
   runMaintenancePass,
@@ -105,10 +106,14 @@ export async function startAiOfficeWorker(
   }
 
   // Process a single job (a task run, a planning run or a CLI health check)
-  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>) => {
+  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficeCliUsagePayload | AiOfficePlanningPayload>) => {
     const data = job.data
     if ("kind" in data && data.kind === "planning") {
       await processPlanningJob(data)
+      return
+    }
+    if ("kind" in data && data.kind === "cli-usage") {
+      await refreshCliUsage(db)
       return
     }
     // Handle CLI health check job
@@ -160,7 +165,7 @@ export async function startAiOfficeWorker(
       workOptions.localConcurrency = options.concurrency
     }
 
-    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>(
+    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficeCliUsagePayload | AiOfficePlanningPayload>(
       AI_OFFICE_QUEUE,
       workOptions,
       async ([job]) => {
