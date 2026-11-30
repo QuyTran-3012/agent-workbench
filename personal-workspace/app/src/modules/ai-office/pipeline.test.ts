@@ -2065,8 +2065,113 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(integrate).toHaveBeenCalledWith(
         expect.objectContaining({ branch: "shared", taskBranch: "ai-office/TASK-1", taskKey: "TASK-1", remote: "origin", protectedBranches: ["main"] })
       )
+      expect(integrate).toHaveBeenCalledWith(expect.not.objectContaining({ verify: expect.any(Function) }))
       const ev = events.find((e) => e.type === "task.integrated")
       expect(ev?.payload).toMatchObject({ branch: "shared", sha: "abc123", merged: true, pushed: true })
+    })
+
+    function integrationChecksFixture(scripts: string[]) {
+      const h = makeDb()
+      ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
+      fs.mkdirSync(path.join(tmp, "wt", "nested", "app"), { recursive: true })
+      fs.mkdirSync(path.join(tmp, "integration-wt", "nested", "app"), { recursive: true })
+      h.get().taskRuns[0].policySnapshot = {
+        execution: { allowedFiles: ["nested/app/a.ts"], verificationScripts: { appDir: "nested/app", scripts } },
+      }
+      const run: NonNullable<PipelineDeps["run"]> = async (_command, args) => ({
+        exitCode: args[0] === "status" ? 1 : 0, stderr: "", timedOut: false, durationMs: 1,
+        stdout: args.includes("--show-prefix") ? "nested/" : args.includes("--others") || args.includes("--name-only") ? "" : "a".repeat(40),
+      })
+      return { h, run }
+    }
+
+    it("reports failing post-merge checks, fails Push and leaves the task COMPLETED", async () => {
+      const { IntegrationChecksFailedError } = await import("./integration-branch")
+      const { h, run } = integrationChecksFixture(["typecheck", "test", "lint", "build"])
+      const integrationWt = path.join(tmp, "integration-wt")
+      const integrationApp = path.join(integrationWt, "nested", "app")
+      const checked: string[] = []
+      const prepare = vi.fn(async () => ({ generated: [] }))
+      const deploy = vi.fn()
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run, prepareWorktree: prepare,
+        ensureIntegrationWorktree: async () => integrationWt,
+        runNodeScript: async (_script, args, opts) => {
+          const failed = opts.cwd === integrationApp && args[1] === "test"
+          if (opts.cwd === integrationApp) {
+            expect(opts.timeoutMs).toBe(15 * 60_000)
+            expect(prepare).toHaveBeenCalledWith(path.join(integrationWt, "nested"), expect.any(AbortSignal))
+            checked.push(args[1])
+          }
+          return { exitCode: failed ? 1 : 0, stdout: "", stderr: failed ? `prefix ${"x".repeat(800)}\nassertion failed api_key=sk-secret1234567890` : "", durationMs: 1, timedOut: false }
+        },
+        integrateTask: async (opts) => {
+          expect(opts.verify).toBeTypeOf("function")
+          const check = await opts.verify!(integrationWt)
+          expect(check.ok).toBe(false)
+          throw new IntegrationChecksFailedError(check.summary)
+        },
+        deployProject: deploy,
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(h.get().tasks[0].state).toBe("COMPLETED")
+      expect(checked).toEqual(["typecheck", "test"])
+      const reason = events.find((e) => e.type === "task.integration_failed")?.payload.reason
+      expect(reason).toContain("checks failed after merge: typecheck=0, test=1")
+      expect(reason).toContain("assertion failed")
+      expect(reason).not.toContain("sk-secret1234567890")
+      expect(reason).not.toContain("prefix")
+      expect(reason.length).toBeLessThanOrEqual(500)
+      expect(events.filter((e) => e.payload?.stage === "push").map((e) => e.type)).toEqual(["run.started", "run.failed"])
+      expect(events.some((e) => e.type === "task.integrated")).toBe(false)
+      expect(deploy).not.toHaveBeenCalled()
+    })
+
+    it("checks only listed lint/typecheck/test scripts after merge and skips build", async () => {
+      const { h, run } = integrationChecksFixture(["build", "lint", "typecheck", "test"])
+      const integrationWt = path.join(tmp, "integration-wt")
+      const checked: string[] = []
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run, ensureIntegrationWorktree: async () => integrationWt,
+        runNodeScript: async (_script, args, opts) => {
+          if (opts.cwd === path.join(integrationWt, "nested", "app")) checked.push(args[1])
+          return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+        },
+        integrateTask: async (opts) => {
+          expect(await opts.verify!(integrationWt)).toEqual({ ok: true, summary: "lint=0, typecheck=0, test=0" })
+          return { sha: "abc123", merged: true, pushed: true }
+        },
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(checked).toEqual(["lint", "typecheck", "test"])
+      expect(events.some((e) => e.type === "task.integrated")).toBe(true)
+    })
+
+    it.each(["prepare", "throw", "timeout"])("blocks post-merge push on %s failure", async (failure) => {
+      const { h, run } = integrationChecksFixture(["test"])
+      const integrationWt = path.join(tmp, "integration-wt")
+      const { IntegrationChecksFailedError } = await import("./integration-branch")
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run, ensureIntegrationWorktree: async () => integrationWt,
+        prepareWorktree: async (cwd) => {
+          if (cwd === path.join(integrationWt, "nested") && failure === "prepare") throw new Error("setup failed")
+          return { generated: [] }
+        },
+        runNodeScript: async (_script, _args, opts) => {
+          const afterMerge = opts.cwd.startsWith(integrationWt)
+          if (afterMerge && failure === "throw") throw new Error("runner failed")
+          return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: afterMerge && failure === "timeout" }
+        },
+        integrateTask: async (opts) => {
+          const check = await opts.verify!(integrationWt)
+          expect(check.ok).toBe(false)
+          throw new IntegrationChecksFailedError(check.summary)
+        },
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(events.find((e) => e.type === "task.integration_failed")?.payload.reason).toContain("checks failed after merge:")
+      expect(events.some((e) => e.type === "run.failed" && e.payload?.stage === "push")).toBe(true)
+      expect(events.some((e) => e.type === "task.integrated")).toBe(false)
     })
 
     it("reports a conflict as task.integration_failed and keeps the task COMPLETED", async () => {

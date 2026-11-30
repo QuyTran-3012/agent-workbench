@@ -21,6 +21,7 @@ import { provisionProjectDb } from "./db-provision"
 import { mergeDependencyBranches } from "./dependency-merge"
 import { deployConfigOf, deployProject, deploymentSkipReason } from "./deployment"
 import {
+  IntegrationChecksFailedError,
   IntegrationConflictError,
   ensureIntegrationWorktree,
   integrateTask,
@@ -1922,6 +1923,35 @@ ${execution.verification.join("\n")}` : "",
             remote: "origin",
             protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
             run,
+            ...(execution?.verificationScripts ? {
+              verify: async (cwd: string) => {
+                const summary: string[] = []
+                try {
+                  const integrationProject = await projectPathIn(cwd, projectDir)
+                  await prepare(integrationProject, opts.signal)
+                  const verification = execution.verificationScripts!
+                  const scripts = verification.scripts.filter((script) => ["lint", "typecheck", "test"].includes(script))
+                  if (!scripts.length) return { ok: true, summary: "" }
+                  const verificationDir = await resolveTaskDirectory(integrationProject, projectRelativeAppDir(projectDir, verification.appDir))
+                  const npmCli = findNpmCli() ?? (deps.runNodeScript ? "npm-cli.js" : null)
+                  if (!npmCli) return { ok: false, summary: "npm not found next to the Node binary running the worker" }
+                  for (const script of scripts) {
+                    const res = await runScript(npmCli, ["run", script], {
+                      cwd: verificationDir, timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS, signal: opts.signal,
+                    })
+                    summary.push(`${script}=${res.exitCode}`)
+                    if (res.exitCode !== 0 || res.timedOut || res.error) {
+                      const tail = redactSecrets([res.stdout, res.stderr, res.error, res.timedOut ? "timed out" : ""].filter(Boolean).join("\n")).trim().slice(-300)
+                      return { ok: false, summary: `${summary.join(", ")}${tail ? `: ${tail}` : ""}` }
+                    }
+                  }
+                  return { ok: true, summary: summary.join(", ") }
+                } catch (err) {
+                  const tail = redactSecrets(err instanceof Error ? err.message : String(err)).trim().slice(-300)
+                  return { ok: false, summary: `${summary.length ? `${summary.join(", ")}: ` : ""}${tail}` }
+                }
+              },
+            } : {}),
           })
         }
         // One merge at a time per project: two tasks finishing together must not use the same worktree.
@@ -1932,11 +1962,12 @@ ${execution.verification.join("\n")}` : "",
                   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`integration-${project.id}`}))`
                   return work()
                 },
-                { timeout: 180_000, maxWait: 60_000 }
+                // Dependency setup and post-merge checks run while holding the integration lock.
+                { timeout: 20 * 60_000, maxWait: 60_000 }
               )
             : await work()
       } catch (err) {
-        const reason = redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 500)
+        const reason = redactSecrets(err instanceof IntegrationChecksFailedError ? `checks failed after merge: ${err.summary}` : err instanceof Error ? err.message : String(err)).slice(0, 500)
         await record("task.integration_failed", {
           branch: sharedBranch,
           reason,
