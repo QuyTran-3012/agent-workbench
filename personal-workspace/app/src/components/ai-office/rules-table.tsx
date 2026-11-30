@@ -4,6 +4,105 @@ import * as React from "react"
 import { ChevronDown, ChevronRight, FileText } from "lucide-react"
 
 import { dictionaries, type Locale } from "@/lib/i18n"
+// Type-only import: erased at compile time, no server code reaches the client bundle.
+import type { CatalogueEntryView } from "@/modules/ai-office/run-context-view"
+
+export interface RulesCatalogueData {
+  entries: CatalogueEntryView[]
+  total: number
+  truncated: boolean
+}
+
+export type CatalogueState =
+  | { status: "loading" }
+  | { status: "empty" }
+  | { status: "error" }
+  | { status: "denied" }
+  | { status: "ready"; data: RulesCatalogueData }
+
+type CatalogueFetcher = (url: string) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
+
+export async function loadRulesCatalogue(
+  fetcher: CatalogueFetcher = (url) => fetch(url)
+): Promise<CatalogueState> {
+  try {
+    const res = await fetcher("/api/ai-office/rules?include=catalogue")
+    if (res.status === 401 || res.status === 403) return { status: "denied" }
+    const json = (await res.json()) as { ok?: boolean; data?: Partial<RulesCatalogueData> }
+    if (!res.ok || !json?.ok) return { status: "error" }
+    const data = json.data
+    if (!data || !Array.isArray(data.entries)) return { status: "error" }
+    if (data.entries.length === 0) return { status: "empty" }
+    return {
+      status: "ready",
+      data: { entries: data.entries, total: data.total ?? data.entries.length, truncated: !!data.truncated },
+    }
+  } catch {
+    return { status: "error" }
+  }
+}
+
+export function RulesCatalogue({ state, locale = "vi" }: { state: CatalogueState; locale?: string }) {
+  const t = dictionaries[(locale as Locale) ?? "vi"].aiOffice.rules.catalogue
+  return (
+    <section
+      aria-labelledby="rules-catalogue-title"
+      className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden"
+    >
+      <header className="border-b px-4 py-3">
+        <h2 id="rules-catalogue-title" className="text-sm font-semibold">{t.title}</h2>
+        <p className="text-xs text-muted-foreground">{t.hint}</p>
+      </header>
+      {state.status === "loading" && (
+        <p aria-busy="true" role="status" className="p-4 text-sm text-muted-foreground">{t.loading}</p>
+      )}
+      {state.status === "empty" && <p role="status" className="p-4 text-sm text-muted-foreground">{t.empty}</p>}
+      {state.status === "error" && <p role="alert" className="p-4 text-sm text-destructive">{t.error}</p>}
+      {state.status === "denied" && <p role="alert" className="p-4 text-sm text-destructive">{t.denied}</p>}
+      {state.status === "ready" && (
+        <>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="rules-catalogue-title">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b bg-muted/50 text-xs text-muted-foreground uppercase tracking-wider text-left">
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colId}</th>
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colLayer}</th>
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colVersion}</th>
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colRequired}</th>
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colStages}</th>
+                  <th scope="col" className="py-2 px-4 font-semibold">{t.colSummary}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {state.data.entries.map((e) => (
+                  <tr key={`${e.file}:${e.id ?? ""}`}>
+                    <td className="py-2 px-4 font-mono text-xs">{e.id ?? e.file}</td>
+                    <td className="py-2 px-4 text-muted-foreground">{e.layer ?? "-"}</td>
+                    <td className="py-2 px-4 text-muted-foreground">{e.version ?? "-"}</td>
+                    <td className="py-2 px-4 text-muted-foreground">
+                      {e.required === undefined ? "-" : e.required ? t.required : t.optional}
+                    </td>
+                    <td className="py-2 px-4 text-muted-foreground">
+                      {e.stages && e.stages.length > 0 ? e.stages.join(", ") : t.allStages}
+                    </td>
+                    <td className="py-2 px-4 text-muted-foreground">{e.summary ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {state.data.truncated && (
+            <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+              {t.truncated
+                .replace("{shown}", String(state.data.entries.length))
+                .replace("{total}", String(state.data.total))}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
 
 export interface RuleFileItem {
   file: string
@@ -16,12 +115,15 @@ export interface RulesTableProps {
   files: RuleFileItem[]
   locale?: string
   defaultExpandedAll?: boolean
+  /** Test/SSR override; when absent the catalogue is fetched on mount. */
+  catalogueState?: CatalogueState
 }
 
 export function RulesTable({
   files,
   locale = "vi",
   defaultExpandedAll = false,
+  catalogueState,
 }: RulesTableProps) {
   const t = dictionaries[(locale as Locale) ?? "vi"].aiOffice.rules
   const [expandedFiles, setExpandedFiles] = React.useState<Record<string, boolean>>(() => {
@@ -30,6 +132,18 @@ export function RulesTable({
   })
   const [contentOverrides, setContentOverrides] = React.useState<Record<string, string>>({})
   const [loadingContent, setLoadingContent] = React.useState(false)
+  const [fetchedCatalogue, setFetchedCatalogue] = React.useState<CatalogueState>({ status: "loading" })
+
+  React.useEffect(() => {
+    if (catalogueState) return
+    let cancelled = false
+    void loadRulesCatalogue().then((s) => {
+      if (!cancelled) setFetchedCatalogue(s)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [catalogueState])
 
   const toggleRow = async (fileName: string) => {
     const nextState = !expandedFiles[fileName]
@@ -60,6 +174,7 @@ export function RulesTable({
   }
 
   return (
+    <div className="flex flex-col gap-6">
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
@@ -135,6 +250,8 @@ export function RulesTable({
           </tbody>
         </table>
       </div>
+    </div>
+    <RulesCatalogue state={catalogueState ?? fetchedCatalogue} locale={locale} />
     </div>
   )
 }
