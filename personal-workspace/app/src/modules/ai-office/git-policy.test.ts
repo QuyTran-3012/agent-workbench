@@ -437,6 +437,17 @@ describe("strict scope and protected paths", () => {
     write("vitest.config.ts", "export default {}")
     await expect(commitTaskBranch({ ...options(), allowedFiles: ["vitest.config.ts"] })).resolves.toBeTruthy()
   })
+  it.each([".npmrc", "src/AGENTS.md", ".github/workflows/x.yml", "vitest.config.ts"])("blocks a new %s granted only through a directory", async (file) => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    write(`project/${file}`, "x")
+    await expect(commitTaskBranch({ ...options(), projectDir: "project/", allowedFiles: ["project/"] })).rejects.toThrow(/protected paths/)
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+  })
+  it.each(["ai-office/memory/index.yaml", "ai-office/memory/topics/mem-x.md"])("never lets an agent add %s, even when listed exactly", async (file) => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    write(file, "x")
+    await expect(commitTaskBranch({ ...options(), allowedFiles: [file] })).rejects.toThrow(/protected paths/)
+  })
   it.each(["delete", "rename", "commit"])("blocks %s of existing AGENTS.md relative to a project subfolder", async (kind) => {
     seed("project/AGENTS.md", "rules")
     git("checkout", "-b", "ai-office/TASK-1")

@@ -219,3 +219,8 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-11-30: project memory AI Office (M7)
 - Nghiệm thu memory bằng fixture trong tmp (`project-memory-acceptance.test.ts`): áp patch tay cần thay placeholder `contentHash` bằng sha256 của topic đã chuẩn hóa LF, nếu không entry bị bỏ. Kiểm panel trình duyệt cần đăng nhập admin và build web mới (container `app-web-1` chạy bản build cũ), nên để người dùng làm.
+- Review sau merge: "cờ tắt thì không đổi hành vi" không tự đúng. `ProtectedPathsError` vẫn ném ở scope mode off (task sửa tsconfig/package.json scripts bị FAILED); verification bằng script, receipt bám tree, lọc evidence và bỏ stage security theo `risk: low` cũng chạy không cờ. Mọi nhánh mới phải gate theo `runContext.mode` và có test chạy với `legacyContext()`.
+- `runContext.mode` đóng băng trong `policySnapshot.runContext`; test đổi mode bằng cách đặt ở đó, stub env không có tác dụng.
+- Timeout của Prisma interactive transaction không dừng callback: giữ `pg_advisory_xact_lock` quanh việc dài hơn timeout thì khóa nhả giữa chừng, tiến trình khác chen vào.
+- Guard đường dẫn bảo vệ từng bỏ qua file mới (status `A`), nên agent tạo được `.npmrc`, `AGENTS.md` lồng, config test mới. Kiểm cả file thêm mới, và chặn `ai-office/memory/**` để agent không tự ghi memory "accepted" cho stage sau.
+- Khóa duyệt memory dùng file `.review.lock` (`wx`, quá hạn 60 giây) vì web và worker là hai tiến trình; khóa trong bộ nhớ không đủ.

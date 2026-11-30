@@ -19,9 +19,16 @@ const overview = {
   indexDigest: DIGEST,
   accepted: [{ id: "m1", version: 1, kind: "lesson", summary: "Use pnpm", status: "accepted" as const }],
   candidates: [
-    { candidateId: "c1", summary: "Prefer small PRs", state: "pending-review" as const, quarantineReasons: [] },
-    { candidateId: "q1", summary: "SECRET LESSON TEXT", state: "candidate" as const, quarantineReasons: ["secret" as const] },
+    {
+      candidateId: "c1", summary: "Prefer small PRs", lesson: "Prefer small PRs. HIDDEN TAIL after the summary",
+      evidence: ["ci log"], tags: ["git"], files: ["app/**"], state: "pending-review" as const, quarantineReasons: [],
+    },
+    {
+      candidateId: "q1", summary: "SECRET LESSON TEXT", lesson: "", evidence: [], tags: [], files: [],
+      state: "candidate" as const, quarantineReasons: ["secret" as const],
+    },
   ],
+  candidateTotal: 2,
   truncated: false,
 }
 const base: MemoryPanelState = {
@@ -65,6 +72,21 @@ describe("ProjectMemoryPanel static render", () => {
     expect(out).toContain(vi.quarantineReasons.secret)
     // only the pending-review candidate gets action buttons
     expect(out.match(new RegExp(`>${vi.accept}<`, "g"))).toHaveLength(1)
+  })
+
+  it("shows the full lesson, evidence, tags and files the reviewer approves", () => {
+    const out = html({})
+    for (const text of ["HIDDEN TAIL after the summary", "ci log", "git", "app/**", vi.evidenceLabel]) {
+      expect(out).toContain(text)
+    }
+  })
+
+  it("offers withdraw only for an unintegrated patch", () => {
+    expect(html({})).not.toContain(vi.withdraw)
+    const withPatch = { ...overview, candidates: [{ ...overview.candidates[0], state: "reviewed-patch" as const }] }
+    const out = html({ overview: withPatch })
+    expect(out).toContain(vi.withdraw)
+    expect(out).not.toContain(`>${vi.accept}<`)
   })
 
   it("disables the buttons while a review is pending", () => {
@@ -136,6 +158,25 @@ describe("MemoryPanelController", () => {
     })
     expect(c.getState().pendingId).toBeNull()
     expect(c.getState().messages.c1).toBe("accepted")
+  })
+
+  it("withdraw posts decision withdraw, reports withdrawn and reloads", async () => {
+    const posts: Array<Record<string, unknown>> = []
+    let gets = 0
+    const fetcher = (async (_u: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts.push(JSON.parse(String(init.body)))
+        return new Response(JSON.stringify({ ok: true, outcome: "withdrawn" }), { status: 200 })
+      }
+      gets++
+      return new Response(JSON.stringify({ ok: true, overview }), { status: 200 })
+    }) as unknown as typeof fetch
+    const c = new MemoryPanelController(fetcher)
+    await c.selectProject("p1")
+    await c.review("c1", "withdraw")
+    expect(posts[0]).toMatchObject({ candidateId: "c1", decision: "withdraw" })
+    expect(c.getState().messages.c1).toBe("withdrawn")
+    expect(gets).toBe(2)
   })
 
   it("409 shows a refresh message and keeps the reviewer's note text", async () => {

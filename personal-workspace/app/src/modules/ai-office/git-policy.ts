@@ -17,7 +17,7 @@ import {
 import type { HostCommandRunner } from "./process"
 import type { Channel } from "./types"
 import { RUNTIME_BRANCH_PREFIX } from "./worktrees"
-import { assertFileScope, inspectFileScope, isAllowedFile, projectScopePrefix, OutsidePlanError, type FileScopeOptions, type FileScopeReport } from "./file-scope"
+import { assertFileScope, inspectFileScope, isAllowedFile, normalizeScopePath, projectScopePrefix, OutsidePlanError, type FileScopeOptions, type FileScopeReport } from "./file-scope"
 export { OutsideProjectError } from "./file-scope"
 
 export class ProtectedBranchError extends Error {
@@ -34,10 +34,13 @@ export class NonRuntimeBranchError extends Error {
   }
 }
 
+/** Reviewed project memory: only a human applies a reviewed patch here, never an agent, not even through allowedFiles. */
+const MEMORY_PATH = "ai-office/memory/**"
+
 export const PROTECTED_PATHS = [
   "AGENTS.md", "CLAUDE.md", "**/AGENTS.md", "**/CLAUDE.md", "**/vitest.config.*",
   "**/vite.config.*", "**/jest.config.*", "**/.npmrc", "**/vitest.workspace.*", "**/playwright.config.*", "**/eslint.config.*", "**/.eslintrc*",
-  "**/tsconfig*.json", ".github/**", "ai-office/config/rules/**",
+  "**/tsconfig*.json", ".github/**", "ai-office/config/rules/**", MEMORY_PATH,
 ] as const
 
 /** Small POSIX glob matcher for this fixed catalogue; wildcards include dot directories. */
@@ -102,6 +105,17 @@ async function inspectTaskFileScope(opts: FileScopeOptions): Promise<FileScopeRe
         protectedFiles.push(file)
       }
     }
+  }
+  // A new protected file (fresh .npmrc, nested AGENTS.md, workflow, test config) needs an exact allowedFiles entry
+  // or a scaffold marker; directory grants are not enough. New memory files are never allowed.
+  const exact = new Set((opts.allowedFiles ?? []).map(normalizeScopePath).filter((file): file is string => !!file && !file.endsWith("/"))
+    .map((file) => prefix && !file.startsWith(`${prefix}/`) ? `${prefix}/${file}` : file))
+  const generated = new Set(opts.generated.map(normalizeScopePath).filter((file): file is string => !!file)
+    .map((file) => prefix && !file.startsWith(`${prefix}/`) ? `${prefix}/${file}` : file))
+  for (const file of report.addedFiles ?? []) {
+    const relative = prefix ? file.slice(prefix.length + 1) : file
+    if (matchesProtectedPath(relative, MEMORY_PATH)) protectedFiles.push(file)
+    else if (PROTECTED_PATHS.some((glob) => matchesProtectedPath(relative, glob)) && !exact.has(file) && !generated.has(file)) protectedFiles.push(file)
   }
   if (protectedFiles.length) throw new ProtectedPathsError([...new Set(protectedFiles)])
   assertFileScope(report, opts.allowedFiles)

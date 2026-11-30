@@ -220,6 +220,16 @@ const failingTests = fakeHandoffStep({ "test-report.json": '{"passed":1,"failed"
 const changes = fakeHandoffStep({ "final-review.md": "Verdict: changes" })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** The context a run without a frozen snapshot gets (mode off), for tests that need a specific rollout mode. */
+function legacyContext(allowedFiles: string[]) {
+  return {
+    schemaVersion: 1, verification: "unverified", delivery: "selected", mode: "off", projectId: "p1", taskId: "t1",
+    baseCommit: null, inputTreeHash: null, metadata: { allowedFiles }, stages: {}, ruleManifest: [],
+    permissionSnapshot: { allowedFiles, enforcementMode: "prompt-only", reason: "test" },
+    selectionDiagnostics: [], contextEstimate: { estimated: true, estimateMethod: "chars_div_4_ceil", rulesTokens: 0 },
+  }
+}
+
 describe("runTaskPipeline", () => {
   it.each([
     ["low", false, "seed", "sonnet", false],
@@ -244,6 +254,7 @@ describe("runTaskPipeline", () => {
     h.get().taskRuns[0].policySnapshot = {
       workflow: { ...wf, stages: wf.stages.filter((s) => ["security", "final-review"].includes(s.id)) },
       execution: { risk, touchesBackend },
+      runContext: { ...legacyContext([]), mode: "shadow" },
     }
     const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
     const models: Record<string, string | undefined> = {}
@@ -256,6 +267,30 @@ describe("runTaskPipeline", () => {
     expect(models["final-review"]).toBe(expectedModel)
     expect(events.find((e) => e.type === "run.started" && e.payload.stage === "final-review")?.payload.model).toBe(expectedModel)
     expect(events.some((e) => e.type === "stage.skipped" && e.payload.stage === "security")).toBe(!securityRan)
+  })
+
+  it("with the rules flag off, a low-risk task still runs security and the full review model", async () => {
+    const h = makeDb()
+    const seed = loadSeedProfilesFromYaml().find((p) => p.stage === "final-review")!
+    h.get().taskRuns[0].profileSnapshot = { profiles: resolveEffectiveProfiles([{
+      stage: seed.stage, role: seed.role, cli: seed.cli, model: seed.model, effort: seed.effort,
+      skills: [], permissions: JSON.parse(JSON.stringify(seed.permissions)) as Record<string, unknown>,
+    }]) }
+    const wf = (await loadWorkflows()).get("backend-feature")!
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: { ...wf, stages: wf.stages.filter((s) => ["security", "final-review"].includes(s.id)) },
+      execution: { risk: "low", touchesBackend: false },
+      runContext: legacyContext([]),
+    }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const models: Record<string, string | undefined> = {}
+    const runner: StageRunner = async (request) => {
+      models[request.stage] = request.model
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(["security", "final-review"])
+    expect(models["final-review"]).toBe("opus")
   })
 
   async function frozenContext(mode: "on" | "shadow" | "off" = "on") {
@@ -1693,6 +1728,7 @@ describe("Project directory isolation", () => {
     fs.mkdirSync(appPath, { recursive: true })
     h.get().taskRuns[0].policySnapshot = {
       execution: { verificationScripts: { appDir: "app", scripts: ["test"] } },
+      runContext: { ...legacyContext([]), mode: "shadow" },
     }
     let verificationPrompt = ""
     const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
@@ -2192,6 +2228,25 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(res.finalState).toBe("COMPLETED")
       expect(checked).toEqual(["lint", "typecheck", "test"])
       expect(events.some((e) => e.type === "task.integrated")).toBe(true)
+    })
+
+    it("holds the integration lock for the whole post-merge check budget", async () => {
+      const { h, run } = integrationChecksFixture(["lint", "typecheck", "test"])
+      const db = h.db as unknown as Row
+      const inner = db.$transaction
+      const options: unknown[] = []
+      db.$executeRaw = async () => 0
+      db.$transaction = async (cb: (tx: unknown) => Promise<unknown>, opts?: unknown) => {
+        if (opts) options.push(opts)
+        return inner(async (tx: Row) => cb({ ...tx, $executeRaw: async () => 0 }))
+      }
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run, ensureIntegrationWorktree: async () => path.join(tmp, "integration-wt"),
+        runNodeScript: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }),
+        integrateTask: async () => ({ sha: "abc123", merged: true, pushed: true }),
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(options).toContainEqual({ timeout: 20 * 60_000 + 3 * 15 * 60_000, maxWait: 60_000 })
     })
 
     it.each(["prepare", "throw", "timeout"])("blocks post-merge push on %s failure", async (failure) => {
@@ -2926,11 +2981,13 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       exitCode: args[0] === "status" ? 1 : 0, stderr: "", timedOut: false, durationMs: 1,
       stdout: args.includes("--show-prefix") || args.includes("--others") || args.includes("--name-only") ? "" : "a".repeat(40),
     })
-    function scriptedFixture(scripts = ["lint", "test"]) {
+    // Strict receipt gating applies once rules rollout is not off; flags-off keeps the agent report as the verdict.
+    function scriptedFixture(scripts = ["lint", "test"], mode: "shadow" | "off" = "shadow") {
       const h = makeDb()
       fs.mkdirSync(path.join(tmp, "wt", "app"), { recursive: true })
       h.get().taskRuns[0].policySnapshot = {
         execution: { allowedFiles: ["app/a.ts"], verificationScripts: { appDir: "app", scripts } },
+        runContext: { ...legacyContext(["app/a.ts"]), mode },
       }
       return h
     }
@@ -3090,6 +3147,39 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(res.finalState).toBe("FAILED")
       expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
       expect(commit).not.toHaveBeenCalled()
+    })
+
+    it("flags off: tree drift and stale receipts do not fail verification, evidence stays visible as unverified", async () => {
+      const h = scriptedFixture(["build"], "off")
+      let afterScript = false
+      let snapshots = 0
+      let finalPrompt = ""
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res = await go(h, async (req) => {
+        if (req.stage === "final-review") finalPrompt = fs.readFileSync(req.promptFile, "utf8")
+        return fake(req)
+      }, {
+        run: async (command, args, options) => args[0] === "write-tree"
+          ? { exitCode: 0, stdout: (afterScript && ++snapshots > 1 ? "c" : "b").repeat(40), stderr: "", durationMs: 1, timedOut: false }
+          : receiptGit(command, args, options),
+        runNodeScript: async () => {
+          afterScript = true
+          snapshots = 0
+          return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+        },
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(finalPrompt).not.toContain("Verification evidence unavailable")
+      expect(finalPrompt).toContain("runner receipts missing or for an earlier tree")
+    })
+
+    it("flags off: a script that really failed still fails verification", async () => {
+      const h = scriptedFixture(["test"], "off")
+      const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        run: receiptGit,
+        runNodeScript: async () => ({ exitCode: 1, stdout: "Tests  1 failed | 2 passed (3)", stderr: "", durationMs: 1, timedOut: false }),
+      })
+      expect(res.finalState).toBe("FAILED")
     })
 
     it.each(["missing", "duplicate"])("withholds downstream evidence with %s receipt registrations", async (kind) => {

@@ -523,6 +523,7 @@ export function WorkTabs({
         <div>
           {selectedTask ? (
             <TaskDetail
+              key={selectedTask.id}
               task={selectedTask}
               locale={locale}
               onBack={() => {

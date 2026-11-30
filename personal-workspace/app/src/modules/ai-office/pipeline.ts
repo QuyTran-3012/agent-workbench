@@ -644,7 +644,8 @@ ${plan.request.body ?? ""}`.trim())
     const resolved = resolveWorkflowStages(workflowSnapshot, {
       requiresUi: scope.requiresUi,
       touchesBackend: scope.touchesBackend,
-      risk: execution?.risk,
+      // Risk routing (min_risk skips) is part of the rules upgrade: with the flag off every stage runs as before.
+      risk: runContext.mode === "off" ? undefined : execution?.risk,
       releaseRequested: false,
       browserQaRequested: Boolean(task0.browserQaRequested),
     })
@@ -1433,8 +1434,11 @@ ${plan.request.body ?? ""}`.trim())
             if (!fresh || !await verifyRegisteredReceipts(runnerDir, registration, previous)) throw new Error("Stale or changed receipts")
             evidenceTrust = "runner-receipts; agent extra checks unverified"
           } catch {
-            files.push("Verification evidence unavailable: missing, stale or changed runner receipts; re-run required checks for acceptance.")
-            continue
+            if (runContext.mode !== "off") {
+              files.push("Verification evidence unavailable: missing, stale or changed runner receipts; re-run required checks for acceptance.")
+              continue
+            }
+            evidenceTrust = "agent-reported/unverified; runner receipts missing or for an earlier tree"
           }
         }
         for (const artifact of artifacts) {
@@ -1536,7 +1540,7 @@ ${plan.request.body ?? ""}`.trim())
 
     const stageDef = workflowSnapshot?.stages?.find((s) => s.id === stage)
     const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === stage && p.enabled !== false)
-    const model = execution?.risk === "low" ? (profile?.model_low_risk ?? profile?.model) : profile?.model
+    const model = runContext.mode !== "off" && execution?.risk === "low" ? (profile?.model_low_risk ?? profile?.model) : profile?.model
     const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[stage]
     const cli = (["claude", "agy", "codex"].includes(profile?.cli ?? "") ? profile!.cli : "claude") as "claude" | "agy" | "codex"
     const ctx = { stage, role: role ?? "", cli }
@@ -2108,10 +2112,15 @@ ${execution.verification.join("\n")}` : "",
           const currentTree = await snapshotWorktreeTree(wt.path)
           const currentCommit = await run("git", ["rev-parse", "HEAD"], { cwd: wt.path })
           const registered = receiptRegistration && await verifyRegisteredReceipts(receiptDir, receiptRegistration, receipts)
-          passed = !!registered && verificationPassed(report, outcome, {
-            receipts, binding: { ...receiptBinding, baseCommit: currentCommit.exitCode === 0 ? currentCommit.stdout.trim() : null, treeHash: currentTree },
-          })
-          detail = `required receipts: ${receipts.map((r) => `${r.script}=${r.status}`).join(", ")}; registered=${!!registered}; fresh=${requiredReceiptsPassed(receipts, { ...receiptBinding, treeHash: currentTree })}`
+          const fresh = requiredReceiptsPassed(receipts, { ...receiptBinding, treeHash: currentTree })
+          // Flags off: the agent's report decides, as before receipts existed; a script that really failed still fails the stage.
+          // Tree drift (snapshots, coverage files) and blocked/skipped scripts are informational there.
+          passed = runContext.mode === "off"
+            ? verificationPassed(report, outcome) && !receipts.some((r) => r.status === "failed")
+            : !!registered && verificationPassed(report, outcome, {
+              receipts, binding: { ...receiptBinding, baseCommit: currentCommit.exitCode === 0 ? currentCommit.stdout.trim() : null, treeHash: currentTree },
+            })
+          detail = `required receipts: ${receipts.map((r) => `${r.script}=${r.status}`).join(", ")}; registered=${!!registered}; fresh=${fresh}`
         } else {
           passed = verificationPassed(report, outcome)
           detail = `agent-reported/unverified: passed=${report.passed} failed=${report.failed}`
@@ -2879,6 +2888,15 @@ ${execution.verification.join("\n")}` : "",
       let integrationWt = ""
       await stageEvent("run.started", "push")
       let result: Awaited<ReturnType<typeof integrateTask>>
+      // The advisory lock lives in a Prisma transaction whose timeout does not stop work(): size it to the worst case
+      // (merge + prepare + every post-merge script) and abort the checks before it expires, so the merge reset still
+      // runs under the lock and a second task cannot merge into the same worktree meanwhile.
+      const postMergeScripts = (execution?.verificationScripts?.scripts ?? []).filter((script) => ["lint", "typecheck", "test"].includes(script))
+      const lockTimeoutMs = 20 * 60_000 + postMergeScripts.length * VERIFICATION_SCRIPT_TIMEOUT_MS
+      const checksAc = new AbortController()
+      const checksSignal = AbortSignal.any([opts.signal, checksAc.signal])
+      const checksDeadline = setTimeout(() => checksAc.abort(), lockTimeoutMs - 2 * 60_000)
+      checksDeadline.unref?.()
       try {
         const work = async () => {
           await checkAction("platform:push", { capability: "git", action: "platform.integrate", target: sharedBranch,
@@ -2903,18 +2921,19 @@ ${execution.verification.join("\n")}` : "",
                 const summary: string[] = []
                 try {
                   const integrationProject = await projectPathIn(cwd, projectDir)
-                  await prepare(integrationProject, opts.signal)
+                  await prepare(integrationProject, checksSignal)
                   const verification = execution.verificationScripts!
-                  const scripts = verification.scripts.filter((script) => ["lint", "typecheck", "test"].includes(script))
+                  const scripts = postMergeScripts
                   if (!scripts.length) return { ok: true, summary: "" }
                   const verificationDir = await resolveTaskDirectory(integrationProject, projectRelativeAppDir(projectDir, verification.appDir))
                   const npmCli = findNpmCli() ?? (deps.runNodeScript ? "npm-cli.js" : null)
                   if (!npmCli) return { ok: false, summary: "npm not found next to the Node binary running the worker" }
                   for (const script of scripts) {
                     const res = await runScript(npmCli, ["run", script], {
-                      cwd: verificationDir, timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS, signal: opts.signal,
+                      cwd: verificationDir, timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS, signal: checksSignal,
                     })
                     summary.push(`${script}=${res.exitCode}`)
+                    if (checksAc.signal.aborted) return { ok: false, summary: `${summary.join(", ")}: integration lock budget exhausted` }
                     if (res.exitCode !== 0 || res.timedOut || res.error) {
                       const tail = redactSecrets([res.stdout, res.stderr, res.error, res.timedOut ? "timed out" : ""].filter(Boolean).join("\n")).trim().slice(-300)
                       return { ok: false, summary: `${summary.join(", ")}${tail ? `: ${tail}` : ""}` }
@@ -2938,7 +2957,7 @@ ${execution.verification.join("\n")}` : "",
                   return work()
                 },
                 // Dependency setup and post-merge checks run while holding the integration lock.
-                { timeout: 20 * 60_000, maxWait: 60_000 }
+                { timeout: lockTimeoutMs, maxWait: 60_000 }
               )
             : await work()
       } catch (err) {
@@ -2958,6 +2977,8 @@ ${execution.verification.join("\n")}` : "",
         })
         await stageEvent("run.failed", "push", { reason })
         return
+      } finally {
+        clearTimeout(checksDeadline)
       }
       await record("task.integrated", {
         branch: sharedBranch,

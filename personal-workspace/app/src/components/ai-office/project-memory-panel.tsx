@@ -37,8 +37,13 @@ export interface MemoryPanelLabels {
   noteLabel: string
   accept: string
   reject: string
+  withdraw: string
+  evidenceLabel: string
+  tagsLabel: string
+  filesLabel: string
   pending: string
   acceptedMessage: string
+  withdrawnMessage: string
   rejectedMessage: string
   duplicateMessage: string
   conflictMessage: string
@@ -52,6 +57,7 @@ export type MemoryLoadStatus = "idle" | "loading" | "ready" | "error" | "denied"
 export type MemoryMessageKind =
   | "accepted"
   | "rejected"
+  | "withdrawn"
   | "duplicate"
   | "conflict"
   | "quarantined"
@@ -67,6 +73,8 @@ export interface MemoryPanelState {
   notes: Record<string, string>
   messages: Record<string, MemoryMessageKind>
 }
+
+export type MemoryDecision = "accept" | "reject" | "withdraw"
 
 type Listener = () => void
 
@@ -145,7 +153,7 @@ export class MemoryPanelController {
     this.set({ notes: { ...this.state.notes, [candidateId]: text } })
   }
 
-  async review(candidateId: string, decision: "accept" | "reject"): Promise<void> {
+  async review(candidateId: string, decision: MemoryDecision): Promise<void> {
     const { projectId, overview, pendingId } = this.state
     if (!projectId || !overview || pendingId) return
     const epoch = this.epoch
@@ -172,6 +180,7 @@ export class MemoryPanelController {
         const out = (await res.json()) as { outcome?: string }
         if (out?.outcome === "patch_created") kind = "accepted"
         else if (out?.outcome === "rejected") kind = "rejected"
+        else if (out?.outcome === "withdrawn") kind = "withdrawn"
         else if (out?.outcome === "duplicate") kind = "duplicate"
         else if (out?.outcome === "conflict") kind = "conflict"
         else if (out?.outcome === "quarantined") kind = "quarantined"
@@ -181,7 +190,7 @@ export class MemoryPanelController {
       kind = "error"
     }
     if (epoch !== this.epoch) return // the reviewer switched project meanwhile
-    const succeeded = kind === "accepted" || kind === "rejected" || kind === "duplicate"
+    const succeeded = kind === "accepted" || kind === "rejected" || kind === "withdrawn" || kind === "duplicate"
     const notes = { ...this.state.notes }
     if (succeeded) delete notes[candidateId] // on conflict/error the note text is kept
     this.set({ pendingId: null, notes, messages: { ...this.state.messages, [candidateId]: kind } })
@@ -192,6 +201,7 @@ export class MemoryPanelController {
 const MESSAGE_LABEL: Record<MemoryMessageKind, keyof MemoryPanelLabels> = {
   accepted: "acceptedMessage",
   rejected: "rejectedMessage",
+  withdrawn: "withdrawnMessage",
   duplicate: "duplicateMessage",
   conflict: "conflictMessage",
   quarantined: "quarantinedMessage",
@@ -210,7 +220,7 @@ export interface MemoryPanelViewProps {
   onSelectProject?: (id: string) => void
   onReload?: () => void
   onNote?: (candidateId: string, text: string) => void
-  onReview?: (candidateId: string, decision: "accept" | "reject") => void
+  onReview?: (candidateId: string, decision: MemoryDecision) => void
 }
 
 export function MemoryPanelView({
@@ -305,7 +315,11 @@ export function MemoryPanelView({
               <h3 id={`${selectId}-cand`} className="text-sm font-semibold">
                 {labels.candidatesHeading}
               </h3>
-              {overview.truncated && <p className="text-xs text-muted-foreground">{labels.truncated}</p>}
+              {overview.truncated && (
+                <p className="text-xs text-muted-foreground">
+                  {labels.truncated} ({overview.candidates.length}/{overview.candidateTotal})
+                </p>
+              )}
               {overview.candidates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{labels.noCandidates}</p>
               ) : (
@@ -333,7 +347,45 @@ export function MemoryPanelView({
                             {c.quarantineReasons.map((r) => labels.quarantineReasons[r] ?? r).join(", ")}
                           </p>
                         ) : (
-                          <p className="text-sm">{c.summary}</p>
+                          <div className="flex flex-col gap-1.5 text-sm">
+                            {/* The full redacted lesson: exactly what an accept writes into the patch. */}
+                            <p className="whitespace-pre-wrap break-words">{c.lesson}</p>
+                            {c.evidence.length > 0 && (
+                              <div className="text-xs text-muted-foreground">
+                                <span className="font-medium">{labels.evidenceLabel}: </span>
+                                <ul className="list-disc pl-5">
+                                  {c.evidence.map((ev, i) => (
+                                    <li key={i} className="whitespace-pre-wrap break-words">{ev}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {c.tags.length > 0 && (
+                              <p className="text-xs text-muted-foreground break-words">
+                                <span className="font-medium">{labels.tagsLabel}: </span>
+                                {c.tags.join(", ")}
+                              </p>
+                            )}
+                            {c.files.length > 0 && (
+                              <p className="text-xs text-muted-foreground break-words">
+                                <span className="font-medium">{labels.filesLabel}: </span>
+                                {c.files.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {c.state === "reviewed-patch" && !quarantined && (
+                          <div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={pendingId !== null}
+                              onClick={() => onReview?.(c.candidateId, "withdraw")}
+                            >
+                              {pendingId === c.candidateId ? labels.pending : labels.withdraw}
+                            </Button>
+                          </div>
                         )}
                         {reviewable && (
                           <div className="flex flex-col gap-2">
@@ -372,7 +424,7 @@ export function MemoryPanelView({
                         )}
                         {message && (
                           <p
-                            role={message === "accepted" || message === "rejected" || message === "duplicate" ? "status" : "alert"}
+                            role={message === "accepted" || message === "rejected" || message === "withdrawn" || message === "duplicate" ? "status" : "alert"}
                             className="text-sm text-muted-foreground"
                           >
                             {labels[MESSAGE_LABEL[message]] as string}

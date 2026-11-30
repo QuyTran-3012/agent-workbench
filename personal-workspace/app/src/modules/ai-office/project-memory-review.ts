@@ -1,3 +1,5 @@
+import { promises as fsp } from "node:fs";
+import path from "node:path";
 import { assertSafeArtifactPath, writeArtifactAtomic } from "./artifacts";
 import { redactForDisplay, type MemoryCandidate, type QuarantineReason } from "./project-memory-candidate";
 import type { MemoryIndexEntry, MemoryStatus } from "./project-memory-contract";
@@ -6,7 +8,8 @@ import type { ProjectMemory } from "./project-memory";
 export type MemoryEventType =
   | "memory.candidate_recorded"
   | "memory.review_decided"
-  | "memory.patch_created";
+  | "memory.patch_created"
+  | "memory.patch_withdrawn";
 
 export interface ReviewProject {
   id: string;
@@ -38,13 +41,21 @@ export interface MemoryOverview {
   candidates: Array<{
     candidateId: string;
     summary: string;
+    /** Full redacted text the reviewer approves; empty for quarantined candidates. */
+    lesson: string;
+    evidence: string[];
+    tags: string[];
+    files: string[];
     state: CandidateState;
     quarantineReasons: QuarantineReason[];
   }>;
+  /** Number of candidate files on disk; candidates holds at most MAX_ITEMS, pending first. */
+  candidateTotal: number;
   truncated: boolean;
 }
 
 export type ReviewOutcome = "patch_created" | "rejected" | "duplicate" | "conflict" | "quarantined" | "not_found";
+export type WithdrawOutcome = "withdrawn" | "not_found" | "conflict";
 
 const PROJECT_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
@@ -70,6 +81,13 @@ interface DecisionRecord {
   note?: string;
   patchArtifactId?: string;
 }
+/** Kept after a patch is withdrawn so the next decision gets fresh idempotency keys. */
+interface WithdrawnRecord {
+  round: number;
+  actorId: string;
+  withdrawnAt: string;
+  patchArtifactId: string;
+}
 interface PatchRecord {
   patchArtifactId: string;
   candidateId: string;
@@ -88,6 +106,10 @@ function candidatePath(project: ReviewProject, id: string): string {
 function decisionPath(project: ReviewProject, id: string): string {
   if (!isSafeSlug(id)) throw new Error("invalid candidate id");
   return `${dir(project, "candidates")}/${id}.decision.json`;
+}
+function withdrawnPath(project: ReviewProject, id: string): string {
+  if (!isSafeSlug(id)) throw new Error("invalid candidate id");
+  return `${dir(project, "candidates")}/${id}.withdrawn.json`;
 }
 function patchPath(project: ReviewProject, patchId: string): string {
   return `${dir(project, "patches")}/${patchId}.json`;
@@ -110,6 +132,48 @@ async function readJson<T>(deps: ReviewDeps, rel: string): Promise<T | null> {
 async function writeJson(deps: ReviewDeps, rel: string, value: unknown): Promise<void> {
   safe(deps, rel);
   await writeArtifactAtomic(deps.baseDir, rel, JSON.stringify(value, null, 2));
+}
+
+async function removeFile(deps: ReviewDeps, rel: string): Promise<void> {
+  await fsp.rm(safe(deps, rel), { force: true });
+}
+
+const LOCK_STALE_MS = 60_000;
+const LOCK_WAIT_MS = 10_000;
+const LOCK_RETRY_MS = 100;
+
+/**
+ * Cross-process lock (web server, worker, a second instance) around the check-then-write review
+ * sequence. Returns null when the lock stays busy for LOCK_WAIT_MS.
+ * shortcut: two processes that both find a stale lock may both remove it and race on create; one
+ * wins the O_EXCL create, but the loser may already have removed the winner's fresh lock. Fine for
+ * one admin clicking; a Postgres advisory lock is the fix if reviews ever run unattended at volume.
+ */
+async function withFileLock<T>(deps: ReviewDeps, project: ReviewProject, fn: () => Promise<T>): Promise<T | null> {
+  if (!PROJECT_KEY.test(project.key)) throw new Error("invalid project key");
+  const target = safe(deps, `projects/${project.key}/memory/.review.lock`);
+  await fsp.mkdir(path.dirname(target), { recursive: true });
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      await (await fsp.open(target, "wx")).close();
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      const st = await fsp.stat(target).catch(() => null);
+      if (st && Date.now() - st.mtimeMs > LOCK_STALE_MS) {
+        await fsp.rm(target, { force: true });
+        continue;
+      }
+      if (Date.now() >= deadline) return null;
+      await new Promise((r) => setTimeout(r, LOCK_RETRY_MS));
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await fsp.rm(target, { force: true });
+  }
 }
 
 // Serialises review work per project inside this process (CAS + patch claim must not interleave).
@@ -185,13 +249,18 @@ export async function getMemoryOverview(projectId: string, deps: ReviewDeps): Pr
       status: entry.status,
     }));
 
-  const files = (await deps.fs.list(deps.baseDir, dir(project, "candidates")))
-    .filter((f) => f.endsWith(".json") && !f.endsWith(".decision.json"))
+  const names = await deps.fs.list(deps.baseDir, dir(project, "candidates"));
+  const decided = new Set(
+    names.filter((f) => f.endsWith(".decision.json")).map((f) => f.slice(0, -".decision.json".length)),
+  );
+  // Ids are hex hashes, so sort pending (no decision file) first and cap before reading any file.
+  const ids = names
+    .filter((f) => f.endsWith(".json"))
     .map((f) => f.slice(0, -".json".length))
     .filter(isSafeSlug)
-    .sort();
+    .sort((a, b) => Number(decided.has(a)) - Number(decided.has(b)) || a.localeCompare(b));
   const candidates: MemoryOverview["candidates"] = [];
-  for (const id of files) {
+  for (const id of ids.slice(0, MAX_ITEMS)) {
     const rec = await readJson<CandidateRecord>(deps, candidatePath(project, id));
     if (!rec || rec.candidate?.projectId !== project.id) continue;
     rec.quarantineReasons ??= [];
@@ -202,11 +271,16 @@ export async function getMemoryOverview(projectId: string, deps: ReviewDeps): Pr
     else if (decision?.decision === "accept") {
       state = indexIds.has(entryIdFor(id)) ? "integrated" : "reviewed-patch";
     }
+    const c = rec.candidate;
     candidates.push({
       candidateId: id,
       summary: quarantined
         ? `Bị cách ly: ${rec.quarantineReasons.join(", ")}`
-        : clip(rec.candidate.lesson),
+        : clip(c.lesson),
+      lesson: quarantined ? "" : redactForDisplay(c.lesson),
+      evidence: quarantined ? [] : (c.evidence ?? []).map(redactForDisplay),
+      tags: quarantined ? [] : [...(c.applicability?.tags ?? [])],
+      files: quarantined ? [] : [...(c.applicability?.files ?? [])],
       state,
       quarantineReasons: [...rec.quarantineReasons],
     });
@@ -214,8 +288,9 @@ export async function getMemoryOverview(projectId: string, deps: ReviewDeps): Pr
   return {
     indexDigest: memory.indexDigest,
     accepted: accepted.slice(0, MAX_ITEMS),
-    candidates: candidates.slice(0, MAX_ITEMS),
-    truncated: accepted.length > MAX_ITEMS || candidates.length > MAX_ITEMS,
+    candidates,
+    candidateTotal: ids.length,
+    truncated: accepted.length > MAX_ITEMS || ids.length > MAX_ITEMS,
   };
 }
 
@@ -282,14 +357,15 @@ export async function reviewCandidate(
   const project = await deps.resolveProject(projectId);
   if (!project) return { outcome: "not_found" };
 
-  return withProjectLock(project.id, async () => {
+  const result = await withProjectLock(project.id, () => withFileLock(deps, project, async () => {
     const rec = await readJson<CandidateRecord>(deps, candidatePath(project, candidateId));
     if (!rec || rec.candidate?.projectId !== project.id) return { outcome: "not_found" as const };
     rec.quarantineReasons ??= [];
     if (rec.quarantineReasons.length > 0) return { outcome: "quarantined" as const };
 
     const existing = await readJson<DecisionRecord>(deps, decisionPath(project, candidateId));
-    const key = `${project.id}:${candidateId}:${CANDIDATE_VERSION}`;
+    const round = (await readJson<WithdrawnRecord>(deps, withdrawnPath(project, candidateId)))?.round ?? 0;
+    const key = `${project.id}:${candidateId}:${CANDIDATE_VERSION}${round > 0 ? `:r${round}` : ""}`;
     if (existing) {
       if (existing.decision === decision) {
         // Heal events lost to an earlier failed emit; emitOnce keeps this idempotent.
@@ -354,7 +430,49 @@ export async function reviewCandidate(
       candidateId, patchArtifactId, baseDigest: memory.indexDigest, idempotencyKey: key,
     });
     return { outcome: "patch_created" as const, patchArtifactId };
-  });
+  }));
+  return result ?? { outcome: "conflict" };
+}
+
+/**
+ * Withdraws an accepted patch that was never integrated: deletes the patch (freeing its base-digest
+ * claim) and returns the candidate to pending review. Integrated or rejected candidates conflict.
+ */
+export async function withdrawPatch(
+  input: { projectId: string; candidateId: string; actorId: string },
+  deps: ReviewDeps,
+): Promise<{ outcome: WithdrawOutcome }> {
+  const { projectId, candidateId, actorId } = input;
+  if (!isSafeSlug(candidateId)) return { outcome: "not_found" };
+  const project = await deps.resolveProject(projectId);
+  if (!project) return { outcome: "not_found" };
+
+  const result = await withProjectLock(project.id, () => withFileLock(deps, project, async () => {
+    const rec = await readJson<CandidateRecord>(deps, candidatePath(project, candidateId));
+    if (!rec || rec.candidate?.projectId !== project.id) return { outcome: "not_found" as const };
+    const decision = await readJson<DecisionRecord>(deps, decisionPath(project, candidateId));
+    if (!decision) return { outcome: "not_found" as const };
+    if (decision.decision !== "accept" || !decision.patchArtifactId || !PATCH_ID.test(decision.patchArtifactId)) {
+      return { outcome: "conflict" as const };
+    }
+    const memory = await deps.loadMemory(project);
+    if (memory.entries.some((e) => e.entry.id === entryIdFor(candidateId))) return { outcome: "conflict" as const };
+
+    const prev = (await readJson<WithdrawnRecord>(deps, withdrawnPath(project, candidateId)))?.round ?? 0;
+    const round = prev + 1;
+    // Record first, then delete: a crash in between leaves an accept decision a retry withdraws again.
+    await writeJson(deps, withdrawnPath(project, candidateId), {
+      round, actorId, withdrawnAt: deps.now().toISOString(), patchArtifactId: decision.patchArtifactId,
+    } satisfies WithdrawnRecord);
+    await removeFile(deps, patchPath(project, decision.patchArtifactId));
+    await removeFile(deps, decisionPath(project, candidateId));
+    await emitOnce(deps, project.id, "memory.patch_withdrawn", {
+      candidateId, patchArtifactId: decision.patchArtifactId, actorId,
+      idempotencyKey: `${project.id}:${candidateId}:${CANDIDATE_VERSION}:w${round}`,
+    });
+    return { outcome: "withdrawn" as const };
+  }));
+  return result ?? { outcome: "conflict" };
 }
 
 /** Reads a stored patch (for the integrator in a later task); path-checked like every other access. */

@@ -91,6 +91,8 @@ export interface FileScopeReport {
   stagedFiles: string[]
   /** Includes deleted rename sources (git --no-renames); Added files are deliberately absent. */
   protectedCandidates: string[]
+  /** In-project files that did not exist at base (added or untracked); checked against protected globs separately. */
+  addedFiles?: string[]
   mode: ScopeMode
   enforcement: "strict" | "legacy-report-only" | "report-only"
 }
@@ -159,15 +161,17 @@ export async function inspectFileScope(opts: FileScopeOptions): Promise<FileScop
   const effectiveIgnore = strict ? ignore.filter((hit) => !durable.has(prefix ? `${prefix}/${hit.file}` : hit.file)) : ignore
   const ignored = new Set(effectiveIgnore.map((hit) => prefix ? `${prefix}/${hit.file}` : hit.file))
   const mode = opts.scopeMode ?? "off"
+  const protectedCandidates = protectedFiles.filter(inProject).filter((file) => (changes.has(file) && changes.get(file) !== "A") || (stagedChanges.has(file) && stagedChanges.get(file) !== "A") || (committedChanges.has(file) && committedChanges.get(file) !== "A"))
   return {
     baseCommit: from, files, ownFiles, pendingFiles,
     // Prerequisites exempt plan scope only; keep all outside-project paths in the report.
     outsideProject: files.filter((file) => !inProject(file) && !rootCache(file)),
     outsidePlan: !strict && !opts.allowedFiles?.length ? [] : projectFiles.filter((file) => !ignored.has(file) &&
-      !(strict ? isAllowedFile(file, opts.allowedFiles ?? [], prefix) : (opts.allowedFiles ?? []).some((allowed) => file === allowed || (allowed.endsWith("/") && file.startsWith(allowed))))),
+      !isAllowedFile(file, opts.allowedFiles ?? [], prefix)),
     deleted: ownFiles.filter((file) => changes.get(file) === "D"), ignored: effectiveIgnore, held: hold,
     stagedFiles: [...stagedChanges.keys()],
-    protectedCandidates: protectedFiles.filter(inProject).filter((file) => (changes.has(file) && changes.get(file) !== "A") || (stagedChanges.has(file) && stagedChanges.get(file) !== "A") || (committedChanges.has(file) && committedChanges.get(file) !== "A")),
+    protectedCandidates,
+    addedFiles: protectedFiles.filter(inProject).filter((file) => !protectedCandidates.includes(file)),
     mode, enforcement: opts.legacyScope ? "legacy-report-only" : mode === "on" ? "strict" : "report-only",
   }
 }

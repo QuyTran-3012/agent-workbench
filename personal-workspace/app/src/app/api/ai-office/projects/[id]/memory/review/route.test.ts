@@ -9,14 +9,14 @@ vi.mock("@/modules/ai-office/project-memory-review", async () => {
   const actual = await vi.importActual<typeof import("@/modules/ai-office/project-memory-review")>(
     "@/modules/ai-office/project-memory-review"
   )
-  return { isSafeSlug: actual.isSafeSlug, reviewCandidate: vi.fn() }
+  return { isSafeSlug: actual.isSafeSlug, reviewCandidate: vi.fn(), withdrawPatch: vi.fn() }
 })
 vi.mock("@/modules/ai-office/project-memory-review-deps", () => ({
   createReviewDeps: vi.fn(() => ({})),
 }))
 
 import { requireAiOfficeApiUser, verifyProjectOwnership } from "@/modules/ai-office/access"
-import { reviewCandidate } from "@/modules/ai-office/project-memory-review"
+import { reviewCandidate, withdrawPatch } from "@/modules/ai-office/project-memory-review"
 import { POST } from "./route"
 
 const DIGEST = "a".repeat(64)
@@ -104,5 +104,16 @@ describe("POST /api/ai-office/projects/[id]/memory/review", () => {
     const res = await POST(post(good), params("p1"))
     expect(res.status).toBe(500)
     expect(JSON.stringify(await res.json())).not.toMatch(/sk-|boom/)
+  })
+
+  it("withdraw uses the session actor and path project, maps conflict to 409", async () => {
+    vi.mocked(withdrawPatch).mockResolvedValue({ outcome: "withdrawn" })
+    const res = await POST(post({ candidateId: "c1", decision: "withdraw", actorId: "forged" }), params("p1"))
+    expect(res.status).toBe(200)
+    expect(vi.mocked(withdrawPatch).mock.calls[0][0]).toEqual({ projectId: "p1", candidateId: "c1", actorId: "session-user" })
+    expect(reviewCandidate).not.toHaveBeenCalled()
+    vi.mocked(withdrawPatch).mockResolvedValue({ outcome: "conflict" })
+    expect((await POST(post({ candidateId: "c1", decision: "withdraw" }), params("p1"))).status).toBe(409)
+    expect((await POST(post({ candidateId: "../x", decision: "withdraw" }), params("p1"))).status).toBe(400)
   })
 })

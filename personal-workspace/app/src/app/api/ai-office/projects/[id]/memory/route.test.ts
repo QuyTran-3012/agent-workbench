@@ -52,7 +52,7 @@ describe("GET /api/ai-office/projects/[id]/memory", () => {
   })
 
   it("returns the overview for the path project", async () => {
-    vi.mocked(getMemoryOverview).mockResolvedValue({ indexDigest: "d", accepted: [], candidates: [], truncated: false })
+    vi.mocked(getMemoryOverview).mockResolvedValue({ indexDigest: "d", accepted: [], candidates: [], candidateTotal: 0, truncated: false })
     const res = await GET(req(), params("p1"))
     expect(res.status).toBe(200)
     expect((await res.json()).overview.indexDigest).toBe("d")
