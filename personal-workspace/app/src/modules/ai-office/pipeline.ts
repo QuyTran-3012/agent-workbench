@@ -2,7 +2,12 @@ import { checkProcessPermission, loadPermissionState, PermissionDeniedError, typ
 import { buildClaudeArgv } from "./adapters/claude"
 import { buildAgyArgv } from "./adapters/agy"
 import { buildCodexArgv } from "./adapters/codex"
-import { buildRulesManifest, captureRunContext, selectStageContext, copySkillResources, readContextRevision, type RunContext } from "./run-context"
+import { buildRulesManifest, captureRunContext, formatProjectMemoryPromptBlock, resolveMemoryMode, selectStageContext, copySkillResources, readContextRevision, type MemoryMode, type RunContext } from "./run-context"
+import { loadProjectMemory, nodeMemoryFs } from "./project-memory"
+import type { MemoryFs, MemoryManifest } from "./project-memory-contract"
+import type { MemoryCandidate } from "./project-memory-candidate"
+import { recordMemoryCandidate, type ReviewDeps } from "./project-memory-review"
+import { captureCandidates, freezeMemorySnapshot, memoryDelta } from "./project-memory-runtime"
 import type { RuleSelectionResult } from "./rule-selection"
 import type { TaskPlanItem } from "./validation"
 import { projectRelativeAppDir, resolveTaskDirectory } from "./task-execution"
@@ -19,7 +24,7 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
 import { writeStageRunLogs } from "./run-log-writer"
 import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
-import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic, recordArtifactInDb } from "./artifacts"
+import { assertNoSymlinks, assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic, recordArtifactInDb } from "./artifacts"
 import { recordAuditLog } from "./audit"
 import { provisionProjectDb } from "./db-provision"
 import { mergeDependencyBranches } from "./dependency-merge"
@@ -42,7 +47,9 @@ import { approvedScopeGrants } from "./human-decision"
 import {
   evaluateAgentLease,
   HandoffMemoryEnvelopeSchema,
+  toHandoffMemoryEnvelope,
   type HandoffManifestV2,
+  type HandoffMemoryEnvelope,
 } from "./handoff-contract"
 import {
   persistHandoffVerdict,
@@ -293,6 +300,9 @@ export interface PipelineDeps {
   writeEnvFiles?: typeof writeEnvFiles
   storageRoot?: string
   selectiveRerunMode?: SelectiveRerunMode
+  memoryMode?: MemoryMode
+  memoryFs?: MemoryFs
+  recordCandidate?: (c: MemoryCandidate) => Promise<void>
   hooks?: PipelineHookOverrides
   hookPolicies?: HookPolicyOverrides
   hookStore?: HookExecutionStore
@@ -353,6 +363,8 @@ export async function runTaskPipeline(
   const stageTimeoutMs = deps.stageTimeoutMs ?? 30 * 60_000
   const abortGraceMs = deps.abortGraceMs ?? 10_000
   const selectiveRerunMode = resolveSelectiveRerunMode(deps.selectiveRerunMode)
+  const memoryMode = resolveMemoryMode(deps.memoryMode)
+  const memoryFs = deps.memoryFs ?? nodeMemoryFs
   const validateSkills =
     deps.validateSkills ??
     (async ({ cli, skills }) => {
@@ -478,9 +490,13 @@ ${plan.request.body ?? ""}`.trim())
   }
 
   // Legacy runs remain readable and unverified; rollout changes never upgrade an active run.
-  const runContext = (policySnapshot?.runContext as RunContext | undefined) ?? await captureRunContext({
+  let runContext: RunContext = (policySnapshot?.runContext as RunContext | undefined) ?? await captureRunContext({
     mode: "off", rulesDir: "", projectId, taskId, stages: [], metadata: { allowedFiles: execution?.allowedFiles },
   })
+  let frozenMemoryEnvelope: HandoffMemoryEnvelope | undefined =
+    memoryMode === "on" && runContext.memoryManifest && runContext.memoryDigest
+      ? toHandoffMemoryEnvelope({ manifest: runContext.memoryManifest, memoryDigest: runContext.memoryDigest })
+      : undefined
   const workflowSnapshot = policySnapshot?.workflow as WorkflowSnapshot | undefined
   // Absent on runs started before per-role rules existed; those run without rule text as before.
   const rolePolicies = policySnapshot?.rolePolicies as Record<string, PolicySnapshot> | undefined
@@ -510,6 +526,83 @@ ${plan.request.body ?? ""}`.trim())
   let deploymentStatus: "not_run" | "deployed" | "skipped" | "failed" = "not_run"
   let terminalReason: string | undefined
 
+  async function captureTaskCandidates(agentRuns: Array<{ id: string; stage: string }>): Promise<void> {
+    if (memoryMode !== "on") return
+    const hasRecordedEvent = async (pid: string, type: string, idempotencyKey: string): Promise<boolean> => {
+      if (typeof db.aiOfficeEvent?.findFirst === "function") {
+        const found = await db.aiOfficeEvent.findFirst({
+          where: { projectId: pid, type, payload: { path: ["idempotencyKey"], equals: idempotencyKey } },
+          select: { id: true },
+        })
+        return found !== null
+      }
+      const rows = await db.aiOfficeEvent.findMany({ where: { projectId: pid, type } }).catch(() => [])
+      return rows.some((r) => (r.payload as Record<string, unknown> | null)?.idempotencyKey === idempotencyKey)
+    }
+    const reviewDeps: ReviewDeps = {
+      baseDir: opts.artifactsRoot,
+      now: () => new Date(),
+      resolveProject: async (pid) =>
+        pid === project.id ? { id: project.id, key: project.key, repoRoot: project.repoRoot } : null,
+      loadMemory: (proj) => loadProjectMemory({ project: proj, sourceCommit: "working-tree", fs: memoryFs }),
+      emitEvent: async (pid, type, payload) => {
+        const idempotencyKey = typeof payload.idempotencyKey === "string" ? payload.idempotencyKey : null
+        if (idempotencyKey && (await hasRecordedEvent(pid, type, idempotencyKey))) return
+        await db.$transaction((tx) => ev(tx, type, payload))
+      },
+      hasEvent: hasRecordedEvent,
+      fs: {
+        async readFile(root, rel) {
+          const target = assertSafeArtifactPath(root, rel)
+          await assertNoSymlinks(target, root)
+          try {
+            return await fsp.readFile(target, "utf8")
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
+            throw error
+          }
+        },
+        async list(root, rel) {
+          const target = assertSafeArtifactPath(root, rel)
+          await assertNoSymlinks(target, root)
+          try {
+            return await fsp.readdir(target)
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") return []
+            throw error
+          }
+        },
+      },
+    }
+    const recordCandidate = deps.recordCandidate ?? (async (candidate: MemoryCandidate) => {
+      await recordMemoryCandidate(candidate, reviewDeps)
+    })
+    for (const ar of agentRuns) {
+      try {
+        const runDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${ar.id}`)
+        const outputDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${ar.id}/out`)
+        let artifactText: string | null = null
+        for (const candidateDir of [outputDir, runDir]) {
+          try {
+            artifactText = (await readArtifact(candidateDir, "memory-candidates.json")).content
+            break
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException)?.code === "ENOENT") continue
+            artifactText = "{invalid"
+            break
+          }
+        }
+        await captureCandidates(
+          artifactText,
+          { projectId, taskId, runId: opts.taskRunId },
+          { recordCandidate }
+        )
+      } catch {
+        // Never throws and never alters the task outcome.
+      }
+    }
+  }
+
   async function finalizeTerminal(finalState: TaskState, reason?: string): Promise<TaskState> {
     if (!["COMPLETED", "FAILED", "NEEDS_INPUT", "CANCELLED"].includes(finalState)) {
       return finalState
@@ -517,6 +610,9 @@ ${plan.request.body ?? ""}`.trim())
     const agentRuns = await db.aiOfficeAgentRun
       .findMany({ where: { taskRunId: opts.taskRunId }, select: { id: true, stage: true } })
       .catch(() => [] as Array<{ id: string; stage: string }>)
+    if (finalState === "COMPLETED" || finalState === "FAILED") {
+      await captureTaskCandidates(agentRuns).catch(() => undefined)
+    }
     const codeStatus =
       finalState === "COMPLETED"
         ? "succeeded"
@@ -852,6 +948,7 @@ ${plan.request.body ?? ""}`.trim())
                   fromStage: "implementation",
                   ...(currentTree ? { outputTreeHash: currentTree } : {}),
                   ...(currentHead ? { baseCommit: currentHead } : {}),
+                  ...(runContext.memoryDigest ? { memoryDigest: runContext.memoryDigest } : {}),
                 },
               })
               if (!check.ok) return null
@@ -1138,6 +1235,7 @@ ${plan.request.body ?? ""}`.trim())
             fromStage: "implementation",
             ...(currentTree ? { outputTreeHash: currentTree } : {}),
             ...(currentHead ? { baseCommit: currentHead } : {}),
+            ...(runContext.memoryDigest ? { memoryDigest: runContext.memoryDigest } : {}),
           },
         })
         if (!check.ok) return null
@@ -1286,6 +1384,7 @@ ${plan.request.body ?? ""}`.trim())
               fromStage: upstream,
               ...(currentHead ? { baseCommit: currentHead } : {}),
               ...(currentTree ? { outputTreeHash: currentTree } : {}),
+              ...(runId === opts.taskRunId && runContext.memoryDigest ? { memoryDigest: runContext.memoryDigest } : {}),
             },
           })
           if (!manifestCheck.ok) {
@@ -1494,7 +1593,7 @@ ${plan.request.body ?? ""}`.trim())
       expectsRolePolicy: Boolean(rolePolicies),
       policyDigest: selectedContext?.policyDigest ?? rolePolicy?.sha256 ?? null,
       permissionSnapshot: permissionSnapshots?.[stage] ?? null,
-      memoryManifestDigest: (policySnapshot?.memoryManifest as { memoryDigest?: string } | undefined)?.memoryDigest ?? null,
+      memoryManifestDigest: runContext.memoryDigest ?? (policySnapshot?.memoryManifest as { memoryDigest?: string } | undefined)?.memoryDigest ?? null,
       stageAttempt: priorStageAttempts + 1,
     })
     if (opts.signal.aborted || beforeStageRes.reasonCode === "aborted") {
@@ -1759,6 +1858,7 @@ ${execution.verification.join("\n")}` : "",
         selectedContext ? selectedContext.snapshotText : rolePolicy
           ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
           : "",
+        memoryMode === "on" ? formatProjectMemoryPromptBlock(runContext.memoryPromptBlock) : "",
         skillContext.length
           ? ["Skills: read each SKILL.md before you start and follow it:", ...skillContext.filter(Boolean)].join("\n")
           : "",
@@ -2109,10 +2209,11 @@ ${execution.verification.join("\n")}` : "",
         receiptsVerified = true
       }
 
-      const parsedMem = policySnapshot?.memoryManifest
-        ? HandoffMemoryEnvelopeSchema.safeParse(policySnapshot.memoryManifest)
+      const rawMem = frozenMemoryEnvelope ?? policySnapshot?.memoryManifest
+      const parsedMem = rawMem
+        ? HandoffMemoryEnvelopeSchema.safeParse(rawMem)
         : null
-      const memoryEnvelope = parsedMem?.success ? parsedMem.data : null
+      const memoryEnvelope = parsedMem?.success ? parsedMem.data : undefined
       const toRole = resolveRoleForStage(handoffToStage)
       const manifestResult = await writeCanonicalHandoffManifest(
         dir,
@@ -2143,7 +2244,7 @@ ${execution.verification.join("\n")}` : "",
           resolverVersion: selectedContext?.resolverVersion ?? runContext.resolverVersion ?? "1",
           indexDigest: runContext.indexDigest ?? "",
           policyDigest: selectedContext?.policyDigest ?? "",
-          memory: memoryEnvelope,
+          ...(memoryEnvelope ? { memory: memoryEnvelope } : {}),
           permissionSnapshot: permissionSnapshots?.[stage] ?? null,
           runContextPermissionFallback: runContext.permissionSnapshot,
           receipts: verification ? receipts : [],
@@ -2161,6 +2262,7 @@ ${execution.verification.join("\n")}` : "",
         {
           receipts: verification ? receipts : undefined,
           receiptBinding: verification && receiptBinding ? { ...receiptBinding, baseCommit: stageBaseCommit } : undefined,
+          ...(memoryEnvelope ? { memoryDigest: memoryEnvelope.memoryDigest } : {}),
         }
       )
       if (!manifestResult.ok) {
@@ -2655,6 +2757,75 @@ ${execution.verification.join("\n")}` : "",
       } catch (error) {
         if (error instanceof ProtectedPathsError || strictScope()) throw error
         await scopeWarning("setup", error)
+      }
+      if (memoryMode === "on" && !runContext.memoryManifest) {
+        const headCommit = await readHeadCommit(wt.path)
+        const sourceCommit = headCommit ?? runContext.baseCommit ?? "HEAD"
+        const memoryRoot = deps.memoryFs
+          ? projectPath
+          : await fsp.access(projectPath).then(() => projectPath, () => project.repoRoot)
+        const frozen = await freezeMemorySnapshot({
+          project: { id: projectId, repoRoot: memoryRoot },
+          sourceCommit,
+          query: {
+            taskId,
+            stage: stages[0] ?? "implementation",
+            tags: execution?.tags ?? [],
+            allowedFiles: effectiveAllowedFiles,
+            stackVersions: {},
+          },
+          fs: memoryFs,
+        })
+        const envelope = toHandoffMemoryEnvelope({
+          manifest: frozen.manifest,
+          memoryDigest: frozen.digest,
+        })
+        const sourceRunId =
+          (policySnapshot?.retryCheckpoint as { sourceRunId?: string } | undefined)?.sourceRunId ??
+          runContext.delta?.sourceRunId
+        let prevMemoryManifest: MemoryManifest | undefined
+        if (sourceRunId) {
+          const prevRun =
+            typeof db.aiOfficeTaskRun?.findUnique === "function"
+              ? await db.aiOfficeTaskRun.findUnique({ where: { id: sourceRunId }, select: { policySnapshot: true } }).catch(() => null)
+              : await db.aiOfficeTaskRun.findFirst({ where: { id: sourceRunId } }).catch(() => null)
+          const prevSnap = prevRun?.policySnapshot as Record<string, unknown> | null | undefined
+          prevMemoryManifest =
+            (prevSnap?.runContext as RunContext | undefined)?.memoryManifest ??
+            (prevSnap?.memoryManifest as MemoryManifest | undefined)
+        }
+        const delta = sourceRunId ? memoryDelta(prevMemoryManifest, frozen.manifest) : undefined
+        runContext = {
+          ...runContext,
+          memoryMode: "on",
+          memoryManifest: frozen.manifest,
+          memoryDigest: frozen.digest,
+          memoryPromptBlock: frozen.promptBlock,
+          ...(delta ? { memoryDelta: { sourceRunId, ...delta } } : {}),
+        }
+        frozenMemoryEnvelope = envelope
+        await db.$transaction(async (tx) => {
+          await tx.aiOfficeTaskRun.update({
+            where: { id: opts.taskRunId },
+            data: {
+              policySnapshot: JSON.parse(
+                JSON.stringify({
+                  ...policySnapshot,
+                  fileScopePolicy,
+                  runContext,
+                  memoryManifest: envelope,
+                })
+              ),
+            },
+          })
+          await ev(tx, "memory.snapshot_frozen", {
+            memoryDigest: frozen.digest,
+            indexDigest: frozen.manifest.indexDigest,
+            entryCount: frozen.manifest.entries.length,
+            ...(sourceRunId ? { sourceRunId } : {}),
+            ...(delta ? { memoryDelta: delta } : {}),
+          })
+        })
       }
       const { generated } = await prepare(projectPath, opts.signal)
       const setupDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/setup`)

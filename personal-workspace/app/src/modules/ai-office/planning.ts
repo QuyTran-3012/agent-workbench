@@ -1,4 +1,5 @@
-import { buildRulesManifest, captureRunContext, resolveRulesMode, selectStageContext, readContextRevision, copySkillResources, type RulesMode } from "./run-context"
+import { buildRulesManifest, captureRunContext, formatProjectMemoryPromptBlock, resolveMemoryMode, resolveRulesMode, selectStageContext, readContextRevision, copySkillResources, type MemoryMode, type RulesMode } from "./run-context"
+import type { MemoryFs } from "./project-memory-contract"
 import { writeTaskBriefs } from "./plan-docs"
 import { recordUsage } from "./usage-record"
 import "server-only"
@@ -131,6 +132,8 @@ export interface PlanningPipelineOptions {
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
   rulesMode?: RulesMode
   rulesDir?: string
+  memoryMode?: MemoryMode
+  memoryFs?: MemoryFs
   graphProcessRunner?: (options: ProcessExecutionOptions) => Promise<ProcessExecutionResult>
   hooks?: PipelineHookOverrides
   hookPolicies?: HookPolicyOverrides
@@ -485,6 +488,7 @@ export async function runPlanningPipeline(
   let tasksJsonItems: TaskPlanItem[] = []
   const rulesDir = options.rulesDir ?? path.dirname(resolveConfigPath("rules/global.md"))
   const rulesMode = resolveRulesMode(options.rulesMode)
+  const memoryMode = resolveMemoryMode(options.memoryMode)
   const ev = (type: string, payload: Record<string, unknown>) =>
     recordEvent(dbTx, {
       projectId: request.projectId,
@@ -519,13 +523,35 @@ export async function runPlanningPipeline(
   try {
     await addDetachedWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, ref: request.project.defaultBranch, run })
     wtAdded = true
-    const revision = rulesMode === "on" ? await readContextRevision(wtPath, run) : {}
+    const revision: Partial<Awaited<ReturnType<typeof readContextRevision>>> = rulesMode === "on" ? await readContextRevision(wtPath, run) : {}
+    let memoryRepoRoot: string | undefined
+    let memorySourceCommit: string | undefined
+    if (memoryMode === "on") {
+      memoryRepoRoot = options.memoryFs
+        ? wtPath
+        : await fsp.access(wtPath).then(() => wtPath, () => request.project.repoRoot)
+      const headRes = revision.baseCommit
+        ? null
+        : await run("git", ["rev-parse", "HEAD"], { cwd: wtPath }).catch(() => null)
+      const headSha = headRes?.exitCode === 0 ? headRes.stdout.trim() : ""
+      memorySourceCommit =
+        revision.baseCommit ??
+        (/^[a-f0-9]{40,64}$/i.test(headSha) ? headSha : request.project.defaultBranch || "HEAD")
+    }
     // Freeze every stage before the first CLI; later source edits cannot change the plan's context.
     const runContext = await captureRunContext({
       mode: rulesMode, rulesDir, projectId: request.projectId, requestId: request.id,
       ...revision,
       metadata: { projectKey: request.project.key, requiresUi: request.requiresUi },
       stages: stages.map((stage) => ({ stage, role: STAGE_DEFS[stage].role })),
+      ...(memoryMode === "on"
+        ? {
+            memoryMode,
+            projectRepoRoot: memoryRepoRoot,
+            memorySourceCommit,
+            memoryFs: options.memoryFs,
+          }
+        : {}),
     })
 
     const legacyPolicies = new Map<string, Awaited<ReturnType<typeof resolvePolicy>>>()
@@ -649,6 +675,7 @@ export async function runPlanningPipeline(
         "Do not edit, create or delete files anywhere else. Do not commit.",
         "",
         selection ? selection.snapshotText : ["Rules (follow every layer; later layers add to earlier ones):", ...policy!.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n"),
+        memoryMode === "on" ? formatProjectMemoryPromptBlock(runContext.memoryPromptBlock) : "",
         skills.length ? ["", "Skills: read each SKILL.md before you start and follow it:", ...skillContext].join("\n") : "",
       ]
         .filter((l) => l !== "")

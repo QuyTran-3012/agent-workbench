@@ -2,14 +2,33 @@ import fsp from "node:fs/promises"
 import path from "node:path"
 import { loadRuleIndex, readRuleFileSafe, sha256Lf, estimateRuleTokens, type RuleIndex } from "./rule-index"
 import { selectRules, type RuleSelectionInput, type RuleSelectionResult, type SelectedRule } from "./rule-selection"
+import { nodeMemoryFs } from "./project-memory"
+import type { MemoryFs, MemoryManifest } from "./project-memory-contract"
+import { freezeMemorySnapshot, memoryDelta } from "./project-memory-runtime"
 import type { ResolvedSkill } from "./skills"
 import type { HostCommandRunner } from "./process"
 
 export type RulesMode = "off" | "shadow" | "on"
+export type MemoryMode = "off" | "on"
 
 /** Independent of selective rerun; rollout must opt in explicitly. */
 export function resolveRulesMode(value = process.env.AI_OFFICE_RULES_MODE): RulesMode {
   return value === "on" || value === "shadow" ? value : "off"
+}
+
+/** Independent of rules mode; default off, anything other than "on" resolves to "off". */
+export function resolveMemoryMode(value = process.env.AI_OFFICE_MEMORY_MODE): MemoryMode {
+  return value === "on" ? "on" : "off"
+}
+
+/** Delimits provided project memory entries for stage prompts without instructing disk reads. */
+export function formatProjectMemoryPromptBlock(promptBlock?: string): string {
+  if (!promptBlock || !promptBlock.trim()) return ""
+  return [
+    "## Project memory",
+    "The following project memory entries are provided for context (do not read memory files directly from disk):",
+    promptBlock,
+  ].join("\n\n")
 }
 
 type SelectionMetadata = Pick<RuleSelectionInput,
@@ -44,6 +63,11 @@ export interface RunContext {
   selectionDiagnostics: string[]
   contextEstimate: { estimated: true; estimateMethod: "chars_div_4_ceil"; rulesTokens: number }
   delta?: { sourceRunId?: string; added: string[]; removed: string[]; changed: string[] }
+  memoryMode?: MemoryMode
+  memoryManifest?: MemoryManifest
+  memoryDigest?: string
+  memoryPromptBlock?: string
+  memoryDelta?: { sourceRunId?: string; added: string[]; removed: string[]; changed: string[] }
 }
 
 /** Artifact metadata only; frozen rule bytes remain in the private run snapshot. */
@@ -109,6 +133,11 @@ export async function captureRunContext(input: {
   stages: { stage: string; role: string }[]
   previous?: RunContext
   sourceRunId?: string
+  memoryMode?: MemoryMode
+  projectRepoRoot?: string
+  memoryFs?: MemoryFs
+  memorySourceCommit?: string
+  memoryStackVersions?: Record<string, string>
 }): Promise<RunContext> {
   const context: RunContext = {
     schemaVersion: input.mode === "on" ? 2 : 1,
@@ -132,36 +161,60 @@ export async function captureRunContext(input: {
   }
   if (input.mode === "off") {
     if (input.sourceRunId) context.delta = { sourceRunId: input.sourceRunId, added: [], removed: (input.previous?.ruleManifest ?? []).map((r) => r.id).sort(), changed: [] }
-    return context
-  }
-  try {
-    context.catalogue = await loadRuleIndex(input.rulesDir)
-    context.indexDigest = context.catalogue.indexDigest
-    const projectRule = input.metadata?.projectKey
-      ? await readRuleFileSafe(input.rulesDir, `projects/${input.metadata.projectKey}.md`, { optional: true }) : null
-    context.projectRule = projectRule ? { text: projectRule.text } : null
-    for (const { stage, role } of input.stages) {
-      const selection = selectRules({ index: context.catalogue, ...context.metadata, stage, role, projectRuleText: context.projectRule?.text ?? null })
-      if (!selection.ok) throw new Error(selection.blockedReason)
-      context.stages[stage] = selection
-      context.resolverVersion = selection.resolverVersion
+  } else {
+    try {
+      context.catalogue = await loadRuleIndex(input.rulesDir)
+      context.indexDigest = context.catalogue.indexDigest
+      const projectRule = input.metadata?.projectKey
+        ? await readRuleFileSafe(input.rulesDir, `projects/${input.metadata.projectKey}.md`, { optional: true }) : null
+      context.projectRule = projectRule ? { text: projectRule.text } : null
+      for (const { stage, role } of input.stages) {
+        const selection = selectRules({ index: context.catalogue, ...context.metadata, stage, role, projectRuleText: context.projectRule?.text ?? null })
+        if (!selection.ok) throw new Error(selection.blockedReason)
+        context.stages[stage] = selection
+        context.resolverVersion = selection.resolverVersion
+      }
+      context.ruleManifest = uniqueRules(Object.values(context.stages).flatMap((s) => s.selected))
+      context.contextEstimate.rulesTokens = Math.max(0, ...Object.values(context.stages).map((s) => s.budget.usedTokens))
+      context.verification = input.mode === "on" ? "hash-verified" : "unverified"
+    } catch (error) {
+      if (input.mode === "on") throw error
+      context.selectionDiagnostics.push(`shadow: ${error instanceof Error ? error.message : String(error)}`)
     }
-    context.ruleManifest = uniqueRules(Object.values(context.stages).flatMap((s) => s.selected))
-    context.contextEstimate.rulesTokens = Math.max(0, ...Object.values(context.stages).map((s) => s.budget.usedTokens))
-    context.verification = input.mode === "on" ? "hash-verified" : "unverified"
-  } catch (error) {
-    if (input.mode === "on") throw error
-    context.selectionDiagnostics.push(`shadow: ${error instanceof Error ? error.message : String(error)}`)
+    if (input.previous || input.sourceRunId) {
+      const fingerprint = (rule: SelectedRule) => JSON.stringify([rule.version, rule.sha256, rule.source])
+      const old = new Map((input.previous?.ruleManifest ?? []).map((r) => [r.id, fingerprint(r)]))
+      const current = new Map(context.ruleManifest.map((r) => [r.id, fingerprint(r)]))
+      context.delta = {
+        ...(input.sourceRunId ? { sourceRunId: input.sourceRunId } : {}),
+        added: [...current.keys()].filter((id) => !old.has(id)).sort(),
+        removed: [...old.keys()].filter((id) => !current.has(id)).sort(),
+        changed: [...current.keys()].filter((id) => old.has(id) && old.get(id) !== current.get(id)).sort(),
+      }
+    }
   }
-  if (input.previous || input.sourceRunId) {
-    const fingerprint = (rule: SelectedRule) => JSON.stringify([rule.version, rule.sha256, rule.source])
-    const old = new Map((input.previous?.ruleManifest ?? []).map((r) => [r.id, fingerprint(r)]))
-    const current = new Map(context.ruleManifest.map((r) => [r.id, fingerprint(r)]))
-    context.delta = {
-      ...(input.sourceRunId ? { sourceRunId: input.sourceRunId } : {}),
-      added: [...current.keys()].filter((id) => !old.has(id)).sort(),
-      removed: [...old.keys()].filter((id) => !current.has(id)).sort(),
-      changed: [...current.keys()].filter((id) => old.has(id) && old.get(id) !== current.get(id)).sort(),
+  if ((input.memoryMode ?? "off") === "on" && input.projectRepoRoot) {
+    const frozen = await freezeMemorySnapshot({
+      project: { id: input.projectId, repoRoot: input.projectRepoRoot },
+      sourceCommit: input.baseCommit ?? input.memorySourceCommit ?? "HEAD",
+      query: {
+        taskId: input.taskId ?? input.requestId ?? "plan",
+        stage: input.stages[0]?.stage ?? "implementation",
+        tags: input.metadata?.tags ?? [],
+        allowedFiles: input.metadata?.allowedFiles ?? [],
+        stackVersions: input.memoryStackVersions ?? {},
+      },
+      fs: input.memoryFs ?? nodeMemoryFs,
+    })
+    context.memoryMode = "on"
+    context.memoryManifest = frozen.manifest
+    context.memoryDigest = frozen.digest
+    context.memoryPromptBlock = frozen.promptBlock
+    if (input.previous?.memoryManifest || input.sourceRunId) {
+      context.memoryDelta = {
+        ...(input.sourceRunId ? { sourceRunId: input.sourceRunId } : {}),
+        ...memoryDelta(input.previous?.memoryManifest, frozen.manifest),
+      }
     }
   }
   return context

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { z } from "zod"
 import type { EnforcementMode, PermissionSnapshot } from "./execution-permissions"
+import type { MemoryManifest } from "./project-memory-contract"
 import type { RunContext } from "./run-context"
 import type { ArtifactReference } from "./types"
 import type { ReceiptBinding, VerificationReceipt } from "./verification-receipts"
@@ -164,6 +165,29 @@ export const HandoffMemoryEnvelopeSchema = z
   .strict()
 
 export type HandoffMemoryEnvelope = z.infer<typeof HandoffMemoryEnvelopeSchema>
+
+/** Converts a frozen MemoryManifest and its frozen digest into a canonical HandoffMemoryEnvelope. */
+export function toHandoffMemoryEnvelope(input: {
+  manifest: MemoryManifest
+  memoryDigest: string
+}): HandoffMemoryEnvelope {
+  return {
+    projectId: input.manifest.projectId,
+    sourceCommit: GIT_REVISION_HEX_REGEX.test(input.manifest.sourceCommit)
+      ? input.manifest.sourceCommit
+      : null,
+    indexDigest: SHA256_HEX_REGEX.test(input.manifest.indexDigest)
+      ? input.manifest.indexDigest
+      : null,
+    entries: input.manifest.entries.map((e) => ({
+      id: e.id,
+      version: e.version,
+      sha256: e.sha256,
+      status: e.status,
+    })),
+    memoryDigest: input.memoryDigest,
+  }
+}
 
 const ENFORCEMENT_MODES = [
   "platform-enforced",
@@ -394,7 +418,7 @@ export function buildCanonicalHandoffV2(input: BuildCanonicalHandoffV2Input): Ha
     resolverVersion: input.resolverVersion,
     indexDigest: input.indexDigest,
     policyDigest: input.policyDigest,
-    ...(input.memory !== undefined ? { memory: input.memory } : {}),
+    ...(input.memory ? { memory: input.memory } : {}),
     permissions: {
       requested: permissionSnapshot ? [...permissionSnapshot.requested] : [],
       effective: permissionSnapshot ? [...permissionSnapshot.effective] : [],

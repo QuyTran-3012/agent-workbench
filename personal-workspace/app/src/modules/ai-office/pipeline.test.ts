@@ -26,6 +26,8 @@ import { loadSeedProfilesFromYaml } from "./roles-seed"
 import { resolveEffectiveProfiles } from "./roles"
 import { captureRunContext } from "./run-context"
 import { sha256Lf } from "./rule-index"
+import { sha256Lf as memorySha256Lf } from "./project-memory-contract"
+import * as projectMemory from "./project-memory"
 import * as verificationOutput from "./verification-output"
 import { createHookExecutionStore, HookTransientError, UnknownSideEffectError } from "./lifecycle-hooks"
 
@@ -4051,5 +4053,261 @@ describe("handoff V2 canonical manifest and resume freshness", () => {
     expect(res.finalState).toBe("COMPLETED")
     expect(securityPrompt).toContain("Stale verification evidence")
     expect(securityPrompt).not.toContain("Accepted verification evidence:")
+  })
+
+  describe("project memory runtime integration", () => {
+    function setupMemoryRepo(wtDir: string, memoryMd: string, topics: Array<{ id: string; text: string; tags: string[] }> = []) {
+      fs.mkdirSync(path.join(wtDir, "ai-office/memory/topics"), { recursive: true })
+      fs.writeFileSync(path.join(wtDir, "memory.md"), memoryMd)
+      const indexLines: string[] = []
+      for (const t of topics) {
+        fs.writeFileSync(path.join(wtDir, "ai-office/memory/topics", `${t.id}.md`), t.text)
+        indexLines.push(
+          `- id: ${t.id}`,
+          "  kind: lesson",
+          `  summary: ${t.id}`,
+          `  sourcePath: ai-office/memory/topics/${t.id}.md`,
+          `  sectionId: ${t.id}`,
+          `  contentHash: ${memorySha256Lf(t.text)}`,
+          "  sourceTaskId: t1",
+          "  status: accepted",
+          `  tags: ${JSON.stringify(t.tags)}`,
+          "  files: []",
+          "  stackVersions: {}"
+        )
+      }
+      fs.writeFileSync(path.join(wtDir, "ai-office/memory/index.yaml"), indexLines.join("\n") + (indexLines.length ? "\n" : ""))
+    }
+
+    it("memory mode off leaves prompt and artifacts identical", async () => {
+      const wtDir = path.join(tmp, "wt")
+      setupMemoryRepo(wtDir, "SECRET MEMORY RULE", [{ id: "t1", text: "TOPIC LESSON", tags: ["db"] }])
+      const loadSpy = vi.spyOn(projectMemory, "loadProjectMemory")
+
+      const h1 = makeDb()
+      const ctx1 = await v2Context()
+      h1.get().taskRuns[0].policySnapshot = { runContext: ctx1, execution: { allowedFiles: ["app/a.ts"], tags: ["db"] } }
+      const prompts1: Record<string, string> = {}
+      const fake1 = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res1 = await go(h1, async (req) => {
+        prompts1[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+        return fake1(req)
+      }, { run: v2Git, memoryMode: "off" })
+
+      expect(res1.finalState).toBe("COMPLETED")
+      expect(loadSpy).not.toHaveBeenCalled()
+      expect(prompts1.implementation).not.toContain("## Project memory")
+      expect(prompts1.implementation).not.toContain("SECRET MEMORY RULE")
+      const verRun1 = h1.get().agentRuns.find((r) => r.stage === "verification")!
+      const manifest1 = JSON.parse(fs.readFileSync(path.join(tmp, "art", "t1", verRun1.id, "handoff-manifest.json"), "utf8"))
+      expect("memory" in manifest1).toBe(false)
+
+      // Remove memory files and compare with another off run: prompts and manifest artifacts match identically.
+      fs.rmSync(path.join(wtDir, "memory.md"))
+      fs.rmSync(path.join(wtDir, "ai-office"), { recursive: true, force: true })
+      const h2 = makeDb()
+      const ctx2 = await v2Context()
+      h2.get().taskRuns[0].policySnapshot = { runContext: ctx2, execution: { allowedFiles: ["app/a.ts"], tags: ["db"] } }
+      const prompts2: Record<string, string> = {}
+      const fake2 = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      await go(h2, async (req) => {
+        prompts2[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+        return fake2(req)
+      }, { run: v2Git, memoryMode: "off" })
+
+      for (const stage of Object.keys(prompts1)) {
+        expect(prompts1[stage].replace(/t1\/ar-\d+/g, "RUN")).toBe(prompts2[stage].replace(/t1\/ar-\d+/g, "RUN"))
+      }
+      expect(events.some((e) => e.type.startsWith("memory."))).toBe(false)
+      loadSpy.mockRestore()
+    })
+
+    it("a malformed memory-candidates.json does not turn a failed task into passed", async () => {
+      const wtDir = path.join(tmp, "wt")
+      setupMemoryRepo(wtDir, "REQUIRED MEMORY")
+      const h = makeDb()
+      const failingStep = fakeHandoffStep({
+        "test-report.json": '{"passed":0,"failed":1}',
+        "memory-candidates.json": "{not valid json",
+      })
+      const fake = createFakeStageRunner(script({ verification: [failingStep, failingStep, failingStep, failingStep] }))
+      const res = await go(h, fake, { memoryMode: "on" })
+      expect(res.finalState).toBe("FAILED")
+      expect(events.some((e) => e.type === "memory.candidate_recorded")).toBe(false)
+      expect(fs.readFileSync(path.join(wtDir, "memory.md"), "utf8")).toBe("REQUIRED MEMORY")
+    })
+
+    it("a candidate not yet integrated is absent from the next task's prompt", async () => {
+      const wtDir = path.join(tmp, "wt")
+      setupMemoryRepo(wtDir, "EXISTING PROJECT MEMORY")
+
+      // Task 1 finishes and writes a valid memory candidate; it is recorded but NOT integrated into memory.md.
+      const h1 = makeDb()
+      const stepWithCandidate = fakeHandoffStep({
+        "implementation.md": "impl",
+        "changed-files.json": "[]",
+        "memory-candidates.json": JSON.stringify([
+          {
+            lesson: "UNINTEGRATED CANDIDATE LESSON",
+            kind: "lesson",
+            confidence: "high",
+            evidence: ["test.log"],
+            applicability: { tags: ["db"], files: [] },
+          },
+        ]),
+      }, { from: "developer", to: "qa-engineer" })
+      const fake1 = createFakeStageRunner(script({ implementation: [stepWithCandidate] }))
+      const res1 = await go(h1, fake1, { memoryMode: "on" })
+      expect(res1.finalState).toBe("COMPLETED")
+      expect(events.filter((e) => e.type === "memory.candidate_recorded")).toHaveLength(1)
+      expect(fs.readFileSync(path.join(wtDir, "memory.md"), "utf8")).toBe("EXISTING PROJECT MEMORY")
+
+      // Task 2 runs against the same repo/artifactsRoot; the unintegrated candidate must NOT appear in its prompt.
+      const h2 = makeDb()
+      h2.get().tasks[0].id = "t2"
+      h2.get().tasks[0].key = "TASK-2"
+      h2.get().taskRuns[0].id = "r2"
+      h2.get().taskRuns[0].taskId = "t2"
+      let task2Prompt = ""
+      const fake2 = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res2 = await runTaskPipeline(
+        h2.db,
+        { taskRunId: "r2", runner: async (req) => {
+          if (req.stage === "implementation") task2Prompt = fs.readFileSync(req.promptFile, "utf8")
+          return fake2(req)
+        }, artifactsRoot: path.join(tmp, "art"), worktreesRoot: path.join(tmp, "wts"), signal: new AbortController().signal },
+        deps({ memoryMode: "on" })
+      )
+      expect(res2.finalState).toBe("COMPLETED")
+      expect(task2Prompt).toContain("## Project memory")
+      expect(task2Prompt).toContain("EXISTING PROJECT MEMORY")
+      expect(task2Prompt).not.toContain("UNINTEGRATED CANDIDATE LESSON")
+    })
+
+    it("resume reuses the stored manifest and does not call loadProjectMemory again", async () => {
+      const wtDir = path.join(tmp, "wt")
+      setupMemoryRepo(wtDir, "FROZEN MEMORY V1", [{ id: "t1", text: "FROZEN TOPIC V1", tags: ["db"] }])
+      const loadSpy = vi.spyOn(projectMemory, "loadProjectMemory")
+
+      const h = makeDb()
+      const ctx = await v2Context()
+      h.get().taskRuns[0].policySnapshot = { runContext: ctx, execution: { allowedFiles: ["app/a.ts"], tags: ["db"] } }
+
+      const ac = new AbortController()
+      const prompts: Record<string, string> = {}
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const firstRun = await runTaskPipeline(
+        h.db,
+        {
+          taskRunId: "r1",
+          runner: async (req) => {
+            prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+            return fake(req)
+          },
+          artifactsRoot: path.join(tmp, "art"),
+          worktreesRoot: path.join(tmp, "wts"),
+          signal: ac.signal,
+        },
+        deps({
+          run: v2Git,
+          memoryMode: "on",
+          hooks: {
+            beforeVerification: async () => {
+              ac.abort()
+              await wait(10)
+              return { status: "pass", reasonCode: "ok" }
+            },
+          },
+        })
+      )
+      expect(firstRun.finalState).toBe("VERIFYING")
+      expect(loadSpy).toHaveBeenCalledTimes(1)
+
+      // The aborted run left its verification agent run open; a real restart marks it cancelled before resuming.
+      for (const r of h.get().agentRuns) if (r.status === "running") r.status = "cancelled"
+      h.get().taskRuns[0].status = "pending"
+      // Mutate memory.md on disk before resuming the same run.
+      fs.writeFileSync(path.join(wtDir, "memory.md"), "MUTATED MEMORY V2")
+      const resumed = await go(
+        h,
+        async (req) => {
+          prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+          return fake(req)
+        },
+        { run: v2Git, memoryMode: "on" }
+      )
+      expect(resumed.finalState).toBe("COMPLETED")
+      expect(loadSpy).toHaveBeenCalledTimes(1)
+      expect(prompts.verification).toContain("FROZEN MEMORY V1")
+      expect(prompts.verification).not.toContain("MUTATED MEMORY V2")
+
+      const verRun = h.get().agentRuns.filter((r) => r.stage === "verification").at(-1)!
+      const verManifest = JSON.parse(fs.readFileSync(path.join(tmp, "art", "t1", verRun.id, "handoff-manifest.json"), "utf8"))
+      expect(verManifest.memory?.memoryDigest).toMatch(/^[a-f0-9]{64}$/)
+      loadSpy.mockRestore()
+    })
+
+    it("retry freezes a new snapshot and reports memoryDelta in event, and replay emits candidate_recorded once", async () => {
+      const wtDir = path.join(tmp, "wt")
+      setupMemoryRepo(wtDir, "MEMORY V1", [{ id: "t1", text: "LESSON A", tags: ["db"] }])
+
+      const h = makeDb()
+      h.get().taskRuns[0].policySnapshot = { ...(h.get().taskRuns[0].policySnapshot as object), execution: { allowedFiles: [], tags: ["db"] } }
+      const candidatePayload = JSON.stringify([
+        {
+          lesson: "REPLAY CANDIDATE LESSON",
+          kind: "lesson",
+          confidence: "medium",
+          evidence: ["e1"],
+          applicability: { tags: ["db"], files: [] },
+        },
+      ])
+      const implWithCandidate = fakeHandoffStep({
+        "implementation.md": "impl",
+        "changed-files.json": "[]",
+        "memory-candidates.json": candidatePayload,
+      }, { from: "developer", to: "qa-engineer" })
+      const failVer = fakeHandoffStep({
+        "test-report.json": '{"passed":0,"failed":1}',
+        "memory-candidates.json": candidatePayload,
+      })
+      const fake1 = createFakeStageRunner(script({
+        implementation: [implWithCandidate],
+        verification: [failVer, failVer, failVer, failVer],
+      }))
+      const res1 = await go(h, fake1, { memoryMode: "on" })
+      expect(res1.finalState).toBe("FAILED")
+      // Two stages wrote identical candidate JSON for the same runId -> emitOnce + file dedup emits only ONCE.
+      expect(events.filter((e) => e.type === "memory.candidate_recorded")).toHaveLength(1)
+
+      // Update memory on disk and start a retry (new taskRun r2 pointing to sourceRunId r1).
+      setupMemoryRepo(wtDir, "MEMORY V2", [
+        { id: "t1", text: "LESSON A UPDATED", tags: ["db"] },
+        { id: "t2", text: "LESSON B", tags: ["db"] },
+      ])
+      h.get().tasks[0].state = "QUEUED"
+      h.get().tasks[0].version += 1
+      h.get().taskRuns.push({
+        id: "r2",
+        taskId: "t1",
+        attempt: 2,
+        status: "pending",
+        profileSnapshot: { profiles: [] },
+        policySnapshot: { retryCheckpoint: { sourceRunId: "r1", stage: "implementation" }, execution: { allowedFiles: [], tags: ["db"] } },
+      })
+      const fake2 = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res2 = await runTaskPipeline(
+        h.db,
+        { taskRunId: "r2", runner: fake2, artifactsRoot: path.join(tmp, "art"), worktreesRoot: path.join(tmp, "wts"), signal: new AbortController().signal },
+        deps({ memoryMode: "on" })
+      )
+      expect(res2.finalState).toBe("COMPLETED")
+      const retryFrozenEvent = events.find((e) => e.type === "memory.snapshot_frozen" && e.payload.sourceRunId === "r1")
+      expect(retryFrozenEvent?.payload.memoryDelta).toEqual({
+        added: ["t2"],
+        removed: [],
+        changed: ["t1"],
+      })
+    })
   })
 })

@@ -89,20 +89,20 @@ export async function captureCandidates(
   artifactText: string | null,
   ctx: { projectId: string; taskId: string; runId: string },
   deps: { recordCandidate(c: MemoryCandidate): Promise<void> },
-): Promise<{ recorded: number; quarantined: number }> {
-  if (artifactText === null || artifactText.trim() === "") return { recorded: 0, quarantined: 0 };
-  if (artifactText.length > MAX_ARTIFACT_CHARS) return { recorded: 0, quarantined: 1 };
+): Promise<{ recorded: number; quarantined: number; failed: number }> {
+  if (artifactText === null || artifactText.trim() === "") return { recorded: 0, quarantined: 0, failed: 0 };
+  if (artifactText.length > MAX_ARTIFACT_CHARS) return { recorded: 0, quarantined: 1, failed: 0 };
   let raw: unknown;
   try {
     raw = JSON.parse(artifactText);
   } catch {
-    return { recorded: 0, quarantined: 1 };
+    return { recorded: 0, quarantined: 1, failed: 0 };
   }
   let result: ReturnType<typeof validateCandidates>;
   try {
     result = validateCandidates(raw, ctx);
   } catch {
-    return { recorded: 0, quarantined: 1 };
+    return { recorded: 0, quarantined: 1, failed: 0 };
   }
   let recorded = 0;
   let failed = 0;
@@ -114,5 +114,5 @@ export async function captureCandidates(
       failed += 1;
     }
   }
-  return { recorded, quarantined: result.quarantined.length + failed };
+  return { recorded, quarantined: result.quarantined.length, failed };
 }

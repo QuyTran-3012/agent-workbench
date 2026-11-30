@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import fsp from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { buildRulesManifest, captureRunContext, selectStageContext, copySkillResources, resolveRulesMode } from "./run-context"
+import { buildRulesManifest, captureRunContext, selectStageContext, copySkillResources, resolveRulesMode, resolveMemoryMode, formatProjectMemoryPromptBlock } from "./run-context"
 import { sha256Lf } from "./rule-index"
 import { summarizePolicySnapshot } from "./policy"
 import type { ResolvedSkill } from "./skills"
@@ -148,5 +148,85 @@ describe("frozen run context", () => {
     await fsp.writeFile(skill.path, "Read references/guide.md\n")
     await fsp.symlink(path.join(source, "SKILL.md"), path.join(source, "link"))
     await expect(copySkillResources(skill, path.join(dir, "links"))).rejects.toThrow(/symlink/)
+  })
+
+  it("resolveMemoryMode defaults to off and rejects non-on values", () => {
+    vi.stubEnv("AI_OFFICE_MEMORY_MODE", "")
+    expect(resolveMemoryMode()).toBe("off")
+    expect(resolveMemoryMode("shadow")).toBe("off")
+    expect(resolveMemoryMode("true")).toBe("off")
+    expect(resolveMemoryMode("on")).toBe("on")
+    vi.stubEnv("AI_OFFICE_MEMORY_MODE", "on")
+    expect(resolveMemoryMode()).toBe("on")
+  })
+
+  it("captureRunContext freezes project memory once when memoryMode is on and leaves it absent when off", async () => {
+    const repoDir = path.join(dir, "repo")
+    await fsp.mkdir(path.join(repoDir, "ai-office/memory/topics"), { recursive: true })
+    await fsp.writeFile(path.join(repoDir, "memory.md"), "PROJECT MEMORY RULES")
+    await fsp.writeFile(path.join(repoDir, "ai-office/memory/topics/t1.md"), "TOPIC ONE")
+    await fsp.writeFile(
+      path.join(repoDir, "ai-office/memory/index.yaml"),
+      [
+        "- id: t1",
+        "  kind: lesson",
+        "  summary: topic one",
+        "  sourcePath: ai-office/memory/topics/t1.md",
+        "  sectionId: t1",
+        `  contentHash: ${sha256Lf("TOPIC ONE")}`,
+        "  sourceTaskId: t1",
+        "  status: accepted",
+        "  tags: [db]",
+      ].join("\n") + "\n"
+    )
+
+    const offCtx = await captureRunContext({
+      mode: "off",
+      rulesDir: dir,
+      projectId: "p1",
+      taskId: "t1",
+      stages: [{ stage: "implementation", role: "developer" }],
+      memoryMode: "off",
+      projectRepoRoot: repoDir,
+    })
+    expect(offCtx.memoryManifest).toBeUndefined()
+    expect(offCtx.memoryPromptBlock).toBeUndefined()
+
+    const onCtx = await captureRunContext({
+      mode: "off",
+      rulesDir: dir,
+      projectId: "p1",
+      taskId: "t1",
+      metadata: { tags: ["db"] },
+      stages: [{ stage: "implementation", role: "developer" }],
+      memoryMode: "on",
+      projectRepoRoot: repoDir,
+    })
+    expect(onCtx.memoryManifest?.entries.map((e) => e.id)).toEqual(["t1"])
+    expect(onCtx.memoryDigest).toMatch(/^[a-f0-9]{64}$/)
+    expect(onCtx.memoryPromptBlock).toContain("PROJECT MEMORY RULES")
+    expect(onCtx.memoryPromptBlock).toContain("TOPIC ONE")
+    const formatted = formatProjectMemoryPromptBlock(onCtx.memoryPromptBlock)
+    expect(formatted).toMatch(/^## Project memory\n/)
+    expect(formatted).toContain("provided for context")
+
+    await fsp.writeFile(path.join(repoDir, "memory.md"), "MUTATED AFTER FREEZE")
+    expect(onCtx.memoryPromptBlock).toContain("PROJECT MEMORY RULES")
+    expect(onCtx.memoryPromptBlock).not.toContain("MUTATED AFTER FREEZE")
+
+    const retryCtx = await captureRunContext({
+      mode: "off",
+      rulesDir: dir,
+      projectId: "p1",
+      taskId: "t1",
+      metadata: { tags: ["db"] },
+      stages: [{ stage: "implementation", role: "developer" }],
+      previous: onCtx,
+      sourceRunId: "r1",
+      memoryMode: "on",
+      projectRepoRoot: repoDir,
+    })
+    expect(retryCtx.memoryPromptBlock).toContain("MUTATED AFTER FREEZE")
+    expect(retryCtx.memoryDelta).toEqual({ sourceRunId: "r1", added: [], removed: [], changed: [] })
   })
 })

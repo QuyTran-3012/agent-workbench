@@ -14,6 +14,7 @@ import { readArtifact } from "./artifacts"
 import type { StageRunner } from "./adapters/types"
 import type { HostCommandRunner } from "./process"
 import * as skills from "./skills"
+import * as projectMemory from "./project-memory"
 import { UnknownSideEffectError } from "./lifecycle-hooks"
 
 const forced = vi.hoisted(() => ({ issue: null as null | { skill: string; code: string } }))
@@ -794,6 +795,49 @@ describe("ai-office planning pipeline (real runner)", () => {
         message: expect.stringContaining("unconfirmed planning artifact write"),
       })
       expect(errDb.events.some((e) => e.type === "hook.executed" && e.payload.hookId === "onError" && e.payload.recoveryDecision === "reconcile")).toBe(true)
+    })
+  })
+
+  describe("planning project memory runtime", () => {
+    it("freezes memory once per planning run when memoryMode is on and leaves prompts identical when off", async () => {
+      const repoDir = path.join(tempBaseDir, "repo")
+      await fs.promises.mkdir(repoDir, { recursive: true })
+      await fs.promises.writeFile(path.join(repoDir, "memory.md"), "PLAN MEMORY LESSON")
+      const loadSpy = vi.spyOn(projectMemory, "loadProjectMemory")
+
+      const { db: dbOff, raw: rawOff } = makeDb()
+      rawOff.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({
+        id: "req-1", projectId: "proj-1", title: "Add Foo", body: "Build foo", requiresUi: false,
+        project: { id: "proj-1", key: "proj", repoRoot: repoDir, defaultBranch: "main" },
+      })
+      const runnerOff = fakeRunner()
+      await runPlanningPipeline("req-1", { ...opts(dbOff, runnerOff), memoryMode: "off" })
+      expect(loadSpy).not.toHaveBeenCalled()
+      expect(runnerOff.prompts.requirements).not.toContain("## Project memory")
+      expect(runnerOff.prompts.requirements).not.toContain("PLAN MEMORY LESSON")
+
+      const { db: dbOn, raw: rawOn } = makeDb()
+      rawOn.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({
+        id: "req-1", projectId: "proj-1", title: "Add Foo", body: "Build foo", requiresUi: false,
+        project: { id: "proj-1", key: "proj", repoRoot: repoDir, defaultBranch: "main" },
+      })
+      let mutated = false
+      const innerOn = fakeRunner()
+      const runnerOn: StageRunner = async (req) => {
+        const res = await innerOn(req)
+        if (!mutated) {
+          mutated = true
+          await fs.promises.writeFile(path.join(repoDir, "memory.md"), "MUTATED PLAN MEMORY")
+        }
+        return res
+      }
+      await runPlanningPipeline("req-1", { ...opts(dbOn, runnerOn), memoryMode: "on" })
+      expect(loadSpy).toHaveBeenCalledTimes(1)
+      for (const stage of ["requirements", "architecture", "planning"] as const) {
+        expect(innerOn.prompts[stage]).toContain("## Project memory")
+        expect(innerOn.prompts[stage]).toContain("PLAN MEMORY LESSON")
+        expect(innerOn.prompts[stage]).not.toContain("MUTATED PLAN MEMORY")
+      }
     })
   })
 })

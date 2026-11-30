@@ -9,6 +9,7 @@ import {
   HandoffManifestV2Schema,
   LegacyHandoffV1Schema,
   summarizeHandoffVersion,
+  toHandoffMemoryEnvelope,
   verifyCanonicalHandoffV2,
   type BuildCanonicalHandoffV2Input,
 } from "./handoff-contract"
@@ -343,5 +344,35 @@ describe("handoff-contract", () => {
       )
     ).toMatchObject({ state: "expired" })
     expect(evaluateAgentLease({ id: "ar-1", status: "paused" }, { now })).toEqual({ state: "none" })
+  })
+
+  it("handoff memoryDigest mismatch fails verification and field is absent when memory is off", () => {
+    const manifestWithMemory = buildCanonicalHandoffV2({
+      ...baseBuildInput(),
+      memory: toHandoffMemoryEnvelope({
+        manifest: {
+          projectId: "proj-1",
+          sourceCommit: COMMIT_1,
+          indexDigest: HASH_A,
+          entries: [{ id: "mem-1", version: 1, sha256: HASH_B, status: "accepted", selectionReason: "tags: db" }],
+        },
+        memoryDigest: HASH_C,
+      }),
+    })
+    expect(manifestWithMemory.memory?.memoryDigest).toBe(HASH_C)
+    expect(verifyCanonicalHandoffV2(manifestWithMemory, { memoryDigest: HASH_A })).toMatchObject({
+      ok: false,
+      reason: "hash_mismatch",
+    })
+
+    const manifestWithoutMemory = buildCanonicalHandoffV2({
+      ...baseBuildInput(),
+      memory: null,
+    })
+    expect("memory" in manifestWithoutMemory).toBe(false)
+    expect(verifyCanonicalHandoffV2(manifestWithoutMemory, { memoryDigest: HASH_C })).toMatchObject({
+      ok: false,
+      reason: "hash_mismatch",
+    })
   })
 })
