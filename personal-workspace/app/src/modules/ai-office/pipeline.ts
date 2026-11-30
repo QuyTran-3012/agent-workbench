@@ -39,7 +39,18 @@ import { recordEvent, type PrismaTransactionClient } from "./events"
 import { commitTaskBranch, checkTaskFileScope, OutsideProjectError, ProtectedBranchError, ProtectedPathsError, type CommitTaskReport } from "./git-policy"
 import { OutsidePlanError, resolveScopeMode, scopeDigest, normalizeScopePath, type FileScopePolicy, type FileScopeOptions } from "./file-scope"
 import { approvedScopeGrants } from "./human-decision"
-import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./handoffs"
+import {
+  evaluateAgentLease,
+  HandoffMemoryEnvelopeSchema,
+  type HandoffManifestV2,
+} from "./handoff-contract"
+import {
+  persistHandoffVerdict,
+  REQUIRED_ARTIFACTS,
+  verifyCanonicalHandoffOnDisk,
+  verifyHandoff,
+  writeCanonicalHandoffManifest,
+} from "./handoffs"
 import {
   computeInputDigest,
   LEGACY_DBS,
@@ -812,6 +823,41 @@ ${plan.request.body ?? ""}`.trim())
             stages.includes(s as ExecutionStage)
         )
         if (valid.length !== payload.run.length) return null
+        if (wt.path) {
+          const currentTree = await snapshotWorktreeTree(wt.path)
+          const currentHead = await readHeadCommit(wt.path)
+          const latestImpl = await db.aiOfficeAgentRun.findFirst({
+            where: { taskRunId: opts.taskRunId, stage: "implementation", status: "succeeded" },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            select: { id: true },
+          })
+          if (latestImpl && (currentTree || currentHead)) {
+            const implDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${latestImpl.id}`)
+            try {
+              const filesRaw = (await readArtifact(implDir, "rework-files.json")).content
+              const parsed = JSON.parse(filesRaw) as { outputTreeHash?: string | null; baseCommit?: string | null }
+              if (currentTree && parsed.outputTreeHash && parsed.outputTreeHash !== currentTree) return null
+              if (currentHead && parsed.baseCommit && parsed.baseCommit !== currentHead) return null
+            } catch {
+              // No rework-files.json (e.g. non-fix run) -> check canonical manifest if present.
+            }
+            if (runContext.mode === "on") {
+              const check = await verifyCanonicalHandoffOnDisk({
+                manifestDir: implDir,
+                expected: {
+                  projectId,
+                  taskId,
+                  taskRunId: opts.taskRunId,
+                  agentRunId: latestImpl.id,
+                  fromStage: "implementation",
+                  ...(currentTree ? { outputTreeHash: currentTree } : {}),
+                  ...(currentHead ? { baseCommit: currentHead } : {}),
+                },
+              })
+              if (!check.ok) return null
+            }
+          }
+        }
         return buildActiveReworkChain(stages, valid)
       }
       return null
@@ -857,6 +903,18 @@ ${plan.request.body ?? ""}`.trim())
     return (await fixCyclesUsed(db, opts.taskRunId)) < MAX_FIX_CYCLES
       ? { kind: "loop", reason }
       : { kind: "fail", errorKind: "test_fail", reason: `fix cycles exhausted: ${reason}` }
+  }
+
+  /** Read current git HEAD commit hash, or null if unavailable. */
+  async function readHeadCommit(cwd: string): Promise<string | null> {
+    if (!cwd) return null
+    try {
+      const res = await run("git", ["rev-parse", "HEAD"], { cwd })
+      const sha = res.stdout.trim()
+      return res.exitCode === 0 && TREE_HASH_RE.test(sha) ? sha : null
+    } catch {
+      return null
+    }
   }
 
   /** Snapshot working tree into a temporary git index without touching the real index, HEAD, or branches. */
@@ -1006,6 +1064,7 @@ ${plan.request.body ?? ""}`.trim())
 
     if (selectiveRerunMode === "on") {
       if (diffResult.ok) {
+        const baseCommit = await readHeadCommit(wt.path)
         await writeArtifactAtomic(input.implRunDir, "rework.diff", truncateDiffUtf8(diffResult.diff))
         await writeArtifactAtomic(
           input.implRunDir,
@@ -1016,6 +1075,8 @@ ${plan.request.body ?? ""}`.trim())
               flags: payload.flags,
               perFile,
               failedStage: input.failedStage,
+              baseCommit,
+              outputTreeHash: input.snapshotAfter,
             },
             null,
             2
@@ -1042,6 +1103,45 @@ ${plan.request.body ?? ""}`.trim())
         readArtifact(implDir, "rework.diff"),
         readArtifact(implDir, "rework-files.json"),
       ])
+      const currentTree = wt.path ? await snapshotWorktreeTree(wt.path) : null
+      const currentHead = wt.path ? await readHeadCommit(wt.path) : null
+      const parsedFiles = JSON.parse(filesArt.content) as {
+        outputTreeHash?: string | null
+        baseCommit?: string | null
+      }
+      if (currentTree && parsedFiles.outputTreeHash && parsedFiles.outputTreeHash !== currentTree) {
+        return null
+      }
+      if (currentHead && parsedFiles.baseCommit && parsedFiles.baseCommit !== currentHead) {
+        return null
+      }
+      if (runContext.mode === "on") {
+        const manifestPathRel = `${taskId}/${latestImpl.id}/handoff-manifest.json`
+        const manifestRegs = await db.aiOfficeArtifact.findMany({
+          where: {
+            taskId,
+            producedByRunId: latestImpl.id,
+            path: { in: [path.join(implDir, "handoff-manifest.json"), manifestPathRel] },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: { sha256: true },
+        })
+        if (manifestRegs.length !== 1) return null
+        const check = await verifyCanonicalHandoffOnDisk({
+          manifestDir: implDir,
+          expectedManifestSha256: manifestRegs[0].sha256,
+          expected: {
+            projectId,
+            taskId,
+            taskRunId: opts.taskRunId,
+            agentRunId: latestImpl.id,
+            fromStage: "implementation",
+            ...(currentTree ? { outputTreeHash: currentTree } : {}),
+            ...(currentHead ? { baseCommit: currentHead } : {}),
+          },
+        })
+        if (!check.ok) return null
+      }
       return { implDir, diff: diffArt.content, filesRaw: filesArt.content }
     } catch {
       return null
@@ -1141,6 +1241,8 @@ ${plan.request.body ?? ""}`.trim())
       : stage === "security" ? ["verification"] : []
     if (wanted.length === 0) return []
     const files: string[] = []
+    const currentTree = wt.path ? await snapshotWorktreeTree(wt.path) : null
+    const currentHead = wt.path ? await readHeadCommit(wt.path) : null
     let runId: string | undefined = opts.taskRunId
     let checkpoint = policySnapshot?.retryCheckpoint as { sourceRunId?: string } | undefined
     const visited = new Set<string>()
@@ -1157,13 +1259,51 @@ ${plan.request.body ?? ""}`.trim())
         const index = wanted.indexOf(upstream)
         if (index < 0) continue
         wanted.splice(index, 1)
+        const upstreamDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${upstreamRun.id}`)
+        const manifestRegs = await db.aiOfficeArtifact.findMany({
+          where: {
+            taskId,
+            producedByRunId: upstreamRun.id,
+            path: { in: [path.join(upstreamDir, "handoff-manifest.json"), `${taskId}/${upstreamRun.id}/handoff-manifest.json`] },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: { sha256: true },
+        })
+        let hasCanonicalV2Manifest = false
+        if (manifestRegs.length > 0) {
+          if (manifestRegs.length !== 1) {
+            files.push(`Stale ${upstream} evidence (ambiguous canonical manifest): re-run ${upstream} for current revision.`)
+            continue
+          }
+          const manifestCheck = await verifyCanonicalHandoffOnDisk({
+            manifestDir: upstreamDir,
+            expectedManifestSha256: manifestRegs[0].sha256,
+            expected: {
+              projectId,
+              taskId,
+              taskRunId: runId,
+              agentRunId: upstreamRun.id,
+              fromStage: upstream,
+              ...(currentHead ? { baseCommit: currentHead } : {}),
+              ...(currentTree ? { outputTreeHash: currentTree } : {}),
+            },
+          })
+          if (!manifestCheck.ok) {
+            files.push(`Stale ${upstream} evidence (${manifestCheck.reason}): re-run ${upstream} for current revision.`)
+            continue
+          }
+          hasCanonicalV2Manifest = true
+        } else if (runContext.mode === "on") {
+          files.push(`Stale ${upstream} evidence (missing canonical V2 manifest; legacy V1 not reused): re-run ${upstream} for current revision.`)
+          continue
+        }
         const artifacts = await db.aiOfficeArtifact.findMany({
           where: { taskId, producedByRunId: upstreamRun.id,
             OR: REQUIRED_ARTIFACTS[upstream].map((file) => ({ path: `${taskId}/${upstreamRun.id}/out/${file}` })),
           },
           select: { path: true, sha256: true },
         })
-        let evidenceTrust = "agent-reported/unverified"
+        let evidenceTrust = hasCanonicalV2Manifest ? "canonical-manifest; checks unverified" : "agent-reported/unverified; legacy-v1"
         if (upstream === "verification" && execution?.verificationScripts) {
           try {
             const runnerDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${upstreamRun.id}/runner`)
@@ -1481,6 +1621,8 @@ ${plan.request.body ?? ""}`.trim())
     const receiptDir = path.join(dir, "runner")
     let receiptRegistration: { sha256: string } | undefined
     let receiptBinding: ReceiptBinding | undefined
+    let stageBaseCommit: string | null = null
+    let stageInputTreeHash: string | null = null
     let scripted = false
     try {
       let verificationOutputPath = ""
@@ -1607,6 +1749,7 @@ ${execution.verification.join("\n")}` : "",
         `Write your outputs under ${outputDir}.`,
         `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
         'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
+        runContext.mode === "on" ? "Handoff V2 contract is enforced: canonical fields (schemaVersion, identity, baseCommit, inputTreeHash, outputTreeHash, rules, permissions, checks, memory) are platform-owned and rejected if placed in handoff.json. You may include optional narrative fields (changes, remainingRisks, blockers, nextStep)." : "",
         stage === "verification" ? "Canonical receipts are owned by the runner. Agent-supplied receipt fields and extra checks are unverified and cannot override required results. Legacy reports are agent-reported/unverified." : "",
         stage === "verification" ? (verification ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Build test-report.json from the trimmed output file and exit codes above; run extra commands only if the output is inconclusive, and say why. Write report artifacts only.' : 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.') : "",
 
@@ -1631,6 +1774,10 @@ ${execution.verification.join("\n")}` : "",
           const revision = runContext.mode === "on" ? await readContextRevision(wt.path, run) : {}
           const inputTreeHash = runContext.mode === "on" ? await snapshotWorktreeTree(wt.path) : null
           if (runContext.mode === "on" && !inputTreeHash) throw new Error("Cannot bind stage input tree")
+          if (runContext.mode === "on") {
+            stageBaseCommit = (revision as { baseCommit?: string | null }).baseCommit ?? null
+            stageInputTreeHash = inputTreeHash
+          }
           const manifest = await writeArtifactAtomic(dir, "rules-manifest.json", JSON.stringify(buildRulesManifest(runContext, {
             ...revision, ...(inputTreeHash ? { inputTreeHash } : {}), taskRunId: opts.taskRunId, agentRunId, stage, role,
             selection: selectedContext, legacyPolicyDigest: rolePolicy?.sha256,
@@ -1748,7 +1895,21 @@ ${execution.verification.join("\n")}` : "",
       return { done: true, state: await failTask(agentRunId, kind, e instanceof Error ? e.message : "runner error", ctx) }
     }
     const { outcome } = settled
-    let verdict = await verifyHandoff({ stage, outcome, outputDir })
+    const contractMode = runContext.mode === "on" ? "v2" : "v1"
+    const resolveRoleForStage = (targetStage: string): string => {
+      if (targetStage === "done") return "done"
+      if (targetStage === "git") return "git-manager"
+      const sDef = workflowSnapshot?.stages?.find((s) => s.id === targetStage)
+      const prof = profiles.find((p: ProfileSnapshotItem) => p.stage === targetStage && p.enabled !== false)
+      return prof?.role ?? sDef?.role ?? DEFAULT_ROLE[targetStage] ?? "unknown"
+    }
+    let verdict = await verifyHandoff({
+      stage,
+      outcome,
+      outputDir,
+      contractMode,
+      expectedFromRole: contractMode === "v2" ? role : undefined,
+    })
     let reviewVerdict: string | null = null
     let reviewText: string | null = null
     if (verdict.ok && stage === "final-review") {
@@ -1758,9 +1919,9 @@ ${execution.verification.join("\n")}` : "",
         const found = new Set([...text.matchAll(/^\s*Verdict:\s*(\S+)\s*$/gim)].map((m) => m[1].toLowerCase()))
         const only = found.size === 1 ? [...found][0] : null
         if (only === "approve" || only === "changes") reviewVerdict = only
-        else verdict = { ok: false, reason: "check_failed", detail: found.size ? "final-review.md has conflicting or invalid Verdict lines" : "final-review.md has no Verdict line" }
+        else verdict = { ok: false, schemaVersion: contractMode === "v2" ? 2 : 1, reason: "check_failed", detail: found.size ? "final-review.md has conflicting or invalid Verdict lines" : "final-review.md has no Verdict line" }
       } catch {
-        verdict = { ok: false, reason: "check_failed", detail: "final-review.md unreadable" }
+        verdict = { ok: false, schemaVersion: contractMode === "v2" ? 2 : 1, reason: "check_failed", detail: "final-review.md unreadable" }
       }
     }
 
@@ -1773,9 +1934,19 @@ ${execution.verification.join("\n")}` : "",
           checkpoint: { stage },
         }).catch(() => undefined)
       }
-      const kind: ErrorKind = outcome.errorKind ?? (verdict.reason === "timed_out" ? "timeout" : "crash")
+      const blockedReasons = new Set(["canonical_override", "identity_mismatch", "revision_mismatch", "receipt_invalid", "path_traversal"])
+      const kind: ErrorKind = outcome.errorKind ?? (verdict.reason === "timed_out" ? "timeout" : blockedReasons.has(verdict.reason) ? "blocked" : "crash")
       await db.$transaction(async (tx) => {
-        await persistHandoffVerdict(tx, { taskId, fromRunId: opts.taskRunId, verdict, fromStage: stage, toStage: stage, fromRole: role })
+        await persistHandoffVerdict(tx, {
+          taskId,
+          fromRunId: opts.taskRunId,
+          verdict,
+          fromStage: stage,
+          toStage: stage,
+          fromRole: role,
+          toRole: resolveRoleForStage(stage),
+          schemaVersion: contractMode === "v2" ? 2 : 1,
+        })
       })
       return { done: true, state: await failTask(agentRunId, kind, `${verdict.reason}: ${verdict.detail}`, ctx) }
     }
@@ -1791,6 +1962,7 @@ ${execution.verification.join("\n")}` : "",
       receiptRegistration: verification ? receiptRegistration : undefined,
       receiptDir: verification ? receiptDir : undefined,
       receipts: verification ? receipts : undefined,
+      revision: contractMode === "v2" ? { baseCommit: stageBaseCommit, inputTreeHash: stageInputTreeHash } : undefined,
     })
     if (beforeHandoffRes.reasonCode === "aborted" || opts.signal.aborted) {
       const curState = await readTask()
@@ -1800,6 +1972,7 @@ ${execution.verification.join("\n")}` : "",
     if (beforeHandoffRes.status !== "pass") {
       const rejectedVerdict = {
         ok: false as const,
+        schemaVersion: (contractMode === "v2" ? 2 : 1) as 1 | 2,
         reason: "check_failed" as const,
         detail: beforeHandoffRes.reason ?? beforeHandoffRes.reasonCode,
       }
@@ -1811,6 +1984,8 @@ ${execution.verification.join("\n")}` : "",
           fromStage: stage,
           toStage: stage,
           fromRole: role,
+          toRole: resolveRoleForStage(stage),
+          schemaVersion: contractMode === "v2" ? 2 : 1,
         })
       })
       return {
@@ -1901,6 +2076,107 @@ ${execution.verification.join("\n")}` : "",
     }
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
+    let canonicalManifest: HandoffManifestV2 | undefined
+    let manifestWriteRef: { path: string; sha256: string } | undefined
+    if (contractMode === "v2") {
+      const rejectCanonical = async (rejectReason: "revision_mismatch" | "receipt_invalid" | "schema_invalid" | "identity_mismatch" | "hash_mismatch" | "artifact_missing", detail: string) => {
+        await db.$transaction(async (tx) => {
+          await persistHandoffVerdict(tx, {
+            taskId,
+            fromRunId: opts.taskRunId,
+            verdict: { ok: false, schemaVersion: 2, reason: rejectReason, detail },
+            fromStage: stage,
+            toStage: handoffToStage,
+            fromRole: role,
+            toRole: resolveRoleForStage(handoffToStage),
+            schemaVersion: 2,
+          })
+        })
+        return { done: true as const, state: await failTask(agentRunId, "blocked", `${rejectReason}: ${detail}`, ctx) }
+      }
+
+      const outputTreeHash = await snapshotWorktreeTree(wt.path)
+      const currentHead = await readHeadCommit(wt.path)
+      if (!stageBaseCommit || !stageInputTreeHash || !outputTreeHash || !currentHead || currentHead.toLowerCase() !== stageBaseCommit.toLowerCase()) {
+        return await rejectCanonical("revision_mismatch", "stage baseCommit, inputTreeHash, or outputTreeHash is missing or changed unexpectedly")
+      }
+
+      let receiptsVerified = false
+      if (verification && receiptBinding) {
+        if (!receiptRegistration || !(await verifyRegisteredReceipts(receiptDir, receiptRegistration, receipts))) {
+          return await rejectCanonical("receipt_invalid", "registered verification receipts failed integrity check")
+        }
+        receiptsVerified = true
+      }
+
+      const parsedMem = policySnapshot?.memoryManifest
+        ? HandoffMemoryEnvelopeSchema.safeParse(policySnapshot.memoryManifest)
+        : null
+      const memoryEnvelope = parsedMem?.success ? parsedMem.data : null
+      const toRole = resolveRoleForStage(handoffToStage)
+      const manifestResult = await writeCanonicalHandoffManifest(
+        dir,
+        {
+          identity: {
+            projectId,
+            taskId,
+            taskRunId: opts.taskRunId,
+            agentRunId,
+            fromStage: stage,
+            toStage: handoffToStage,
+            fromRole: role,
+            toRole,
+          },
+          objective: `${task0.key}: ${task0.title}`,
+          acceptanceCriteria: execution?.verification ?? [],
+          references: {
+            planId: task0.planId ?? null,
+            requestId: taskPlan?.requestId ?? null,
+          },
+          baseCommit: stageBaseCommit,
+          inputTreeHash: stageInputTreeHash,
+          outputTreeHash,
+          branch: wt.branch,
+          allowedFiles: effectiveAllowedFiles,
+          dependencies: taskDependencies,
+          rules: (selectedContext?.selected ?? []).map((r) => ({ id: r.id, version: r.version, sha256: r.sha256 })),
+          resolverVersion: selectedContext?.resolverVersion ?? runContext.resolverVersion ?? "1",
+          indexDigest: runContext.indexDigest ?? "",
+          policyDigest: selectedContext?.policyDigest ?? "",
+          memory: memoryEnvelope,
+          permissionSnapshot: permissionSnapshots?.[stage] ?? null,
+          runContextPermissionFallback: runContext.permissionSnapshot,
+          receipts: verification ? receipts : [],
+          receiptsVerified,
+          artifacts: accepted.artifacts,
+          agentSupply: {
+            claimedChecks: accepted.handoff.claimedChecks,
+            changes: accepted.handoff.changes,
+            remainingRisks: accepted.handoff.remainingRisks,
+            blockers: accepted.handoff.blockers,
+            nextStep: accepted.handoff.nextStep,
+            extraChecks: accepted.handoff.extraChecks,
+          },
+        },
+        {
+          receipts: verification ? receipts : undefined,
+          receiptBinding: verification && receiptBinding ? { ...receiptBinding, baseCommit: stageBaseCommit } : undefined,
+        }
+      )
+      if (!manifestResult.ok) {
+        const mappedReason =
+          manifestResult.reason === "identity_mismatch" ||
+          manifestResult.reason === "revision_mismatch" ||
+          manifestResult.reason === "hash_mismatch" ||
+          manifestResult.reason === "receipt_invalid" ||
+          manifestResult.reason === "artifact_missing"
+            ? manifestResult.reason
+            : "schema_invalid"
+        return await rejectCanonical(mappedReason, manifestResult.detail)
+      }
+      canonicalManifest = manifestResult.manifest
+      manifestWriteRef = { path: `${taskId}/${agentRunId}/handoff-manifest.json`, sha256: manifestResult.sha256 }
+    }
     let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
     if (decision.kind === "fail" && decision.input) {
       const { htmlPath } = await writeInputRequestArtifact({
@@ -1933,6 +2209,19 @@ ${execution.verification.join("\n")}` : "",
 
     function completeStage() {
      return db.$transaction(async (tx): Promise<TaskState> => {
+      if (manifestWriteRef) {
+        await tx.aiOfficeArtifact.create({
+          data: {
+            taskId,
+            planId: task0.planId,
+            path: manifestWriteRef.path,
+            type: "application/json",
+            sha256: manifestWriteRef.sha256,
+            producedByRunId: agentRunId,
+            version: 1,
+          },
+        })
+      }
       await persistHandoffVerdict(tx, {
         taskId,
         fromRunId: opts.taskRunId,
@@ -1940,6 +2229,9 @@ ${execution.verification.join("\n")}` : "",
         fromStage: stage,
         toStage: handoffToStage,
         fromRole: role,
+        toRole: resolveRoleForStage(handoffToStage),
+        schemaVersion: contractMode === "v2" ? 2 : 1,
+        ...(canonicalManifest ? { manifest: canonicalManifest, manifestRef: manifestWriteRef } : {}),
       })
       const rel = (p: string) => `${taskId}/${agentRunId}/out/${p}`
       for (const a of accepted.artifacts)
@@ -2177,10 +2469,53 @@ ${execution.verification.join("\n")}` : "",
     }
   }
 
+  let taskDependencies: Array<{
+    taskId: string
+    taskKey?: string
+    acceptedCommit: string | null
+    reportHash: string | null
+  }> = []
+
   try {
     let cur = await readTask()
     if (["COMPLETED", "CANCELLED", "FAILED", "NEEDS_INPUT"].includes(cur.state)) return { finalState: cur.state as TaskState }
     if (isControl(cur.state)) return { finalState: await handleControl(cur.state, null) }
+
+    if (taskRun.status === "cancelled") {
+      return {
+        finalState: await finalizeTerminal(
+          await failTask(null, "blocked", `resume: task run '${opts.taskRunId}' is already '${taskRun.status}'`)
+        ),
+      }
+    }
+    if (typeof db.aiOfficeTaskRun?.findFirst === "function") {
+      const competingRun = await db.aiOfficeTaskRun.findFirst({
+        where: { taskId, id: { notIn: [opts.taskRunId] }, status: { in: ["pending", "running"] } },
+      })
+      if (competingRun) {
+        return { finalState: cur.state as TaskState }
+      }
+    }
+    const existingRunningAgent = await db.aiOfficeAgentRun.findFirst({
+      where: { taskRunId: opts.taskRunId, status: "running" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    })
+    if (existingRunningAgent) {
+      const lease = evaluateAgentLease(existingRunningAgent, { heartbeatTimeoutMs: 60_000 })
+      if (lease.state === "active") {
+        return { finalState: cur.state as TaskState }
+      }
+      return {
+        finalState: await finalizeTerminal(
+          await failTask(
+            null,
+            "blocked",
+            `resume: un-reaped agent run '${existingRunningAgent.id}' has expired lease; reconcile required`
+          ),
+          "stale lease"
+        ),
+      }
+    }
 
     // Freeze the rollout decision and grants in the same write that starts the run.
     // A persisted policy, including a pending base binding, survives redelivery regardless of status.
@@ -2212,12 +2547,33 @@ ${execution.verification.join("\n")}` : "",
         include: { dependsOnTask: true },
         orderBy: { createdAt: "asc" },
       })
+      taskDependencies = dependencyRows.map((row) => ({
+        taskId: row.dependsOnTaskId,
+        taskKey: row.dependsOnTask.key,
+        acceptedCommit: null,
+        reportHash: null,
+      }))
+      const planApproval = await db.aiOfficeApproval.findFirst({
+        where: { scope: "plan", targetId: task0.planId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+      const taskApproval = await db.aiOfficeApproval.findFirst({
+        where: { scope: "task", targetId: taskId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+      let approvalStatus: "approved" | "missing" | "not_required" = "not_required"
+      if (planApproval) {
+        if (planApproval.action === "revoke") approvalStatus = "missing"
+        else if (runContext.mode === "on" && taskPlan?.digest && planApproval.digest !== taskPlan.digest) approvalStatus = "missing"
+        else if (planApproval.action === "approve") approvalStatus = "approved"
+      }
+      if (taskApproval?.action === "revoke") approvalStatus = "missing"
       if (opts.signal.aborted) {
         return { finalState: (await readTask()).state as TaskState }
       }
       const beforeTaskRes = await runBeforeTaskHook(hookCtx(), {
         identity: { projectId, taskId, taskRunId: opts.taskRunId },
-        approvalStatus: "not_required",
+        approvalStatus,
         dependencies: dependencyRows.map((row) => ({
           key: row.dependsOnTask.key,
           state: row.dependsOnTask.state,
@@ -2257,6 +2613,18 @@ ${execution.verification.join("\n")}` : "",
         baseBranch: sharedBranch ?? project.defaultBranch,
         run,
       })
+      if (cur.branch && cur.branch !== wt.branch) {
+        throw new Error(`resume branch mismatch: expected '${cur.branch}', got '${wt.branch}'`)
+      }
+      if (cur.worktreePath && path.resolve(cur.worktreePath) !== path.resolve(wt.path)) {
+        throw new Error(`resume worktree path mismatch: expected '${cur.worktreePath}', got '${wt.path}'`)
+      }
+      if (runContext.mode === "on" && runContext.baseCommit) {
+        const head = await readHeadCommit(wt.path)
+        if (!head || head.toLowerCase() !== runContext.baseCommit.toLowerCase()) {
+          throw new Error(`resume baseCommit mismatch: expected '${runContext.baseCommit}', got '${head ?? "unknown"}'`)
+        }
+      }
       const prerequisites = dependencyRows.map((row) => ({
         key: row.dependsOnTask.key,
         branch: row.dependsOnTask.branch,

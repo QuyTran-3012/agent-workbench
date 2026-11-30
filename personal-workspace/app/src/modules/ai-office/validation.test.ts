@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
+  AgentHandoffSupplySchema,
   ApprovalInputSchema,
   HandoffContractSchema,
+  HandoffContractV2Schema,
+  HandoffFileSchema,
   PlanCreateSchema,
   ProjectCreateSchema,
   StartTaskInputSchema,
@@ -377,5 +380,105 @@ describe("task rule metadata", () => {
     for (const extra of [{ risk: "critical" }, { tags: [""] }, { productCases: ["x".repeat(81)] }, { tags: Array(33).fill("x") }]) {
       expect(TaskPlanItemSchema.safeParse({ ...base, ...extra }).success).toBe(false)
     }
+  })
+})
+
+describe("handoff V1 and V2 validation schemas", () => {
+  const sha = "a".repeat(64)
+  const commit = "b".repeat(40)
+
+  it("accepts V1 handoff file with omitted or version-1 schemaVersion and rejects V2/unknown version", () => {
+    expect(
+      HandoffFileSchema.safeParse({
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        artifacts: [{ path: "implementation.md", type: "text/markdown", sha256: sha }],
+      }).success
+    ).toBe(true)
+    expect(
+      HandoffFileSchema.safeParse({
+        schemaVersion: 1,
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        artifacts: [],
+      }).success
+    ).toBe(true)
+    expect(
+      HandoffFileSchema.safeParse({
+        schemaVersion: 2,
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        artifacts: [],
+      }).success
+    ).toBe(false)
+  })
+
+  it("rejects canonical platform fields inside agent V2 supply", () => {
+    expect(
+      AgentHandoffSupplySchema.safeParse({
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        artifacts: [{ path: "implementation.md", type: "text/markdown", sha256: sha }],
+        changes: [{ path: "src/a.ts", summary: "ok" }],
+      }).success
+    ).toBe(true)
+    expect(
+      AgentHandoffSupplySchema.safeParse({
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        artifacts: [],
+        baseCommit: commit,
+      }).success
+    ).toBe(false)
+  })
+
+  it("validates HandoffContractV2Schema strictly", () => {
+    const validV2 = {
+      schemaVersion: 2,
+      handoffBinding: "platform-canonical",
+      identity: {
+        projectId: "p1",
+        taskId: "t1",
+        taskRunId: "r1",
+        agentRunId: "ar1",
+        fromStage: "implementation",
+        toStage: "verification",
+        fromRole: "developer",
+        toRole: "qa-engineer",
+      },
+      objective: "TASK-1: Build",
+      acceptanceCriteria: ["npm test"],
+      references: { planId: "plan1", requestId: "req1" },
+      baseCommit: commit,
+      inputTreeHash: commit,
+      outputTreeHash: commit,
+      branch: "ai-office/TASK-1",
+      allowedFiles: ["src/a.ts"],
+      dependencies: [],
+      rules: [{ id: "core", version: 1, sha256: sha }],
+      resolverVersion: "1",
+      indexDigest: sha,
+      policyDigest: sha,
+      memory: null,
+      permissions: {
+        requested: ["fs.write"],
+        effective: ["fs.write"],
+        enforcementMode: { "fs.write": "prompt-only" },
+        grantRefs: [],
+        policyDigest: sha,
+        hostMode: true,
+      },
+      changes: [],
+      checks: [],
+      checksTrust: "none",
+      agentExtraChecks: [],
+      claimedChecks: {},
+      artifacts: [],
+      remainingRisks: [],
+      blockers: [],
+      nextStep: null,
+    }
+    expect(HandoffContractV2Schema.safeParse(validV2).success).toBe(true)
+    expect(HandoffContractV2Schema.safeParse({ ...validV2, unexpected: true }).success).toBe(false)
   })
 })

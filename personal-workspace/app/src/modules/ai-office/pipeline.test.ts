@@ -82,6 +82,7 @@ function makeDb() {
       findMany: async ({ where }: Row) => state.dependencies.filter((r) => match(r, where)),
     },
     aiOfficeTaskRun: {
+      findFirst: async ({ where }: Row) => one(state.taskRuns, where),
       findUniqueOrThrow: async ({ where }: Row) => ({ ...must(state.taskRuns, where) }),
       update: async ({ where, data }: Row) => apply(must(state.taskRuns, where), data),
     },
@@ -3637,5 +3638,418 @@ describe("pipeline lifecycle hooks integration", () => {
     })
     await expect(go(hConc, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))).rejects.toMatchObject({ name: "ConcurrencyVersionError" })
     expect(killOwnedProcessTree).not.toHaveBeenCalled()
+  })
+})
+
+describe("handoff V2 canonical manifest and resume freshness", () => {
+  async function v2Context() {
+    const rulesDir = path.join(tmp, "rules-v2")
+    fs.mkdirSync(rulesDir, { recursive: true })
+    const rules = [
+      { id: "core", path: "global.md", layer: "core", priority: 1000, always: true, version: 1, summary: "core" },
+      { id: "coding", path: "coding.md", layer: "workflow", priority: 90, version: 1, summary: "coding" },
+      { id: "testing", path: "testing.md", layer: "test", priority: 80, version: 1, summary: "testing" },
+      { id: "security", path: "security.md", layer: "workflow", priority: 70, version: 1, summary: "security" },
+      { id: "browser", path: "browser-qa.md", layer: "workflow", priority: 60, version: 1, summary: "browser" },
+    ]
+    for (const rule of rules) fs.writeFileSync(path.join(rulesDir, rule.path), `RULE ${rule.id}\n`)
+    fs.writeFileSync(path.join(rulesDir, "index.yaml"), JSON.stringify({ version: 1, rules }))
+    return captureRunContext({
+      mode: "on",
+      rulesDir,
+      projectId: "p1",
+      taskId: "t1",
+      baseCommit: "a".repeat(40),
+      inputTreeHash: "b".repeat(40),
+      metadata: { allowedFiles: ["app/a.ts"] },
+      stages: [
+        { stage: "implementation", role: "developer" },
+        { stage: "verification", role: "qa-engineer" },
+        { stage: "security", role: "auditor" },
+        { stage: "browser-qa", role: "browser-qa-engineer" },
+        { stage: "final-review", role: "release-reviewer" },
+      ],
+    })
+  }
+
+  const v2Git: NonNullable<PipelineDeps["run"]> = async (_bin, args) => ({
+    exitCode: 0,
+    stderr: "",
+    timedOut: false,
+    durationMs: 1,
+    stdout: args.includes("--show-prefix")
+      ? ""
+      : args.includes("--name-only") || args.includes("--others")
+        ? ""
+        : "a".repeat(40),
+  })
+
+  it("writes canonical HandoffManifestV2 with runner receipts and reserved memory envelope", async () => {
+    const h = makeDb()
+    const context = await v2Context()
+    fs.mkdirSync(path.join(tmp, "wt", "app"), { recursive: true })
+    const memHash = "e".repeat(64)
+    h.get().taskRuns[0].policySnapshot = {
+      runContext: context,
+      execution: { allowedFiles: ["app/a.ts"], verificationScripts: { appDir: "app", scripts: ["test"] } },
+      memoryManifest: {
+        projectId: "p1",
+        sourceCommit: "a".repeat(40),
+        indexDigest: memHash,
+        entries: [{ id: "mem-1", version: 1, sha256: memHash, status: "accepted" }],
+        memoryDigest: memHash,
+      },
+    }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const res = await go(h, fake, {
+      run: v2Git,
+      runNodeScript: async () => ({
+        exitCode: 0,
+        stdout: "Tests  2 passed (2)",
+        stderr: "",
+        durationMs: 5,
+        timedOut: false,
+      }),
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    const manifestArtifacts = h.get().artifacts.filter((a) => a.path.endsWith("handoff-manifest.json"))
+    expect(manifestArtifacts).toHaveLength(5)
+    const verRun = h.get().agentRuns.find((r) => r.stage === "verification")!
+    const verManifest = JSON.parse(
+      fs.readFileSync(path.join(tmp, "art", "t1", verRun.id, "handoff-manifest.json"), "utf8")
+    )
+    expect(verManifest).toMatchObject({
+      schemaVersion: 2,
+      handoffBinding: "platform-canonical",
+      identity: {
+        projectId: "p1",
+        taskId: "t1",
+        taskRunId: "r1",
+        agentRunId: verRun.id,
+        fromStage: "verification",
+        fromRole: "qa-engineer",
+      },
+      baseCommit: "a".repeat(40),
+      outputTreeHash: "a".repeat(40),
+      branch: "ai-office/TASK-1",
+      checksTrust: "runner-receipts",
+      memory: { projectId: "p1", memoryDigest: memHash },
+    })
+    expect(verManifest.checks).toHaveLength(1)
+    expect(verManifest.checks[0]).toMatchObject({ script: "test", status: "passed", exitCode: 0 })
+    expect(events.some((e) => e.type === "handoff.accepted" && e.payload.schemaVersion === 2)).toBe(true)
+  })
+
+  it("rejects agent canonical overrides and wrong role in V2 and never promotes self-reported checks", async () => {
+    const hOverride = makeDb()
+    hOverride.get().taskRuns[0].policySnapshot = { runContext: await v2Context() }
+    const forgedStep: FakeStageStep = {
+      exitCode: 0,
+      writeFiles: { "implementation.md": "impl", "changed-files.json": "[]" },
+      handoff: {
+        fromRole: "developer",
+        toRole: "qa-engineer",
+        identity: { taskId: "forged-task" },
+        artifacts: [
+          { path: "implementation.md", type: "text/markdown", sha256: sha256Lf("impl") },
+          { path: "changed-files.json", type: "application/json", sha256: sha256Lf("[]") },
+        ],
+      },
+    }
+    const resOverride = await go(hOverride, createFakeStageRunner(script({ implementation: [forgedStep] })), { run: v2Git })
+    expect(resOverride.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("canonical_override"),
+    })
+    expect(commit).not.toHaveBeenCalled()
+
+    events = []
+    const hRole = makeDb()
+    hRole.get().taskRuns[0].policySnapshot = { runContext: await v2Context() }
+    const wrongRoleStep: FakeStageStep = {
+      exitCode: 0,
+      writeFiles: { "implementation.md": "impl", "changed-files.json": "[]" },
+      handoff: {
+        fromRole: "auditor",
+        toRole: "qa-engineer",
+        artifacts: [
+          { path: "implementation.md", type: "text/markdown", sha256: sha256Lf("impl") },
+          { path: "changed-files.json", type: "application/json", sha256: sha256Lf("[]") },
+        ],
+      },
+    }
+    const resRole = await go(hRole, createFakeStageRunner(script({ implementation: [wrongRoleStep] })), { run: v2Git })
+    expect(resRole.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("identity_mismatch"),
+    })
+
+    events = []
+    const hSelfReport = makeDb()
+    hSelfReport.get().taskRuns[0].policySnapshot = { runContext: await v2Context() }
+    const selfReportVer: FakeStageStep = {
+      exitCode: 0,
+      writeFiles: { "test-report.json": '{"passed":5,"failed":0}' },
+      handoff: {
+        fromRole: "qa-engineer",
+        toRole: "auditor",
+        claimedChecks: { passed: 99, verified: true },
+        extraChecks: [{ name: "self-smoke", status: "passed" }],
+        artifacts: [{ path: "test-report.json", type: "application/json", sha256: sha256Lf('{"passed":5,"failed":0}') }],
+      },
+    }
+    const resSelf = await go(hSelfReport, createFakeStageRunner(script({ verification: [selfReportVer] })), { run: v2Git })
+    expect(resSelf.finalState).toBe("COMPLETED")
+    const verRun = hSelfReport.get().agentRuns.find((r) => r.stage === "verification")!
+    const verManifest = JSON.parse(
+      fs.readFileSync(path.join(tmp, "art", "t1", verRun.id, "handoff-manifest.json"), "utf8")
+    )
+    expect(verManifest.checksTrust).toBe("agent-reported/unverified")
+    expect(verManifest.checks).toEqual([])
+    expect(verManifest.agentExtraChecks[0].verification).toBe("agent-reported/unverified")
+  })
+
+  it("labels legacy V1 runs as unknown/unverified without backfilling to V2", async () => {
+    const h = makeDb()
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect(res.finalState).toBe("COMPLETED")
+    expect(h.get().artifacts.some((a) => a.path.endsWith("handoff-manifest.json"))).toBe(false)
+    expect(h.get().handoffs[0].claimedChecks).toMatchObject({
+      schemaVersion: 1,
+      verification: "unknown/unverified",
+    })
+    expect(
+      events.some(
+        (e) =>
+          e.type === "handoff.accepted" &&
+          e.payload.schemaVersion === 1 &&
+          e.payload.verification === "unknown/unverified"
+      )
+    ).toBe(true)
+  })
+
+  it("enforces resume lease ownership, approval freshness, branch/revision checks, and no native session resume", async () => {
+    expect(RESUME_MODE).toBe("restart-stage")
+
+    // 1. Competing active taskRun prevents second run from executing
+    const hCompete = makeDb()
+    hCompete.get().taskRuns.push({ id: "r2", taskId: "t1", attempt: 2, status: "running", profileSnapshot: { profiles: [] } })
+    const runnerCompete = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    await go(hCompete, runnerCompete)
+    expect(runnerCompete).not.toHaveBeenCalled()
+
+    // 2. Active agentRun lease prevents double-execution
+    const hActiveLease = makeDb()
+    hActiveLease.setTaskState("RUNNING")
+    hActiveLease.get().taskRuns[0].status = "running"
+    hActiveLease.get().agentRuns.push({
+      id: "ar-live",
+      seq: 1,
+      taskRunId: "r1",
+      stage: "implementation",
+      status: "running",
+      heartbeatAt: new Date(),
+    })
+    const runnerActive = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    await go(hActiveLease, runnerActive)
+    expect(runnerActive).not.toHaveBeenCalled()
+
+    // 3. Expired agentRun lease fails as blocked requiring reconcile
+    const hExpiredLease = makeDb()
+    hExpiredLease.setTaskState("RUNNING")
+    hExpiredLease.get().taskRuns[0].status = "running"
+    hExpiredLease.get().agentRuns.push({
+      id: "ar-dead",
+      seq: 1,
+      taskRunId: "r1",
+      stage: "implementation",
+      status: "running",
+      heartbeatAt: new Date(Date.now() - 180_000),
+    })
+    const resExpired = await go(hExpiredLease, vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT)))
+    expect(resExpired.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("expired lease"),
+    })
+
+    // 4. Revoked plan approval blocks resume
+    const hRevoked = makeDb()
+    hRevoked.get().approvals.push({
+      scope: "plan",
+      targetId: "plan1",
+      action: "revoke",
+      digest: "d".repeat(64),
+      createdAt: new Date(),
+    })
+    const resRevoked = await go(hRevoked, vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT)))
+    expect(resRevoked.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("approved plan"),
+    })
+
+    // 5. Branch mismatch on resume blocks execution
+    const hBranch = makeDb()
+    hBranch.setTaskState("RUNNING")
+    hBranch.get().tasks[0].branch = "ai-office/OLD-BRANCH"
+    const resBranch = await go(hBranch, vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT)))
+    expect(resBranch.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("resume branch mismatch"),
+    })
+
+    // 6. Restart-stage resume never forwards native sessionId into StageRunRequest
+    const hNoSession = makeDb()
+    const slow = { ...DEFAULT_FAKE_SCRIPT.implementation[0], delayMs: 250 }
+    const seenSessionIds: Array<unknown> = []
+    const inner = createFakeStageRunner(script({ implementation: [slow, DEFAULT_FAKE_SCRIPT.implementation[0]] }))
+    const p = go(hNoSession, async (req) => {
+      seenSessionIds.push((req as unknown as { sessionId?: unknown }).sessionId)
+      return inner(req)
+    })
+    await wait(50)
+    hNoSession.setTaskState("PAUSE_REQUESTED")
+    expect((await p).finalState).toBe("PAUSED")
+    hNoSession.setTaskState("QUEUED")
+    expect(
+      (
+        await go(hNoSession, async (req) => {
+          seenSessionIds.push((req as unknown as { sessionId?: unknown }).sessionId)
+          return inner(req)
+        })
+      ).finalState
+    ).toBe("COMPLETED")
+    expect(seenSessionIds.every((id) => id === undefined)).toBe(true)
+  })
+
+  it("refuses to reuse stale rework.diff and stale upstream evidence after worktree tree changes", async () => {
+    const wtDir = path.join(tmp, "wt-stale")
+    fs.mkdirSync(path.join(wtDir, "src"), { recursive: true })
+    execFileSync("git", ["init", "-b", "main"], { cwd: wtDir })
+    fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 1\n")
+    fs.writeFileSync(path.join(wtDir, "README.md"), "# Init\n")
+    execFileSync("git", ["add", "-A"], { cwd: wtDir })
+    execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "init"], { cwd: wtDir })
+
+    const h = makeDb()
+    ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+      id: "p1",
+      key: "proj",
+      repoRoot: wtDir,
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+    })
+    h.get().taskRuns[0].policySnapshot = {
+      execution: { allowedFiles: ["README.md", "src/a.ts"] },
+    }
+    let implCalls = 0
+    const reviewPrompts: string[] = []
+    const inner = createFakeStageRunner(
+      script({
+        "final-review": [changes, DEFAULT_FAKE_SCRIPT["final-review"][0]],
+      })
+    )
+    const runner: StageRunner = async (req) => {
+      if (req.stage === "implementation") {
+        implCalls++
+        if (implCalls === 1) fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 2\n")
+        else fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 3\n")
+      }
+      if (req.stage === "verification" && implCalls === 2) {
+        // Mutate worktree after rework.diff/rework-files.json were captured on implementation 2
+        fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 999\n")
+      }
+      if (req.stage === "final-review") {
+        reviewPrompts.push(fs.readFileSync(req.promptFile, "utf8"))
+      }
+      return inner(req)
+    }
+
+    const res = await go(h, runner, {
+      run: runHostCommand,
+      ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+      selectiveRerunMode: "on",
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    // Second final-review must NOT receive stale rework.diff after tree mutated
+    expect(reviewPrompts[1]).not.toContain("rework.diff")
+  })
+
+  it("refuses to reuse stale V2 upstream handoff-manifest evidence when tree changes", async () => {
+    const wtDir = path.join(tmp, "wt-v2-stale")
+    fs.mkdirSync(path.join(wtDir, "src"), { recursive: true })
+    execFileSync("git", ["init", "-b", "main"], { cwd: wtDir })
+    fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 1\n")
+    execFileSync("git", ["add", "-A"], { cwd: wtDir })
+    execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "init"], { cwd: wtDir })
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: wtDir, encoding: "utf8" }).trim()
+    const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd: wtDir, encoding: "utf8" }).trim()
+
+    const rulesDir = path.join(tmp, "rules-v2-stale")
+    fs.mkdirSync(rulesDir, { recursive: true })
+    const rules = [
+      { id: "core", path: "global.md", layer: "core", priority: 1000, always: true, version: 1, summary: "core" },
+      { id: "coding", path: "coding.md", layer: "workflow", priority: 90, version: 1, summary: "coding" },
+      { id: "testing", path: "testing.md", layer: "test", priority: 80, version: 1, summary: "testing" },
+      { id: "security", path: "security.md", layer: "workflow", priority: 70, version: 1, summary: "security" },
+      { id: "browser", path: "browser-qa.md", layer: "workflow", priority: 60, version: 1, summary: "browser" },
+    ]
+    for (const r of rules) fs.writeFileSync(path.join(rulesDir, r.path), `RULE ${r.id}\n`)
+    fs.writeFileSync(path.join(rulesDir, "index.yaml"), JSON.stringify({ version: 1, rules }))
+
+    const context = await captureRunContext({
+      mode: "on",
+      rulesDir,
+      projectId: "p1",
+      taskId: "t1",
+      baseCommit: head,
+      inputTreeHash: tree,
+      metadata: { allowedFiles: ["src/a.ts"] },
+      stages: [
+        { stage: "implementation", role: "developer" },
+        { stage: "verification", role: "qa-engineer" },
+        { stage: "security", role: "auditor" },
+        { stage: "browser-qa", role: "browser-qa-engineer" },
+        { stage: "final-review", role: "release-reviewer" },
+      ],
+    })
+
+    const h = makeDb()
+    ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => ({
+      id: "p1",
+      key: "proj",
+      repoRoot: wtDir,
+      defaultBranch: "main",
+      protectedBranches: ["main"],
+    })
+    h.get().taskRuns[0].policySnapshot = { runContext: context, execution: { allowedFiles: ["src/a.ts"] } }
+    let securityPrompt = ""
+    const inner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const runner: StageRunner = async (req) => {
+      const outcome = await inner(req)
+      if (req.stage === "security") {
+        securityPrompt = fs.readFileSync(req.promptFile, "utf8")
+      }
+      return outcome
+    }
+    let mutated = false
+    const res = await go(h, runner, {
+      run: runHostCommand,
+      ensureWorktree: async () => ({ path: wtDir, branch: "ai-office/TASK-1", created: false }),
+      validateSkills: async ({ stage }) => {
+        if (stage === "security" && !mutated) {
+          mutated = true
+          fs.writeFileSync(path.join(wtDir, "src/a.ts"), "export const v = 999\n")
+        }
+        return { ok: true, resolved: [] }
+      },
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(securityPrompt).toContain("Stale verification evidence")
+    expect(securityPrompt).not.toContain("Accepted verification evidence:")
   })
 })

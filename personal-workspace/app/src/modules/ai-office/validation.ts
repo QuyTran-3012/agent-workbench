@@ -1,6 +1,13 @@
 import { z } from "zod"
 import { EXECUTION_STAGES } from "./adapters/types"
 import {
+  AgentExtraCheckInputSchema,
+  AgentHandoffSupplySchema,
+  HandoffChangeItemSchema,
+  HandoffManifestV2Schema,
+  LegacyHandoffV1Schema,
+} from "./handoff-contract"
+import {
   APPROVAL_ACTIONS,
   APPROVAL_SCOPES,
   CHANNELS,
@@ -168,14 +175,23 @@ export const TaskContractSchema = z.object({
   allowedPaths: z.array(z.string()),
 })
 
-/** handoff.json written by the agent; hashes are re-verified against the files. */
+/** Legacy V1 handoff.json written by the agent; hashes are re-verified against the files. */
 export const HandoffFileSchema = z.object({
+  schemaVersion: z.literal(1).optional(),
   fromRole: z.string().min(1),
   toRole: z.string().min(1),
   artifacts: z.array(ArtifactReferenceSchema),
   claimedChecks: z.record(z.string(), z.unknown()).default({}),
+  changes: z.array(HandoffChangeItemSchema).max(200).optional(),
+  remainingRisks: z.array(z.string().min(1).max(1000)).max(50).optional(),
+  blockers: z.array(z.string().min(1).max(1000)).max(50).optional(),
+  nextStep: z.string().max(1000).nullable().optional(),
+  extraChecks: z.array(AgentExtraCheckInputSchema).max(50).optional(),
 })
 export type HandoffFile = z.infer<typeof HandoffFileSchema>
+
+export { AgentHandoffSupplySchema, HandoffManifestV2Schema, LegacyHandoffV1Schema }
+export const HandoffContractV2Schema = HandoffManifestV2Schema
 
 export const TaskTransitionInputSchema = z.object({
   taskId: z.string().min(1),
