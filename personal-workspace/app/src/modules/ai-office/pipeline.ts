@@ -455,6 +455,7 @@ ${plan.request.body ?? ""}`.trim())
     const resolved = resolveWorkflowStages(workflowSnapshot, {
       requiresUi: scope.requiresUi,
       touchesBackend: scope.touchesBackend,
+      risk: execution?.risk,
       releaseRequested: false,
       browserQaRequested: Boolean(task0.browserQaRequested),
     })
@@ -1207,6 +1208,7 @@ ${plan.request.body ?? ""}`.trim())
 
     const stageDef = workflowSnapshot?.stages?.find((s) => s.id === stage)
     const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === stage && p.enabled !== false)
+    const model = execution?.risk === "low" ? (profile?.model_low_risk ?? profile?.model) : profile?.model
     const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[stage]
     const cli = (["claude", "agy", "codex"].includes(profile?.cli ?? "") ? profile!.cli : "claude") as "claude" | "agy" | "codex"
     const ctx = { stage, role: role ?? "", cli }
@@ -1255,7 +1257,7 @@ ${plan.request.body ?? ""}`.trim())
         ...ctx,
         agentRunId: row.id,
         skills: skillCheck.resolved.map((sk) => sk.id),
-        model: profile?.model ?? null,
+        model: model ?? null,
         effort: profile?.effort ?? null,
       })
       // skill.loaded only when the CLI verifiably reports skill loading (T0 fixture); otherwise unverified.
@@ -1487,7 +1489,7 @@ ${execution.verification.join("\n")}` : "",
       }
       const stageRequest = {
         taskId, taskRunId: opts.taskRunId, agentRunId, stage, role, cli,
-        model: profile?.model ?? undefined, effort: profile?.effort ?? undefined,
+        model: model ?? undefined, effort: profile?.effort ?? undefined,
         cwd: projectPath, promptFile, outputDir, contextDir, timeoutMs: stageTimeoutMs, signal: ac.signal,
         onSpawn: (pid: number) => {
           pidWrite = db.aiOfficeAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)

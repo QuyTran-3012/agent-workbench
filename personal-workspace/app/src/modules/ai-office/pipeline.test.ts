@@ -22,6 +22,8 @@ import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT, fakeHandoffStep, type FakeS
 import type { StageRunner } from "./adapters/types"
 import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
 import { loadWorkflows } from "./workflows"
+import { loadSeedProfilesFromYaml } from "./roles-seed"
+import { resolveEffectiveProfiles } from "./roles"
 import { captureRunContext } from "./run-context"
 import { sha256Lf } from "./rule-index"
 import * as verificationOutput from "./verification-output"
@@ -215,6 +217,43 @@ const changes = fakeHandoffStep({ "final-review.md": "Verdict: changes" })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe("runTaskPipeline", () => {
+  it.each([
+    ["low", false, "seed", "sonnet", false],
+    ["low", true, "seed", "sonnet", true],
+    ["medium", false, "seed", "opus", true],
+    ["high", false, "seed", "opus", true],
+    [undefined, false, "seed", "opus", true],
+    ["low", false, "absent", "opus", false],
+    ["low", false, "null", "opus", false],
+  ] as const)("routes review for risk=%s backend=%s alternate=%s", async (risk, touchesBackend, alternate, expectedModel, securityRan) => {
+    const h = makeDb()
+    const seed = loadSeedProfilesFromYaml().find((p) => p.stage === "final-review")!
+    // Rehydrate only fields present in a persisted Prisma profile; the alternate lives in JSON.
+    const persisted = {
+      stage: seed.stage, role: seed.role, cli: seed.cli, model: seed.model, effort: seed.effort,
+      skills: [], permissions: JSON.parse(JSON.stringify(seed.permissions)) as Record<string, unknown>,
+    }
+    if (alternate === "absent") delete persisted.permissions.model_low_risk
+    if (alternate === "null") persisted.permissions.model_low_risk = null
+    h.get().taskRuns[0].profileSnapshot = { profiles: resolveEffectiveProfiles([persisted]) }
+    const wf = (await loadWorkflows()).get("backend-feature")!
+    h.get().taskRuns[0].policySnapshot = {
+      workflow: { ...wf, stages: wf.stages.filter((s) => ["security", "final-review"].includes(s.id)) },
+      execution: { risk, touchesBackend },
+    }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const models: Record<string, string | undefined> = {}
+    const runner: StageRunner = async (request) => {
+      models[request.stage] = request.model
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    expect(stagesRun(h)).toEqual(securityRan ? ["security", "final-review"] : ["final-review"])
+    expect(models["final-review"]).toBe(expectedModel)
+    expect(events.find((e) => e.type === "run.started" && e.payload.stage === "final-review")?.payload.model).toBe(expectedModel)
+    expect(events.some((e) => e.type === "stage.skipped" && e.payload.stage === "security")).toBe(!securityRan)
+  })
+
   async function frozenContext(mode: "on" | "shadow" | "off" = "on") {
     const rulesDir = path.join(tmp, "rules")
     fs.mkdirSync(rulesDir)

@@ -14,6 +14,7 @@ stages:
   - id: security
     role: auditor
     when:
+      min_risk: medium
       touches_backend: true
   - id: browser-qa
     role: browser-qa-engineer

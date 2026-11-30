@@ -55,6 +55,7 @@ export const AgentProfileCreateSchema = z
       message: "CLI must be one of: 'claude', 'agy', 'codex'",
     }),
     model: z.string().nullable().optional(),
+    model_low_risk: z.string().min(1).nullable().optional(),
     effort: z.string().nullable().optional(),
     skills: z.array(z.string()).default([]),
     permissions: AgentPermissionsSchema.default({
@@ -66,19 +67,21 @@ export const AgentProfileCreateSchema = z
     enabled: z.boolean().default(true),
   })
   .superRefine((data, ctx) => {
-    if (data.model !== undefined && data.model !== null && data.model !== "") {
-      if (!isValidSelection(data.cli, data.model, data.effort)) {
-        if (!modelsFor(data.cli).includes(data.model)) {
+    for (const field of ["model", "model_low_risk"] as const) {
+      const model = data[field]
+      if (model === undefined || model === null || model === "") continue
+      if (!isValidSelection(data.cli, model, data.effort)) {
+        if (!modelsFor(data.cli).includes(model)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ["model"],
-            message: `Invalid model '${data.model}' for CLI '${data.cli}'.`,
+            path: [field],
+            message: `Invalid model '${model}' for CLI '${data.cli}'.`,
           })
         } else {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["effort"],
-            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${data.model}'.`,
+            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${model}'.`,
           })
         }
       }
@@ -125,6 +128,7 @@ export interface ProfileSnapshotItem {
   role: string
   cli: string
   model: string | null
+  model_low_risk?: string | null
   effort: string | null
   skills: string[]
   permissions: Record<string, unknown>
@@ -165,11 +169,19 @@ export interface BaseProfileRecord {
   role: string
   cli: string
   model?: string | null
+  model_low_risk?: string | null
   effort?: string | null
   skills?: unknown
   permissions?: unknown
   enabled?: boolean
   version?: number
+}
+
+function lowRiskModel(p: BaseProfileRecord): string | null {
+  if (p.model_low_risk !== undefined) return p.model_low_risk
+  // Optional profile metadata shares the existing JSON column; it grants no capabilities.
+  const value = (p.permissions as Record<string, unknown> | null)?.model_low_risk
+  return typeof value === "string" && value.length > 0 ? value : null
 }
 
 /**
@@ -189,6 +201,7 @@ export function resolveEffectiveProfiles(
       role: p.role,
       cli: p.cli,
       model: p.model ?? null,
+      model_low_risk: lowRiskModel(p),
       effort: p.effort ?? null,
       skills: Array.isArray(p.skills) ? (p.skills as string[]) : [],
       permissions: (typeof p.permissions === "object" && p.permissions ? p.permissions : {}) as Record<string, unknown>,
@@ -205,6 +218,7 @@ export function resolveEffectiveProfiles(
       role: p.role,
       cli: p.cli,
       model: p.model ?? null,
+      model_low_risk: lowRiskModel(p),
       effort: p.effort ?? null,
       skills: Array.isArray(p.skills) ? (p.skills as string[]) : [],
       permissions: (typeof p.permissions === "object" && p.permissions ? p.permissions : {}) as Record<string, unknown>,

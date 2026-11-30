@@ -38,6 +38,13 @@ export function loadSeedProfilesFromYaml(customPath?: string): AgentProfileCreat
   return parsed.profiles.map((item: unknown) => {
     const validated = AgentProfileCreateSchema.parse(item)
     assertNonApproverCli(validated.role, validated.cli)
-    return validated
+    return {
+      ...validated,
+      // The repository persists permissions JSON, so no Prisma column is needed.
+      permissions: {
+        ...validated.permissions,
+        ...(validated.model_low_risk !== undefined ? { model_low_risk: validated.model_low_risk } : {}),
+      },
+    }
   })
 }
