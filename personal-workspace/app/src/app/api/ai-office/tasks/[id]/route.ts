@@ -5,6 +5,7 @@ import {
   requireAiOfficeApiUser,
   verifyTaskAccess,
 } from "@/modules/ai-office/access"
+import { loadLatestReceiptSummary } from "@/modules/ai-office/agent-run-files"
 import { summarizePolicySnapshot } from "@/modules/ai-office/policy"
 import {
   buildArtifactLinks,
@@ -104,6 +105,11 @@ export async function GET(
       .catch(() => []),
   ])
 
+  const receipts = await loadLatestReceiptSummary(
+    task.artifacts ?? [],
+    (task.runs ?? []).flatMap((r) => (r.agentRuns ?? []).map((a) => a.id))
+  )
+
   const latest = task.runs[0]
   const latestSnapshot = (latest?.policySnapshot ?? null) as Record<string, unknown> | null
 
@@ -122,6 +128,7 @@ export async function GET(
           taskState: task.state,
           events: events ?? [],
           releases: releases ?? [],
+          receipts,
         }),
         artifactLinks: buildArtifactLinks(task.artifacts ?? [], task.runs ?? []),
       },

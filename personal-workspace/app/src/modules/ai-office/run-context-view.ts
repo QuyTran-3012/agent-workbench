@@ -1,4 +1,3 @@
-import path from "node:path"
 import { redactSecrets } from "./adapters/claude"
 
 /**
@@ -260,7 +259,7 @@ export function summarizeReceipts(receipts: unknown): ReceiptSummary {
   const rows: ReceiptSummary["receipts"] = []
   for (const raw of list(receipts)) {
     if (!isObj(raw)) continue
-    const status = typeof raw.status === "string" && raw.status in counts ? (raw.status as keyof typeof counts) : "failed"
+    const status = typeof raw.status === "string" && Object.hasOwn(counts, raw.status) ? (raw.status as keyof typeof counts) : "failed"
     counts[status] += 1
     if (rows.length < L.receipts) {
       rows.push({
@@ -320,7 +319,7 @@ export function buildOutcomeView(input: { taskState: string; events: OutcomeEven
     const base = { ...(str(p.branch) ? { branch: str(p.branch) } : {}), ...(str(p.sha) ? { sha: str(p.sha) } : {}) }
     if (e.type === "task.integration_failed") integration = { status: "failed", reason: clip(p.reason, 300), ...base }
     else if (e.type === "task.integrated") {
-      integration = p.pushed === false
+      integration = p.pushed !== true
         ? { status: "failed", reason: clip(p.pushError ?? "merged but push failed", 300), ...base }
         : { status: "integrated", ...base }
     } else integration = { status: "pushed", ...base }
@@ -371,7 +370,7 @@ export function buildArtifactLinks(artifacts: ArtifactRow[], runs: { id: string;
   for (const a of artifacts) {
     const taskRunId = a.producedByRunId ? owner.get(a.producedByRunId) : undefined
     if (!taskRunId || !a.producedByRunId) continue
-    const name = path.basename(a.path)
+    const name = a.path.split(/[\\/]/).pop() ?? ""
     out.push({ id: a.id, name: clip(name, 200), type: clip(a.type, 100), sha256: clip(a.sha256, 64), kind: artifactKind(name), taskRunId, agentRunId: a.producedByRunId })
     if (out.length >= L.artifacts) break
   }

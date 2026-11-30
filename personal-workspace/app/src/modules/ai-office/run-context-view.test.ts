@@ -151,6 +151,10 @@ describe("summarizeReceipts", () => {
     expect(summarizeReceipts([r("passed"), r("skipped")]).status).toBe("incomplete")
     expect(summarizeReceipts([r("passed")]).status).toBe("passed")
   })
+  it("treats prototype names as failed, not as counters", () => {
+    const s = summarizeReceipts([r("toString")])
+    expect(s.counts).toEqual({ passed: 0, failed: 1, skipped: 0, blocked: 0 })
+  })
   it("is unknown/unverified without receipts", () => {
     expect(summarizeReceipts(undefined).status).toBe("unknown/unverified")
     expect(summarizeReceipts([]).status).toBe("unknown/unverified")
@@ -177,6 +181,11 @@ describe("buildOutcomeView", () => {
     expect(out.taskState).toBe("COMPLETED")
     expect(out.integration.status).toBe("failed")
     expect(out.integration.reason ?? "").not.toContain("abc123456789012345678901234567890")
+  })
+
+  it("treats integrated without pushed:true as failed", () => {
+    const out = buildOutcomeView({ taskState: "COMPLETED", events: [ev("task.integrated", { merged: true })], releases: [] })
+    expect(out.integration.status).toBe("failed")
   })
 
   it("integration_failed event, later integrated wins", () => {
@@ -212,6 +221,17 @@ describe("buildArtifactLinks", () => {
     expect(links.map((l) => l.id)).toEqual(["a1"])
     expect(links[0]).toMatchObject({ kind: "receipts", taskRunId: "tr-1", agentRunId: "ar-1", name: "verification-receipts.json" })
     expect(JSON.stringify(links)).not.toContain("/data/")
+  })
+})
+
+describe("buildArtifactLinks windows paths", () => {
+  it("uses the file name for backslash paths", () => {
+    const links = buildArtifactLinks(
+      [{ id: "a", path: "C:\\data\\x\\verification-receipts.json", type: "application/json", sha256: SHA, producedByRunId: "ar-1" }],
+      [{ id: "tr-1", agentRuns: [{ id: "ar-1" }] }]
+    )
+    expect(links[0].name).toBe("verification-receipts.json")
+    expect(links[0].kind).toBe("receipts")
   })
 })
 

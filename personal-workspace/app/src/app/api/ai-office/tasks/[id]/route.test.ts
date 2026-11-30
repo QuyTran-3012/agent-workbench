@@ -1,4 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import fs from "node:fs"
+import path from "node:path"
+import { createHash } from "node:crypto"
+
+const DATA_DIR = vi.hoisted(() => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const dir = require("node:fs").mkdtempSync(require("node:path").join(require("node:os").tmpdir(), "t12-artifacts-"))
+  process.env.AI_OFFICE_DATA_DIR = dir
+  return dir as string
+})
 import { NextRequest } from "next/server"
 import { GET, PATCH } from "./route"
 import * as accessModule from "@/modules/ai-office/access"
@@ -248,6 +258,52 @@ describe("GET /api/ai-office/tasks/[id] read models", () => {
     const res = await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)
     expect(res.status).toBe(403)
     expect(eventSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe("GET /api/ai-office/tasks/[id] receipts wiring", () => {
+  const context = { params: Promise.resolve({ id: "task-1" }) }
+  const rcpt = (status: string) => ({ checkId: "c", script: "test", status, exitCode: status === "passed" ? 0 : null, timedOut: false, required: true, evidenceHash: "h".repeat(64), durationMs: 1 })
+
+  async function run(content: string | null, shaOverride?: string) {
+    const dir = path.join(DATA_DIR, "task-1", "ar-1", "receipts")
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, "verification-receipts.json")
+    if (content !== null) fs.writeFileSync(file, content)
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({ user: mockUser() })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1" },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+    vi.spyOn(prisma.aiOfficeEvent, "findMany").mockResolvedValue([] as never)
+    vi.spyOn(prisma.aiOfficeRelease, "findMany").mockResolvedValue([] as never)
+    vi.spyOn(prisma.aiOfficeTask, "findUnique").mockResolvedValue({
+      id: "task-1", state: "COMPLETED", dependencies: [], dependedOnBy: [], handoffs: [],
+      artifacts: [{ id: "a1", path: file, type: "application/json", sha256: shaOverride ?? createHash("sha256").update(content ?? "").digest("hex"), producedByRunId: "ar-1" }],
+      runs: [{ id: "run-1", attempt: 1, policySnapshot: null, agentRuns: [{ id: "ar-1" }] }],
+    } as unknown as TaskFindUniqueResult)
+    const json = await (await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)).json()
+    return json.data.contextView.outcomes.verification as { status: string }
+  }
+
+  it("3 passed receipts -> passed", async () => {
+    expect((await run(JSON.stringify([rcpt("passed"), rcpt("passed"), rcpt("passed")]))).status).toBe("passed")
+  })
+  it("a skipped receipt -> incomplete", async () => {
+    expect((await run(JSON.stringify([rcpt("passed"), rcpt("skipped")]))).status).toBe("incomplete")
+  })
+  it("corrupt file -> unknown/unverified", async () => {
+    expect((await run("{not json")).status).toBe("unknown/unverified")
+  })
+  it("missing file -> unknown/unverified", async () => {
+    fs.rmSync(path.join(DATA_DIR, "task-1"), { recursive: true, force: true })
+    expect((await run(null)).status).toBe("unknown/unverified")
+  })
+  it("oversize file -> unknown/unverified", async () => {
+    expect((await run(JSON.stringify([rcpt("passed")]) + " ".repeat(300 * 1024))).status).toBe("unknown/unverified")
+  })
+  it("sha mismatch -> unknown/unverified", async () => {
+    expect((await run(JSON.stringify([rcpt("passed")]), "0".repeat(64))).status).toBe("unknown/unverified")
   })
 })
 
