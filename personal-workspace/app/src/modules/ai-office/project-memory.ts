@@ -21,6 +21,7 @@ export interface ProjectMemory {
   diagnostics: string[];
 }
 
+export const DEFAULT_REQUIRED_TOKENS = 4000;
 const MEMORY_FILE = "memory.md";
 const INDEX_FILE = "ai-office/memory/index.yaml";
 
@@ -87,7 +88,7 @@ export async function loadProjectMemory(input: {
   if (idx.text !== null) {
     let parsed: MemoryIndexEntry[] = [];
     try {
-      parsed = parseMemoryIndex(idx.text, project.id);
+      parsed = parseMemoryIndex(idx.text.replace(/^\uFEFF/, ""), project.id);
     } catch (error) {
       const code = error instanceof MemoryIndexError ? error.code : "schema";
       diagnostics.push(`index_invalid: ${code}`);
@@ -130,7 +131,7 @@ function stableStringify(value: unknown): string {
 export function selectMemory(
   memory: ProjectMemory,
   query: MemoryQuery,
-  budget: { topicTokens: number },
+  budget: { topicTokens: number; requiredTokens?: number },
 ): MemorySelection {
   const skipped: MemorySelection["skipped"] = [];
   const replacements = new Set(
@@ -213,7 +214,7 @@ export function selectMemory(
     ? {
         text: memory.required.text,
         sha256: memory.required.sha256,
-        overBudget: estimateTokens(memory.required.text) > budget.topicTokens,
+        overBudget: estimateTokens(memory.required.text) > (budget.requiredTokens ?? DEFAULT_REQUIRED_TOKENS),
       }
     : null;
 

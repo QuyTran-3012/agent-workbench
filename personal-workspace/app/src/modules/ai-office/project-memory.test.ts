@@ -151,7 +151,7 @@ describe("project memory reader", () => {
   it("topics beyond the 1000 token budget are dropped lowest priority first, required memory.md over budget sets overBudget true and keeps full text", async () => {
     const r = tmp();
     const big = "x".repeat(2400); // 600 tokens estimated
-    const required = "y".repeat(8000);
+    const required = "y".repeat(20000); // 5000 tokens, over the 4000 required budget
     makeProject(r, required, [
       { id: "hi", text: big, tags: ["db", "other"], files: ["a"] },
       { id: "mid", text: big, tags: ["db", "other"] },
@@ -181,5 +181,46 @@ describe("project memory reader", () => {
     expect(s1.manifest).toEqual(s2.manifest);
     expect(s1.digest).toBe(s2.digest);
     expect(s1.digest).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("required memory.md is judged against requiredTokens, separate from the topic budget", async () => {
+    const r = tmp();
+    makeProject(r, "y".repeat(8000), []); // 2000 tokens
+    const mem = await load("p", r);
+    expect(selectMemory(mem, query, { topicTokens: 1000 }).required?.overBudget).toBe(false);
+    expect(selectMemory(mem, query, { topicTokens: 1000, requiredTokens: 1500 }).required?.overBudget).toBe(true);
+    expect(selectMemory(mem, query, { topicTokens: 0 }).required?.text).toBe("y".repeat(8000));
+  });
+
+  it("memory.md or index.yaml that is a symlink escaping the repo root is reported and not read", async () => {
+    const r = tmp();
+    const outside = tmp();
+    fs.writeFileSync(path.join(outside, "m.md"), "SECRET");
+    fs.writeFileSync(path.join(outside, "i.yaml"), "- id: a\n");
+    fs.symlinkSync(path.join(outside, "m.md"), path.join(r, "memory.md"));
+    fs.mkdirSync(path.join(r, "ai-office/memory"), { recursive: true });
+    fs.symlinkSync(path.join(outside, "i.yaml"), path.join(r, "ai-office/memory/index.yaml"));
+    const sel = selectMemory(await load("p", r), query, budget);
+    expect(sel.required).toBeNull();
+    expect(sel.topics).toEqual([]);
+    expect(sel.diagnostics).toEqual(expect.arrayContaining(["memory_md_outside_root", "index_outside_root"]));
+  });
+
+  it("a UTF-8 BOM in memory.md or a topic does not change hashes or accept/reject outcome", async () => {
+    const plain = tmp();
+    const bom = tmp();
+    makeProject(plain, "RULES", [{ id: "t", text: "topic", tags: ["db"] }]);
+    makeProject(bom, "\uFEFFRULES", [{ id: "t", text: "topic", tags: ["db"] }]);
+    // BOM + CRLF on the topic bytes and the index file: hash is over normalized LF content.
+    fs.writeFileSync(path.join(bom, "ai-office/memory/topics/t.md"), "\uFEFFtopic");
+    const idxPath = path.join(bom, "ai-office/memory/index.yaml");
+    fs.writeFileSync(idxPath, "\uFEFF" + fs.readFileSync(idxPath, "utf8").replace(/\n/g, "\r\n"));
+    const a = selectMemory(await load("p", plain), query, budget);
+    const b = selectMemory(await load("p", bom), query, budget);
+    expect(b.required?.sha256).toBe(a.required?.sha256);
+    expect(b.topics.map((t) => t.entry.id)).toEqual(["t"]);
+    expect(b.manifest.entries[0].sha256).toBe(a.manifest.entries[0].sha256);
+    expect(b.manifest.indexDigest).toBe(a.manifest.indexDigest);
+    expect(b.diagnostics).toEqual([]);
   });
 });
