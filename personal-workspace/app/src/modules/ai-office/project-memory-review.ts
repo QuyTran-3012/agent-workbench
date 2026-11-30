@@ -21,6 +21,8 @@ export interface ReviewDeps {
   resolveProject: (projectId: string) => Promise<ReviewProject | null>;
   loadMemory: (project: ReviewProject) => Promise<ProjectMemory>;
   emitEvent: (projectId: string, type: MemoryEventType, payload: Record<string, unknown>) => Promise<void>;
+  /** True when an event of this type with this payload idempotencyKey already exists. */
+  hasEvent: (projectId: string, type: MemoryEventType, idempotencyKey: string) => Promise<boolean>;
   fs: {
     readFile: (baseDir: string, relPath: string) => Promise<string | null>;
     /** File names directly inside a directory under baseDir; [] when the directory is absent. */
@@ -45,6 +47,7 @@ export interface MemoryOverview {
 export type ReviewOutcome = "patch_created" | "rejected" | "duplicate" | "conflict" | "quarantined" | "not_found";
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const PATCH_ID = /^patch-[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MAX_ITEMS = 50;
 const MAX_SUMMARY = 200;
 const CANDIDATE_VERSION = 1;
@@ -144,6 +147,17 @@ export async function recordMemoryCandidate(
     quarantined: record.quarantineReasons.length > 0,
   });
   return { recorded: true };
+}
+
+/** Emits unless an event with the same idempotencyKey already exists, so retries never double up. */
+async function emitOnce(
+  deps: ReviewDeps,
+  projectId: string,
+  type: MemoryEventType,
+  payload: Record<string, unknown> & { idempotencyKey: string },
+): Promise<void> {
+  if (await deps.hasEvent(projectId, type, payload.idempotencyKey)) return;
+  await deps.emitEvent(projectId, type, payload);
 }
 
 function clip(text: string): string {
@@ -272,8 +286,20 @@ export async function reviewCandidate(
     if (rec.quarantineReasons.length > 0) return { outcome: "quarantined" as const };
 
     const existing = await readJson<DecisionRecord>(deps, decisionPath(project, candidateId));
+    const key = `${project.id}:${candidateId}:${CANDIDATE_VERSION}`;
     if (existing) {
       if (existing.decision === decision) {
+        // Heal events lost to an earlier failed emit; emitOnce keeps this idempotent.
+        await emitOnce(deps, project.id, "memory.review_decided", {
+          candidateId, decision, actorId: existing.actorId, idempotencyKey: key,
+        });
+        if (existing.patchArtifactId) {
+          const patch = await readPatch(project, existing.patchArtifactId, deps);
+          await emitOnce(deps, project.id, "memory.patch_created", {
+            candidateId, patchArtifactId: existing.patchArtifactId,
+            baseDigest: patch?.baseDigest ?? null, idempotencyKey: key,
+          });
+        }
         return existing.patchArtifactId
           ? { outcome: "duplicate" as const, patchArtifactId: existing.patchArtifactId }
           : { outcome: "duplicate" as const };
@@ -282,13 +308,12 @@ export async function reviewCandidate(
     }
 
     const decidedAt = deps.now().toISOString();
-    const key = `${project.id}:${candidateId}:${CANDIDATE_VERSION}`;
 
     if (decision === "reject") {
       await writeJson(deps, decisionPath(project, candidateId), {
         decision, actorId, decidedAt, ...(note ? { note } : {}),
       } satisfies DecisionRecord);
-      await deps.emitEvent(project.id, "memory.review_decided", {
+      await emitOnce(deps, project.id, "memory.review_decided", {
         candidateId, decision, actorId, idempotencyKey: key,
       });
       return { outcome: "rejected" as const };
@@ -319,10 +344,10 @@ export async function reviewCandidate(
     await writeJson(deps, decisionPath(project, candidateId), {
       decision, actorId, decidedAt, patchArtifactId, ...(note ? { note } : {}),
     } satisfies DecisionRecord);
-    await deps.emitEvent(project.id, "memory.review_decided", {
+    await emitOnce(deps, project.id, "memory.review_decided", {
       candidateId, decision, actorId, idempotencyKey: key,
     });
-    await deps.emitEvent(project.id, "memory.patch_created", {
+    await emitOnce(deps, project.id, "memory.patch_created", {
       candidateId, patchArtifactId, baseDigest: memory.indexDigest, idempotencyKey: key,
     });
     return { outcome: "patch_created" as const, patchArtifactId };
@@ -335,7 +360,7 @@ export async function readPatch(
   patchArtifactId: string,
   deps: ReviewDeps,
 ): Promise<PatchRecord | null> {
-  if (!isSafeSlug(patchArtifactId)) return null;
+  if (!PATCH_ID.test(patchArtifactId)) return null;
   return readJson<PatchRecord>(deps, patchPath(project, patchArtifactId));
 }
 

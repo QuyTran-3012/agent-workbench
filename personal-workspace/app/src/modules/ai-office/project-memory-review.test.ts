@@ -8,6 +8,7 @@ import { loadProjectMemory, nodeMemoryFs } from "./project-memory";
 import type { MemoryCandidate } from "./project-memory-candidate";
 import {
   getMemoryOverview,
+  readPatch,
   recordMemoryCandidate,
   reviewCandidate,
   type ReviewDeps,
@@ -45,6 +46,7 @@ let baseDir: string;
 let repo: string;
 let events: Array<{ projectId: string; type: string; payload: Record<string, unknown> }>;
 let deps: ReviewDeps;
+let failEmit = 0;
 
 function makeDeps(): ReviewDeps {
   return {
@@ -54,8 +56,14 @@ function makeDeps(): ReviewDeps {
       id === "prj-1" ? { ...PROJECT, repoRoot: repo } : id === "prj-2" ? { ...OTHER, repoRoot: repo } : null,
     loadMemory: (project) => loadProjectMemory({ project, sourceCommit: "x", fs: nodeMemoryFs }),
     emitEvent: async (projectId, type, payload) => {
+      if (failEmit > 0) {
+        failEmit--;
+        throw new Error("db down");
+      }
       events.push({ projectId, type, payload });
     },
+    hasEvent: async (projectId, type, key) =>
+      events.some((e) => e.projectId === projectId && e.type === type && e.payload.idempotencyKey === key),
     fs: {
       readFile: async (root, rel) => {
         try {
@@ -80,6 +88,7 @@ beforeEach(() => {
   repo = tmp();
   fs.writeFileSync(path.join(repo, "memory.md"), "# Memory\n");
   events = [];
+  failEmit = 0;
   deps = makeDeps();
 });
 
@@ -212,5 +221,38 @@ describe("project memory review service", () => {
     const patch = JSON.parse(fs.readFileSync(path.join(baseDir, "projects/alpha/memory/patches/patch-c2.json"), "utf8"));
     expect(patch.ops.some((o: { op: string }) => o.op === "supersede-entry")).toBe(true);
     expect((await getMemoryOverview("prj-1", deps)).accepted.map((a) => a.id)).toEqual(["old-1"]);
+  });
+
+  it("readPatch returns the patch for a real 64-hex candidateId", async () => {
+    const id = sha256Lf("real candidate");
+    await recordMemoryCandidate(candidate(id), deps);
+    const res = await accept(id, await digest());
+    expect(res.patchArtifactId).toBe(`patch-${id}`);
+    const patch = await readPatch({ ...PROJECT, repoRoot: repo }, res.patchArtifactId!, deps);
+    expect(patch?.candidateId).toBe(id);
+    expect(await readPatch({ ...PROJECT, repoRoot: repo }, "patch-../x", deps)).toBeNull();
+  });
+
+  it("events lost to a failed emit are re-emitted once on retry", async () => {
+    await recordMemoryCandidate(candidate("c1"), deps);
+    const d = await digest();
+    failEmit = 1;
+    await expect(accept("c1", d)).rejects.toThrow();
+    expect(events.filter((e) => e.type !== "memory.candidate_recorded")).toHaveLength(0);
+    const retry = await accept("c1", d);
+    expect(retry).toEqual({ outcome: "duplicate", patchArtifactId: "patch-c1" });
+    const types = events.map((e) => e.type).sort();
+    expect(types).toEqual(["memory.candidate_recorded", "memory.patch_created", "memory.review_decided"]);
+    await accept("c1", d);
+    expect(events).toHaveLength(3);
+  });
+
+  it("a normal replay does not duplicate events", async () => {
+    await recordMemoryCandidate(candidate("c1"), deps);
+    const d = await digest();
+    await accept("c1", d);
+    await accept("c1", d);
+    await accept("c1", d);
+    expect(events).toHaveLength(3);
   });
 });

@@ -22,6 +22,13 @@ export function createReviewDeps(baseDir: string = DEFAULT_ARTIFACTS_ROOT): Revi
     emitEvent: async (projectId, type, payload) => {
       await prisma.$transaction((tx) => recordEvent(tx, { projectId, type, payload }));
     },
+    hasEvent: async (projectId, type, idempotencyKey) => {
+      const found = await prisma.aiOfficeEvent.findFirst({
+        where: { projectId, type, payload: { path: ["idempotencyKey"], equals: idempotencyKey } },
+        select: { id: true },
+      });
+      return found !== null;
+    },
     fs: {
       async readFile(root, rel) {
         const target = assertSafeArtifactPath(root, rel);
