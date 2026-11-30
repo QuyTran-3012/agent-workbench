@@ -190,3 +190,26 @@ rules:
     }
   })
 })
+
+describe("summarizePolicySnapshot with run context", () => {
+  it("replaces runContext and permissionSnapshots with bounded views without nested text", () => {
+    const LEAK = "NESTED-LEAK"
+    const summary = summarizePolicySnapshot({
+      sha256: "x",
+      layers: [],
+      nested: { deep: [{ text: LEAK, keep: 1, memoryPromptBlock: LEAK, rawCandidate: LEAK }] },
+      runContext: {
+        schemaVersion: 2, verification: "hash-verified", mode: "on", projectId: "p",
+        catalogue: { entries: [{ text: LEAK }] }, memoryPromptBlock: LEAK,
+        ruleManifest: [{ id: "core", version: 1, sha256: "s", source: "core.md", selectionReason: "r", text: LEAK }],
+      },
+      permissionsVerification: "platform-actions",
+      permissionSnapshots: { implementation: { requested: ["fs.write"], effective: [], capabilities: {}, grantRefs: [], identity: { role: "developer", actorId: "secret-actor" } } },
+    }) as { nested: { deep: { keep: number }[] }; runContext: { rules: { selected: { id: string }[] } }; permissionSnapshots: { verification: string } }
+    expect(JSON.stringify(summary)).not.toContain(LEAK)
+    expect(JSON.stringify(summary)).not.toContain("secret-actor")
+    expect(summary.nested.deep[0].keep).toBe(1)
+    expect(summary.runContext.rules.selected[0].id).toBe("core")
+    expect(summary.permissionSnapshots.verification).toBe("platform-actions")
+  })
+})

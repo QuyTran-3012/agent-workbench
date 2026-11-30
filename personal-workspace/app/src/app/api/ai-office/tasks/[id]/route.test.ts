@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
 import { GET, PATCH } from "./route"
 import * as accessModule from "@/modules/ai-office/access"
@@ -23,6 +23,11 @@ type TaskFindUniqueResult = Awaited<ReturnType<typeof prisma.aiOfficeTask.findUn
 
 describe("GET /api/ai-office/tasks/[id]", () => {
   const context = { params: Promise.resolve({ id: "task-1" }) }
+
+  beforeEach(() => {
+    vi.spyOn(prisma.aiOfficeEvent, "findMany").mockResolvedValue([] as never)
+    vi.spyOn(prisma.aiOfficeRelease, "findMany").mockResolvedValue([] as never)
+  })
 
   it("returns 401 when user is not authenticated", async () => {
     vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({
@@ -156,6 +161,93 @@ describe("GET /api/ai-office/tasks/[id]", () => {
     expect(json.ok).toBe(true)
     // Full policy content included
     expect(json.data.runs[0].policySnapshot.layers[0].text).toBe("# Full text of global rules")
+  })
+})
+
+describe("GET /api/ai-office/tasks/[id] read models", () => {
+  const context = { params: Promise.resolve({ id: "task-1" }) }
+  const LEAK = "NESTED-RULE-TEXT-LEAK"
+
+  function setup(task: Record<string, unknown>, events: unknown[] = [], releases: unknown[] = []) {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({ user: mockUser() })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      task: { id: "task-1", projectId: "p-1" },
+      project: { id: "p-1", ownerId: "admin-1", key: "P1", name: "Project 1" },
+    } as unknown as TaskAccessResult)
+    vi.spyOn(prisma.aiOfficeTask, "findUnique").mockResolvedValue(task as unknown as TaskFindUniqueResult)
+    const eventSpy = vi.spyOn(prisma.aiOfficeEvent, "findMany").mockResolvedValue(events as never)
+    vi.spyOn(prisma.aiOfficeRelease, "findMany").mockResolvedValue(releases as never)
+    return eventSpy
+  }
+
+  const baseTask = {
+    id: "task-1", key: "TASK-1", title: "Task 1", state: "COMPLETED",
+    dependencies: [], dependedOnBy: [], handoffs: [],
+    artifacts: [
+      { id: "a1", path: "/x/receipts/verification-receipts.json", type: "application/json", sha256: "s", producedByRunId: "ar-1" },
+      { id: "a2", path: "/x/other.json", type: "application/json", sha256: "s", producedByRunId: "ar-foreign" },
+    ],
+    runs: [{
+      id: "run-1", attempt: 1, profileSnapshot: {},
+      policySnapshot: {
+        sha256: "h", layers: [],
+        runContext: {
+          schemaVersion: 2, verification: "hash-verified", delivery: "selected", mode: "on", projectId: "p-1",
+          baseCommit: null, inputTreeHash: null,
+          catalogue: { entries: [{ id: "x", text: LEAK }] },
+          ruleManifest: [{ id: "core", version: 1, sha256: "s", source: "core.md", selectionReason: "always", text: LEAK }],
+          memoryManifest: { projectId: "p-1", sourceCommit: "c", indexDigest: "d", entries: [] },
+          memoryPromptBlock: LEAK,
+        },
+      },
+      agentRuns: [{ id: "ar-1" }],
+    }],
+  }
+
+  it("default response has no nested rule or memory text and keeps existing fields", async () => {
+    setup(baseTask)
+    const res = await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)
+    const json = await res.json()
+    expect(JSON.stringify(json)).not.toContain(LEAK)
+    expect(json.data.runs[0].policySnapshot.runContext.rules.selected[0].id).toBe("core")
+    expect(json.data.key).toBe("TASK-1")
+    expect(json.data.artifacts).toHaveLength(2)
+    expect(json.data.contextView.artifactLinks.map((l: { id: string }) => l.id)).toEqual(["a1"])
+  })
+
+  it("scopes event and release queries to the verified task id", async () => {
+    const spy = setup(baseTask)
+    await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)
+    expect(spy.mock.calls[0][0]).toMatchObject({ where: { taskId: "task-1" } })
+    expect(vi.mocked(prisma.aiOfficeRelease.findMany).mock.calls[0][0]).toMatchObject({ where: { taskId: "task-1" } })
+  })
+
+  it("shows integration failed for a COMPLETED task whose push failed", async () => {
+    setup(baseTask, [{ id: BigInt(7), type: "task.integrated", payload: { pushed: false, pushError: "denied" }, createdAt: new Date() }])
+    const json = await (await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)).json()
+    expect(json.data.state).toBe("COMPLETED")
+    expect(json.data.contextView.outcomes.taskState).toBe("COMPLETED")
+    expect(json.data.contextView.outcomes.integration.status).toBe("failed")
+  })
+
+  it("legacy run without runContext is unknown/unverified", async () => {
+    setup({ ...baseTask, runs: [{ id: "run-1", attempt: 1, profileSnapshot: {}, policySnapshot: { sha256: "h", layers: [] }, agentRuns: [] }] })
+    const json = await (await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)).json()
+    expect(json.data.contextView.run.verification).toBe("unknown/unverified")
+    expect(json.data.contextView.permissions.verification).toBe("legacy-unverified")
+    expect(json.data.contextView.outcomes.integration.status).toBe("unknown/unverified")
+  })
+
+  it("does not query read models when access is denied", async () => {
+    vi.spyOn(accessModule, "requireAiOfficeApiUser").mockResolvedValue({ user: mockUser({ role: "user" }) })
+    vi.spyOn(accessModule, "verifyTaskAccess").mockResolvedValue({
+      error: Response.json({ ok: false, error: "Forbidden" }, { status: 403 }),
+    } as unknown as TaskAccessResult)
+    const eventSpy = vi.spyOn(prisma.aiOfficeEvent, "findMany")
+    eventSpy.mockClear()
+    const res = await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)
+    expect(res.status).toBe(403)
+    expect(eventSpy).not.toHaveBeenCalled()
   })
 })
 

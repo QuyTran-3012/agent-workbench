@@ -6,6 +6,12 @@ import {
   verifyTaskAccess,
 } from "@/modules/ai-office/access"
 import { summarizePolicySnapshot } from "@/modules/ai-office/policy"
+import {
+  buildArtifactLinks,
+  buildOutcomeView,
+  buildPermissionView,
+  buildRunContextView,
+} from "@/modules/ai-office/run-context-view"
 import { loadWorkflows } from "@/modules/ai-office/workflows"
 import { prisma } from "@/server/db"
 
@@ -67,11 +73,58 @@ export async function GET(
       : summarizePolicySnapshot(run.policySnapshot),
   }))
 
+  // Read models are scoped by the verified task id; failures degrade to unknown/unverified.
+  const [events, releases] = await Promise.all([
+    prisma.aiOfficeEvent
+      .findMany({
+        where: {
+          taskId: id,
+          type: {
+            in: [
+              "task.integrated",
+              "task.integration_failed",
+              "task.pushed",
+              "task.deployed",
+              "task.deployment_failed",
+            ],
+          },
+        },
+        orderBy: { id: "desc" },
+        take: 50,
+        select: { id: true, type: true, payload: true, createdAt: true },
+      })
+      .catch(() => []),
+    prisma.aiOfficeRelease
+      .findMany({
+        where: { taskId: id },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { id: true, state: true, target: true, sha: true, createdAt: true },
+      })
+      .catch(() => []),
+  ])
+
+  const latest = task.runs[0]
+  const latestSnapshot = (latest?.policySnapshot ?? null) as Record<string, unknown> | null
+
   return Response.json({
     ok: true,
     data: {
       ...task,
       runs,
+      contextView: {
+        run: buildRunContextView(latestSnapshot?.runContext),
+        permissions: buildPermissionView(
+          latestSnapshot?.permissionSnapshots,
+          latestSnapshot?.permissionsVerification
+        ),
+        outcomes: buildOutcomeView({
+          taskState: task.state,
+          events: events ?? [],
+          releases: releases ?? [],
+        }),
+        artifactLinks: buildArtifactLinks(task.artifacts ?? [], task.runs ?? []),
+      },
     },
   })
 }

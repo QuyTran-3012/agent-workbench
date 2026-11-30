@@ -17,6 +17,7 @@ import {
   type RuleSelectionResult,
   type RuleTestConfig,
 } from "./rule-selection"
+import { buildPermissionView, buildRunContextView, stripNestedText } from "./run-context-view"
 
 export { ROLE_RULES, type RuleFile }
 
@@ -349,34 +350,20 @@ export async function listRuleFiles(
   return out
 }
 
-function stripTextRecursive(value: unknown, seen: WeakSet<object>): unknown {
-  if (value === null || typeof value !== "object") return value
-  if (seen.has(value)) return undefined
-  seen.add(value)
-
-  if (Array.isArray(value)) {
-    return value.map((item) => stripTextRecursive(item, seen))
-  }
-
-  const out: Record<string, unknown> = {}
-  for (const [key, val] of Object.entries(value)) {
-    if (key === "text" || key === "snapshotText") continue
-    out[key] = stripTextRecursive(val, seen)
-  }
-  return out
-}
-
-/** Recursively strip rule text fields from a run policy snapshot; keep metadata, source and sha256. */
+/** Recursively strip rule/memory text and raw candidates; bounded. runContext and permission snapshots become bounded views. */
 export function summarizePolicySnapshot(policySnapshot: unknown) {
   if (!policySnapshot || typeof policySnapshot !== "object") {
     return policySnapshot
   }
-  const summary = stripTextRecursive(
-    policySnapshot,
-    new WeakSet<object>()
-  ) as Record<string, unknown>
+  const source = policySnapshot as Record<string, unknown>
+  const { runContext, permissionSnapshots, ...rest } = source
+  const summary = stripNestedText(rest) as Record<string, unknown>
   if (!("layers" in summary) || !Array.isArray(summary.layers)) {
     summary.layers = []
+  }
+  if (runContext !== undefined) summary.runContext = buildRunContextView(runContext)
+  if (permissionSnapshots !== undefined) {
+    summary.permissionSnapshots = buildPermissionView(permissionSnapshots, source.permissionsVerification)
   }
   return summary
 }
