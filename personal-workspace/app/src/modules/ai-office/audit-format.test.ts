@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, it, test } from "vitest"
 import { describeAuditEntry, sanitizeAuditData } from "./audit-format"
 
 describe("audit-format", () => {
@@ -100,5 +100,35 @@ describe("audit-format", () => {
     expect(sanitized.apiKey).toBeUndefined()
     expect(sanitized.role).toBe("developer")
     expect(sanitized.reason).toBe("Build failed on step 3")
+  })
+})
+
+describe("describeAuditEntry locales", () => {
+  const diacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i
+  const samples: Array<{ action: string; before?: unknown; after?: unknown }> = [
+    { action: "project.create", after: { name: "Demo" } },
+    { action: "plan.approve" },
+    { action: "task.add_dependencies" },
+    { action: "task.remove_dependency" },
+    { action: "task.state_changed", before: { state: "QUEUED" }, after: { state: "RUNNING" } },
+    { action: "task.push", after: { branch: "main" } },
+    { action: "release.approve.production" },
+    { action: "telegram.deploy.requested", after: { targetEnv: "staging" } },
+    { action: "something.unknown" },
+  ]
+
+  it("English output has no Vietnamese diacritics and keeps the values", () => {
+    for (const sample of samples) {
+      const text = describeAuditEntry({ target: "t-1", before: null, after: null, ...sample }, "en")
+      expect(text).not.toMatch(diacritics)
+    }
+    expect(describeAuditEntry({ action: "task.state_changed", target: null, before: { state: "QUEUED" }, after: { state: "RUNNING" } }, "en")).toBe(
+      "Task state changed from QUEUED to RUNNING."
+    )
+  })
+
+  it("Vietnamese stays the default", () => {
+    expect(describeAuditEntry({ action: "plan.approve", target: null, before: null, after: null })).toBe("Phê duyệt kế hoạch thực thi.")
+    expect(describeAuditEntry({ action: "task.remove_dependency", target: null, before: null, after: null })).toBe("Gỡ một phụ thuộc của tác vụ.")
   })
 })

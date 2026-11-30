@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { runAllPlan, type PlanTaskItem } from "./run-all-plan"
+import { runAllPlan, type PlanTaskItem, runAllMessagesFor } from "./run-all-plan"
 
 describe("runAllPlan", () => {
   it("starts only APPROVED tasks whose dependencies are COMPLETED and merged", async () => {
@@ -358,5 +358,18 @@ describe("runAllPlan", () => {
     await firstRun
     expect(firstFetch).toHaveBeenCalledTimes(1)
     expect(messages1.length).toBeGreaterThan(0)
+  })
+})
+
+describe("runAllMessagesFor", () => {
+  const diacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i
+  it("English messages contain no Vietnamese", () => {
+    const m = runAllMessagesFor("en")
+    const all = [m.running, m.loadFailed, m.replaced, m.startFailed, m.runFailed, m.progress(2, 3), m.summary(2, ["TASK-1"], ["TASK-2: boom"])]
+    for (const text of all) expect(text).not.toMatch(diacritics)
+    expect(m.progress(2, 3)).toContain("2")
+  })
+  it("Vietnamese messages keep the original wording", () => {
+    expect(runAllMessagesFor("vi").progress(1, 2)).toContain("Đã gửi Start cho 1 task")
   })
 })

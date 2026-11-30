@@ -25,7 +25,45 @@ export interface IntakePlanResult {
   createdTasks: Array<{ id: string; key: string; title: string }>
 }
 
+const INTAKE_TEXT = {
+  vi: {
+    title: "Tạo yêu cầu mới (Intake)",
+    intro: "Nhập thông tin yêu cầu tính năng hoặc sửa lỗi để bắt đầu quy trình SDLC đa agent.",
+    created: "Đã tạo yêu cầu:",
+    state: "Trạng thái:",
+    queued: "Đang lập plan ở nền (vài phút), xem kết quả ở tab Plans",
+    sending: "Đang gửi…",
+    generate: "Lập kế hoạch ngay (Generate Plan)",
+    project: "Dự án mục tiêu",
+    titleLabel: "Tiêu đề yêu cầu",
+    titlePlaceholder: "Ví dụ: Triển khai xác thực người dùng bằng JWT",
+    body: "Mô tả chi tiết yêu cầu",
+    bodyPlaceholder: "Mô tả mục tiêu, bài toán cần giải quyết, ranh giới và các yêu cầu cụ thể...",
+    requiresUi: "Yêu cầu thiết kế giao diện (Requires UI)",
+    creating: "Đang tạo yêu cầu…",
+    submit: "Tạo yêu cầu (Submit Request)",
+  },
+  en: {
+    title: "Create a new request (Intake)",
+    intro: "Describe a feature or a bug fix to start the multi-agent SDLC process.",
+    created: "Request created:",
+    state: "State:",
+    queued: "Planning runs in the background (a few minutes); see the result in the Plans tab",
+    sending: "Sending…",
+    generate: "Generate the plan now",
+    project: "Target project",
+    titleLabel: "Request title",
+    titlePlaceholder: "Example: Add user authentication with JWT",
+    body: "Request details",
+    bodyPlaceholder: "Describe the goal, the problem to solve, the boundaries and the specific requirements...",
+    requiresUi: "Needs UI design (Requires UI)",
+    creating: "Creating the request…",
+    submit: "Submit request",
+  },
+} as const
+
 export interface IntakeFormProps {
+  locale?: "vi" | "en"
   projects: ProjectOption[]
   onRequestCreated?: (request: IntakeRequestData) => void
   onPlanGenerated?: (plan: IntakePlanResult) => void
@@ -56,7 +94,9 @@ export async function createIntakeRequest(input: CreateIntakeRequestInput) {
 export function IntakeForm({
   projects,
   onRequestCreated,
+  locale = "vi",
 }: IntakeFormProps) {
+  const tx = INTAKE_TEXT[locale]
   const [projectId, setProjectId] = React.useState(projects[0]?.id ?? "")
   const [title, setTitle] = React.useState("")
   const [body, setBody] = React.useState("")
@@ -122,10 +162,10 @@ export function IntakeForm({
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-indigo-500" />
-          Tạo yêu cầu mới (Intake)
+          {tx.title}
         </h2>
         <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-          Nhập thông tin yêu cầu tính năng hoặc sửa lỗi để bắt đầu quy trình SDLC đa agent.
+          {tx.intro}
         </p>
       </div>
 
@@ -141,8 +181,8 @@ export function IntakeForm({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
-              <p className="font-medium">Đã tạo yêu cầu: {createdRequest.title}</p>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400">Trạng thái: {createdRequest.state}</p>
+              <p className="font-medium">{tx.created} {createdRequest.title}</p>
+              <p className="text-xs text-emerald-600 dark:text-emerald-400">{tx.state} {createdRequest.state}</p>
             </div>
           </div>
           <button
@@ -151,7 +191,7 @@ export function IntakeForm({
             disabled={isGeneratingPlan}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors disabled:opacity-50"
           >
-            {planQueued ? "Đang lập plan ở nền (vài phút), xem kết quả ở tab Plans" : isGeneratingPlan ? "Đang gửi…" : "Lập kế hoạch ngay (Generate Plan)"}
+            {planQueued ? tx.queued : isGeneratingPlan ? tx.sending : tx.generate}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -160,7 +200,7 @@ export function IntakeForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-            Dự án mục tiêu
+            {tx.project}
           </label>
           <select
             value={projectId}
@@ -178,12 +218,12 @@ export function IntakeForm({
 
         <div>
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-            Tiêu đề yêu cầu
+            {tx.titleLabel}
           </label>
           <input
             type="text"
             required
-            placeholder="Ví dụ: Triển khai xác thực người dùng bằng JWT"
+            placeholder={tx.titlePlaceholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             disabled={isSubmitting || !!createdRequest}
@@ -193,12 +233,12 @@ export function IntakeForm({
 
         <div>
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-            Mô tả chi tiết yêu cầu
+            {tx.body}
           </label>
           <textarea
             required
             rows={4}
-            placeholder="Mô tả mục tiêu, bài toán cần giải quyết, ranh giới và các yêu cầu cụ thể..."
+            placeholder={tx.bodyPlaceholder}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             disabled={isSubmitting || !!createdRequest}
@@ -216,7 +256,7 @@ export function IntakeForm({
               className="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
             />
             <span className="text-sm text-neutral-700 dark:text-neutral-300">
-              Yêu cầu thiết kế giao diện (Requires UI)
+              {tx.requiresUi}
             </span>
           </label>
         </div>
@@ -228,7 +268,7 @@ export function IntakeForm({
               disabled={isSubmitting}
               className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition-colors shadow-xs disabled:opacity-50"
             >
-              {isSubmitting ? "Đang tạo yêu cầu…" : "Tạo yêu cầu (Submit Request)"}
+              {isSubmitting ? tx.creating : tx.submit}
             </button>
           </div>
         )}

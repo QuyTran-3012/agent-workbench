@@ -86,6 +86,7 @@ export interface PlanViewerLabels {
 }
 
 export interface PlanViewerProps {
+  locale?: "vi" | "en"
   plans: PlanData[]
   activePlanId?: string
   labels?: PlanViewerLabels
@@ -130,6 +131,7 @@ export async function updateTaskBrowserQa(
 }
 
 export function PlanViewer({
+  locale = "vi",
   plans,
   activePlanId,
   labels,
@@ -721,6 +723,7 @@ export function PlanViewer({
 
       {designInfo?.digest && (
         <ApprovalDialog
+          locale={locale}
           isOpen={isDesignApprovalOpen}
           onClose={() => setIsDesignApprovalOpen(false)}
           scope="design"
@@ -734,6 +737,7 @@ export function PlanViewer({
 
       {/* Approval Dialog */}
       <ApprovalDialog
+        locale={locale}
         isOpen={isApprovalOpen}
         onClose={() => setIsApprovalOpen(false)}
         plan={currentPlan}

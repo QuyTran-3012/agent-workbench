@@ -400,12 +400,15 @@ export default async function AiOfficeAuditPage(props?: AiOfficeAuditPageProps) 
                     const resolvedTarget = log.target ? targetNameMap.get(log.target) : undefined
                     const shortTarget = log.target ? shortId(log.target) : undefined
                     const actorDisplay = actorNameMap.get(log.actor) ?? log.actor
-                    const sentence = describeAuditEntry({
-                      action: log.action,
-                      target: log.target,
-                      before: log.before,
-                      after: log.after,
-                    })
+                    const sentence = describeAuditEntry(
+                      {
+                        action: log.action,
+                        target: log.target,
+                        before: log.before,
+                        after: log.after,
+                      },
+                      locale
+                    )
                     const rawDetailLines =
                       rawDetailLinesByLogId.get(log.id) ??
                       formatAuditKeyValueLines(sanitizeAuditData(log.after ?? log.before))

@@ -420,6 +420,7 @@ export function WorkTabs({
         <div className="space-y-6">
           {showIntakeForm && (
             <IntakeForm
+              locale={locale === "en" ? "en" : "vi"}
               projects={projects}
               onRequestCreated={handleRequestCreated}
               onPlanGenerated={handlePlanGenerated}
@@ -495,6 +496,7 @@ export function WorkTabs({
       {/* Tab 2: Plans View */}
       {activeTab === "plans" && (
         <PlanViewer
+          locale={locale === "en" ? "en" : "vi"}
           plans={plans}
           activePlanId={effectivePlanId}
           labels={labels?.planViewer}

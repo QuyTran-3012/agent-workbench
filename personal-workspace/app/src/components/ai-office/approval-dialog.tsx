@@ -10,7 +10,57 @@ export interface TaskOption {
   state: string
 }
 
+const APPROVAL_TEXT = {
+  vi: {
+    pickOne: "Vui lòng chọn ít nhất một tác vụ để phê duyệt.",
+    errorDesign: "Lỗi khi phê duyệt thiết kế",
+    errorPlan: "Lỗi khi phê duyệt kế hoạch",
+    titleDesign: (v: number) => `Phê duyệt thiết kế (Design Approval - Plan Version ${v})`,
+    titlePlan: (v: number) => `Phê duyệt kế hoạch (Plan Version ${v})`,
+    rulesTitle: "Nguyên tắc bất biến của cổng phê duyệt:",
+    rulesBody: (v: number) => ({
+      before: "Phê duyệt gắn chặt với ",
+      version: `phiên bản ${v}`,
+      mid: " và ",
+      digest: "digest SHA-256",
+      after: " hiện hành. Phê duyệt là hành động tách biệt với Start; tác vụ sẽ không tự ý thực thi mã khi chưa được người dùng bấm Start.",
+    }),
+    digestLabel: "Mã băm kiểm toán (Digest SHA-256)",
+    scope: (n: number, total: number) => `Các tác vụ thuộc phạm vi duyệt (${n}/${total})`,
+    deselectAll: "Bỏ chọn tất cả",
+    selectAll: "Chọn tất cả",
+    noTasks: "Kế hoạch chưa có danh sách tác vụ.",
+    cancel: "Hủy",
+    working: "Đang xử lý…",
+    confirm: "Xác nhận duyệt (Approve Plan)",
+  },
+  en: {
+    pickOne: "Select at least one task to approve.",
+    errorDesign: "Could not approve the design",
+    errorPlan: "Could not approve the plan",
+    titleDesign: (v: number) => `Approve design (Plan version ${v})`,
+    titlePlan: (v: number) => `Approve plan (Plan version ${v})`,
+    rulesTitle: "Immutable rules of the approval gate:",
+    rulesBody: (v: number) => ({
+      before: "An approval is bound to ",
+      version: `version ${v}`,
+      mid: " and the current ",
+      digest: "SHA-256 digest",
+      after: ". Approving is separate from Start; a task never runs code until someone presses Start.",
+    }),
+    digestLabel: "Audit digest (SHA-256)",
+    scope: (n: number, total: number) => `Tasks in the approval scope (${n}/${total})`,
+    deselectAll: "Deselect all",
+    selectAll: "Select all",
+    noTasks: "The plan has no task list.",
+    cancel: "Cancel",
+    working: "Working…",
+    confirm: "Confirm approval (Approve Plan)",
+  },
+} as const
+
 export interface ApprovalDialogProps {
+  locale?: "vi" | "en"
   isOpen: boolean
   onClose: () => void
   scope?: "plan" | "design"
@@ -29,7 +79,9 @@ export function ApprovalDialog({
   scope = "plan",
   plan,
   onApproved,
+  locale = "vi",
 }: ApprovalDialogProps) {
+  const tx = APPROVAL_TEXT[locale]
   const [userSelectedIds, setUserSelectedIds] = React.useState<string[] | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
@@ -66,7 +118,7 @@ export function ApprovalDialog({
 
   const handleApprove = async () => {
     if (scope !== "design" && selectedTaskIds.length === 0) {
-      setErrorMessage("Vui lòng chọn ít nhất một tác vụ để phê duyệt.")
+      setErrorMessage(tx.pickOne)
       return
     }
 
@@ -98,7 +150,7 @@ export function ApprovalDialog({
       const json = await res.json()
       if (!res.ok || !json.ok) {
         throw new Error(
-          json.error || `Lỗi khi phê duyệt ${scope === "design" ? "thiết kế" : "kế hoạch"}`
+          json.error || (scope === "design" ? tx.errorDesign : tx.errorPlan)
         )
       }
 
@@ -119,8 +171,8 @@ export function ApprovalDialog({
             <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">
               {scope === "design"
-                ? `Phê duyệt thiết kế (Design Approval - Plan Version ${plan.planVersion})`
-                : `Phê duyệt kế hoạch (Plan Version ${plan.planVersion})`}
+                ? tx.titleDesign(plan.planVersion)
+                : tx.titlePlan(plan.planVersion)}
             </h3>
           </div>
           <button
@@ -136,16 +188,20 @@ export function ApprovalDialog({
           <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3.5 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-200 space-y-1">
             <div className="flex items-center gap-1.5 font-medium">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              Nguyên tắc bất biến của cổng phê duyệt:
+              {tx.rulesTitle}
             </div>
             <p>
-              Phê duyệt gắn chặt với <strong>phiên bản {plan.planVersion}</strong> và <strong>digest SHA-256</strong> hiện hành. Phê duyệt là hành động tách biệt với Start; tác vụ sẽ không tự ý thực thi mã khi chưa được người dùng bấm Start.
+              {tx.rulesBody(plan.planVersion).before}
+              <strong>{tx.rulesBody(plan.planVersion).version}</strong>
+              {tx.rulesBody(plan.planVersion).mid}
+              <strong>{tx.rulesBody(plan.planVersion).digest}</strong>
+              {tx.rulesBody(plan.planVersion).after}
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-              Mã băm kiểm toán (Digest SHA-256)
+              {tx.digestLabel}
             </label>
             <div className="font-mono text-xs p-2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 break-all select-all">
               {plan.digest}
@@ -156,14 +212,14 @@ export function ApprovalDialog({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  Các tác vụ thuộc phạm vi duyệt ({selectedTaskIds.length}/{plan.tasks?.length ?? 0})
+                  {tx.scope(selectedTaskIds.length, plan.tasks?.length ?? 0)}
                 </label>
                 <button
                   type="button"
                   onClick={handleSelectAll}
                   className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
-                  {selectedTaskIds.length === (plan.tasks?.length ?? 0) ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                  {selectedTaskIds.length === (plan.tasks?.length ?? 0) ? tx.deselectAll : tx.selectAll}
                 </button>
               </div>
 
@@ -192,7 +248,7 @@ export function ApprovalDialog({
                     </label>
                   ))
                 ) : (
-                  <p className="text-xs text-neutral-500 p-2">Kế hoạch chưa có danh sách tác vụ.</p>
+                  <p className="text-xs text-neutral-500 p-2">{tx.noTasks}</p>
                 )}
               </div>
             </div>
@@ -213,7 +269,7 @@ export function ApprovalDialog({
             disabled={isSubmitting}
             className="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium transition-colors"
           >
-            Hủy
+            {tx.cancel}
           </button>
           <button
             type="button"
@@ -221,7 +277,7 @@ export function ApprovalDialog({
             disabled={isSubmitting || (scope !== "design" && selectedTaskIds.length === 0)}
             className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors disabled:opacity-50"
           >
-            {isSubmitting ? "Đang xử lý…" : "Xác nhận duyệt (Approve Plan)"}
+            {isSubmitting ? tx.working : tx.confirm}
           </button>
         </div>
       </div>
