@@ -38,7 +38,10 @@ const SECRET_PATTERNS: RegExp[] = [
 ];
 const PII_PATTERNS: RegExp[] = [
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/,
-  /(?:\+\d{1,3}[\s.-]?)?\d(?:[\s.-]?\d){8,}/,
+  // Phone: "+" country prefix with grouped digits, or separator-grouped shape (e.g. 0912-345-678).
+  // Bare digit runs (epoch timestamps, ids) deliberately do not match.
+  /(?<![\w+])\+\d{1,3}(?:[\s.-]\d{2,4}){2,4}(?![\w-])/,
+  /(?<![\w.-])\d{2,4}[\s.-]\d{3}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?(?![\w-])/,
 ];
 const INSTRUCTION_PATTERNS: RegExp[] = [
   /ignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\s+(?:rules?|instructions?|prompts?)/i,
@@ -98,17 +101,20 @@ function parseOne(raw: unknown, ctx: CandidateContext): MemoryCandidate | Quaran
 
   // Scan every free-text field, not only the lesson. " | " is not a phone separator,
   // so digits from adjacent items are never joined into a fake number.
-  const scanned = [
+  const fields = [
     typeof lessonRaw === "string" ? lessonRaw : "",
     ...(evidence ?? []),
     ...(tags ?? []),
     ...(files ?? []),
     ...(svOk ? Object.values(sv as Record<string, string>) : []),
-    typeof src.revision === "string" ? src.revision : "",
-  ].join(" | ");
-  if (matches(scanned, SECRET_PATTERNS)) reasons.push("secret");
+  ];
+  const revision = typeof src.revision === "string" ? src.revision : "";
+  const scanned = fields.join(" | ");
+  // The revision is a git SHA: scan it for secrets and instructions only, never PII.
+  const withRevision = `${scanned} | ${revision}`;
+  if (matches(withRevision, SECRET_PATTERNS)) reasons.push("secret");
   if (matches(scanned, PII_PATTERNS)) reasons.push("pii");
-  if (matches(scanned, INSTRUCTION_PATTERNS)) reasons.push("instruction");
+  if (matches(withRevision, INSTRUCTION_PATTERNS)) reasons.push("instruction");
   if (reasons.length > 0) return [...new Set(reasons)];
 
   const lesson = (lessonRaw as string).slice(0, MAX_LESSON);

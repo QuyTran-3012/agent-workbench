@@ -92,6 +92,24 @@ describe("validateCandidates other fields", () => {
     ).toContain("instruction");
   });
 
+  it("git SHA revisions and plain digit runs are not PII", () => {
+    for (const revision of [
+      "a123456789012bcdef0123456789abcdef012345",
+      "0123456789abcdef0123456789abcdef01234567",
+      "ffff123456789000aaaa0000111122223333bbbb",
+      "9876543210fedcba9876543210fedcba98765432",
+    ]) {
+      const r = validateCandidates([cand({ source: { taskId: "T1", runId: "r1", revision } })], ctx);
+      expect(r.quarantined).toEqual([]);
+    }
+    expect(reasons({ evidence: ["run 1733000000000", "3000 3001 3002"] })).toEqual([]);
+  });
+
+  it("phone numbers in the lesson are still pii", () => {
+    expect(reasons({ lesson: "call +84 912 345 678" })).toContain("pii");
+    expect(reasons({ lesson: "call 0912-345-678 now" })).toContain("pii");
+  });
+
   it("clean refs and paths stay valid", () => {
     const r = validateCandidates(
       [cand({ evidence: ["src/modules/ai-office/artifacts.ts", "task:TASK-12"] })],
