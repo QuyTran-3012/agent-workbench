@@ -9,6 +9,7 @@ import { loadLatestReceiptSummary } from "@/modules/ai-office/agent-run-files"
 import { summarizePolicySnapshot } from "@/modules/ai-office/policy"
 import {
   buildArtifactLinks,
+  buildMemoryView,
   buildOutcomeView,
   buildPermissionView,
   buildRunContextView,
@@ -113,6 +114,8 @@ export async function GET(
   const latest = task.runs[0]
   const latestSnapshot = (latest?.policySnapshot ?? null) as Record<string, unknown> | null
 
+  const memory = buildMemoryView(latestSnapshot?.runContext, access.task.projectId)
+
   return Response.json({
     ok: true,
     data: {
@@ -131,6 +134,7 @@ export async function GET(
           receipts,
         }),
         artifactLinks: buildArtifactLinks(task.artifacts ?? [], task.runs ?? []),
+        ...(memory ? { memory } : {}),
       },
     },
   })

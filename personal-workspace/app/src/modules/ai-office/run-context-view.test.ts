@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   RUN_CONTEXT_VIEW_LIMITS,
   buildArtifactLinks,
+  buildMemoryView,
   buildOutcomeView,
   buildPermissionView,
   buildRulesCatalogueView,
@@ -244,5 +245,34 @@ describe("buildRulesCatalogueView", () => {
     expect(view.truncated).toBe(true)
     expect(JSON.stringify(view)).not.toContain(LEAK)
     expect(view.entries[0].summary!.length).toBeLessThanOrEqual(RUN_CONTEXT_VIEW_LIMITS.string)
+  })
+})
+
+describe("buildMemoryView", () => {
+  it("memory view never contains entry text", () => {
+    const ctx = { ...sampleContext(), delivery: "provided" }
+    const view = buildMemoryView(ctx, "p-1")
+    expect(JSON.stringify(view)).not.toContain(MEM_LEAK)
+    expect(view?.entries[0]).toEqual({ id: "m1", version: 1, status: "accepted", selectionReason: "tag", state: "provided" })
+    expect(view?.digest).toBe(SHA)
+  })
+  it("legacy run without memoryManifest yields state unverified, not provided", () => {
+    const { verification: _v, ...unverified } = { ...sampleContext(), delivery: "provided" }
+    void _v
+    expect(buildMemoryView(unverified, "p-1")?.entries.every((e) => e.state === "unverified")).toBe(true)
+    const { memoryManifest: _m, ...noManifest } = sampleContext()
+    void _m
+    expect(buildMemoryView(noManifest, "p-1")).toBeUndefined()
+    expect(buildMemoryView({ mode: "on" }, "p-1")).toBeUndefined()
+  })
+  it("entries capped at 50 with truncated true", () => {
+    const ctx = sampleContext()
+    ctx.memoryManifest.entries = Array.from({ length: 80 }, (_, i) => ({ id: `m${i}`, version: 1, sha256: SHA, status: "accepted", selectionReason: "t", text: MEM_LEAK }))
+    const view = buildMemoryView(ctx, "p-1")
+    expect(view?.entries).toHaveLength(50)
+    expect(view?.truncated).toBe(true)
+  })
+  it("task from another project returns no memory data", () => {
+    expect(buildMemoryView(sampleContext(), "p-2")).toBeUndefined()
   })
 })

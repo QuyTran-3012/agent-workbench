@@ -225,6 +225,21 @@ describe("GET /api/ai-office/tasks/[id] read models", () => {
     expect(json.data.contextView.artifactLinks.map((l: { id: string }) => l.id)).toEqual(["a1"])
   })
 
+  it("existing response fields are unchanged and memory view is added without text", async () => {
+    setup(baseTask)
+    const json = await (await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)).json()
+    expect(Object.keys(json.data.contextView).sort()).toEqual(["artifactLinks", "memory", "outcomes", "permissions", "run"])
+    expect(json.data.contextView.memory).toMatchObject({ projectId: "p-1", entries: [], truncated: false })
+    expect(JSON.stringify(json)).not.toContain(LEAK)
+  })
+
+  it("task from another project returns no memory data", async () => {
+    const other = { ...baseTask, runs: [{ ...baseTask.runs[0], policySnapshot: { ...baseTask.runs[0].policySnapshot, runContext: { ...baseTask.runs[0].policySnapshot.runContext, projectId: "p-2", memoryManifest: { projectId: "p-2", entries: [{ id: "x", version: 1, status: "accepted", selectionReason: "r" }] } } } }] }
+    setup(other)
+    const json = await (await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)).json()
+    expect(json.data.contextView.memory).toBeUndefined()
+  })
+
   it("scopes event and release queries to the verified task id", async () => {
     const spy = setup(baseTask)
     await GET(new NextRequest("http://localhost/api/ai-office/tasks/task-1"), context)

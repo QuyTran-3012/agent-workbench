@@ -1,4 +1,5 @@
 import { redactSecrets } from "./adapters/claude"
+import type { MemoryManifest, MemoryStatus } from "./project-memory-contract"
 
 /**
  * Read models for task detail. Everything here is bounded and redacted: rule and memory
@@ -398,4 +399,42 @@ export function buildRulesCatalogueView(listed: CatalogueInput[]): { entries: Ca
     ...(r.stages ? { stages: idList(r.stages) } : {}),
   }))
   return { entries, total: listed.length, truncated: listed.length > L.catalogue }
+}
+
+export const MEMORY_VIEW_MAX_ENTRIES = 50
+
+export interface MemoryView {
+  projectId: string
+  digest: string
+  entries: Array<{ id: string; version: number; status: MemoryStatus; selectionReason: string; state: "selected" | "provided" | "unverified" }>
+  truncated: boolean
+}
+
+const MEMORY_STATUSES: readonly MemoryStatus[] = ["accepted", "stale", "superseded", "legacy-unverified"]
+
+/**
+ * Memory DTO for task detail: ids, versions, status and reasons only, never entry text.
+ * Returns undefined when the run has no memory data or it belongs to another project.
+ * Only a hash-verified run that delivered its context is "provided"; legacy/unverified runs are "unverified".
+ */
+export function buildMemoryView(runContext: unknown, taskProjectId: string): MemoryView | undefined {
+  if (!isObj(runContext) || !isObj(runContext.memoryManifest)) return undefined
+  const manifest = runContext.memoryManifest as Partial<MemoryManifest> & Json
+  if (manifest.projectId !== taskProjectId) return undefined
+  if (typeof runContext.projectId === "string" && runContext.projectId !== taskProjectId) return undefined
+  const state: MemoryView["entries"][number]["state"] =
+    runContext.verification !== "hash-verified" ? "unverified" : runContext.delivery === "provided" ? "provided" : "selected"
+  const all = list(manifest.entries).filter((e): e is Json => isObj(e) && typeof e.id === "string")
+  return {
+    projectId: clip(manifest.projectId, 200),
+    digest: clip(str(runContext.memoryDigest) ?? "", 64),
+    entries: all.slice(0, MEMORY_VIEW_MAX_ENTRIES).map((e) => ({
+      id: clip(e.id, 200),
+      version: num(e.version) ?? 0,
+      status: MEMORY_STATUSES.includes(e.status as MemoryStatus) ? (e.status as MemoryStatus) : "legacy-unverified",
+      selectionReason: clip(e.selectionReason),
+      state,
+    })),
+    truncated: all.length > MEMORY_VIEW_MAX_ENTRIES,
+  }
 }
