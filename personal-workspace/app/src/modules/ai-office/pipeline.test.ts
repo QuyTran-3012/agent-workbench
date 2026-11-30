@@ -19,6 +19,8 @@ import { createFakeStageRunner, DEFAULT_FAKE_SCRIPT, fakeHandoffStep, type FakeS
 import type { StageRunner } from "./adapters/types"
 import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
 import { loadWorkflows } from "./workflows"
+import { captureRunContext } from "./run-context"
+import { sha256Lf } from "./rule-index"
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -208,6 +210,139 @@ const changes = fakeHandoffStep({ "final-review.md": "Verdict: changes" })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe("runTaskPipeline", () => {
+  async function frozenContext(mode: "on" | "shadow" | "off" = "on") {
+    const rulesDir = path.join(tmp, "rules")
+    fs.mkdirSync(rulesDir)
+    const rules = [
+      { id: "core", path: "global.md", layer: "core", priority: 1000, always: true },
+      { id: "coding", path: "coding.md", layer: "workflow", priority: 90 },
+      { id: "testing", path: "testing.md", layer: "test", priority: 80 },
+      { id: "security", path: "security.md", layer: "workflow", priority: 70 },
+      { id: "browser", path: "browser-qa.md", layer: "workflow", priority: 60 },
+      { id: "extra", path: "extra.md", layer: "syntax", priority: 50, stages: ["verification"], match: { any: [{ paths: ["app/**/*.tsx"] }] } },
+    ].map((r) => ({ version: 1, summary: "fixture", ...r }))
+    for (const rule of rules) fs.writeFileSync(path.join(rulesDir, rule.path), `FROZEN ${rule.id}\n`)
+    fs.writeFileSync(path.join(rulesDir, "index.yaml"), JSON.stringify({ version: 1, rules }))
+    return { rulesDir, context: await captureRunContext({
+      mode, rulesDir, projectId: "p1", taskId: "t1", baseCommit: "a".repeat(40), inputTreeHash: "b".repeat(40),
+      metadata: { allowedFiles: ["docs/approved.md"] },
+      stages: [
+        { stage: "implementation", role: "developer" }, { stage: "verification", role: "qa-engineer" },
+        { stage: "security", role: "auditor" }, { stage: "browser-qa", role: "browser-qa-engineer" },
+        { stage: "final-review", role: "release-reviewer" },
+      ],
+    }) }
+  }
+  const contextGit: NonNullable<PipelineDeps["run"]> = async (_command, args) => ({
+    exitCode: 0, stderr: "", timedOut: false, durationMs: 1,
+    stdout: args.includes("--show-prefix") ? "" : args.includes("--name-only") ? "app/new.tsx\0" : args.includes("--others") ? "" : "a".repeat(40),
+  })
+
+  it("inlines frozen stage rules, adds diff applicability without grants and persists manifest", async () => {
+    const h = makeDb()
+    const { rulesDir, context } = await frozenContext()
+    const original = JSON.stringify(context)
+    h.get().taskRuns[0].policySnapshot = { runContext: context }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const prompts: Record<string, string> = {}
+    const runner: StageRunner = async (request) => {
+      prompts[request.stage] = fs.readFileSync(request.promptFile, "utf8")
+      if (request.stage === "implementation") {
+        fs.writeFileSync(path.join(rulesDir, "extra.md"), "CHANGED")
+        fs.unlinkSync(path.join(rulesDir, "global.md"))
+      }
+      return fake(request)
+    }
+    expect((await go(h, runner, { run: contextGit })).finalState).toBe("COMPLETED")
+    expect(prompts.verification).toContain("FROZEN extra")
+    expect(prompts.verification).toContain("FROZEN testing")
+    expect(prompts.security).toContain("FROZEN security")
+    expect(prompts.security).not.toContain("CHANGED")
+    const artifact = h.get().artifacts.find((a) => a.path.endsWith("rules-manifest.json") && a.producedByRunId === h.get().agentRuns[1].id)!
+    const manifest = JSON.parse(fs.readFileSync(artifact.path, "utf8"))
+    expect(manifest).toMatchObject({ taskRunId: "r1", projectId: "p1", taskId: "t1", stage: "verification", role: "qa-engineer", indexDigest: context.indexDigest })
+    expect(manifest.ruleManifest).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "extra", sha256: sha256Lf("FROZEN extra\n") }),
+    ]))
+    for (const field of ["catalogue", "stages", "metadata", "projectRule", "permissionSnapshot", "providedPolicy"]) expect(manifest).not.toHaveProperty(field)
+    expect(JSON.stringify(manifest)).not.toContain("FROZEN")
+    expect(JSON.stringify(manifest)).not.toContain('"text"')
+    expect(JSON.stringify(context)).toBe(original)
+  })
+
+  it("resume uses the saved on snapshot even after rollout is switched off", async () => {
+    const h = makeDb()
+    const { rulesDir, context } = await frozenContext()
+    h.setTaskState("RUNNING")
+    h.get().taskRuns[0].policySnapshot = { runContext: context }
+    fs.rmSync(rulesDir, { recursive: true })
+    vi.stubEnv("AI_OFFICE_RULES_MODE", "off")
+    try {
+      expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { run: contextGit })).finalState).toBe("COMPLETED")
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it("shadow preserves legacy rules and does not inline selected catalogue rules", async () => {
+    const h = makeDb()
+    const { context } = await frozenContext("shadow")
+    h.get().taskRuns[0].policySnapshot = { runContext: context, rolePolicies: Object.fromEntries(["developer", "qa-engineer", "auditor", "browser-qa-engineer", "release-reviewer"].map((role) => [role, { layers: [{ source: "legacy.md", text: "LEGACY RULES" }] }])) }
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const runner: StageRunner = async (request) => {
+      const prompt = fs.readFileSync(request.promptFile, "utf8")
+      expect(prompt).toContain("LEGACY RULES")
+      expect(prompt).not.toContain("FROZEN core")
+      return fake(request)
+    }
+    expect((await go(h, runner)).finalState).toBe("COMPLETED")
+    const artifact = h.get().artifacts.find((a) => a.path.endsWith("rules-manifest.json"))!
+    expect(fs.readFileSync(artifact.path, "utf8")).not.toContain("LEGACY RULES")
+  })
+
+  it.each(["off", "shadow"] as const)("%s keeps the legacy SKILL.md prompt when the skill directory contains a symlink", async (mode) => {
+    const h = makeDb()
+    const { context } = await frozenContext(mode)
+    h.get().taskRuns[0].policySnapshot = { runContext: context }
+    h.get().taskRuns[0].profileSnapshot.profiles = [{ stage: "implementation", role: "developer", cli: "agy", enabled: true, skills: [] }]
+    const skillDir = path.join(tmp, "skill")
+    fs.mkdirSync(skillDir)
+    const skillPath = path.join(skillDir, "SKILL.md")
+    fs.writeFileSync(skillPath, "LEGACY SKILL\n")
+    const validateSkills = vi.fn().mockResolvedValue({ ok: true, resolved: [{ id: "fixture", version: "1", cli: "agy", kind: "repo-skill", path: skillPath, sha256: sha256Lf("LEGACY SKILL\n") }] })
+    const baseline = makeDb()
+    baseline.get().taskRuns[0] = structuredClone(h.get().taskRuns[0])
+    const before: Record<string, string> = {}
+    const baselineRunner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    expect((await go(baseline, async (request) => {
+      before[request.stage] = fs.readFileSync(request.promptFile, "utf8")
+      return baselineRunner(request)
+    }, { validateSkills })).finalState).toBe("COMPLETED")
+    fs.symlinkSync(skillPath, path.join(skillDir, "link"))
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const runner: StageRunner = async (request) => {
+      const prompt = fs.readFileSync(request.promptFile, "utf8")
+      expect(prompt).toBe(before[request.stage])
+      const source = request.contextDir ? path.join(request.contextDir, "skill-1/SKILL.md") : skillPath
+      expect(prompt.split("Skills: read each SKILL.md before you start and follow it:\n")[1]).toBe(`- fixture v1: ${source}`)
+      if (request.contextDir) {
+        expect(fs.readFileSync(source, "utf8")).toBe("LEGACY SKILL\n")
+        expect(fs.readdirSync(path.dirname(source))).toEqual(["SKILL.md"])
+      }
+      return fake(request)
+    }
+    expect((await go(h, runner, { validateSkills })).finalState).toBe("COMPLETED")
+  })
+
+  it("blocks a mismatched frozen role before invoking the CLI", async () => {
+    const h = makeDb()
+    const { context } = await frozenContext()
+    context.stages.implementation.role = "auditor"
+    h.get().taskRuns[0].policySnapshot = { runContext: context }
+    const runner = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+    expect((await go(h, runner, { run: contextGit })).finalState).toBe("FAILED")
+    expect(events).toContainEqual(expect.objectContaining({ type: "task.failed", payload: expect.objectContaining({ errorKind: "blocked" }) }))
+    expect(runner).not.toHaveBeenCalled()
+  })
+
   it("fake chain reaches COMPLETED with 5 accepted handoffs in stage order (no git agent run)", async () => {
     const h = makeDb()
     const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
@@ -217,6 +352,8 @@ describe("runTaskPipeline", () => {
     expect(h.get().artifacts.some((a) => a.path.endsWith("git-receipt.json"))).toBe(true)
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ branch: "ai-office/TASK-1" }))
     expect(h.get().taskRuns[0].status).toBe("succeeded")
+    const legacyManifest = h.get().artifacts.find((a) => a.path.endsWith("rules-manifest.json"))!
+    expect(JSON.parse(fs.readFileSync(legacyManifest.path, "utf8"))).toMatchObject({ schemaVersion: 1, verification: "unverified", mode: "off" })
     const moves = events.filter((e) => e.type === "task.state_changed").map((e) => e.payload.to)
     expect(moves).toEqual(["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"])
     const started = events.filter((e) => e.type === "run.started")

@@ -1,3 +1,4 @@
+import { buildRulesManifest, captureRunContext, resolveRulesMode, selectStageContext, readContextRevision, copySkillResources, type RulesMode } from "./run-context"
 import { writeTaskBriefs } from "./plan-docs"
 import { recordUsage } from "./usage-record"
 import "server-only"
@@ -113,6 +114,8 @@ export interface PlanningPipelineOptions {
   heartbeatMs?: number
   run?: HostCommandRunner
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
+  rulesMode?: RulesMode
+  rulesDir?: string
   graphProcessRunner?: (options: ProcessExecutionOptions) => Promise<ProcessExecutionResult>
 }
 
@@ -204,6 +207,8 @@ const TASKS_JSON_GUIDE = [
   '  "phase": "implementation", "assignedRole": "developer", "priority": "low|medium|high|urgent", "dependencies": ["TASK-n"],',
   '  "allowedFiles": ["paths the task may change"], "verification": ["exact commands that prove it works"],',
   '  "workflow": "<id from the list>", "requiresUi": true|false, "touchesBackend": true|false, "workflowReason": "<one sentence>" }',
+  'Optional metadata: "tags": ["stack/domain tags"], "productCases": ["applicable product cases"] (at most 32 distinct strings, 80 characters each), "risk": "low|medium|high" (default medium).',
+  "Risk: low = docs/text/styling or a small isolated change without auth/data/money/external input; high = auth, permissions, payments, data deletion, migration or secrets.",
   "requiresUi: the task changes UI code; touchesBackend: the task changes server code, API, database or workers. Both can be true.",
   "Keys are TASK-1, TASK-2, ... in order; dependencies only point to earlier keys (no cycles).",
   `Set stageContext to an object keyed by stage ID; the only valid keys are ${EXECUTION_STAGES.join(", ")} (for example "security", not "security-review"). Each entry is {"documents": ["file.md"]} and selects documents from this plan by filename. Include only material relevant to that stage.`,
@@ -387,9 +392,10 @@ export async function assertCanPlan(db: PrismaClient, requestId: string): Promis
   if (await isPlanningRunning(db, requestId)) throw new Error("Plan đang được lập, chờ xong rồi thử lại")
 }
 
-async function resolveSkillPaths(cli: ValidCli, skills: string[]) {
+async function resolveSkillPaths(cli: ValidCli, skills: string[], rulesMode: RulesMode) {
   const { registry, repoRoot, pluginRoot } = await loadDefaultSkillRegistry()
   const r = await validateStageSkills({ skills, cli, registry, repoRoot, pluginRoot })
+  if (!r.ok && rulesMode === "on") throw new PlanningSkillMissingError("planning", r.issues[0].skill, r.issues[0].code)
   return r.ok ? r.resolved : []
 }
 
@@ -459,7 +465,8 @@ export async function runPlanningPipeline(
   const stageResults: StageExecutionResult[] = []
   const allArtifacts: Record<string, WriteArtifactResult> = {}
   let tasksJsonItems: TaskPlanItem[] = []
-  const rulesDir = path.dirname(resolveConfigPath("rules/global.md"))
+  const rulesDir = options.rulesDir ?? path.dirname(resolveConfigPath("rules/global.md"))
+  const rulesMode = resolveRulesMode(options.rulesMode)
   const ev = (type: string, payload: Record<string, unknown>) =>
     recordEvent(dbTx, {
       projectId: request.projectId,
@@ -477,9 +484,23 @@ export async function runPlanningPipeline(
   const wtPath = taskWorktreePath(worktreesRoot, request.project.key, `plan-${request.id}`)
   let wtAdded = false
   let current: PlanningStage = stages[0]
+  let currentAgentRunId: string | null = null
   try {
     await addDetachedWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, ref: request.project.defaultBranch, run })
     wtAdded = true
+    const revision = rulesMode === "on" ? await readContextRevision(wtPath, run) : {}
+    // Freeze every stage before the first CLI; later source edits cannot change the plan's context.
+    const runContext = await captureRunContext({
+      mode: rulesMode, rulesDir, projectId: request.projectId, requestId: request.id,
+      ...revision,
+      metadata: { projectKey: request.project.key, requiresUi: request.requiresUi },
+      stages: stages.map((stage) => ({ stage, role: STAGE_DEFS[stage].role })),
+    })
+
+    const legacyPolicies = new Map<string, Awaited<ReturnType<typeof resolvePolicy>>>()
+    if (rulesMode !== "on") {
+      for (const stage of stages) legacyPolicies.set(stage, await resolvePolicy({ rulesDir, projectKey: request.project.key, role: STAGE_DEFS[stage].role }))
+    }
 
     const detect = options.detectGraph ?? detectGraph
     let graphInfo = detect(request.project.repoRoot)
@@ -507,18 +528,27 @@ export async function runPlanningPipeline(
       const agentRun = await db.aiOfficeAgentRun.create({
         data: { requestId: request.id, stage, cli, role: def.role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
       })
+      currentAgentRunId = agentRun.id
       await ev("run.started", { ...ctx, agentRunId: agentRun.id })
       const fail = async (reason: string): Promise<never> => {
-        await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "failed", endedAt: new Date(), errorKind: "crash" } })
-        await ev("run.failed", { ...ctx, agentRunId: agentRun.id, reason })
+        await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "failed", endedAt: new Date(), errorKind: "crash" } }).catch(() => undefined)
+        await ev("run.failed", { ...ctx, agentRunId: agentRun.id, reason }).catch(() => undefined)
+        currentAgentRunId = null
         throw new PlanningStageError(stage, reason)
       }
 
       const runDir = assertSafeArtifactPath(artifactsRoot, `planning/${request.id}/${agentRun.id}`)
       const outputDir = path.join(runDir, "out")
       const promptFile = path.join(runDir, "prompt.md")
-      const policy = await resolvePolicy({ rulesDir, projectKey: request.project.key, role: def.role })
-      const skills = profile?.skills?.length ? await resolveSkillPaths(cli, profile.skills) : []
+      const policy = legacyPolicies.get(stage)
+      const selection = rulesMode === "on" ? selectStageContext(runContext, stage, def.role) : null
+      const skills = profile?.skills?.length ? await resolveSkillPaths(cli, profile.skills, rulesMode) : []
+      const skillContext: string[] = []
+      for (let index = 0; index < skills.length; index++) {
+        const skill = skills[index]
+        const source = rulesMode === "on" ? await copySkillResources(skill, path.join(runDir, "skills", String(index + 1))) : skill.path
+        skillContext.push(`- ${skill.id}: ${source}`)
+      }
       const earlier = stageResults.flatMap((r) => Object.values(r.artifacts).map((a) => `- ${a.path}`))
       const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
       const planningGuideLines =
@@ -554,13 +584,17 @@ export async function runPlanningPipeline(
         `Write exactly these files into ${outputDir}: ${def.files.join(", ")}. Write in the language of the request.`,
         "Do not edit, create or delete files anywhere else. Do not commit.",
         "",
-        ["Rules (follow every layer; later layers add to earlier ones):", ...policy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n"),
-        skills.length ? ["", "Skills: read each SKILL.md before you start and follow it:", ...skills.map((sk) => `- ${sk.id}: ${sk.path}`)].join("\n") : "",
+        selection ? selection.snapshotText : ["Rules (follow every layer; later layers add to earlier ones):", ...policy!.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n"),
+        skills.length ? ["", "Skills: read each SKILL.md before you start and follow it:", ...skillContext].join("\n") : "",
       ]
         .filter((l) => l !== "")
         .join("\n")
       await fsp.mkdir(outputDir, { recursive: true })
       await fsp.writeFile(promptFile, prompt)
+      const manifest = await writeArtifactAtomic(planDir, `rules-${stage}.json`, JSON.stringify(buildRulesManifest(runContext, {
+        stage, role: def.role, agentRunId: agentRun.id, selection, legacyPolicyDigest: policy?.sha256,
+      }), null, 2))
+      allArtifacts[`rules-${stage}.json`] = manifest
 
       const hb = setInterval(() => {
         db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { heartbeatAt: new Date() } }).catch(() => undefined)
@@ -625,10 +659,15 @@ export async function runPlanningPipeline(
 
       await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "succeeded", endedAt: new Date() } })
       await ev("run.completed", { ...ctx, agentRunId: agentRun.id, usage: outcome.usage ?? null })
+      currentAgentRunId = null
       stageResults.push({ stage, role: def.role, cli, artifacts: written })
     }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)
+    if (currentAgentRunId) {
+      await db.aiOfficeAgentRun.update({ where: { id: currentAgentRunId }, data: { status: "failed", endedAt: new Date(), errorKind: "crash" } }).catch(() => undefined)
+      await ev("run.failed", { stage: current, role: STAGE_DEFS[current].role, cli: cliFor(current), agentRunId: currentAgentRunId, reason: reason.slice(0, 500) }).catch(() => undefined)
+    }
     await ev("plan.failed", { stage: current, reason: reason.slice(0, 500) }).catch(() => undefined)
     throw err instanceof PlanningStageError ? err : new PlanningStageError(current, reason)
   } finally {

@@ -1,3 +1,5 @@
+import { captureRunContext, resolveRulesMode, readContextRevision, type RunContext } from "./run-context"
+import { runHostCommand } from "./process"
 import { loadTaskExecution } from "./task-execution"
 import { approvedScopeGrants } from "./human-decision"
 import { resolveTaskScope, filterSkillsByScope } from "./skill-scope"
@@ -905,12 +907,16 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     }
     assertValidTaskTransition(taskState, "QUEUED")
 
+    let previousContext: RunContext | undefined
+    let previousRunId: string | undefined
     let retryCheckpoint: { stage: ExecutionStage; sourceRunId: string } | undefined
     if (input.retry) {
       // A manual retry is a human decision and starts a fresh fix-cycle budget (the pipeline counts per task run);
       // final-review, no-change and Owner: human stops bound the waste.
       const latest = await tx.aiOfficeTaskRun.findFirst({ where: { taskId: task.id }, orderBy: { attempt: "desc" } })
       if (latest) {
+        previousRunId = latest.id
+        previousContext = (latest.policySnapshot as { runContext?: RunContext } | null)?.runContext
         const failure = await tx.aiOfficeEvent.findFirst({
           where: { taskId: task.id, runId: latest.id, type: { in: ["task.failed", "task.needs_input"] } },
           orderBy: { id: "desc" },
@@ -1036,7 +1042,7 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
 
     const project = await tx.aiOfficeProject.findUnique({
       where: { id: task.projectId },
-      select: { concurrencyLimit: true, key: true },
+      select: { concurrencyLimit: true, key: true, repoRoot: true },
     })
 
     const limit = project?.concurrencyLimit ?? 1
@@ -1109,14 +1115,6 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
       }
     }
 
-    // Atomic optimistic transition to QUEUED
-    // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
-    const updatedTask = await updateTaskStateWithVersion(tx, {
-      taskId: task.id,
-      expectedVersion: input.expectedVersion,
-      nextState: "QUEUED",
-    })
-
     // Create Task Run with idempotency key
     // Policy is frozen into the run; later edits to rule files never change a running task.
     const policy = await resolvePolicy({
@@ -1136,6 +1134,37 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
         projectKey: project?.key,
         role: r,
       })
+    const rulesMode = resolveRulesMode()
+    if (rulesMode === "on" && !project?.repoRoot) throw new Error("Missing project revision for enforce rules run")
+    const revision: Partial<Awaited<ReturnType<typeof readContextRevision>>> = rulesMode === "on"
+      ? await readContextRevision(project!.repoRoot, runHostCommand) : {}
+    const runContext = await captureRunContext({
+      mode: rulesMode,
+      rulesDir: path.dirname(resolveConfigPath("rules/global.md")),
+      projectId: task.projectId, taskId: task.id,
+      ...revision,
+      metadata: {
+        projectKey: project?.key,
+        projectPrefix: revision.projectPrefix,
+        allowedFiles: execution?.allowedFiles,
+        tags: execution?.tags, productCases: execution?.productCases,
+        requiresUi, touchesBackend: execution?.touchesBackend,
+        browserQaRequested: Boolean(task.browserQaRequested),
+      },
+      stages: wfSnapshot.stages.filter((s) => s.id !== "git" && s.gate !== "human").map((s) => ({
+        stage: s.id,
+        role: stageProfiles.find((p) => p.stage === s.id && p.enabled !== false)?.role ?? s.role ?? DEFAULT_ROLE[s.id as ExecutionStage] ?? task.assignedRole ?? "developer",
+      })),
+      previous: previousContext, sourceRunId: previousRunId,
+    })
+    // Atomic optimistic transition to QUEUED
+    // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
+    const updatedTask = await updateTaskStateWithVersion(tx, {
+      taskId: task.id,
+      expectedVersion: input.expectedVersion,
+      nextState: "QUEUED",
+    })
+
     const taskRun = await createTaskRun(tx, {
       ...input,
       profileSnapshot: profileSnapshot as unknown as Record<string, unknown>,
@@ -1144,6 +1173,8 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
         ...(input.policySnapshot ?? {}),
         policy,
         rolePolicies,
+        runContext,
+        schemaVersion: runContext.schemaVersion,
         ...(execution ? { execution } : {}),
         ...(retryCheckpoint ? { retryCheckpoint } : {}),
       },

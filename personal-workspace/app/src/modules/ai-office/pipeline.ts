@@ -1,3 +1,5 @@
+import { buildRulesManifest, captureRunContext, selectStageContext, copySkillResources, readContextRevision, type RunContext } from "./run-context"
+import type { RuleSelectionResult } from "./rule-selection"
 import type { TaskPlanItem } from "./validation"
 import { projectRelativeAppDir, resolveTaskDirectory } from "./task-execution"
 import { projectPathIn, resolveProjectDir } from "./project-dir"
@@ -13,7 +15,7 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { redactSecrets } from "./adapters/claude"
 import { writeStageRunLogs } from "./run-log-writer"
 import { EXECUTION_STAGES, type ExecutionStage, type StageRunner } from "./adapters/types"
-import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic } from "./artifacts"
+import { assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT, getPlanArtifactDir, readArtifact, writeArtifactAtomic, recordArtifactInDb } from "./artifacts"
 import { recordAuditLog } from "./audit"
 import { provisionProjectDb } from "./db-provision"
 import { mergeDependencyBranches } from "./dependency-merge"
@@ -370,6 +372,10 @@ ${plan.request.body ?? ""}`.trim())
 
   const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
   const execution = policySnapshot?.execution as TaskPlanItem | undefined
+  // Legacy runs remain readable and unverified; rollout changes never upgrade an active run.
+  const runContext = (policySnapshot?.runContext as RunContext | undefined) ?? await captureRunContext({
+    mode: "off", rulesDir: "", projectId, taskId, stages: [], metadata: { allowedFiles: execution?.allowedFiles },
+  })
   const workflowSnapshot = policySnapshot?.workflow as WorkflowSnapshot | undefined
   // Absent on runs started before per-role rules existed; those run without rule text as before.
   const rolePolicies = policySnapshot?.rolePolicies as Record<string, PolicySnapshot> | undefined
@@ -1064,6 +1070,18 @@ ${plan.request.body ?? ""}`.trim())
     }
 
     const rolePolicy = rolePolicies?.[role]
+    let selectedContext: RuleSelectionResult | undefined
+    if (runContext?.mode === "on") {
+      try {
+        if (runContext.projectId !== projectId || runContext.taskId !== taskId || runContext.schemaVersion !== 2) throw new Error("Frozen rules identity/schema mismatch")
+        const changed = await run("git", ["diff", "--name-only", "-z", runContext.baseCommit ?? "HEAD"], { cwd: wt.path })
+        const untracked = await run("git", ["ls-files", "--others", "--exclude-standard", "-z"], { cwd: wt.path })
+        if (changed.exitCode !== 0 || untracked.exitCode !== 0) throw new Error("Cannot determine changed paths for rule applicability")
+        selectedContext = selectStageContext(runContext, stage, role, [...changed.stdout.split("\0"), ...untracked.stdout.split("\0")].filter(Boolean))
+      } catch (error) {
+        return { done: true, state: await failTask(null, "blocked", `rules: ${error instanceof Error ? error.message : String(error)}`, ctx) }
+      }
+    }
     if (rolePolicies && !rolePolicy) {
       return { done: true, state: await failTask(null, "blocked", `no frozen rules for role '${role}' in this run`, ctx) }
     }
@@ -1110,7 +1128,15 @@ ${plan.request.body ?? ""}`.trim())
     let deltaReview: { prevReviewPath: string; callSitesPath: string } | null = null
     let verificationDir: string | undefined
     let browserContext = ""
+    const skillContext: (string | null)[] = []
     try {
+      for (let index = 0; index < skillCheck.resolved.length; index++) {
+        const skill = skillCheck.resolved[index]
+        const source = runContext?.mode === "on"
+          ? await copySkillResources(skill, path.join(contextDir ?? dir, `skill-${index + 1}`))
+          : contextDir ? await scopedArtifact(skill.path, contextDir, `skill-${index + 1}/SKILL.md`) : skill.path
+        skillContext.push(source ? `- ${skill.id} v${skill.version}: ${source}` : null)
+      }
       planContext = await planContextLines(stage, contextDir)
       evidence = execution ? await stageEvidence(stage, contextDir) : []
       reworkLines = await reworkContextLines(stage, contextDir)
@@ -1124,12 +1150,6 @@ ${plan.request.body ?? ""}`.trim())
       const reason = error instanceof Error ? error.message : String(error)
       return { done: true, state: await failTask(agentRunId, "blocked", `stage context: ${reason}`, ctx) }
     }
-    const skillContext = await Promise.all(skillCheck.resolved.map(async (skill, index) => {
-      const source = contextDir
-        ? await scopedArtifact(skill.path, contextDir, `skill-${index + 1}/SKILL.md`)
-        : skill.path
-      return source ? `- ${skill.id} v${skill.version}: ${source}` : null
-    }))
     const graphLines = isGraphStage(stage) ? graphPromptLines(graphInfo) : []
     // plan.md keeps the "awaiting approval" wording from import; the real approval lives in the DB, so the reviewer must see it.
     const approval = stage === "final-review"
@@ -1240,7 +1260,7 @@ ${execution.verification.join("\n")}` : "",
         stage === "implementation" && isFixRerun ? "For each review or test finding, find the root cause and fix every place with the same flaw inside the approved file scope (other endpoints, content types, call sites), not only the cited line, and add a test per finding. Do not write a test that can run unbounded (endless streams, loops) without a size or time limit." : "",
         stage === "implementation" ? "Start with the named files and task brief. Expand the search only to resolve a concrete dependency or missing detail. Optional: write `commit-message.md` with a one-line summary." : "",
         stage === "final-review" ? "final-review.md must contain a line `Verdict: approve` or `Verdict: changes`. Split findings into `## Must fix` (blocks acceptance: breaks an acceptance criterion, or an exploitable flaw reachable from the approved file scope) and `## Follow-up` (hardening, edge cases, anything a later task owns). Write `Verdict: changes` only when Must fix has at least one finding; if only Follow-up items remain, write `Verdict: approve` and list them under Follow-up with no `Owner:` line. Do not reverse a design choice made by an earlier fix when the task documents allow it. Under `Verdict: changes`, write every Must fix finding as a block the developer can act on without guessing: `File:` (one path inside the approved file scope), `Problem:` (what is wrong, with the line or evidence), `Fix:` (the exact change to make), `Type: docs|code|ui|security` (one value) and `Owner: developer`. Never criticise without a `Fix:`. If no change inside the approved file scope can fix it (plan wording, approvals, missing prerequisites, decisions), write `Owner: human`, say what the person must do, and add a `Scope: <path>` line for each extra file the fix needs. If every finding is `Owner: human`, the task stops instead of re-running the developer." : "",
-        rolePolicy
+        selectedContext ? selectedContext.snapshotText : rolePolicy
           ? ["Rules (follow every layer; later layers add to earlier ones):", ...rolePolicy.layers.map((l) => `### ${l.source}\n${l.text.trim()}`)].join("\n")
           : "",
         skillContext.length
@@ -1252,7 +1272,20 @@ ${execution.verification.join("\n")}` : "",
         .join("\n")
       await fsp.mkdir(outputDir, { recursive: true })
       await fsp.writeFile(promptFile, prompt)
-
+      try {
+        if (runContext) {
+          const revision = runContext.mode === "on" ? await readContextRevision(wt.path, run) : {}
+          const inputTreeHash = runContext.mode === "on" ? await snapshotWorktreeTree(wt.path) : null
+          if (runContext.mode === "on" && !inputTreeHash) throw new Error("Cannot bind stage input tree")
+          const manifest = await writeArtifactAtomic(dir, "rules-manifest.json", JSON.stringify(buildRulesManifest(runContext, {
+            ...revision, ...(inputTreeHash ? { inputTreeHash } : {}), taskRunId: opts.taskRunId, agentRunId, stage, role,
+            selection: selectedContext, legacyPolicyDigest: rolePolicy?.sha256,
+          }), null, 2))
+          await db.$transaction((tx) => recordArtifactInDb(tx, { taskId, producedByRunId: agentRunId, path: manifest.path, type: "application/json", sha256: manifest.sha256 }))
+        }
+      } catch (error) {
+        return { done: true, state: await failTask(agentRunId, "blocked", `rules manifest: ${error instanceof Error ? error.message : String(error)}`, ctx) }
+      }
       const runnerDone: Promise<Settled> = opts
             .runner({
               taskId,

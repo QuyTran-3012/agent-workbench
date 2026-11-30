@@ -366,3 +366,16 @@ describe("AI Office Contracts & Validation", () => {
     })
   })
 })
+
+describe("task rule metadata", () => {
+  it("bounds and deduplicates optional tags/product cases and rejects invalid risk", async () => {
+    const { TaskPlanItemSchema } = await import("./validation")
+    const base = { key: "TASK-1", title: "Task" }
+    expect(TaskPlanItemSchema.parse(base)).toMatchObject({ risk: "medium" })
+    expect(TaskPlanItemSchema.parse({ ...base, tags: [" React ", "react"], productCases: ["Upload", "upload"], risk: "low" }))
+      .toMatchObject({ tags: ["react"], productCases: ["upload"], risk: "low" })
+    for (const extra of [{ risk: "critical" }, { tags: [""] }, { productCases: ["x".repeat(81)] }, { tags: Array(33).fill("x") }]) {
+      expect(TaskPlanItemSchema.safeParse({ ...base, ...extra }).success).toBe(false)
+    }
+  })
+})

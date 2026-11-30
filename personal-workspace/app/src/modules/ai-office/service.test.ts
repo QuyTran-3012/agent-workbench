@@ -429,6 +429,31 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     }
   })
 
+  it("required rules failure rejects a new enforce run before queueing or creating it", async () => {
+    const contextModule = await import("./run-context")
+    const revision = vi.spyOn(contextModule, "readContextRevision").mockResolvedValue({ baseCommit: "a".repeat(40), inputTreeHash: "b".repeat(40), projectPrefix: "project" })
+    const capture = vi.spyOn(contextModule, "captureRunContext").mockRejectedValue(new Error("Required rules exceed budget"))
+    const executionModule = await import("./task-execution")
+    const execution = vi.spyOn(executionModule, "loadTaskExecution").mockResolvedValueOnce(parseAndValidateTasksJson(JSON.stringify([
+      { key: "TASK-1", title: "T", allowedFiles: ["project/app/new.ts"], tags: ["api"], productCases: ["payments"], risk: "high" },
+    ]))[0])
+    vi.stubEnv("AI_OFFICE_RULES_MODE", "on")
+    mockTx.aiOfficeProject.findUnique.mockResolvedValueOnce({ key: "project", repoRoot: "/repo/project", concurrencyLimit: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "blocked-rules", key: "TASK-1", title: "T", projectId: "prj-1", state: "APPROVED", version: 1, planId: "plan-1", plan: { id: "plan-1", planVersion: 1, digest: activeDigest } })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([{ action: "approve", taskIds: ["blocked-rules"] }])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTaskRun.create.mockClear()
+    mockTx.aiOfficeTask.updateMany.mockClear()
+    try {
+      await expect(startTaskService({ taskId: "blocked-rules", actorId: "user-1", expectedVersion: 1, idempotencyKey: "blocked-rules", profileSnapshot: { profiles: [] } })).rejects.toThrow(/budget/)
+      expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
+      expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
+      expect(capture).toHaveBeenCalledWith(expect.objectContaining({ mode: "on", projectId: "prj-1", taskId: "blocked-rules", metadata: expect.objectContaining({ tags: ["api"], productCases: ["payments"], allowedFiles: ["project/app/new.ts"] }) }))
+    } finally {
+      revision.mockRestore(); capture.mockRestore(); execution.mockRestore(); vi.unstubAllEnvs()
+    }
+  })
+
   it("Start stores policySnapshot.policy in the run and keeps existing snapshot keys", async () => {
     mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
       id: "task-4", projectId: "prj-1", state: "APPROVED", version: 1, planId: "plan-1",
@@ -458,6 +483,10 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     const saved = row as unknown as { policySnapshot: { workflow: unknown; policy: PolicySnapshot } }
     expect(saved.policySnapshot.workflow).toEqual({ id: "wf-1" })
     expect(saved.policySnapshot.policy.layers[0].layer).toBe("global")
+    expect(saved.policySnapshot).toMatchObject({ schemaVersion: 1, runContext: {
+      mode: "off", verification: "unverified", projectId: "prj-1", taskId: "task-4",
+      permissionSnapshot: { enforcementMode: "prompt-only" },
+    } })
     const byRole = (saved.policySnapshot as unknown as { rolePolicies: Record<string, PolicySnapshot> }).rolePolicies
     expect(byRole.auditor.layers.map((l) => l.source)).toEqual(["global.md", "security.md"])
     expect(byRole.developer.layers.map((l) => l.source)).toEqual(["global.md", "coding.md", "testing.md"])
@@ -1603,6 +1632,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         policySnapshot: expect.objectContaining({
           workflow: expect.objectContaining({ id: "backend-feature" }),
           retryCheckpoint: { stage: "verification", sourceRunId: "previous-run" },
+          runContext: expect.objectContaining({ delta: { sourceRunId: "previous-run", added: [], removed: [], changed: [] } }),
         }),
       }),
     }))

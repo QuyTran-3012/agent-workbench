@@ -192,6 +192,9 @@ export const TaskTransitionInputSchema = z.object({
 export const MAX_TASKS_JSON_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
 export const MAX_TASKS_PER_PLAN = 50
 
+const TaskMetadataListSchema = z.array(z.string().trim().min(1).max(80)).max(32)
+  .transform((values) => [...new Set(values.map((value) => value.toLowerCase()))])
+
 export const TaskPlanItemSchema = z.object({
   key: z
     .string()
@@ -229,6 +232,9 @@ export const TaskPlanItemSchema = z.object({
   workflow: z.string().min(1).optional(),
   requiresUi: z.boolean().optional(),
   touchesBackend: z.boolean().optional(),
+  tags: TaskMetadataListSchema.optional(),
+  productCases: TaskMetadataListSchema.optional(),
+  risk: z.enum(["low", "medium", "high"]).default("medium"),
   workflowReason: z.string().max(500).optional(),
 })
 
