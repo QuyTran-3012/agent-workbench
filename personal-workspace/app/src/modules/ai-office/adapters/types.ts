@@ -1,3 +1,4 @@
+import type { PermissionSnapshot } from "../execution-permissions"
 import type { ValidCli } from "../roles"
 import type { ErrorKind } from "../types"
 import type { CliUsage } from "./usage"
@@ -27,6 +28,8 @@ export interface StageRunRequest {
   outputDir: string
   /** Private directory of input copies for this agent run. */
   contextDir?: string
+  /** Backend-owned authorization; it does not imply native CLI filesystem/network isolation. */
+  permissionSnapshot?: PermissionSnapshot
   timeoutMs: number
   signal: AbortSignal
   /** Called once with the child pid right after spawn, so the caller can record it for kill/pause/cancel. */

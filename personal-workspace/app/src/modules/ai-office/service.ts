@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+import { capturePermissionSnapshots, PermissionPolicySchema, PermissionGrantSchema, PermissionDeniedError, loadPermissionState, assertPlatformAction, type PermissionSnapshot } from "./execution-permissions"
 import { captureRunContext, resolveRulesMode, readContextRevision, type RunContext } from "./run-context"
 import { runHostCommand } from "./process"
 import { loadTaskExecution } from "./task-execution"
@@ -1159,6 +1161,17 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
     })
     // Atomic optimistic transition to QUEUED
     // If called twice concurrently, only ONE call succeeds because expectedVersion increments!
+    const permissionState = await loadPermissionState(tx, task.projectId, task.id)
+    let permissionSnapshots: Record<string, PermissionSnapshot> | null = null
+    if (permissionState) {
+      if (!project?.repoRoot) throw new PermissionDeniedError("missing project cwd")
+      const trustedProfiles = await captureProfileSnapshot(tx, task.projectId)
+      permissionSnapshots = capturePermissionSnapshots(permissionState, trustedProfiles.profiles)
+      permissionSnapshots["platform:setup"] = assertPlatformAction(permissionSnapshots["platform:setup"], permissionState, {
+        capability: "start", action: input.retry ? "task.retry" : "task.start", target: task.id,
+        command: "pipeline", args: [input.retry ? "retry" : "start"], cwd: project.repoRoot,
+      })
+    }
     const updatedTask = await updateTaskStateWithVersion(tx, {
       taskId: task.id,
       expectedVersion: input.expectedVersion,
@@ -1175,6 +1188,9 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
         rolePolicies,
         runContext,
         schemaVersion: runContext.schemaVersion,
+        // Override client-supplied JSON even when no permissions policy exists.
+        permissionSnapshots,
+        permissionsVerification: permissionSnapshots ? "platform-actions" : "legacy-unverified",
         ...(execution ? { execution } : {}),
         ...(retryCheckpoint ? { retryCheckpoint } : {}),
       },
@@ -1712,5 +1728,59 @@ export async function getTaskByKeyOrIdService(keyOrId: string, client?: DbClient
         },
       },
     },
+  })
+}
+
+/** Session identity is resolved here; no actor, grant or policy from an agent body is trusted. */
+async function permissionSessionTask(taskId: string) {
+  const { requireAiOfficeUser, verifyTaskAccess } = await import("./access")
+  const user = await requireAiOfficeUser()
+  const access = await verifyTaskAccess(taskId, user)
+  if (access.error) throw new PermissionDeniedError("task access denied")
+  return { user, task: access.task }
+}
+
+/** Backend entry point for opt-in per-task policy. System and role ceilings cannot be configured here. */
+export async function configureTaskPermissionsService(input: {
+  taskId: string; project: import("./execution-permissions").Capability[]; task: import("./execution-permissions").Capability[]
+}) {
+  const { user, task } = await permissionSessionTask(input.taskId)
+  const policy = PermissionPolicySchema.parse({
+    schemaVersion: 1, projectId: task.projectId, taskId: task.id, actorId: user.id,
+    project: input.project, task: input.task,
+  })
+  await prisma.$transaction(async (tx) => {
+    await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "permissions.policy", payload: { source: "authenticated-session", actorId: user.id, policy } })
+    await recordAuditLog(tx, { actor: user.id, action: "permissions.policy", target: task.id, after: policy })
+  })
+  return policy
+}
+
+export async function grantTaskPermissionService(input: {
+  taskId: string; stage: string; role: string; capability: import("./execution-permissions").Capability;
+  action: string; target: string; actionDigest: string; expiresAt: string
+}) {
+  const { user, task } = await permissionSessionTask(input.taskId)
+  return prisma.$transaction(async (tx) => {
+    const state = await loadPermissionState(tx, task.projectId, task.id)
+    if (!state) throw new PermissionDeniedError("configure task policy first")
+    const grant = PermissionGrantSchema.parse({
+      schemaVersion: 1, grantId: randomUUID(), projectId: task.projectId, taskId: task.id,
+      actorId: state.policy.actorId, stage: input.stage, role: input.role, capability: input.capability,
+      action: input.action, target: input.target, actionDigest: input.actionDigest, expiresAt: input.expiresAt,
+    })
+    if (Date.parse(grant.expiresAt) <= Date.now()) throw new PermissionDeniedError("grant already expired")
+    await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "permissions.granted", payload: { source: "authenticated-session", actorId: user.id, grant } })
+    await recordAuditLog(tx, { actor: user.id, action: "permissions.granted", target: task.id, after: grant })
+    return grant
+  })
+}
+
+export async function revokeTaskPermissionService(input: { taskId: string; grantId: string }) {
+  const { user, task } = await permissionSessionTask(input.taskId)
+  if (!input.grantId) throw new PermissionDeniedError("missing grant ID")
+  await prisma.$transaction(async (tx) => {
+    await recordEvent(tx, { projectId: task.projectId, taskId: task.id, type: "permissions.revoked", payload: { source: "authenticated-session", actorId: user.id, grantId: input.grantId } })
+    await recordAuditLog(tx, { actor: user.id, action: "permissions.revoked", target: task.id, after: { grantId: input.grantId } })
   })
 }

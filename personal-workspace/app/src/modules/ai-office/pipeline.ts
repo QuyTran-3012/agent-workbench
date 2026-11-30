@@ -1,3 +1,7 @@
+import { assertPlatformAction, checkProcessPermission, loadPermissionState, PermissionDeniedError, type Capability, type PermissionGuard, type PermissionSnapshot, type PlatformAction } from "./execution-permissions"
+import { buildClaudeArgv } from "./adapters/claude"
+import { buildAgyArgv } from "./adapters/agy"
+import { buildCodexArgv } from "./adapters/codex"
 import { buildRulesManifest, captureRunContext, selectStageContext, copySkillResources, readContextRevision, type RunContext } from "./run-context"
 import type { RuleSelectionResult } from "./rule-selection"
 import type { TaskPlanItem } from "./validation"
@@ -41,7 +45,7 @@ import {
   writeInputRequestArtifact,
   type InputRequest,
 } from "./input-request"
-import { SandboxUnverifiedError, killOwnedProcessTree, runHostCommand, runNodeScript, type HostCommandRunner } from "./process"
+import { SandboxUnverifiedError, withStageProcessPermission, killOwnedProcessTree, runHostCommand, runNodeScript, type HostCommandRunner } from "./process"
 import { ConcurrencyVersionError, updateTaskStateWithVersion } from "./repository"
 import { captureProfileSnapshot, type ProfileSnapshot, type ProfileSnapshotItem } from "./roles"
 import type { PolicySnapshot } from "./policy"
@@ -273,13 +277,37 @@ export async function runTaskPipeline(
   opts: PipelineOptions,
   deps: PipelineDeps = {}
 ): Promise<{ finalState: TaskState }> {
-  const run = deps.run ?? runHostCommand
-  const runScript = deps.runNodeScript ?? runNodeScript
+  const rawRun = deps.run ?? runHostCommand
+  const rawRunScript = deps.runNodeScript ?? runNodeScript
+  // All platform subprocesses, including injected runners, pass the same authorization seam.
+  let platformStage = "setup"
+  const run: HostCommandRunner = async (binary, args, options) => {
+    const guard = permissionGuard(binary === "docker" ? (platformStage === "deployment" ? "deploy" : "database") : "git",
+      `platform.${binary}`, `${binary}:${options.cwd}`, `platform:${platformStage}`)
+    await checkProcessPermission(guard, { command: binary, args, cwd: options.cwd, input: options.input, env: options.env })
+    return rawRun(binary, args, { ...options, permissionGuard: guard })
+  }
+  const runScript: typeof runNodeScript = async (script, args, options) => {
+    const guard = permissionGuard("script", "platform.script", script, activeAgentStage ?? `platform:${platformStage}`)
+    await checkProcessPermission(guard, { command: process.execPath, args: [script, ...args], cwd: options.cwd, env: options.env })
+    return rawRunScript(script, args, { ...options, permissionGuard: guard })
+  }
+  let activeAgentStage: string | undefined
   const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
-  const prepare = deps.prepareWorktree ?? prepareWorktree
+  const rawPrepare = deps.prepareWorktree ?? prepareWorktree
+  const prepare: typeof prepareWorktree = async (cwd, signal) => {
+    await checkAction(`platform:${platformStage}`, { capability: "script", action: "platform.prepare", target: cwd,
+      command: "prepare-worktree", args: [], cwd })
+    return rawPrepare(cwd, signal)
+  }
   const commit = deps.commit ?? commitTaskBranch
   const provisionDb = deps.provisionProjectDb ?? provisionProjectDb
-  const syncDb = deps.syncDevDb ?? syncDevDb
+  const rawSyncDb = deps.syncDevDb ?? syncDevDb
+  const syncDb: typeof syncDevDb = async (input) => {
+    await checkAction(`platform:${platformStage}`, { capability: "database", action: "platform.database-sync", target: input.db.key,
+      command: "sync-database", args: [input.appDirInMain, JSON.stringify(input.approvedMigrations ?? [])], cwd: input.appDirInMain })
+    return rawSyncDb(input)
+  }
   const writeEnv = deps.writeEnvFiles ?? writeEnvFiles
   const storageRoot =
     deps.storageRoot ??
@@ -379,6 +407,20 @@ ${plan.request.body ?? ""}`.trim())
 
   const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
   const execution = policySnapshot?.execution as TaskPlanItem | undefined
+  const permissionSnapshots = policySnapshot?.permissionSnapshots as Record<string, PermissionSnapshot> | null | undefined
+  function permissionGuard(capability: Capability, action: string, target: string, key: string): PermissionGuard | undefined {
+    if (!permissionSnapshots) return undefined // explicit legacy compatibility, not native isolation
+    const snapshot = permissionSnapshots[key]
+    if (!snapshot || snapshot.identity.projectId !== projectId || snapshot.identity.taskId !== taskId) {
+      throw new PermissionDeniedError(`missing or mismatched permission snapshot: ${key}`)
+    }
+    return { snapshot, action: { capability, action, target }, readCurrent: () => loadPermissionState(db, projectId, taskId) }
+  }
+  async function checkAction(key: string, action: PlatformAction) {
+    const guard = permissionGuard(action.capability, action.action, action.target, key)
+    if (guard) return assertPlatformAction(guard.snapshot, await guard.readCurrent(), action)
+  }
+
   // Legacy runs remain readable and unverified; rollout changes never upgrade an active run.
   const runContext = (policySnapshot?.runContext as RunContext | undefined) ?? await captureRunContext({
     mode: "off", rulesDir: "", projectId, taskId, stages: [], metadata: { allowedFiles: execution?.allowedFiles },
@@ -1094,6 +1136,7 @@ ${plan.request.body ?? ""}`.trim())
   const sharedBranch = integrationBranchOf(project)
 
   async function executeStage(stage: ExecutionStage): Promise<StageStep> {
+    platformStage = "setup"
     const before = await readTask()
     if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
     if (before.state !== STAGE_STATE[stage]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE[stage]))
@@ -1111,6 +1154,10 @@ ${plan.request.body ?? ""}`.trim())
       return { done: true, state: await failTask(null, "blocked", `missing role for required stage '${stage}'`, ctx) }
     }
 
+    activeAgentStage = stage
+    if (permissionSnapshots && permissionSnapshots[stage]?.identity.role !== role) {
+      return { done: true, state: await failTask(null, "blocked", "permission role snapshot mismatch", ctx) }
+    }
     const rolePolicy = rolePolicies?.[role]
     let selectedContext: RuleSelectionResult | undefined
     if (runContext?.mode === "on") {
@@ -1161,6 +1208,13 @@ ${plan.request.body ?? ""}`.trim())
     const loopCtx = stage === "implementation" ? await loopContextFor() : { bug: "", fullReport: "", failedStage: null }
     const bug = loopCtx.bug
     const contextDir = cli === "agy" ? path.join(dir, "context") : undefined
+    const checkStageArtifacts = () => checkAction(stage, { capability: "artifacts", action: "stage.artifacts", target: dir,
+      command: "write-artifacts", args: [outputDir, contextDir ?? ""], cwd: projectPath })
+    try {
+      await checkStageArtifacts()
+    } catch (error) {
+      return { done: true, state: await failTask(agentRunId, "blocked", error instanceof Error ? error.message : String(error), ctx) }
+    }
     if (contextDir) await fsp.mkdir(contextDir, { recursive: true })
     const verification = stage === "verification" ? execution?.verificationScripts : undefined
     const configuredBrowser = stage === "browser-qa" ? execution?.browserQa : undefined
@@ -1280,6 +1334,7 @@ ${plan.request.body ?? ""}`.trim())
           } catch (error) {
             result = { script, exitCode: -1, stdout: "", stderr: "", error: redactSecrets(error instanceof Error ? error.message : String(error)) }
           }
+          await checkStageArtifacts()
           const receipt = await createVerificationReceipt({
             binding: { ...receiptBinding, treeHash: inputTreeHash }, index, npmCli, result, startedAt,
             endedAt: new Date().toISOString(), durationMs, outputTreeHash: await snapshotWorktreeTree(wt.path), receiptDir,
@@ -1349,6 +1404,7 @@ ${execution.verification.join("\n")}` : "",
       ]
         .filter(Boolean)
         .join("\n")
+      await checkStageArtifacts()
       await fsp.mkdir(outputDir, { recursive: true })
       await fsp.writeFile(promptFile, prompt)
       try {
@@ -1365,8 +1421,22 @@ ${execution.verification.join("\n")}` : "",
       } catch (error) {
         return { done: true, state: await failTask(agentRunId, "blocked", `rules manifest: ${error instanceof Error ? error.message : String(error)}`, ctx) }
       }
+      const stageRequest = {
+        taskId, taskRunId: opts.taskRunId, agentRunId, stage, role, cli,
+        model: profile?.model ?? undefined, effort: profile?.effort ?? undefined,
+        cwd: projectPath, promptFile, outputDir, contextDir, timeoutMs: stageTimeoutMs, signal: ac.signal,
+        onSpawn: (pid: number) => {
+          pidWrite = db.aiOfficeAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)
+        },
+      }
+      const argv = { claude: buildClaudeArgv, agy: buildAgyArgv, codex: buildCodexArgv }[cli](stageRequest)
+      const permissionSnapshot = await checkAction(stage, {
+        capability: "start", action: "stage.start", target: projectPath,
+        command: argv[0], args: argv.slice(1), cwd: projectPath,
+      })
       const runnerDone: Promise<Settled> = scripted
         ? (async (): Promise<Settled> => {
+            await checkStageArtifacts()
             await writeScriptedVerificationArtifacts(outputDir, receipts, DEFAULT_ROLE[nextStageInChain(stage) ?? "git"] ?? "git-manager")
             const outcome: Awaited<ReturnType<StageRunner>> = {
               exitCode: 0, timedOut: false, stdoutTail: "scripted verification: runner receipts",
@@ -1375,26 +1445,8 @@ ${execution.verification.join("\n")}` : "",
             await recordUsage(db, agentRunId, outcome.usage)
             return { outcome }
           })().catch((error): Settled => ({ error }))
-        : opts.runner({
-              taskId,
-              taskRunId: opts.taskRunId,
-              agentRunId,
-              stage,
-              role,
-              cli,
-              model: profile?.model ?? undefined,
-              effort: profile?.effort ?? undefined,
-              cwd: projectPath,
-              promptFile,
-              outputDir,
-              contextDir,
-              timeoutMs: stageTimeoutMs,
-              signal: ac.signal,
-              // Record the pid at spawn so killOwnedProcessTree can find the process.
-              onSpawn: (pid) => {
-                pidWrite = db.aiOfficeAgentRun.update({ where: { id: agentRunId }, data: { pid } }).catch(() => undefined)
-              },
-            })
+        : withStageProcessPermission(permissionGuard("start", "stage.start", projectPath, stage), cli,
+            () => opts.runner({ ...stageRequest, permissionSnapshot }))
             .then(
               async (outcome): Promise<Settled> => {
                 await recordUsage(db, agentRunId, outcome.usage)
@@ -1414,6 +1466,8 @@ ${execution.verification.join("\n")}` : "",
         await pidWrite
         killed = exited ? undefined : ((await killOwnedProcessTree(db, agentRunId).catch(() => undefined)), "kill_failed")
       }
+    } catch (error) {
+      settled = { error }
     } finally {
       clearInterval(timer)
       opts.signal.removeEventListener("abort", onExternalAbort)
@@ -1431,6 +1485,11 @@ ${execution.verification.join("\n")}` : "",
             ? settled.error.message
             : String(settled.error)
           : undefined
+    try {
+      await checkStageArtifacts()
+    } catch (error) {
+      return { done: true, state: await failTask(agentRunId, "blocked", error instanceof Error ? error.message : String(error), ctx) }
+    }
     await writeStageRunLogs({
       runDir: dir,
       outputDir,
@@ -1445,7 +1504,7 @@ ${execution.verification.join("\n")}` : "",
 
     if ("error" in settled) {
       const e = settled.error
-      const kind: ErrorKind = e instanceof SandboxUnverifiedError ? "blocked" : "crash"
+      const kind: ErrorKind = e instanceof SandboxUnverifiedError || e instanceof PermissionDeniedError ? "blocked" : "crash"
       return { done: true, state: await failTask(agentRunId, kind, e instanceof Error ? e.message : "runner error", ctx) }
     }
     const { outcome } = settled
@@ -1566,6 +1625,7 @@ ${execution.verification.join("\n")}` : "",
     }
     let state: TaskState
     try {
+      await checkStageArtifacts()
       state = await completeStage()
     } catch (e) {
       if (e instanceof ControlInterrupt) e.agentRunId = agentRunId
@@ -1656,6 +1716,8 @@ ${execution.verification.join("\n")}` : "",
   }
 
   async function executeGitStage(): Promise<StageStep> {
+    platformStage = "git"
+    activeAgentStage = undefined
     const before = await readTask()
     if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
     if (before.state !== STAGE_STATE["git"]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE["git"]))
@@ -1714,6 +1776,8 @@ ${execution.verification.join("\n")}` : "",
     }
 
     try {
+      await checkAction("platform:git", { capability: "git", action: "platform.commit", target: wt.branch,
+        command: "commit-task", args: [wt.branch, sharedBranch ?? project.defaultBranch, commitMessage], cwd: wt.path })
       const { sha, report } = await commit({
         worktreePath: wt.path,
         branch: wt.branch,
@@ -1741,7 +1805,7 @@ ${execution.verification.join("\n")}` : "",
       if (e instanceof OutsideProjectError) {
         decision = await loopOrFail(`git: ${e.message}`)
       } else {
-        const kind: ErrorKind = e instanceof ProtectedBranchError ? "blocked" : "crash"
+        const kind: ErrorKind = e instanceof ProtectedBranchError || e instanceof PermissionDeniedError ? "blocked" : "crash"
         decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
       }
     }
@@ -1835,6 +1899,14 @@ ${execution.verification.join("\n")}` : "",
     if (!["RUNNING", "VERIFYING", "REVIEWING"].includes(cur.state)) return { finalState: cur.state as TaskState }
 
     try {
+      await checkAction("platform:setup", {
+        capability: "start", action: "pipeline.start", target: taskId,
+        command: "pipeline", args: [opts.taskRunId], cwd: project.repoRoot,
+      })
+      await checkAction("platform:setup", {
+        capability: "artifacts", action: "platform.artifacts", target: path.join(opts.artifactsRoot, taskId),
+        command: "write-artifacts", args: [], cwd: opts.artifactsRoot,
+      })
       const checkpoint = policySnapshot?.retryCheckpoint as { stage?: string } | undefined
       if (checkpoint?.stage && checkpoint.stage !== "implementation") {
         if (!cur.worktreePath || !cur.branch) throw new Error("Missing worktree for the failed stage")
@@ -1898,6 +1970,8 @@ ${execution.verification.join("\n")}` : "",
      */
     async function integrateCompletedTask(): Promise<void> {
       if (!sharedBranch) return
+      platformStage = "push"
+      activeAgentStage = undefined
       const record = (type: string, payload: Record<string, unknown>) =>
         db.$transaction((tx) => ev(tx, type, payload)).catch(() => undefined)
       const stageEvent = (type: "run.started" | "run.completed" | "run.failed", stage: "push" | "deployment", extra: Record<string, unknown> = {}) =>
@@ -1908,6 +1982,8 @@ ${execution.verification.join("\n")}` : "",
       let result: Awaited<ReturnType<typeof integrateTask>>
       try {
         const work = async () => {
+          await checkAction("platform:push", { capability: "git", action: "platform.integrate", target: sharedBranch,
+            command: "integrate-task", args: [wt.branch, sharedBranch, "origin"], cwd: project.repoRoot })
           integrationWt = await (deps.ensureIntegrationWorktree ?? ensureIntegrationWorktree)({
             repoRoot: project.repoRoot,
             worktreesRoot: opts.worktreesRoot,
@@ -2005,6 +2081,16 @@ ${execution.verification.join("\n")}` : "",
         return
       }
       await stageEvent("run.started", "deployment")
+      platformStage = "deployment"
+      try {
+        await checkAction("platform:deployment", { capability: "deploy", action: "platform.deploy", target: deployCfg.projectName,
+          command: "deploy-project", args: [JSON.stringify(deployCfg), result.sha], cwd: integrationWt })
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        await record("task.deployment_failed", { reason })
+        await stageEvent("run.failed", "deployment", { reason })
+        return
+      }
       const outcome = await (deps.deployProject ?? deployProject)({
         project: { id: project.id, key: project.key, repoRoot: project.repoRoot },
         ...deployInput,
@@ -2030,6 +2116,9 @@ ${execution.verification.join("\n")}` : "",
         return null
       }
       try {
+        platformStage = "preflight"
+        await checkAction("platform:preflight", { capability: "database", action: "platform.database", target: project.key,
+          command: "provision-database", args: [project.key], cwd: project.repoRoot })
         const safeSubdir = (base: string, rel: string) =>
           rel === "." || rel === "" ? base : assertSafeArtifactPath(base, rel.replace(/\/+$/, ""))
         // project.repoRoot is already the project folder in the main checkout (projectDir is its prefix inside the repo).
@@ -2174,6 +2263,8 @@ ${execution.verification.join("\n")}` : "",
           )
         }
 
+        await checkAction("platform:preflight", { capability: "database", action: "platform.database-env", target: projectDb.key,
+          command: "write-database-env", args: [appDirInMain], cwd: appDirInWorktree })
         const envResult = await writeEnv({
           db: projectDb,
           appDirInWorktree,
@@ -2231,6 +2322,7 @@ ${execution.verification.join("\n")}` : "",
     return { finalState: (await readTask()).state as TaskState }
   } catch (err) {
     if (err instanceof ControlInterrupt) return { finalState: await handleControl(err.control, err.agentRunId) }
+    if (err instanceof PermissionDeniedError) return { finalState: await failTask(null, "blocked", err.message) }
     if (err instanceof ConcurrencyVersionError) {
       const t = await readTask()
       if (isControl(t.state)) return { finalState: await handleControl(t.state, null) }

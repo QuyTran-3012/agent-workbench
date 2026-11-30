@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { Capability } from "./execution-permissions"
 import { type PrismaTransactionClient } from "./events"
 import { isValidSelection, modelsFor } from "./model-catalog"
 
@@ -243,4 +244,26 @@ export async function captureProfileSnapshot(
     projectId: projectId ?? null,
     profiles: effective,
   }
+}
+
+/** Role ceilings apply even to misconfigured profiles; skills are deliberately absent. */
+export function rolePermissionLimits(stage: string, role: string): Capability[] {
+  if (role === "platform" && ["setup", "git", "push", "deployment", "preflight"].includes(stage)) return ["start", "artifacts", "fs.read", "fs.write", "network", "git", "database", "deploy", "script"]
+  const base: Capability[] = ["start", "artifacts", "fs.read"]
+  if (stage === "implementation" && role === "developer") return [...base, "fs.write", "script", "network"]
+  if (stage === "git" && role === "git-manager") return [...base, "git"]
+  if (["verification", "browser-qa"].includes(stage)) return [...base, "script", "network"]
+  return base
+}
+
+/** Profile requests are declarations, not grants. Never consult skills or another stage's profile. */
+export function requestedRoleCapabilities(stage: string, p: Record<string, unknown>): Capability[] {
+  const requested: Capability[] = ["start", "artifacts"]
+  if (p.fs === "read" || p.fs === "read_write") requested.push("fs.read")
+  if (p.fs === "read_write") requested.push("fs.write")
+  if (p.git === true) requested.push("git")
+  if (p.network === true) requested.push("network")
+  if (p.deploy === true) requested.push("deploy")
+  if (p.script === true || ["verification", "browser-qa"].includes(stage)) requested.push("script")
+  return requested
 }

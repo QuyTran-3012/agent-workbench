@@ -1,3 +1,6 @@
+import { CAPABILITIES, actionDigest, type PermissionState, type PlatformAction } from "./execution-permissions"
+import { capturePermissionSnapshots } from "./execution-permissions"
+import { buildClaudeArgv } from "./adapters/claude"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
@@ -3096,5 +3099,69 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(prompts.security).toContain("Type: docs|code|ui|security")
       expect(prompts["final-review"]).toContain("Type: docs|code|ui|security")
     })
+  })
+})
+
+describe("pipeline permission checkpoints", () => {
+  it("blocks a denied platform start before worktree setup or runner dispatch", async () => {
+    const h = makeDb()
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p1", taskId: "t1", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    h.get().taskRuns[0].policySnapshot = { permissionSnapshots: capturePermissionSnapshots(state, []) }
+    h.get().events.push({ projectId: "p1", taskId: "t1", type: "permissions.policy", payload: { source: "authenticated-session", actorId: "human", policy: state.policy } })
+    const ensureWorktree = vi.fn()
+    const runner = vi.fn()
+    expect((await go(h, runner, { ensureWorktree })).finalState).toBe("FAILED")
+    expect(ensureWorktree).not.toHaveBeenCalled()
+    expect(runner).not.toHaveBeenCalled()
+    expect(commit).not.toHaveBeenCalled()
+    expect(events.find((e) => e.type === "task.failed")?.payload.errorKind).toBe("blocked")
+  })
+  it.each(["revoked", "active", "artifacts-revoked"])("rechecks stage grants at dispatch and artifact persistence (%s)", async (status) => {
+    const revoked = status === "revoked"
+    const h = makeDb()
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p1", taskId: "t1", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const profiles = [{ stage: "implementation", role: "developer", enabled: true, permissions: { fs: "read_write" } }]
+    const snapshots = capturePermissionSnapshots(state, profiles)
+    h.get().taskRuns[0].policySnapshot = { permissionSnapshots: snapshots }
+    const authEvent = (type: string, payload: object) => ({ projectId: "p1", taskId: "t1", type, payload: { source: "authenticated-session", actorId: "human", ...payload } })
+    h.get().events.push(authEvent("permissions.policy", { policy: state.policy }))
+    const allow = (key: string, action: PlatformAction) => {
+      const grant = { schemaVersion: 1, ...snapshots[key].identity, grantId: `g${h.get().events.length}`, capability: action.capability, action: action.action, target: action.target, actionDigest: actionDigest(snapshots[key], action), expiresAt: "2099-01-01T00:00:00Z" }
+      h.get().events.push(authEvent("permissions.granted", { grant }))
+      return grant
+    }
+    allow("platform:setup", { capability: "start", action: "pipeline.start", target: "t1", command: "pipeline", args: ["r1"], cwd: "/repo" })
+    allow("platform:setup", { capability: "artifacts", action: "platform.artifacts", target: path.join(tmp, "art", "t1"), command: "write-artifacts", args: [], cwd: path.join(tmp, "art") })
+    allow("platform:setup", { capability: "git", action: "platform.git", target: "git:/repo", command: "git", args: ["-C", "/repo", "rev-parse", "--show-prefix"], cwd: "/repo" })
+    allow("platform:setup", { capability: "script", action: "platform.prepare", target: path.join(tmp, "wt"), command: "prepare-worktree", args: [], cwd: path.join(tmp, "wt") })
+    allow("platform:preflight", { capability: "database", action: "platform.database", target: "proj", command: "provision-database", args: ["proj"], cwd: "/repo" })
+    allow("platform:preflight", { capability: "database", action: "platform.database-sync", target: "proj", command: "sync-database", args: ["/repo/app", "[]"], cwd: "/repo/app" })
+    allow("platform:preflight", { capability: "database", action: "platform.database-env", target: "proj", command: "write-database-env", args: ["/repo/app"], cwd: path.join(tmp, "wt", "app") })
+    const dir = path.join(tmp, "art", "t1", "ar-1")
+    const artifactGrant = allow("implementation", { capability: "artifacts", action: "stage.artifacts", target: dir, command: "write-artifacts", args: [path.join(dir, "out"), ""], cwd: path.join(tmp, "wt") })
+    const argv = buildClaudeArgv({ taskId: "t1", taskRunId: "r1", agentRunId: "ar-1", stage: "implementation", role: "developer", cli: "claude", cwd: path.join(tmp, "wt"), promptFile: path.join(dir, "prompt.md"), outputDir: path.join(dir, "out"), timeoutMs: 100, signal: new AbortController().signal })
+    const grant = allow("implementation", { capability: "start", action: "stage.start", target: path.join(tmp, "wt"), command: argv[0], args: argv.slice(1), cwd: path.join(tmp, "wt") })
+    if (revoked) h.get().events.push(authEvent("permissions.revoked", { grantId: grant.grantId }))
+    const runner = vi.fn().mockImplementation(async () => {
+      if (status === "artifacts-revoked") h.get().events.push(authEvent("permissions.revoked", { grantId: artifactGrant.grantId }))
+      return { exitCode: 1, timedOut: false, stdoutTail: "intentional fixture stop" }
+    })
+    const result = await go(h, runner)
+    expect(result.finalState).toBe("FAILED")
+    if (revoked) {
+      expect(runner).not.toHaveBeenCalled()
+      expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({ stage: "implementation", errorKind: "blocked", reason: expect.stringContaining("current grant") })
+    } else {
+      expect(runner).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ permissionSnapshot: expect.objectContaining({
+        actionDigest: grant.actionDigest, grantRefs: [grant.grantId], expiresAt: grant.expiresAt, hostMode: true,
+      }) }))
+      expect(argv).toContain("--dangerously-skip-permissions")
+      if (status === "artifacts-revoked") {
+        expect(fs.existsSync(path.join(dir, "stdout.log"))).toBe(false)
+        expect(events.findLast((e) => e.type === "task.failed")?.payload.errorKind).toBe("blocked")
+      }
+    }
+    expect(h.get().agentRuns).toHaveLength(1)
+    expect(snapshots.implementation.capabilities["fs.write"].enforcementMode).toBe("prompt-only")
   })
 })

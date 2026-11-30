@@ -1,3 +1,7 @@
+import { CAPABILITIES, actionDigest, type PermissionState } from "./execution-permissions"
+import { capturePermissionSnapshots } from "./execution-permissions"
+import { requireAiOfficeUser, verifyTaskAccess } from "./access"
+vi.mock("./access", () => ({ requireAiOfficeUser: vi.fn(), verifyTaskAccess: vi.fn() }))
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -15,6 +19,9 @@ import {
 import { parseAndValidateTasksJson } from "./validation"
 import {
   applyDependencyMapService,
+  configureTaskPermissionsService,
+  grantTaskPermissionService,
+  revokeTaskPermissionService,
   approveDesignService,
   approvePlanService,
   ConcurrencyLimitExceededError,
@@ -477,11 +484,12 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     await startTaskService({
       taskId: "task-4", actorId: "user-1", expectedVersion: 1, idempotencyKey: "key-4",
       profileSnapshot: { profiles: [] },
-      policySnapshot: { workflow: { id: "wf-1" } },
+      policySnapshot: { workflow: { id: "wf-1" }, permissionSnapshots: { forged: { effective: [...CAPABILITIES] } } },
     })
 
     const saved = row as unknown as { policySnapshot: { workflow: unknown; policy: PolicySnapshot } }
     expect(saved.policySnapshot.workflow).toEqual({ id: "wf-1" })
+    expect(saved.policySnapshot).toMatchObject({ permissionSnapshots: null, permissionsVerification: "legacy-unverified" })
     expect(saved.policySnapshot.policy.layers[0].layer).toBe("global")
     expect(saved.policySnapshot).toMatchObject({ schemaVersion: 1, runContext: {
       mode: "off", verification: "unverified", projectId: "prj-1", taskId: "task-4",
@@ -1174,7 +1182,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
             })),
           },
           aiOfficeAuditLog: { create: vi.fn().mockResolvedValue({}) },
-          aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+          aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }), findMany: vi.fn().mockResolvedValue([]) },
         }
 
         return {
@@ -1275,7 +1283,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
           })),
         },
         aiOfficeAuditLog: { create: vi.fn().mockResolvedValue({}) },
-        aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+        aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }), findMany: vi.fn().mockResolvedValue([]) },
       }
 
       const mockDbRace = {
@@ -1969,5 +1977,63 @@ describe("Cross-plan dependency map & removal services (fake Prisma)", () => {
 
     expect(result.added).toHaveLength(crossMap.length)
     expect(result.skipped).toEqual([])
+  })
+})
+
+describe("trusted permission services", () => {
+  beforeEach(() => {
+    vi.mocked(requireAiOfficeUser).mockResolvedValue({ id: "session-human", role: "admin" } as never)
+    vi.mocked(verifyTaskAccess).mockResolvedValue({ task: { id: "permission-task", projectId: "prj-1" }, project: { id: "prj-1" } } as never)
+    mockTx.aiOfficeEvent.findMany.mockReset().mockResolvedValue([])
+    mockTx.aiOfficeEvent.create.mockClear()
+    mockTx.aiOfficeAuditLog.create.mockClear()
+  })
+  it("policy actor comes from the authenticated session, never a forged body actor", async () => {
+    const input = { taskId: "permission-task", project: [...CAPABILITIES], task: [...CAPABILITIES], actorId: "agent" }
+    const policy = await configureTaskPermissionsService(input)
+    expect(policy.actorId).toBe("session-human")
+    expect(mockTx.aiOfficeEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      type: "permissions.policy", payload: expect.objectContaining({ source: "authenticated-session", actorId: "session-human", policy }),
+    }) }))
+  })
+  it("grant identity is server-bound and revocation is audited", async () => {
+    const policy = { schemaVersion: 1, projectId: "prj-1", taskId: "permission-task", actorId: "session-human", project: [...CAPABILITIES], task: [...CAPABILITIES] }
+    mockTx.aiOfficeEvent.findMany.mockResolvedValue([{ projectId: "prj-1", taskId: "permission-task", type: "permissions.policy", payload: { source: "authenticated-session", actorId: "session-human", policy } }])
+    const grant = await grantTaskPermissionService({ taskId: "permission-task", stage: "git", role: "platform", capability: "git", action: "commit", target: "feature", actionDigest: "a".repeat(64), expiresAt: "2099-01-01T00:00:00Z" })
+    expect(grant).toMatchObject({ actorId: "session-human", projectId: "prj-1", taskId: "permission-task" })
+    await revokeTaskPermissionService({ taskId: "permission-task", grantId: grant.grantId })
+    expect(mockTx.aiOfficeAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ actor: "session-human", action: "permissions.revoked" }) }))
+  })
+  it("does not issue grants when task access is denied", async () => {
+    vi.mocked(verifyTaskAccess).mockResolvedValueOnce({ error: Response.json({}, { status: 403 }) })
+    await expect(configureTaskPermissionsService({ taskId: "permission-task", project: [...CAPABILITIES], task: [...CAPABILITIES] })).rejects.toThrow(/access denied/)
+    expect(mockTx.aiOfficeEvent.create).not.toHaveBeenCalled()
+  })
+  it.each([false, true])("checks current grants before queueing (retry=%s)", async (retry) => {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "prj-1", taskId: "permission-task", actorId: "session-human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshot = capturePermissionSnapshots(state, [])["platform:setup"]
+    const invocation = { capability: "start" as const, action: retry ? "task.retry" : "task.start", target: "permission-task", command: "pipeline", args: [retry ? "retry" : "start"], cwd: "/repo" }
+    const grant = { schemaVersion: 1, ...snapshot.identity, grantId: "revoked", capability: "start", action: invocation.action, target: invocation.target, actionDigest: actionDigest(snapshot, invocation), expiresAt: "2099-01-01T00:00:00Z" }
+    mockTx.aiOfficeEvent.findMany.mockImplementation(async ({ where }: { where: { type: unknown } }) => typeof where.type === "object" ? [
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.policy", payload: { source: "authenticated-session", actorId: "session-human", policy: state.policy } },
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.granted", payload: { source: "authenticated-session", actorId: "session-human", grant } },
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.revoked", payload: { source: "authenticated-session", actorId: "session-human", grantId: "revoked" } },
+    ] : [])
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockReset().mockResolvedValue({ id: "permission-task", projectId: "prj-1", state: retry ? "FAILED" : "APPROVED", version: 1, planId: "plan-1", workflowId: "small-change", plan: { status: "active", planVersion: 1, digest: "a".repeat(64) } })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValue([{ action: "approve", taskIds: ["permission-task"] }])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue(null)
+    mockTx.aiOfficeProject.findUnique.mockResolvedValue({ repoRoot: "/repo", key: "proj", concurrencyLimit: 10 })
+    mockTx.aiOfficeTask.count.mockResolvedValue(0)
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.create.mockClear()
+    mockTx.aiOfficeTask.updateMany.mockClear()
+    try {
+      await expect(startTaskService({ taskId: "permission-task", actorId: "agent-forged", expectedVersion: 1, idempotencyKey: "permission-test", retry, profileSnapshot: { profiles: [] }, policySnapshot: { permissionSnapshots: null } })).rejects.toThrow(/current grant/)
+      expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
+      expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
+    } finally {
+      mockTx.aiOfficeEvent.findMany.mockReset().mockResolvedValue([])
+    }
   })
 })

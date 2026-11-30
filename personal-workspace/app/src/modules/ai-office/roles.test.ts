@@ -1,3 +1,4 @@
+import { CAPABILITIES, capturePermissionSnapshots, type PermissionState } from "./execution-permissions"
 import { describe, expect, it } from "vitest"
 import {
   AgentProfileCreateSchema,
@@ -245,5 +246,20 @@ describe("roles and profiles module", () => {
       })
       expect(validUpdate.success).toBe(true)
     })
+  })
+})
+
+describe("role permission ceilings", () => {
+  it("a reviewer cannot inherit implementer writes or grant authority from skill/profile declarations", () => {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p1", taskId: "t1", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshots = capturePermissionSnapshots(state, [
+      { stage: "implementation", role: "developer", enabled: true, permissions: { fs: "read_write", git: true, network: true } },
+      { stage: "final-review", role: "release-reviewer", enabled: true, permissions: { fs: "read_write", git: true, deploy: true, skillGrants: [...CAPABILITIES] } },
+    ])
+    expect(snapshots.implementation.effective).toContain("fs.write")
+    expect(snapshots["final-review"].requested).toContain("fs.write")
+    expect(snapshots["final-review"].effective).toEqual(["artifacts", "fs.read", "start"])
+    expect(snapshots["final-review"].capabilities["fs.write"].enforcementMode).toBe("prompt-only")
+    expect(snapshots["final-review"].capabilities.network.enforcementMode).toBe("prompt-only")
   })
 })
