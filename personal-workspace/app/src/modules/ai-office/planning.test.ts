@@ -14,6 +14,7 @@ import { readArtifact } from "./artifacts"
 import type { StageRunner } from "./adapters/types"
 import type { HostCommandRunner } from "./process"
 import * as skills from "./skills"
+import { UnknownSideEffectError } from "./lifecycle-hooks"
 
 const forced = vi.hoisted(() => ({ issue: null as null | { skill: string; code: string } }))
 vi.mock("./skills", async (orig) => {
@@ -738,6 +739,61 @@ describe("ai-office planning pipeline (real runner)", () => {
       expect(events.some((e) => e.type === "plan.workflow_fallback" && e.payload.taskKey === "TASK-1")).toBe(true)
       expect(events.some((e) => e.type === "plan.workflow_fallback" && e.payload.taskKey === "TASK-2")).toBe(true)
       expect(events.some((e) => e.type === "plan.file_overlap" && e.payload.a === "TASK-1" && e.payload.b === "TASK-2")).toBe(true)
+    })
+  })
+
+  describe("planning lifecycle hooks integration", () => {
+    it.each(["beforeStage", "beforeHandoff"] as const)(
+      "blocks planning when required hook %s times out",
+      async (hookId) => {
+        const { db, raw, events } = makeDb()
+        const runner = fakeRunner()
+        await expect(
+          runPlanningPipeline("req-1", {
+            ...opts(db, runner),
+            hookPolicies: { [hookId]: { timeoutMs: 15 } },
+            hooks: {
+              [hookId]: () => new Promise(() => undefined),
+            },
+          })
+        ).rejects.toBeInstanceOf(PlanningStageError)
+        expect(raw.aiOfficePlan.create).not.toHaveBeenCalled()
+        expect(raw.aiOfficeTask.create).not.toHaveBeenCalled()
+        expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === hookId && e.payload.timedOut === true && e.payload.status === "block")).toBe(true)
+      }
+    )
+
+    it("afterTask summary error does not fail planning or mask PlanningStageError, and onError records reconcile on unknown side effect", async () => {
+      const okDb = makeDb()
+      const okResult = await runPlanningPipeline("req-1", {
+        ...opts(okDb.db, fakeRunner()),
+        hooks: {
+          afterTask: async () => {
+            throw new Error("summary export failed")
+          },
+        },
+      })
+      expect(okResult.createdTasks).toHaveLength(2)
+
+      const errDb = makeDb()
+      const badRunner: StageRunner = async () => {
+        throw new UnknownSideEffectError("unconfirmed planning artifact write")
+      }
+      await expect(
+        runPlanningPipeline("req-1", {
+          ...opts(errDb.db, badRunner),
+          hooks: {
+            afterTask: async () => {
+              throw new Error("afterTask secondary failure")
+            },
+          },
+        })
+      ).rejects.toMatchObject({
+        name: "PlanningStageError",
+        stage: "requirements",
+        message: expect.stringContaining("unconfirmed planning artifact write"),
+      })
+      expect(errDb.events.some((e) => e.type === "hook.executed" && e.payload.hookId === "onError" && e.payload.recoveryDecision === "reconcile")).toBe(true)
     })
   })
 })

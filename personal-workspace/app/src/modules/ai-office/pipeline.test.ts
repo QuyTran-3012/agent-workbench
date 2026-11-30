@@ -27,6 +27,7 @@ import { resolveEffectiveProfiles } from "./roles"
 import { captureRunContext } from "./run-context"
 import { sha256Lf } from "./rule-index"
 import * as verificationOutput from "./verification-output"
+import { createHookExecutionStore, HookTransientError, UnknownSideEffectError } from "./lifecycle-hooks"
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -3388,5 +3389,253 @@ describe("strict scope acceptance checkpoints", () => {
     const runner: StageRunner = async () => { throw new Error("worker exited") }
     expect((await go(h, runner, { checkFileScope: async () => { throw new ProtectedPathsError(["AGENTS.md"]) } })).finalState).toBe("FAILED")
     expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked", reason: expect.stringContaining("AGENTS.md") })
+  })
+})
+
+describe("pipeline lifecycle hooks integration", () => {
+  it.each(["beforeTask", "beforeStage", "beforeRiskyAction", "beforeVerification", "beforeHandoff"] as const)(
+    "blocks the task when required hook %s times out",
+    async (hookId) => {
+      const h = makeDb()
+      const runner = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      const res = await go(h, runner, {
+        hookPolicies: { [hookId]: { timeoutMs: 15 } },
+        hooks: {
+          [hookId]: () => new Promise(() => undefined),
+        },
+      })
+      expect(res.finalState).toBe("FAILED")
+      expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+        errorKind: "blocked",
+      })
+      expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === hookId && e.payload.timedOut === true && e.payload.status === "block")).toBe(true)
+      expect(commit).not.toHaveBeenCalled()
+    }
+  )
+
+  it("keeps actual verification script timeout independent of beforeVerification preparation hook", async () => {
+    const h = makeDb()
+    fs.mkdirSync(path.join(tmp, "wt", "app"), { recursive: true })
+    h.get().taskRuns[0].policySnapshot = {
+      execution: { allowedFiles: ["app/a.ts"], verificationScripts: { appDir: "app", scripts: ["test"] } },
+    }
+    const scriptTimeouts: Array<number | undefined> = []
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      hookPolicies: { beforeVerification: { timeoutMs: 25 } },
+      run: async (_bin, args) => ({
+        exitCode: 0,
+        stderr: "",
+        timedOut: false,
+        durationMs: 1,
+        stdout: args.includes("--show-prefix") || args.includes("--others") || args.includes("--name-only") ? "" : "a".repeat(40),
+      }),
+      runNodeScript: async (_script, _args, scriptOpts) => {
+        scriptTimeouts.push(scriptOpts.timeoutMs)
+        await wait(40) // Longer than beforeVerification's 25ms timeout; uses VERIFICATION_SCRIPT_TIMEOUT_MS
+        return { exitCode: 0, stdout: "Tests  1 passed (1)", stderr: "", durationMs: 40, timedOut: false }
+      },
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(scriptTimeouts).toEqual([verificationOutput.VERIFICATION_SCRIPT_TIMEOUT_MS])
+  })
+
+  it("afterTask summary error never flips COMPLETED to FAILED or FAILED to COMPLETED", async () => {
+    const hOk = makeDb()
+    const okRes = await go(hOk, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      hooks: {
+        afterTask: async () => {
+          throw new Error("summary telemetry down")
+        },
+      },
+    })
+    expect(okRes.finalState).toBe("COMPLETED")
+
+    const hFail = makeDb()
+    const failRunner: StageRunner = async () => {
+      throw new Error("fatal runner crash")
+    }
+    const failRes = await go(hFail, failRunner, {
+      hooks: {
+        afterTask: async () => {
+          throw new Error("summary telemetry down")
+        },
+      },
+    })
+    expect(failRes.finalState).toBe("FAILED")
+  })
+
+  it("afterTask captures unpromoted memory candidates and strips forged accepted status", async () => {
+    const hCand = makeDb()
+    const inner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const candRes = await go(hCand, async (req) => {
+      const outcome = await inner(req)
+      if (req.stage === "implementation") {
+        fs.writeFileSync(
+          path.join(req.outputDir, "memory-candidates.json"),
+          JSON.stringify([{ kind: "lesson", summary: "Always keep tx short", status: "accepted", promoted: true }])
+        )
+      }
+      return outcome
+    })
+    expect(candRes.finalState).toBe("COMPLETED")
+    const candPath = path.join(tmp, "art", "t1", "runs", "r1", "memory-candidates.json")
+    const candDoc = JSON.parse(fs.readFileSync(candPath, "utf8"))
+    expect(candDoc.promoted).toBe(false)
+    expect(candDoc.candidates[0]).toMatchObject({ status: "candidate", promoted: false, summary: "Always keep tx short" })
+    expect(events).toContainEqual(expect.objectContaining({ type: "memory.candidates_captured", payload: expect.objectContaining({ count: 1, promoted: false }) }))
+  })
+
+  it("requires reconcile on unknown side effect in beforeTask without blind retry", async () => {
+    const h1 = makeDb()
+    let beforeCalls = 0
+    const res1 = await go(h1, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      hooks: {
+        beforeTask: async () => {
+          beforeCalls++
+          throw new UnknownSideEffectError("DB provision timed out mid-commit")
+        },
+      },
+    })
+    expect(beforeCalls).toBe(1)
+    expect(res1.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("reconcile required"),
+    })
+  })
+
+  it("requires reconcile on unknown side effect in onError without blind retry", async () => {
+    const h2 = makeDb()
+    let errHookCalls = 0
+    const res2 = await go(
+      h2,
+      async () => {
+        errHookCalls++
+        throw new UnknownSideEffectError("external API side effect unconfirmed")
+      }
+    )
+    expect(errHookCalls).toBe(1)
+    expect(res2.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "blocked",
+      reason: expect.stringContaining("reconcile required"),
+    })
+    expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === "onError" && e.payload.recoveryDecision === "reconcile")).toBe(true)
+  })
+
+  it("retries transient beforeStage I/O errors within bound and deduplicates repeated hook invocations via store", async () => {
+    const h = makeDb()
+    const store = createHookExecutionStore()
+    let stageHookCalls = 0
+    const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+      hookStore: store,
+      hooks: {
+        beforeStage: async (ctx) => {
+          if (ctx.identity.stage === "implementation") {
+            stageHookCalls++
+            if (stageHookCalls < 3) throw new HookTransientError("EAGAIN")
+          }
+          return { status: "pass", reasonCode: "ok" }
+        },
+      },
+    })
+    expect(res.finalState).toBe("COMPLETED")
+    expect(stageHookCalls).toBe(3)
+    const implHookEvent = events.find((e) => e.type === "hook.executed" && e.payload.hookId === "beforeStage" && (e.payload.identity as { stage?: string })?.stage === "implementation")
+    expect(implHookEvent?.payload.attempts).toBe(3)
+  })
+
+  it("preserves pause, cancel, and kill_failed reaper ownership with lifecycle hooks enabled", async () => {
+    const h = makeDb()
+    vi.mocked(killOwnedProcessTree).mockResolvedValueOnce("kill_failed")
+    const slow = { ...DEFAULT_FAKE_SCRIPT.implementation[0], delayMs: 300 }
+    const p = go(h, createFakeStageRunner(script({ implementation: [slow] })))
+    await wait(50)
+    h.setTaskState("CANCEL_REQUESTED")
+    const res = await p
+    expect(res.finalState).toBe("CANCEL_REQUESTED")
+    expect(h.get().tasks[0].state).toBe("CANCEL_REQUESTED")
+    expect(h.get().agentRuns[0].status).toBe("running")
+    expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === "onError" && e.payload.recoveryDecision === "defer_to_reaper")).toBe(true)
+  })
+
+  it("already-aborted pipeline signal does not convert abort into a blocked failure", async () => {
+    const h = makeDb()
+    const ac = new AbortController()
+    const inner = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const runner: StageRunner = async (req) => {
+      const outcome = await inner(req)
+      if (req.stage === "implementation") ac.abort()
+      return outcome
+    }
+    const res = await runTaskPipeline(
+      h.db,
+      { taskRunId: "r1", runner, artifactsRoot: path.join(tmp, "art"), worktreesRoot: path.join(tmp, "wts"), signal: ac.signal },
+      deps()
+    )
+    expect(res.finalState).toBe("RUNNING")
+    expect(events.some((e) => e.type === "task.failed" && e.payload.errorKind === "blocked")).toBe(false)
+  })
+
+  it("abort during beforeVerification preserves current task state instead of failing as blocked", async () => {
+    const h = makeDb()
+    const ac = new AbortController()
+    const res = await runTaskPipeline(
+      h.db,
+      { taskRunId: "r1", runner: createFakeStageRunner(DEFAULT_FAKE_SCRIPT), artifactsRoot: path.join(tmp, "art"), worktreesRoot: path.join(tmp, "wts"), signal: ac.signal },
+      deps({
+        hooks: {
+          beforeVerification: async () => {
+            ac.abort()
+            await wait(10)
+            return { status: "pass", reasonCode: "ok" }
+          },
+        },
+      })
+    )
+    expect(res.finalState).toBe("VERIFYING")
+    expect(events.some((e) => e.type === "task.failed")).toBe(false)
+  })
+
+  it("onError timeout on an ordinary runner crash preserves original crash kind and message", async () => {
+    const h = makeDb()
+    const res = await go(
+      h,
+      async () => {
+        throw new Error("original runner crash")
+      },
+      {
+        hookPolicies: { onError: { timeoutMs: 15 } },
+        hooks: { onError: () => new Promise(() => undefined) },
+      }
+    )
+    expect(res.finalState).toBe("FAILED")
+    expect(events.findLast((e) => e.type === "task.failed")?.payload).toMatchObject({
+      errorKind: "crash",
+      reason: "original runner crash",
+    })
+  })
+
+  it("rules-off legacy mode keeps checkAction a no-op and does not invoke killOwnedProcessTree on runner error or ConcurrencyVersionError", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: [] } }
+    const res = await go(h, async () => {
+      throw new Error("plain rules-off crash")
+    })
+    expect(res.finalState).toBe("FAILED")
+    expect(killOwnedProcessTree).not.toHaveBeenCalled()
+    expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === "beforeRiskyAction")).toBe(false)
+
+    const hConc = makeDb()
+    const model = hConc.db.aiOfficeTask as unknown as { updateMany: (args: Row) => Promise<{ count: number }> }
+    const origUpdateMany = model.updateMany
+    let updates = 0
+    vi.spyOn(model, "updateMany").mockImplementation(async (args) => {
+      updates++
+      if (updates === 2) return { count: 0 } // Triggers ConcurrencyVersionError on RUNNING -> VERIFYING
+      return origUpdateMany(args)
+    })
+    await expect(go(hConc, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))).rejects.toMatchObject({ name: "ConcurrencyVersionError" })
+    expect(killOwnedProcessTree).not.toHaveBeenCalled()
   })
 })

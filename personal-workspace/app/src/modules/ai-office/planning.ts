@@ -46,6 +46,21 @@ import {
   type GraphInfo,
 } from "./graphify"
 import { loadWorkflows, type WorkflowDef } from "./workflows"
+import {
+  createHookExecutionStore,
+  isUnknownSideEffectError,
+  runAfterTaskHook,
+  runBeforeHandoffHook,
+  runBeforeStageHook,
+  runBeforeTaskHook,
+  runOnErrorHook,
+  safeHookDir,
+  type HookExecutionContext,
+  type HookExecutionStore,
+  type HookPolicyOverrides,
+  type PipelineHookOverrides,
+} from "./lifecycle-hooks"
+import { killOwnedProcessTree } from "./process"
 
 export const PLANNING_STAGES = [
   "requirements",
@@ -117,6 +132,9 @@ export interface PlanningPipelineOptions {
   rulesMode?: RulesMode
   rulesDir?: string
   graphProcessRunner?: (options: ProcessExecutionOptions) => Promise<ProcessExecutionResult>
+  hooks?: PipelineHookOverrides
+  hookPolicies?: HookPolicyOverrides
+  hookStore?: HookExecutionStore
 }
 
 export interface StageExecutionResult {
@@ -479,12 +497,25 @@ export async function runPlanningPipeline(
     })
 
   await ev("plan.stages_resolved", { stages })
+  const hookStore = options.hookStore ?? createHookExecutionStore()
+  const planRunId = `plan-v${nextPlanVersion}`
+  const hookCtx = (): HookExecutionContext => ({
+    store: hookStore,
+    overrides: options.hooks,
+    policyOverrides: options.hookPolicies,
+    db,
+    recordHookEvent: async (payload) => {
+      await ev("hook.executed", payload).catch(() => undefined)
+    },
+    signal,
+  })
 
   // The CLI reads the real code from a detached worktree at the default branch; nothing it writes there is kept.
   const wtPath = taskWorktreePath(worktreesRoot, request.project.key, `plan-${request.id}`)
   let wtAdded = false
   let current: PlanningStage = stages[0]
   let currentAgentRunId: string | null = null
+  let stageUnknownSideEffect = false
   try {
     await addDetachedWorktree({ repoRoot: request.project.repoRoot, worktreesRoot, path: wtPath, ref: request.project.defaultBranch, run })
     wtAdded = true
@@ -518,12 +549,47 @@ export async function runPlanningPipeline(
       })
     }
 
+    const beforeTaskRes = await runBeforeTaskHook(hookCtx(), {
+      identity: { projectId: request.projectId, requestId: request.id, taskRunId: planRunId },
+      approvalStatus: "not_required",
+      dependencies: [],
+      allowedFiles: [],
+      scopeMode: "off",
+      legacyScope: true,
+      baseCommit: runContext.baseCommit,
+      rulesMode,
+    })
+    if (beforeTaskRes.status !== "pass") {
+      const msg = beforeTaskRes.requiresReconcile
+        ? `reconcile required: ${beforeTaskRes.reason ?? beforeTaskRes.reasonCode}`
+        : beforeTaskRes.reason ?? beforeTaskRes.reasonCode
+      throw new PlanningStageError(stages[0] ?? "planning", msg)
+    }
+
     for (const stage of stages) {
       current = stage
+      stageUnknownSideEffect = false
       const def = STAGE_DEFS[stage]
       const profile = profileMap.get(`${stage}::${def.role}`)
       const cli = cliFor(stage)
       const ctx = { stage, role: def.role, cli }
+
+      const policy = legacyPolicies.get(stage)
+      const selection = rulesMode === "on" ? selectStageContext(runContext, stage, def.role) : null
+      const beforeStageRes = await runBeforeStageHook(hookCtx(), {
+        identity: { projectId: request.projectId, requestId: request.id, taskRunId: planRunId, stage },
+        role: def.role,
+        cli,
+        rulesMode,
+        hasSelectedContext: Boolean(selection),
+        hasLegacyRolePolicy: Boolean(policy),
+        expectsRolePolicy: rulesMode !== "on",
+        policyDigest: selection?.policyDigest ?? policy?.sha256 ?? null,
+        stageAttempt: 1,
+      })
+      if (beforeStageRes.status !== "pass") {
+        throw new PlanningStageError(stage, beforeStageRes.reason ?? beforeStageRes.reasonCode)
+      }
 
       const agentRun = await db.aiOfficeAgentRun.create({
         data: { requestId: request.id, stage, cli, role: def.role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
@@ -540,8 +606,6 @@ export async function runPlanningPipeline(
       const runDir = assertSafeArtifactPath(artifactsRoot, `planning/${request.id}/${agentRun.id}`)
       const outputDir = path.join(runDir, "out")
       const promptFile = path.join(runDir, "prompt.md")
-      const policy = legacyPolicies.get(stage)
-      const selection = rulesMode === "on" ? selectStageContext(runContext, stage, def.role) : null
       const skills = profile?.skills?.length ? await resolveSkillPaths(cli, profile.skills, rulesMode) : []
       const skillContext: string[] = []
       for (let index = 0; index < skills.length; index++) {
@@ -620,6 +684,7 @@ export async function runPlanningPipeline(
           },
         })
       } catch (err) {
+        if (isUnknownSideEffectError(err)) stageUnknownSideEffect = true
         return await fail(`runner error: ${err instanceof Error ? err.message : String(err)}`)
       } finally {
         clearInterval(hb)
@@ -657,6 +722,31 @@ export async function runPlanningPipeline(
         allArtifacts[name] = written[name]
       }
 
+      const beforeHandoffRes = await runBeforeHandoffHook(hookCtx(), {
+        identity: {
+          projectId: request.projectId,
+          requestId: request.id,
+          taskRunId: planRunId,
+          agentRunId: agentRun.id,
+          stage,
+        },
+        verdictOk: true,
+        artifacts: Object.entries(written).map(([name, art]) => ({
+          path: name,
+          sha256: art.sha256,
+        })),
+        expectedIdentity: {
+          projectId: request.projectId,
+          requestId: request.id,
+          taskRunId: planRunId,
+          agentRunId: agentRun.id,
+          stage,
+        },
+      })
+      if (beforeHandoffRes.status !== "pass") {
+        return await fail(beforeHandoffRes.reason ?? beforeHandoffRes.reasonCode)
+      }
+
       await db.aiOfficeAgentRun.update({ where: { id: agentRun.id }, data: { status: "succeeded", endedAt: new Date() } })
       await ev("run.completed", { ...ctx, agentRunId: agentRun.id, usage: outcome.usage ?? null })
       currentAgentRunId = null
@@ -664,11 +754,44 @@ export async function runPlanningPipeline(
     }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)
+    const runIdToClean = currentAgentRunId
+    await runOnErrorHook(hookCtx(), {
+      identity: {
+        projectId: request.projectId,
+        requestId: request.id,
+        taskRunId: planRunId,
+        agentRunId: runIdToClean,
+        stage: current,
+      },
+      error: err,
+      unknownSideEffect: stageUnknownSideEffect,
+      checkpoint: { stage: current },
+      cleanupOwnedProcess: runIdToClean
+        ? async () => {
+            const canQuery =
+              typeof (db as unknown as { aiOfficeAgentRun?: { findUnique?: unknown } })
+                .aiOfficeAgentRun?.findUnique === "function"
+            return canQuery
+              ? await killOwnedProcessTree(db, runIdToClean).catch(() => "kill_failed")
+              : "not_running"
+          }
+        : undefined,
+    }).catch(() => undefined)
     if (currentAgentRunId) {
       await db.aiOfficeAgentRun.update({ where: { id: currentAgentRunId }, data: { status: "failed", endedAt: new Date(), errorKind: "crash" } }).catch(() => undefined)
       await ev("run.failed", { stage: current, role: STAGE_DEFS[current].role, cli: cliFor(current), agentRunId: currentAgentRunId, reason: reason.slice(0, 500) }).catch(() => undefined)
     }
     await ev("plan.failed", { stage: current, reason: reason.slice(0, 500) }).catch(() => undefined)
+    await runAfterTaskHook(hookCtx(), {
+      identity: { projectId: request.projectId, requestId: request.id, taskRunId: planRunId },
+      finalState: "FAILED",
+      codeStatus: "failed",
+      integrationStatus: "not_run",
+      deploymentStatus: "not_run",
+      reason,
+      artifactsRoot,
+      summaryDir: safeHookDir(artifactsRoot, `planning/${request.id}`),
+    }).catch(() => undefined)
     throw err instanceof PlanningStageError ? err : new PlanningStageError(current, reason)
   } finally {
     if (wtAdded) {
@@ -822,6 +945,16 @@ export async function runPlanningPipeline(
     planDir,
     createdTasks.map((t, i) => ({ key: t.key, item: tasksJsonItems[i] }))
   )
+
+  await runAfterTaskHook(hookCtx(), {
+    identity: { projectId: request.projectId, requestId: request.id, taskRunId: planRunId },
+    finalState: "COMPLETED",
+    codeStatus: "succeeded",
+    integrationStatus: "not_run",
+    deploymentStatus: "not_run",
+    artifactsRoot,
+    summaryDir: planDir,
+  }).catch(() => undefined)
 
   return {
     requestId: request.id,

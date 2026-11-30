@@ -1,4 +1,4 @@
-import { assertPlatformAction, checkProcessPermission, loadPermissionState, PermissionDeniedError, type Capability, type PermissionGuard, type PermissionSnapshot, type PlatformAction } from "./execution-permissions"
+import { checkProcessPermission, loadPermissionState, PermissionDeniedError, type Capability, type PermissionGuard, type PermissionSnapshot, type PlatformAction } from "./execution-permissions"
 import { buildClaudeArgv } from "./adapters/claude"
 import { buildAgyArgv } from "./adapters/agy"
 import { buildCodexArgv } from "./adapters/codex"
@@ -102,6 +102,22 @@ import {
   verifyRegisteredReceipts, writeScriptedVerificationArtifacts,
   type ReceiptBinding, type VerificationReceipt,
 } from "./verification-receipts"
+import {
+  createHookExecutionStore,
+  isUnknownSideEffectError,
+  runAfterTaskHook,
+  runBeforeHandoffHook,
+  runBeforeRiskyActionHook,
+  runBeforeStageHook,
+  runBeforeTaskHook,
+  runBeforeVerificationHook,
+  runOnErrorHook,
+  safeHookDir,
+  type HookExecutionContext,
+  type HookExecutionStore,
+  type HookPolicyOverrides,
+  type PipelineHookOverrides,
+} from "./lifecycle-hooks"
 
 export type SelectiveRerunMode = "off" | "shadow" | "on"
 
@@ -266,6 +282,9 @@ export interface PipelineDeps {
   writeEnvFiles?: typeof writeEnvFiles
   storageRoot?: string
   selectiveRerunMode?: SelectiveRerunMode
+  hooks?: PipelineHookOverrides
+  hookPolicies?: HookPolicyOverrides
+  hookStore?: HookExecutionStore
 }
 
 type Decision =
@@ -297,11 +316,12 @@ export async function runTaskPipeline(
     return rawRunScript(script, args, { ...options, permissionGuard: guard })
   }
   let activeAgentStage: string | undefined
+  let activeAgentRunId: string | undefined
   const ensureWorktree = deps.ensureWorktree ?? ensureTaskWorktree
   const rawPrepare = deps.prepareWorktree ?? prepareWorktree
   const prepare: typeof prepareWorktree = async (cwd, signal) => {
     await checkAction(`platform:${platformStage}`, { capability: "script", action: "platform.prepare", target: cwd,
-      command: "prepare-worktree", args: [], cwd })
+      command: "prepare-worktree", args: [], cwd }, `platform.prepare.${platformStage}`)
     return rawPrepare(cwd, signal)
   }
   const commit = deps.commit ?? commitTaskBranch
@@ -309,7 +329,7 @@ export async function runTaskPipeline(
   const rawSyncDb = deps.syncDevDb ?? syncDevDb
   const syncDb: typeof syncDevDb = async (input) => {
     await checkAction(`platform:${platformStage}`, { capability: "database", action: "platform.database-sync", target: input.db.key,
-      command: "sync-database", args: [input.appDirInMain, JSON.stringify(input.approvedMigrations ?? [])], cwd: input.appDirInMain })
+      command: "sync-database", args: [input.appDirInMain, JSON.stringify(input.approvedMigrations ?? [])], cwd: input.appDirInMain }, "platform.database-sync")
     return rawSyncDb(input)
   }
   const writeEnv = deps.writeEnvFiles ?? writeEnvFiles
@@ -422,9 +442,28 @@ ${plan.request.body ?? ""}`.trim())
     }
     return { snapshot, action: { capability, action, target }, readCurrent: () => loadPermissionState(db, projectId, taskId) }
   }
-  async function checkAction(key: string, action: PlatformAction) {
+  let riskyActionSeq = 0
+  async function checkAction(key: string, action: PlatformAction, actionId?: string) {
     const guard = permissionGuard(action.capability, action.action, action.target, key)
-    if (guard) return assertPlatformAction(guard.snapshot, await guard.readCurrent(), action)
+    if (!guard && runContext.mode === "off" && !deps.hooks?.beforeRiskyAction) return undefined
+    // Omit opts.signal so an already-aborted pipeline signal does not convert into a blocked PermissionDeniedError;
+    // checkStageArtifacts("post") still verifies grants before returning the task's current state.
+    const { result, permissionSnapshot } = await runBeforeRiskyActionHook({ ...hookCtx(), signal: undefined }, {
+      identity: {
+        projectId,
+        taskId,
+        taskRunId: opts.taskRunId,
+        agentRunId: activeAgentRunId ?? null,
+        stage: activeAgentStage ?? platformStage,
+      },
+      actionId: actionId ?? `${action.action}#${++riskyActionSeq}`,
+      action,
+      guard,
+    })
+    if (result.status !== "pass") {
+      throw new PermissionDeniedError(result.reason ?? `${action.action} blocked (${result.reasonCode})`)
+    }
+    return permissionSnapshot
   }
 
   // Legacy runs remain readable and unverified; rollout changes never upgrade an active run.
@@ -445,12 +484,55 @@ ${plan.request.body ?? ""}`.trim())
   const ev = (tx: PrismaTransactionClient, type: string, payload: Record<string, unknown>) =>
     recordEvent(tx, { projectId, taskId, runId: opts.taskRunId, type, payload })
 
+  const hookStore = deps.hookStore ?? createHookExecutionStore()
+  const hookCtx = (signalOverride?: AbortSignal): HookExecutionContext => ({
+    store: hookStore,
+    overrides: deps.hooks,
+    policyOverrides: deps.hookPolicies,
+    db,
+    recordHookEvent: async (payload) => {
+      await db.$transaction((tx) => ev(tx, "hook.executed", payload)).catch(() => undefined)
+    },
+    signal: signalOverride ?? opts.signal,
+  })
+  let integrationStatus: "not_run" | "integrated" | "failed" = "not_run"
+  let deploymentStatus: "not_run" | "deployed" | "skipped" | "failed" = "not_run"
+  let terminalReason: string | undefined
+
+  async function finalizeTerminal(finalState: TaskState, reason?: string): Promise<TaskState> {
+    if (!["COMPLETED", "FAILED", "NEEDS_INPUT", "CANCELLED"].includes(finalState)) {
+      return finalState
+    }
+    const agentRuns = await db.aiOfficeAgentRun
+      .findMany({ where: { taskRunId: opts.taskRunId }, select: { id: true, stage: true } })
+      .catch(() => [] as Array<{ id: string; stage: string }>)
+    const codeStatus =
+      finalState === "COMPLETED"
+        ? "succeeded"
+        : finalState === "CANCELLED"
+          ? "cancelled"
+          : finalState === "NEEDS_INPUT"
+            ? "needs_input"
+            : "failed"
+    await runAfterTaskHook(hookCtx(), {
+      identity: { projectId, taskId, taskRunId: opts.taskRunId },
+      finalState,
+      codeStatus,
+      integrationStatus,
+      deploymentStatus,
+      reason: reason ?? terminalReason,
+      artifactsRoot: opts.artifactsRoot,
+      agentRuns,
+    }).catch(() => undefined)
+    return finalState
+  }
+
   let stages: ExecutionStage[]
   if (opts.resolveStages) {
     stages = opts.resolveStages(snapshot)
   } else if (workflowSnapshot?.stages) {
     if (!taskPlan || !taskPlan.request) {
-      return { finalState: await failTask(null, "blocked", `plan or request not found for task '${taskId}'`) }
+      return { finalState: await finalizeTerminal(await failTask(null, "blocked", `plan or request not found for task '${taskId}'`)) }
     }
     const resolved = resolveWorkflowStages(workflowSnapshot, {
       requiresUi: scope.requiresUi,
@@ -499,16 +581,16 @@ ${plan.request.body ?? ""}`.trim())
         const profile = profiles.find((p: ProfileSnapshotItem) => p.stage === r.id && p.enabled !== false)
         const role = profile?.role ?? stageDef?.role ?? DEFAULT_ROLE[r.id]
         if (!role && r.id !== "git") {
-          return { finalState: await failTask(null, "blocked", `missing role for required stage '${r.id}'`, { stage: r.id }) }
+          return { finalState: await finalizeTerminal(await failTask(null, "blocked", `missing role for required stage '${r.id}'`, { stage: r.id })) }
         }
         activeExecution.push(r.id as ExecutionStage)
       } else {
-        return { finalState: await failTask(null, "blocked", `unknown or unsupported stage '${r.id}' in workflow`, { stage: r.id }) }
+        return { finalState: await finalizeTerminal(await failTask(null, "blocked", `unknown or unsupported stage '${r.id}' in workflow`, { stage: r.id })) }
       }
     }
 
     if (activeExecution.length === 0) {
-      return { finalState: await failTask(null, "blocked", "workflow has no executable stages") }
+      return { finalState: await finalizeTerminal(await failTask(null, "blocked", "workflow has no executable stages")) }
     }
 
     const existingResolvedEvents = await db.aiOfficeEvent.findMany({
@@ -561,6 +643,7 @@ ${plan.request.body ?? ""}`.trim())
     reason: string,
     ctx: { stage?: string; role?: string; cli?: string; input?: InputRequest } = {}
   ): Promise<TaskState> {
+    terminalReason = reason
     const { input, ...restCtx } = ctx
     let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
     if (input) {
@@ -609,6 +692,12 @@ ${plan.request.body ?? ""}`.trim())
     if (kill === "kill_failed") {
       // The process may still be alive: leave the request pending and the run "running" so the reaper retries.
       await db.$transaction((tx) => ev(tx, "agent.progress", { agentRunId, killFailed: true, control }))
+      await runOnErrorHook(hookCtx(), {
+        identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage: activeAgentStage ?? platformStage },
+        error: new Error(`Control ${control} process kill failed`),
+        controlState: control,
+        killResult: kill,
+      }).catch(() => undefined)
       return control
     }
     const pausing = control === "PAUSE_REQUESTED"
@@ -1249,6 +1338,37 @@ ${plan.request.body ?? ""}`.trim())
       return { done: true, state: await failTask(null, "blocked", reason, ctx) }
     }
 
+    if (opts.signal.aborted) {
+      return { done: true, state: (await readTask()).state as TaskState }
+    }
+    const priorStageAttempts = await db.aiOfficeAgentRun.count({
+      where: { taskRunId: opts.taskRunId, stage },
+    })
+    const beforeStageRes = await runBeforeStageHook(hookCtx(), {
+      identity: { projectId, taskId, taskRunId: opts.taskRunId, stage },
+      role,
+      cli,
+      rulesMode: runContext.mode,
+      hasSelectedContext: Boolean(selectedContext),
+      hasLegacyRolePolicy: Boolean(rolePolicy),
+      expectsRolePolicy: Boolean(rolePolicies),
+      policyDigest: selectedContext?.policyDigest ?? rolePolicy?.sha256 ?? null,
+      permissionSnapshot: permissionSnapshots?.[stage] ?? null,
+      memoryManifestDigest: (policySnapshot?.memoryManifest as { memoryDigest?: string } | undefined)?.memoryDigest ?? null,
+      stageAttempt: priorStageAttempts + 1,
+    })
+    if (opts.signal.aborted || beforeStageRes.reasonCode === "aborted") {
+      const curState = await readTask()
+      if (isControl(curState.state)) return { done: true, state: await handleControl(curState.state, null) }
+      return { done: true, state: curState.state as TaskState }
+    }
+    if (beforeStageRes.status !== "pass") {
+      return {
+        done: true,
+        state: await failTask(null, "blocked", beforeStageRes.reason ?? beforeStageRes.reasonCode, ctx),
+      }
+    }
+
     const agentRun = await db.$transaction(async (tx) => {
       const row = await tx.aiOfficeAgentRun.create({
         data: { taskRunId: opts.taskRunId, stage, cli, role, status: "running", startedAt: new Date(), heartbeatAt: new Date() },
@@ -1267,6 +1387,7 @@ ${plan.request.body ?? ""}`.trim())
       return row
     })
     const agentRunId = agentRun.id
+    activeAgentRunId = agentRunId
     const dir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}`)
     const outputDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${agentRunId}/out`)
     const promptFile = path.join(dir, "prompt.md")
@@ -1274,10 +1395,10 @@ ${plan.request.body ?? ""}`.trim())
     const loopCtx = stage === "implementation" ? await loopContextFor() : { bug: "", fullReport: "", failedStage: null }
     const bug = loopCtx.bug
     const contextDir = cli === "agy" ? path.join(dir, "context") : undefined
-    const checkStageArtifacts = () => checkAction(stage, { capability: "artifacts", action: "stage.artifacts", target: dir,
-      command: "write-artifacts", args: [outputDir, contextDir ?? ""], cwd: projectPath })
+    const checkStageArtifacts = (checkpoint: string) => checkAction(stage, { capability: "artifacts", action: "stage.artifacts", target: dir,
+      command: "write-artifacts", args: [outputDir, contextDir ?? ""], cwd: projectPath }, `stage.artifacts:${checkpoint}`)
     try {
-      await checkStageArtifacts()
+      await checkStageArtifacts("init")
     } catch (error) {
       return { done: true, state: await failTask(agentRunId, "blocked", error instanceof Error ? error.message : String(error), ctx) }
     }
@@ -1364,8 +1485,40 @@ ${plan.request.body ?? ""}`.trim())
     try {
       let verificationOutputPath = ""
       let verificationSummary = ""
+      const npmCliForCheck =
+        verification && verificationDir
+          ? findNpmCli() ?? (deps.runNodeScript ? "npm-cli.js" : null)
+          : null
+      if (stage === "verification") {
+        if (control) return { done: true, state: await handleControl(control, agentRunId) }
+        if (opts.signal.aborted || ac.signal.aborted) {
+          const curState = await readTask()
+          if (isControl(curState.state)) return { done: true, state: await handleControl(curState.state, agentRunId) }
+          return { done: true, state: curState.state as TaskState }
+        }
+        const beforeVer = await runBeforeVerificationHook(hookCtx(ac.signal), {
+          identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+          mode: verification ? "scripted" : "agent",
+          scripts: verification?.scripts ?? [],
+          commands: execution?.verification ?? [],
+          verificationDir: verificationDir ?? null,
+          npmCli: npmCliForCheck,
+        })
+        if (control) return { done: true, state: await handleControl(control, agentRunId) }
+        if (beforeVer.reasonCode === "aborted" || opts.signal.aborted || ac.signal.aborted) {
+          const curState = await readTask()
+          if (isControl(curState.state)) return { done: true, state: await handleControl(curState.state, agentRunId) }
+          return { done: true, state: curState.state as TaskState }
+        }
+        if (beforeVer.status !== "pass") {
+          return {
+            done: true,
+            state: await failTask(agentRunId, "blocked", beforeVer.reason ?? beforeVer.reasonCode, ctx),
+          }
+        }
+      }
       if (verification && verificationDir) {
-        const npmCli = findNpmCli() ?? (deps.runNodeScript ? "npm-cli.js" : null)
+        const npmCli = npmCliForCheck
         if (!npmCli) {
           return { done: true, state: await failTask(agentRunId, "blocked", "npm not found next to the Node binary running the worker", ctx) }
         }
@@ -1400,7 +1553,7 @@ ${plan.request.body ?? ""}`.trim())
           } catch (error) {
             result = { script, exitCode: -1, stdout: "", stderr: "", error: redactSecrets(error instanceof Error ? error.message : String(error)) }
           }
-          await checkStageArtifacts()
+          await checkStageArtifacts(`script-${index}`)
           const receipt = await createVerificationReceipt({
             binding: { ...receiptBinding, treeHash: inputTreeHash }, index, npmCli, result, startedAt,
             endedAt: new Date().toISOString(), durationMs, outputTreeHash: await snapshotWorktreeTree(wt.path), receiptDir,
@@ -1470,7 +1623,7 @@ ${execution.verification.join("\n")}` : "",
       ]
         .filter(Boolean)
         .join("\n")
-      await checkStageArtifacts()
+      await checkStageArtifacts("prompt")
       await fsp.mkdir(outputDir, { recursive: true })
       await fsp.writeFile(promptFile, prompt)
       try {
@@ -1499,10 +1652,10 @@ ${execution.verification.join("\n")}` : "",
       const permissionSnapshot = await checkAction(stage, {
         capability: "start", action: "stage.start", target: projectPath,
         command: argv[0], args: argv.slice(1), cwd: projectPath,
-      })
+      }, "stage.start")
       const runnerDone: Promise<Settled> = scripted
         ? (async (): Promise<Settled> => {
-            await checkStageArtifacts()
+            await checkStageArtifacts("scripted")
             await writeScriptedVerificationArtifacts(outputDir, receipts, DEFAULT_ROLE[nextStageInChain(stage) ?? "git"] ?? "git-manager")
             const outcome: Awaited<ReturnType<StageRunner>> = {
               exitCode: 0, timedOut: false, stdoutTail: "scripted verification: runner receipts",
@@ -1552,7 +1705,7 @@ ${execution.verification.join("\n")}` : "",
             : String(settled.error)
           : undefined
     try {
-      await checkStageArtifacts()
+      await checkStageArtifacts("post")
     } catch (error) {
       return { done: true, state: await failTask(agentRunId, "blocked", error instanceof Error ? error.message : String(error), ctx) }
     }
@@ -1577,6 +1730,20 @@ ${execution.verification.join("\n")}` : "",
     }
     if ("error" in settled) {
       const e = settled.error
+      if (runContext.mode !== "off" || Boolean(deps.hooks?.onError) || isUnknownSideEffectError(e)) {
+        const onErrorRes = await runOnErrorHook(hookCtx(), {
+          identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+          error: e,
+          skipProcessCleanup: runContext.mode === "off",
+          checkpoint: { stage },
+        }).catch(() => undefined)
+        if (isUnknownSideEffectError(e) && onErrorRes?.requiresReconcile) {
+          return {
+            done: true,
+            state: await failTask(agentRunId, "blocked", `reconcile required: ${onErrorRes.reason ?? "unknown side effect"}`, ctx),
+          }
+        }
+      }
       const kind: ErrorKind = e instanceof SandboxUnverifiedError || e instanceof PermissionDeniedError ? "blocked" : "crash"
       return { done: true, state: await failTask(agentRunId, kind, e instanceof Error ? e.message : "runner error", ctx) }
     }
@@ -1598,11 +1765,58 @@ ${execution.verification.join("\n")}` : "",
     }
 
     if (!verdict.ok) {
+      if (verdict.reason === "timed_out" && (runContext.mode !== "off" || Boolean(deps.hooks?.onError))) {
+        await runOnErrorHook(hookCtx(), {
+          identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+          error: new Error(verdict.detail),
+          skipProcessCleanup: runContext.mode === "off",
+          checkpoint: { stage },
+        }).catch(() => undefined)
+      }
       const kind: ErrorKind = outcome.errorKind ?? (verdict.reason === "timed_out" ? "timeout" : "crash")
       await db.$transaction(async (tx) => {
         await persistHandoffVerdict(tx, { taskId, fromRunId: opts.taskRunId, verdict, fromStage: stage, toStage: stage, fromRole: role })
       })
       return { done: true, state: await failTask(agentRunId, kind, `${verdict.reason}: ${verdict.detail}`, ctx) }
+    }
+
+    if (opts.signal.aborted) {
+      return { done: true, state: (await readTask()).state as TaskState }
+    }
+    const beforeHandoffRes = await runBeforeHandoffHook(hookCtx(), {
+      identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+      verdictOk: verdict.ok,
+      artifacts: verdict.artifacts,
+      expectedIdentity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+      receiptRegistration: verification ? receiptRegistration : undefined,
+      receiptDir: verification ? receiptDir : undefined,
+      receipts: verification ? receipts : undefined,
+    })
+    if (beforeHandoffRes.reasonCode === "aborted" || opts.signal.aborted) {
+      const curState = await readTask()
+      if (isControl(curState.state)) return { done: true, state: await handleControl(curState.state, agentRunId) }
+      return { done: true, state: curState.state as TaskState }
+    }
+    if (beforeHandoffRes.status !== "pass") {
+      const rejectedVerdict = {
+        ok: false as const,
+        reason: "check_failed" as const,
+        detail: beforeHandoffRes.reason ?? beforeHandoffRes.reasonCode,
+      }
+      await db.$transaction(async (tx) => {
+        await persistHandoffVerdict(tx, {
+          taskId,
+          fromRunId: opts.taskRunId,
+          verdict: rejectedVerdict,
+          fromStage: stage,
+          toStage: stage,
+          fromRole: role,
+        })
+      })
+      return {
+        done: true,
+        state: await failTask(agentRunId, "blocked", beforeHandoffRes.reason ?? beforeHandoffRes.reasonCode, ctx),
+      }
     }
 
     const accepted = verdict
@@ -1705,11 +1919,13 @@ ${execution.verification.join("\n")}` : "",
     }
     let state: TaskState
     try {
-      await checkStageArtifacts()
+      await checkStageArtifacts("complete")
       state = await completeStage()
     } catch (e) {
       if (e instanceof ControlInterrupt) e.agentRunId = agentRunId
       throw e
+    } finally {
+      activeAgentRunId = undefined
     }
 
     if (state === "FAILED" || state === "NEEDS_INPUT" || state === "COMPLETED") return { done: true, state }
@@ -1798,6 +2014,7 @@ ${execution.verification.join("\n")}` : "",
   async function executeGitStage(): Promise<StageStep> {
     platformStage = "git"
     activeAgentStage = undefined
+    activeAgentRunId = undefined
     const before = await readTask()
     if (isControl(before.state)) return { done: true, state: await handleControl(before.state, null) }
     if (before.state !== STAGE_STATE["git"]) await db.$transaction((tx) => moveTo(tx, STAGE_STATE["git"]))
@@ -1857,7 +2074,7 @@ ${execution.verification.join("\n")}` : "",
 
     try {
       await checkAction("platform:git", { capability: "git", action: "platform.commit", target: wt.branch,
-        command: "commit-task", args: [wt.branch, sharedBranch ?? project.defaultBranch, commitMessage], cwd: wt.path })
+        command: "commit-task", args: [wt.branch, sharedBranch ?? project.defaultBranch, commitMessage], cwd: wt.path }, "platform.commit")
       await checkScope("git")
       const { sha, report } = await commit({
         ...(await scopeOptions()),
@@ -1985,11 +2202,45 @@ ${execution.verification.join("\n")}` : "",
       await checkAction("platform:setup", {
         capability: "start", action: "pipeline.start", target: taskId,
         command: "pipeline", args: [opts.taskRunId], cwd: project.repoRoot,
-      })
+      }, "pipeline.start")
       await checkAction("platform:setup", {
         capability: "artifacts", action: "platform.artifacts", target: path.join(opts.artifactsRoot, taskId),
         command: "write-artifacts", args: [], cwd: opts.artifactsRoot,
+      }, "platform.artifacts")
+      const dependencyRows = await db.aiOfficeTaskDependency.findMany({
+        where: { taskId },
+        include: { dependsOnTask: true },
+        orderBy: { createdAt: "asc" },
       })
+      if (opts.signal.aborted) {
+        return { finalState: (await readTask()).state as TaskState }
+      }
+      const beforeTaskRes = await runBeforeTaskHook(hookCtx(), {
+        identity: { projectId, taskId, taskRunId: opts.taskRunId },
+        approvalStatus: "not_required",
+        dependencies: dependencyRows.map((row) => ({
+          key: row.dependsOnTask.key,
+          state: row.dependsOnTask.state,
+        })),
+        allowedFiles: effectiveAllowedFiles,
+        scopeMode: fileScopePolicy?.mode ?? "off",
+        legacyScope: fileScopePolicy?.legacy ?? true,
+        baseCommit: fileScopePolicy?.baseCommit ?? null,
+        baseCommitPending: fileScopePolicy?.baseCommitPending,
+        rulesMode: runContext.mode,
+        runDir: safeHookDir(opts.artifactsRoot, `${taskId}/runs/${opts.taskRunId}`),
+      })
+      if (beforeTaskRes.reasonCode === "aborted" || opts.signal.aborted) {
+        const curState = await readTask()
+        if (isControl(curState.state)) return { finalState: await handleControl(curState.state, null) }
+        return { finalState: curState.state as TaskState }
+      }
+      if (beforeTaskRes.status !== "pass") {
+        const msg = beforeTaskRes.requiresReconcile
+          ? `reconcile required: ${beforeTaskRes.reason ?? beforeTaskRes.reasonCode}`
+          : beforeTaskRes.reason ?? beforeTaskRes.reasonCode
+        return { finalState: await finalizeTerminal(await failTask(null, "blocked", msg), msg) }
+      }
       const checkpoint = policySnapshot?.retryCheckpoint as { stage?: string } | undefined
       if (checkpoint?.stage && checkpoint.stage !== "implementation") {
         if (!cur.worktreePath || !cur.branch) throw new Error("Missing worktree for the failed stage")
@@ -2005,11 +2256,6 @@ ${execution.verification.join("\n")}` : "",
         taskKey: task0.key,
         baseBranch: sharedBranch ?? project.defaultBranch,
         run,
-      })
-      const dependencyRows = await db.aiOfficeTaskDependency.findMany({
-        where: { taskId },
-        include: { dependsOnTask: true },
-        orderBy: { createdAt: "asc" },
       })
       const prerequisites = dependencyRows.map((row) => ({
         key: row.dependsOnTask.key,
@@ -2057,7 +2303,20 @@ ${execution.verification.join("\n")}` : "",
       const mergedGenerated = Array.from(new Set([...previousGenerated, ...generated])).sort()
       await writeArtifactAtomic(setupDir, "generated.json", JSON.stringify(mergedGenerated))
     } catch (err) {
-      return { finalState: await failTask(null, "blocked", `worktree: ${(err as Error).message}`) }
+      const onErr =
+        runContext.mode !== "off" || Boolean(deps.hooks?.onError) || isUnknownSideEffectError(err)
+          ? await runOnErrorHook(hookCtx(), {
+              identity: { projectId, taskId, taskRunId: opts.taskRunId, stage: platformStage },
+              error: err,
+              skipProcessCleanup: true,
+            }).catch(() => undefined)
+          : undefined
+      const baseMsg = `worktree: ${(err as Error).message}`
+      const msg =
+        isUnknownSideEffectError(err) && onErr?.requiresReconcile
+          ? `reconcile required: ${baseMsg}`
+          : baseMsg
+      return { finalState: await finalizeTerminal(await failTask(null, "blocked", msg), msg) }
     }
     if (cur.branch !== wt.branch || cur.worktreePath !== wt.path)
       await db.aiOfficeTask.update({ where: { id: taskId }, data: { branch: wt.branch, worktreePath: wt.path } })
@@ -2072,6 +2331,7 @@ ${execution.verification.join("\n")}` : "",
       if (!sharedBranch) return
       platformStage = "push"
       activeAgentStage = undefined
+      activeAgentRunId = undefined
       const record = (type: string, payload: Record<string, unknown>) =>
         db.$transaction((tx) => ev(tx, type, payload)).catch(() => undefined)
       const stageEvent = (type: "run.started" | "run.completed" | "run.failed", stage: "push" | "deployment", extra: Record<string, unknown> = {}) =>
@@ -2083,7 +2343,7 @@ ${execution.verification.join("\n")}` : "",
       try {
         const work = async () => {
           await checkAction("platform:push", { capability: "git", action: "platform.integrate", target: sharedBranch,
-            command: "integrate-task", args: [wt.branch, sharedBranch, "origin"], cwd: project.repoRoot })
+            command: "integrate-task", args: [wt.branch, sharedBranch, "origin"], cwd: project.repoRoot }, "platform.integrate")
           integrationWt = await (deps.ensureIntegrationWorktree ?? ensureIntegrationWorktree)({
             repoRoot: project.repoRoot,
             worktreesRoot: opts.worktreesRoot,
@@ -2143,6 +2403,14 @@ ${execution.verification.join("\n")}` : "",
               )
             : await work()
       } catch (err) {
+        integrationStatus = "failed"
+        if (runContext.mode !== "off" || Boolean(deps.hooks?.onError) || isUnknownSideEffectError(err)) {
+          await runOnErrorHook(hookCtx(), {
+            identity: { projectId, taskId, taskRunId: opts.taskRunId, stage: "push" },
+            error: err,
+            skipProcessCleanup: true,
+          }).catch(() => undefined)
+        }
         const reason = redactSecrets(err instanceof IntegrationChecksFailedError ? `checks failed after merge: ${err.summary}` : err instanceof Error ? err.message : String(err)).slice(0, 500)
         await record("task.integration_failed", {
           branch: sharedBranch,
@@ -2159,14 +2427,20 @@ ${execution.verification.join("\n")}` : "",
         pushed: result.pushed,
         ...(result.pushError ? { pushError: redactSecrets(result.pushError) } : {}),
       })
-      if (result.pushed) await stageEvent("run.completed", "push")
-      else await stageEvent("run.failed", "push", { reason: `đã gộp vào nhánh chung nhưng push lỗi: ${redactSecrets(result.pushError ?? "")}`.slice(0, 500) })
+      if (result.pushed) {
+        integrationStatus = "integrated"
+        await stageEvent("run.completed", "push")
+      } else {
+        integrationStatus = "failed"
+        await stageEvent("run.failed", "push", { reason: `đã gộp vào nhánh chung nhưng push lỗi: ${redactSecrets(result.pushError ?? "")}`.slice(0, 500) })
+      }
 
       // Stage Deployment (only for projects with a deploy configuration)
       let deployCfg: ReturnType<typeof deployConfigOf>
       try {
         deployCfg = deployConfigOf(project)
       } catch (err) {
+        deploymentStatus = "failed"
         const reason = (err as Error).message
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
@@ -2176,6 +2450,7 @@ ${execution.verification.join("\n")}` : "",
       const deployInput = { integrationWorktree: integrationWt, projectDir, config: deployCfg }
       const skip = (deps.deploymentSkipReason ?? deploymentSkipReason)(deployInput)
       if (skip) {
+        deploymentStatus = "skipped"
         // Nothing to build yet: the Deployment stage stays idle instead of showing "running".
         await record("stage.skipped", { stage: "deployment", reason: skip })
         return
@@ -2184,8 +2459,9 @@ ${execution.verification.join("\n")}` : "",
       platformStage = "deployment"
       try {
         await checkAction("platform:deployment", { capability: "deploy", action: "platform.deploy", target: deployCfg.projectName,
-          command: "deploy-project", args: [JSON.stringify(deployCfg), result.sha], cwd: integrationWt })
+          command: "deploy-project", args: [JSON.stringify(deployCfg), result.sha], cwd: integrationWt }, "platform.deploy")
       } catch (error) {
+        deploymentStatus = "failed"
         const reason = error instanceof Error ? error.message : String(error)
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
@@ -2199,12 +2475,15 @@ ${execution.verification.join("\n")}` : "",
         run,
       })
       if (outcome.status === "deployed") {
+        deploymentStatus = "deployed"
         await record("task.deployed", { sha: outcome.sha, projectName: outcome.projectName, ...(outcome.port ? { port: outcome.port } : {}) })
         await stageEvent("run.completed", "deployment")
       } else if (outcome.status === "skipped") {
+        deploymentStatus = "skipped"
         await record("stage.skipped", { stage: "deployment", reason: outcome.reason })
         await stageEvent("run.completed", "deployment", { skipped: true })
       } else {
+        deploymentStatus = "failed"
         const reason = redactSecrets(outcome.reason).slice(0, 500)
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
@@ -2218,7 +2497,7 @@ ${execution.verification.join("\n")}` : "",
       try {
         platformStage = "preflight"
         await checkAction("platform:preflight", { capability: "database", action: "platform.database", target: project.key,
-          command: "provision-database", args: [project.key], cwd: project.repoRoot })
+          command: "provision-database", args: [project.key], cwd: project.repoRoot }, "platform.database")
         const safeSubdir = (base: string, rel: string) =>
           rel === "." || rel === "" ? base : assertSafeArtifactPath(base, rel.replace(/\/+$/, ""))
         // project.repoRoot is already the project folder in the main checkout (projectDir is its prefix inside the repo).
@@ -2364,7 +2643,7 @@ ${execution.verification.join("\n")}` : "",
         }
 
         await checkAction("platform:preflight", { capability: "database", action: "platform.database-env", target: projectDb.key,
-          command: "write-database-env", args: [appDirInMain], cwd: appDirInWorktree })
+          command: "write-database-env", args: [appDirInMain], cwd: appDirInWorktree }, "platform.database-env")
         const envResult = await writeEnv({
           db: projectDb,
           appDirInWorktree,
@@ -2382,14 +2661,27 @@ ${execution.verification.join("\n")}` : "",
 
         return null
       } catch (err) {
-        return await failTask(null, "blocked", `preflight: ${(err as Error).message}`, {
+        const onErr =
+          runContext.mode !== "off" || Boolean(deps.hooks?.onError) || isUnknownSideEffectError(err)
+            ? await runOnErrorHook(hookCtx(), {
+                identity: { projectId, taskId, taskRunId: opts.taskRunId, stage: "preflight" },
+                error: err,
+                skipProcessCleanup: true,
+              }).catch(() => undefined)
+            : undefined
+        const baseMsg = `preflight: ${(err as Error).message}`
+        const msg =
+          isUnknownSideEffectError(err) && onErr?.requiresReconcile
+            ? `reconcile required: ${baseMsg}`
+            : baseMsg
+        return await failTask(null, "blocked", msg, {
           stage: "preflight",
         })
       }
     }
 
     const preflightStop = await preflight()
-    if (preflightStop) return { finalState: preflightStop }
+    if (preflightStop) return { finalState: await finalizeTerminal(preflightStop) }
 
     // The graph lives in the main checkout, which preflight has just brought up to date: refresh it once per run.
     // A failed update only warns; the agents keep the old graph.
@@ -2415,17 +2707,25 @@ ${execution.verification.join("\n")}` : "",
       await writePlanProgress(db, task0.planId, opts.artifactsRoot)
       if (step.done) {
         if (step.state === "COMPLETED") await integrateCompletedTask()
-        return { finalState: step.state }
+        return { finalState: await finalizeTerminal(step.state) }
       }
       stage = step.next
     }
-    return { finalState: (await readTask()).state as TaskState }
+    return { finalState: await finalizeTerminal((await readTask()).state as TaskState) }
   } catch (err) {
-    if (err instanceof ControlInterrupt) return { finalState: await handleControl(err.control, err.agentRunId) }
-    if (err instanceof PermissionDeniedError) return { finalState: await failTask(null, "blocked", err.message) }
+    if (err instanceof ControlInterrupt) return { finalState: await finalizeTerminal(await handleControl(err.control, err.agentRunId)) }
+    if (err instanceof PermissionDeniedError) return { finalState: await finalizeTerminal(await failTask(null, "blocked", err.message)) }
     if (err instanceof ConcurrencyVersionError) {
       const t = await readTask()
-      if (isControl(t.state)) return { finalState: await handleControl(t.state, null) }
+      if (isControl(t.state)) return { finalState: await finalizeTerminal(await handleControl(t.state, null)) }
+      throw err
+    }
+    if (runContext.mode !== "off" || Boolean(deps.hooks?.onError) || isUnknownSideEffectError(err)) {
+      await runOnErrorHook(hookCtx(), {
+        identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId: activeAgentRunId ?? null, stage: activeAgentStage ?? platformStage },
+        error: err,
+        skipProcessCleanup: true,
+      }).catch(() => undefined)
     }
     throw err
   }
