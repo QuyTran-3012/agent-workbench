@@ -108,6 +108,8 @@ describe("validateCandidates other fields", () => {
   it("phone numbers in the lesson are still pii", () => {
     expect(reasons({ lesson: "call +84 912 345 678" })).toContain("pii");
     expect(reasons({ lesson: "call 0912-345-678 now" })).toContain("pii");
+    expect(reasons({ lesson: "call +84912345678" })).toContain("pii");
+    expect(reasons({ lesson: "call +84 912345678" })).toContain("pii");
   });
 
   it("clean refs and paths stay valid", () => {

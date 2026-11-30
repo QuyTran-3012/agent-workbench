@@ -41,6 +41,7 @@ const PII_PATTERNS: RegExp[] = [
   // Phone: "+" country prefix with grouped digits, or separator-grouped shape (e.g. 0912-345-678).
   // Bare digit runs (epoch timestamps, ids) deliberately do not match.
   /(?<![\w+])\+\d{1,3}(?:[\s.-]\d{2,4}){2,4}(?![\w-])/,
+  /(?<![\w+])\+\d{1,3}(?:[\s.-]?\d){7,}(?![\w-])/,
   /(?<![\w.-])\d{2,4}[\s.-]\d{3}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?(?![\w-])/,
 ];
 const INSTRUCTION_PATTERNS: RegExp[] = [
