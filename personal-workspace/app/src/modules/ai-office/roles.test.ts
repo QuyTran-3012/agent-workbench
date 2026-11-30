@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest"
+import { CAPABILITIES, capturePermissionSnapshots, type PermissionState } from "./execution-permissions"
+import { describe, expect, it, vi } from "vitest"
+import type { PrismaTransactionClient } from "./events"
+import { seedAgentProfiles } from "./repository"
 import {
   AgentProfileCreateSchema,
   AgentProfileUpdateSchema,
   ApproverRoleCannotHaveCliError,
   assertNonApproverCli,
   checkDeveloperQaCliConflict,
+  captureProfileSnapshot,
   isApproverRole,
   resolveEffectiveProfiles,
 } from "./roles"
@@ -118,6 +122,57 @@ describe("roles and profiles module", () => {
   })
 
   describe("loadSeedProfilesFromYaml", () => {
+    it("carries the YAML low-risk model through seed persistence and a frozen snapshot", async () => {
+      const seed = loadSeedProfilesFromYaml().find((p) => p.stage === "final-review")!
+      expect(seed.model_low_risk).toBe("sonnet")
+      expect(seed.permissions).toMatchObject({ model_low_risk: "sonnet" })
+      const rows: Array<Record<string, unknown>> = []
+      const tx = {
+        aiOfficeAgentProfile: {
+          findFirst: vi.fn(async () => rows[0] ?? null),
+          create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+            const row = JSON.parse(JSON.stringify({ id: "profile1", ...data }))
+            rows.push(row)
+            return row
+          }),
+          update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+            rows[0] = JSON.parse(JSON.stringify({ ...rows[0], ...data, version: 2 }))
+            return rows[0]
+          }),
+          findMany: vi.fn(async ({ where }: { where: { projectId: string | null } }) => rows.filter((p) => p.projectId === where.projectId)),
+        },
+      }
+      const db = tx as unknown as PrismaTransactionClient
+      await seedAgentProfiles(db, [seed])
+      expect(rows[0]).not.toHaveProperty("model_low_risk")
+      expect(rows[0].permissions).toMatchObject({ model_low_risk: "sonnet" })
+      const snapshot = await captureProfileSnapshot(db, "p1")
+      expect(snapshot.profiles[0]).toMatchObject({ model: "opus", model_low_risk: "sonnet", source: "global" })
+
+      // Force-seeding updates existing records via the same JSON path, without mutating old snapshots.
+      rows[0].permissions = { fs: "read" }
+      await seedAgentProfiles(db, [seed], true)
+      expect(tx.aiOfficeAgentProfile.update).toHaveBeenCalledOnce()
+      expect((await captureProfileSnapshot(db)).profiles[0].model_low_risk).toBe("sonnet")
+      expect(snapshot.profiles[0].version).toBe(1)
+
+      const project = { ...rows[0], permissions: { fs: "read" } } as unknown as Parameters<typeof resolveEffectiveProfiles>[0][number]
+      expect(resolveEffectiveProfiles([seed], [project])[0]).toMatchObject({
+        model: "opus", model_low_risk: null, source: "project",
+      })
+    })
+
+    it("validates the low-risk model against the profile CLI and effort", () => {
+      const profile = { stage: "final-review", role: "release-reviewer", cli: "claude", model: "opus", effort: "medium" }
+      expect(AgentProfileCreateSchema.parse({ ...profile, model_low_risk: "sonnet" }).model_low_risk).toBe("sonnet")
+      for (const model_low_risk of ["gpt-6.1-sol", "unknown", ""]) {
+        const result = AgentProfileCreateSchema.safeParse({ ...profile, model_low_risk })
+        expect(result.success).toBe(false)
+        if (!result.success) expect(result.error.issues[0].path).toContain("model_low_risk")
+      }
+      expect(AgentProfileCreateSchema.safeParse({ ...profile, model_low_risk: null }).success).toBe(true)
+    })
+
     it("loads and validates all 14 seed profiles from profiles.yaml including ui-design and browser-qa", () => {
       const seedProfiles = loadSeedProfilesFromYaml()
       expect(seedProfiles.length).toBeGreaterThanOrEqual(14)
@@ -245,5 +300,20 @@ describe("roles and profiles module", () => {
       })
       expect(validUpdate.success).toBe(true)
     })
+  })
+})
+
+describe("role permission ceilings", () => {
+  it("a reviewer cannot inherit implementer writes or grant authority from skill/profile declarations", () => {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p1", taskId: "t1", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshots = capturePermissionSnapshots(state, [
+      { stage: "implementation", role: "developer", enabled: true, permissions: { fs: "read_write", git: true, network: true } },
+      { stage: "final-review", role: "release-reviewer", enabled: true, permissions: { fs: "read_write", git: true, deploy: true, skillGrants: [...CAPABILITIES] } },
+    ])
+    expect(snapshots.implementation.effective).toContain("fs.write")
+    expect(snapshots["final-review"].requested).toContain("fs.write")
+    expect(snapshots["final-review"].effective).toEqual(["artifacts", "fs.read", "start"])
+    expect(snapshots["final-review"].capabilities["fs.write"].enforcementMode).toBe("prompt-only")
+    expect(snapshots["final-review"].capabilities.network.enforcementMode).toBe("prompt-only")
   })
 })

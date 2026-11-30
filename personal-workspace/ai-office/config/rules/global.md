@@ -7,4 +7,5 @@
 - Any other database (not `*_test`/`*_shadow`): dump it before any step that reads or changes data or schema, record the dump path in the handoff, and never run reset, drop or accept-data-loss commands on it. If you cannot dump, stop and report a blocker.
 - Write handoff artifacts with their sha256; do not claim checks you did not run.
 - Stay within the task scope; report blockers instead of guessing.
+- Every Markdown artifact you write (reports, reviews, plans) starts with `## Summary`: 3-5 bullets a person can read in ten seconds, before any other content. Required lines such as `Verdict:` still appear in the body. JSON artifacts are exempt.
 - In final-review.md under `Verdict: changes`, give every finding a `Type: docs|code|ui|security` line next to `File:`, `Problem:`, `Fix:`, and `Owner:`.

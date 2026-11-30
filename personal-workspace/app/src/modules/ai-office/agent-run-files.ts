@@ -5,6 +5,8 @@ import * as path from "node:path"
 import type { PrismaClient } from "@/generated/prisma/client"
 import { DEFAULT_ARTIFACTS_ROOT, assertSafeArtifactPath } from "./artifacts"
 import { redactSecrets } from "./adapters/claude"
+import { createHash } from "node:crypto"
+import { summarizeReceipts, type ReceiptSummary } from "./run-context-view"
 import { emptyStageSummary, readStageSummary, type StageSummary } from "./stage-summary"
 
 export type { StageSummary } from "./stage-summary"
@@ -427,5 +429,40 @@ export async function readAgentRunFile(
     content: redactSecrets(rawContent),
     size,
     truncated,
+  }
+}
+
+const RECEIPTS_MAX_BYTES = 256 * 1024
+
+/**
+ * Receipt summary of the latest verification run. Only the server-written artifact row path is
+ * read, it must stay inside the artifacts root, be a regular file under the size cap and match
+ * the registered sha256. Anything else yields unknown/unverified.
+ * `artifacts` must be ordered newest first and already scoped to the task.
+ */
+export async function loadLatestReceiptSummary(
+  artifacts: { path: string; sha256: string; producedByRunId?: string | null }[],
+  agentRunIds: Iterable<string>,
+  root: string = DEFAULT_ARTIFACTS_ROOT
+): Promise<ReceiptSummary> {
+  const owned = new Set(agentRunIds)
+  const row = artifacts.find(
+    (a) => a.producedByRunId && owned.has(a.producedByRunId) && a.path.split(/[\\/]/).pop() === "verification-receipts.json"
+  )
+  if (!row) return summarizeReceipts(undefined)
+  try {
+    const base = path.resolve(root)
+    const full = path.resolve(row.path)
+    const rel = path.relative(base, full)
+    if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return summarizeReceipts(undefined)
+    const lst = await fs.promises.lstat(full)
+    if (!lst.isFile() || lst.size > RECEIPTS_MAX_BYTES) return summarizeReceipts(undefined)
+    const buf = await fs.promises.readFile(full)
+    if (buf.length > RECEIPTS_MAX_BYTES) return summarizeReceipts(undefined)
+    if (createHash("sha256").update(buf).digest("hex") !== row.sha256) return summarizeReceipts(undefined)
+    const parsed: unknown = JSON.parse(buf.toString("utf-8"))
+    return Array.isArray(parsed) ? summarizeReceipts(parsed) : summarizeReceipts(undefined)
+  } catch {
+    return summarizeReceipts(undefined)
   }
 }

@@ -6,9 +6,62 @@ import {
   WorkflowValidationError,
   WorkflowDef,
   DESIGN_STAGE_IDS,
+  parseWorkflowYaml,
 } from "./workflows"
 
 describe("workflows module", () => {
+  it.each([
+    ["medium", "low", false, true],
+    ["medium", "low", true, false],
+    ["medium", "medium", false, false],
+    ["medium", "high", false, false],
+    ["medium", undefined, false, false],
+    ["medium", "low", undefined, false],
+    ["high", "low", true, true],
+    ["high", "medium", true, true],
+    ["high", undefined, true, true],
+    ["high", "high", false, false],
+  ] as const)("min_risk %s with risk %s and backend %s => skipped %s", (minRisk, risk, touchesBackend, skipped) => {
+    const def = parseWorkflowYaml(`
+id: risk-routing
+version: 1
+stages:
+  - id: security
+    role: auditor
+    when:
+      min_risk: ${minRisk}
+`)
+    expect(resolveWorkflowStages(workflowSnapshot(def), {
+      requiresUi: false, releaseRequested: false, risk, touchesBackend,
+    })[0].skipped).toBe(skipped)
+  })
+
+  it.each(["low", "critical", "env.RISK"])("rejects invalid min_risk %s", (minRisk) => {
+    expect(() => parseWorkflowYaml(`
+id: invalid-risk
+version: 1
+stages:
+  - { id: security, when: { min_risk: ${minRisk} } }
+`)).toThrow(WorkflowValidationError)
+  })
+
+  it("adds min_risk to every security stage and preserves existing conditions", async () => {
+    const workflows = await loadWorkflows()
+    for (const id of ["backend-feature", "bugfix", "frontend-implementation", "full-sdlc", "small-change"]) {
+      const wf = workflows.get(id)!
+      const when = wf.stages.find((s) => s.id === "security")!.when!
+      expect(when.min_risk).toBe("medium")
+      for (const risk of ["low", "medium", "high"] as const) {
+        for (const touchesBackend of [false, true]) {
+          const security = resolveWorkflowStages(wf, {
+            requiresUi: true, releaseRequested: false, risk, touchesBackend,
+          }).find((s) => s.id === "security")!
+          expect(security.skipped).toBe(!touchesBackend && (risk === "low" || when.touches_backend === true))
+        }
+      }
+    }
+  })
+
   it("frontend-implementation has no active design stage, so Start needs no design approval", async () => {
     const wf = (await loadWorkflows()).get("frontend-implementation")!
     const resolved = resolveWorkflowStages(wf, {

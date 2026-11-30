@@ -13,6 +13,9 @@ import {
 import { readArtifact } from "./artifacts"
 import type { StageRunner } from "./adapters/types"
 import type { HostCommandRunner } from "./process"
+import * as skills from "./skills"
+import * as projectMemory from "./project-memory"
+import { UnknownSideEffectError } from "./lifecycle-hooks"
 
 const forced = vi.hoisted(() => ({ issue: null as null | { skill: string; code: string } }))
 vi.mock("./skills", async (orig) => {
@@ -123,6 +126,114 @@ describe("ai-office planning pipeline (real runner)", () => {
   const opts = (db: PrismaClient, runner: StageRunner) => ({
     db, runner, artifactsRoot: tempBaseDir, actorId: "admin-user",
     run: git as unknown as HostCommandRunner, heartbeatMs: 60_000,
+  })
+
+  async function rulesFixture() {
+    const rulesDir = path.join(tempBaseDir, "rules")
+    await fs.promises.mkdir(rulesDir)
+    const rules = [
+      { id: "core", path: "global.md", layer: "core", priority: 1000, always: true },
+      { id: "architecture", path: "architecture.md", layer: "workflow", priority: 50 },
+      { id: "selected", path: "selected.md", layer: "workflow", priority: 20, stages: ["planning"] },
+    ].map((r) => ({ version: 1, summary: "fixture", ...r }))
+    for (const r of rules) await fs.promises.writeFile(path.join(rulesDir, r.path), `FROZEN ${r.id}`)
+    await fs.promises.writeFile(path.join(rulesDir, "index.yaml"), JSON.stringify({ version: 1, rules }))
+    git.mockImplementation(async (_command: string, args: string[]) => ({ exitCode: 0, stdout: args.includes("--show-prefix") ? "" : "a".repeat(40), stderr: "" }))
+    return rulesDir
+  }
+
+  it("parses risk, defaults medium and rejects an invalid risk in tasks.json", async () => {
+    const { parseAndValidateTasksJson } = await import("./validation")
+    expect(parseAndValidateTasksJson(JSON.stringify([{ key: "TASK-1", title: "T", risk: "high", tags: ["api"], productCases: ["payments"] }]))[0])
+      .toMatchObject({ risk: "high", tags: ["api"], productCases: ["payments"] })
+    expect(parseAndValidateTasksJson(JSON.stringify([{ key: "TASK-1", title: "T" }]))[0].risk).toBe("medium")
+    expect(() => parseAndValidateTasksJson(JSON.stringify([{ key: "TASK-1", title: "T", risk: "urgent" }]))).toThrow()
+  })
+
+  it("inlines selected rules, freezes every planning stage and persists bound manifests", async () => {
+    const rulesDir = await rulesFixture()
+    const { db, raw } = makeDb()
+    const fake = fakeRunner()
+    const runner: StageRunner = async (request) => {
+      if (request.stage === "requirements") {
+        await fs.promises.writeFile(path.join(rulesDir, "global.md"), "CHANGED CORE")
+        await fs.promises.unlink(path.join(rulesDir, "selected.md"))
+      }
+      return fake(request)
+    }
+    const result = await runPlanningPipeline("req-1", { ...opts(db, runner), rulesMode: "on", rulesDir })
+    expect(fake.prompts.planning).toContain("FROZEN selected")
+    expect(fake.prompts.architecture).toContain("FROZEN architecture")
+    expect(fake.prompts.planning).not.toContain("CHANGED CORE")
+    const manifest = JSON.parse(await fs.promises.readFile(result.artifacts["rules-planning.json"].path, "utf8"))
+    expect(manifest).toMatchObject({ schemaVersion: 2, projectId: "proj-1", requestId: "req-1", agentRunId: "run-planning", stage: "planning", role: "task-planner", baseCommit: "a".repeat(40) })
+    expect(manifest.ruleManifest.map((r: { id: string }) => r.id)).toContain("selected")
+    expect(manifest.ruleManifest).toContainEqual(expect.objectContaining({ id: "selected", sha256: expect.stringMatching(/^[a-f0-9]{64}$/) }))
+    for (const field of ["catalogue", "stages", "metadata", "projectRule", "permissionSnapshot", "providedPolicy"]) expect(manifest).not.toHaveProperty(field)
+    expect(JSON.stringify(manifest)).not.toContain("FROZEN")
+    expect(JSON.stringify(manifest)).not.toContain('"text"')
+    expect(raw.aiOfficeArtifact.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ path: result.artifacts["rules-planning.json"].path }) }))
+  })
+
+  it("shadow preserves the off prompt despite a required-budget failure; on blocks before any CLI", async () => {
+    const rulesDir = await rulesFixture()
+    await fs.promises.writeFile(path.join(rulesDir, "selected.md"), "x".repeat(17000))
+    const off = fakeRunner()
+    await runPlanningPipeline("req-1", { ...opts(makeDb().db, off), rulesMode: "off", rulesDir })
+    const shadow = fakeRunner()
+    const result = await runPlanningPipeline("req-1", { ...opts(makeDb().db, shadow), rulesMode: "shadow", rulesDir })
+    expect(shadow.prompts).toEqual(off.prompts)
+    const manifest = JSON.parse(await fs.promises.readFile(result.artifacts["rules-planning.json"].path, "utf8"))
+    expect(manifest).toMatchObject({ mode: "shadow", verification: "unverified", ruleManifest: [] })
+    expect(JSON.stringify(manifest)).not.toContain('"text"')
+    const enforce = fakeRunner()
+    await expect(runPlanningPipeline("req-1", { ...opts(makeDb().db, enforce), rulesMode: "on", rulesDir })).rejects.toThrow(/budget/)
+    expect(enforce.calls).toEqual([])
+  })
+
+  it.each(["off", "shadow", "on"] as const)("%s handles a skill becoming invalid after preflight according to mode", async (mode) => {
+    const rulesDir = await rulesFixture()
+    const { db } = makeDb([
+      { projectId: "proj-1", stage: "requirements", role: "requirement-analyst", cli: "claude", skills: ["fixture"], enabled: true },
+    ])
+    vi.spyOn(skills, "validateStageSkills")
+      .mockResolvedValueOnce({ ok: true, resolved: [] })
+      .mockResolvedValue({ ok: false, issues: [{ skill: "fixture", code: "missing" }] })
+    const runner = fakeRunner()
+    const result = runPlanningPipeline("req-1", { ...opts(db, runner), rulesMode: mode, rulesDir })
+    if (mode === "on") {
+      await expect(result).rejects.toThrow(/fixture/)
+      expect(runner.calls).toEqual([])
+    } else {
+      await result
+      expect(runner.calls).toEqual(["requirements", "architecture", "planning"])
+      expect(runner.prompts.requirements).not.toContain("Skills:")
+    }
+  })
+
+  it.each([
+    ["update", "prompt"], ["event", "prompt"], ["both", "prompt"],
+    ["update", "exit"], ["event", "exit"], ["both", "exit"],
+  ])("preserves the original stage error when failure recording fails: %s / %s", async (failure, source) => {
+    const { db, raw } = makeDb()
+    const reason = source === "prompt" ? "original prompt write failure" : "claude exited 1: boom"
+    if (source === "prompt") vi.spyOn(fs.promises, "writeFile").mockRejectedValueOnce(new Error(reason))
+    if (failure !== "event") raw.aiOfficeAgentRun.update.mockRejectedValue(new Error("update unavailable"))
+    if (failure !== "update") {
+      const create = raw.aiOfficeEvent.create.getMockImplementation()
+      raw.aiOfficeEvent.create.mockImplementation((args: { data: { type: string } }) => {
+        if (args.data.type === "run.failed") return Promise.reject(new Error("event unavailable"))
+        return create(args)
+      })
+    }
+    await expect(runPlanningPipeline("req-1", opts(db, fakeRunner({}, source === "exit" ? 1 : 0)))).rejects.toMatchObject({
+      name: "PlanningStageError", stage: "requirements", message: expect.stringContaining(reason),
+    })
+    expect(raw.aiOfficeAgentRun.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "failed" }) }))
+    expect(raw.aiOfficeEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "run.failed" }) }))
+    expect(raw.aiOfficeEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "plan.failed" }) }))
+    expect(raw.aiOfficePlan.create).not.toHaveBeenCalled()
+    expect(git.mock.calls.some((c) => JSON.stringify(c).includes('"remove"'))).toBe(true)
   })
 
   it("runs requirements, architecture, planning and creates tasks with descriptions", async () => {
@@ -629,6 +740,104 @@ describe("ai-office planning pipeline (real runner)", () => {
       expect(events.some((e) => e.type === "plan.workflow_fallback" && e.payload.taskKey === "TASK-1")).toBe(true)
       expect(events.some((e) => e.type === "plan.workflow_fallback" && e.payload.taskKey === "TASK-2")).toBe(true)
       expect(events.some((e) => e.type === "plan.file_overlap" && e.payload.a === "TASK-1" && e.payload.b === "TASK-2")).toBe(true)
+    })
+  })
+
+  describe("planning lifecycle hooks integration", () => {
+    it.each(["beforeStage", "beforeHandoff"] as const)(
+      "blocks planning when required hook %s times out",
+      async (hookId) => {
+        const { db, raw, events } = makeDb()
+        const runner = fakeRunner()
+        await expect(
+          runPlanningPipeline("req-1", {
+            ...opts(db, runner),
+            hookPolicies: { [hookId]: { timeoutMs: 15 } },
+            hooks: {
+              [hookId]: () => new Promise(() => undefined),
+            },
+          })
+        ).rejects.toBeInstanceOf(PlanningStageError)
+        expect(raw.aiOfficePlan.create).not.toHaveBeenCalled()
+        expect(raw.aiOfficeTask.create).not.toHaveBeenCalled()
+        expect(events.some((e) => e.type === "hook.executed" && e.payload.hookId === hookId && e.payload.timedOut === true && e.payload.status === "block")).toBe(true)
+      }
+    )
+
+    it("afterTask summary error does not fail planning or mask PlanningStageError, and onError records reconcile on unknown side effect", async () => {
+      const okDb = makeDb()
+      const okResult = await runPlanningPipeline("req-1", {
+        ...opts(okDb.db, fakeRunner()),
+        hooks: {
+          afterTask: async () => {
+            throw new Error("summary export failed")
+          },
+        },
+      })
+      expect(okResult.createdTasks).toHaveLength(2)
+
+      const errDb = makeDb()
+      const badRunner: StageRunner = async () => {
+        throw new UnknownSideEffectError("unconfirmed planning artifact write")
+      }
+      await expect(
+        runPlanningPipeline("req-1", {
+          ...opts(errDb.db, badRunner),
+          hooks: {
+            afterTask: async () => {
+              throw new Error("afterTask secondary failure")
+            },
+          },
+        })
+      ).rejects.toMatchObject({
+        name: "PlanningStageError",
+        stage: "requirements",
+        message: expect.stringContaining("unconfirmed planning artifact write"),
+      })
+      expect(errDb.events.some((e) => e.type === "hook.executed" && e.payload.hookId === "onError" && e.payload.recoveryDecision === "reconcile")).toBe(true)
+    })
+  })
+
+  describe("planning project memory runtime", () => {
+    it("freezes memory once per planning run when memoryMode is on and leaves prompts identical when off", async () => {
+      const repoDir = path.join(tempBaseDir, "repo")
+      await fs.promises.mkdir(repoDir, { recursive: true })
+      await fs.promises.writeFile(path.join(repoDir, "memory.md"), "PLAN MEMORY LESSON")
+      const loadSpy = vi.spyOn(projectMemory, "loadProjectMemory")
+
+      const { db: dbOff, raw: rawOff } = makeDb()
+      rawOff.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({
+        id: "req-1", projectId: "proj-1", title: "Add Foo", body: "Build foo", requiresUi: false,
+        project: { id: "proj-1", key: "proj", repoRoot: repoDir, defaultBranch: "main" },
+      })
+      const runnerOff = fakeRunner()
+      await runPlanningPipeline("req-1", { ...opts(dbOff, runnerOff), memoryMode: "off" })
+      expect(loadSpy).not.toHaveBeenCalled()
+      expect(runnerOff.prompts.requirements).not.toContain("## Project memory")
+      expect(runnerOff.prompts.requirements).not.toContain("PLAN MEMORY LESSON")
+
+      const { db: dbOn, raw: rawOn } = makeDb()
+      rawOn.aiOfficeRequest.findUniqueOrThrow.mockResolvedValue({
+        id: "req-1", projectId: "proj-1", title: "Add Foo", body: "Build foo", requiresUi: false,
+        project: { id: "proj-1", key: "proj", repoRoot: repoDir, defaultBranch: "main" },
+      })
+      let mutated = false
+      const innerOn = fakeRunner()
+      const runnerOn: StageRunner = async (req) => {
+        const res = await innerOn(req)
+        if (!mutated) {
+          mutated = true
+          await fs.promises.writeFile(path.join(repoDir, "memory.md"), "MUTATED PLAN MEMORY")
+        }
+        return res
+      }
+      await runPlanningPipeline("req-1", { ...opts(dbOn, runnerOn), memoryMode: "on" })
+      expect(loadSpy).toHaveBeenCalledTimes(1)
+      for (const stage of ["requirements", "architecture", "planning"] as const) {
+        expect(innerOn.prompts[stage]).toContain("## Project memory")
+        expect(innerOn.prompts[stage]).toContain("PLAN MEMORY LESSON")
+        expect(innerOn.prompts[stage]).not.toContain("MUTATED PLAN MEMORY")
+      }
     })
   })
 })

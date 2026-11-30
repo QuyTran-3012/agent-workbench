@@ -25,6 +25,7 @@ import { isRetryableTaskState } from "@/modules/ai-office/state-machine"
 import { groupHandoffs } from "@/modules/ai-office/handoff-group"
 import { ArtifactViewer, type ArtifactViewerProps } from "./artifact-viewer"
 import { InputRequestDialog } from "./input-request-dialog"
+import { RunContextPanel, type RunContextPanelView } from "./run-context-panel"
 import { dictionaries, type Locale } from "@/lib/i18n"
 
 export interface ArtifactItem {
@@ -108,6 +109,7 @@ export interface TaskDetailProps {
     }>
     handoffs?: HandoffItem[]
     runs?: TaskRunItem[]
+    contextView?: RunContextPanelView | null
   } | null
   onBack?: () => void
   onTaskUpdated?: () => void
@@ -312,6 +314,24 @@ export function TaskDetail({
     if (!task) return null
     return fetchedTask ? { ...task, ...fetchedTask } : task
   }, [task, fetchedTask])
+
+  const taskId = task?.id
+  const hasContextView = Boolean(task?.contextView)
+  React.useEffect(() => {
+    if (!taskId || hasContextView) return
+    let cancelled = false
+    fetch(`/api/ai-office/tasks/${taskId}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled && json?.ok && json.data?.contextView) {
+          setFetchedTask((prev) => ({ ...prev, contextView: json.data.contextView }))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [taskId, hasContextView])
 
   const [isActionLoading, setIsActionLoading] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
@@ -761,6 +781,8 @@ export function TaskDetail({
         onOpenChange={setIsInputDialogOpen}
         onResolved={onTaskUpdated}
       />
+
+      <RunContextPanel view={taskData.contextView ?? null} text={t.runContext} />
 
       {/* Dependencies Section */}
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs">

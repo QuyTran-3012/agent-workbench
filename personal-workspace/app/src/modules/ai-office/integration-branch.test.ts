@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import { runHostCommand } from "./process"
 import {
+  IntegrationChecksFailedError,
   IntegrationConflictError,
   ensureIntegrationWorktree,
   integrateTask,
@@ -79,10 +80,17 @@ describe("integrateTask", () => {
   it("merges a finished task with --no-ff into the shared branch and pushes it", async () => {
     await setupTask("TASK-1", "a.txt", "a")
     const wt = await ensureIntegrationWorktree({ repoRoot: repo, worktreesRoot: worktrees, projectKey: "proj", branch: "shared", run: runHostCommand })
+    const verify = vi.fn(async (cwd: string) => {
+      expect(cwd).toBe(wt)
+      expect(fs.readFileSync(path.join(cwd, "a.txt"), "utf8")).toBe("a")
+      expect(g(remote, "branch", "--list", "shared")).toBe("")
+      return { ok: true, summary: "typecheck=0, test=0" }
+    })
     const res = await integrateTask({
       integrationWorktree: wt, branch: "shared", taskKey: "TASK-1", taskBranch: "ai-office/TASK-1",
-      remote: "origin", protectedBranches: ["main"], run: runHostCommand,
+      remote: "origin", protectedBranches: ["main"], run: runHostCommand, verify,
     })
+    expect(verify).toHaveBeenCalledOnce()
     expect(res.merged).toBe(true)
     expect(res.pushed).toBe(true)
     expect(g(wt, "log", "-1", "--format=%P").split(" ")).toHaveLength(2) // a real merge commit
@@ -95,8 +103,54 @@ describe("integrateTask", () => {
     const wt = await ensureIntegrationWorktree({ repoRoot: repo, worktreesRoot: worktrees, projectKey: "proj", branch: "shared", run: runHostCommand })
     const base = { integrationWorktree: wt, branch: "shared", taskKey: "TASK-1", taskBranch: "ai-office/TASK-1", remote: "origin", protectedBranches: ["main"], run: runHostCommand }
     await integrateTask(base)
-    const second = await integrateTask(base)
+    const verify = vi.fn(async () => ({ ok: true, summary: "test=0" }))
+    const second = await integrateTask({ ...base, verify })
     expect(second.merged).toBe(false)
+    expect(verify).not.toHaveBeenCalled()
+  })
+
+  it("resets to the pre-merge HEAD and never pushes when post-merge checks fail", async () => {
+    await setupTask("TASK-1", "a.txt", "a")
+    const wt = await ensureIntegrationWorktree({ repoRoot: repo, worktreesRoot: worktrees, projectKey: "proj", branch: "shared", run: runHostCommand })
+    const before = g(wt, "rev-parse", "HEAD")
+    const taskSha = g(repo, "rev-parse", "ai-office/TASK-1")
+    const run = vi.fn(runHostCommand)
+    const verify = vi.fn(async (cwd: string) => {
+      expect(g(cwd, "rev-parse", "HEAD")).not.toBe(before)
+      fs.writeFileSync(path.join(cwd, "base.txt"), "modified by check")
+      return { ok: false, summary: "typecheck=0, test=1: assertion failed" }
+    })
+    const err = await integrateTask({
+      integrationWorktree: wt, branch: "shared", taskKey: "TASK-1", taskBranch: "ai-office/TASK-1",
+      remote: "origin", protectedBranches: ["main"], run, verify,
+    }).catch((e) => e)
+    expect(err).toBeInstanceOf(IntegrationChecksFailedError)
+    expect(err.summary).toBe("typecheck=0, test=1: assertion failed")
+    expect(verify).toHaveBeenCalledExactlyOnceWith(wt)
+    expect(g(wt, "rev-parse", "HEAD")).toBe(before)
+    expect(g(wt, "status", "--porcelain")).toBe("")
+    expect(g(repo, "rev-parse", "ai-office/TASK-1")).toBe(taskSha)
+    expect(g(remote, "branch", "--list", "shared")).toBe("")
+    expect(run.mock.calls.some(([, args]) => args[0] === "push")).toBe(false)
+  })
+
+  it("rolls back and removes untracked check output when verify throws", async () => {
+    await setupTask("TASK-1", "a.txt", "a")
+    const wt = await ensureIntegrationWorktree({ repoRoot: repo, worktreesRoot: worktrees, projectKey: "proj", branch: "shared", run: runHostCommand })
+    const before = g(wt, "rev-parse", "HEAD")
+    const run = vi.fn(runHostCommand)
+    const verify = vi.fn(async (cwd: string) => {
+      fs.writeFileSync(path.join(cwd, "generated.tmp"), "untracked artifact")
+      throw new Error("aborted mid-check")
+    })
+    const err = await integrateTask({
+      integrationWorktree: wt, branch: "shared", taskKey: "TASK-1", taskBranch: "ai-office/TASK-1",
+      remote: "origin", protectedBranches: ["main"], run, verify,
+    }).catch((e) => e)
+    expect(err.message).toBe("aborted mid-check")
+    expect(g(wt, "rev-parse", "HEAD")).toBe(before)
+    expect(g(wt, "status", "--porcelain")).toBe("")
+    expect(run.mock.calls.some(([, args]) => args[0] === "push")).toBe(false)
   })
 
   it("aborts on a conflict, names the files and leaves the shared branch untouched", async () => {

@@ -27,6 +27,8 @@ stages:
       max_fix_cycles: 3
   - id: security
     role: auditor
+    when:
+      min_risk: medium
   - id: browser-qa
     role: browser-qa-engineer
     when:

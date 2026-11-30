@@ -185,6 +185,7 @@ profiles:
     role: release-reviewer
     cli: claude
     model: opus
+    model_low_risk: sonnet
     effort: medium
     skills:
       - ponytail-review

@@ -8,6 +8,13 @@ import { RUNTIME_BRANCH_PREFIX, taskWorktreePath } from "./worktrees"
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/
 const REMOTE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
+export class IntegrationChecksFailedError extends Error {
+  constructor(readonly summary: string) {
+    super(`checks failed after merge: ${summary}`)
+    this.name = "IntegrationChecksFailedError"
+  }
+}
+
 export class IntegrationConflictError extends Error {
   readonly files: string[]
   constructor(taskKey: string, branch: string, files: string[]) {
@@ -132,6 +139,7 @@ export async function integrateTask(opts: {
   remote: string
   protectedBranches: string[]
   run: HostCommandRunner
+  verify?: (cwd: string) => Promise<{ ok: boolean; summary: string }>
 }): Promise<IntegrationResult> {
   const { integrationWorktree: cwd, run } = opts
   if (opts.protectedBranches.includes(opts.branch)) throw new Error(`Nhánh chung '${opts.branch}' là nhánh được bảo vệ`)
@@ -144,6 +152,7 @@ export async function integrateTask(opts: {
   if (current !== opts.branch) throw new Error(`Worktree chung đang ở '${current}', cần '${opts.branch}'`)
   const dirty = await git(run, cwd, ["status", "--porcelain"])
   if (dirty) throw new Error("Worktree của nhánh chung có thay đổi chưa commit, không gộp")
+  const preMergeSha = await git(run, cwd, ["rev-parse", "HEAD"])
 
   const taskRef = `refs/heads/${opts.taskBranch}`
   const already = await run("git", ["merge-base", "--is-ancestor", taskRef, "HEAD"], { cwd })
@@ -156,6 +165,24 @@ export async function integrateTask(opts: {
       throw new IntegrationConflictError(opts.taskKey, opts.branch, conflicted.stdout.split("\n").map((f) => f.trim()).filter(Boolean))
     }
     merged = true
+  }
+  if (merged && opts.verify) {
+    // Roll back on a failed check AND on any throw/abort, so an unchecked merge never stays on the shared branch.
+    const rollback = async () => {
+      await run("git", ["reset", "--hard", preMergeSha], { cwd })
+      await run("git", ["clean", "-fd"], { cwd }) // untracked check output; no -x keeps node_modules and ignored files
+    }
+    let checks: { ok: boolean; summary: string }
+    try {
+      checks = await opts.verify(cwd)
+    } catch (err) {
+      await rollback().catch(() => undefined)
+      throw err
+    }
+    if (!checks.ok) {
+      await rollback().catch(() => undefined)
+      throw new IntegrationChecksFailedError(checks.summary)
+    }
   }
   const sha = (await git(run, cwd, ["rev-parse", "HEAD"])).toLowerCase()
 

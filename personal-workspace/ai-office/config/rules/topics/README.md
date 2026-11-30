@@ -1,6 +1,6 @@
 # Production rule topics
 
-AI Office loads the top-level policies by role. Link only the relevant topic files in the task brief so the agent can read them on demand.
+AI Office selects rules from `../index.yaml` by stage, tags, paths, and product cases. These topic files remain on-demand stack guides; read only the ones relevant to the change.
 
 | Change | Read |
 |---|---|
