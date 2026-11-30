@@ -24,7 +24,8 @@ afterEach(() => {
   for (const r of roots.splice(0)) fs.rmSync(r, { recursive: true, force: true });
 });
 
-const PROJECT = { id: "prj-1", key: "alpha", repoRoot: "" };
+let projectKey = "alpha";
+const project1 = () => ({ id: "prj-1", key: projectKey, repoRoot: "" });
 const OTHER = { id: "prj-2", key: "beta", repoRoot: "" };
 
 function candidate(id: string, over: Partial<MemoryCandidate> = {}): MemoryCandidate {
@@ -53,7 +54,7 @@ function makeDeps(): ReviewDeps {
     baseDir,
     now: () => new Date("2026-11-30T00:00:00Z"),
     resolveProject: async (id) =>
-      id === "prj-1" ? { ...PROJECT, repoRoot: repo } : id === "prj-2" ? { ...OTHER, repoRoot: repo } : null,
+      id === "prj-1" ? { ...project1(), repoRoot: repo } : id === "prj-2" ? { ...OTHER, repoRoot: repo } : null,
     loadMemory: (project) => loadProjectMemory({ project, sourceCommit: "x", fs: nodeMemoryFs }),
     emitEvent: async (projectId, type, payload) => {
       if (failEmit > 0) {
@@ -89,11 +90,12 @@ beforeEach(() => {
   fs.writeFileSync(path.join(repo, "memory.md"), "# Memory\n");
   events = [];
   failEmit = 0;
+  projectKey = "alpha";
   deps = makeDeps();
 });
 
 async function digest(): Promise<string> {
-  return (await deps.loadMemory({ ...PROJECT, repoRoot: repo })).indexDigest;
+  return (await deps.loadMemory({ ...project1(), repoRoot: repo })).indexDigest;
 }
 
 function snapshotRepo(): string {
@@ -182,7 +184,7 @@ describe("project memory review service", () => {
     ]);
   });
 
-  it("reject records a decision, creates no patch, and replay is duplicate", async () => {
+  it("reject records a decision, creates no patch, and a later accept conflicts", async () => {
     await recordMemoryCandidate(candidate("c1"), deps);
     const r = await reviewCandidate(
       { projectId: "prj-1", candidateId: "c1", decision: "reject", expectedIndexDigest: "x", actorId: "u" },
@@ -228,9 +230,9 @@ describe("project memory review service", () => {
     await recordMemoryCandidate(candidate(id), deps);
     const res = await accept(id, await digest());
     expect(res.patchArtifactId).toBe(`patch-${id}`);
-    const patch = await readPatch({ ...PROJECT, repoRoot: repo }, res.patchArtifactId!, deps);
+    const patch = await readPatch({ ...project1(), repoRoot: repo }, res.patchArtifactId!, deps);
     expect(patch?.candidateId).toBe(id);
-    expect(await readPatch({ ...PROJECT, repoRoot: repo }, "patch-../x", deps)).toBeNull();
+    expect(await readPatch({ ...project1(), repoRoot: repo }, "patch-../x", deps)).toBeNull();
   });
 
   it("events lost to a failed emit are re-emitted once on retry", async () => {
@@ -254,5 +256,50 @@ describe("project memory review service", () => {
     await accept("c1", d);
     await accept("c1", d);
     expect(events).toHaveLength(3);
+  });
+
+  it.each(["_core", "-x"])("works for project key %s", async (key) => {
+    projectKey = key;
+    await recordMemoryCandidate(candidate("c1"), deps);
+    expect((await getMemoryOverview("prj-1", deps)).candidates).toHaveLength(1);
+    expect((await accept("c1", await digest())).outcome).toBe("patch_created");
+    expect(fs.existsSync(path.join(baseDir, "projects", key, "memory/patches/patch-c1.json"))).toBe(true);
+  });
+
+  it("overview accepted excludes entries with a skipReason", async () => {
+    fs.mkdirSync(path.join(repo, "ai-office/memory"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "ai-office/memory/a.md"), "# a\n");
+    const entry = (id: string, hash: string) =>
+      `- id: ${id}\n  projectId: prj-1\n  kind: lesson\n  summary: s\n  sourcePath: ai-office/memory/a.md\n  contentHash: "${hash}"\n  sourceTaskId: T0\n  status: accepted\n`;
+    fs.writeFileSync(
+      path.join(repo, "ai-office/memory/index.yaml"),
+      entry("good", sha256Lf("# a\n")) + entry("bad", "0".repeat(64)),
+    );
+    expect((await getMemoryOverview("prj-1", deps)).accepted.map((a) => a.id)).toEqual(["good"]);
+  });
+
+  it("a candidate record without quarantineReasons does not throw", async () => {
+    const dirPath = path.join(baseDir, "projects/alpha/memory/candidates");
+    fs.mkdirSync(dirPath, { recursive: true });
+    fs.writeFileSync(
+      path.join(dirPath, "old1.json"),
+      JSON.stringify({ candidate: candidate("old1"), recordedAt: "2026-01-01T00:00:00Z" }),
+    );
+    const overview = await getMemoryOverview("prj-1", deps);
+    expect(overview.candidates[0]).toMatchObject({ candidateId: "old1", state: "pending-review", quarantineReasons: [] });
+    expect((await accept("old1", await digest())).outcome).toBe("patch_created");
+  });
+
+  it("reject then reject replay returns duplicate without duplicate events", async () => {
+    await recordMemoryCandidate(candidate("c1"), deps);
+    const reject = () =>
+      reviewCandidate(
+        { projectId: "prj-1", candidateId: "c1", decision: "reject", expectedIndexDigest: "x", actorId: "u" },
+        deps,
+      );
+    expect((await reject()).outcome).toBe("rejected");
+    expect((await reject()).outcome).toBe("duplicate");
+    expect(events.filter((e) => e.type === "memory.review_decided")).toHaveLength(1);
+    expect((await getMemoryOverview("prj-1", deps)).candidates[0].state).toBe("rejected");
   });
 });

@@ -51,6 +51,7 @@ describe("POST /api/ai-office/projects/[id]/memory/review", () => {
   it("404 for unknown project", async () => {
     vi.mocked(verifyProjectOwnership).mockResolvedValue({ error: Response.json({}, { status: 404 }) } as never)
     expect((await POST(post(good), params("nope"))).status).toBe(404)
+    expect(reviewCandidate).not.toHaveBeenCalled()
   })
 
   it("404 when the candidate belongs to another project or is unknown", async () => {
@@ -59,7 +60,8 @@ describe("POST /api/ai-office/projects/[id]/memory/review", () => {
   })
 
   it("body projectId is ignored, only the path id counts", async () => {
-    await POST(post({ ...good, projectId: "other-project" }), params("p1"))
+    await POST(post({ ...good, projectId: "other" }), params("p1"))
+    expect(vi.mocked(verifyProjectOwnership).mock.calls[0][0]).toBe("p1")
     expect(vi.mocked(reviewCandidate).mock.calls[0][0].projectId).toBe("p1")
   })
 

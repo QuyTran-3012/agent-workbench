@@ -46,6 +46,7 @@ export interface MemoryOverview {
 
 export type ReviewOutcome = "patch_created" | "rejected" | "duplicate" | "conflict" | "quarantined" | "not_found";
 
+const PROJECT_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const PATCH_ID = /^patch-[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MAX_ITEMS = 50;
@@ -77,7 +78,7 @@ interface PatchRecord {
 }
 
 function dir(project: ReviewProject, kind: "candidates" | "patches"): string {
-  if (!isSafeSlug(project.key)) throw new Error("invalid project key");
+  if (!PROJECT_KEY.test(project.key)) throw new Error("invalid project key");
   return `projects/${project.key}/memory/${kind}`;
 }
 function candidatePath(project: ReviewProject, id: string): string {
@@ -175,7 +176,7 @@ export async function getMemoryOverview(projectId: string, deps: ReviewDeps): Pr
   const memory = await deps.loadMemory(project);
   const indexIds = new Set(memory.entries.map((e) => e.entry.id));
   const accepted = memory.entries
-    .filter((e) => e.entry.status === "accepted")
+    .filter((e) => e.entry.status === "accepted" && !e.skipReason)
     .map(({ entry }) => ({
       id: entry.id,
       version: entry.version,
@@ -193,6 +194,7 @@ export async function getMemoryOverview(projectId: string, deps: ReviewDeps): Pr
   for (const id of files) {
     const rec = await readJson<CandidateRecord>(deps, candidatePath(project, id));
     if (!rec || rec.candidate?.projectId !== project.id) continue;
+    rec.quarantineReasons ??= [];
     const decision = await readJson<DecisionRecord>(deps, decisionPath(project, id));
     const quarantined = rec.quarantineReasons.length > 0;
     let state: CandidateState = quarantined ? "candidate" : "pending-review";
@@ -283,6 +285,7 @@ export async function reviewCandidate(
   return withProjectLock(project.id, async () => {
     const rec = await readJson<CandidateRecord>(deps, candidatePath(project, candidateId));
     if (!rec || rec.candidate?.projectId !== project.id) return { outcome: "not_found" as const };
+    rec.quarantineReasons ??= [];
     if (rec.quarantineReasons.length > 0) return { outcome: "quarantined" as const };
 
     const existing = await readJson<DecisionRecord>(deps, decisionPath(project, candidateId));
