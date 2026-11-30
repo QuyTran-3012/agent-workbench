@@ -61,4 +61,132 @@ describe("Policy Snapshot Summary and Rule Files", () => {
       await fs.rm(dir, { recursive: true, force: true })
     }
   })
+
+  it("summarizePolicySnapshot recursively strips text and snapshotText from nested structures", () => {
+    const v2Snapshot = {
+      schemaVersion: 2,
+      sha256: "policy-sha-v2",
+      indexDigest: "index-sha-v2",
+      snapshotText: "FULL SNAPSHOT SECRET TEXT",
+      layers: [
+        {
+          layer: "global",
+          source: "global.md",
+          sha256: "sha-global",
+          id: "core",
+          version: 1,
+          selectionReason: "always_core",
+          text: "# Global rule text",
+        },
+      ],
+      ruleManifest: [
+        {
+          id: "core",
+          version: 1,
+          layer: "core",
+          source: "global.md",
+          sha256: "sha-global",
+          required: true,
+          selectionReason: "always_core",
+          estimatedTokens: 10,
+          text: "# Global rule text",
+        },
+      ],
+      nestedContext: {
+        memoryManifest: {
+          entries: [{ id: "m1", sha256: "abc", text: "memory secret" }],
+        },
+      },
+    }
+
+    const summary = summarizePolicySnapshot(v2Snapshot) as Record<string, unknown>
+    expect("snapshotText" in summary).toBe(false)
+    const layers = summary.layers as Array<Record<string, unknown>>
+    expect("text" in layers[0]).toBe(false)
+    expect(layers[0].selectionReason).toBe("always_core")
+    const manifest = summary.ruleManifest as Array<Record<string, unknown>>
+    expect(manifest).toHaveLength(1)
+    expect("text" in manifest[0]).toBe(false)
+    expect(manifest[0].id).toBe("core")
+    const nested = summary.nestedContext as {
+      memoryManifest: { entries: Array<Record<string, unknown>> }
+    }
+    expect("text" in nested.memoryManifest.entries[0]).toBe(false)
+    expect(nested.memoryManifest.entries[0].id).toBe("m1")
+  })
+
+  it("listRuleFiles reads index.yaml catalogue without leaking other projects", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "rules-cat-"))
+    try {
+      await fs.mkdir(path.join(dir, "syntax"))
+      await fs.mkdir(path.join(dir, "projects"))
+      await fs.writeFile(path.join(dir, "global.md"), "# core")
+      await fs.writeFile(path.join(dir, "testing.md"), "# testing")
+      await fs.writeFile(path.join(dir, "syntax/typescript.md"), "# ts")
+      await fs.writeFile(path.join(dir, "projects/acme.md"), "# acme secret")
+      await fs.writeFile(path.join(dir, "projects/other.md"), "# other project secret")
+      await fs.writeFile(
+        path.join(dir, "index.yaml"),
+        `
+version: 1
+rules:
+  - id: core
+    version: 1
+    path: global.md
+    summary: Core
+    layer: core
+    priority: 100
+    always: true
+  - id: testing
+    version: 1
+    path: testing.md
+    summary: Testing
+    layer: test
+    priority: 85
+  - id: syntax-typescript
+    version: 1
+    path: syntax/typescript.md
+    summary: TS
+    layer: syntax
+    priority: 62
+  - id: custom-other-project
+    version: 1
+    path: projects/other.md
+    summary: Other project
+    layer: project
+    priority: 10
+`
+      )
+
+      const withoutProject = await listRuleFiles(dir)
+      expect(withoutProject.map((f) => f.file)).toEqual([
+        "global.md",
+        "testing.md",
+        "syntax/typescript.md",
+      ])
+      expect(
+        withoutProject.find((f) => f.file === "testing.md")?.roles
+      ).toContain("release-reviewer")
+
+      const withProject = await listRuleFiles(dir, {
+        projectKey: "acme",
+        includeContent: true,
+      })
+      expect(withProject.map((f) => f.file)).toEqual([
+        "global.md",
+        "testing.md",
+        "syntax/typescript.md",
+        "projects/acme.md",
+      ])
+      expect(
+        withProject.some((f) => f.file === "projects/other.md")
+      ).toBe(false)
+
+      await expect(
+        listRuleFiles(dir, { projectKey: "../other" })
+      ).rejects.toThrow(/Invalid project key/)
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true })
+    }
+  })
 })

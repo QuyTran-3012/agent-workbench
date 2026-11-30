@@ -198,7 +198,7 @@ rules:
     summary: React and Next.js syntax rules for function components, server/client import boundaries, hooks order, derived state, effect cleanup against async races, and stable keys when .tsx/.jsx or UI tags match.
     layer: syntax
     priority: 64
-    required: true
+    required: false
     stages: [implementation, verification, browser-qa, final-review]
     match:
       any:
@@ -213,7 +213,7 @@ rules:
     summary: TypeScript syntax rules for unknown at boundaries, narrowing, explicit nullability, discriminated unions, runtime validation instead of casts, type-only imports, and public contracts when .ts/.tsx files match.
     layer: syntax
     priority: 62
-    required: true
+    required: false
     stages: [implementation, verification, final-review]
     match:
       any:
@@ -228,7 +228,7 @@ rules:
     summary: JavaScript syntax rules aligned with app/.prettierrc for const/let, strict equality, nullish coalescing, Promise.all, error handling, resource cleanup, and direct imports without barrels.
     layer: syntax
     priority: 60
-    required: true
+    required: false
     stages: [implementation, verification, final-review]
     match:
       any:
@@ -243,7 +243,7 @@ rules:
     summary: Common testing rules distinguishing Vitest (.test.ts/.test.tsx) from Playwright (browser-qa/**/*.spec.ts), Arrange-Act-Assert, boundary mocks, global/timer restoration, and deterministic assertions.
     layer: test
     priority: 55
-    required: true
+    required: false
     stages: [implementation, verification, final-review]
     match:
       any:
@@ -258,7 +258,7 @@ rules:
     summary: Frontend testing rules separating Node renderToString markup tests (no jsdom/Testing Library assumed) from Playwright browser-qa E2E, covering form states, async races, and accessibility.
     layer: test
     priority: 52
-    required: true
+    required: false
     stages: [implementation, verification, browser-qa, final-review]
     match:
       any:
@@ -273,7 +273,7 @@ rules:
     summary: Backend testing rules for route/action boundaries, auth/permission negative cases, DB constraints, idempotency, worker leases, and isolated DATABASE_URL_TEST execution.
     layer: test
     priority: 52
-    required: true
+    required: false
     stages: [implementation, verification, final-review]
     match:
       any:
@@ -288,7 +288,7 @@ rules:
     summary: Product case rules and failure cases for CRUD and form flows covering server-owned lifecycle state, boundary auth, double-submit guards, draft preservation, and async filter races.
     layer: case
     priority: 40
-    required: true
+    required: false
     stages: [planning, implementation, verification, browser-qa, final-review]
     match:
       any:
@@ -303,7 +303,7 @@ rules:
     summary: Product case rules and failure cases for background jobs and external integrations covering idempotent replay, lease rechecks, short transactions, bounded retries, and SSRF/secret safety.
     layer: case
     priority: 40
-    required: true
+    required: false
     stages: [planning, implementation, verification, security, final-review]
     match:
       any:
