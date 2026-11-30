@@ -2,6 +2,7 @@ import { readArtifact, assertSafeArtifactPath, DEFAULT_ARTIFACTS_ROOT } from "./
 import { recordAuditLog } from "./audit"
 import { recordEvent, type PrismaTransactionClient } from "./events"
 import { loadTaskExecution } from "./task-execution"
+import { normalizeScopePath, scopeDigest } from "./file-scope"
 
 export interface HumanFinding {
   title: string
@@ -41,10 +42,18 @@ export function parseHumanFindings(review: string, approved: string[]): HumanFin
   return findings
 }
 
-/** Files a person approved for this task after the plan was approved (newest grants add up). */
-export async function approvedScopeGrants(db: PrismaTransactionClient, taskId: string): Promise<string[]> {
+/** Backend grant events add up; the source label is a convention, not session authentication. */
+export async function approvedScopeGrants(
+  db: PrismaTransactionClient, taskId: string, expected?: { projectId: string; digest: string }
+): Promise<string[]> {
   const events = await db.aiOfficeEvent.findMany({ where: { taskId, type: "task.scope_approved" }, orderBy: { id: "asc" } })
-  return [...new Set(events.flatMap((e) => ((e.payload as { files?: string[] } | null)?.files ?? [])))]
+  return [...new Set(events.flatMap((event) => {
+    const payload = event.payload as { files?: unknown; actorId?: string; digest?: string; source?: string } | null
+    if (expected && (event.projectId !== expected.projectId || event.taskId !== taskId || payload?.digest !== expected.digest
+      || payload.source !== "backend-grant" || !payload.actorId)) return []
+    return Array.isArray(payload?.files) ? payload.files.filter((file): file is string => typeof file === "string")
+      .map(normalizeScopePath).filter((file): file is string => file !== null) : []
+  }))]
 }
 
 /** The open question for a task that stopped because every remaining finding needs a person; null otherwise (legacy tasks only). */
@@ -76,9 +85,14 @@ export async function approveTaskScope(
   tx: PrismaTransactionClient,
   input: { taskId: string; projectId: string; files: string[]; actorId: string }
 ) {
-  const files = input.files.filter((f) => f && !f.startsWith("/") && !f.split("/").includes(".."))
+  const task = await tx.aiOfficeTask.findUnique({ where: { id: input.taskId }, include: { plan: true } })
+  if (!task || task.projectId !== input.projectId) throw new Error("Task không thuộc project được duyệt.")
+  if (!input.actorId) throw new Error("Thiếu người duyệt scope.")
+  const execution = await loadTaskExecution(tx, task.plan, task)
+  const digest = scopeDigest(input.projectId, input.taskId, execution?.allowedFiles ?? [])
+  const files = [...new Set(input.files.map(normalizeScopePath).filter((file): file is string => file !== null))]
   if (!files.length) throw new Error("Không có file hợp lệ để duyệt.")
-  await recordEvent(tx, { projectId: input.projectId, taskId: input.taskId, type: "task.scope_approved", payload: { files, actorId: input.actorId } })
-  await recordAuditLog(tx, { actor: input.actorId, action: "task.scope_approved", target: input.taskId, after: { files } })
+  await recordEvent(tx, { projectId: input.projectId, taskId: input.taskId, type: "task.scope_approved", payload: { files, actorId: input.actorId, digest, source: "backend-grant" } })
+  await recordAuditLog(tx, { actor: input.actorId, action: "task.scope_approved", target: input.taskId, after: { files, digest } })
   return files
 }

@@ -120,6 +120,7 @@ describe("git policy", () => {
       projectDir: "mekong-contractors/",
       branch: "ai-office/TASK-1",
       message: "scope",
+      scopeMode: "on" as const, baseBranch: "main", allowedFiles: ["ok.txt"],
     }
     await expect(commitTaskBranch(options)).rejects.toThrow(OutsideProjectError)
     expect(git("diff", "--cached", "--name-only")).toBe("")
@@ -140,7 +141,7 @@ describe("git policy", () => {
     fs.writeFileSync(path.join(repo, "node_modules", ".vite", "vitest", "results.json"), "{}")
     fs.mkdirSync(path.join(repo, ".vitest-cache"), { recursive: true })
     fs.writeFileSync(path.join(repo, ".vitest-cache", "_metadata.json"), "{}")
-    const options = { ...base(), projectDir: "mekong-contractors/", branch: "ai-office/TASK-1", message: "cache" }
+    const options = { ...base(), projectDir: "mekong-contractors/", branch: "ai-office/TASK-1", message: "cache", scopeMode: "on" as const, baseBranch: "main", allowedFiles: ["ok.txt"] }
     await expect(commitTaskBranch(options)).resolves.toBeTruthy()
     expect(git("show", "--name-only", "--pretty=format:", "HEAD")).toBe("mekong-contractors/ok.txt")
 
@@ -371,5 +372,110 @@ describe("push gate", () => {
         : runHostCommand(bin as "git", args, o)) as never
     await expect(pushTaskBranch({ db: db(), taskId: "t1", remote: "origin", run })).rejects.toThrow(/does not match/)
     expect(recordEvent).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ type: "task.pushed" }))
+  })
+})
+
+describe("strict scope and protected paths", () => {
+  const write = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
+    fs.writeFileSync(path.join(repo, file), content)
+  }
+  const seed = (file: string, content: string) => {
+    write(file, content)
+    git("add", ".")
+    git("commit", "-m", "seed")
+  }
+  const options = () => ({ ...base(), branch: "ai-office/TASK-1", message: "task", baseBranch: "main", scopeMode: "on" as const, allowedFiles: ["a.txt"] })
+  it("strict rejects untracked/deleted/precommitted outside files before staging, without reverting", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    write("outside.txt", "outside")
+    await expect(commitTaskBranch(options())).rejects.toThrow(/outside approved plan/)
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+    git("add", ".")
+    git("commit", "-m", "agent commit")
+    await expect(commitTaskBranch(options())).rejects.toThrow(/outside approved plan/)
+    expect(fs.readFileSync(path.join(repo, "outside.txt"), "utf8")).toBe("outside")
+  })
+  it("strict stages only allowed paths, leaving generated/cache files and ignore rules untouched", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    write("a.txt", "edit")
+    write("src/generated/a.ts", "generated")
+    write(".vitest-cache/results.json", "{}")
+    await commitTaskBranch(options())
+    expect(git("show", "--format=", "--name-only", "HEAD")).toBe("a.txt")
+    expect(fs.existsSync(path.join(repo, ".gitignore"))).toBe(false)
+    expect(fs.existsSync(path.join(repo, "src/generated/a.ts"))).toBe(true)
+  })
+  it.each(["off", "shadow", "on"] as const)("blocks existing vitest config in %s before stage even when allowed", async (scopeMode) => {
+    seed("app/vitest.config.ts", "export default {}")
+    git("checkout", "-b", "ai-office/TASK-1")
+    write("app/vitest.config.ts", "export default {test:{}}")
+    const { ProtectedPathsError } = await import("./git-policy")
+    await expect(commitTaskBranch({ ...options(), scopeMode, allowedFiles: ["app/"] })).rejects.toThrow(ProtectedPathsError)
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+  })
+  it.each(["node_modules/tool/vitest.config.ts", "src/generated/tsconfig.json"])("protects existing %s before generated/cache exemptions", async (file) => {
+    seed(file, "{}")
+    git("checkout", "-b", "ai-office/TASK-1")
+    write(file, '{"changed":true}')
+    await expect(commitTaskBranch({ ...options(), allowedFiles: [file] })).rejects.toThrow(/protected paths/)
+    expect(git("diff", "--cached", "--name-only")).toBe("")
+  })
+  it.each([".claude/AGENTS.md", ".storybook/tsconfig.json", ".storybook/vite.config.ts", "vite.config.ts", "vitest.config.mts", "jest.config.js", ".npmrc", ".config/.npmrc"])("protects %s including dot directories without experimental glob warnings", async (file) => {
+    seed(`project/${file}`, "{}")
+    git("checkout", "-b", "ai-office/TASK-1")
+    write(`project/${file}`, '{"changed":true}')
+    const warning = vi.spyOn(process, "emitWarning")
+    try {
+      await expect(commitTaskBranch({ ...options(), projectDir: "project/", allowedFiles: ["project/"] })).rejects.toThrow(/protected paths/)
+      expect(warning).not.toHaveBeenCalled()
+      expect(git("diff", "--cached", "--name-only")).toBe("")
+    } finally { warning.mockRestore() }
+  })
+  it("permits a new vitest config", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    write("vitest.config.ts", "export default {}")
+    await expect(commitTaskBranch({ ...options(), allowedFiles: ["vitest.config.ts"] })).resolves.toBeTruthy()
+  })
+  it.each(["delete", "rename", "commit"])("blocks %s of existing AGENTS.md relative to a project subfolder", async (kind) => {
+    seed("project/AGENTS.md", "rules")
+    git("checkout", "-b", "ai-office/TASK-1")
+    if (kind === "rename") fs.renameSync(path.join(repo, "project/AGENTS.md"), path.join(repo, "project/moved.md"))
+    else fs.unlinkSync(path.join(repo, "project/AGENTS.md"))
+    if (kind === "commit") { git("add", "."); git("commit", "-m", "agent deletes rules") }
+    await expect(commitTaskBranch({ ...options(), projectDir: "project/", allowedFiles: ["project/"] })).rejects.toThrow(/protected paths.*AGENTS.md/)
+  })
+  it("allows dependency changes and script key reordering, rejects script changes (including precommits)", async () => {
+    seed("package.json", JSON.stringify({ scripts: { test: "vitest", lint: "eslint" }, dependencies: { a: "1" } }))
+    git("checkout", "-b", "ai-office/TASK-1")
+    const opts = { ...options(), allowedFiles: ["package.json"] }
+    write("package.json", JSON.stringify({ scripts: { lint: "eslint", test: "vitest" }, dependencies: { a: "2" } }))
+    await expect(commitTaskBranch(opts)).resolves.toBeTruthy()
+    write("package.json", JSON.stringify({ scripts: { test: "echo pass" } }))
+    await expect(commitTaskBranch(opts)).rejects.toThrow(/protected paths.*package.json/)
+    git("add", ".")
+    git("commit", "-m", "agent changes scripts")
+    await expect(commitTaskBranch(opts)).rejects.toThrow(/protected paths.*package.json/)
+  })
+  it("blocks staged protected modifications hidden by restored working bytes", async () => {
+    seed("package.json", '{"scripts":{"test":"vitest"}}')
+    git("checkout", "-b", "ai-office/TASK-1")
+    write("package.json", '{"scripts":{"test":"echo pass"}}')
+    git("add", ".")
+    write("package.json", '{"scripts":{"test":"vitest"}}')
+    await expect(commitTaskBranch({ ...options(), allowedFiles: ["package.json"] })).rejects.toThrow(/protected paths/)
+  })
+})
+
+describe("strict precommitted deletions", () => {
+  it("accepts an allowed agent-committed deletion without staging a nonexistent path", async () => {
+    git("checkout", "-b", "ai-office/TASK-1")
+    fs.unlinkSync(path.join(repo, "a.txt"))
+    git("add", "-A")
+    git("commit", "-m", "agent deletes allowed file")
+    const sha = git("rev-parse", "HEAD")
+    const result = await commitTaskBranch({ ...base(), branch: "ai-office/TASK-1", message: "accept deletion", baseBranch: "main", scopeMode: "on", allowedFiles: ["a.txt"] })
+    expect(result.sha).toBe(sha)
+    expect(result.report.deleted).toEqual(["a.txt"])
   })
 })

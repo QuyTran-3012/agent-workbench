@@ -189,6 +189,7 @@ const deps = (extra: PipelineDeps = {}): PipelineDeps => ({
   writeEnvFiles: async () => ({ missing: [] }),
   storageRoot: path.join(tmp, "storage"),
   commit,
+  checkFileScope: async (options) => ({ baseCommit: options.baseCommit ?? "HEAD", files: [], ownFiles: [], pendingFiles: [], outsideProject: [], outsidePlan: [], deleted: [], ignored: [], held: [], stagedFiles: [], protectedCandidates: [], mode: options.scopeMode ?? "off", enforcement: options.legacyScope ? "legacy-report-only" : options.scopeMode === "on" ? "strict" : "report-only" }),
   heartbeatMs: 10,
   ...extra,
 })
@@ -3163,5 +3164,190 @@ describe("pipeline permission checkpoints", () => {
     }
     expect(h.get().agentRuns).toHaveLength(1)
     expect(snapshots.implementation.capabilities["fs.write"].enforcementMode).toBe("prompt-only")
+  })
+})
+
+describe("strict scope acceptance checkpoints", () => {
+  afterEach(() => vi.unstubAllEnvs())
+  const baseCommit = "a".repeat(40)
+  const scopeRun: NonNullable<PipelineDeps["run"]> = async (_bin, args) => ({
+    exitCode: 0, stdout: args.includes("--show-prefix") ? "" : args[0] === "merge-base" ? baseCommit
+      : args.includes("--name-status") && !args.includes("--cached") ? "M\0extra.ts\0" : "",
+    stderr: "", durationMs: 1, timedOut: false,
+  })
+  async function setup(mode: string) {
+    vi.stubEnv("AI_OFFICE_SCOPE_MODE", mode)
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: ["src/"] } }
+    fs.mkdirSync(path.join(tmp, "wt"), { recursive: true })
+    fs.writeFileSync(path.join(tmp, "wt", "extra.ts"), "extra")
+    const { checkTaskFileScope } = await import("./git-policy")
+    return { h, extra: { run: scopeRun, checkFileScope: checkTaskFileScope } }
+  }
+  it.each(["off", "shadow"])("%s reports outsidePlan without blocking acceptance", async (mode) => {
+    const { h, extra } = await setup(mode)
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("COMPLETED")
+    expect(events).toContainEqual(expect.objectContaining({ type: "scope.checked", payload: expect.objectContaining({ mode, outsidePlan: ["extra.ts"], enforcement: "report-only" }) }))
+  })
+  it.each(["off", "shadow", "legacy"].flatMap((mode) => ["outside-project", "git", "base"].map((failure) => [mode, failure])))("%s logs checkScope %s errors and still completes", async (mode, failure) => {
+    const { h, extra } = await setup(mode === "legacy" ? "on" : mode)
+    if (mode === "legacy") h.get().taskRuns[0].status = "running"
+    const { OutsideProjectError } = await import("./file-scope")
+    const failures = [new OutsideProjectError(["other/evil.ts"]), new Error("git diff failed"), new Error("Cannot bind file scope base commit")]
+    const error = failures[["outside-project", "git", "base"].indexOf(failure)]
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    try {
+      const checkFileScope = vi.fn(async () => { throw error })
+      expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, checkFileScope })).finalState).toBe("COMPLETED")
+      expect(checkFileScope).toHaveBeenCalled()
+      expect(events).toContainEqual(expect.objectContaining({ type: "scope.warning", payload: expect.objectContaining({ reason: error.message }) }))
+    } finally { warn.mockRestore() }
+  })
+  it.each(["off", "shadow", "legacy"])("%s cannot be aborted by scope reporting errors", async (mode) => {
+    const { h, extra } = await setup(mode === "legacy" ? "on" : mode)
+    if (mode === "legacy") h.get().taskRuns[0].status = "running"
+    const record = vi.mocked(recordEvent).getMockImplementation()!
+    vi.mocked(recordEvent).mockImplementation(async (tx, input) => {
+      if (input.type.startsWith("scope.")) throw new Error("scope event write failed")
+      return record(tx, input)
+    })
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    try {
+      expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("COMPLETED")
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("File scope"))
+      expect(warn).toHaveBeenCalledWith("Cannot record scope warning:", expect.stringContaining("scope event write failed"))
+    } finally { warn.mockRestore() }
+  })
+  it.each(["off", "shadow", "legacy"])("protected paths remain blocking in %s", async (mode) => {
+    const { h, extra } = await setup(mode === "legacy" ? "on" : mode)
+    if (mode === "legacy") h.get().taskRuns[0].status = "running"
+    const { ProtectedPathsError } = await import("./git-policy")
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, checkFileScope: async () => { throw new ProtectedPathsError([".claude/AGENTS.md"]) } })).finalState).toBe("FAILED")
+    expect(commit).not.toHaveBeenCalled()
+  })
+  it("off retains grants recorded without digest or source", async () => {
+    const { h, extra } = await setup("off")
+    h.get().events.push({ projectId: "p1", taskId: "t1", type: "task.scope_approved", payload: { files: ["extra.ts"] } })
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(expect.objectContaining({ allowedFiles: ["src/", "extra.ts"] }))
+  })
+  it("shadow logs a base binding failure without blocking", async () => {
+    const { h, extra } = await setup("shadow")
+    const run: NonNullable<PipelineDeps["run"]> = async (bin, args, opts) => args[0] === "merge-base"
+      ? { exitCode: 1, stdout: "", stderr: "missing base", durationMs: 1, timedOut: false } : scopeRun(bin, args, opts)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    try {
+      expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, run })).finalState).toBe("COMPLETED")
+      expect(events).toContainEqual(expect.objectContaining({ type: "scope.warning", payload: expect.objectContaining({ reason: "Cannot bind file scope base commit" }) }))
+    } finally { warn.mockRestore() }
+  })
+  it("rolls back both running and the scope snapshot if startup persistence crashes", async () => {
+    const { h, extra } = await setup("on")
+    const record = vi.mocked(recordEvent).getMockImplementation()!
+    vi.mocked(recordEvent).mockImplementation(async (tx, input) => {
+      if (input.type === "task.started") throw new Error("startup interrupted")
+      return record(tx, input)
+    })
+    await expect(go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).rejects.toThrow("startup interrupted")
+    expect(h.get().tasks[0].state).toBe("QUEUED")
+    expect(h.get().taskRuns[0].status).toBe("pending")
+    expect(h.get().taskRuns[0].policySnapshot.fileScopePolicy).toBeUndefined()
+    expect(stagesRun(h)).toEqual([])
+  })
+  it.each(["off", "shadow", "legacy"])("actual checker reports outsideProject without blocking %s", async (mode) => {
+    const { h, extra } = await setup(mode === "legacy" ? "on" : mode)
+    if (mode === "legacy") h.get().taskRuns[0].status = "running"
+    fs.mkdirSync(path.join(tmp, "wt", "project"), { recursive: true })
+    const run: NonNullable<PipelineDeps["run"]> = async (bin, args, opts) => args.includes("--show-prefix")
+      ? { exitCode: 0, stdout: "project/", stderr: "", durationMs: 1, timedOut: false } : scopeRun(bin, args, opts)
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, run })).finalState).toBe("COMPLETED")
+    expect(events).toContainEqual(expect.objectContaining({ type: "scope.checked", payload: expect.objectContaining({ outsideProject: ["extra.ts"] }) }))
+  })
+  it("persists the scope snapshot atomically with running and resumes without becoming legacy", async () => {
+    const { h, extra } = await setup("on")
+    const model = (h.db as unknown as { aiOfficeTaskRun: { update: (args: Row) => Promise<Row> } }).aiOfficeTaskRun
+    const update = model.update.bind(model)
+    let observedStart = false
+    vi.spyOn(model, "update").mockImplementation(async (args) => {
+      if (args.data.status === "running") {
+        expect(args.data.policySnapshot).toMatchObject({ fileScopePolicy: { mode: "on", legacy: false, baseCommitPending: true } })
+        observedStart = true
+      }
+      return update(args)
+    })
+    await expect(go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, ensureWorktree: async () => { throw new Error("crash before base binding") } })).resolves.toMatchObject({ finalState: "FAILED" })
+    expect(observedStart).toBe(true)
+    expect(h.get().taskRuns[0].policySnapshot.fileScopePolicy).toMatchObject({ mode: "on", legacy: false, baseCommitPending: true })
+    h.setTaskState("RUNNING")
+    h.get().taskRuns[0].status = "running"
+    vi.stubEnv("AI_OFFICE_SCOPE_MODE", "off")
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("FAILED")
+    expect(h.get().taskRuns[0].policySnapshot.fileScopePolicy).toMatchObject({ mode: "on", legacy: false, baseCommit })
+    expect(events.filter((e) => e.type === "task.failed").at(-1)?.payload.reason).toContain("extra.ts")
+  })
+  it.each([".claude/AGENTS.md", ".storybook/tsconfig.json", "vite.config.ts", "vitest.config.ts", "jest.config.cjs", ".npmrc"])("actual checker protects %s without experimental warnings", async (file) => {
+    const { h, extra } = await setup("off")
+    const run: NonNullable<PipelineDeps["run"]> = async (bin, args, opts) => args.includes("--name-status")
+      ? { exitCode: 0, stdout: `M\0${file}\0`, stderr: "", durationMs: 1, timedOut: false } : scopeRun(bin, args, opts)
+    const warning = vi.spyOn(process, "emitWarning")
+    try {
+      expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), { ...extra, run })).finalState).toBe("FAILED")
+      expect(events.find((e) => e.type === "task.failed")?.payload.reason).toContain(file)
+      expect(warning).not.toHaveBeenCalled()
+    } finally { warning.mockRestore() }
+  })
+  it("on blocks outsidePlan before any successful acceptance or commit", async () => {
+    const { h, extra } = await setup("on")
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("FAILED")
+    expect(commit).not.toHaveBeenCalled()
+    expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked", reason: expect.stringContaining("extra.ts") })
+    expect(events.some((e) => e.type === "task.completed")).toBe(false)
+  })
+  it("blocks empty scope on new runs before starting an agent", async () => {
+    const { h, extra } = await setup("on")
+    h.get().taskRuns[0].policySnapshot.execution.allowedFiles = []
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("FAILED")
+    expect(stagesRun(h)).toEqual([])
+    expect(events.find((e) => e.type === "task.failed")?.payload.reason).toContain("Empty allowedFiles")
+  })
+  it("does not upgrade a legacy running run when the environment switches on", async () => {
+    const { h, extra } = await setup("on")
+    h.get().taskRuns[0].status = "running"
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("COMPLETED")
+    expect(h.get().taskRuns[0].policySnapshot.fileScopePolicy).toMatchObject({ legacy: true, mode: "off" })
+    expect(events).toContainEqual(expect.objectContaining({ type: "scope.checked", payload: expect.objectContaining({ enforcement: "legacy-report-only" }) }))
+  })
+  it("keeps a frozen enforced snapshot when the environment switches off", async () => {
+    const { h, extra } = await setup("off")
+    h.get().taskRuns[0].policySnapshot.fileScopePolicy = { schemaVersion: 1, mode: "on", legacy: false, projectId: "p1", taskId: "t1", baseCommit, allowedFiles: ["src/"], digest: "frozen" }
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("FAILED")
+    expect(commit).not.toHaveBeenCalled()
+  })
+  it("a retry consumes only the scope grant matching its original scope digest", async () => {
+    const { h, extra } = await setup("on")
+    const { scopeDigest } = await import("./file-scope")
+    h.get().events.push({ projectId: "p1", taskId: "t1", type: "task.scope_approved", payload: { source: "backend-grant", actorId: "human", digest: scopeDigest("p1", "t1", ["src/"]), files: ["extra.ts"] } })
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("COMPLETED")
+    expect(commit).toHaveBeenCalledWith(expect.objectContaining({ allowedFiles: ["src/", "extra.ts"], scopeMode: "on", baseCommit }))
+    const stale = makeDb()
+    stale.get().taskRuns[0].policySnapshot = { execution: { allowedFiles: ["changed/"] } }
+    stale.get().events.push(...h.get().events.filter((e) => e.type === "task.scope_approved"))
+    commit.mockClear()
+    expect((await go(stale, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), extra)).finalState).toBe("FAILED")
+    expect(commit).not.toHaveBeenCalled()
+  })
+  it("a protected path error from commit fails the task with a useful message", async () => {
+    const h = makeDb()
+    const { ProtectedPathsError } = await import("./git-policy")
+    commit.mockRejectedValue(new ProtectedPathsError(["vitest.config.ts"]))
+    expect((await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT))).finalState).toBe("FAILED")
+    expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked", reason: expect.stringContaining("vitest.config.ts") })
+  })
+  it("reports protected edits even when the worker crashes without a policy message", async () => {
+    const h = makeDb()
+    const { ProtectedPathsError } = await import("./git-policy")
+    const runner: StageRunner = async () => { throw new Error("worker exited") }
+    expect((await go(h, runner, { checkFileScope: async () => { throw new ProtectedPathsError(["AGENTS.md"]) } })).finalState).toBe("FAILED")
+    expect(events.find((e) => e.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked", reason: expect.stringContaining("AGENTS.md") })
   })
 })

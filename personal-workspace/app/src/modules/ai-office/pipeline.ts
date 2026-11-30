@@ -36,7 +36,9 @@ import {
 import { syncDevDb } from "./dev-db-sync"
 import { writeEnvFiles } from "./env-writer"
 import { recordEvent, type PrismaTransactionClient } from "./events"
-import { commitTaskBranch, OutsideProjectError, ProtectedBranchError, type CommitTaskReport } from "./git-policy"
+import { commitTaskBranch, checkTaskFileScope, OutsideProjectError, ProtectedBranchError, ProtectedPathsError, type CommitTaskReport } from "./git-policy"
+import { OutsidePlanError, resolveScopeMode, scopeDigest, normalizeScopePath, type FileScopePolicy, type FileScopeOptions } from "./file-scope"
+import { approvedScopeGrants } from "./human-decision"
 import { persistHandoffVerdict, REQUIRED_ARTIFACTS, verifyHandoff } from "./handoffs"
 import {
   computeInputDigest,
@@ -170,6 +172,7 @@ const FORWARD: TaskState[] = ["RUNNING", "VERIFYING", "REVIEWING", "COMPLETED"]
 function formatGitReport(report: CommitTaskReport): string {
   const lines: string[] = ["# Báo cáo Git", ""]
 
+  if (report.scope) lines.push(`Scope mode: ${report.scope.mode}; enforcement: ${report.scope.enforcement}`, "")
   lines.push("## File đã ignore")
   if (report.ignored.length === 0) {
     lines.push("- Không có")
@@ -244,6 +247,7 @@ export interface PipelineDeps {
   /** Installs dependencies in the worktree when missing (retries after a failed first try); tests inject a no-op. */
   prepareWorktree?: typeof prepareWorktree
   commit?: typeof commitTaskBranch
+  checkFileScope?: typeof checkTaskFileScope
   heartbeatMs?: number
   stageTimeoutMs?: number
   /** How long to wait for the runner to exit after abort before treating the kill as failed. */
@@ -407,6 +411,8 @@ ${plan.request.body ?? ""}`.trim())
 
   const policySnapshot = taskRun.policySnapshot as Record<string, unknown> | null
   const execution = policySnapshot?.execution as TaskPlanItem | undefined
+  let fileScopePolicy = policySnapshot?.fileScopePolicy as FileScopePolicy | undefined
+  let effectiveAllowedFiles = fileScopePolicy?.allowedFiles ?? execution?.allowedFiles ?? []
   const permissionSnapshots = policySnapshot?.permissionSnapshots as Record<string, PermissionSnapshot> | null | undefined
   function permissionGuard(capability: Capability, action: string, target: string, key: string): PermissionGuard | undefined {
     if (!permissionSnapshots) return undefined // explicit legacy compatibility, not native isolation
@@ -1135,6 +1141,64 @@ ${plan.request.body ?? ""}`.trim())
   // The project's shared branch (deployConfig.integrationBranch): tasks are cut from it and merged back into it.
   const sharedBranch = integrationBranchOf(project)
 
+  async function scopeOptions(): Promise<FileScopeOptions> {
+    let generated: string[] = []
+    try {
+      const artifact = await readArtifact(assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/setup`), "generated.json")
+      const parsed: unknown = JSON.parse(artifact.content)
+      if (Array.isArray(parsed)) generated = parsed.filter((item): item is string => typeof item === "string")
+    } catch { /* Legacy runs may have no setup manifest. */ }
+    return { worktreePath: wt.path, projectDir, generated, dependencyBranches, allowedFiles: effectiveAllowedFiles,
+      baseBranch: sharedBranch ?? project.defaultBranch, baseCommit: fileScopePolicy?.baseCommit,
+      scopeMode: fileScopePolicy?.mode ?? "off", legacyScope: fileScopePolicy?.legacy ?? true, run }
+  }
+  const strictScope = () => fileScopePolicy?.mode === "on" && !fileScopePolicy.legacy
+  async function scopeWarning(stage: string, error: unknown) {
+    const reason = redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 500)
+    console.warn(`File scope (${stage}): ${reason}`)
+    // Reporting itself is best effort in report-only modes.
+    try {
+      await db.$transaction((tx) => ev(tx, "scope.warning", {
+        stage, mode: fileScopePolicy?.mode ?? "off", reason,
+      }))
+    } catch (loggingError) {
+      console.warn("Cannot record scope warning:", redactSecrets(String(loggingError)).slice(0, 500))
+    }
+  }
+  async function checkScope(stage: string) {
+    try {
+      const options = await scopeOptions()
+      const report = await (deps.checkFileScope ?? checkTaskFileScope)(options)
+      if (report.error) await scopeWarning(stage, report.error)
+      await db.$transaction((tx) => ev(tx, "scope.checked", {
+        stage, mode: report.mode, enforcement: report.enforcement, baseCommit: report.baseCommit,
+        outsideProject: report.outsideProject, outsidePlan: report.outsidePlan, digest: fileScopePolicy?.digest ?? null,
+      }))
+    } catch (error) {
+      if (error instanceof ProtectedPathsError || strictScope()) throw error
+      await scopeWarning(stage, error)
+    }
+  }
+
+  async function initializeScope() {
+    if (fileScopePolicy) return
+    const legacy = taskRun.status !== "pending"
+    const mode = legacy ? "off" : resolveScopeMode()
+    const digest = scopeDigest(projectId, taskId, execution?.allowedFiles ?? [])
+    fileScopePolicy = { schemaVersion: 1, projectId, taskId, mode, legacy,
+      allowedFiles: execution?.allowedFiles ?? [], digest,
+      ...(!legacy && mode !== "off" ? { baseCommitPending: true } : {}),
+    }
+    try {
+      const grants = await approvedScopeGrants(db, taskId, !legacy && mode !== "off" ? { projectId, digest } : undefined)
+      effectiveAllowedFiles = [...new Set([...(execution?.allowedFiles ?? []), ...grants])]
+      fileScopePolicy.allowedFiles = effectiveAllowedFiles
+    } catch (error) {
+      if (strictScope()) throw error
+      await scopeWarning("setup", error)
+    }
+  }
+
   async function executeStage(stage: ExecutionStage): Promise<StageStep> {
     platformStage = "setup"
     const before = await readTask()
@@ -1376,12 +1440,12 @@ ${task0.description}` : "",
         deltaReview ? `Previous final review: ${deltaReview.prevReviewPath}` : "",
         deltaReview ? `Changed function call sites: ${deltaReview.callSitesPath}` : "",
         browserContext,
-        stage === "implementation" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
+        stage === "implementation" && effectiveAllowedFiles.length ? `Approved file scope: ${effectiveAllowedFiles.join(", ")}.` : "",
         verification ? `Verification directory: ${verificationDir}. The scripts (${verification.scripts.map((script) => `npm run ${script}`).join(", ")}) have already been run. Exit codes: ${verificationSummary}. Trimmed output file: ${verificationOutputPath}.` : "",
         !verification && stage === "verification" && execution?.verification?.length ? `Approved verification commands (run once each, from the repository root; paths are relative to it):
 ${execution.verification.join("\n")}` : "",
         stage === "security" ? "Review the task's changes and directly affected trust boundaries. Read adjacent code only when needed to substantiate a finding. Write report artifacts only. In security-report.md, give every finding a `File:`, `Problem:`, `Fix:`, `Type: docs|code|ui|security` (one value), and `Owner:` line." : "",
-        stage === "final-review" && execution?.allowedFiles?.length ? `Approved file scope: ${execution.allowedFiles.join(", ")}.` : "",
+        stage === "final-review" && effectiveAllowedFiles.length ? `Approved file scope: ${effectiveAllowedFiles.join(", ")}.` : "",
         stage === "final-review" ? (deltaReview ? "Delta review: for every finding in the previous review, answer `Fixed` or `Not fixed` with evidence from the rework diff; then check only the diff and the listed call sites for new problems. Keep the same Verdict/finding format. Write report artifacts only." : "Review the task's acceptance criteria, diff and supplied evidence. Reuse accepted check results when they cover the criterion. Re-run only a missing, stale or inconclusive check, and record why. Write report artifacts only.") : "",
         stage === "final-review" && !deltaReview ? `The task changes are not committed yet. Inspect the diff in ${wt.path} with \`git diff $(git merge-base HEAD ${sharedBranch ?? project.defaultBranch})\`, and run \`git status --porcelain -uall\` to find new untracked files and read those directly.` : "",
         `Stage: ${stage}; role: ${role}`,
@@ -1502,6 +1566,13 @@ ${execution.verification.join("\n")}` : "",
     const afterRun = await readTask()
     if (isControl(afterRun.state)) return { done: true, state: await handleControl(afterRun.state, agentRunId) }
 
+    if ("error" in settled || ("outcome" in settled && settled.outcome.exitCode !== 0)) {
+      // Preserve a useful policy failure even if the worker crashed after touching protected files.
+      try { await checkScope(stage) }
+      catch (error) {
+        if (error instanceof ProtectedPathsError) return { done: true, state: await failTask(agentRunId, "blocked", error.message, ctx) }
+      }
+    }
     if ("error" in settled) {
       const e = settled.error
       const kind: ErrorKind = e instanceof SandboxUnverifiedError || e instanceof PermissionDeniedError ? "blocked" : "crash"
@@ -1605,6 +1676,13 @@ ${execution.verification.join("\n")}` : "",
     }
     const next = resolveNextStage(stage, decision)
     const handoffToStage = (decision.kind === "next" ? next : baseNext) ?? "done"
+    // Check before acceptance or the commit boundary, including workflows without git.
+    if (decision.kind === "next" && (stage === "final-review" || next === "git" || !next)) {
+      try { await checkScope(stage) }
+      catch (error) {
+        return { done: true, state: await failTask(agentRunId, "blocked", `scope: ${error instanceof Error ? error.message : String(error)}`, ctx) }
+      }
+    }
 
     const reason = decision.kind === "next" ? "" : redactSecrets(decision.reason).slice(0, 500)
     let inputMeta: { inputKind: InputRequest["kind"]; itemLabels: string[]; htmlPath: string } | null = null
@@ -1778,21 +1856,18 @@ ${execution.verification.join("\n")}` : "",
     try {
       await checkAction("platform:git", { capability: "git", action: "platform.commit", target: wt.branch,
         command: "commit-task", args: [wt.branch, sharedBranch ?? project.defaultBranch, commitMessage], cwd: wt.path })
+      await checkScope("git")
       const { sha, report } = await commit({
-        worktreePath: wt.path,
+        ...(await scopeOptions()),
+        generated,
         branch: wt.branch,
         message: commitMessage,
-        projectDir,
-        generated,
-        dependencyBranches,
-        allowedFiles: execution?.allowedFiles,
-        baseBranch: sharedBranch ?? project.defaultBranch,
         protectedBranches: Array.isArray(project.protectedBranches) ? (project.protectedBranches as string[]) : ["main"],
         run,
       })
       const gitDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/git`)
       await fsp.mkdir(gitDir, { recursive: true })
-      const safeReport: CommitTaskReport = report ?? { ignored: [], held: [], outsidePlan: [], deleted: [] }
+      const safeReport: CommitTaskReport = { ...(report ?? { ignored: [], held: [], outsidePlan: [], deleted: [] }), scope: { mode: fileScopePolicy?.mode ?? "off", enforcement: fileScopePolicy?.legacy ? "legacy-report-only" : fileScopePolicy?.mode === "on" ? "strict" : "report-only" } }
       const reportWrite = await writeArtifactAtomic(gitDir, "git-report.md", redactSecrets(formatGitReport(safeReport)))
       reportArtifact = { path: `${taskId}/git/git-report.md`, sha256: reportWrite.sha256 }
       const w = await writeArtifactAtomic(
@@ -1805,7 +1880,7 @@ ${execution.verification.join("\n")}` : "",
       if (e instanceof OutsideProjectError) {
         decision = await loopOrFail(`git: ${e.message}`)
       } else {
-        const kind: ErrorKind = e instanceof ProtectedBranchError || e instanceof PermissionDeniedError ? "blocked" : "crash"
+        const kind: ErrorKind = e instanceof ProtectedBranchError || e instanceof ProtectedPathsError || e instanceof OutsidePlanError || e instanceof PermissionDeniedError ? "blocked" : "crash"
         decision = { kind: "fail", errorKind: kind, reason: `git: ${(e as Error).message}` }
       }
     }
@@ -1888,13 +1963,19 @@ ${execution.verification.join("\n")}` : "",
     if (["COMPLETED", "CANCELLED", "FAILED", "NEEDS_INPUT"].includes(cur.state)) return { finalState: cur.state as TaskState }
     if (isControl(cur.state)) return { finalState: await handleControl(cur.state, null) }
 
+    // Freeze the rollout decision and grants in the same write that starts the run.
+    // A persisted policy, including a pending base binding, survives redelivery regardless of status.
+    await initializeScope()
+    const scopeSnapshot = () => JSON.parse(JSON.stringify({ ...policySnapshot, fileScopePolicy }))
     if (cur.state === "QUEUED") {
       await db.$transaction(async (tx) => {
         await hop(tx, "RUNNING")
-        await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "running", startedAt: new Date() } })
+        await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "running", startedAt: new Date(), policySnapshot: scopeSnapshot() } })
         await ev(tx, "task.started", { attempt: taskRun.attempt, adapter: "pipeline" })
       })
       cur = await readTask()
+    } else if (!policySnapshot?.fileScopePolicy) {
+      await db.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { policySnapshot: scopeSnapshot() } })
     }
     if (!["RUNNING", "VERIFYING", "REVIEWING"].includes(cur.state)) return { finalState: cur.state as TaskState }
 
@@ -1942,6 +2023,23 @@ ${execution.verification.join("\n")}` : "",
       }
       projectDir = await resolveProjectDir(project.repoRoot, run)
       projectPath = await projectPathIn(wt.path, projectDir)
+      try {
+        if (!fileScopePolicy) throw new Error("Missing file scope snapshot")
+        if (fileScopePolicy.projectId !== projectId || fileScopePolicy.taskId !== taskId || fileScopePolicy.schemaVersion !== 1) throw new Error("File scope snapshot identity/schema mismatch")
+        if (!["off", "shadow", "on"].includes(fileScopePolicy.mode) || !Array.isArray(fileScopePolicy.allowedFiles)) throw new Error("Invalid file scope snapshot")
+        if (fileScopePolicy.baseCommitPending) {
+          const base = await run("git", ["merge-base", "HEAD", sharedBranch ?? project.defaultBranch], { cwd: wt.path })
+          if (base.exitCode !== 0 || !/^[a-f0-9]{40,64}$/.test(base.stdout.trim())) throw new Error("Cannot bind file scope base commit")
+          fileScopePolicy.baseCommit = base.stdout.trim()
+          delete fileScopePolicy.baseCommitPending
+          await db.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { policySnapshot: scopeSnapshot() } })
+        }
+        if (strictScope() && !/^[a-f0-9]{40,64}$/.test(fileScopePolicy.baseCommit ?? "")) throw new Error("Missing frozen file scope base commit")
+        if (strictScope() && !effectiveAllowedFiles.some((file) => normalizeScopePath(file))) throw new OutsidePlanError([], true)
+      } catch (error) {
+        if (error instanceof ProtectedPathsError || strictScope()) throw error
+        await scopeWarning("setup", error)
+      }
       const { generated } = await prepare(projectPath, opts.signal)
       const setupDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/setup`)
       let previousGenerated: string[] = []
