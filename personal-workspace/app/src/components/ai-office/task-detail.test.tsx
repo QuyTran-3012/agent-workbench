@@ -91,6 +91,19 @@ describe("TaskDetail Component", () => {
     ],
   }
 
+  it("embeds the run context panel and keeps COMPLETED label with unreleased note", () => {
+    const contextView = {
+      run: { legacy: true, verification: "unknown/unverified", delivery: "unknown", schemaVersion: null, mode: null, baseCommit: null, inputTreeHash: null, rules: { selected: [], total: 0, truncated: false, stages: {} }, memory: null, permission: { allowedFiles: [], totalFiles: 0, enforcementMode: "unknown", reason: "legacy" }, contextEstimate: null, diagnostics: [] },
+      permissions: { verification: "legacy-unverified", stages: {} },
+      outcomes: { taskState: "COMPLETED", implementation: { status: "completed" }, verification: { status: "unknown/unverified" }, integration: { status: "failed", reason: "push failed" }, deployment: { status: "none" } },
+      artifactLinks: [],
+    } as const
+    const html = renderToString(<TaskDetail task={{ ...sampleTask, state: "COMPLETED", contextView: contextView as never }} />)
+    expect(html).toContain('data-testid="run-context-panel"')
+    expect(html).toContain("COMPLETED")
+    expect(html).toContain("Chưa phát hành")
+  })
+
   it.each(["FAILED", "BLOCKED"])("shows Retry for %s even with no run history", (state) => {
     const html = renderToString(<TaskDetail task={{ ...sampleTask, state, runs: [] }} />)
     expect(html).toContain("Chạy lại (Retry)")
