@@ -24,6 +24,7 @@ const FAILURE_OR_ERROR_PATTERNS = [
   /^\s*\d+:\d+\s+error\b/i,
   /^\s*(?:[A-Z][a-zA-Z]*Error|AssertionError|TypeError|ReferenceError|SyntaxError):/,
   /^\s*Error:/,
+  /\bDATABASE_URL_TEST\b/i,
   /\b(?:Failed to compile|Type error:|Build error occurred|Cannot find module|Module not found|Command failed|Unhandled|ELIFECYCLE|FATAL)\b/i,
   /^\s*(?:npm\s+(?:error|ERR!)|ERR!)\b/,
   /^\s*(?:Expected|Received):/,

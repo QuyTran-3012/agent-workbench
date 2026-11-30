@@ -1,3 +1,4 @@
+import { requiredReceiptsPassed, type ReceiptBinding, type VerificationReceipt } from "./verification-receipts"
 import { z } from "zod"
 import type { StageRunOutcome } from "./adapters/types"
 import { readArtifact } from "./artifacts"
@@ -17,8 +18,14 @@ export async function readTestReport(outputDir: string): Promise<TestReport> {
   return TestReportSchema.parse(JSON.parse(content))
 }
 
-export function verificationPassed(report: TestReport, outcome: Pick<StageRunOutcome, "exitCode">): boolean {
-  return outcome.exitCode === 0 && report.failed === 0 && report.passed > 0
+/** Legacy counters remain readable but carry no independent verification claim. */
+export function verificationPassed(
+  report: TestReport,
+  outcome: Pick<StageRunOutcome, "exitCode"> & Partial<Pick<StageRunOutcome, "timedOut" | "errorKind">>,
+  canonical?: { receipts: readonly VerificationReceipt[]; binding: ReceiptBinding }
+): boolean {
+  if (outcome.exitCode !== 0 || outcome.timedOut || outcome.errorKind || report.failed !== 0) return false
+  return canonical ? requiredReceiptsPassed(canonical.receipts, canonical.binding) : report.passed > 0
 }
 
 export const BrowserReportSchema = z.object({

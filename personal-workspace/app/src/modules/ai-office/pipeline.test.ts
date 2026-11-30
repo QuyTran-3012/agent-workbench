@@ -21,6 +21,7 @@ import { runTaskPipeline, RESUME_MODE, type PipelineDeps } from "./pipeline"
 import { loadWorkflows } from "./workflows"
 import { captureRunContext } from "./run-context"
 import { sha256Lf } from "./rule-index"
+import * as verificationOutput from "./verification-output"
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -1657,16 +1658,17 @@ describe("Project directory isolation", () => {
         return fake(req)
       },
       {
+        runNodeScript: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: true }),
         run: async (_bin, args) => ({
           exitCode: 0,
-          stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "",
+          stdout: args.includes("--show-prefix") ? "mekong-contractors/\n" : "a".repeat(40),
           stderr: "",
           durationMs: 1,
           timedOut: false,
         }),
       }
     )
-    expect(res.finalState).toBe("COMPLETED")
+    expect(res.finalState).toBe("FAILED")
     expect(verificationPrompt).toContain(`Verification directory: ${appPath}.`)
   })
 
@@ -2768,73 +2770,212 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
   })
 
   describe("scripted verification & typed findings", () => {
-    it("runs verificationScripts before spawning verification agent and writes trimmed verification-output.md", async () => {
+    const receiptGit: NonNullable<PipelineDeps["run"]> = async (_command, args) => ({
+      exitCode: args[0] === "status" ? 1 : 0, stderr: "", timedOut: false, durationMs: 1,
+      stdout: args.includes("--show-prefix") || args.includes("--others") || args.includes("--name-only") ? "" : "a".repeat(40),
+    })
+    function scriptedFixture(scripts = ["lint", "test"]) {
       const h = makeDb()
-      const wtPath = path.join(tmp, "wt")
-      const appPath = path.join(wtPath, "app")
-      fs.mkdirSync(appPath, { recursive: true })
+      fs.mkdirSync(path.join(tmp, "wt", "app"), { recursive: true })
       h.get().taskRuns[0].policySnapshot = {
-        execution: { verificationScripts: { appDir: "app", scripts: ["lint", "test"] } },
+        execution: { allowedFiles: ["app/a.ts"], verificationScripts: { appDir: "app", scripts } },
       }
+      return h
+    }
 
-      const timeline: string[] = []
-      const scriptCalls: Array<{ script: string; args: string[]; cwd: string; timeoutMs?: number }> = []
-      let verificationPrompt = ""
-      let outputFileContent = ""
-
-      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
-      const res = await go(
-        h,
-        async (req) => {
-          timeline.push(`agent:${req.stage}`)
-          if (req.stage === "verification") {
-            verificationPrompt = fs.readFileSync(req.promptFile, "utf8")
-            const runDir = path.dirname(req.promptFile)
-            outputFileContent = fs.readFileSync(path.join(runDir, "verification-output.md"), "utf8")
-          }
-          return fake(req)
+    it("all-clear scripts bypass QA, retain trimmed output and validate real artifact hashes", async () => {
+      const h = scriptedFixture()
+      const runner = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      const scriptCalls: Array<{ args: string[]; cwd: string; timeoutMs?: number }> = []
+      const res = await go(h, runner, {
+        run: receiptGit,
+        runNodeScript: async (_script, args, opts) => {
+          scriptCalls.push({ args, cwd: opts.cwd, timeoutMs: opts.timeoutMs })
+          return { exitCode: 0, stdout: args[1] === "test" ? "✓ src/ok.test.ts (3 tests)\nTests  3 passed (3)" : "", stderr: "", durationMs: 2, timedOut: false }
         },
-        {
-          run: async (_bin, args) => ({
-            exitCode: 0,
-            stdout: args.includes("--show-prefix") ? "" : "",
-            stderr: "",
-            durationMs: 1,
-            timedOut: false,
-          }),
-          runNodeScript: async (script, args, opts) => {
-            timeline.push(`script:${args.join(" ")}`)
-            scriptCalls.push({ script, args, cwd: opts.cwd, timeoutMs: opts.timeoutMs })
-            if (args[1] === "test") {
-              return {
-                exitCode: 0,
-                stdout: "✓ src/ok.test.ts (3 tests)\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n",
-                stderr: "",
-                durationMs: 5,
-                timedOut: false,
-              }
-            }
-            return { exitCode: 0, stdout: "", stderr: "", durationMs: 2, timedOut: false }
-          },
-        }
-      )
-
-      expect(res.finalState).toBe("COMPLETED")
-      expect(scriptCalls).toHaveLength(2)
+      })
+      expect(res.finalState, JSON.stringify(events.filter((e) => /failed/.test(e.type)))).toBe("COMPLETED")
+      expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
       expect(scriptCalls.map((c) => c.args)).toEqual([["run", "lint"], ["run", "test"]])
-      expect(scriptCalls.every((c) => c.cwd === appPath && c.timeoutMs === 15 * 60_000)).toBe(true)
-      expect(timeline.indexOf("script:run lint")).toBeLessThan(timeline.indexOf("agent:verification"))
-      expect(timeline.indexOf("script:run test")).toBeLessThan(timeline.indexOf("agent:verification"))
+      expect(scriptCalls.every((c) => c.cwd === path.join(tmp, "wt", "app") && c.timeoutMs === 15 * 60_000)).toBe(true)
+      const qa = h.get().agentRuns.find((r) => r.stage === "verification")!
+      expect(qa).toMatchObject({ status: "succeeded", model: "scripted", exitCode: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 })
+      const runDir = path.join(tmp, "art", "t1", qa.id)
+      const output = fs.readFileSync(path.join(runDir, "verification-output.md"), "utf8")
+      expect(output).toContain("Tests  3 passed (3)")
+      expect(output).not.toContain("✓ src/ok.test.ts")
+      const registry = h.get().artifacts.find((a) => a.path.endsWith("verification-receipts.json"))!
+      expect(registry.path).toContain("/runner/")
+      expect(registry.path).not.toContain("/out/")
+      expect(sha256Lf(fs.readFileSync(registry.path, "utf8"))).toBe(registry.sha256)
+      expect(JSON.parse(fs.readFileSync(registry.path, "utf8"))).toEqual(expect.arrayContaining([
+        expect.objectContaining({ script: "lint", status: "passed", identity: { projectId: "p1", taskId: "t1", taskRunId: "r1", agentRunId: qa.id, stage: "verification" } }),
+      ]))
+      const completed = events.find((e) => e.type === "run.completed" && e.payload?.stage === "verification")!
+      expect(completed.payload).toMatchObject({ executionMode: "scripted", verification: "runner-receipts", agentExtraChecks: "unverified", receiptHash: registry.sha256 })
+      expect(h.get().handoffs.map((handoff) => handoff.status)).toEqual(Array(5).fill("accepted"))
+    })
 
-      expect(verificationPrompt).toContain("have already been run")
-      expect(verificationPrompt).toContain("lint=0, test=0")
-      expect(verificationPrompt).toContain("verification-output.md")
-      expect(verificationPrompt).toContain("Build test-report.json from the trimmed output file and exit codes above")
-      expect(verificationPrompt).toContain("only if the output is inconclusive")
-      expect(outputFileContent).toContain("## `npm run lint` (exit code: 0)")
-      expect(outputFileContent).toContain("## `npm run test` (exit code: 0)")
-      expect(outputFileContent).toContain("Tests  3 passed (3)")
-      expect(outputFileContent).not.toContain("✓ src/ok.test.ts")
+    it("script failure loops to implementation with code findings and output, without QA", async () => {
+      const h = scriptedFixture(["test"])
+      let checks = 0
+      const prompts: string[] = []
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const runner = vi.fn(async (req: Parameters<StageRunner>[0]) => {
+        if (req.stage === "implementation") prompts.push(fs.readFileSync(req.promptFile, "utf8"))
+        return fake(req)
+      })
+      const res = await go(h, runner, {
+        run: receiptGit,
+        runNodeScript: async () => ({ exitCode: ++checks === 1 ? 1 : 0, stdout: "", stderr: checks === 1 ? "Error: broken validator" : "", durationMs: 1, timedOut: false }),
+      })
+      expect(res.finalState, JSON.stringify(events.filter((e) => /failed/.test(e.type)))).toBe("COMPLETED")
+      expect(checks).toBe(2)
+      expect(prompts).toHaveLength(2)
+      expect(prompts[1]).toContain("broken validator")
+      expect(prompts[1]).toContain('"type":"code"')
+      expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
+      expect(events.some((e) => e.type === "test.failed")).toBe(true)
+    })
+
+    it.each(["timeout", "spawn", "missing-script", "integration-skipped"] as const)("%s remains inconclusive and QA cannot override it", async (kind) => {
+      const h = scriptedFixture(["test:integration"])
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const prompts: string[] = []
+      const runner = vi.fn(async (req: Parameters<StageRunner>[0]) => {
+        if (req.stage === "verification") prompts.push(fs.readFileSync(req.promptFile, "utf8"))
+        const outcome = await fake(req)
+        if (req.stage === "verification") {
+          // Even a well-formed agent handoff cannot register its own canonical receipt.
+          const handoff = path.join(req.outputDir, "handoff.json")
+          const data = JSON.parse(fs.readFileSync(handoff, "utf8"))
+          data.receipts = [{ status: "passed", required: true }]
+          fs.writeFileSync(handoff, JSON.stringify(data))
+        }
+        return outcome
+      })
+      const res = await go(h, runner, {
+        run: receiptGit,
+        runNodeScript: async () => {
+          if (kind === "spawn") throw new Error("spawn ENOENT")
+          return {
+            exitCode: kind === "missing-script" ? 1 : 0,
+            stdout: kind === "integration-skipped" ? "Tests  5 passed | 2 skipped (7)\nDATABASE_URL_TEST not set, skipping integration" : "",
+            stderr: kind === "missing-script" ? 'npm error Missing script: "test:integration"' : "",
+            durationMs: 1, timedOut: kind === "timeout",
+          }
+        },
+      })
+      expect(res.finalState).toBe("FAILED")
+      expect(prompts.length, JSON.stringify(events.filter((e) => /failed/.test(e.type)))).toBeGreaterThan(0)
+      expect(prompts[0]).toContain("only if the output is inconclusive")
+      expect(prompts[0]).toContain("Agent-supplied receipt fields and extra checks are unverified")
+      expect(h.get().agentRuns.filter((r) => r.stage === "implementation")).toHaveLength(4)
+      expect(commit).not.toHaveBeenCalled()
+    })
+
+    it("supplies receipts to downstream review only while the revision is fresh", async () => {
+      const h = scriptedFixture(["lint"])
+      let tree = "a".repeat(40)
+      const prompts: Record<string, string> = {}
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const res = await go(h, async (req) => {
+        prompts[req.stage] = fs.readFileSync(req.promptFile, "utf8")
+        if (req.stage === "security") tree = "b".repeat(40)
+        return fake(req)
+      }, {
+        run: async (command, args, options) => args[0] === "write-tree"
+          ? { exitCode: 0, stdout: tree, stderr: "", durationMs: 1, timedOut: false }
+          : receiptGit(command, args, options),
+        runNodeScript: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }),
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(prompts.security).toContain("runner-receipts; agent extra checks unverified")
+      expect(prompts["final-review"]).not.toContain("Accepted verification evidence:")
+      expect(prompts["final-review"]).toContain("missing, stale or changed runner receipts")
+    })
+
+    it("accepts a tree-modifying script chain and reuses its fresh evidence", async () => {
+      const h = scriptedFixture(["lint", "build"])
+      let tree = "a".repeat(40)
+      const prompts: string[] = []
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      const runner = vi.fn(async (req: Parameters<StageRunner>[0]) => {
+        if (req.stage === "security" || req.stage === "final-review") prompts.push(fs.readFileSync(req.promptFile, "utf8"))
+        return fake(req)
+      })
+      const res = await go(h, runner, {
+        run: async (command, args, options) => args[0] === "write-tree"
+          ? { exitCode: 0, stdout: tree, stderr: "", durationMs: 1, timedOut: false }
+          : receiptGit(command, args, options),
+        runNodeScript: async (_script, args) => {
+          tree = args[1] === "lint" ? "b".repeat(40) : "c".repeat(40)
+          return { exitCode: 0, stdout: "pending 2 lint warnings", stderr: "", durationMs: 1, timedOut: false }
+        },
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(prompts).toHaveLength(2)
+      expect(prompts.every((prompt) => prompt.includes("runner-receipts; agent extra checks unverified"))).toBe(true)
+      expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
+      expect(commit).toHaveBeenCalled()
+    })
+
+    it.each(["after-last-receipt", "between-scripts"])("rejects a tree change %s", async (when) => {
+      const h = scriptedFixture(when === "between-scripts" ? ["lint", "build"] : ["build"])
+      let afterScript = false
+      let snapshots = 0
+      const runner = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      const res = await go(h, runner, {
+        run: async (command, args, options) => args[0] === "write-tree"
+          ? { exitCode: 0, stdout: (afterScript && ++snapshots > 1 ? "c" : "b").repeat(40), stderr: "", durationMs: 1, timedOut: false }
+          : receiptGit(command, args, options),
+        runNodeScript: async () => {
+          afterScript = true
+          snapshots = 0
+          return { exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }
+        },
+      })
+      expect(res.finalState).toBe("FAILED")
+      expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
+      expect(commit).not.toHaveBeenCalled()
+    })
+
+    it.each(["missing", "duplicate"])("withholds downstream evidence with %s receipt registrations", async (kind) => {
+      const h = scriptedFixture(["lint"])
+      const query = vi.spyOn(h.db.aiOfficeArtifact, "findMany")
+      const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+      let finalPrompt = ""
+      const res = await go(h, async (req) => {
+        if (req.stage === "security") {
+          const rows = h.get().artifacts
+          const index = rows.findIndex((artifact) => artifact.path.endsWith("verification-receipts.json"))
+          if (kind === "duplicate") rows.push({ ...rows[index] })
+          else rows.splice(index, 1)
+        }
+        if (req.stage === "final-review") finalPrompt = fs.readFileSync(req.promptFile, "utf8")
+        return fake(req)
+      }, {
+        run: receiptGit,
+        runNodeScript: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 1, timedOut: false }),
+      })
+      expect(res.finalState).toBe("COMPLETED")
+      expect(finalPrompt).toContain("Verification evidence unavailable")
+      expect(finalPrompt).not.toContain("Accepted verification evidence:")
+      const registrations = query.mock.calls.filter(([arg]) => typeof arg?.where?.path === "string" && arg.where.path.endsWith("verification-receipts.json"))
+      expect(registrations.length).toBeGreaterThan(0)
+      expect(registrations.every(([arg]) => JSON.stringify(arg?.orderBy) === JSON.stringify([{ createdAt: "desc" }, { id: "desc" }]))).toBe(true)
+    })
+
+    it("blocks immediately when npm is unavailable, without receipts or a QA spawn", async () => {
+      const h = scriptedFixture()
+      const npm = vi.spyOn(verificationOutput, "findNpmCli").mockReturnValue(null)
+      const runner = vi.fn(createFakeStageRunner(DEFAULT_FAKE_SCRIPT))
+      try {
+        expect((await go(h, runner, { run: receiptGit })).finalState).toBe("FAILED")
+        expect(runner.mock.calls.some(([req]) => req.stage === "verification")).toBe(false)
+        expect(h.get().artifacts.some((artifact) => /verification-(?:receipts|binding)\.json$/.test(artifact.path))).toBe(false)
+        expect(events.find((event) => event.type === "task.failed")?.payload).toMatchObject({ errorKind: "blocked", reason: expect.stringContaining("npm not found") })
+      } finally { npm.mockRestore() }
     })
 
     it("requires Type tags in verification, security, and final-review prompts", async () => {

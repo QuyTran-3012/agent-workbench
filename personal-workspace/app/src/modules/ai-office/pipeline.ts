@@ -90,6 +90,12 @@ import {
   type ScriptCheckResult,
 } from "./verification-output"
 
+import {
+  createVerificationReceipt, classifyRequiredReceipts, requiredReceiptsPassed,
+  verifyRegisteredReceipts, writeScriptedVerificationArtifacts,
+  type ReceiptBinding, type VerificationReceipt,
+} from "./verification-receipts"
+
 export type SelectiveRerunMode = "off" | "shadow" | "on"
 
 const REWORK_DIFF_MAX_BYTES = 200 * 1024
@@ -1006,25 +1012,60 @@ ${plan.request.body ?? ""}`.trim())
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: { id: true, stage: true },
       })
-      for (const run of runs) {
-        if (run.stage === "implementation") return files
-        const upstream = run.stage as ExecutionStage
+      for (const upstreamRun of runs) {
+        if (upstreamRun.stage === "implementation") return files
+        const upstream = upstreamRun.stage as ExecutionStage
         const index = wanted.indexOf(upstream)
         if (index < 0) continue
         wanted.splice(index, 1)
         const artifacts = await db.aiOfficeArtifact.findMany({
-          where: { taskId, producedByRunId: run.id,
-            OR: REQUIRED_ARTIFACTS[upstream].map((file) => ({ path: `${taskId}/${run.id}/out/${file}` })),
+          where: { taskId, producedByRunId: upstreamRun.id,
+            OR: REQUIRED_ARTIFACTS[upstream].map((file) => ({ path: `${taskId}/${upstreamRun.id}/out/${file}` })),
           },
           select: { path: true, sha256: true },
         })
+        let evidenceTrust = "agent-reported/unverified"
+        if (upstream === "verification" && execution?.verificationScripts) {
+          try {
+            const runnerDir = assertSafeArtifactPath(opts.artifactsRoot, `${taskId}/${upstreamRun.id}/runner`)
+            const registrations = await db.aiOfficeArtifact.findMany({
+              where: { taskId, producedByRunId: upstreamRun.id, path: path.join(runnerDir, "verification-receipts.json") },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              select: { sha256: true },
+            })
+            if (registrations.length !== 1) throw new Error("Missing or ambiguous runner receipt registration")
+            const registration = registrations[0]
+            const receiptFile = await readArtifact(runnerDir, "verification-receipts.json", registration.sha256)
+            const previous: VerificationReceipt[] = JSON.parse(receiptFile.content)
+            const bindings = await db.aiOfficeArtifact.findMany({
+              where: { taskId, producedByRunId: upstreamRun.id, path: path.join(runnerDir, "verification-binding.json") },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              select: { sha256: true },
+            })
+            if (bindings.length !== 1) throw new Error("Missing or ambiguous runner baseline registration")
+            const baseline: ReceiptBinding = JSON.parse((await readArtifact(runnerDir, "verification-binding.json", bindings[0].sha256)).content)
+            const revision = await readContextRevision(wt.path, run)
+            const fresh = requiredReceiptsPassed(previous, {
+              identity: { projectId, taskId, taskRunId: runId, agentRunId: upstreamRun.id, stage: "verification" },
+              baseCommit: revision.baseCommit, inputTreeHash: baseline.inputTreeHash, treeHash: await snapshotWorktreeTree(wt.path),
+              scripts: execution.verificationScripts.scripts,
+              cwd: await resolveTaskDirectory(projectPath, projectRelativeAppDir(projectDir, execution.verificationScripts.appDir)),
+              allowedFiles: execution.allowedFiles ?? [],
+            })
+            if (!fresh || !await verifyRegisteredReceipts(runnerDir, registration, previous)) throw new Error("Stale or changed receipts")
+            evidenceTrust = "runner-receipts; agent extra checks unverified"
+          } catch {
+            files.push("Verification evidence unavailable: missing, stale or changed runner receipts; re-run required checks for acceptance.")
+            continue
+          }
+        }
         for (const artifact of artifacts) {
           try {
             const report = await readArtifact(opts.artifactsRoot, artifact.path, artifact.sha256)
             const local = contextDir
               ? (await writeArtifactAtomic(contextDir, `evidence/${path.basename(artifact.path)}`, report.content)).path
               : assertSafeArtifactPath(opts.artifactsRoot, artifact.path)
-            files.push(`Accepted ${upstream} evidence: ${local}`)
+            files.push(`Accepted ${upstream} evidence: ${local} (${evidenceTrust})`)
           } catch (error) {
             if (!(error instanceof Error)) throw error
             // Missing or changed evidence cannot be used to approve a check.
@@ -1194,6 +1235,11 @@ ${plan.request.body ?? ""}`.trim())
     type Settled = { outcome: Awaited<ReturnType<StageRunner>> } | { error: unknown }
     let pidWrite: Promise<unknown> = Promise.resolve()
     let settled: Settled | "control"
+    const receipts: VerificationReceipt[] = []
+    const receiptDir = path.join(dir, "runner")
+    let receiptRegistration: { sha256: string } | undefined
+    let receiptBinding: ReceiptBinding | undefined
+    let scripted = false
     try {
       let verificationOutputPath = ""
       let verificationSummary = ""
@@ -1202,23 +1248,54 @@ ${plan.request.body ?? ""}`.trim())
         if (!npmCli) {
           return { done: true, state: await failTask(agentRunId, "blocked", "npm not found next to the Node binary running the worker", ctx) }
         }
-        const scriptResults: ScriptCheckResult[] = []
-        for (const script of verification.scripts) {
-          if (control || opts.signal.aborted) break
-          const res = await runScript(npmCli, ["run", script], {
-            cwd: verificationDir,
-            timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS,
-            signal: ac.signal,
-          })
-          scriptResults.push({
-            script,
-            exitCode: res.exitCode,
-            stdout: redactSecrets(res.stdout),
-            stderr: redactSecrets(res.stderr),
-            timedOut: res.timedOut,
-            error: res.error ? redactSecrets(res.error) : undefined,
-          })
+        const baseCommit = await run("git", ["rev-parse", "HEAD"], { cwd: wt.path })
+          .then((r) => r.exitCode === 0 && TREE_HASH_RE.test(r.stdout.trim()) ? r.stdout.trim() : null).catch(() => null)
+        const stageInputTreeHash = await snapshotWorktreeTree(wt.path)
+        receiptBinding = {
+          identity: { projectId, taskId, taskRunId: opts.taskRunId, agentRunId, stage },
+          baseCommit, inputTreeHash: stageInputTreeHash, treeHash: stageInputTreeHash, scripts: [...verification.scripts],
+          cwd: verificationDir, allowedFiles: [...(execution?.allowedFiles ?? [])],
         }
+        const baseline = await writeArtifactAtomic(receiptDir, "verification-binding.json", JSON.stringify(receiptBinding))
+        await db.$transaction((tx) => recordArtifactInDb(tx, {
+          taskId, producedByRunId: agentRunId, path: baseline.path, type: "application/json", sha256: baseline.sha256,
+        }))
+        const scriptResults: ScriptCheckResult[] = []
+        for (const [index, script] of verification.scripts.entries()) {
+          if (control || opts.signal.aborted) break
+          const inputTreeHash = await snapshotWorktreeTree(wt.path)
+          const startedAt = new Date().toISOString()
+          let result: ScriptCheckResult
+          let durationMs = 0
+          try {
+            const res = await runScript(npmCli, ["run", script], {
+              cwd: verificationDir, timeoutMs: VERIFICATION_SCRIPT_TIMEOUT_MS, signal: ac.signal,
+            })
+            durationMs = res.durationMs
+            result = {
+              script, exitCode: res.exitCode, stdout: redactSecrets(res.stdout), stderr: redactSecrets(res.stderr),
+              timedOut: res.timedOut, error: res.error ? redactSecrets(res.error) : undefined,
+            }
+          } catch (error) {
+            result = { script, exitCode: -1, stdout: "", stderr: "", error: redactSecrets(error instanceof Error ? error.message : String(error)) }
+          }
+          const receipt = await createVerificationReceipt({
+            binding: { ...receiptBinding, treeHash: inputTreeHash }, index, npmCli, result, startedAt,
+            endedAt: new Date().toISOString(), durationMs, outputTreeHash: await snapshotWorktreeTree(wt.path), receiptDir,
+          })
+          receipts.push(receipt)
+          await db.$transaction((tx) => recordArtifactInDb(tx, {
+            taskId, producedByRunId: agentRunId, path: path.join(receiptDir, receipt.evidencePath),
+            type: "application/json", sha256: receipt.evidenceHash,
+          }))
+          scriptResults.push(result)
+        }
+        const registration = await writeArtifactAtomic(receiptDir, "verification-receipts.json", JSON.stringify(receipts))
+        receiptRegistration = { sha256: registration.sha256 }
+        await db.$transaction((tx) => recordArtifactInDb(tx, {
+          taskId, producedByRunId: agentRunId, path: registration.path, type: "application/json", sha256: registration.sha256,
+        }))
+        scripted = role === "qa-engineer" && classifyRequiredReceipts(receipts, verification.scripts) !== "inconclusive"
         if (control) return { done: true, state: await handleControl(control, agentRunId) }
         if (opts.signal.aborted) return { done: true, state: (await readTask()).state as TaskState }
         const outputText = formatVerificationOutput(scriptResults)
@@ -1255,6 +1332,7 @@ ${execution.verification.join("\n")}` : "",
         `Write your outputs under ${outputDir}.`,
         `Required artifacts: ${REQUIRED_ARTIFACTS[stage].join(", ")}; list every artifact with its sha256 in handoff.json.`,
         'handoff.json schema: {"fromRole":"<your role>","toRole":"<next role>","artifacts":[{"path":"<filename relative to output directory>","type":"application/json or text/markdown","sha256":"<actual 64-character SHA-256 of that file>"}],"claimedChecks":{}}. Every artifact reference must use its relative filename and include type. Do not use absolute artifact paths.',
+        stage === "verification" ? "Canonical receipts are owned by the runner. Agent-supplied receipt fields and extra checks are unverified and cannot override required results. Legacy reports are agent-reported/unverified." : "",
         stage === "verification" ? (verification ? 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Build test-report.json from the trimmed output file and exit codes above; run extra commands only if the output is inconclusive, and say why. Write report artifacts only.' : 'test-report.json must include numeric top-level counters {"passed":<number>,"failed":<number>}. Each failure entry must include a "type" field set to one of "docs", "code", "ui", or "security". Put command names, exit codes, and actual outputs in additional fields. Run every required verification command before reporting its outcome. Write report artifacts only.') : "",
 
         stage === "implementation" && isFixRerun ? "For each review or test finding, find the root cause and fix every place with the same flaw inside the approved file scope (other endpoints, content types, call sites), not only the cited line, and add a test per finding. Do not write a test that can run unbounded (endless streams, loops) without a size or time limit." : "",
@@ -1286,8 +1364,17 @@ ${execution.verification.join("\n")}` : "",
       } catch (error) {
         return { done: true, state: await failTask(agentRunId, "blocked", `rules manifest: ${error instanceof Error ? error.message : String(error)}`, ctx) }
       }
-      const runnerDone: Promise<Settled> = opts
-            .runner({
+      const runnerDone: Promise<Settled> = scripted
+        ? (async (): Promise<Settled> => {
+            await writeScriptedVerificationArtifacts(outputDir, receipts, DEFAULT_ROLE[nextStageInChain(stage) ?? "git"] ?? "git-manager")
+            const outcome: Awaited<ReturnType<StageRunner>> = {
+              exitCode: 0, timedOut: false, stdoutTail: "scripted verification: runner receipts",
+              usage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0 },
+            }
+            await recordUsage(db, agentRunId, outcome.usage)
+            return { outcome }
+          })().catch((error): Settled => ({ error }))
+        : opts.runner({
               taskId,
               taskRunId: opts.taskRunId,
               agentRunId,
@@ -1395,8 +1482,18 @@ ${execution.verification.join("\n")}` : "",
       let detail = "test-report.json missing or invalid"
       try {
         const report = await readTestReport(outputDir)
-        passed = verificationPassed(report, outcome)
-        detail = `passed=${report.passed} failed=${report.failed}`
+        if (verification && receiptBinding) {
+          const currentTree = await snapshotWorktreeTree(wt.path)
+          const currentCommit = await run("git", ["rev-parse", "HEAD"], { cwd: wt.path })
+          const registered = receiptRegistration && await verifyRegisteredReceipts(receiptDir, receiptRegistration, receipts)
+          passed = !!registered && verificationPassed(report, outcome, {
+            receipts, binding: { ...receiptBinding, baseCommit: currentCommit.exitCode === 0 ? currentCommit.stdout.trim() : null, treeHash: currentTree },
+          })
+          detail = `required receipts: ${receipts.map((r) => `${r.script}=${r.status}`).join(", ")}; registered=${!!registered}; fresh=${requiredReceiptsPassed(receipts, { ...receiptBinding, treeHash: currentTree })}`
+        } else {
+          passed = verificationPassed(report, outcome)
+          detail = `agent-reported/unverified: passed=${report.passed} failed=${report.failed}`
+        }
       } catch {
         // a malformed report counts as a failed verification
       }
@@ -1500,10 +1597,18 @@ ${execution.verification.join("\n")}` : "",
           pid: outcome.pid ?? null,
           sessionId: outcome.sessionId ?? null,
           endedAt: new Date(),
+          ...(scripted ? { model: "scripted" } : {}),
           errorKind: decision.kind === "fail" ? decision.errorKind : null,
         },
       })
-      await ev(tx, "run.completed", { ...ctx, agentRunId, usage: outcome.usage ?? null })
+      await ev(tx, "run.completed", {
+        ...ctx, agentRunId, usage: outcome.usage ?? null,
+        ...(stage === "verification" ? {
+          executionMode: scripted ? "scripted" : "agent",
+          verification: verification && decision.kind === "next" ? "runner-receipts" : "unverified",
+          agentExtraChecks: "unverified", receiptHash: receiptRegistration?.sha256 ?? null,
+        } : {}),
+      })
       if (reworkPlannedPayload) {
         await ev(tx, "rework.planned", reworkPlannedPayload)
         await recordAuditLog(tx, {

@@ -26,6 +26,15 @@ describe("trimCheckOutput", () => {
     expect(trimmed).toContain("Tests  1 failed | 12 passed (13)")
   })
 
+  it("preserves integration skip reasons even when the script exits zero", () => {
+    expect(trimCheckOutput("DATABASE_URL_TEST not set, skipping integration tests", { exitCode: 0 })).toContain("DATABASE_URL_TEST")
+  })
+
+  it("drops arbitrary pending/skipped/todo logs while retaining Vitest skip summaries", () => {
+    const output = trimCheckOutput("pending 2 lint warnings\nskipped 1 optional rule\ntodo 4 tasks\nTests  3 passed | 2 skipped (5)")
+    expect(output).toBe("Tests  3 passed | 2 skipped (5)")
+  })
+
   it("keeps tsc errors and tail summary", () => {
     const raw = [
       "src/a.ts(12,3): error TS2322: Type 'string' is not assignable to type 'number'.",
