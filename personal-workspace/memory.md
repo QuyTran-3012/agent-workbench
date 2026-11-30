@@ -216,3 +216,6 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Chuỗi hiển thị của AI Office đi qua `lib/i18n.ts` (vi và en); component mới nhận `labels`, mặc định tiếng Việt chỉ để test.
 - Hai node `browser-qa` chỉ vẽ khi task có `requiresUi && browserQaRequested` hoặc stage đã chạy; workflow `backend-feature` không chạy nó.
 
+
+## 2026-11-30: project memory AI Office (M7)
+- Nghiệm thu memory bằng fixture trong tmp (`project-memory-acceptance.test.ts`): áp patch tay cần thay placeholder `contentHash` bằng sha256 của topic đã chuẩn hóa LF, nếu không entry bị bỏ. Kiểm panel trình duyệt cần đăng nhập admin và build web mới (container `app-web-1` chạy bản build cũ), nên để người dùng làm.

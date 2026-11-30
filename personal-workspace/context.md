@@ -16,6 +16,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
 | `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
 | `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
+| `docs/ai-office/project-memory.md` | Runbook project memory: bật tắt, vòng đời candidate, cách áp patch bằng tay, giới hạn, nghiệm thu |
 | `docs/ai-office/runbook.md`, `docs/ai-office/acceptance.md` | Runbook vận hành AI Office (backup, retention, Telegram, biến môi trường) và biên bản nghiệm thu M1–M6 |
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
 | `docs/plans/studio-visual-library-import-plan.md` | Kế hoạch nhập đủ 50 style, 40 mood, 15 preset; giữ 18 style cũ, chỉ lưu tham chiếu ảnh; chưa triển khai |
