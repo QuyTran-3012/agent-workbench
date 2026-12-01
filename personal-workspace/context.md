@@ -12,6 +12,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/local-setup.md` | Cài và chạy local: Node, Docker Compose, systemd AI Office worker, danh sách biến môi trường |
 | `docs/runtime-overview.md` | Thành phần nào chạy trong Docker, thành phần nào chạy trên máy, cách bật và cách làm việc hằng ngày |
 | `../.delegate/tasks/2026-11-29-ai-office-rules-memory/plan.md` | Bộ giao agy-cli nâng cấp rules, hooks, permissions, handoff và project memory: 15 brief, contracts và checklist handoff; chờ người dùng review 2026-11-29, chưa dispatch |
+| `../docs/superpowers/plans/2026-11-30-ai-office-agent-instruction-isolation.md` | Plan chặn agent CLI của AI Office tự nạp ~89 KB CLAUDE.md/AGENTS.md/memory.md của repo: cờ cô lập theo CLI, rule `projects/<key>.md`, env `AI_OFFICE_AGENT_INSTRUCTIONS`; viết 2026-11-30, chờ duyệt |
 | `docs/plans/ai-office-rules-hooks-handoff-plan.md` | Plan nâng cấp rules theo task/stage, syntax React/JS/TS, test FE/BE, verification receipts, hooks, permissions, handoff và project memory có review; đề xuất 2026-11-28, bổ sung memory 2026-11-29, chưa duyệt triển khai |
 | `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
 | `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
