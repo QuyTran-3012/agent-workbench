@@ -147,6 +147,8 @@ export async function startAiOfficeWorker(
 
       options.onJobComplete?.(data.taskId, result.finalState)
     } catch (err) {
+      // pg-boss keeps no error text for a retried job, so without this line the cause is lost.
+      console.error(`[ai-office:worker] task run ${data.taskRunId} threw:`, err)
       options.onJobError?.(data.taskId, err)
       throw err
     } finally {

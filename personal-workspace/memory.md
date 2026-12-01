@@ -169,7 +169,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - DB giả trong `pipeline.test.ts` chỉ hiểu `in`/`notIn`, không hiểu `not`; dùng `notIn: [x]`.
 - Plan `plan.md` của P01 vẫn ghi "chờ duyệt" dù đã có bản ghi `ai_office_approvals` (web, 2026-11-23); sửa file này cần người dùng tự ghi hoặc tự cho phép.
 - Final-review nhận bản ghi duyệt plan từ `ai_office_approvals` trong prompt, vì `plan.md` giữ chữ "chờ duyệt" từ lúc nhập. Prompt planning cấm ghi điều kiện "chỉ Start sau khi duyệt" vào plan hoặc mô tả task. Plan nhập tay (như P01) vẫn có dòng đó, nhưng reviewer không còn coi là lỗi khi có bản ghi duyệt.
-- Final-review gắn `Owner: developer|human` cho từng mục `changes`; toàn `human` thì task FAILED ngay. Lượt Implementation chạy lại (vòng sửa hoặc retry) mà dấu vân tay worktree (HEAD + status + diff) không đổi thì task FAILED ngay, không chạy tiếp Verification/Security/Review. Lấy dấu vân tay lỗi thì coi như có đổi.
+- Final-review gắn `Owner: developer|human` cho từng mục `changes`; toàn `human` thì task FAILED ngay. Lượt Implementation của vòng sửa tự động (không áp cho Retry thủ công: fix có thể đã nằm sẵn trong worktree sau lần chết vì quota, sửa 2026-12-01 cho TASK-303) mà dấu vân tay worktree (HEAD + status + diff) không đổi thì task FAILED ngay, không chạy tiếp Verification/Security/Review. Lấy dấu vân tay lỗi thì coi như có đổi.
 - Lời chê của final-review phải dẫn dắt được: mỗi mục có `File:`, `Problem:`, `Fix:`; việc ngoài phạm vi file thì `Owner: human`. Retry thủ công tạo task run mới nên `bugReportFor` lấy báo cáo từ `retryCheckpoint.sourceRunId` (chỉ khi review còn `changes` hoặc test còn fail), nếu không agy mò lại từ đầu.
 - Lỗi "fix run changed nothing" ghi `stage` của `task.failed` là stage kế tiếp (`retryStage`), vì Retry đọc stage từ event này; nếu không, retry lặp lại đúng lượt agy vô ích. Task FAILED trước thay đổi này vẫn có event cũ (stage implementation).
 
@@ -224,3 +224,6 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 - Timeout của Prisma interactive transaction không dừng callback: giữ `pg_advisory_xact_lock` quanh việc dài hơn timeout thì khóa nhả giữa chừng, tiến trình khác chen vào.
 - Guard đường dẫn bảo vệ từng bỏ qua file mới (status `A`), nên agent tạo được `.npmrc`, `AGENTS.md` lồng, config test mới. Kiểm cả file thêm mới, và chặn `ai-office/memory/**` để agent không tự ghi memory "accepted" cho stage sau.
 - Khóa duyệt memory dùng file `.review.lock` (`wx`, quá hạn 60 giây) vì web và worker là hai tiến trình; khóa trong bộ nhớ không đủ.
+
+## 2026-12-01: field Prisma sai schema lọt qua tsc
+- Key đặt trong spread có điều kiện (`...(x ? { model: "y" } : {})`) không bị TS kiểm excess property, còn test pipeline dùng DB giả, nên `Unknown argument` chỉ lộ khi chạy thật (TASK-303: `agentRun.model` từ 3bf2a0e làm mọi verification scripted bị reaper giết sau 60 giây). `pipeline.integration.test.ts` chỉ kiểm bảng tồn tại. Đổi lệnh ghi Prisma thì so key với `schema.prisma` hoặc chạy một luồng trên DB test.

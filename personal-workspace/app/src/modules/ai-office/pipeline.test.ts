@@ -611,6 +611,20 @@ describe("runTaskPipeline", () => {
     expect(events.find((e) => e.type === "task.failed")?.payload.stage).toBe("verification")
   })
 
+  it("a manual retry that finds the fix already in the worktree goes on to verification", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].policySnapshot = { retryCheckpoint: { stage: "implementation", sourceRunId: "previous-run" } }
+    const run = vi.fn().mockImplementation(async (_bin: string, args: string[]) => ({
+      exitCode: 0,
+      stdout: args.includes("--show-prefix") ? "" : "same",
+      stderr: "",
+      durationMs: 1,
+      timedOut: false,
+    }))
+    const res = await go(h, createFakeStageRunner(script({})), { run })
+    expect(res.finalState).toBe("COMPLETED")
+  })
+
   it("a fix run that changes the worktree goes on to verification", async () => {
     const h = makeDb()
     let n = 0
@@ -3008,7 +3022,7 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(scriptCalls.map((c) => c.args)).toEqual([["run", "lint"], ["run", "test"]])
       expect(scriptCalls.every((c) => c.cwd === path.join(tmp, "wt", "app") && c.timeoutMs === 15 * 60_000)).toBe(true)
       const qa = h.get().agentRuns.find((r) => r.stage === "verification")!
-      expect(qa).toMatchObject({ status: "succeeded", model: "scripted", exitCode: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 })
+      expect(qa).toMatchObject({ status: "succeeded", exitCode: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 })
       const runDir = path.join(tmp, "art", "t1", qa.id)
       const output = fs.readFileSync(path.join(runDir, "verification-output.md"), "utf8")
       expect(output).toContain("Tests  3 passed (3)")

@@ -1687,8 +1687,10 @@ ${plan.request.body ?? ""}`.trim())
 
     // A fix re-run that leaves the worktree untouched cannot help; stop instead of re-running the whole chain.
     // shortcut: untracked file edits that keep the same path list are not seen; fine because fixes edit tracked files.
-    const isFixRerun = stage === "implementation" && ((await fixCyclesUsed(db, opts.taskRunId)) > 0 || !!policySnapshot?.retryCheckpoint)
-    const fingerprintBefore = isFixRerun ? await worktreeFingerprint(wt.path) : null
+    const inRunFixCycle = stage === "implementation" && (await fixCyclesUsed(db, opts.taskRunId)) > 0
+    const isFixRerun = inRunFixCycle || (stage === "implementation" && !!policySnapshot?.retryCheckpoint)
+    // A manual Retry may find the fix already in the worktree (an earlier run died after writing it), so only an in-run fix cycle can be rejected for changing nothing.
+    const fingerprintBefore = inRunFixCycle ? await worktreeFingerprint(wt.path) : null
     const snapshotBefore = isFixRerun && selectiveRerunMode !== "off" ? await snapshotWorktreeTree(wt.path) : null
     // Watch for pause/cancel while scripted verification or the stage runs.
     const ac = new AbortController()
@@ -2357,7 +2359,6 @@ ${execution.verification.join("\n")}` : "",
           pid: outcome.pid ?? null,
           sessionId: outcome.sessionId ?? null,
           endedAt: new Date(),
-          ...(scripted ? { model: "scripted" } : {}),
           errorKind: decision.kind === "fail" ? decision.errorKind : null,
         },
       })
