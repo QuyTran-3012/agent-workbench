@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
+  FADE,
   LEAD,
+  OUTRO_FRAMES,
   activeCueIndex,
   highlightRanges,
   panOffset,
+  sceneFrameList,
   sceneFrames,
   sceneStarts,
   totalFrames,
@@ -15,6 +18,24 @@ describe("philosophy-timing", () => {
     expect(sceneStarts([100, 80, 90])).toEqual([0, 88, 156])
     expect(totalFrames([100, 80, 90])).toBe(246)
     expect(totalFrames([])).toBe(0)
+  })
+  it("locks TransitionSeries duration and sceneStarts contract with outro", () => {
+    const frames = sceneFrameList(
+      [{ durationInFrames: 100 }, { durationInFrames: 80 }, { durationInFrames: 90 }],
+      true,
+    )
+    expect(frames).toEqual([100, 80, 90, OUTRO_FRAMES])
+    expect(sceneStarts(frames)).toEqual([0, 100 - FADE, 100 + 80 - 2 * FADE, 100 + 80 + 90 - 3 * FADE])
+    expect(totalFrames(frames)).toBe(100 + 80 + 90 + OUTRO_FRAMES - 3 * FADE)
+    expect(totalFrames(frames)).toBe(324)
+
+    const single = sceneFrameList([{ durationInFrames: 100 }], false)
+    expect(sceneStarts(single)).toEqual([0])
+    expect(totalFrames(single)).toBe(100)
+
+    const singleWithOutro = sceneFrameList([{ durationInFrames: 100 }], true)
+    expect(sceneStarts(singleWithOutro)).toEqual([0, 100 - FADE])
+    expect(totalFrames(singleWithOutro)).toBe(100 + OUTRO_FRAMES - FADE)
   })
   it("activeCueIndex", () => {
     const cues = [{ start: 0, end: 1.5 }, { start: 1.6, end: 3 }]

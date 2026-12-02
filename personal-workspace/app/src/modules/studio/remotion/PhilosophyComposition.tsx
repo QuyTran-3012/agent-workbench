@@ -1,6 +1,9 @@
 import React from "react"
+import { TransitionSeries, linearTiming } from "@remotion/transitions"
 import { AbsoluteFill, Audio, Img, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion"
-import { FADE, LEAD, OUTRO_FRAMES, sceneFrameList, PHILO_FPS, activeCueIndex, highlightRanges, panOffset, sceneStarts } from "./philosophy-timing"
+import { FADE, LEAD, OUTRO_FRAMES, PHILO_FPS, activeCueIndex, highlightRanges, panOffset } from "./philosophy-timing"
+import { getPresentation } from "./transition-presentations"
+import { DEFAULT_TRANSITION } from "./transitions"
 import type { PhiloCompositionScene, PhilosophyCompositionProps } from "./types"
 
 const GOLD = "#FFD592"
@@ -73,7 +76,7 @@ const BRAND_FONT = '"Segoe Script", "Lucida Handwriting", "Brush Script MT", cur
 const Outro: React.FC<{ imageUrl: string }> = ({ imageUrl }) => {
   const frame = useCurrentFrame()
   return (
-    <AbsoluteFill style={{ opacity: interpolate(frame, [0, FADE], [0, 1], CLAMP) }}>
+    <AbsoluteFill>
       <Img src={imageUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       <AbsoluteFill style={{ background: "rgba(10,20,15,0.35)" }} />
       <AbsoluteFill
@@ -96,16 +99,14 @@ const Outro: React.FC<{ imageUrl: string }> = ({ imageUrl }) => {
   )
 }
 
-const Scene: React.FC<{ scene: PhiloCompositionScene; layout: "fullbleed" | "framed"; first: boolean; last: boolean; tickUrl: string | null }> = ({ scene, layout, first, last, tickUrl }) => {
+const Scene: React.FC<{ scene: PhiloCompositionScene; layout: "fullbleed" | "framed"; tickUrl: string | null }> = ({ scene, layout, tickUrl }) => {
   const frame = useCurrentFrame()
   const { durationInFrames } = useVideoConfig()
   const p = frame / durationInFrames
-  const fadeIn = first ? 1 : interpolate(frame, [0, FADE], [0, 1], { extrapolateRight: "clamp" })
-  const fadeOut = last ? 1 : interpolate(frame, [durationInFrames - FADE, durationInFrames], [1, 0], { extrapolateLeft: "clamp" })
   const [z0, z1] = scene.motion.zoom
   const { x, y } = panOffset(scene.motion.pan, p)
   return (
-    <AbsoluteFill style={{ opacity: Math.min(fadeIn, fadeOut) }}>
+    <AbsoluteFill>
       {layout === "framed" ? (
         <FramedImage scene={scene} transform={`translate(${x}px, ${y}px) scale(${z0 + (z1 - z0) * p})`} />
       ) : (
@@ -123,16 +124,18 @@ const Scene: React.FC<{ scene: PhiloCompositionScene; layout: "fullbleed" | "fra
         </Sequence>
       )}
       <Subtitle scene={scene} framed={layout === "framed"} />
-      <Sequence from={LEAD} layout="none">
-        <Audio src={scene.audioUrl} />
-      </Sequence>
+      {scene.audioUrl && (
+        <Sequence from={LEAD} layout="none">
+          <Audio src={scene.audioUrl} />
+        </Sequence>
+      )}
     </AbsoluteFill>
   )
 }
 
 export const PhilosophyComposition: React.FC<PhilosophyCompositionProps> = ({ scenes, layout = "fullbleed", outroUrl, musicUrl, musicVolume = DEFAULT_MUSIC_VOL, tickUrl }) => {
-  const { durationInFrames } = useVideoConfig()
-  const st = sceneStarts(sceneFrameList(scenes, Boolean(outroUrl)))
+  const { durationInFrames, width, height } = useVideoConfig()
+  const size = { width, height }
   return (
     <AbsoluteFill style={{ background: "#14100a" }}>
       {musicUrl && (
@@ -141,16 +144,32 @@ export const PhilosophyComposition: React.FC<PhilosophyCompositionProps> = ({ sc
           volume={(f) => musicVolume * interpolate(f, [0, 45, durationInFrames - 90, durationInFrames], [0, 1, 1, 0], CLAMP)}
         />
       )}
-      {scenes.map((s, i) => (
-        <Sequence key={i} name={`${i + 1}`} from={st[i]} durationInFrames={s.durationInFrames}>
-          <Scene scene={s} layout={layout} first={i === 0} last={i === scenes.length - 1 && !outroUrl} tickUrl={tickUrl} />
-        </Sequence>
-      ))}
-      {outroUrl && (
-        <Sequence name="outro" from={st[scenes.length]} durationInFrames={OUTRO_FRAMES}>
-          <Outro imageUrl={outroUrl} />
-        </Sequence>
-      )}
+      <TransitionSeries>
+        {scenes.map((s, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && (
+              <TransitionSeries.Transition
+                timing={linearTiming({ durationInFrames: FADE })}
+                presentation={getPresentation(s.transition ?? DEFAULT_TRANSITION, size)}
+              />
+            )}
+            <TransitionSeries.Sequence name={`${i + 1}`} durationInFrames={s.durationInFrames}>
+              <Scene scene={s} layout={layout} tickUrl={tickUrl} />
+            </TransitionSeries.Sequence>
+          </React.Fragment>
+        ))}
+        {outroUrl && scenes.length > 0 && (
+          <TransitionSeries.Transition
+            timing={linearTiming({ durationInFrames: FADE })}
+            presentation={getPresentation(scenes[scenes.length - 1].transition ?? DEFAULT_TRANSITION, size)}
+          />
+        )}
+        {outroUrl && (
+          <TransitionSeries.Sequence name="outro" durationInFrames={OUTRO_FRAMES}>
+            <Outro imageUrl={outroUrl} />
+          </TransitionSeries.Sequence>
+        )}
+      </TransitionSeries>
     </AbsoluteFill>
   )
 }

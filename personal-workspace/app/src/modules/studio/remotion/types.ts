@@ -29,6 +29,7 @@ export type MuseStitchedCompositionProps = {
 }
 
 import type { CitCue, PhiloLayout, PhiloMotion } from "./philosophy-timing"
+import type { TransitionId } from "./transitions"
 
 export type PhiloCompositionScene = {
   imageUrl: string
@@ -39,6 +40,8 @@ export type PhiloCompositionScene = {
   cues: CitCue[]
   quotes: string[]
   motion: PhiloMotion
+  /** Kiểu chuyển cảnh vào cảnh này; bỏ qua ở cảnh đầu; thiếu = "fade". */
+  transition?: TransitionId
 }
 
 export type PhilosophyCompositionProps = {
