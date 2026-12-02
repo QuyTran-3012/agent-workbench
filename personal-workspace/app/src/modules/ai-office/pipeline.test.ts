@@ -381,6 +381,24 @@ describe("runTaskPipeline", () => {
     expect(fs.readFileSync(artifact.path, "utf8")).not.toContain("LEGACY RULES")
   })
 
+  it("adds the registry description to each skill line in the prompt", async () => {
+    const h = makeDb()
+    h.get().taskRuns[0].profileSnapshot.profiles = [{ stage: "implementation", role: "developer", cli: "agy", enabled: true, skills: ["fixture"] }]
+    const skillPath = path.join(tmp, "SKILL.md")
+    fs.writeFileSync(skillPath, "SKILL\n")
+    const validateSkills = vi.fn().mockResolvedValue({ ok: true, resolved: [{ id: "fixture", version: "1", cli: "agy", kind: "repo-skill", path: skillPath, sha256: sha256Lf("SKILL\n") }] })
+    const fake = createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
+    const lines: string[] = []
+    const runner: StageRunner = async (request) => {
+      const prompt = fs.readFileSync(request.promptFile, "utf8")
+      lines.push(...prompt.split("\n").filter((l) => l.startsWith("- fixture v1")))
+      return fake(request)
+    }
+    await go(h, runner, { validateSkills, skillRegistry: [{ id: "fixture", description: "Use when   testing\nprompts" }] })
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines[0]).toContain("- fixture v1 (Use when testing prompts): ")
+  })
+
   it.each(["off", "shadow"] as const)("%s keeps the legacy SKILL.md prompt when the skill directory contains a symlink", async (mode) => {
     const h = makeDb()
     const { context } = await frozenContext(mode)

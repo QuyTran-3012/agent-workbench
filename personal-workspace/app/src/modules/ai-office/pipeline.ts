@@ -292,7 +292,7 @@ export interface PipelineDeps {
     cli: "claude" | "agy" | "codex"
     skills: string[]
   }) => Promise<{ ok: true; resolved: ResolvedSkill[] } | { ok: false; issues: SkillIssue[] }>
-  skillRegistry?: Pick<SkillRegistryEntry, "id" | "appliesTo">[]
+  skillRegistry?: (Pick<SkillRegistryEntry, "id" | "appliesTo"> & Partial<Pick<SkillRegistryEntry, "description">>)[]
   detectGraph?: (mainRepoDir: string, fsDeps?: GraphFs) => GraphInfo
   updateGraph?: typeof updateGraphBeforePlanning
   provisionProjectDb?: typeof provisionProjectDb
@@ -1661,7 +1661,8 @@ ${plan.request.body ?? ""}`.trim())
         const source = runContext?.mode === "on"
           ? await copySkillResources(skill, path.join(contextDir ?? dir, `skill-${index + 1}`))
           : contextDir ? await scopedArtifact(skill.path, contextDir, `skill-${index + 1}/SKILL.md`) : skill.path
-        skillContext.push(source ? `- ${skill.id} v${skill.version}: ${source}` : null)
+        const description = registry.find((e) => e.id === skill.id)?.description?.replace(/\s+/g, " ").trim()
+        skillContext.push(source ? `- ${skill.id} v${skill.version}${description ? ` (${description})` : ""}: ${source}` : null)
       }
       planContext = await planContextLines(stage, contextDir)
       evidence = execution ? await stageEvidence(stage, contextDir) : []
