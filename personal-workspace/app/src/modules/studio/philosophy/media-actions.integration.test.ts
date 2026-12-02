@@ -16,6 +16,9 @@ import {
   removeMusicAction,
   restoreSceneImageAction,
   setPhiloVoiceAction,
+  setSceneTransitionAction,
+  setVideoLayoutAction,
+  setVideoTransitionAction,
   reorderPhiloScenesAction,
   updatePhiloSceneAction,
   uploadMusicAction,
@@ -220,5 +223,53 @@ describe.skipIf(!enabled)("philosophy media actions (isolated test database)", (
       data: { userId: user.id, videoId: video.id, type: "philo_script", lane: "ai", status: "queued" },
     })
     expect(await updatePhiloSceneAction(video.id, scenes[0].id, { name: "x" })).toEqual({ ok: false, code: "BUSY" })
+  })
+
+  it("updates video and scene transitions and validates ids, ownership and lock", async () => {
+    const { video, scenes, user } = await setup()
+
+    expect(await setVideoTransitionAction(video.id, "slide")).toEqual({ ok: true })
+    expect((await prisma.studioVideo.findUniqueOrThrow({ where: { id: video.id } })).transition).toBe("slide")
+
+    for (const bad of ["bogus", "", "../x"]) {
+      expect(await setVideoTransitionAction(video.id, bad)).toEqual({ ok: false, code: "INVALID" })
+    }
+    expect((await prisma.studioVideo.findUniqueOrThrow({ where: { id: video.id } })).transition).toBe("slide")
+
+    expect(await setSceneTransitionAction(video.id, scenes[1].id, "iris")).toEqual({ ok: true })
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[1].id } })).transition).toBe("iris")
+
+    for (const bad of ["bogus", "", "../x"]) {
+      expect(await setSceneTransitionAction(video.id, scenes[1].id, bad)).toEqual({ ok: false, code: "INVALID" })
+    }
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[1].id } })).transition).toBe("iris")
+
+    expect(await setSceneTransitionAction(video.id, scenes[1].id, null)).toEqual({ ok: true })
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[1].id } })).transition).toBeNull()
+
+    const otherVideo = await prisma.studioVideo.create({
+      data: {
+        userId: user.id, index: 2, name: "other", pipeline: "philosophy", idea: "i", style: "",
+        aspect: "9:16", language: "vi", status: "awaiting_review",
+      },
+    })
+    const otherScene = await prisma.studioScene.create({
+      data: {
+        videoId: otherVideo.id, position: 0, action: "", characterIds: [], dialogue: [],
+        narration: "other", transition: "wipe",
+      },
+    })
+    expect(await setSceneTransitionAction(video.id, otherScene.id, "iris")).toEqual({ ok: false, code: "NOT_FOUND" })
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: otherScene.id } })).transition).toBe("wipe")
+
+    await prisma.studioJob.create({
+      data: { userId: user.id, videoId: video.id, type: "philo_script", lane: "ai", status: "queued" },
+    })
+    const layoutRes = await setVideoLayoutAction(video.id, "framed")
+    expect(layoutRes).toEqual({ ok: false, code: "BUSY" })
+    expect(await setVideoTransitionAction(video.id, "fade")).toEqual(layoutRes)
+    expect(await setSceneTransitionAction(video.id, scenes[1].id, "iris")).toEqual(layoutRes)
+    expect((await prisma.studioVideo.findUniqueOrThrow({ where: { id: video.id } })).transition).toBe("slide")
+    expect((await prisma.studioScene.findUniqueOrThrow({ where: { id: scenes[1].id } })).transition).toBeNull()
   })
 })

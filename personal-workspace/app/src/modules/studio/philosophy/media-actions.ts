@@ -8,6 +8,7 @@ import { getStudioUser } from "../access"
 import { deleteAssetFileAndRecord, saveAudioAsset, saveImageAsset } from "../assets"
 import { pushImageHistory } from "./image-history"
 import { withVideoLock } from "../video-lock"
+import { TRANSITION_IDS, type TransitionId } from "../remotion/transitions"
 import {
   PhiloMotionSchema,
   StoredQuoteSchema,
@@ -39,6 +40,12 @@ const MetaSchema = z.object({
 })
 
 export type PhiloScenePatch = z.infer<typeof PatchSchema>
+
+const VALID_TRANSITIONS: ReadonlySet<string> = new Set(TRANSITION_IDS)
+
+function isValidTransition(v: unknown): v is TransitionId {
+  return typeof v === "string" && VALID_TRANSITIONS.has(v)
+}
 
 /**
  * Auth + ownership + pipeline check, then run `fn` under the video lock.
@@ -454,6 +461,15 @@ export async function setVideoLayoutAction(videoId: string, layout: string): Pro
   })
 }
 
+/** Chọn kiểu chuyển cảnh mặc định cho toàn bộ video. */
+export async function setVideoTransitionAction(videoId: string, transition: string): Promise<MediaResult> {
+  if (!isValidTransition(transition)) return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    await tx.studioVideo.update({ where: { id: video.id }, data: { transition } })
+    return { ok: true as const }
+  })
+}
+
 /** Style riêng cho một cảnh; null = theo style của video. */
 export async function setSceneStyleAction(videoId: string, sceneId: string, styleId: string | null): Promise<MediaResult> {
   if (styleId !== null && (typeof styleId !== "string" || !styleId || styleId.length > 100)) return { ok: false, code: "INVALID" }
@@ -462,6 +478,20 @@ export async function setSceneStyleAction(videoId: string, sceneId: string, styl
       return { ok: false, code: "NOT_FOUND" }
     }
     const res = await tx.studioScene.updateMany({ where: { id: sceneId, videoId: video.id }, data: { styleId, ...(styleId === null ? { visualMoodId: null, visualPresetId: null } : {}) } })
+    return res.count === 0 ? { ok: false, code: "NOT_FOUND" } : { ok: true as const }
+  })
+}
+
+/** Kiểu chuyển cảnh riêng cho một cảnh; null = theo kiểu của video. */
+export async function setSceneTransitionAction(
+  videoId: string,
+  sceneId: string,
+  transition: string | null,
+): Promise<MediaResult> {
+  if (transition !== null && !isValidTransition(transition)) return { ok: false, code: "INVALID" }
+  return run(videoId, async (tx, { video }) => {
+    if (!sceneId || typeof sceneId !== "string") return { ok: false, code: "NOT_FOUND" }
+    const res = await tx.studioScene.updateMany({ where: { id: sceneId, videoId: video.id }, data: { transition } })
     return res.count === 0 ? { ok: false, code: "NOT_FOUND" } : { ok: true as const }
   })
 }
