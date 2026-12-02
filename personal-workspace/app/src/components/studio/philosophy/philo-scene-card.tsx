@@ -18,10 +18,12 @@ import type { PhiloSceneView } from "@/modules/studio/philosophy/player-data"
 import { PAN_VALUES, missingQuotes, type StoredQuote } from "@/modules/studio/philosophy/script-schema"
 import { requestImagesAction } from "@/modules/studio/philosophy/image-actions"
 import { requestTtsAction } from "@/modules/studio/philosophy/tts-actions"
-import { setSceneStyleAction, setSceneVisualDirectionAction } from "@/modules/studio/philosophy/media-actions"
+import { setSceneStyleAction, setSceneTransitionAction, setSceneVisualDirectionAction } from "@/modules/studio/philosophy/media-actions"
 import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
+import { DEFAULT_TRANSITION, parseTransition, TRANSITIONS, type TransitionId } from "@/modules/studio/remotion/transitions"
 import { SceneAudioPlayer } from "./scene-audio-player"
 import { StylePicker } from "./style-picker"
+import { TransitionPicker } from "./transition-picker"
 
 export const actionErrorText = (code: string): string =>
   ({
@@ -72,12 +74,15 @@ export function PhiloSceneCard(props: {
   aspect?: "16:9" | "9:16"
   layout?: string
   videoStyleId?: string | null
+  videoTransition?: TransitionId
   /** Kéo thả: đưa cảnh ở vị trí `from` tới vị trí `to`. */
   onReorder?: (from: number, to: number) => void
   onDone: (error?: string) => void
 }) {
-  const { locale = "vi", videoId, scene, locked, voiceReady, styles = [], moods = [], presets = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, onReorder, onDone } = props
+  const { locale = "vi", videoId, scene, locked, voiceReady, styles = [], moods = [], presets = [], aspect = "9:16", layout = "fullbleed", videoStyleId = null, videoTransition = DEFAULT_TRANSITION, onReorder, onDone } = props
   const resolvedStyle = styles.find((s) => s.id === (scene.styleId ?? videoStyleId)) ?? null
+  const resolvedVideoTransition = parseTransition(videoTransition)
+  const videoTransitionName = TRANSITIONS.find((t) => t.id === resolvedVideoTransition)?.name ?? TRANSITIONS[0].name
   const [name, setName] = useState(scene.name)
   const [narration, setNarration] = useState(scene.narration)
   const [viewOpen, setViewOpen] = useState(false)
@@ -245,6 +250,15 @@ export function PhiloSceneCard(props: {
                 onChange={(id) => run(() => setSceneStyleAction(videoId, scene.id, id))}
                 onMoodChange={(id) => run(() => setSceneVisualDirectionAction(videoId, scene.id, { moodId: id, presetId: null }))}
                 onPresetChange={(id) => run(() => setSceneVisualDirectionAction(videoId, scene.id, { presetId: id }))}
+              />
+            )}
+            {scene.position > 0 && (
+              <TransitionPicker
+                value={scene.transition ?? null}
+                disabled={disabled}
+                inheritLabel="Theo video"
+                resolvedName={videoTransitionName}
+                onChange={(id) => run(() => setSceneTransitionAction(videoId, scene.id, id))}
               />
             )}
             <Button type="button" variant="outline" size="sm" disabled={disabled || dirty} title={dirty ? "Lưu cảnh trước khi tạo ảnh" : undefined} onClick={() => run(() => requestImagesAction(videoId, [scene.id]))}>

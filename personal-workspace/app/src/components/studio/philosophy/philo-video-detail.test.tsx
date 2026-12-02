@@ -15,6 +15,9 @@ vi.mock("@/modules/studio/philosophy/media-actions", () => ({
   reorderPhiloScenesAction: vi.fn(),
   selectMusicTrackAction: vi.fn(),
   setMusicVolumeAction: vi.fn(),
+  setSceneTransitionAction: vi.fn(),
+  setVideoLayoutAction: vi.fn(),
+  setVideoTransitionAction: vi.fn(),
   updatePhiloSceneAction: vi.fn(),
   uploadMusicAction: vi.fn(),
   uploadSceneImageAction: vi.fn(),
@@ -186,5 +189,31 @@ describe("PhiloVideoDetail", () => {
     )
     expect(out).toContain("Style ảnh:")
     expect(out).toContain("Bright Cinematic 2D")
+  })
+
+  it("shows video transition picker and renders scene transition picker only after the first scene", () => {
+    const firstSceneHtml = html(
+      data({
+        video: { ...data().video, transition: "slide" },
+        scenes: [scene({ id: "s1", position: 0 }), scene({ id: "s2", position: 1 })],
+      })
+    )
+    expect(firstSceneHtml).toContain("Chuyển cảnh:")
+    expect(firstSceneHtml).toContain("Trượt ngang")
+
+    const firstCardStart = firstSceneHtml.indexOf('data-scene-id="s1"')
+    expect(firstCardStart).toBeGreaterThan(-1)
+    expect(firstSceneHtml.slice(firstCardStart)).not.toContain('data-slot="transition-picker"')
+
+    const secondSceneHtml = html(
+      data({
+        video: { ...data().video, transition: "slide" },
+        scenes: [scene({ id: "s2", position: 1, transition: null })],
+      })
+    )
+    const secondCardStart = secondSceneHtml.indexOf('data-scene-id="s2"')
+    expect(secondCardStart).toBeGreaterThan(-1)
+    expect(secondSceneHtml.slice(secondCardStart)).toContain('data-slot="transition-picker"')
+    expect(secondSceneHtml.slice(secondCardStart)).toContain("Trượt ngang")
   })
 })

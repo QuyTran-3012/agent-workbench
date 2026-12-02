@@ -35,7 +35,9 @@ import { PhiloPlayer } from "./philo-player"
 import { PhiloSceneCard, actionErrorText } from "./philo-scene-card"
 import { LayoutPicker } from "./layout-picker"
 import { StylePicker } from "./style-picker"
-import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
+import { TransitionPicker } from "./transition-picker"
+import { DEFAULT_TRANSITION } from "@/modules/studio/remotion/transitions"
+import { setMusicVolumeAction, setOutroEnabledAction, setVideoLayoutAction, setVideoStyleAction, setVideoTransitionAction, uploadOutroImageAction } from "@/modules/studio/philosophy/media-actions"
 import type { MusicTrackView } from "@/modules/studio/philosophy/music-tracks"
 import type { CombinationPresetView, MoodView, StyleView } from "@/modules/studio/philosophy/styles"
 import type { TikTokAccountView } from "@/modules/studio/tiktok-accounts"
@@ -208,6 +210,14 @@ export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = []
           )}
           <span>Bố cục:</span>
           <LayoutPicker value={video.layout} disabled={locked} onChange={(id) => act(() => setVideoLayoutAction(video.id, id))} />
+          <span>Chuyển cảnh:</span>
+          <TransitionPicker
+            value={video.transition ?? DEFAULT_TRANSITION}
+            disabled={locked}
+            onChange={(id) => {
+              if (id) act(() => setVideoTransitionAction(video.id, id))
+            }}
+          />
           {voices.length === 0 && <span>Chưa có giọng bật. Vào Cài đặt → Giọng, bật nguồn và từng giọng muốn dùng.</span>}
         </div>
         {activeJob && (() => {
@@ -283,6 +293,7 @@ export function PhiloVideoDetail({ data, locale = "vi", voices = [], styles = []
                 aspect={video.aspect}
                 layout={video.layout}
                 videoStyleId={video.styleId}
+                videoTransition={video.transition ?? DEFAULT_TRANSITION}
                 onReorder={expanded ? reorder : undefined}
                 onDone={(err) => {
                   setError(err ?? null)
