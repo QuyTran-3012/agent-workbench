@@ -61,6 +61,33 @@ describe("philosophy render helpers", () => {
     expect(props.musicUrl).toBeNull()
   })
 
+  it("resolves transitions from legacy and custom manifests", () => {
+    const baseScene = (over: Record<string, unknown> = {}) => ({
+      imageAssetId: "i1",
+      audioAssetId: "s1",
+      durationInFrames: 90,
+      audioCues: [],
+      quotes: [],
+      motion: { zoom: [1, 1.1], pan: "none", tick: false },
+      ...over,
+    })
+
+    const legacyManifest = {
+      musicAssetId: null,
+      scenes: [baseScene(), baseScene()],
+    } as unknown as PhiloSnapshotManifest
+    const legacyProps = buildPhiloInputProps(legacyManifest, "http://h", { tick: null, logo: null })
+    expect(legacyProps.scenes.every((s) => s.transition === "fade")).toBe(true)
+
+    const customManifest = {
+      musicAssetId: null,
+      transition: "slide",
+      scenes: [baseScene(), baseScene({ transition: "iris" }), baseScene()],
+    } as unknown as PhiloSnapshotManifest
+    const customProps = buildPhiloInputProps(customManifest, "http://h", { tick: null, logo: null })
+    expect(customProps.scenes.map((s) => s.transition)).toEqual(["slide", "iris", "slide"])
+  })
+
   describe("verifyRenderedMp4", () => {
     const expected = { width: 1080, height: 1920, fps: 30, totalFrames: 300 }
     const ok = { width: 1080, height: 1920, audioCodec: "aac", durationInSeconds: 10 }

@@ -178,4 +178,40 @@ describe.skipIf(!enabled)("philosophy snapshot (isolated test database)", () => 
     expect(c.createdNew).toBe(true)
     expect(c.snapshot.version).toBe(a.snapshot.version + 1)
   })
+
+  it("omits default transitions from the manifest (legacy shape), ignores bogus scene transition, and versions on custom transition", async () => {
+    const { user, video, scenes } = await setup()
+    const a = await run(user.id, video.id)
+    if (!a.ok) throw new Error(a.error.code)
+    const m0 = a.snapshot.manifest as Record<string, unknown>
+    const s0 = m0.scenes as Array<Record<string, unknown>>
+    expect("transition" in m0).toBe(false)
+    expect(s0.every((s) => !("transition" in s))).toBe(true)
+
+    await prisma.studioScene.update({ where: { id: scenes[1].id }, data: { transition: "bogus" } })
+    const bogusRes = await run(user.id, video.id)
+    if (!bogusRes.ok) throw new Error(bogusRes.error.code)
+    expect(bogusRes.createdNew).toBe(false)
+    expect(bogusRes.snapshot.snapshotHash).toBe(a.snapshot.snapshotHash)
+    const bm = bogusRes.snapshot.manifest as Record<string, unknown>
+    expect("transition" in bm).toBe(false)
+    expect((bm.scenes as Array<Record<string, unknown>>).every((s) => !("transition" in s))).toBe(true)
+
+    await prisma.studioVideo.update({ where: { id: video.id }, data: { transition: "slide" } })
+    const b = await run(user.id, video.id)
+    if (!b.ok) throw new Error(b.error.code)
+    expect(b.createdNew).toBe(true)
+    expect(b.snapshot.snapshotHash).not.toBe(a.snapshot.snapshotHash)
+    expect((b.snapshot.manifest as { transition?: string }).transition).toBe("slide")
+
+    await prisma.studioScene.update({ where: { id: scenes[1].id }, data: { transition: "iris" } })
+    const c = await run(user.id, video.id)
+    if (!c.ok) throw new Error(c.error.code)
+    expect(c.createdNew).toBe(true)
+    expect(c.snapshot.snapshotHash).not.toBe(b.snapshot.snapshotHash)
+    const cManifest = c.snapshot.manifest as { transition?: string; scenes: Array<{ transition?: string }> }
+    expect(cManifest.transition).toBe("slide")
+    expect("transition" in cManifest.scenes[0]).toBe(false)
+    expect(cManifest.scenes[1].transition).toBe("iris")
+  })
 })

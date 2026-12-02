@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { computeAudioTextHash } from "./audio-hash"
-import { getPhiloPlayerData, philoStage } from "./player-data"
+import { getPhiloDetailData, getPhiloPlayerData, philoStage } from "./player-data"
 
 const video = { status: "awaiting_review", voiceId: "v1", voiceSpeed: 1 }
 const hash = (narration: string) =>
@@ -65,5 +65,133 @@ describe("getPhiloPlayerData", () => {
   it("returns null when the saved image prompt differs from current visual", async () => {
     const tracked = row({ styleId: null, imageStyleKey: "", imagePrompt: "old", visual: "new" })
     expect(await getPhiloPlayerData(db([tracked]), "u", "v")).toBeNull()
+  })
+  it("resolves scene transitions using video default and per-scene overrides", async () => {
+    const customDb = {
+      studioVideo: {
+        findFirst: async () => ({
+          ...video,
+          transition: "iris",
+          musicAssetId: "mus",
+          scenes: [
+            row({ id: "s1", position: 0, transition: null }),
+            row({ id: "s2", position: 1, transition: null }),
+            row({ id: "s3", position: 2, transition: "slide" }),
+          ],
+        }),
+      },
+    } as never
+    const p = await getPhiloPlayerData(customDb, "u", "v")
+    expect(p?.scenes.map((s) => s.transition)).toEqual(["iris", "iris", "slide"])
+  })
+})
+
+describe("getPhiloDetailData", () => {
+  it("exposes parsed video transition and per-scene transitions with null fallback for bogus values", async () => {
+    const db = {
+      studioVideo: {
+        findFirst: async () => ({
+          id: "v1",
+          name: "Video",
+          pipeline: "philosophy",
+          status: "awaiting_review",
+          voiceId: "v1",
+          voiceSpeed: 1,
+          language: "vi",
+          idea: "idea",
+          sourceKind: "idea",
+          targetSeconds: null,
+          aspect: "9:16",
+          style: "",
+          musicAssetId: null,
+          musicVolume: 0.22,
+          styleId: null,
+          layout: "fullbleed",
+          transition: "slide",
+          outroAssetId: null,
+          outroEnabled: false,
+          philoMeta: null,
+          visualMoodId: null,
+          visualPresetId: null,
+          scenes: [
+            {
+              id: "s1",
+              position: 0,
+              name: "1",
+              narration: "a",
+              visual: "",
+              quotes: [],
+              motion: { zoom: [1, 1.08], pan: "none", tick: false },
+              tailFrames: null,
+              imageAssetId: "img",
+              imageStyleKey: null,
+              imagePrompt: null,
+              imageHistory: [],
+              audioAssetId: "aud",
+              audioTextHash: hash("a"),
+              audioCues: [{ start: 0, end: 1, text: "a" }],
+              audioDurationMs: 1000,
+              styleId: null,
+              visualMoodId: null,
+              visualPresetId: null,
+              transition: null,
+            },
+            {
+              id: "s2",
+              position: 1,
+              name: "2",
+              narration: "b",
+              visual: "",
+              quotes: [],
+              motion: { zoom: [1, 1.08], pan: "none", tick: false },
+              tailFrames: null,
+              imageAssetId: "img2",
+              imageStyleKey: null,
+              imagePrompt: null,
+              imageHistory: [],
+              audioAssetId: "aud2",
+              audioTextHash: hash("b"),
+              audioCues: [{ start: 0, end: 1, text: "b" }],
+              audioDurationMs: 1000,
+              styleId: null,
+              visualMoodId: null,
+              visualPresetId: null,
+              transition: "iris",
+            },
+            {
+              id: "s3",
+              position: 2,
+              name: "3",
+              narration: "c",
+              visual: "",
+              quotes: [],
+              motion: { zoom: [1, 1.08], pan: "none", tick: false },
+              tailFrames: null,
+              imageAssetId: "img3",
+              imageStyleKey: null,
+              imagePrompt: null,
+              imageHistory: [],
+              audioAssetId: "aud3",
+              audioTextHash: hash("c"),
+              audioCues: [{ start: 0, end: 1, text: "c" }],
+              audioDurationMs: 1000,
+              styleId: null,
+              visualMoodId: null,
+              visualPresetId: null,
+              transition: "bogus",
+            },
+          ],
+        }),
+      },
+      studioAsset: { findMany: async () => [] },
+      studioVoice: { findUnique: async () => ({ name: "Voice 1" }) },
+      studioJob: { findMany: async () => [] },
+      studioDemoRender: { findMany: async () => [] },
+    } as never
+
+    const detail = await getPhiloDetailData(db, "u1", "v1")
+    expect(detail?.video.transition).toBe("slide")
+    expect(detail?.scenes.map((s) => s.transition)).toEqual([null, "iris", null])
+    expect(detail?.playerProps?.scenes.map((s) => s.transition)).toEqual(["slide", "iris", "slide"])
   })
 })

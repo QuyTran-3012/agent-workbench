@@ -12,6 +12,12 @@ import {
   sceneFrames,
   totalFrames,
 } from "../remotion/philosophy-timing"
+import {
+  DEFAULT_TRANSITION,
+  parseTransition,
+  TRANSITION_IDS,
+  type TransitionId,
+} from "../remotion/transitions"
 import { assetPath } from "../storage"
 import { imagePromptsForScenes, isImageStale } from "./image-stale"
 import { withVideoLock } from "../video-lock"
@@ -31,6 +37,7 @@ export type PhiloSnapshotManifest = {
   videoId: string
   aspect: PhiloAspect
   layout?: PhiloLayout
+  transition?: TransitionId
   width: number
   height: number
   fps: 30
@@ -52,6 +59,7 @@ export type PhiloSnapshotManifest = {
     quotes: StoredQuote[]
     motion: PhiloMotion
     tailFrames: number
+    transition?: TransitionId
   }>
 }
 
@@ -75,6 +83,9 @@ type Db = PrismaClient | Prisma.TransactionClient
 type ManifestData = Omit<PhiloSnapshotManifest, "version">
 
 const DEFAULT_MOTION: PhiloMotion = { zoom: [1, 1.1], pan: "none", tick: false }
+const VALID_TRANSITIONS: ReadonlySet<string> = new Set(TRANSITION_IDS)
+const parseSceneTransition = (v: unknown): TransitionId | null =>
+  typeof v === "string" && VALID_TRANSITIONS.has(v) ? (v as TransitionId) : null
 
 export async function validatePhiloSnapshot(
   db: Db,
@@ -120,6 +131,7 @@ export async function validatePhiloSnapshot(
 
     const motion = PhiloMotionSchema.safeParse(s.motion)
     const tailFrames = s.tailFrames ?? DEFAULT_TAIL
+    const sceneTransition = parseSceneTransition(s.transition)
     scenes.push({
       ...at,
       imageAssetId: s.imageAssetId,
@@ -132,6 +144,7 @@ export async function validatePhiloSnapshot(
       quotes: quotes.data,
       motion: motion.success ? motion.data : DEFAULT_MOTION,
       tailFrames,
+      ...(sceneTransition !== null ? { transition: sceneTransition } : {}),
     })
   }
 
@@ -144,11 +157,13 @@ export async function validatePhiloSnapshot(
   const total = totalFrames(sceneFrameList(scenes, Boolean(outroAssetId)))
   const aspect: PhiloAspect = video.aspect === "16:9" ? "16:9" : "9:16"
   const { width, height } = philoDimensions(aspect)
+  const videoTransition = parseTransition(video.transition)
   const manifestData: ManifestData = {
     pipeline: "philosophy",
     videoId,
     aspect,
     layout: parseLayout(video.layout),
+    ...(videoTransition !== DEFAULT_TRANSITION ? { transition: videoTransition } : {}),
     width,
     height,
     fps: PHILO_FPS,

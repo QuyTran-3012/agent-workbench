@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client"
 import { DEFAULT_TAIL, parseLayout, sceneFrames, type PhiloLayout } from "../remotion/philosophy-timing"
+import { parseTransition, resolveSceneTransitions, TRANSITION_IDS, type TransitionId } from "../remotion/transitions"
 import type { PhilosophyCompositionProps } from "../remotion/types"
 import { isSceneAudioFresh } from "./audio-hash"
 import { imagePromptsForScenes, isImageStale } from "./image-stale"
@@ -66,6 +67,7 @@ export type PhiloSceneView = {
   styleId: string | null
   visualMoodId?: string | null
   visualPresetId?: string | null
+  transition?: TransitionId | null
 }
 
 export type PhiloDemoView = {
@@ -97,6 +99,7 @@ export type PhiloDetailData = {
     musicVolume: number
     styleId: string | null
     layout: PhiloLayout
+    transition?: TransitionId
     outroAssetId: string | null
     outroEnabled: boolean
     meta: PhiloMeta | null
@@ -110,6 +113,9 @@ export type PhiloDetailData = {
 }
 
 const DEFAULT_MOTION: PhiloMotion = { zoom: [1, 1.08], pan: "none", tick: false }
+const VALID_TRANSITIONS: ReadonlySet<string> = new Set(TRANSITION_IDS)
+const parseSceneTransition = (v: unknown): TransitionId | null =>
+  typeof v === "string" && VALID_TRANSITIONS.has(v) ? (v as TransitionId) : null
 const assetUrl = (id: string) => `/api/studio/assets/${id}`
 
 async function loadVideo(db: Db, userId: string, videoId: string) {
@@ -127,8 +133,12 @@ type LoadedVideo = NonNullable<Awaited<ReturnType<typeof loadVideo>>>
 
 function buildPlayerProps(video: LoadedVideo, expectedPrompts: Map<string, string>): PhilosophyCompositionProps | null {
   if (video.scenes.length === 0) return null
+  const transitions = resolveSceneTransitions(
+    video.transition,
+    video.scenes.map((s) => s.transition)
+  )
   const scenes: PhilosophyCompositionProps["scenes"] = []
-  for (const s of video.scenes) {
+  for (const [i, s] of video.scenes.entries()) {
     if (!s.imageAssetId || !s.audioAssetId || s.audioDurationMs == null || !Array.isArray(s.audioCues)) {
       return null
     }
@@ -143,6 +153,7 @@ function buildPlayerProps(video: LoadedVideo, expectedPrompts: Map<string, strin
       cues: s.audioCues as unknown as CitCue[],
       quotes: quotes.success ? quotes.data.map((q) => q.text) : [],
       motion: motion.success ? motion.data : DEFAULT_MOTION,
+      transition: transitions[i],
     })
   }
   // shortcut: tick và logo chưa có file được cấp phép, giống render-job (end card chỉ hiện chữ).
@@ -232,6 +243,7 @@ export async function getPhiloDetailData(
       musicVolume: video.musicVolume,
       styleId: video.styleId,
       layout: parseLayout(video.layout),
+      transition: parseTransition(video.transition),
       outroAssetId: video.outroAssetId,
       outroEnabled: video.outroEnabled,
       meta: tiktok.success && raw ? {
@@ -268,6 +280,7 @@ export async function getPhiloDetailData(
         styleId: s.styleId,
         visualMoodId: s.visualMoodId,
         visualPresetId: s.visualPresetId,
+        transition: parseSceneTransition(s.transition),
       }
     }),
     stage: philoStage(

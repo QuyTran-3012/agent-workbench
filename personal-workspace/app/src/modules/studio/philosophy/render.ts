@@ -3,6 +3,7 @@ import http from "node:http"
 import type { AddressInfo } from "node:net"
 import { getVideoMetadata } from "@remotion/renderer"
 import { parseRange } from "../range"
+import { resolveSceneTransitions } from "../remotion/transitions"
 import type { PhilosophyCompositionProps } from "../remotion/types"
 import { assetPath } from "../storage"
 import type { PhiloSnapshotManifest } from "./snapshot"
@@ -75,10 +76,14 @@ export function buildPhiloInputProps(
   staticUrls: { tick: string | null; logo: string | null }
 ): PhilosophyCompositionProps {
   const url = (id: string) => `${baseUrl}/assets/${id}`
+  const transitions = resolveSceneTransitions(
+    manifest.transition,
+    manifest.scenes.map((s) => s.transition)
+  )
   return {
     aspect: manifest.aspect ?? "9:16",
     layout: manifest.layout ?? "fullbleed",
-    scenes: manifest.scenes.map((s) => ({
+    scenes: manifest.scenes.map((s, i) => ({
       imageUrl: url(s.imageAssetId),
       title: s.name,
       audioUrl: url(s.audioAssetId),
@@ -86,6 +91,7 @@ export function buildPhiloInputProps(
       cues: s.audioCues,
       quotes: s.quotes.map((q) => q.text),
       motion: s.motion,
+      transition: transitions[i],
     })),
     outroUrl: manifest.outroAssetId ? url(manifest.outroAssetId) : null,
     musicUrl: manifest.musicAssetId ? url(manifest.musicAssetId) : null,
