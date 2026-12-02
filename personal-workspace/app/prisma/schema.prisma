@@ -192,6 +192,8 @@ model StudioVideo {
   musicAssetId  String?            @map("music_asset_id") @db.Text
   musicVolume   Float              @default(0.22) @map("music_volume")
   layout        String             @default("fullbleed") @db.Text
+  /// Kiểu chuyển cảnh mặc định của video Philosophy (id trong remotion/transitions.ts).
+  transition    String             @default("fade") @db.Text
   outroAssetId  String?            @map("outro_asset_id") @db.Text
   outroEnabled  Boolean            @default(true) @map("outro_enabled")
   styleId       String?            @map("style_id") @db.Text
@@ -229,6 +231,8 @@ model StudioScene {
   dialogue       Json
   continuity     String?      @db.Text
   transitionMode String       @default("continue") @map("transition_mode") @db.Text
+  /// Kiểu chuyển cảnh VÀO cảnh này (Philosophy); null = theo video. Khác transitionMode của Muse.
+  transition     String?      @db.Text
   needsFix       Boolean      @default(false) @map("needs_fix")
   selectedClipId String?      @unique @map("selected_clip_id") @db.Text
   name            String?     @db.Text
