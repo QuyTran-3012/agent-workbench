@@ -40,7 +40,8 @@
     "studio:import-pixabay-music": "tsx scripts/import-pixabay-music.ts",
     "studio:import-visual-library": "tsx scripts/import-visual-library.ts",
     "studio:test-ai": "tsx scripts/test-ai-key.ts",
-    "studio:prompts:update": "tsx scripts/update-script-prompts.ts"
+    "studio:prompts:update": "tsx scripts/update-script-prompts.ts",
+    "studio:transition-previews": "tsx --tsconfig tsconfig.worker.json scripts/render-transition-previews.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
