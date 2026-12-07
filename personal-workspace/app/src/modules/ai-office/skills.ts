@@ -30,6 +30,7 @@ const EntrySchema = z
     version: z.string().min(1),
     description: z.string(),
     descriptionVi: z.string().optional(),
+    appliesTo: z.enum(["ui", "backend"]).optional(),
     implementations: z.array(ImplementationSchema).min(1),
     inputs: z.array(z.string()).default([]),
     outputs: z.array(z.string()).default([]),
@@ -69,7 +70,9 @@ export async function loadSkillRegistry(file: string, _repoRoot: string): Promis
   return RegistrySchema.parse(parseYaml(await fsp.readFile(file, "utf-8"))).skills
 }
 
-const DEFAULT_PLUGIN_ROOT = () => path.join(os.homedir(), ".claude", "plugins")
+// Containers have no ~/.claude: CLAUDE_PLUGINS_DIR points at a read-only mount of the host plugin directory.
+const DEFAULT_PLUGIN_ROOT = () =>
+  process.env.CLAUDE_PLUGINS_DIR || path.join(os.homedir(), ".claude", "plugins")
 
 /** Finds `rel` by walking up from the working directory (app/ -> personal-workspace/). */
 export function resolveConfigPath(rel: string): string {
@@ -233,6 +236,8 @@ export interface SkillDisplayRow {
   description: string
   clis: SkillDisplayCli[]
   roles: string[]
+  /** 1-based position of the skill in each role's profile list (1 = highest priority). */
+  rolePriority: Record<string, number>
   hasIssues: boolean
 }
 
@@ -260,6 +265,7 @@ export function groupSkillsForDisplay(
   locale: string = "vi"
 ): SkillDisplayRow[] {
   const rolesBySkill = new Map<string, Set<string>>()
+  const priorityBySkill = new Map<string, Record<string, number>>()
   for (const profile of profiles) {
     if (profile.enabled === false) continue
     if (profile.projectId !== undefined && profile.projectId !== null) continue
@@ -284,6 +290,11 @@ export function groupSkillsForDisplay(
       }
       rolesBySkill.get(skill)!.add(profile.role)
     }
+    skillList.forEach((skill, index) => {
+      const byRole = priorityBySkill.get(skill) ?? {}
+      byRole[profile.role] = Math.min(byRole[profile.role] ?? Infinity, index + 1)
+      priorityBySkill.set(skill, byRole)
+    })
   }
 
   const grouped = new Map<string, SkillRegistryDbRow[]>()
@@ -325,6 +336,7 @@ export function groupSkillsForDisplay(
       description,
       clis,
       roles,
+      rolePriority: priorityBySkill.get(skillId) ?? {},
       hasIssues,
     })
   }
@@ -332,3 +344,36 @@ export function groupSkillsForDisplay(
   return result.sort((a, b) => a.skillId.localeCompare(b.skillId))
 }
 
+export interface SkillRoleGroup {
+  /** Role name, or null for skills no enabled profile uses. */
+  role: string | null
+  rows: SkillDisplayRow[]
+}
+
+/** Groups display rows by role; a skill used by several roles appears under each. Roles sorted by name, skills by priority in that role, unassigned last. */
+export function groupSkillRowsByRole(rows: SkillDisplayRow[]): SkillRoleGroup[] {
+  const byRole = new Map<string, SkillDisplayRow[]>()
+  const unassigned: SkillDisplayRow[] = []
+  for (const row of rows) {
+    if (row.roles.length === 0) {
+      unassigned.push(row)
+      continue
+    }
+    for (const role of row.roles) {
+      if (!byRole.has(role)) byRole.set(role, [])
+      byRole.get(role)!.push(row)
+    }
+  }
+  const groups: SkillRoleGroup[] = Array.from(byRole.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([role, groupRows]) => ({
+      role,
+      rows: [...groupRows].sort(
+        (a, b) =>
+          (a.rolePriority[role] ?? 99) - (b.rolePriority[role] ?? 99) ||
+          a.skillId.localeCompare(b.skillId)
+      ),
+    }))
+  if (unassigned.length > 0) groups.push({ role: null, rows: unassigned })
+  return groups
+}

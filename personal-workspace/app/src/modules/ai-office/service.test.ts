@@ -1,3 +1,7 @@
+import { CAPABILITIES, actionDigest, type PermissionState } from "./execution-permissions"
+import { capturePermissionSnapshots } from "./execution-permissions"
+import { requireAiOfficeUser, verifyTaskAccess } from "./access"
+vi.mock("./access", () => ({ requireAiOfficeUser: vi.fn(), verifyTaskAccess: vi.fn() }))
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -9,9 +13,15 @@ import { type PrismaTransactionClient } from "./events"
 import { FixCyclesExhaustedError } from "./verification"
 import {
   ConcurrencyVersionError,
+  DependencyCycleError,
   IdempotencyConflictError,
 } from "./repository"
+import { parseAndValidateTasksJson } from "./validation"
 import {
+  applyDependencyMapService,
+  configureTaskPermissionsService,
+  grantTaskPermissionService,
+  revokeTaskPermissionService,
   approveDesignService,
   approvePlanService,
   ConcurrencyLimitExceededError,
@@ -21,12 +31,16 @@ import {
   PlanDigestMismatchError,
   PlanVersionOutdatedError,
   PlanVersionSequenceError,
+  removeDependencyService,
   retryTaskService,
   startTaskService,
   submitPlanService,
   TaskDependencyBlockedError,
+  TaskDependencyLockedError,
+  TaskDependencyNotFoundError,
   TaskMissingApprovalError,
   TaskSkillBlockedError,
+  validateDependencyGraph,
 } from "./service"
 
 type MockFunction = ReturnType<typeof vi.fn>
@@ -93,6 +107,8 @@ const mockTx: MockTransaction = {
     findMany: vi.fn(),
   },
   aiOfficeEvent: {
+    findFirst: vi.fn().mockResolvedValue(null),
+    findMany: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({
       id: BigInt(100),
       projectId: "prj-1",
@@ -365,6 +381,86 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
   })
 
+  it("pre-start skill check uses the scope-filtered profile skills", async () => {
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
+      id: "task-scope-1",
+      key: "TASK-1",
+      title: "Backend task",
+      projectId: "prj-1",
+      state: "APPROVED",
+      version: 1,
+      planId: "plan-1",
+      requiresUi: false,
+      plan: { id: "plan-1", planVersion: 1, digest: activeDigest, artifactDir: null },
+    })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { id: "appr-1", digest: activeDigest, action: "approve", taskIds: ["task-scope-1"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "run-scope-1", attempt: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "task-scope-1", state: "QUEUED", version: 2 })
+
+    const taskExecModule = await import("./task-execution")
+    const execSpy = vi.spyOn(taskExecModule, "loadTaskExecution").mockResolvedValueOnce({
+      key: "TASK-1",
+      title: "Backend task",
+      touchesBackend: true,
+      requiresUi: false,
+    } as never)
+
+    const skillsModule = await import("./skills")
+    const spy = vi.spyOn(skillsModule, "validateStageSkills").mockImplementation(async (args) => {
+      if (args.skills.includes("shadcn")) {
+        return { ok: false, issues: [{ skill: "shadcn", code: "missing" }] }
+      }
+      return { ok: true, resolved: [] }
+    })
+
+    try {
+      const outcome = await startTaskService({
+        taskId: "task-scope-1",
+        actorId: "user-1",
+        expectedVersion: 1,
+        idempotencyKey: "key-scope-1",
+        profileSnapshot: {
+          profiles: [
+            { stage: "implementation", role: "developer", cli: "claude", enabled: true, skills: ["shadcn"] },
+          ],
+        },
+      })
+      expect(outcome.task).toBeDefined()
+    } finally {
+      spy.mockRestore()
+      execSpy.mockRestore()
+    }
+  })
+
+  it("required rules failure rejects a new enforce run before queueing or creating it", async () => {
+    const contextModule = await import("./run-context")
+    const revision = vi.spyOn(contextModule, "readContextRevision").mockResolvedValue({ baseCommit: "a".repeat(40), inputTreeHash: "b".repeat(40), projectPrefix: "project" })
+    const capture = vi.spyOn(contextModule, "captureRunContext").mockRejectedValue(new Error("Required rules exceed budget"))
+    const executionModule = await import("./task-execution")
+    const execution = vi.spyOn(executionModule, "loadTaskExecution").mockResolvedValueOnce(parseAndValidateTasksJson(JSON.stringify([
+      { key: "TASK-1", title: "T", allowedFiles: ["project/app/new.ts"], tags: ["api"], productCases: ["payments"], risk: "high" },
+    ]))[0])
+    vi.stubEnv("AI_OFFICE_RULES_MODE", "on")
+    mockTx.aiOfficeProject.findUnique.mockResolvedValueOnce({ key: "project", repoRoot: "/repo/project", concurrencyLimit: 1 })
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "blocked-rules", key: "TASK-1", title: "T", projectId: "prj-1", state: "APPROVED", version: 1, planId: "plan-1", plan: { id: "plan-1", planVersion: 1, digest: activeDigest } })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([{ action: "approve", taskIds: ["blocked-rules"] }])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTaskRun.create.mockClear()
+    mockTx.aiOfficeTask.updateMany.mockClear()
+    try {
+      await expect(startTaskService({ taskId: "blocked-rules", actorId: "user-1", expectedVersion: 1, idempotencyKey: "blocked-rules", profileSnapshot: { profiles: [] } })).rejects.toThrow(/budget/)
+      expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
+      expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
+      expect(capture).toHaveBeenCalledWith(expect.objectContaining({ mode: "on", projectId: "prj-1", taskId: "blocked-rules", metadata: expect.objectContaining({ tags: ["api"], productCases: ["payments"], allowedFiles: ["project/app/new.ts"] }) }))
+    } finally {
+      revision.mockRestore(); capture.mockRestore(); execution.mockRestore(); vi.unstubAllEnvs()
+    }
+  })
+
   it("Start stores policySnapshot.policy in the run and keeps existing snapshot keys", async () => {
     mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({
       id: "task-4", projectId: "prj-1", state: "APPROVED", version: 1, planId: "plan-1",
@@ -388,12 +484,17 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     await startTaskService({
       taskId: "task-4", actorId: "user-1", expectedVersion: 1, idempotencyKey: "key-4",
       profileSnapshot: { profiles: [] },
-      policySnapshot: { workflow: { id: "wf-1" } },
+      policySnapshot: { workflow: { id: "wf-1" }, permissionSnapshots: { forged: { effective: [...CAPABILITIES] } } },
     })
 
     const saved = row as unknown as { policySnapshot: { workflow: unknown; policy: PolicySnapshot } }
     expect(saved.policySnapshot.workflow).toEqual({ id: "wf-1" })
+    expect(saved.policySnapshot).toMatchObject({ permissionSnapshots: null, permissionsVerification: "legacy-unverified" })
     expect(saved.policySnapshot.policy.layers[0].layer).toBe("global")
+    expect(saved.policySnapshot).toMatchObject({ schemaVersion: 1, runContext: {
+      mode: "off", verification: "unverified", projectId: "prj-1", taskId: "task-4",
+      permissionSnapshot: { enforcementMode: "prompt-only" },
+    } })
     const byRole = (saved.policySnapshot as unknown as { rolePolicies: Record<string, PolicySnapshot> }).rolePolicies
     expect(byRole.auditor.layers.map((l) => l.source)).toEqual(["global.md", "security.md"])
     expect(byRole.developer.layers.map((l) => l.source)).toEqual(["global.md", "coding.md", "testing.md"])
@@ -1081,7 +1182,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
             })),
           },
           aiOfficeAuditLog: { create: vi.fn().mockResolvedValue({}) },
-          aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+          aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }), findMany: vi.fn().mockResolvedValue([]) },
         }
 
         return {
@@ -1182,7 +1283,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
           })),
         },
         aiOfficeAuditLog: { create: vi.fn().mockResolvedValue({}) },
-        aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }) },
+        aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1) }), findMany: vi.fn().mockResolvedValue([]) },
       }
 
       const mockDbRace = {
@@ -1248,6 +1349,36 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     })
 
     describe("T5 Project & Profile Concurrency & Snapshot Tests", () => {
+      it("getEffectiveProfilesService gives project override rows their id so the editor updates instead of re-creating", async () => {
+        const { getEffectiveProfilesService } = await import("./service")
+        const row = (id: string, projectId: string | null, role: string, cli: string) => ({
+          id, projectId, stage: "planning", role, cli, model: null, effort: null,
+          skills: [], permissions: {}, enabled: true, version: 3,
+        })
+        mockTx.aiOfficeAgentProfile.findMany
+          .mockResolvedValueOnce([row("g-1", null, "system-architect", "claude"), row("g-2", null, "developer", "agy")])
+          .mockResolvedValueOnce([row("p-1", "prj-1", "system-architect", "codex")])
+
+        const res = await getEffectiveProfilesService("prj-1")
+        const byRole = Object.fromEntries(res.profiles.map((p) => [p.role, p]))
+        expect(byRole["system-architect"]).toMatchObject({ source: "project", id: "p-1", projectId: "prj-1", cli: "codex" })
+        expect(byRole["developer"].source).toBe("global")
+        expect((byRole["developer"] as { id?: string }).id).toBeUndefined()
+      })
+
+      it("getEffectiveProfilesService without a project gives global rows their id (global editor must PUT, not POST)", async () => {
+        const { getEffectiveProfilesService } = await import("./service")
+        const row = (id: string, role: string) => ({
+          id, projectId: null, stage: "planning", role, cli: "claude", model: null, effort: null,
+          skills: [], permissions: {}, enabled: true, version: 4,
+        })
+        mockTx.aiOfficeAgentProfile.findMany.mockResolvedValueOnce([row("g-1", "system-architect"), row("g-2", "developer")])
+
+        const res = await getEffectiveProfilesService(null)
+        expect(res.profiles.map((p) => (p as { id?: string }).id).sort()).toEqual(["g-1", "g-2"])
+        expect(res.profiles.every((p) => (p as { projectId?: string | null }).projectId === null)).toBe(true)
+      })
+
       it("Hai tab lưu cùng version trên project: tab sau bị 409 ConcurrencyVersionError", async () => {
         const { updateProjectService } = await import("./service")
 
@@ -1290,7 +1421,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
           stage: "implementation",
           role: "developer",
           cli: "agy",
-          model: "gemini-3.8-flash-high",
+          model: "gemini-4-hydrogen-high",
           effort: "high",
           version: 1,
         })
@@ -1299,7 +1430,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         mockTx.aiOfficeAgentProfile.updateMany.mockResolvedValueOnce({ count: 1 })
         const res1 = await updateProfileService(
           "prof-1",
-          { model: "gemini-3.8-flash-medium", expectedVersion: 1 },
+          { model: "gemini-4-hydrogen-medium", expectedVersion: 1 },
           "user-1"
         )
         expect(res1).toBeDefined()
@@ -1348,7 +1479,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
             stage: "implementation",
             role: "developer",
             cli: "agy",
-            model: "gemini-3.8-flash-high",
+            model: "gemini-4-hydrogen-high",
             effort: "high",
             skills: ["shadcn"],
             permissions: {},
@@ -1392,7 +1523,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
         expect(saved.profileSnapshot).toBeDefined()
         expect(saved.profileSnapshot?.profiles).toHaveLength(1)
         expect(saved.profileSnapshot?.profiles[0].role).toBe("developer")
-        expect(saved.profileSnapshot?.profiles[0].model).toBe("gemini-3.8-flash-high")
+        expect(saved.profileSnapshot?.profiles[0].model).toBe("gemini-4-hydrogen-high")
       })
 
       it("deleteProjectService records audit log, deletes project, and does not record cascading event", async () => {
@@ -1480,23 +1611,429 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
       })
     })
 
-  it("retryTaskService rejects when the latest run used all fix cycles", async () => {
+  it.each(["FAILED", "BLOCKED", "CANCELLED"])("retries %s with a fresh workflow snapshot", async (state) => {
+    const digest = "a".repeat(64)
+    mockTx.aiOfficeTask.findUniqueOrThrow
+      .mockResolvedValueOnce({
+        id: "retry-task", projectId: "prj-1", state, version: 4, planId: "plan-1",
+        workflowId: "backend-feature", requiresUi: false,
+        plan: { id: "plan-1", status: "active", planVersion: 1, digest, request: { workflowId: "backend-feature" } },
+      })
+      .mockResolvedValueOnce({ id: "retry-task", state: "QUEUED", version: 5 })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValueOnce([
+      { action: "approve", taskIds: ["retry-task"] },
+    ])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValueOnce([])
+    mockTx.aiOfficeTask.updateMany.mockResolvedValueOnce({ count: 1 })
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue({ id: "previous-run", attempt: 1 })
+    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(1)
+    mockTx.aiOfficeEvent.findFirst.mockResolvedValueOnce({ payload: { stage: "verification" } })
+    mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "retry-run", attempt: 1 })
+
+    const outcome = await retryTaskService("retry-task", 4, "user-1", "retry-key")
+
+    expect(outcome.task.state).toBe("QUEUED")
+    expect(mockTx.aiOfficeTaskRun.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        policySnapshot: expect.objectContaining({
+          workflow: expect.objectContaining({ id: "backend-feature" }),
+          retryCheckpoint: { stage: "verification", sourceRunId: "previous-run" },
+          runContext: expect.objectContaining({ delta: { sourceRunId: "previous-run", added: [], removed: [], changed: [] } }),
+        }),
+      }),
+    }))
+  })
+
+  it("retryTaskService starts a fresh fix-cycle budget even when the latest run used all of its own", async () => {
     mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
     mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
-    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(4) // 1 first run + 3 fix cycles
-    await expect(retryTaskService("t1", 4, "user-1", "k")).rejects.toThrow(FixCyclesExhaustedError)
-    expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
-    // interrupted (paused/cancelled) runs are not fix cycles
-    expect(mockTx.aiOfficeAgentRun.count).toHaveBeenCalledWith({
-      where: { taskRunId: "run-1", stage: "implementation", status: { notIn: ["paused", "cancelled"] } },
+    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(4)
+    const err = await retryTaskService("t1", 4, "user-1", "k").catch((e: unknown) => e)
+    expect(err).not.toBeInstanceOf(FixCyclesExhaustedError)
+  })
+})
+
+describe("Cross-plan dependency map & removal services (fake Prisma)", () => {
+  interface FakeTaskRow {
+    id: string
+    projectId: string
+    key: string
+    state: string
+  }
+  interface FakeDepRow {
+    taskId: string
+    dependsOnTaskId: string
+  }
+  interface FakeAuditRow {
+    actor: string
+    action: string
+    target: string
+    before: unknown
+    after: unknown
+  }
+
+  function createFakeDb(seedTasks: FakeTaskRow[], seedDeps: FakeDepRow[] = []) {
+    const project = { id: "prj-mekong", key: "mekong" }
+    const tasks = [...seedTasks]
+    let deps = [...seedDeps]
+    let audits: FakeAuditRow[] = []
+    let seq = 0
+
+    const buildTx = () => ({
+      aiOfficeProject: {
+        findUnique: async ({ where }: { where: { key?: string; id?: string } }) =>
+          where.key === project.key || where.id === project.id ? project : null,
+      },
+      aiOfficeTask: {
+        findMany: async ({
+          where,
+        }: {
+          where: { projectId: string; key?: { in: string[] } }
+        }) => {
+          const wanted = where.key?.in.map((k) => k.toUpperCase())
+          return tasks.filter(
+            (t) =>
+              t.projectId === where.projectId &&
+              (!wanted || wanted.includes(t.key.toUpperCase()))
+          )
+        },
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          tasks.find((t) => t.id === where.id) ?? null,
+        findUniqueOrThrow: async ({ where }: { where: { id: string } }) => {
+          const found = tasks.find((t) => t.id === where.id)
+          if (!found) throw new Error(`Task '${where.id}' not found.`)
+          return found
+        },
+      },
+      aiOfficeTaskDependency: {
+        findMany: async ({
+          where,
+        }: {
+          where: { taskId: string | { in: string[] } }
+        }) => {
+          if (typeof where.taskId === "string") {
+            return deps.filter((d) => d.taskId === where.taskId)
+          }
+          const ids = new Set(where.taskId.in)
+          return deps.filter((d) => ids.has(d.taskId))
+        },
+        findUnique: async ({
+          where,
+        }: {
+          where: { taskId_dependsOnTaskId: { taskId: string; dependsOnTaskId: string } }
+        }) =>
+          deps.find(
+            (d) =>
+              d.taskId === where.taskId_dependsOnTaskId.taskId &&
+              d.dependsOnTaskId === where.taskId_dependsOnTaskId.dependsOnTaskId
+          ) ?? null,
+        upsert: async ({
+          create,
+        }: {
+          create: { taskId: string; dependsOnTaskId: string }
+        }) => {
+          const existing = deps.find(
+            (d) => d.taskId === create.taskId && d.dependsOnTaskId === create.dependsOnTaskId
+          )
+          if (existing) return existing
+          deps.push(create)
+          return create
+        },
+        delete: async ({
+          where,
+        }: {
+          where: { taskId_dependsOnTaskId: { taskId: string; dependsOnTaskId: string } }
+        }) => {
+          const idx = deps.findIndex(
+            (d) =>
+              d.taskId === where.taskId_dependsOnTaskId.taskId &&
+              d.dependsOnTaskId === where.taskId_dependsOnTaskId.dependsOnTaskId
+          )
+          if (idx === -1) throw new Error("Not found")
+          const [removed] = deps.splice(idx, 1)
+          return removed
+        },
+      },
+      aiOfficeAuditLog: {
+        create: async ({ data }: { data: FakeAuditRow }) => {
+          const row = { id: `audit-${++seq}`, createdAt: new Date(), ...data }
+          audits.push(row)
+          return row
+        },
+      },
+      aiOfficeEvent: {
+        create: async ({ data }: { data: Record<string, unknown> }) => ({
+          id: BigInt(++seq),
+          createdAt: new Date(),
+          ...data,
+        }),
+      },
+      $executeRaw: async () => 1,
+    })
+
+    const client = {
+      $transaction: async <T>(cb: (tx: unknown) => Promise<T>): Promise<T> => {
+        const depsSnapshot = deps.map((d) => ({ ...d }))
+        const auditsSnapshot = [...audits]
+        try {
+          return await cb(buildTx())
+        } catch (err) {
+          deps = depsSnapshot
+          audits = auditsSnapshot
+          throw err
+        }
+      },
+    } as unknown as PrismaClient
+
+    return {
+      client,
+      getDeps: () => deps,
+      getAudits: () => audits,
+    }
+  }
+
+  it("applyDependencyMapService adds edges, writes one audit log per task, and is idempotent on second run", async () => {
+    const { client, getDeps, getAudits } = createFakeDb([
+      { id: "t-201", projectId: "prj-mekong", key: "TASK-201", state: "COMPLETED" },
+      { id: "t-301", projectId: "prj-mekong", key: "TASK-301", state: "WAITING_APPROVAL" },
+      { id: "t-302", projectId: "prj-mekong", key: "TASK-302", state: "WAITING_APPROVAL" },
+    ])
+
+    const map = [
+      { task: "TASK-301", dependsOn: ["TASK-201"] },
+      { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+    ]
+
+    const first = await applyDependencyMapService("mekong", map, "admin-1", client)
+    expect(first).toEqual({
+      added: [
+        { task: "TASK-301", dependsOn: ["TASK-201"] },
+        { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+      ],
+      skipped: [],
+    })
+    expect(getDeps()).toHaveLength(3)
+    expect(getAudits()).toHaveLength(2)
+    expect(getAudits().map((a) => ({ action: a.action, target: a.target }))).toEqual([
+      { action: "task.add_dependencies", target: "t-301" },
+      { action: "task.add_dependencies", target: "t-302" },
+    ])
+
+    const second = await applyDependencyMapService("mekong", map, "admin-1", client)
+    expect(second).toEqual({
+      added: [],
+      skipped: [
+        { task: "TASK-301", dependsOn: ["TASK-201"] },
+        { task: "TASK-302", dependsOn: ["TASK-201", "TASK-301"] },
+      ],
+    })
+    expect(getDeps()).toHaveLength(3)
+    expect(getAudits()).toHaveLength(2)
+  })
+
+  it("applyDependencyMapService rejects cycles and rolls back all writes", async () => {
+    const { client, getDeps, getAudits } = createFakeDb(
+      [
+        { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "APPROVED" },
+        { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "APPROVED" },
+        { id: "t-3", projectId: "prj-mekong", key: "TASK-3", state: "APPROVED" },
+      ],
+      [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+    )
+
+    await expect(
+      applyDependencyMapService(
+        "mekong",
+        [
+          { task: "TASK-3", dependsOn: ["TASK-2"] },
+          { task: "TASK-1", dependsOn: ["TASK-3"] },
+        ],
+        "admin-1",
+        client
+      )
+    ).rejects.toThrow(DependencyCycleError)
+
+    expect(getDeps()).toEqual([{ taskId: "t-2", dependsOnTaskId: "t-1" }])
+    expect(getAudits()).toHaveLength(0)
+  })
+
+  it("applyDependencyMapService rejects unknown task keys before any write", async () => {
+    const { client, getDeps, getAudits } = createFakeDb([
+      { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "APPROVED" },
+    ])
+
+    await expect(
+      applyDependencyMapService(
+        "mekong",
+        [{ task: "TASK-1", dependsOn: ["TASK-999"] }],
+        "admin-1",
+        client
+      )
+    ).rejects.toThrow(/TASK-999/)
+
+    expect(getDeps()).toHaveLength(0)
+    expect(getAudits()).toHaveLength(0)
+  })
+
+  it("removeDependencyService removes edge and writes task.remove_dependency audit log", async () => {
+    const { client, getDeps, getAudits } = createFakeDb(
+      [
+        { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+        { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "WAITING_APPROVAL" },
+      ],
+      [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+    )
+
+    const removed = await removeDependencyService("t-2", "t-1", "admin-1", client)
+    expect(removed).toEqual({ taskId: "t-2", dependsOnTaskId: "t-1" })
+    expect(getDeps()).toHaveLength(0)
+    expect(getAudits()).toHaveLength(1)
+    expect(getAudits()[0]).toMatchObject({
+      actor: "admin-1",
+      action: "task.remove_dependency",
+      target: "t-2",
+      before: { dependsOnTaskId: "t-1" },
     })
   })
 
-  it("retryTaskService allows a retry while real fix cycles remain", async () => {
-    mockTx.aiOfficeTask.findUniqueOrThrow.mockResolvedValueOnce({ id: "t1", projectId: "p1", state: "FAILED", version: 4 })
-    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValueOnce({ id: "run-1", attempt: 1 })
-    mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(3) // 1 first run + 2 fix cycles
-    const err = await retryTaskService("t1", 4, "user-1", "k").catch((e: unknown) => e)
-    expect(err).not.toBeInstanceOf(FixCyclesExhaustedError)
+  it.each(["RUNNING", "COMPLETED"])(
+    "removeDependencyService refuses to remove edge when task is %s",
+    async (state) => {
+      const { client, getDeps } = createFakeDb(
+        [
+          { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+          { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state },
+        ],
+        [{ taskId: "t-2", dependsOnTaskId: "t-1" }]
+      )
+
+      await expect(
+        removeDependencyService("t-2", "t-1", "admin-1", client)
+      ).rejects.toThrow(TaskDependencyLockedError)
+      expect(getDeps()).toHaveLength(1)
+    }
+  )
+
+  it("removeDependencyService throws TaskDependencyNotFoundError when edge does not exist", async () => {
+    const { client } = createFakeDb([
+      { id: "t-1", projectId: "prj-mekong", key: "TASK-1", state: "COMPLETED" },
+      { id: "t-2", projectId: "prj-mekong", key: "TASK-2", state: "APPROVED" },
+    ])
+
+    await expect(
+      removeDependencyService("t-2", "t-1", "admin-1", client)
+    ).rejects.toThrow(TaskDependencyNotFoundError)
+  })
+
+  it("validateDependencyGraph detects unknown keys and cycles cleanly", () => {
+    expect(() =>
+      validateDependencyGraph({
+        knownKeys: ["TASK-1", "TASK-2"],
+        existingEdges: [{ task: "TASK-2", dependsOn: "TASK-1" }],
+        newEntries: [{ task: "TASK-1", dependsOn: ["TASK-2"] }],
+      })
+    ).toThrow(/Cyclic dependency/)
+
+    expect(() =>
+      validateDependencyGraph({
+        knownKeys: ["TASK-1"],
+        existingEdges: [],
+        newEntries: [{ task: "TASK-1", dependsOn: ["TASK-404"] }],
+      })
+    ).toThrow(/TASK-404/)
+  })
+
+  it("validates mekong-contractors cross-plan-dependencies.json against all plans/*/tasks.json with no cycles or missing keys", () => {
+    const plansDir = path.resolve(process.cwd(), "../../mekong-contractors/ai-office-plans")
+    const crossMapPath = path.join(plansDir, "cross-plan-dependencies.json")
+    const crossMap = JSON.parse(fs.readFileSync(crossMapPath, "utf8")) as Array<{
+      task: string
+      dependsOn: string[]
+    }>
+
+    const knownKeys: string[] = []
+    const existingEdges: Array<{ task: string; dependsOn: string }> = []
+
+    for (const entry of fs.readdirSync(plansDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const tasksPath = path.join(plansDir, entry.name, "tasks.json")
+      if (!fs.existsSync(tasksPath)) continue
+      const tasks = parseAndValidateTasksJson(fs.readFileSync(tasksPath, "utf8"))
+      for (const task of tasks) {
+        knownKeys.push(task.key)
+        for (const dep of task.dependencies) {
+          existingEdges.push({ task: task.key, dependsOn: dep })
+        }
+      }
+    }
+
+    const result = validateDependencyGraph({
+      knownKeys,
+      existingEdges,
+      newEntries: crossMap,
+    })
+
+    expect(result.added).toHaveLength(crossMap.length)
+    expect(result.skipped).toEqual([])
+  })
+})
+
+describe("trusted permission services", () => {
+  beforeEach(() => {
+    vi.mocked(requireAiOfficeUser).mockResolvedValue({ id: "session-human", role: "admin" } as never)
+    vi.mocked(verifyTaskAccess).mockResolvedValue({ task: { id: "permission-task", projectId: "prj-1" }, project: { id: "prj-1" } } as never)
+    mockTx.aiOfficeEvent.findMany.mockReset().mockResolvedValue([])
+    mockTx.aiOfficeEvent.create.mockClear()
+    mockTx.aiOfficeAuditLog.create.mockClear()
+  })
+  it("policy actor comes from the authenticated session, never a forged body actor", async () => {
+    const input = { taskId: "permission-task", project: [...CAPABILITIES], task: [...CAPABILITIES], actorId: "agent" }
+    const policy = await configureTaskPermissionsService(input)
+    expect(policy.actorId).toBe("session-human")
+    expect(mockTx.aiOfficeEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      type: "permissions.policy", payload: expect.objectContaining({ source: "authenticated-session", actorId: "session-human", policy }),
+    }) }))
+  })
+  it("grant identity is server-bound and revocation is audited", async () => {
+    const policy = { schemaVersion: 1, projectId: "prj-1", taskId: "permission-task", actorId: "session-human", project: [...CAPABILITIES], task: [...CAPABILITIES] }
+    mockTx.aiOfficeEvent.findMany.mockResolvedValue([{ projectId: "prj-1", taskId: "permission-task", type: "permissions.policy", payload: { source: "authenticated-session", actorId: "session-human", policy } }])
+    const grant = await grantTaskPermissionService({ taskId: "permission-task", stage: "git", role: "platform", capability: "git", action: "commit", target: "feature", actionDigest: "a".repeat(64), expiresAt: "2099-01-01T00:00:00Z" })
+    expect(grant).toMatchObject({ actorId: "session-human", projectId: "prj-1", taskId: "permission-task" })
+    await revokeTaskPermissionService({ taskId: "permission-task", grantId: grant.grantId })
+    expect(mockTx.aiOfficeAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ actor: "session-human", action: "permissions.revoked" }) }))
+  })
+  it("does not issue grants when task access is denied", async () => {
+    vi.mocked(verifyTaskAccess).mockResolvedValueOnce({ error: Response.json({}, { status: 403 }) })
+    await expect(configureTaskPermissionsService({ taskId: "permission-task", project: [...CAPABILITIES], task: [...CAPABILITIES] })).rejects.toThrow(/access denied/)
+    expect(mockTx.aiOfficeEvent.create).not.toHaveBeenCalled()
+  })
+  it.each([false, true])("checks current grants before queueing (retry=%s)", async (retry) => {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "prj-1", taskId: "permission-task", actorId: "session-human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshot = capturePermissionSnapshots(state, [])["platform:setup"]
+    const invocation = { capability: "start" as const, action: retry ? "task.retry" : "task.start", target: "permission-task", command: "pipeline", args: [retry ? "retry" : "start"], cwd: "/repo" }
+    const grant = { schemaVersion: 1, ...snapshot.identity, grantId: "revoked", capability: "start", action: invocation.action, target: invocation.target, actionDigest: actionDigest(snapshot, invocation), expiresAt: "2099-01-01T00:00:00Z" }
+    mockTx.aiOfficeEvent.findMany.mockImplementation(async ({ where }: { where: { type: unknown } }) => typeof where.type === "object" ? [
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.policy", payload: { source: "authenticated-session", actorId: "session-human", policy: state.policy } },
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.granted", payload: { source: "authenticated-session", actorId: "session-human", grant } },
+      { projectId: "prj-1", taskId: "permission-task", type: "permissions.revoked", payload: { source: "authenticated-session", actorId: "session-human", grantId: "revoked" } },
+    ] : [])
+    mockTx.aiOfficeTask.findUniqueOrThrow.mockReset().mockResolvedValue({ id: "permission-task", projectId: "prj-1", state: retry ? "FAILED" : "APPROVED", version: 1, planId: "plan-1", workflowId: "small-change", plan: { status: "active", planVersion: 1, digest: "a".repeat(64) } })
+    mockTx.aiOfficeApproval.findMany.mockResolvedValue([{ action: "approve", taskIds: ["permission-task"] }])
+    mockTx.aiOfficeTaskDependency.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue(null)
+    mockTx.aiOfficeProject.findUnique.mockResolvedValue({ repoRoot: "/repo", key: "proj", concurrencyLimit: 10 })
+    mockTx.aiOfficeTask.count.mockResolvedValue(0)
+    mockTx.aiOfficeAgentProfile.findMany.mockResolvedValue([])
+    mockTx.aiOfficeTaskRun.create.mockClear()
+    mockTx.aiOfficeTask.updateMany.mockClear()
+    try {
+      await expect(startTaskService({ taskId: "permission-task", actorId: "agent-forged", expectedVersion: 1, idempotencyKey: "permission-test", retry, profileSnapshot: { profiles: [] }, policySnapshot: { permissionSnapshots: null } })).rejects.toThrow(/current grant/)
+      expect(mockTx.aiOfficeTaskRun.create).not.toHaveBeenCalled()
+      expect(mockTx.aiOfficeTask.updateMany).not.toHaveBeenCalled()
+    } finally {
+      mockTx.aiOfficeEvent.findMany.mockReset().mockResolvedValue([])
+    }
   })
 })

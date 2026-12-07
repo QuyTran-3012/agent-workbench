@@ -89,6 +89,19 @@ describe("projects validation module", () => {
       expect(parsed?.production).toEqual(["npm", "run", "deploy"])
     })
 
+    it("accepts the shared branch and the deploy block, and rejects bad values", () => {
+      const ok = DeployConfigSchema.parse({
+        integrationBranch: "mekong-contractors",
+        deploy: { composeFile: "docker-compose.app.yml", projectName: "mekong-contractors-app", appDir: "app", port: 3200 },
+      })
+      expect(ok?.integrationBranch).toBe("mekong-contractors")
+      expect(ok?.deploy?.port).toBe(3200)
+      expect(() => DeployConfigSchema.parse({ integrationBranch: "bad branch name" })).toThrow()
+      expect(() => DeployConfigSchema.parse({ deploy: { composeFile: "x.yml" } })).toThrow()
+      expect(() => DeployConfigSchema.parse({ deploy: { composeFile: "x.yml", projectName: "p", port: 70000 } })).toThrow()
+      expect(() => DeployConfigSchema.parse({ deploy: { composeFile: "x.yml", projectName: "p", extra: 1 } })).toThrow()
+    })
+
     it("allows null or undefined deployConfig", () => {
       expect(DeployConfigSchema.parse(null)).toBeNull()
       expect(DeployConfigSchema.parse(undefined)).toBeUndefined()

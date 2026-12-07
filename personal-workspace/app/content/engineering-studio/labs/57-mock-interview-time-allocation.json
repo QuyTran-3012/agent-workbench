@@ -1,0 +1,276 @@
+{
+  "labId": "lesson-57-mock-interview-time-allocation",
+  "lessonId": "57",
+  "title": "Giữ cấu trúc một buổi mock System Design 45 phút",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Bài 57 luyện bốn chặng: làm rõ 5 phút, ước lượng 5 phút, tổng thể 15 phút, đi sâu 20 phút. Trục thời gian dùng phút từ lúc bắt đầu, không phải ms; đây là diễn tập hội thoại, không phải benchmark. Đề giả định: dịch vụ render video; mọi số tải cần được xác nhận với người phỏng vấn.",
+  "tracks": [
+    {
+      "id": "scope",
+      "label": "Làm rõ yêu cầu"
+    },
+    {
+      "id": "estimate",
+      "label": "Ước lượng"
+    },
+    {
+      "id": "architecture",
+      "label": "Thiết kế tổng thể"
+    },
+    {
+      "id": "deep",
+      "label": "Đi sâu và tổng kết"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Phút 0–2: đề bài chỉ nói xây dịch vụ render video. Ứng viên hỏi độ dài video, số người dùng, độ trễ chấp nhận được và cần tải file hay chỉ xem kết quả; chưa vội chọn Kubernetes.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 2,
+          "label": "Đặt câu hỏi làm rõ",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Người phỏng vấn cho thêm yêu cầu video dài 10 phút và chấp nhận xử lý nền; nên làm gì trước khi vẽ chi tiết?",
+        "choices": [
+          "Chốt phạm vi và SLO còn thiếu",
+          "Bắt đầu vẽ cluster đa vùng ngay",
+          "Kể đủ ba câu chuyện STAR"
+        ],
+        "answer": 0,
+        "explanation": "Làm rõ phạm vi/SLO quyết định thiết kế đồng bộ hay bất đồng bộ và ngân sách tài nguyên. Vẽ hạ tầng ngay hoặc kể chuyện chưa liên quan tiêu tốn thời gian khi yêu cầu vẫn mơ hồ."
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Đến phút 5: thống nhất nhận job bất đồng bộ, lưu kết quả để tải, tối đa 1000 job/ngày và mỗi job giả định mất 60 giây worker. Đọc lại giả định để người phỏng vấn sửa; tải trung bình chưa phải peak.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Phút 5–10: 1000 × 60 = 60000 worker-giây/ngày, tương đương 0,694 worker chạy liên tục ở tải trung bình. Chưa kết luận một worker đủ vì cần peak, dự phòng và thời gian chờ.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Phút 10–18: trình bày API nhận job, hàng đợi, worker, object storage và API đọc trạng thái. Vừa vẽ vừa giải thích đường dữ liệu; đánh dấu jobId, trạng thái và cách lấy kết quả.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        },
+        {
+          "track": "architecture",
+          "start": 10,
+          "end": 18,
+          "label": "API → queue → worker → storage",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Đến phút 25: hoàn tất high-level và contract nhận job 202, client theo dõi trạng thái. Người phỏng vấn hỏi peak 20 job/phút: cần cập nhật giả định tải trước khi đi sâu.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        },
+        {
+          "track": "architecture",
+          "start": 10,
+          "end": 25,
+          "label": "Luồng chính",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Mỗi job dùng 60 giây worker, peak 20 job/phút; phản hồi nào có cơ sở?",
+        "choices": [
+          "Một worker đủ vì trung bình dưới 1",
+          "Cần khoảng 20 worker ở 100% sử dụng lý tưởng, rồi thêm headroom và kiểm tải",
+          "Đổi sang database khác là đủ"
+        ],
+        "answer": 1,
+        "explanation": "20 job/phút × 1 phút/job đòi khoảng 20 worker đồng thời khi bỏ qua overhead. Vận hành thực tế cần headroom, queue và kiểm tải; mức trung bình ngày không bảo đảm peak."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Phút 25–35: tính lại peak cần khoảng 20 worker lý tưởng, thảo luận headroom, giới hạn đồng thời theo CPU/RAM và backpressure. Chọn đi sâu vào nút thắt worker thay vì liệt kê mọi công nghệ.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        },
+        {
+          "track": "architecture",
+          "start": 10,
+          "end": 25,
+          "label": "Luồng chính",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 25,
+          "end": 35,
+          "label": "Nút thắt worker",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Phút 35–42: khi được hỏi worker chết giữa job, ứng viên nhận lỗ hổng rồi bổ sung lease, retry giới hạn và idempotent output. Nêu đánh đổi chi phí worker so với thời gian xếp hàng; thay đổi thiết kế theo bằng chứng.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        },
+        {
+          "track": "architecture",
+          "start": 10,
+          "end": 25,
+          "label": "Luồng chính",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 25,
+          "end": 35,
+          "label": "Nút thắt worker",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 35,
+          "end": 42,
+          "label": "Đánh đổi và phản hồi",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Phút 42–45 nằm trong chặng đi sâu 20 phút: tóm tắt giả định, đường chính, recovery và việc cần benchmark. Sau mock, ghi phần ước lượng peak còn yếu; câu chuyện STAR dùng trải nghiệm và số đo thật, không nhận số liệu ví dụ của bài là thành tích cá nhân.",
+      "bars": [
+        {
+          "track": "scope",
+          "start": 0,
+          "end": 5,
+          "label": "Phạm vi và SLO",
+          "tone": "ok"
+        },
+        {
+          "track": "estimate",
+          "start": 5,
+          "end": 10,
+          "label": "Tải và tài nguyên",
+          "tone": "ok"
+        },
+        {
+          "track": "architecture",
+          "start": 10,
+          "end": 25,
+          "label": "Luồng chính",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 25,
+          "end": 35,
+          "label": "Nút thắt worker",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 35,
+          "end": 42,
+          "label": "Đánh đổi và phản hồi",
+          "tone": "ok"
+        },
+        {
+          "track": "deep",
+          "start": 42,
+          "end": 45,
+          "label": "Tổng kết và rủi ro",
+          "tone": "ok"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    "45 phút phân bổ 5 + 5 + 15 + 20; tổng kết 3 phút nằm trong chặng cuối, không cộng thêm ngoài ngân sách.",
+    "Tải trung bình 0,694 worker không đủ kết luận cho peak; 20 job/phút với 60 giây/job cần khoảng 20 worker lý tưởng trước headroom.",
+    "Ứng viên làm rõ giả định, trình bày đường dữ liệu và tiếp nhận phản hồi; STAR phải dựa trên trải nghiệm/số đo thật."
+  ]
+}

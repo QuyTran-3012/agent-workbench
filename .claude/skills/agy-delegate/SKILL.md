@@ -62,14 +62,6 @@ Antigravity it will **not** commit (you will). Keep one task per brief. Full gui
 
 ### 2. Dispatch
 
-For **Codex orchestration of background work**, install and configure the separate
-**codex-background** support utility first. If its MCP tools or registry are missing, stop and
-report the setup requirement; do not silently fall back to model-driven polling. Then invoke its
-registered `delegate_run` MCP tool once in place of the shell example below.
-Follow that skill for structured common arguments, unchanged provider flags and reattachment by
-runId. Keep the request pending until completion, then continue this skill's review and landing
-steps. Other orchestrators keep the shell workflow below.
-
 Send the brief to Antigravity with the bundled helper. It wraps `agy --print`, captures the run, and
 writes a structured `result.json` - so your only job is "run a command, read a file." (`<skill-dir>`
 below is this skill's installed directory - the folder containing this `SKILL.md`.)
@@ -94,9 +86,6 @@ runs. Without it agy 1.5.13 on this Windows machine denies the first shell comma
 the brief's allowlist is the only scope limit, so keep it tight. Read-only runs keep `--read-only`.
 
 ### 3. Wait for completion
-
-Codex using codex-background keeps the original MCP request pending: no model-driven sleep,
-status or log polling. Use `delegate_wait` only to reattach after an interrupted request.
 
 The helper blocks until Antigravity finishes, so back it with whatever your orchestrator offers and
 resume when it returns:

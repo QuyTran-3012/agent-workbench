@@ -1,0 +1,215 @@
+{
+  "labId": "lesson-05-modal-stacking-context",
+  "lessonId": "05",
+  "title": "Vì sao modal z-index lớn vẫn dưới header?",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo production case modal bị giới hạn bởi stacking context trong bài 05. Trang chỉ có shell, header và modal; không dùng top layer, không có !important. Các tọa độ xếp lớp dưới đây là mô hình phân cấp để so sánh, không phải phép cộng z-index. Chuyển modal tới body minh họa ý tưởng portal/layer root; một modal thật còn cần quản lý focus, Escape và scroll lock.",
+  "panels": [
+    {
+      "id": "tree",
+      "label": "Cây stacking context",
+      "kind": "list"
+    },
+    {
+      "id": "levels",
+      "label": "Mức xếp lớp trong context cha",
+      "kind": "kv"
+    },
+    {
+      "id": "result",
+      "label": "Kết quả tại vùng giao nhau",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "html",
+    "source": "<style>\n  .shell { position: relative; z-index: 1; transform: translateZ(0); }\n  .header { position: fixed; z-index: 10; }\n  .modal { position: fixed; z-index: 999999; }\n</style>\n<main class=\"shell\"><div class=\"modal\">Dialog</div></main>\n<header class=\"header\">Header</header>\n<script>\n  const modal = document.querySelector(\".modal\");\n  modal.style.zIndex = \"1000000\";\n  document.body.append(modal);\n  modal.style.zIndex = \"100\";\n</script>",
+    "highlight": {
+      "1": [
+        2,
+        3,
+        6,
+        7
+      ],
+      "2": [
+        4,
+        6
+      ],
+      "3": [
+        2,
+        3,
+        4
+      ],
+      "4": [
+        9,
+        10
+      ],
+      "5": [
+        11
+      ],
+      "6": [
+        3,
+        11
+      ],
+      "7": [
+        12
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Shell có position và z-index 1; transform cũng tạo stacking context. Header với z-index 10 là context anh em trong gốc.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell",
+          "gốc → header"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10"
+        },
+        "result": "Header ở trên shell"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Modal có z-index 999999 nhưng vẫn là con của shell. Giá trị này chỉ xếp lớp bên trong shell.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell → modal",
+          "gốc → header"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "trong shell: 999999"
+        },
+        "result": "Đã biết phân cấp, chuẩn bị so sánh"
+      },
+      "console": [],
+      "predict": {
+        "question": "Ở vùng header và modal chồng lên nhau, phần nào nằm trên?",
+        "choices": [
+          "Modal vì 999999 lớn hơn 10",
+          "Header vì context shell nằm dưới header",
+          "Hai phần tử luôn hòa nhau vì đều fixed"
+        ],
+        "answer": 1,
+        "explanation": "Context shell có mức 1 được ghép như một đơn vị dưới header mức 10. Modal không thể thoát khỏi shell chỉ bằng z-index lớn; position: fixed không tự đưa nó ra context ancestor."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "So sánh context gốc trước: shell=1 thấp hơn header=10. Modal bị che dù thắng mọi phần tử bên trong shell.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell → modal",
+          "gốc → header"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "trong shell: 999999"
+        },
+        "result": "Header che modal tại vùng giao nhau"
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "Thử tăng modal lên 1000000 chỉ thay đổi vị trí nội bộ shell; đây là cách sửa không tác động nguyên nhân gốc.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell → modal",
+          "gốc → header"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "trong shell: 1000000"
+        },
+        "result": "Header vẫn che modal"
+      },
+      "console": [],
+      "predict": {
+        "question": "Bước append modal vào body sẽ thay đổi điều gì?",
+        "choices": [
+          "Chỉ tăng số z-index của shell",
+          "Đưa modal ra khỏi context shell để so với header tại gốc",
+          "Tự làm modal có focus trap và khóa cuộn"
+        ],
+        "answer": 1,
+        "explanation": "Đổi cha DOM loại bỏ giới hạn của shell trong fixture này. Nó không đổi z-index shell và cũng không tự thêm hành vi accessibility; các phần đó cần triển khai riêng."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Di chuyển cùng node modal tới body, ra ngoài shell có transform. Context modal nay là anh em với header.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell",
+          "gốc → header",
+          "gốc → modal"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "gốc: 1000000"
+        },
+        "result": "Modal đã ra khỏi shell"
+      },
+      "console": []
+    },
+    {
+      "seq": 6,
+      "note": "Tại gốc, modal=1000000 cao hơn header=10 nên dialog không còn bị header che. Không cần cộng số của các ancestor.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell",
+          "gốc → header",
+          "gốc → modal"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "gốc: 1000000"
+        },
+        "result": "Modal che header tại vùng giao nhau"
+      },
+      "console": []
+    },
+    {
+      "seq": 7,
+      "note": "Đổi về token modal=100 vẫn giữ thứ tự mong muốn. Dùng hệ token phân tầng thay vì liên tục tăng số; kiểm tra lại focus và scroll trong sản phẩm thật.",
+      "panels": {
+        "tree": [
+          "gốc",
+          "gốc → shell",
+          "gốc → header",
+          "gốc → modal"
+        ],
+        "levels": {
+          "shell": "gốc: 1",
+          "header": "gốc: 10",
+          "modal": "gốc: 100"
+        },
+        "result": "Modal vẫn nằm trên header"
+      },
+      "console": []
+    }
+  ],
+  "assertions": [
+    "Modal con chỉ được so sánh trong stacking context của shell; z-index lớn không vượt header thuộc context gốc cao hơn shell.",
+    "Tăng z-index của modal trong shell không thay đổi thứ tự shell=1 so với header=10.",
+    "Sau khi chuyển tới body, modal và header được so sánh ở cùng context gốc; token modal=100 vẫn nằm trên header=10."
+  ]
+}

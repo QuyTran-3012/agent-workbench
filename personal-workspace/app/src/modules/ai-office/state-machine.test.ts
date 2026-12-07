@@ -48,6 +48,10 @@ describe("AI Office Task State Machine", () => {
     expect(canTransitionTask("VERIFYING", "FAILED")).toBe(true)
     expect(canTransitionTask("REVIEWING", "FAILED")).toBe(true)
     expect(canTransitionTask("FAILED", "QUEUED")).toBe(true)
+    expect(canTransitionTask("REVIEWING", "NEEDS_INPUT")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "QUEUED")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "CANCEL_REQUESTED")).toBe(true)
+    expect(canTransitionTask("NEEDS_INPUT", "RUNNING")).toBe(false)
   })
 
   it("should allow cancellation flow", () => {
@@ -70,7 +74,12 @@ describe("AI Office Task State Machine", () => {
     expect(canTransitionTask("DRAFT", "RUNNING")).toBe(false)
     expect(canTransitionTask("WAITING_APPROVAL", "RUNNING")).toBe(false)
     expect(canTransitionTask("COMPLETED", "RUNNING")).toBe(false)
-    expect(canTransitionTask("CANCELLED", "QUEUED")).toBe(false)
+    expect(canTransitionTask("CANCELLED", "RUNNING")).toBe(false)
+  })
+
+  it("allows a new queued attempt after a blocked or cancelled task", () => {
+    expect(canTransitionTask("BLOCKED", "QUEUED")).toBe(true)
+    expect(canTransitionTask("CANCELLED", "QUEUED")).toBe(true)
   })
 
   it("should correctly identify terminal states", () => {

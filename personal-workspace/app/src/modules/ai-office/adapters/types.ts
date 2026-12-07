@@ -1,3 +1,4 @@
+import type { PermissionSnapshot } from "../execution-permissions"
 import type { ValidCli } from "../roles"
 import type { ErrorKind } from "../types"
 import type { CliUsage } from "./usage"
@@ -6,8 +7,9 @@ export const EXECUTION_STAGES = [
   "implementation",
   "verification",
   "security",
-  "git",
+  "browser-qa",
   "final-review",
+  "git",
 ] as const
 export type ExecutionStage = (typeof EXECUTION_STAGES)[number]
 
@@ -24,6 +26,10 @@ export interface StageRunRequest {
   /** File holding the prompt; it is piped via stdin, never put in argv. */
   promptFile: string
   outputDir: string
+  /** Private directory of input copies for this agent run. */
+  contextDir?: string
+  /** Backend-owned authorization; it does not imply native CLI filesystem/network isolation. */
+  permissionSnapshot?: PermissionSnapshot
   timeoutMs: number
   signal: AbortSignal
   /** Called once with the child pid right after spawn, so the caller can record it for kill/pause/cancel. */
@@ -36,6 +42,7 @@ export interface StageRunOutcome {
   pid?: number
   sessionId?: string
   errorKind?: ErrorKind
+  failureDetail?: string
   stdoutTail: string
   usage?: CliUsage | null
 }

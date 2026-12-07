@@ -10,6 +10,9 @@ import { isAdmin } from "@/modules/access/is-admin"
 import { requireUser } from "@/server/session"
 import { getLatestCliChecks } from "@/modules/ai-office/cli-health"
 import { CliHealthPanel } from "@/components/ai-office/cli-health-panel"
+import { CliUsagePanel } from "@/components/ai-office/cli-usage-panel"
+import { getCliUsage } from "@/modules/ai-office/cli-usage"
+import { prisma } from "@/server/db"
 
 export default async function AiOfficeClisPage() {
   const user = await requireUser()
@@ -19,6 +22,7 @@ export default async function AiOfficeClisPage() {
   const t = dictionaries[locale]
 
   const initialChecks = await getLatestCliChecks()
+  const initialUsage = await getCliUsage(prisma)
 
   return (
     <section className="flex min-w-0 max-w-full flex-1 flex-col gap-6 p-4 md:p-6 overflow-auto">
@@ -53,6 +57,8 @@ export default async function AiOfficeClisPage() {
           </p>
         </div>
       </header>
+
+      <CliUsagePanel initialUsage={initialUsage} locale={locale} />
 
       {/* Main Health Panel */}
       <CliHealthPanel initialChecks={initialChecks} locale={locale} />

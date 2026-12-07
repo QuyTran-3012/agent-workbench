@@ -5,7 +5,7 @@ import path from "node:path"
 import { isRealSandboxIsolationVerified } from "../planning"
 import { runSecureProcess, SandboxUnverifiedError } from "../process"
 import type { ValidCli } from "../roles"
-import { buildAgyArgv, encodeAgyStdin, resolveAgyBinary } from "./agy"
+import { agyFailureDetail, buildAgyArgv, encodeAgyStdin, resolveAgyBinary } from "./agy"
 import { buildClaudeArgv, redactSecrets, resolveClaudeBinary } from "./claude"
 import { buildCodexArgv, resolveCodexBinary } from "./codex"
 import { parseCliUsage } from "./usage"
@@ -42,13 +42,20 @@ export function createRealStageRunner(): StageRunner {
       sanitizeEnv: true,
       onSpawn: req.onSpawn,
     })
+    const stdout = res.stdout.length >= 1_000_000 ? `${res.stdout}\n${res.stdoutEnd ?? ""}` : res.stdout
+    await fs.writeFile(path.join(req.outputDir, "stdout.log"), redactSecrets(stdout))
+    await fs.writeFile(path.join(req.outputDir, "stderr.log"), redactSecrets(res.stderr))
+    const codexSandboxFailure = req.cli === "codex" && /bwrap: loopback: Failed RTM_NEWADDR/.test(stdout + res.stderr)
+      ? "Codex sandbox không tạo được loopback: bwrap RTM_NEWADDR Operation not permitted"
+      : undefined
+    const failureDetail = req.cli === "agy" ? agyFailureDetail(stdout) : codexSandboxFailure
     return {
       exitCode: res.exitCode,
       timedOut: res.timedOut,
       errorKind: res.timedOut ? "timeout" : res.exitCode === 0 ? undefined : "crash",
+      failureDetail,
       stdoutTail: tailOf(redactSecrets(res.stdout)),
-      usage: parseCliUsage(req.cli, res.stdout.length >= 1_000_000 ? `${res.stdout}
-${res.stdoutEnd ?? ""}` : res.stdout),
+      usage: parseCliUsage(req.cli, stdout),
     }
   }
 }

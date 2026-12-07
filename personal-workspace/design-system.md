@@ -106,7 +106,7 @@ Target tương tác trên mobile tối thiểu đề xuất 44×44px. Nút xóa 
 | Màn hình | Nội dung chính | Hành động chính |
 |---|---|---|
 | Hôm nay | Buổi học dự kiến, việc video đến hạn, tác vụ đang chạy | Tiếp tục việc đang làm |
-| Lộ trình | Phần học, checklist, phần đang học; chưa học/đang học/hoàn thành | Mở bài tiếp theo |
+| Engineering Studio (đã gộp menu Roadmap cũ) | Phần học, checklist, phần đang học; chưa học/đang học/hoàn thành | Mở bài tiếp theo |
 | Chi tiết bài học | Nội dung, bài tập, ghi chú, nhật ký và liên kết video | Ghi kết quả học |
 | Bảng video | Kanban và chế độ danh sách; trạng thái và hạn | Tạo video |
 | Chi tiết video | Kịch bản phiên bản, tài nguyên, checklist và lịch dự kiến | Lưu hoặc chuyển bước |

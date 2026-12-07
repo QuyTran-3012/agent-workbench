@@ -1,0 +1,259 @@
+{
+  "labId": "lesson-58-zoom-long-text-reflow",
+  "lessonId": "58",
+  "title": "Dashboard bị tràn khi zoom và gặp chuỗi dài",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo debugging foundations của bài 58: dashboard flex có sidebar 240 CSS px, gap 24 px và nội dung dài không có điểm ngắt. Mô hình trình duyệt desktop có vùng hiển thị 1440 px: zoom 200% cho viewport xấp xỉ 720 CSS px, breakpoint mobile là 768 CSS px. Các số min-content là fixture; đây không phải đo layout thực. CSS được mở dần theo từng bước.",
+  "panels": [
+    {
+      "id": "viewport",
+      "label": "Viewport và chế độ",
+      "kind": "kv"
+    },
+    {
+      "id": "layout",
+      "label": "Ràng buộc bố cục",
+      "kind": "kv"
+    },
+    {
+      "id": "text",
+      "label": "Chuỗi dài và kết quả",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "css",
+    "source": ".dashboard { display: flex; gap: 24px; }\n.sidebar { flex: 0 0 240px; }\n.content { flex: 1; } /* initial min-width: auto */\n.title { font-size: clamp(1.25rem, 1rem + 1vw, 2rem); }\n/* Fix A: let the flex item shrink */\n.content { min-width: 0; }\n/* Fix B: allow long unbroken strings to wrap */\n.content a { overflow-wrap: anywhere; }\n/* Fix C: adapt structure when CSS viewport shrinks */\n@media (max-width: 768px) {\n  .dashboard { flex-direction: column; }\n  .sidebar { flex-basis: auto; }\n}",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        1,
+        2,
+        3
+      ],
+      "4": [
+        5,
+        6
+      ],
+      "5": [
+        7,
+        8
+      ],
+      "6": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "7": [
+        4,
+        6,
+        8,
+        10,
+        11
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Ở 1440 CSS px, sidebar 240 px và gap 24 px để lại 1176 px cho content. Chuỗi min-content 900 px còn vừa nên lỗi bị che ở desktop; typography fluid không tự xử lý mọi ràng buộc bố cục.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "1440 px",
+          "zoom": "100%",
+          "bố cục": "hàng ngang"
+        },
+        "layout": {
+          "không gian nội dung": "1176 px",
+          "min-width": "auto → min-content 900 px",
+          "chiều rộng nội dung": "1176 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "không",
+          "kết quả": "Không tràn"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Thay liên kết bằng chuỗi dịch dài không có điểm ngắt, min-content tăng lên 1300 px. Flex child mặc định min-width:auto không co xuống 1176 px nên toàn hàng cần 1564 px, tràn 124 px.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "1440 px",
+          "zoom": "100%",
+          "bố cục": "hàng ngang"
+        },
+        "layout": {
+          "không gian nội dung": "1176 px",
+          "min-width": "auto → min-content 1300 px",
+          "chiều rộng nội dung": "1300 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "không",
+          "kết quả": "Tràn ngang 124 px"
+        }
+      },
+      "console": [
+        "layout fixture viewport_css_px=1440 required_width_px=1564 overflow_px=124"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Zoom 200% thu viewport giả định còn 720 CSS px. Nếu chưa có responsive rule, sidebar và gap chỉ để lại 456 px; content vẫn đòi 1300 px. Phóng to chữ không phải cách sửa overflow.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "720 px",
+          "zoom": "200%",
+          "bố cục": "hàng ngang"
+        },
+        "layout": {
+          "không gian nội dung": "456 px",
+          "min-width": "auto → min-content 1300 px",
+          "chiều rộng nội dung": "1300 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "không",
+          "kết quả": "Tràn ngang 844 px"
+        }
+      },
+      "console": [
+        "layout fixture zoom=2 viewport_css_px=720 available_content_px=456"
+      ],
+      "predict": {
+        "question": "Thêm min-width:0 cho content nhưng chưa cho chuỗi ngắt sẽ có kết quả nào?",
+        "choices": [
+          "Content co còn 456 px nhưng chuỗi vẫn có thể tràn",
+          "Mọi chữ tự ngắt đúng trong 456 px",
+          "Sidebar tự biến mất"
+        ],
+        "answer": 0,
+        "explanation": "min-width:0 gỡ min-content floor của flex item, không tạo điểm ngắt cho chuỗi dài. Cần overflow-wrap cho nội dung và responsive rule riêng cho sidebar."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Bật Fix A: content co xuống 456 px. Chuỗi dài vẫn vượt hộp vì chưa có điểm ngắt; sửa kích thước flex child chưa đủ sửa text overflow.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "720 px",
+          "zoom": "200%",
+          "bố cục": "hàng ngang"
+        },
+        "layout": {
+          "không gian nội dung": "456 px",
+          "min-width": "0",
+          "chiều rộng nội dung": "456 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "không",
+          "kết quả": "Hộp vừa nhưng chuỗi vẫn tràn"
+        }
+      },
+      "console": [
+        "layout fixture content_width_px=456 text_overflow=true"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Bật Fix B: overflow-wrap:anywhere cho liên kết dài. Chuỗi được xuống dòng trong hộp 456 px và tăng chiều cao; không cần ẩn nội dung bằng overflow:hidden.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "720 px",
+          "zoom": "200%",
+          "bố cục": "hàng ngang"
+        },
+        "layout": {
+          "không gian nội dung": "456 px",
+          "min-width": "0",
+          "chiều rộng nội dung": "456 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "anywhere",
+          "kết quả": "Chuỗi xuống dòng, không tràn"
+        }
+      },
+      "console": [
+        "layout fixture text_wrap=anywhere horizontal_overflow=false"
+      ],
+      "predict": {
+        "question": "Muốn content dùng đủ chiều rộng ở viewport 720 CSS px, nên làm gì?",
+        "choices": [
+          "Giữ sidebar 240 px và giảm cỡ chữ đến khó đọc",
+          "Kích hoạt breakpoint 768 px, chuyển flex-direction:column",
+          "Tăng min-width của content lên 1300 px"
+        ],
+        "answer": 1,
+        "explanation": "Media query xét CSS viewport; 720 px nằm dưới breakpoint 768 px nên có thể xếp sidebar/content dọc. Ép chữ nhỏ hoặc tăng min-width làm giảm khả năng đọc hay tái tạo overflow."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Bật Fix C tại viewport 720 CSS px: chuyển sang cột, sidebar không còn chiếm 240 px theo chiều ngang. Content dùng 720 px; gap 24 px trở thành khoảng cách theo chiều dọc.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "720 px",
+          "zoom": "200%",
+          "bố cục": "cột"
+        },
+        "layout": {
+          "không gian nội dung": "720 px",
+          "min-width": "0",
+          "chiều rộng nội dung": "720 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "anywhere",
+          "kết quả": "Reflow dọc, không cuộn ngang"
+        }
+      },
+      "console": [
+        "layout fixture breakpoint=768 direction=column content_width_px=720"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Kiểm tra lại 375 CSS px, zoom và chuỗi đa ngôn ngữ: content dùng 375 px và xuống dòng. clamp giữ cỡ tiêu đề trong giới hạn; cần kiểm font metrics, nút bấm và focus trên trình duyệt thật trước nghiệm thu.",
+      "panels": {
+        "viewport": {
+          "chiều rộng CSS": "375 px",
+          "zoom": "100%",
+          "bố cục": "cột"
+        },
+        "layout": {
+          "không gian nội dung": "375 px",
+          "min-width": "0",
+          "chiều rộng nội dung": "375 px"
+        },
+        "text": {
+          "chuỗi": "https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ngắt chuỗi": "anywhere",
+          "kết quả": "Fixture qua kiểm reflow; còn QA trình duyệt thật"
+        }
+      },
+      "console": [
+        "layout fixture viewport_css_px=375 horizontal_overflow=false real_browser_qa=required"
+      ]
+    }
+  ],
+  "assertions": [
+    "min-width:auto có thể giữ flex child ở min-content; min-width:0 cho hộp co lại nhưng không tự cho chuỗi dài xuống dòng.",
+    "overflow-wrap:anywhere xử lý chuỗi dài; breakpoint theo CSS viewport chuyển sang cột khi zoom làm viewport còn 720 px.",
+    "Kiểm 375/720/1440 CSS px và chuỗi dài bổ sung cho typography clamp; kết quả fixture không thay thế kiểm font metrics và zoom trên trình duyệt thật."
+  ]
+}

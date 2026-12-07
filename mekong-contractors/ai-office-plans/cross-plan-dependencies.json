@@ -1,0 +1,17 @@
+[
+ {"task":"TASK-301","dependsOn":["TASK-201"]},
+ {"task":"TASK-302","dependsOn":["TASK-202"]},
+ {"task":"TASK-401","dependsOn":["TASK-202"]},
+ {"task":"TASK-402","dependsOn":["TASK-501"]},
+ {"task":"TASK-501","dependsOn":["TASK-401"]},
+ {"task":"TASK-502","dependsOn":["TASK-402"]},
+ {"task":"TASK-503","dependsOn":["TASK-303","TASK-701"]},
+ {"task":"TASK-601","dependsOn":["TASK-201","TASK-302","TASK-502"]},
+ {"task":"TASK-602","dependsOn":["TASK-203","TASK-303"]},
+ {"task":"TASK-701","dependsOn":["TASK-201","TASK-401","TASK-502"]},
+ {"task":"TASK-702","dependsOn":["TASK-203","TASK-403"]},
+ {"task":"TASK-703","dependsOn":["TASK-303","TASK-403","TASK-503"]},
+ {"task":"TASK-901","dependsOn":["TASK-302","TASK-402","TASK-701"]},
+ {"task":"TASK-902","dependsOn":["TASK-301","TASK-303"]},
+ {"task":"TASK-903","dependsOn":["TASK-303","TASK-703"]}
+]

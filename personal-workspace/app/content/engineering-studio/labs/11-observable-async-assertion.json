@@ -1,0 +1,197 @@
+{
+  "labId": "lesson-11-observable-async-assertion",
+  "lessonId": "11",
+  "title": "Thay sleep bằng assertion chờ kết quả thực",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Dựa trên case flaky CI: response tạo task đến chậm hơn sleep cố định. Hai lượt test độc lập dùng fixture trống và cùng phản hồi ở 2.600 ms; trục thời gian bắt đầu lại ở mỗi lượt. Lượt cũ dùng kiểm tra tức thời sau 2 giây; lượt sửa dùng Playwright auto-retrying assertion với timeout 5 giây. Các mốc là trace giả lập, không khẳng định lịch polling cố định. Mốc UI sau khi lượt cũ fail là thời điểm dự kiến nếu giữ page mở ngoài runner; Playwright thường teardown context ngay khi test fail.",
+  "tracks": [
+    {
+      "id": "fixed",
+      "label": "Lượt cũ: sleep 2 giây"
+    },
+    {
+      "id": "retry",
+      "label": "Lượt sửa: chờ điều kiện"
+    },
+    {
+      "id": "network",
+      "label": "API fixture mỗi lượt"
+    }
+  ],
+  "code": {
+    "language": "typescript",
+    "source": "// Fixture: each test starts with no tasks; POST /tasks responds after 2600 ms.\n// Setup opens /tasks, fills Title, then the clock starts on Save.\ntest(\"fixed wait\", async ({ page }) => {\n  await page.getByRole(\"button\", { name: \"Save\" }).click();\n  await page.waitForTimeout(2000);\n  expect(await page.getByText(\"Review workflow\", { exact: true }).isVisible()).toBe(true);\n});\ntest(\"observable result\", async ({ page }) => {\n  await page.getByRole(\"button\", { name: \"Save\" }).click();\n  await expect(page.getByText(\"Review workflow\", { exact: true })).toBeVisible({ timeout: 5000 });\n});",
+    "highlight": {
+      "1": [
+        3,
+        4
+      ],
+      "2": [
+        5
+      ],
+      "3": [
+        6
+      ],
+      "4": [
+        1
+      ],
+      "5": [
+        8,
+        9,
+        10
+      ],
+      "6": [
+        10
+      ],
+      "7": [
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Lượt cũ nhấn Save ở 0 ms; POST bắt đầu. Seed data không chứa task cần kiểm tra nên không thể pass nhờ dữ liệu dư.",
+      "bars": [
+        {
+          "track": "fixed",
+          "start": 0,
+          "end": 1,
+          "label": "Nhấn lưu",
+          "tone": "ok"
+        },
+        {
+          "track": "network",
+          "start": 0,
+          "end": 2600,
+          "label": "POST: phản hồi giả lập ở 2.600 ms",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Test ngủ đủ 2.000 ms mà không kiểm tra UI có đạt điều kiện hay chưa.",
+      "bars": [
+        {
+          "track": "fixed",
+          "start": 0,
+          "end": 2000,
+          "label": "Chờ cố định",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Ở 2.000 ms, isVisible kiểm tra tức thời sẽ cho kết quả gì?",
+        "choices": [
+          "true vì đã chờ đủ hai giây",
+          "false vì response và UI chưa sẵn sàng",
+          "Tự chờ thêm đến 5 giây"
+        ],
+        "answer": 1,
+        "explanation": "isVisible trả về trạng thái hiện tại; nó không auto-retry như expect(locator).toBeVisible. Response chưa về nên task chưa xuất hiện."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "isVisible trả false khiến assertion thất bại. Tăng sleep có thể che triệu chứng nhưng vẫn phụ thuộc tốc độ CI.",
+      "bars": [
+        {
+          "track": "fixed",
+          "start": 2000,
+          "end": 2001,
+          "label": "Assertion thất bại",
+          "tone": "error"
+        }
+      ],
+      "console": [
+        "FAIL fixed wait: expected false to be true"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Response dự kiến ở 2.600 ms và UI dự kiến hiển thị ở 2.650 ms nếu giữ page mở ngoài runner. Đây là mốc phản thực để so sánh, không phải cập nhật quan sát được sau khi Playwright đã teardown test thất bại.",
+      "bars": [
+        {
+          "track": "fixed",
+          "start": 2600,
+          "end": 2650,
+          "label": "UI dự kiến nếu giữ page mở",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Lượt sửa dùng fixture mới, nhấn Save rồi gọi toBeVisible timeout 5.000 ms. Assertion kiểm tra lại điều kiện thay vì ngủ đúng một khoảng.",
+      "bars": [
+        {
+          "track": "retry",
+          "start": 0,
+          "end": 1,
+          "label": "Nhấn lưu",
+          "tone": "ok"
+        },
+        {
+          "track": "retry",
+          "start": 1,
+          "end": 2600,
+          "label": "Assertion đang chờ điều kiện",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Assertion nên thành công khi nào?",
+        "choices": [
+          "Luôn phải đợi hết 5.000 ms",
+          "Khi lần kiểm tra kế tiếp thấy task hiển thị",
+          "Ngay khi request được gửi"
+        ],
+        "answer": 1,
+        "explanation": "Timeout là giới hạn tối đa, không phải thời gian ngủ bắt buộc. Assertion hoàn tất khi quan sát thấy task; gửi request chưa bảo đảm UI đã cập nhật."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Sau response 2.600 ms, UI hoàn tất lúc 2.650 ms; trace giả lập ghi lần kiểm tra tiếp theo ở 2.700 ms.",
+      "bars": [
+        {
+          "track": "retry",
+          "start": 2600,
+          "end": 2650,
+          "label": "UI nhận và hiển thị task",
+          "tone": "ok"
+        },
+        {
+          "track": "retry",
+          "start": 2650,
+          "end": 2700,
+          "label": "Chờ lần kiểm tra kế tiếp",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Assertion pass ở 2.700 ms, trước timeout. Nếu UI không xuất hiện trong 5 giây, test vẫn fail; auto-retry không bỏ qua lỗi nghiệp vụ.",
+      "bars": [
+        {
+          "track": "retry",
+          "start": 2700,
+          "end": 2701,
+          "label": "Assertion thành công",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "PASS observable result"
+      ]
+    }
+  ],
+  "assertions": [
+    "Test dùng isVisible tức thời sau sleep fail ở 2.000 ms khi response chưa về.",
+    "toBeVisible auto-retry pass ở 2.700 ms trong trace giả lập khi task đã hiển thị.",
+    "Hai lượt dùng fixture cô lập; timeout là giới hạn chờ, không phải bảo đảm thành công."
+  ]
+}

@@ -7,6 +7,18 @@ export const DeployConfigSchema = z
     rollback: z.union([z.array(z.string()), z.string()]).optional(),
     description: z.string().optional(),
     env: z.record(z.string(), z.string()).optional(),
+    /** Shared branch: tasks are cut from it and merged back into it (stage Push). */
+    integrationBranch: z.string().refine(isValidGitBranch, { message: "Invalid git branch name" }).optional(),
+    /** Stage Deployment: rebuild the app container from the shared branch with `docker compose`. */
+    deploy: z
+      .object({
+        composeFile: z.string().min(1),
+        projectName: z.string().min(1),
+        appDir: z.string().min(1).optional(),
+        port: z.number().int().min(1).max(65535).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
   .nullable()

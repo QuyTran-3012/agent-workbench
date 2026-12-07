@@ -1,0 +1,154 @@
+[
+  {
+    "key": "TASK-601",
+    "title": "P06-A · Favorites API",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [],
+    "description": "Favorites riêng từng customer, unique/idempotent PUT/DELETE và visibility hiện hành; identity từ session. Favorite baseline đã đủ thì không đổi model hoặc tạo migration rỗng. Không coi favorite là quote/contract/verification. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P02-A, P03-B. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Sửa shared schema.prisma cùng typed Prisma client, chỉ tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p06_a khi có schema delta; không có delta thì bỏ migration, đặc biệt TASK-201/601. Chạy db:generate/db:status/test:integration. Cấm sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã có hay migration_lock.toml. Trước Start schema phải chờ P05-B (TASK-502) merge vào mekong-contractors; không hai task sửa schema song song. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/favorites/",
+      "mekong-contractors/app/src/app/api/v1/customer/favorites/",
+      "mekong-contractors/app/tests/p06-a.test.ts",
+      "mekong-contractors/app/tests/db/p06-a.test.ts",
+      "mekong-contractors/app/prisma/schema.prisma",
+      "mekong-contractors/app/prisma/migrations/"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:migrate -- --name p06_a",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run db:status",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
+      "npm --prefix mekong-contractors/app run test -- tests/p06-a.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p06-a.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-602",
+    "title": "P06-B · Nút lưu và danh sách yêu thích",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "medium",
+    "dependencies": [
+      "TASK-601"
+    ],
+    "description": "G02/C02 guest → auth đúng target → lưu chủ động → xem/bỏ, đổi customer kiểm cách ly và unavailable khi contractor bị ẩn. Không dùng status verified của bài làm favorite toàn contractor. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh nguồn; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P02-C, P03-C, P06-A. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. DS-01 đã duyệt 2026-11-27, áp mức kiểm FE đã chốt. Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. Browser QA chụp ~1440 px/~390 px, so nguồn và liệt kê từng lệch. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi. DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest/amber, heading Georgia; quản lý teal #0F766E và neutral. Mỗi task FE kiểm WCAG AA 4.5:1 cho chữ thường, 3:1 cho chữ lớn và viền/focus UI; axe qua @axe-core/playwright trong spec E2E đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ; screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này. Trong chính tests/e2e/p06-b.spec.ts, thêm case tên axe serious-critical dùng AxeBuilder.withTags(wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa), chạy theo role/fixture thật trên mọi route browserQa; fail nếu violations có impact serious hoặc critical, không quét trang redirect login thay nội dung được giao. Độ tương phản và Tab/focus cũng kiểm theo DS-01 đã duyệt 2026-11-27, không coi axe thay kiểm tay. Dependency @axe-core/playwright do TASK-201 bàn giao; phải có trên nhánh mekong-contractors trước Start FE.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/app/contractors/[id]/page.tsx",
+      "mekong-contractors/app/src/app/customer/favorites/",
+      "mekong-contractors/app/src/components/favorites/",
+      "mekong-contractors/app/tests/p06-b.test.ts",
+      "mekong-contractors/app/tests/e2e/p06-b.spec.ts",
+      "mekong-contractors/app/tests/e2e/fixtures/p06-b.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
+      "npm --prefix mekong-contractors/app run test -- tests/p06-b.test.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p06-b.spec.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p06-b.spec.ts --grep \"axe serious-critical\"",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p03-c.spec.ts"
+    ],
+    "workflow": "frontend-implementation",
+    "requiresUi": true,
+    "touchesBackend": false,
+    "workflowReason": "Triển khai màn/component từ nguồn thiết kế của plan, kiểm browser thật; không thêm use case/API server trong task FE.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "design-spec.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "browser-qa": {
+        "documents": [
+          "design-spec.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    },
+    "browserQa": {
+      "appDir": "mekong-contractors/app",
+      "routes": [
+        "/contractors/fixture-contractor-approved-001",
+        "/customer/favorites",
+        "/sign-in"
+      ]
+    }
+  }
+]

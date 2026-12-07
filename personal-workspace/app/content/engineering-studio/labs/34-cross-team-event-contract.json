@@ -1,0 +1,146 @@
+{
+  "labId": "lesson-34-cross-team-event-contract",
+  "lessonId": "34",
+  "title": "Điều phối RFC contract sự kiện giữa các nhóm",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Theo RFC Unified Job Event Contract ở bài 34. Đây là vòng đời phối hợp giữa product, security, operations và các nhóm consumer; mọi cam kết và số liệu là fixture. Tập trung trách nhiệm, rủi ro và adoption, không chạy deployment thật.",
+  "states": [
+    {
+      "id": "draft",
+      "label": "Nháp RFC"
+    },
+    {
+      "id": "review",
+      "label": "Phản biện đa nhóm"
+    },
+    {
+      "id": "blocked",
+      "label": "Thiếu trách nhiệm vận hành",
+      "tone": "warn"
+    },
+    {
+      "id": "agreed",
+      "label": "Thống nhất điều kiện",
+      "tone": "ok"
+    },
+    {
+      "id": "pilot",
+      "label": "Thử nghiệm tương thích"
+    },
+    {
+      "id": "adopted",
+      "label": "Các nhóm tiếp nhận",
+      "tone": "ok"
+    }
+  ],
+  "initialState": "draft",
+  "transitions": [
+    {
+      "from": "draft",
+      "to": "review",
+      "event": "Mời các bên liên quan"
+    },
+    {
+      "from": "review",
+      "to": "review",
+      "event": "Ghi nhận rủi ro"
+    },
+    {
+      "from": "review",
+      "to": "blocked",
+      "event": "Phát hiện thiếu owner"
+    },
+    {
+      "from": "blocked",
+      "to": "agreed",
+      "event": "Bổ sung cam kết vận hành"
+    },
+    {
+      "from": "agreed",
+      "to": "pilot",
+      "event": "Cho phép thử nghiệm"
+    },
+    {
+      "from": "pilot",
+      "to": "pilot",
+      "event": "Đối chiếu kết quả"
+    },
+    {
+      "from": "pilot",
+      "to": "adopted",
+      "event": "Xác nhận tiếp nhận"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "state": "draft",
+      "note": "Ba UI diễn giải trạng thái job khác nhau. Platform mở RFC cho contract chung có version, chỉ định owner điều phối thay vì tự áp đặt schema của một nhóm."
+    },
+    {
+      "seq": 2,
+      "state": "review",
+      "note": "Product yêu cầu ba UI hiển thị cùng trạng thái; security yêu cầu loại dữ liệu riêng tư khỏi event. Hai consumer A/B gửi bộ historical fixtures cho compatibility tests.",
+      "event": "Mời các bên liên quan"
+    },
+    {
+      "seq": 3,
+      "state": "review",
+      "note": "Nhóm B phát hiện historical event không có version. Risk register ghi phương án decoder v1 và xử lý duplicate bằng event ID; tiêu chí thành công là 0 sai khác trạng thái giữa ba UI trong 14 ngày.",
+      "event": "Ghi nhận rủi ro",
+      "predict": {
+        "question": "Product và security đồng ý nhưng chưa có owner rollback. RFC nên đi tiếp thế nào?",
+        "choices": [
+          "Duyệt vì đã có đa số",
+          "Chặn rollout đến khi có cam kết vận hành",
+          "Đổi tên schema để tránh cần rollback"
+        ],
+        "answer": 1,
+        "explanation": "Migration ảnh hưởng vận hành cần người chịu trách nhiệm phục hồi. Đa số phiếu hay đổi tên schema không bổ sung owner hoặc khả năng rollback."
+      }
+    },
+    {
+      "seq": 4,
+      "state": "blocked",
+      "note": "Operations chưa nhận trách nhiệm rollback và cảnh báo. Nhóm chưa thể duyệt rollout dù product và security đã đồng ý.",
+      "event": "Phát hiện thiếu owner"
+    },
+    {
+      "seq": 5,
+      "state": "agreed",
+      "note": "Operations nhận owner rollback; Platform giữ publisher v1 khi thử v2. Consumer A/B cam kết decoder và test; lịch migration, rollback và điều kiện bỏ v1 được ghi trong RFC.",
+      "event": "Bổ sung cam kết vận hành"
+    },
+    {
+      "seq": 6,
+      "state": "pilot",
+      "note": "Các bên chấp thuận pilot giới hạn; dual publish dùng cùng event ID, consumer khử trùng. Chạy cả event lịch sử thiếu version và event mới qua ba UI.",
+      "event": "Cho phép thử nghiệm",
+      "console": [
+        "compatibility fixture=historical_v1 consumers=3 passed=3",
+        "compatibility fixture=duplicate_event consumers=3 passed=3"
+      ]
+    },
+    {
+      "seq": 7,
+      "state": "pilot",
+      "note": "Fixture 14 ngày cho 0 sai khác, cả ba nhóm consumer xác nhận tiếp nhận; không có consumer v1 còn hoạt động. Việc đạt kiểm thử không tự động thay thế xác nhận của owner.",
+      "event": "Đối chiếu kết quả",
+      "console": [
+        "adoption window_days=14 status_divergence=0 active_v1_consumers=0"
+      ]
+    },
+    {
+      "seq": 8,
+      "state": "adopted",
+      "note": "Owner các nhóm chốt adoption và lịch ngừng v1 sau cửa sổ rollback đã thống nhất. Quyết định cùng trách nhiệm và bằng chứng được lưu để nhóm tự thực thi.",
+      "event": "Xác nhận tiếp nhận"
+    }
+  ],
+  "assertions": [
+    "Thiếu owner rollback chặn rollout dù các bên khác đã đồng ý.",
+    "RFC ghi contract có version, rủi ro historical/duplicate, owner và kế hoạch rollback trước pilot.",
+    "Adoption cần compatibility evidence và xác nhận của ba consumer; fixture 14 ngày có 0 sai khác trạng thái."
+  ]
+}

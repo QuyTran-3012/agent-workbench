@@ -1,0 +1,254 @@
+{
+  "lessonId": "48",
+  "title": "Ôn tập: Phần 2: Yêu cầu, ước lượng và đánh đổi",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: cam kết mức dịch vụ với khách hàng",
+      "accepted": [
+        "SLA",
+        "service level agreement"
+      ],
+      "explanation": "SLA là cam kết với khách hàng, thường có điều khoản xử lý khi vi phạm. Không nhầm SLA với mục tiêu kỹ thuật nội bộ SLO.",
+      "id": "48-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: mục tiêu mức dịch vụ",
+      "accepted": [
+        "SLO",
+        "service level objective"
+      ],
+      "explanation": "SLO xác định mức tin cậy mục tiêu trong một cửa sổ đo. SLI là số đo thực tế nên không phải chính mục tiêu.",
+      "id": "48-q02"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: chỉ số mức dịch vụ đo được",
+      "accepted": [
+        "SLI",
+        "service level indicator"
+      ],
+      "explanation": "SLI là chỉ số như tỷ lệ request thành công hoặc độ trễ. Không gọi một ngưỡng mục tiêu chưa đo là SLI thực tế.",
+      "id": "48-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: ngân sách lỗi",
+      "accepted": [
+        "error budget"
+      ],
+      "explanation": "Error budget là phần lỗi cho phép theo SLO trong cửa sổ đo. Đừng hiểu nó là ngân sách tiền mua thêm server.",
+      "id": "48-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Với 10 triệu MAU, 20% hoạt động mỗi ngày và 5 thao tác/DAU/ngày, QPS trung bình gần nhất là bao nhiêu?",
+      "choices": [
+        "116 QPS",
+        "579 QPS",
+        "10 triệu QPS",
+        "5 QPS"
+      ],
+      "answer": 0,
+      "explanation": "2 triệu × 5 / 86.400 ≈ 115,74 QPS. Dùng thẳng MAU thay DAU sẽ phóng đại lưu lượng ngày lên năm lần.",
+      "id": "48-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Với QPS trung bình chưa làm tròn khoảng 115,74 và hệ số peak x3, peak QPS gần nhất là gì?",
+      "choices": [
+        "38,6 QPS",
+        "347 QPS",
+        "116 QPS",
+        "3.000 QPS"
+      ],
+      "answer": 1,
+      "explanation": "Peak ước tính bằng trung bình nhân hệ số: 115,74 × 3 ≈ 347,22. Hệ số 3 là giả định cần ghi lại, không phải hằng số của mọi hệ thống.",
+      "id": "48-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "2 triệu DAU, mỗi người upload 1 ảnh 2MB/ngày, 30 ngày và 1GB=1000MB: upload tháng bằng bao nhiêu?",
+      "choices": [
+        "120 GB",
+        "60.000 GB",
+        "120.000 GB",
+        "4.000 GB"
+      ],
+      "answer": 2,
+      "explanation": "2.000.000 × 1 × 2 × 30 / 1000 = 120.000 GB. Sai lầm thường gặp là quên nhân 30 ngày hoặc trộn đơn vị thập phân với nhị phân.",
+      "id": "48-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "Chỉ biết mỗi ảnh 2MB có đủ tính băng thông upload tháng không?",
+      "choices": [
+        "Có; luôn là 2GB",
+        "Có; lấy kích thước nhân MAU mà không thêm giả định",
+        "Có; chỉ cần latency p95",
+        "Chưa; cần số người upload, tần suất và số ngày"
+      ],
+      "answer": 3,
+      "explanation": "Dung lượng truyền phụ thuộc số lần truyền và kích thước mỗi lần. Kích thước ảnh đơn lẻ không cho biết tần suất sử dụng.",
+      "id": "48-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Mô tả nào là yêu cầu phi chức năng?",
+      "choices": [
+        "p95 thời gian mở danh sách dưới 150ms",
+        "Người dùng tạo task",
+        "Người dùng đổi tên task",
+        "Agent nhận ticket"
+      ],
+      "answer": 0,
+      "explanation": "Ngưỡng độ trễ mô tả chất lượng dịch vụ nên là NFR. Hành vi tạo, sửa hay nhận task là chức năng.",
+      "id": "48-q09"
+    },
+    {
+      "kind": "single",
+      "prompt": "p50 latency là gì?",
+      "choices": [
+        "Cam kết pháp lý",
+        "Trung vị của các giá trị độ trễ",
+        "Trung bình cộng độ trễ",
+        "Độ trễ lớn nhất"
+      ],
+      "answer": 1,
+      "explanation": "p50 là percentile thứ 50, phân nửa mẫu ở dưới hoặc bằng mốc đó. Trung bình cộng có cách tính khác nên không được dùng hai tên thay nhau.",
+      "id": "48-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "SLO 99,9% cho tỷ lệ request tốt có ngân sách request lỗi bao nhiêu?",
+      "choices": [
+        "10%",
+        "Luôn đúng một request",
+        "0,1% trong cửa sổ đo",
+        "99,9%"
+      ],
+      "answer": 2,
+      "explanation": "Ngân sách lỗi theo tỷ lệ là 100% − 99,9% = 0,1%. Muốn đổi sang số request hay thời gian phải biết mẫu số và định nghĩa SLI.",
+      "id": "48-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Vì sao xem thêm p95/p99 ngoài p50?",
+      "choices": [
+        "Để bỏ mọi trace server",
+        "Vì p95 luôn là trung bình cộng",
+        "Vì p99 đo dung lượng đĩa",
+        "Để thấy nhóm request chậm mà trung vị che khuất"
+      ],
+      "answer": 3,
+      "explanation": "Percentile đuôi cho biết trải nghiệm các request chậm. Chỉ nhìn p50 có thể bỏ sót một nhóm người dùng gặp độ trễ cao.",
+      "id": "48-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trước khi chọn số máy chủ nên làm gì?",
+      "choices": [
+        "Lượng hóa workload, mục tiêu và các giả định",
+        "Chọn công nghệ theo độ phổ biến",
+        "Mặc định dùng 100 server",
+        "Bỏ qua chi phí mạng"
+      ],
+      "answer": 0,
+      "explanation": "Ước lượng tài nguyên phải xuất phát từ lưu lượng và yêu cầu rõ ràng. Một số server tùy ý không giải thích được capacity hay đánh đổi.",
+      "id": "48-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Phản hồi đọc 463 QPS, 2KB/phản hồi tạo luồng mạng nào ở server?",
+      "choices": [
+        "Storage 926 TB/s",
+        "Egress khoảng 926 KB/s",
+        "Ingress khoảng 926 KB/s",
+        "Không có lưu lượng mạng"
+      ],
+      "answer": 1,
+      "explanation": "Phản hồi rời server là egress, với 463 × 2 = 926 KB/s. Ingress chỉ dữ liệu đi vào, không phải mọi byte mà server xử lý.",
+      "id": "48-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Dự toán 18,25TB dữ liệu, thêm 20% index rồi replication x3 gần bằng bao nhiêu?",
+      "choices": [
+        "54,75TB",
+        "3,65TB",
+        "65,7TB",
+        "21,9TB"
+      ],
+      "answer": 2,
+      "explanation": "18,25 × 1,2 × 3 = 65,7TB. Quên index hoặc quên các bản sao đều khiến dự toán thiếu dung lượng.",
+      "id": "48-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Giả định Pareto 80/20 có đủ để chốt RAM Redis không?",
+      "choices": [
+        "Có; RAM luôn bằng 20% QPS",
+        "Có; mọi app đều cần 8GB",
+        "Có; chỉ MAU quyết định RAM",
+        "Chưa; phải đo số khóa nóng, kích thước và overhead"
+      ],
+      "answer": 3,
+      "explanation": "Working set và overhead quyết định bộ nhớ cache. QPS có đơn vị request/giây nên không thể lấy 20% QPS làm dung lượng RAM.",
+      "id": "48-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi đề xuất availability 99,999% cho app nội bộ, nên trả lời theo cách nào?",
+      "choices": [
+        "So chi phí với tác động kinh doanh và giờ phục vụ",
+        "Chọn số 9 cao nhất bằng mọi giá",
+        "Bỏ mọi SLO vì app nội bộ",
+        "Đảm bảo không có sự cố bằng lời hứa"
+      ],
+      "answer": 0,
+      "explanation": "Mục tiêu độ tin cậy phải phù hợp nhu cầu và chi phí duy trì. Số 9 cao hơn không tự tạo giá trị nếu vượt xa yêu cầu sử dụng.",
+      "id": "48-q17"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The indicator are measure latency.",
+        "The indicator measures latency.",
+        "The indicator measure latency.",
+        "The indicator measureing latency."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít The indicator cần động từ measures ở hiện tại đơn. Dùng measure không có s hoặc V-ing đứng một mình là sai.",
+      "id": "48-q18"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "Service objectives should checked.",
+        "Service objectives should be checks.",
+        "Service objectives should be checked.",
+        "Service objectives should are checked."
+      ],
+      "answer": 2,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "48-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + can + động từ nguyên mẫu.",
+      "choices": [
+        "If a service fails, we can retries the request.",
+        "If a service fails, we can to retry the request.",
+        "If a service fails, we can retrying the request.",
+        "If a service fails, we can retry the request."
+      ],
+      "answer": 3,
+      "explanation": "Sau can phải dùng động từ nguyên mẫu không to: retry. Retries, to retry và retrying đều sai trong vị trí này.",
+      "id": "48-q20"
+    }
+  ]
+}

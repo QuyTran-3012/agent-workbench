@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
-import { PlanViewer, type PlanData } from "./plan-viewer"
+
+const mockRefresh = vi.fn()
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}))
+
+import { PlanViewer, updateTaskBrowserQa, type PlanData } from "./plan-viewer"
+import { runAllStore } from "@/modules/ai-office/run-all-store"
+import { dictionaries } from "@/lib/i18n"
 
 describe("PlanViewer Component", () => {
   const samplePlans: PlanData[] = [
@@ -110,6 +118,55 @@ describe("PlanViewer Component", () => {
     expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-1"')
   })
 
+  it("renders scope badges: UI, Backend, or UI + Backend", () => {
+    const plan: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          id: "task-1",
+          key: "TASK-1",
+          title: "Both UI and Backend",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: true,
+          touchesBackend: true,
+        },
+        {
+          id: "task-2",
+          key: "TASK-2",
+          title: "Backend only",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: false,
+          touchesBackend: true,
+        },
+        {
+          id: "task-3",
+          key: "TASK-3",
+          title: "UI only",
+          phase: "implementation",
+          assignedRole: "developer",
+          priority: "high",
+          state: "APPROVED",
+          version: 1,
+          requiresUi: true,
+          touchesBackend: false,
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[plan]} />)
+    expect(html).toContain("UI + Backend")
+    expect(html).toContain("Backend")
+    expect(html).toContain("UI")
+  })
+
   it("renders fallback text 'theo yêu cầu' when workflowId is null", () => {
     const planWithNullWorkflow: PlanData = {
       ...samplePlans[0],
@@ -164,5 +221,151 @@ describe("PlanViewer Component", () => {
     const html = renderToString(<PlanViewer plans={[planWithMixedStates]} />)
     expect(html).toContain('aria-label="Chọn quy trình cho TASK-1"')
     expect(html).not.toContain('aria-label="Chọn quy trình cho TASK-2"')
+  })
+
+  it("renders Browser QA checkbox disabled without requiresUi", () => {
+    // samplePlans[0].tasks[0] has requiresUi: undefined, state: WAITING_APPROVAL
+    const html = renderToString(<PlanViewer plans={[samplePlans[0]]} />)
+    expect(html).toContain('aria-label="Chạy Browser QA cho TASK-1"')
+    const match = html.match(/<input[^>]*aria-label="Chạy Browser QA cho TASK-1"[^>]*>/)
+    expect(match).not.toBeNull()
+    expect(match![0]).toContain("disabled")
+  })
+
+  it("renders Browser QA checkbox enabled with requiresUi: true", () => {
+    const planWithUi: PlanData = {
+      ...samplePlans[0],
+      tasks: [
+        {
+          ...samplePlans[0].tasks![0],
+          requiresUi: true,
+          state: "WAITING_APPROVAL",
+        },
+      ],
+    }
+    const html = renderToString(<PlanViewer plans={[planWithUi]} />)
+    expect(html).toContain('aria-label="Chạy Browser QA cho TASK-1"')
+    const match = html.match(/<input[^>]*aria-label="Chạy Browser QA cho TASK-1"[^>]*>/)
+    expect(match).not.toBeNull()
+    expect(match![0]).not.toContain("disabled")
+  })
+
+  it("sends PATCH body with browserQaRequested when toggled", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: {
+          id: "task-1",
+          workflowId: null,
+          workflowReason: null,
+          browserQaRequested: true,
+        },
+      }),
+    })
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = mockFetch as unknown as typeof fetch
+
+    try {
+      const data = await updateTaskBrowserQa("task-1", true)
+      expect(mockFetch).toHaveBeenCalledWith("/api/ai-office/tasks/task-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ browserQaRequested: true }),
+      })
+      expect(data.browserQaRequested).toBe(true)
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+
+  it("reads active run-all state and message from runAllStore", async () => {
+    let releaseFetch!: () => void
+    const pending = new Promise<Response>((resolve) => {
+      releaseFetch = () =>
+        resolve({
+          ok: true,
+          json: async () => ({ ok: true, data: { status: "active", tasks: [] } }),
+        } as Response)
+    })
+
+    const runPromise = runAllStore.start("plan-1", {
+      fetchImpl: vi.fn(() => pending) as unknown as typeof fetch,
+      intervalMs: 0,
+    })
+
+    try {
+      const html = renderToString(<PlanViewer plans={samplePlans} activePlanId="plan-1" />)
+      expect(html).toContain("Dừng Run All")
+      expect(html).toContain("Đang chạy plan")
+    } finally {
+      runAllStore.stop("plan-1")
+      releaseFetch()
+      await runPromise
+    }
+  })
+
+  it("hides approve button and shows 'Đã duyệt' when plan already has an approval record", () => {
+    const completedPlan: PlanData = {
+      ...samplePlans[0],
+      approved: true,
+      tasks: [
+        {
+          ...samplePlans[0].tasks![0],
+          state: "COMPLETED",
+        },
+      ],
+    }
+
+    const html = renderToString(<PlanViewer plans={[completedPlan]} />).replace(/<!-- -->/g, "")
+    expect(html).toContain("Đã duyệt")
+    expect(html).toContain("đã duyệt")
+    expect(html).not.toContain("Phê duyệt kế hoạch")
+    expect(html).not.toContain("Cập nhật phê duyệt")
+  })
+
+  it("shows progress n/N in plan dropdown options", () => {
+    const plans: PlanData[] = [
+      {
+        ...samplePlans[0],
+        id: "plan-1",
+        requestTitle: "P03 · Trang chủ",
+        tasks: [
+          { ...samplePlans[0].tasks![0], id: "t1", key: "TASK-1", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t2", key: "TASK-2", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t3", key: "TASK-3", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t4", key: "TASK-4", state: "CANCELLED" },
+        ],
+      },
+      {
+        ...samplePlans[0],
+        id: "plan-2",
+        requestId: "req-2",
+        requestTitle: "P04 · Cài đặt",
+        tasks: [
+          { ...samplePlans[0].tasks![0], id: "t5", key: "TASK-5", state: "COMPLETED" },
+          { ...samplePlans[0].tasks![0], id: "t6", key: "TASK-6", state: "WAITING_APPROVAL" },
+        ],
+      },
+    ]
+
+    const html = renderToString(<PlanViewer plans={plans} />).replace(/<!-- -->/g, "")
+    expect(html).toContain("P03 · Trang chủ · 3/3")
+    expect(html).toContain("P04 · Cài đặt · 1/2")
+  })
+
+  it("renders with English labels without Vietnamese diacritics", () => {
+    const html = renderToString(
+      <PlanViewer
+        plans={[{ ...samplePlans[0], id: "plan-en-1", requestTitle: "Demo Plan" }]}
+        labels={dictionaries.en.aiOffice.work.planViewer}
+      />
+    ).replace(/<!-- -->/g, "")
+
+    expect(html).toContain("Rewrite plan")
+    expect(html).toContain("Approve plan")
+    expect(html).toContain("Tasks (1)")
+    expect(html).toContain("Technical artifacts (2)")
+    expect(html).not.toMatch(/[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]/)
   })
 })

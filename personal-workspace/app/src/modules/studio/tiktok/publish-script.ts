@@ -85,6 +85,9 @@ async function launchContext(profileDir: string, visible: boolean): Promise<Brow
     viewport: { width: 1280, height: 800 },
     args: [
       "--lang=vi-VN",
+      "--no-first-run",
+      "--disable-session-crashed-bubble",
+      "--hide-crash-restore-bubble",
       ...(visible ? ["--window-position=80,60"] : ["--window-position=-32000,-32000"]),
     ],
   })

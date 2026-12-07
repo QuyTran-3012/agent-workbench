@@ -1,0 +1,66 @@
+{
+  "labId": "fixture-state-event-loop",
+  "lessonId": "91",
+  "title": "Event Loop Order",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Quan sát Call Stack và các hàng đợi khi thực thi Promise và setTimeout.",
+  "code": {
+    "language": "javascript",
+    "source": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nPromise.resolve().then(() => console.log('3'));\nconsole.log('4');",
+    "highlight": {
+      "1": [1],
+      "2": [2],
+      "3": [3],
+      "4": [4]
+    }
+  },
+  "panels": [
+    { "id": "call-stack", "label": "Call Stack", "kind": "stack" },
+    { "id": "microtask-queue", "label": "Microtask Queue", "kind": "queue" },
+    { "id": "task-queue", "label": "Task Queue", "kind": "queue" }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Gọi console.log('1')",
+      "console": ["1"],
+      "panels": {
+        "call-stack": ["main()", "console.log('1')"],
+        "microtask-queue": [],
+        "task-queue": []
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Xếp callback setTimeout vào Task Queue",
+      "panels": {
+        "call-stack": ["main()", "setTimeout()"],
+        "task-queue": ["timerCb()"]
+      },
+      "predict": {
+        "question": "Dòng tiếp theo in ra là gì?",
+        "choices": ["2", "3", "4"],
+        "answer": 2,
+        "explanation": "Promise microtask và code đồng bộ chạy trước khi macro task trong Task Queue được lấy ra."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Đưa callback của Promise vào Microtask Queue",
+      "panels": {
+        "call-stack": ["main()", "Promise.then()"],
+        "microtask-queue": ["promiseCb()"]
+      }
+    },
+    {
+      "seq": 4,
+      "note": "In dòng cuối của script đồng bộ",
+      "console": ["4"],
+      "panels": {
+        "call-stack": ["main()", "console.log('4')"]
+      }
+    }
+  ],
+  "assertions": ["Call stack drains synchronously"]
+}

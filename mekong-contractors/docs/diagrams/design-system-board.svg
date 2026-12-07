@@ -1,82 +1,349 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1400" viewBox="0 0 1520 1400" role="img" aria-labelledby="title desc">
-<title id="title">Design System — trạng thái không được nhầm</title><desc id="desc">Palette sáng; ba loại nhãn khác nghĩa; favorite và verification tách khỏi tiến độ thi công</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker></defs>
-<rect x="0" y="0" width="1520" height="1400" rx="0" fill="#F8FAFC" stroke="none"/>
-<text x="48" y="56" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="700" fill="#0F172A" text-anchor="start">Design System — trạng thái không được nhầm</text>
-<text x="48" y="91" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Palette sáng; ba loại nhãn khác nghĩa; favorite và verification tách khỏi tiến độ thi công</text>
-<rect x="48" y="135" width="156" height="75" rx="10" fill="#0F766E" stroke="#CBD5E1"/>
-<text x="48" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Primary</text>
-<text x="48" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F766E</text>
-<rect x="228" y="135" width="156" height="75" rx="10" fill="#0F172A" stroke="#CBD5E1"/>
-<text x="228" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Text</text>
-<text x="228" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#0F172A</text>
-<rect x="408" y="135" width="156" height="75" rx="10" fill="#475569" stroke="#CBD5E1"/>
-<text x="408" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Secondary</text>
-<text x="408" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#475569</text>
-<rect x="588" y="135" width="156" height="75" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
-<text x="588" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Background</text>
-<text x="588" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#F8FAFC</text>
-<rect x="768" y="135" width="156" height="75" rx="10" fill="#64748B" stroke="#CBD5E1"/>
-<text x="768" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Control</text>
-<text x="768" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#64748B</text>
-<rect x="948" y="135" width="156" height="75" rx="10" fill="#15803D" stroke="#CBD5E1"/>
-<text x="948" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Success</text>
-<text x="948" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#15803D</text>
-<rect x="1128" y="135" width="156" height="75" rx="10" fill="#92400E" stroke="#CBD5E1"/>
-<text x="1128" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Warning</text>
-<text x="1128" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#92400E</text>
-<rect x="1308" y="135" width="156" height="75" rx="10" fill="#B91C1C" stroke="#CBD5E1"/>
-<text x="1308" y="238" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#0F172A" text-anchor="start">Danger</text>
-<text x="1308" y="266" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">#B91C1C</text>
-<rect x="48" y="310" width="450" height="150" rx="12" fill="#F0FDFA" stroke="#CBD5E1"/>
-<text x="68" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Admin duyệt nhà thầu</text>
-<text x="68" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Quyền login contractor</text>
-<text x="68" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không xác nhận mọi ngôi nhà.</text>
-<line x1="68" y1="355" x2="478" y2="355" stroke="#0F766E" stroke-width="2"/>
-<rect x="535" y="310" width="450" height="150" rx="12" fill="#F1F5F9" stroke="#CBD5E1"/>
-<text x="555" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Xuất bản nội dung</text>
-<text x="555" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Bài đủ điều kiện hiển thị</text>
-<text x="555" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không phải bảo lãnh thi công.</text>
-<line x1="555" y1="355" x2="965" y2="355" stroke="#475569" stroke-width="2"/>
-<rect x="1022" y="310" width="450" height="150" rx="12" fill="#F0FDF4" stroke="#CBD5E1"/>
-<text x="1042" y="344" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" fill="#0F172A" text-anchor="start">Khách xác nhận công trình</text>
-<text x="1042" y="376" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đúng bài và revision</text>
-<text x="1042" y="401" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Không phải nghiệm thu hoặc rating.</text>
-<line x1="1042" y1="355" x2="1452" y2="355" stroke="#15803D" stroke-width="2"/>
-<text x="48" y="515" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Yêu thích · hành động cần customer đăng nhập, không chặn quyền xem</text>
-<rect x="48" y="540" width="300" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="198.0" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Lưu yêu thích</text>
-<rect x="370" y="540" width="300" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="520.0" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Đã lưu yêu thích</text>
-<rect x="695" y="540" width="360" height="44" rx="8" fill="#FFFBEB" stroke="none"/>
-<text x="875" y="568" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" fill="#92400E" text-anchor="middle">Cần đăng nhập để lưu</text>
-<text x="48" y="638" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600" fill="#0F172A" text-anchor="start">Media quotas · độc lập theo parent và loại file</text>
-<rect x="48" y="663" width="692" height="115" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="70" y="702" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F172A" text-anchor="start">Bài nhà thầu</text>
-<text x="70" y="745" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="600" fill="#0F766E" text-anchor="start">Ảnh 0 / 10     Video 0 / 2</text>
-<rect x="780" y="663" width="692" height="115" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="802" y="702" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" fill="#0F172A" text-anchor="start">Mỗi lần gửi comment</text>
-<text x="802" y="745" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="600" fill="#0F766E" text-anchor="start">Ảnh 0 / 5     Video 0 / 1</text>
-<rect x="48" y="824" width="692" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="72" y="868" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">GuestCommentForm</text>
-<text x="72" y="902" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#0F766E" text-anchor="start">Không bắt đăng nhập để bình luận</text>
-<rect x="72" y="925" width="644" height="118" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="91" y="960" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nội dung bình luận…</text>
-<text x="91" y="991" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Có label, lỗi rõ, giữ text khi media thất bại.</text>
-<text x="72" y="1085" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Đang tải / đang kiểm tra / sử dụng được / bị chặn</text>
-<rect x="72" y="1140" width="260" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="202.0" y="1168" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Gửi bình luận</text>
-<rect x="780" y="824" width="692" height="420" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-<text x="804" y="868" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" fill="#0F172A" text-anchor="start">VerificationResponsePanel</text>
-<text x="804" y="903" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Công trình A · Revision 3</text>
-<rect x="804" y="928" width="644" height="110" rx="8" fill="#FFFBEB" stroke="none"/>
-<text x="825" y="963" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#92400E" text-anchor="start">Đang chờ khách phản hồi</text>
-<text x="825" y="994" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#92400E" text-anchor="start">Nội dung xác nhận theo chính sách D-01.</text>
-<rect x="804" y="1080" width="300" height="44" rx="8" fill="#0F766E" stroke="#0F766E"/>
-<text x="954.0" y="1108" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">Xác nhận công trình</text>
-<rect x="1122" y="1080" width="326" height="44" rx="8" fill="#FFFFFF" stroke="#64748B"/>
-<text x="1285.0" y="1108" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#0F172A" text-anchor="middle">Không xác nhận</text>
-<text x="804" y="1193" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Nội dung đã đổi → cần xác nhận lại, không tự kế thừa.</text>
-<text x="48" y="1300" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Primary / white: 5,47:1 · Text / white: 17,85:1 · Kiểm tương phản rendered khi có code.</text>
-<text x="48" y="1375" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">THIẾT KẾ 0.3 · 20/11/2026 · Đồng bộ Business Flow · Chưa triển khai ứng dụng</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="3560" viewBox="0 0 1680 3560" role="img" aria-labelledby="title desc">
+<title id="title">Design System — v0.5 · Nhà Thầu Miền Tây</title>
+<desc id="desc">Bảng thiết kế đề xuất ngày 2026-11-27. Hai theme công khai forest amber cream và quản lý teal. Component công khai, sáu trạng thái nút, yêu thích, giới hạn media, bình luận và phản hồi xác thực trong hai theme, ba loại nhãn khác nghĩa. Dữ liệu mẫu, hình tĩnh, không phải component đã code.</desc>
+<g font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif">
+<rect x="0" y="0" width="1680" height="3560" rx="0" fill="#F8FAFC" stroke="none" stroke-width="1"/>
+<text x="40" y="59" font-size="36" fill="#0F172A" font-weight="700" text-anchor="start" >Design System — v0.5</text>
+<text x="1638" y="54" font-size="16" fill="#063C2A" font-weight="700" text-anchor="end" >NHÀ THẦU MIỀN TÂY</text>
+<text x="40" y="96" font-size="18" fill="#475569" font-weight="400" text-anchor="start" >2026-11-27 · đề xuất, hình tĩnh, không phải component đã code</text>
+<text x="1638" y="96" font-size="15" fill="#475569" font-weight="400" text-anchor="end" >Dữ liệu mẫu · nguồn: docs/design-system.md</text>
+<rect x="40" y="132" width="788" height="548" rx="12" fill="#F7F3EA" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="852" y="132" width="788" height="548" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="172" font-size="30" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Công khai (G00–G04)</text>
+<text x="876" y="172" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start" >Quản lý</text>
+<text x="64" y="201" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Georgia / serif cho heading · system sans cho nội dung và control</text>
+<text x="876" y="201" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >System sans toàn bộ · CTA và focus teal · trung tính sáng</text>
+<rect x="64" y="222" width="129" height="35" rx="5" fill="#063C2A" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="280" font-size="14" fill="#142219" font-weight="600" text-anchor="start" >Forest</text>
+<text x="64" y="301" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >#063C2A</text>
+<rect x="213" y="222" width="129" height="35" rx="5" fill="#F5AB3D" stroke="#CBD5E1" stroke-width="1"/>
+<text x="213" y="280" font-size="14" fill="#142219" font-weight="600" text-anchor="start" >Amber</text>
+<text x="213" y="301" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >#F5AB3D</text>
+<rect x="362" y="222" width="129" height="35" rx="5" fill="#F7F3EA" stroke="#CBD5E1" stroke-width="1"/>
+<text x="362" y="280" font-size="14" fill="#142219" font-weight="600" text-anchor="start" >Cream</text>
+<text x="362" y="301" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >#F7F3EA</text>
+<rect x="511" y="222" width="129" height="35" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="511" y="280" font-size="14" fill="#142219" font-weight="600" text-anchor="start" >Trắng</text>
+<text x="511" y="301" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >#FFFFFF</text>
+<rect x="660" y="222" width="129" height="35" rx="5" fill="#142219" stroke="#CBD5E1" stroke-width="1"/>
+<text x="660" y="280" font-size="14" fill="#142219" font-weight="600" text-anchor="start" >Nội dung</text>
+<text x="660" y="301" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >#142219</text>
+<text x="64" y="337" font-size="17" fill="#063C2A" font-weight="700" text-anchor="start" >Tương phản công khai · cặp màu đặc</text>
+<text x="64" y="369" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Trắng / forest</text>
+<text x="414" y="369" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >12,44:1</text>
+<text x="64" y="398" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Nội dung / amber</text>
+<text x="414" y="398" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >8,47:1</text>
+<text x="64" y="427" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Forest / cream</text>
+<text x="414" y="427" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >11,24:1</text>
+<text x="64" y="456" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Amber / forest</text>
+<text x="414" y="456" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >6,39:1</text>
+<text x="64" y="485" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Forest / trắng</text>
+<text x="414" y="485" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >12,44:1</text>
+<text x="442" y="369" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Nội dung / trắng</text>
+<text x="792" y="369" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >16,50:1</text>
+<text x="442" y="398" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Nội dung / cream</text>
+<text x="792" y="398" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >14,90:1</text>
+<text x="442" y="427" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Amber / trắng</text>
+<text x="792" y="427" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >1,95:1 · trang trí</text>
+<text x="442" y="456" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Amber / cream</text>
+<text x="792" y="456" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >1,76:1 · trang trí</text>
+<text x="442" y="485" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Teal / forest</text>
+<text x="792" y="485" font-size="15" fill="#142219" font-weight="600" text-anchor="end" >2,27:1 · CẤM</text>
+<path d="M64 511H804" stroke="#063C2A" stroke-width="1" fill="none"/>
+<text x="64" y="542" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Focus forest trên trắng/cream; focus trắng trên forest, có offset.</text>
+<text x="64" y="569" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Amber chỉ làm nút trên forest; không làm chữ trên nền sáng.</text>
+<text x="64" y="596" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Giữ màu đặc ở mọi state; nhãn và icon cùng truyền trạng thái.</text>
+<text x="64" y="648" font-size="15" fill="#063C2A" font-weight="600" text-anchor="start" >Heading serif 48/56 · section 32/40 · caption công trình 20/28</text>
+<rect x="876" y="222" width="129" height="35" rx="5" fill="#0F766E" stroke="#CBD5E1" stroke-width="1"/>
+<text x="876" y="280" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >CTA</text>
+<text x="876" y="301" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#0F766E</text>
+<rect x="1025" y="222" width="129" height="35" rx="5" fill="#115E59" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1025" y="280" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Hover</text>
+<text x="1025" y="301" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#115E59</text>
+<rect x="1174" y="222" width="129" height="35" rx="5" fill="#0F172A" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1174" y="280" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Chữ chính</text>
+<text x="1174" y="301" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#0F172A</text>
+<rect x="1323" y="222" width="129" height="35" rx="5" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1323" y="280" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Chữ phụ</text>
+<text x="1323" y="301" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#475569</text>
+<rect x="1472" y="222" width="129" height="35" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1472" y="280" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Nền trang</text>
+<text x="1472" y="301" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#F8FAFC</text>
+<rect x="876" y="326" width="129" height="35" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="876" y="384" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Card</text>
+<text x="876" y="405" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#FFFFFF</text>
+<rect x="1025" y="326" width="129" height="35" rx="5" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1025" y="384" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Viền control</text>
+<text x="1025" y="405" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#64748B</text>
+<rect x="1174" y="326" width="129" height="35" rx="5" fill="#CBD5E1" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1174" y="384" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Viền nhẹ</text>
+<text x="1174" y="405" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#CBD5E1</text>
+<rect x="1323" y="326" width="129" height="35" rx="5" fill="#F0FDFA" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1323" y="384" font-size="14" fill="#0F172A" font-weight="600" text-anchor="start" >Đang chọn</text>
+<text x="1323" y="405" font-size="14" fill="#0F172A" font-weight="400" text-anchor="start" >#F0FDFA</text>
+<text x="876" y="435" font-size="17" fill="#0F172A" font-weight="700" text-anchor="start" >Tương phản quản lý · cặp màu đặc</text>
+<text x="876" y="465" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Trắng / teal</text>
+<text x="1224" y="465" font-size="15" fill="#0F172A" font-weight="600" text-anchor="end" >5,47:1</text>
+<text x="1254" y="465" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Chữ chính / trắng</text>
+<text x="1602" y="465" font-size="15" fill="#0F172A" font-weight="600" text-anchor="end" >17,85:1</text>
+<text x="876" y="494" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Chữ phụ / trắng</text>
+<text x="1224" y="494" font-size="15" fill="#0F172A" font-weight="600" text-anchor="end" >7,58:1</text>
+<text x="1254" y="494" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Viền control / trắng</text>
+<text x="1602" y="494" font-size="15" fill="#0F172A" font-weight="600" text-anchor="end" >4,76:1</text>
+<rect x="876" y="518" width="238" height="32" rx="6" fill="#F0FDF4" stroke="none" stroke-width="1"/>
+<text x="888" y="540" font-size="15" fill="#15803D" font-weight="600" text-anchor="start" >Thành công</text>
+<text x="876" y="575" font-size="13" fill="#475569" font-weight="400" text-anchor="start" >#15803D / #F0FDF4</text>
+<text x="876" y="601" font-size="16" fill="#15803D" font-weight="700" text-anchor="start" >4,79:1</text>
+<rect x="1126" y="518" width="238" height="32" rx="6" fill="#FFFBEB" stroke="none" stroke-width="1"/>
+<text x="1138" y="540" font-size="15" fill="#92400E" font-weight="600" text-anchor="start" >Cảnh báo</text>
+<text x="1126" y="575" font-size="13" fill="#475569" font-weight="400" text-anchor="start" >#92400E / #FFFBEB</text>
+<text x="1126" y="601" font-size="16" fill="#92400E" font-weight="700" text-anchor="start" >6,84:1</text>
+<rect x="1376" y="518" width="238" height="32" rx="6" fill="#FEF2F2" stroke="none" stroke-width="1"/>
+<text x="1388" y="540" font-size="15" fill="#B91C1C" font-weight="600" text-anchor="start" >Lỗi</text>
+<text x="1376" y="575" font-size="13" fill="#475569" font-weight="400" text-anchor="start" >#B91C1C / #FEF2F2</text>
+<text x="1376" y="601" font-size="16" fill="#B91C1C" font-weight="700" text-anchor="start" >5,91:1</text>
+<text x="876" y="648" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Màu trạng thái dùng chung hai theme, luôn có nhãn bằng chữ.</text>
+<text x="40" y="727" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start" >01</text>
+<text x="76" y="727" font-size="24" fill="#0F172A" font-weight="700" text-anchor="start" >Ngôn ngữ công khai</text>
+<text x="1638" y="727" font-size="15" fill="#475569" font-weight="400" text-anchor="end" >Mẫu ghép component · không phải bố cục màn hình đã duyệt</text>
+<rect x="40" y="748" width="1600" height="744" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="66" y="797" font-size="31" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Nhà Thầu Miền Tây</text>
+<text x="1050" y="778" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Liên hệ người quản lý</text>
+<rect x="1050" y="793" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1125.0" y="821.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Gọi điện</text>
+<rect x="1216" y="793" width="150" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1291.0" y="821.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Mở Zalo</text>
+<text x="1390" y="811" font-size="14" fill="#475569" font-weight="400" text-anchor="start" >Đích liên hệ</text>
+<text x="1390" y="832" font-size="14" fill="#475569" font-weight="400" text-anchor="start" >chính thức có sẵn</text>
+<rect x="40" y="853" width="1600" height="52" rx="0" fill="#063C2A" stroke="none" stroke-width="1"/>
+<text x="320" y="886" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="start" >Trang chủ</text>
+<text x="555" y="886" font-size="17" fill="#FFFFFF" font-weight="400" text-anchor="start" >Nhà thầu</text>
+<text x="785" y="886" font-size="17" fill="#FFFFFF" font-weight="400" text-anchor="start" >Công trình</text>
+<text x="1035" y="886" font-size="17" fill="#FFFFFF" font-weight="400" text-anchor="start" >Giới thiệu</text>
+<path d="M320 899H411" stroke="#F5AB3D" stroke-width="4" fill="none"/>
+<text x="1378" y="885" font-size="14" fill="#FFFFFF" font-weight="400" text-anchor="start" >active · aria-current</text>
+<rect x="1100" y="905" width="540" height="253" rx="0" fill="#F7F3EA" stroke="none" stroke-width="1"/>
+<path d="M1164.8 1044.15L1359.2 953.07L1559.0 1044.15M1218.8 1018.85V1125.11H1515.8V1018.85M1321.4 1125.11V1056.8H1407.8V1125.11" fill="none" stroke="#063C2A" stroke-width="3"/>
+<path d="M40 905H1190L1070 1158H40Z" fill="#063C2A"/>
+<text x="76" y="966" font-size="44" fill="#FFFFFF" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Tìm nhà thầu phù hợp</text>
+<text x="76" y="1017" font-size="44" fill="#FFFFFF" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >cho mái ấm của bạn</text>
+<text x="76" y="1056" font-size="18" fill="#FFFFFF" font-weight="400" text-anchor="start" >Kết nối thông tin công khai về nhà thầu và công trình.</text>
+<rect x="76" y="1081" width="256" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="204.0" y="1109.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >Khám phá nhà thầu</text>
+<text x="1230" y="1139" font-size="14" fill="#063C2A" font-weight="400" text-anchor="start" >Vùng ảnh · minh họa hình học</text>
+<path d="M70 1201H205" stroke="#063C2A" stroke-width="1" fill="none"/>
+<path d="M635 1201H790" stroke="#063C2A" stroke-width="1" fill="none"/>
+<text x="420" y="1211" font-size="32" fill="#063C2A" font-weight="700" text-anchor="middle" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Dịch vụ xây dựng</text>
+<rect x="145" y="1234" width="48" height="44" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<path d="M150.76 1258.2L168.04 1242.36L185.8 1258.2M155.56 1253.8V1272.28H181.96V1253.8M164.68 1272.28V1260.4H172.36V1272.28" fill="none" stroke="#063C2A" stroke-width="3"/>
+<text x="169" y="1302" font-size="22" fill="#063C2A" font-weight="600" text-anchor="middle" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Xây nhà</text>
+<path d="M291 1235L291 1306" stroke="#063C2A" stroke-width="1" fill="none"/>
+<rect x="389" y="1234" width="48" height="44" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<path d="M394.76 1258.2L412.04 1242.36L429.8 1258.2M399.56 1253.8V1272.28H425.96V1253.8M408.68 1272.28V1260.4H416.36V1272.28" fill="none" stroke="#063C2A" stroke-width="3"/>
+<text x="413" y="1302" font-size="22" fill="#063C2A" font-weight="600" text-anchor="middle" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Cải tạo</text>
+<path d="M535 1235L535 1306" stroke="#063C2A" stroke-width="1" fill="none"/>
+<rect x="633" y="1234" width="48" height="44" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<path d="M638.76 1258.2L656.04 1242.36L673.8 1258.2M643.56 1253.8V1272.28H669.96V1253.8M652.68 1272.28V1260.4H660.36V1272.28" fill="none" stroke="#063C2A" stroke-width="3"/>
+<text x="657" y="1302" font-size="22" fill="#063C2A" font-weight="600" text-anchor="middle" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Hoàn thiện</text>
+<rect x="64" y="1330" width="744" height="140" rx="8" fill="#F7F3EA" stroke="none" stroke-width="1"/>
+<rect x="80" y="1350" width="5" height="97" rx="0" fill="#F5AB3D" stroke="none" stroke-width="1"/>
+<text x="101" y="1375" font-size="23" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Về Nhà Thầu Miền Tây</text>
+<text x="101" y="1403" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Thông tin kết nối nhà thầu</text>
+<text x="101" y="1426" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >và công trình đã xuất bản.</text>
+<text x="527" y="1359" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >Liên hệ người quản lý</text>
+<rect x="527" y="1375" width="123" height="44" rx="8" fill="#F7F3EA" stroke="#063C2A" stroke-width="1.5"/>
+<text x="588.5" y="1403.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Gọi điện</text>
+<rect x="665" y="1375" width="123" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="726.5" y="1403.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Mở Zalo</text>
+<rect x="840" y="1180" width="380" height="289" rx="10" fill="#FFFFFF" stroke="#063C2A" stroke-width="1"/>
+<rect x="852" y="1192" width="356" height="148" rx="0" fill="#F7F3EA" stroke="none" stroke-width="1"/>
+<path d="M894.72 1273.4L1022.88 1220.12L1154.6 1273.4M930.32 1258.6V1320.76H1126.12V1258.6M997.96 1320.76V1280.8H1054.92V1320.76" fill="none" stroke="#063C2A" stroke-width="3"/>
+<text x="866" y="1376" font-size="24" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Nhà vườn An Bình</text>
+<text x="866" y="1406" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Nhà thầu A · Cần Thơ · dữ liệu mẫu</text>
+<text x="866" y="1444" font-size="16" fill="#063C2A" font-weight="600" text-anchor="start" >Xem bài công trình →</text>
+<text x="1250" y="1211" font-size="19" fill="#063C2A" font-weight="700" text-anchor="start" >ProjectCard</text>
+<text x="1250" y="1245" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Ảnh trước, caption serif sau.</text>
+<text x="1250" y="1272" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Hover: gạch dưới caption.</text>
+<text x="1250" y="1299" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Focus: ring forest có offset.</text>
+<text x="1250" y="1326" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Lỗi ảnh: mô tả thay thế.</text>
+<text x="1250" y="1380" font-size="18" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Trên điện thoại</text>
+<text x="1250" y="1411" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Một cột; dịch vụ xếp dọc.</text>
+<text x="1250" y="1436" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Liên hệ ở ngoài menu thu gọn.</text>
+<text x="1250" y="1461" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Hero xếp chữ trước ảnh.</text>
+<text x="40" y="1540" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start" >02</text>
+<text x="76" y="1540" font-size="24" fill="#0F172A" font-weight="700" text-anchor="start" >PublicButton · ba biến thể, sáu trạng thái</text>
+<text x="1638" y="1540" font-size="15" fill="#475569" font-weight="400" text-anchor="end" >Control sans · cao 44px · focus ring 2px + offset</text>
+<text x="410" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Mặc định</text>
+<text x="632" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Hover</text>
+<text x="854" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Pressed</text>
+<text x="1076" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Focus-visible</text>
+<text x="1298" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Loading</text>
+<text x="1520" y="1580" font-size="15" fill="#475569" font-weight="600" text-anchor="middle" >Disabled</text>
+<rect x="40" y="1599" width="1600" height="91" rx="8" fill="#063C2A" stroke="#CBD5E1" stroke-width="1"/>
+<text x="60" y="1632" font-size="18" fill="#FFFFFF" font-weight="700" text-anchor="start" >Amber primary</text>
+<text x="60" y="1660" font-size="14" fill="#FFFFFF" font-weight="400" text-anchor="start" >Trên forest</text>
+<rect x="310" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="410" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >Khám phá</text>
+<rect x="532" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="632" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" text-decoration="underline">Khám phá</text>
+<rect x="754" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<rect x="757.5" y="1627" width="193" height="36" rx="5" fill="none" stroke="#142219" stroke-width="2"/>
+<text x="854" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >Khám phá</text>
+<rect x="971" y="1618" width="210" height="54" rx="11" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="976" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="1076" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >Khám phá</text>
+<rect x="1198" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="1298" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >◌ Đang xử lý…</text>
+<rect x="1420" y="1623" width="200" height="44" rx="8" fill="#F5AB3D" stroke="#F5AB3D" stroke-width="1.5"/>
+<text x="1520" y="1651.0" font-size="16" fill="#142219" font-weight="600" text-anchor="middle" >⊘ Không khả dụng</text>
+<rect x="40" y="1702" width="1600" height="91" rx="8" fill="#F7F3EA" stroke="#CBD5E1" stroke-width="1"/>
+<text x="60" y="1735" font-size="18" fill="#063C2A" font-weight="700" text-anchor="start" >Forest filled</text>
+<text x="60" y="1763" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >Trên trắng / cream</text>
+<rect x="310" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="410" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Mở Zalo</text>
+<rect x="532" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="632" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" text-decoration="underline">Mở Zalo</text>
+<rect x="754" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<rect x="757.5" y="1730" width="193" height="36" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text x="854" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Mở Zalo</text>
+<rect x="971" y="1721" width="210" height="54" rx="11" fill="none" stroke="#063C2A" stroke-width="2"/>
+<rect x="976" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1076" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Mở Zalo</text>
+<rect x="1198" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1298" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >◌ Đang xử lý…</text>
+<rect x="1420" y="1726" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1520" y="1754.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >⊘ Không khả dụng</text>
+<rect x="40" y="1805" width="1600" height="91" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="60" y="1838" font-size="18" fill="#063C2A" font-weight="700" text-anchor="start" >Outlined</text>
+<text x="60" y="1866" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >Trên trắng / cream</text>
+<rect x="310" y="1829" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="410" y="1857.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Gọi điện</text>
+<rect x="532" y="1829" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="632" y="1857.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" text-decoration="underline">Gọi điện</text>
+<rect x="754" y="1829" width="200" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="854" y="1857.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" text-decoration="underline">Gọi điện</text>
+<rect x="971" y="1824" width="210" height="54" rx="11" fill="none" stroke="#063C2A" stroke-width="2"/>
+<rect x="976" y="1829" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1076" y="1857.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Gọi điện</text>
+<rect x="1198" y="1829" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1298" y="1857.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >◌ Đang xử lý…</text>
+<rect x="1420" y="1829" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1520" y="1857.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >⊘ Không khả dụng</text>
+<text x="40" y="1941" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >Loading chống gửi lặp; disabled không nhận thao tác. Không giảm opacity. Nút outlined hover/pressed chuyển forest và gạch dưới nhãn.</text>
+<text x="40" y="1968" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >Chỉ amber trên forest dùng ring trắng. Trắng/cream dùng ring forest; không đặt teal trên forest.</text>
+<text x="40" y="2020" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start" >03</text>
+<text x="76" y="2020" font-size="24" fill="#0F172A" font-weight="700" text-anchor="start" >Cùng nghiệp vụ · hai appearance</text>
+<text x="1638" y="2020" font-size="15" fill="#475569" font-weight="400" text-anchor="end" >Appearance không thay quyền, revision hay điều kiện đăng nhập</text>
+<rect x="40" y="2044" width="788" height="1123" rx="12" fill="#F7F3EA" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="2085" font-size="27" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >Công khai (G01–G04)</text>
+<text x="64" y="2117" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Serif forest · nền trắng/cream · control forest</text>
+<text x="64" y="2161" font-size="20" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >FavoriteButton</text>
+<rect x="64" y="2182" width="227" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="177.5" y="2210.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >♡ Lưu yêu thích</text>
+<rect x="309" y="2182" width="275" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="446.5" y="2210.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >♥ Đã lưu yêu thích</text>
+<rect x="64" y="2240" width="227" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="177.5" y="2268.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >◌ Đang lưu…</text>
+<rect x="309" y="2246" width="393" height="32" rx="6" fill="#FEF2F2" stroke="none" stroke-width="1"/>
+<text x="321" y="2268" font-size="15" fill="#B91C1C" font-weight="600" text-anchor="start" >Lỗi lưu · Thử lại đúng mục này</text>
+<text x="64" y="2316" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Cần customer đăng nhập để lưu; không chặn quyền xem.</text>
+<rect x="64" y="2340" width="740" height="95" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="80" y="2369" font-size="16" fill="#142219" font-weight="600" text-anchor="start" >MediaQuotaCounter · bộ đếm độc lập theo loại và nội dung</text>
+<text x="80" y="2408" font-size="18" fill="#063C2A" font-weight="600" text-anchor="start" >Bài: ảnh 0 / 10 · video 0 / 2</text>
+<text x="450" y="2408" font-size="17" fill="#063C2A" font-weight="600" text-anchor="start" >Bình luận: ảnh 0 / 5 · video 0 / 1</text>
+<rect x="64" y="2457" width="740" height="328" rx="12" fill="#FFFFFF" stroke="#063C2A" stroke-width="1"/>
+<text x="84" y="2496" font-size="23" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >GuestCommentForm</text>
+<text x="84" y="2526" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Không bắt đăng nhập để bình luận</text>
+<text x="84" y="2558" font-size="16" fill="#142219" font-weight="600" text-anchor="start" >Nội dung bình luận</text>
+<rect x="84" y="2574" width="700" height="64" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1"/>
+<text x="100" y="2602" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Tôi muốn tìm hiểu thêm về mẫu nhà này.</text>
+<text x="100" y="2625" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >Dữ liệu mẫu · giữ nội dung khi tải media thất bại.</text>
+<text x="84" y="2666" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Ảnh 0 / 5     Video 0 / 1 · cho mỗi lần gửi</text>
+<rect x="84" y="2684" width="173" height="44" rx="8" fill="#FFFFFF" stroke="#063C2A" stroke-width="1.5"/>
+<text x="170.5" y="2712.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Đính kèm</text>
+<rect x="273" y="2684" width="203" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="374.5" y="2712.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Gửi bình luận</text>
+<text x="84" y="2747" font-size="14" fill="#142219" font-weight="400" text-anchor="start" >Media: đang tải / đang kiểm tra / sử dụng được / bị chặn</text>
+<text x="84" y="2770" font-size="14" fill="#B91C1C" font-weight="400" text-anchor="start" >Vượt trần: “Tối đa 5 ảnh mỗi lần gửi” · giữ bản nháp.</text>
+<rect x="64" y="2807" width="740" height="336" rx="12" fill="#F7F3EA" stroke="#063C2A" stroke-width="1"/>
+<text x="84" y="2848" font-size="23" fill="#063C2A" font-weight="700" text-anchor="start" font-family="Georgia, &quot;Times New Roman&quot;, serif" >VerificationResponsePanel</text>
+<text x="84" y="2880" font-size="16" fill="#142219" font-weight="400" text-anchor="start" >Công trình A · revision 3 · Nhà thầu A · dữ liệu mẫu</text>
+<rect x="84" y="2900" width="700" height="78" rx="8" fill="#FFFBEB" stroke="none" stroke-width="1"/>
+<text x="100" y="2929" font-size="15" fill="#92400E" font-weight="400" text-anchor="start" >Chờ khách phản hồi · chỉ đúng tài khoản đủ điều kiện.</text>
+<text x="100" y="2954" font-size="15" fill="#92400E" font-weight="400" text-anchor="start" >Xác nhận bài/revision này, không phải nghiệm thu công trình.</text>
+<rect x="84" y="2999" width="252" height="44" rx="8" fill="#063C2A" stroke="#063C2A" stroke-width="1.5"/>
+<text x="210.0" y="3027.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Xác nhận công trình</text>
+<rect x="354" y="2999" width="221" height="44" rx="8" fill="#F7F3EA" stroke="#063C2A" stroke-width="1.5"/>
+<text x="464.5" y="3027.0" font-size="16" fill="#063C2A" font-weight="600" text-anchor="middle" >Không xác nhận</text>
+<text x="84" y="3075" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Không tick sẵn · không phản hồi thay khách.</text>
+<text x="84" y="3100" font-size="15" fill="#142219" font-weight="400" text-anchor="start" >Nội dung đổi → cần xác nhận lại theo policy.</text>
+<rect x="852" y="2044" width="788" height="1123" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="876" y="2085" font-size="27" fill="#0F172A" font-weight="700" text-anchor="start" >Quản lý</text>
+<text x="876" y="2117" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >System sans · nền trung tính · control teal</text>
+<text x="876" y="2161" font-size="20" fill="#0F172A" font-weight="700" text-anchor="start" >FavoriteButton</text>
+<rect x="876" y="2182" width="227" height="44" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+<text x="989.5" y="2210.0" font-size="16" fill="#0F766E" font-weight="600" text-anchor="middle" >♡ Lưu yêu thích</text>
+<rect x="1121" y="2182" width="275" height="44" rx="8" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
+<text x="1258.5" y="2210.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >♥ Đã lưu yêu thích</text>
+<rect x="876" y="2240" width="227" height="44" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+<text x="989.5" y="2268.0" font-size="16" fill="#0F766E" font-weight="600" text-anchor="middle" >◌ Đang lưu…</text>
+<rect x="1121" y="2246" width="393" height="32" rx="6" fill="#FEF2F2" stroke="none" stroke-width="1"/>
+<text x="1133" y="2268" font-size="15" fill="#B91C1C" font-weight="600" text-anchor="start" >Lỗi lưu · Thử lại đúng mục này</text>
+<text x="876" y="2316" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >Cần customer đăng nhập để lưu; không chặn quyền xem.</text>
+<rect x="876" y="2340" width="740" height="95" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="892" y="2369" font-size="16" fill="#0F172A" font-weight="600" text-anchor="start" >MediaQuotaCounter · bộ đếm độc lập theo loại và nội dung</text>
+<text x="892" y="2408" font-size="18" fill="#0F766E" font-weight="600" text-anchor="start" >Bài: ảnh 0 / 10 · video 0 / 2</text>
+<text x="1262" y="2408" font-size="17" fill="#0F766E" font-weight="600" text-anchor="start" >Bình luận: ảnh 0 / 5 · video 0 / 1</text>
+<rect x="876" y="2457" width="740" height="328" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="896" y="2496" font-size="23" fill="#0F172A" font-weight="700" text-anchor="start" >GuestCommentForm</text>
+<text x="896" y="2526" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >Không bắt đăng nhập để bình luận</text>
+<text x="896" y="2558" font-size="16" fill="#0F172A" font-weight="600" text-anchor="start" >Nội dung bình luận</text>
+<rect x="896" y="2574" width="700" height="64" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="912" y="2602" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Tôi muốn tìm hiểu thêm về mẫu nhà này.</text>
+<text x="912" y="2625" font-size="14" fill="#475569" font-weight="400" text-anchor="start" >Dữ liệu mẫu · giữ nội dung khi tải media thất bại.</text>
+<text x="896" y="2666" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Ảnh 0 / 5     Video 0 / 1 · cho mỗi lần gửi</text>
+<rect x="896" y="2684" width="173" height="44" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+<text x="982.5" y="2712.0" font-size="16" fill="#0F766E" font-weight="600" text-anchor="middle" >Đính kèm</text>
+<rect x="1085" y="2684" width="203" height="44" rx="8" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
+<text x="1186.5" y="2712.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Gửi bình luận</text>
+<text x="896" y="2747" font-size="14" fill="#475569" font-weight="400" text-anchor="start" >Media: đang tải / đang kiểm tra / sử dụng được / bị chặn</text>
+<text x="896" y="2770" font-size="14" fill="#B91C1C" font-weight="400" text-anchor="start" >Vượt trần: “Tối đa 5 ảnh mỗi lần gửi” · giữ bản nháp.</text>
+<rect x="876" y="2807" width="740" height="336" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="896" y="2848" font-size="23" fill="#0F172A" font-weight="700" text-anchor="start" >VerificationResponsePanel</text>
+<text x="896" y="2880" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Công trình A · revision 3 · Nhà thầu A · dữ liệu mẫu</text>
+<rect x="896" y="2900" width="700" height="78" rx="8" fill="#FFFBEB" stroke="none" stroke-width="1"/>
+<text x="912" y="2929" font-size="15" fill="#92400E" font-weight="400" text-anchor="start" >Chờ khách phản hồi · chỉ đúng tài khoản đủ điều kiện.</text>
+<text x="912" y="2954" font-size="15" fill="#92400E" font-weight="400" text-anchor="start" >Xác nhận bài/revision này, không phải nghiệm thu công trình.</text>
+<rect x="896" y="2999" width="252" height="44" rx="8" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
+<text x="1022.0" y="3027.0" font-size="16" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Xác nhận công trình</text>
+<rect x="1166" y="2999" width="221" height="44" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+<text x="1276.5" y="3027.0" font-size="16" fill="#0F766E" font-weight="600" text-anchor="middle" >Không xác nhận</text>
+<text x="896" y="3075" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Không tick sẵn · không phản hồi thay khách.</text>
+<text x="896" y="3100" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Nội dung đổi → cần xác nhận lại theo policy.</text>
+<text x="40" y="3203" font-size="16" fill="#475569" font-weight="400" text-anchor="start" >Panel công khai chỉ minh họa appearance khi đúng ngữ cảnh và quyền; không tự đưa C04 lên public. D-01–D-03 vẫn chưa chốt.</text>
+<text x="40" y="3252" font-size="16" fill="#0F766E" font-weight="700" text-anchor="start" >04</text>
+<text x="76" y="3252" font-size="24" fill="#0F172A" font-weight="700" text-anchor="start" >Ba nhãn · ba ý nghĩa riêng</text>
+<text x="1638" y="3252" font-size="15" fill="#475569" font-weight="400" text-anchor="end" >Dùng chung hai theme · màu trạng thái luôn đi cùng chữ</text>
+<rect x="40" y="3276" width="518" height="188" rx="12" fill="#F0FDFA" stroke="#CBD5E1" stroke-width="1"/>
+<text x="60" y="3308" font-size="16" fill="#475569" font-weight="600" text-anchor="start" >ContractorApprovalBadge</text>
+<text x="60" y="3345" font-size="21" fill="#0F766E" font-weight="700" text-anchor="start" >Nhà thầu được Admin duyệt</text>
+<path d="M60 3364H538" stroke="#0F766E" stroke-width="2" fill="none"/>
+<text x="60" y="3396" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Quyền đăng nhập contractor.</text>
+<text x="60" y="3422" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Không xác nhận mọi ngôi nhà.</text>
+<rect x="581" y="3276" width="518" height="188" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="601" y="3308" font-size="16" fill="#475569" font-weight="600" text-anchor="start" >PublicationStatus</text>
+<text x="601" y="3345" font-size="21" fill="#475569" font-weight="700" text-anchor="start" >Đã xuất bản</text>
+<path d="M601 3364H1079" stroke="#475569" stroke-width="2" fill="none"/>
+<text x="601" y="3396" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Có thể hiện “Chờ duyệt nội dung”.</text>
+<text x="601" y="3422" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Không chứng minh nguồn gốc/chất lượng.</text>
+<rect x="1122" y="3276" width="518" height="188" rx="12" fill="#F0FDF4" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1142" y="3308" font-size="16" fill="#475569" font-weight="600" text-anchor="start" >ProjectVerificationBadge</text>
+<text x="1142" y="3345" font-size="21" fill="#15803D" font-weight="700" text-anchor="start" >Công trình được khách xác nhận</text>
+<path d="M1142 3364H1620" stroke="#15803D" stroke-width="2" fill="none"/>
+<text x="1142" y="3396" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Chỉ bài/revision hiện hành hợp lệ.</text>
+<text x="1142" y="3422" font-size="16" fill="#0F172A" font-weight="400" text-anchor="start" >Không phải nghiệm thu, rating hay bảo lãnh.</text>
+<text x="40" y="3499" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Pending / declined / expired / revoked không dùng appearance đã xác nhận · không công khai email/số điện thoại người xác nhận.</text>
+<text x="40" y="3533" font-size="15" fill="#475569" font-weight="400" text-anchor="start" >Spacing 4–8–12–16–24–32–48 · radius 8/12 · motion 150–200ms, reduced motion · video click-to-play</text>
+<text x="1638" y="3533" font-size="15" fill="#063C2A" font-weight="700" text-anchor="end" >v0.5 / 2026-11-27</text>
+</g>
 </svg>

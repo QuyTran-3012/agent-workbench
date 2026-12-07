@@ -2,7 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { REQUIRED_ARTIFACTS, persistHandoffVerdict, verifyHandoff } from "./handoffs"
+import {
+  REQUIRED_ARTIFACTS,
+  persistHandoffVerdict,
+  verifyCanonicalHandoffOnDisk,
+  verifyHandoff,
+  writeCanonicalHandoffManifest,
+} from "./handoffs"
 import { computeSha256 } from "./artifacts"
 import { createFakeStageRunner } from "./adapters/fake"
 import { buildCodexArgv } from "./adapters/codex"
@@ -90,6 +96,7 @@ describe("verifyHandoff", () => {
   })
   it("lists required artifacts per stage", () => {
     expect(REQUIRED_ARTIFACTS.verification).toEqual(["test-report.json"])
+    expect(REQUIRED_ARTIFACTS["browser-qa"]).toEqual(["browser-report.json", "browser-qa.md"])
     expect(REQUIRED_ARTIFACTS.git).toEqual([])
     expect(REQUIRED_ARTIFACTS["ui-design"]).toEqual([
       "ux-spec.md",
@@ -97,6 +104,114 @@ describe("verifyHandoff", () => {
       "tokens.json",
       "component-spec.md",
     ])
+  })
+
+  it("V2 rejects agent canonical field overrides, legacy version 1, role mismatch, and symlinked artifacts", async () => {
+    good()
+    const base = {
+      fromRole: "developer",
+      toRole: "qa-engineer",
+      claimedChecks: { passed: 10 },
+      artifacts: [ref("implementation.md", "impl"), ref("changed-files.json", "[]")],
+    }
+    write("handoff.json", JSON.stringify({ ...base, schemaVersion: 1 }))
+    expect(
+      await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "developer" })
+    ).toMatchObject({ ok: false, reason: "canonical_override" })
+
+    write("handoff.json", JSON.stringify({ ...base, identity: { taskId: "forged" } }))
+    expect(
+      await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "developer" })
+    ).toMatchObject({ ok: false, reason: "canonical_override" })
+
+    write("handoff.json", JSON.stringify({ ...base, checks: [{ checkId: "required-1", status: "passed" }] }))
+    expect(
+      await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "developer" })
+    ).toMatchObject({ ok: false, reason: "canonical_override" })
+
+    write("handoff.json", JSON.stringify(base))
+    expect(
+      await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "auditor" })
+    ).toMatchObject({ ok: false, reason: "identity_mismatch" })
+
+    expect(
+      await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "developer" })
+    ).toMatchObject({ ok: true, schemaVersion: 2, legacy: false, verification: "platform-canonical" })
+
+    const outside = path.join(dir, "..", "outside-symlink-target.md")
+    fs.writeFileSync(outside, "impl")
+    try {
+      fs.rmSync(path.join(dir, "implementation.md"))
+      fs.symlinkSync(outside, path.join(dir, "implementation.md"))
+      expect(
+        await verifyHandoff({ stage: "implementation", outcome: ok, outputDir: dir, contractMode: "v2", expectedFromRole: "developer" })
+      ).toMatchObject({ ok: false, reason: "path_traversal" })
+    } finally {
+      fs.rmSync(outside, { force: true })
+    }
+  })
+
+  it("writes and verifies canonical V2 manifest on disk and rejects tampering", async () => {
+    good()
+    const runDir = path.join(dir, "run")
+    fs.mkdirSync(runDir, { recursive: true })
+    const hash = "a".repeat(64)
+    const commit = "1".repeat(40)
+    const written = await writeCanonicalHandoffManifest(runDir, {
+      identity: {
+        projectId: "p1",
+        taskId: "t1",
+        taskRunId: "tr1",
+        agentRunId: "ar1",
+        fromStage: "implementation",
+        toStage: "verification",
+        fromRole: "developer",
+        toRole: "qa-engineer",
+      },
+      objective: "TASK-1: Test",
+      acceptanceCriteria: ["npm test"],
+      references: { planId: "plan1", requestId: "req1" },
+      baseCommit: commit,
+      inputTreeHash: commit,
+      outputTreeHash: commit,
+      branch: "ai-office/TASK-1",
+      allowedFiles: ["src/a.ts"],
+      dependencies: [],
+      rules: [{ id: "core", version: 1, sha256: hash }],
+      resolverVersion: "1",
+      indexDigest: hash,
+      policyDigest: hash,
+      receipts: [],
+      receiptsVerified: false,
+      artifacts: [ref("implementation.md", "impl"), ref("changed-files.json", "[]")],
+      agentSupply: { claimedChecks: { testPassCount: 99 } },
+    })
+    expect(written.ok).toBe(true)
+    if (!written.ok) return
+    expect(written.manifest.checksTrust).toBe("agent-reported/unverified")
+
+    const diskOk = await verifyCanonicalHandoffOnDisk({
+      manifestDir: runDir,
+      expectedManifestSha256: written.sha256,
+      outputDir: dir,
+      expected: { taskId: "t1", taskRunId: "tr1", fromStage: "implementation", baseCommit: commit, outputTreeHash: commit },
+    })
+    expect(diskOk.ok).toBe(true)
+
+    const diskWrongHash = await verifyCanonicalHandoffOnDisk({
+      manifestDir: runDir,
+      expectedManifestSha256: "f".repeat(64),
+      outputDir: dir,
+    })
+    expect(diskWrongHash).toMatchObject({ ok: false, reason: "hash_mismatch" })
+
+    write("implementation.md", "tampered")
+    const diskTamperedArtifact = await verifyCanonicalHandoffOnDisk({
+      manifestDir: runDir,
+      expectedManifestSha256: written.sha256,
+      outputDir: dir,
+    })
+    expect(diskTamperedArtifact).toMatchObject({ ok: false, reason: "hash_mismatch" })
   })
 })
 
@@ -121,10 +236,18 @@ describe("persistHandoffVerdict", () => {
     })
     expect(id).toBe("h1")
     expect(create.mock.calls[0][0].data.status).toBe("accepted")
+    expect(create.mock.calls[0][0].data.claimedChecks).toMatchObject({
+      schemaVersion: 1,
+      verification: "unknown/unverified",
+    })
     expect(vi.mocked(recordEvent).mock.calls.slice(-2).map((c) => c[1].type)).toEqual([
       "handoff.created",
       "handoff.accepted",
     ])
+    expect(vi.mocked(recordEvent).mock.calls.at(-1)![1].payload).toMatchObject({
+      schemaVersion: 1,
+      verification: "unknown/unverified",
+    })
   })
   it("writes rejected handoff with reason", async () => {
     const create = vi.fn().mockResolvedValue({ id: "h2" })
@@ -171,8 +294,20 @@ describe("argv builders and runners", () => {
   it("codex argv uses pinned flags and stdin dash", () => {
     const a = buildCodexArgv(req())
     expect(a.slice(0, 3)).toEqual(["codex", "exec", "--json"])
-    expect(a).toContain("workspace-write")
+    expect(a).toContain("--dangerously-bypass-approvals-and-sandbox")
     expect(a.at(-1)).toBe("-")
+    const plan = buildCodexArgv({ ...req(), stage: "planning" })
+    expect(plan).toContain("workspace-write")
+    expect(plan).not.toContain("--dangerously-bypass-approvals-and-sandbox")
+  })
+  it("claude argv: execution stages get full access and the context dir; planning stays on acceptEdits", () => {
+    const exec = buildClaudeArgv({ ...req(), contextDir: path.join(dir, "ctx") })
+    expect(exec).toContain("--dangerously-skip-permissions")
+    expect(exec).not.toContain("acceptEdits")
+    expect(exec.filter((a, i) => exec[i - 1] === "--add-dir")).toEqual([path.join(dir, "out"), path.join(dir, "ctx")])
+    const plan = buildClaudeArgv({ ...req(), stage: "planning" })
+    expect(plan).toContain("acceptEdits")
+    expect(plan).not.toContain("--dangerously-skip-permissions")
   })
   it("claude argv contains --effort high as adjacent items when req() is used, with --model still present", () => {
     const a = buildClaudeArgv(req())

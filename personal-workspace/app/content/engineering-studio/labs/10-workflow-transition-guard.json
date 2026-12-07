@@ -1,0 +1,203 @@
+{
+  "labId": "lesson-10-workflow-transition-guard",
+  "lessonId": "10",
+  "title": "Giữ invariant bằng máy trạng thái workflow",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Dựa trên case workflow state machine của bài. Backend giữ trạng thái có thẩm quyền và chỉ chấp nhận chuyển trạng thái trong bảng allowed; frontend có thể ẩn nút để hỗ trợ UX. Code mô phỏng handler server tuần tự; các bước có trạng thái giữ nguyên là yêu cầu bị từ chối, không phải cạnh nghiệp vụ mới. Production còn cần authorization và kiểm soát concurrency.",
+  "code": {
+    "language": "javascript",
+    "source": "const allowed = {\n  pending: [\"assigned\"], assigned: [\"running\"],\n  running: [\"completed\", \"failed\"], completed: [], failed: []\n};\nlet status = \"pending\";\nfunction transition(next) {\n  if (!allowed[status].includes(next)) {\n    console.log(`409 INVALID_TRANSITION ${status}->${next}`);\n    return;\n  }\n  status = next;\n  console.log(`200 status=${status}`);\n}\ntransition(\"completed\");\ntransition(\"assigned\");\ntransition(\"running\");\ntransition(\"assigned\");\ntransition(\"completed\");\ntransition(\"running\");",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "2": [
+        14
+      ],
+      "3": [
+        7,
+        8,
+        9
+      ],
+      "4": [
+        15,
+        11,
+        12
+      ],
+      "5": [
+        16,
+        11,
+        12
+      ],
+      "6": [
+        17
+      ],
+      "7": [
+        7,
+        8,
+        9
+      ],
+      "8": [
+        18,
+        11,
+        12
+      ],
+      "9": [
+        19,
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "states": [
+    {
+      "id": "pending",
+      "label": "Chờ phân công"
+    },
+    {
+      "id": "assigned",
+      "label": "Đã phân công"
+    },
+    {
+      "id": "running",
+      "label": "Đang thực thi"
+    },
+    {
+      "id": "completed",
+      "label": "Hoàn tất",
+      "tone": "ok"
+    },
+    {
+      "id": "failed",
+      "label": "Thất bại",
+      "tone": "error"
+    }
+  ],
+  "initialState": "pending",
+  "transitions": [
+    {
+      "to": "assigned",
+      "event": "Phân công",
+      "from": "pending"
+    },
+    {
+      "to": "running",
+      "event": "Bắt đầu",
+      "from": "assigned"
+    },
+    {
+      "to": "completed",
+      "event": "Hoàn tất",
+      "from": "running"
+    },
+    {
+      "to": "failed",
+      "event": "Thất bại",
+      "from": "running"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Workflow bắt đầu ở pending. Bảng allowed là chính sách miền, độc lập với component React.",
+      "state": "pending",
+      "event": "Khởi tạo"
+    },
+    {
+      "seq": 2,
+      "note": "Một client gửi completed ngay khi chưa được phân công; backend sắp kiểm tra cạnh hợp lệ.",
+      "state": "pending",
+      "event": "Yêu cầu hoàn tất sớm",
+      "predict": {
+        "question": "Yêu cầu pending → completed được xử lý thế nào?",
+        "choices": [
+          "Chấp nhận vì client đã gửi completed",
+          "Từ chối và giữ pending",
+          "Tự tạo assigned rồi running"
+        ],
+        "answer": 1,
+        "explanation": "Bảng allowed chỉ cho pending → assigned. Backend phải từ chối cạnh thiếu; dữ liệu client không thể bỏ qua invariant hoặc tự sinh bước nghiệp vụ."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Guard phát hiện không có cạnh pending → completed, trả lỗi và giữ nguyên trạng thái.",
+      "state": "pending",
+      "event": "Từ chối yêu cầu sai",
+      "console": [
+        "409 INVALID_TRANSITION pending->completed"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Phân công là cạnh hợp lệ; backend cập nhật assigned.",
+      "state": "assigned",
+      "event": "Phân công",
+      "console": [
+        "200 status=assigned"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Worker bắt đầu sau khi đã được phân công; trạng thái chuyển running.",
+      "state": "running",
+      "event": "Bắt đầu",
+      "console": [
+        "200 status=running"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Một thao tác cũ yêu cầu quay lại assigned khi worker đang chạy. Chưa thực thi guard ở ảnh chụp này.",
+      "state": "running",
+      "event": "Yêu cầu quay về phân công",
+      "predict": {
+        "question": "Có nên chấp nhận running → assigned để giữ UI đồng bộ?",
+        "choices": [
+          "Có, mọi trạng thái trước đó đều hợp lệ",
+          "Không, chỉ completed hoặc failed là đích hợp lệ",
+          "Có, nếu frontend ẩn nút chạy"
+        ],
+        "answer": 1,
+        "explanation": "Chỉ các cạnh trong allowed được chấp nhận. UI đồng bộ bằng phản hồi server; ẩn nút không tạo quyền sửa trạng thái hay cạnh ngược."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Guard từ chối yêu cầu quay ngược; running được bảo toàn.",
+      "state": "running",
+      "event": "Từ chối quay ngược",
+      "console": [
+        "409 INVALID_TRANSITION running->assigned"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Hoàn tất công việc là cạnh được phép từ running.",
+      "state": "completed",
+      "event": "Hoàn tất",
+      "console": [
+        "200 status=completed"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "completed là terminal state trong mô hình. Yêu cầu chạy lại bị từ chối; nếu sản phẩm cần retry phải thiết kế attempt/vòng đời riêng.",
+      "state": "completed",
+      "event": "Từ chối mở lại trạng thái cuối",
+      "console": [
+        "409 INVALID_TRANSITION completed->running"
+      ]
+    }
+  ],
+  "assertions": [
+    "Yêu cầu pending → completed bị từ chối, trạng thái giữ pending.",
+    "Đường hợp lệ là pending → assigned → running → completed; chạy lùi không được phép.",
+    "completed không có cạnh đi ra; backend enforce invariant thay vì tin UI."
+  ]
+}

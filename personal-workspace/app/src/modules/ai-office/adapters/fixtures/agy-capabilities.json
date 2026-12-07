@@ -31,9 +31,10 @@
       "quotaCost": 0,
       "provenance": "real_capture_no_quota",
       "availableModels": [
-        { "id": "gemini-3.8-flash-high", "displayName": "Gemini 3.8 Flash (High)" },
-        { "id": "gemini-3.8-flash-medium", "displayName": "Gemini 3.8 Flash (Medium)" },
-        { "id": "gemini-3.8-flash-low", "displayName": "Gemini 3.8 Flash (Low)" },
+        { "id": "gemini-4-hydrogen-xhigh", "displayName": "Gemini 4 Hydrogen (XHigh)" },
+        { "id": "gemini-4-hydrogen-high", "displayName": "Gemini 4 Hydrogen (High)" },
+        { "id": "gemini-4-hydrogen-medium", "displayName": "Gemini 4 Hydrogen (Medium)" },
+        { "id": "gemini-4-hydrogen-low", "displayName": "Gemini 4 Hydrogen (Low)" },
         { "id": "claude-sonnet-4-6", "displayName": "Claude Sonnet 4.6 (Thinking)" },
         { "id": "claude-opus-4-6-thinking", "displayName": "Claude Opus 4.6 (Thinking)" },
         { "id": "gpt-oss-120b-medium", "displayName": "GPT-OSS 120B (Medium)" }
@@ -72,7 +73,7 @@
       "--add-dir",
       "<absolute_worktree_path>",
       "--model",
-      "gemini-3.8-flash-high",
+      "gemini-4-hydrogen-high",
       "--output-format",
       "stream-json",
       "--log-file",
@@ -89,18 +90,19 @@
       "status": "catalog_probed_execution_unverified",
       "flag": "--model <model-id>",
       "probedModels": [
-        "gemini-3.8-flash-high",
-        "gemini-3.8-flash-medium",
-        "gemini-3.8-flash-low",
+        "gemini-4-hydrogen-xhigh",
+        "gemini-4-hydrogen-high",
+        "gemini-4-hydrogen-medium",
+        "gemini-4-hydrogen-low",
         "claude-sonnet-4-6",
         "claude-opus-4-6-thinking",
         "gpt-oss-120b-medium"
       ],
-      "note": "gemini-3.8-flash-high is verified present in models list. Live generation via this model label has not been smoke tested."
+      "note": "Verified agy 1.5.17 on 2026-11-26: gemini-4-hydrogen-{low,medium,high,xhigh} present in models list."
     },
     "effortDial": {
       "status": "not_passed",
-      "note": "Verified agy 1.5.13 on 2026-11-20: --effort is rejected unless it equals the model id suffix (gemini-3.8-flash-medium + low -> conflict error) and is unsupported for models without a suffix (claude-sonnet-4-6). The adapter never passes it; pick effort via the model id.",
+      "note": "Verified agy 1.5.13 on 2026-11-20 (still applies on agy 1.5.17, 2026-11-26): --effort is rejected unless it equals the model id suffix (gemini-4-hydrogen-medium + low -> conflict error) and is unsupported for models without a suffix (claude-sonnet-4-6). The adapter never passes it; pick effort via the model id.",
       "flag": "--effort <level>",
       "allowedValues": [
         "low",
@@ -132,7 +134,7 @@
       {
         "type": "session_init",
         "conversation_id": "simulated-agy-conv-202",
-        "model": "gemini-3.8-flash-high"
+        "model": "gemini-4-hydrogen-high"
       },
       {
         "type": "model_delta",

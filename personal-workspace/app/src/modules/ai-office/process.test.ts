@@ -1,11 +1,20 @@
+import { EventEmitter } from "node:events"
 import { describe, it, expect, vi } from "vitest"
-import { spawn as realSpawn } from "node:child_process"
+import { spawn as realSpawn, execFile } from "node:child_process"
+import { CAPABILITIES, actionDigest, buildPermissionSnapshot, type PermissionGuard, type PermissionState, type PlatformAction } from "./execution-permissions"
+
+vi.mock("node:child_process", async (original) => {
+  const actual = await original<typeof import("node:child_process")>()
+  return { ...actual, spawn: vi.fn(actual.spawn), execFile: vi.fn(actual.execFile) }
+})
 import fs from "node:fs"
 import os from "node:os"
 import {
   buildSanitizedEnvironment,
   runSecureProcess,
+  withStageProcessPermission,
   runHostCommand,
+  runNodeScript,
   killOwnedProcessTree,
 } from "./process"
 
@@ -40,6 +49,28 @@ describe("ai-office process wrapper", () => {
       // Allowed safe variables must be preserved/updated
       expect(sanitized.NODE_ENV).toBe("production")
       expect(sanitized.PATH).toBeDefined()
+    } finally {
+      process.env = originalEnv
+    }
+  })
+
+  it("passes BROWSER_QA_BASE_URL and BROWSER_QA_PORT, while stripping names containing SECRET", () => {
+    const originalEnv = { ...process.env }
+    process.env.BROWSER_QA_BASE_URL = "http://localhost:3000"
+    process.env.BROWSER_QA_PORT = "3000"
+    process.env.BROWSER_QA_PORT_SECRET = "leak-1"
+
+    try {
+      const sanitized = buildSanitizedEnvironment({
+        BROWSER_QA_BASE_URL: "http://localhost:4000",
+        BROWSER_QA_PORT: "4000",
+        BROWSER_QA_SECRET_TOKEN: "leak-2",
+      })
+
+      expect(sanitized.BROWSER_QA_BASE_URL).toBe("http://localhost:4000")
+      expect(sanitized.BROWSER_QA_PORT).toBe("4000")
+      expect(sanitized.BROWSER_QA_PORT_SECRET).toBeUndefined()
+      expect(sanitized.BROWSER_QA_SECRET_TOKEN).toBeUndefined()
     } finally {
       process.env = originalEnv
     }
@@ -91,6 +122,15 @@ describe("runHostCommand", () => {
     const r = await runHostCommand("git", ["--version"], { cwd: process.cwd() })
     expect(r.exitCode).toBe(0)
     expect(r.stdout).toContain("git version")
+  })
+
+  it("passes input to child stdin", async () => {
+    const r = await runHostCommand("git", ["hash-object", "--stdin"], {
+      cwd: process.cwd(),
+      input: "hello",
+    })
+    expect(r.exitCode).toBe(0)
+    expect(r.stdout.trim()).toBe("b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0")
   })
 })
 
@@ -164,5 +204,75 @@ describe("killOwnedProcessTree", () => {
   it("returns not_owned for an unknown run", async () => {
     const db = { aiOfficeAgentRun: { findUnique: vi.fn().mockResolvedValue(null) } }
     expect(await killOwnedProcessTree(db, "nope")).toBe("not_owned")
+  })
+})
+
+describe("platform authorization before spawn", () => {
+  function guarded(command = process.execPath, args: string[] = ["--version"]) {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p", taskId: "t", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshot = buildPermissionSnapshot({ identity: { projectId: "p", taskId: "t", actorId: "human", stage: "setup", role: "platform" }, requested: [...CAPABILITIES], system: CAPABILITIES, project: CAPABILITIES, role: CAPABILITIES, task: CAPABILITIES, state })
+    const action: PlatformAction = { capability: "start", action: "platform.start", target: "/worktree", command, args, cwd: "/worktree" }
+    state.grants.push({ schemaVersion: 1, ...snapshot.identity, grantId: "g", capability: action.capability, action: action.action, target: action.target, actionDigest: actionDigest(snapshot, action), expiresAt: "2099-01-01T00:00:00Z" })
+    const guard: PermissionGuard = { snapshot, action, readCurrent: vi.fn(async () => state) }
+    return { state, guard }
+  }
+  it.each(["missing", "expired", "revoked", "changed-argv", "changed-cwd", "changed-target"])("does not spawn a %s action", async (kind) => {
+    const { state, guard } = guarded()
+    if (kind === "missing") state.grants = []
+    if (kind === "expired") state.grants[0].expiresAt = "2000-01-01T00:00:00Z"
+    if (kind === "revoked") state.revoked.push("g")
+    if (kind === "changed-target") guard.action = { ...guard.action, target: "/production" }
+    const spawnFn = vi.fn()
+    await expect(runSecureProcess({ command: process.execPath, args: kind === "changed-argv" ? ["-e", "evil()"] : ["--version"], cwd: kind === "changed-cwd" ? "/other" : "/worktree", spawnFn, permissionGuard: guard })).rejects.toThrow(/Permission denied/)
+    expect(spawnFn).not.toHaveBeenCalled()
+  })
+  it("blocks host git/docker before binary discovery and blocks node scripts before spawn", async () => {
+    vi.mocked(execFile).mockClear()
+    vi.mocked(realSpawn).mockClear()
+    const { state, guard } = guarded()
+    state.grants = []
+    for (const binary of ["git", "docker"] as const) {
+      await expect(runHostCommand(binary, ["--version"], { cwd: "/worktree", permissionGuard: guard })).rejects.toThrow(/Permission denied/)
+    }
+    await expect(runNodeScript("npm-cli.js", ["run", "test"], { cwd: "/worktree", permissionGuard: guard })).rejects.toThrow(/Permission denied/)
+    expect(execFile).not.toHaveBeenCalled()
+    expect(realSpawn).not.toHaveBeenCalled()
+  })
+  it("rechecks revocation rather than trusting a previously authorized effective array", async () => {
+    const { state, guard } = guarded()
+    state.revoked.push("g")
+    const spawnFn = vi.fn()
+    await expect(runSecureProcess({ command: process.execPath, args: ["--version"], cwd: "/worktree", spawnFn, permissionGuard: guard })).rejects.toThrow(/current grant/)
+    expect(guard.readCurrent).toHaveBeenCalledOnce()
+    expect(spawnFn).not.toHaveBeenCalled()
+  })
+})
+
+describe("stage permission propagation through unchanged adapters", () => {
+  it.each(["active", "revoked", "changed-binary", "changed-argv", "changed-cwd"])("rechecks %s at the actual agent spawn", async (kind) => {
+    const state: PermissionState = { policy: { schemaVersion: 1, projectId: "p", taskId: "t", actorId: "human", project: [...CAPABILITIES], task: [...CAPABILITIES] }, grants: [], revoked: [] }
+    const snapshot = buildPermissionSnapshot({ identity: { projectId: "p", taskId: "t", actorId: "human", stage: "implementation", role: "developer" }, requested: ["start"], system: CAPABILITIES, project: CAPABILITIES, role: CAPABILITIES, task: CAPABILITIES, state })
+    const action: PlatformAction = { capability: "start", action: "stage.start", target: "/worktree", command: "node", args: ["--version"], cwd: "/worktree" }
+    state.grants.push({ schemaVersion: 1, ...snapshot.identity, grantId: "g", capability: action.capability, action: action.action, target: action.target, actionDigest: actionDigest(snapshot, action), expiresAt: "2099-01-01T00:00:00Z" })
+    const readCurrent = vi.fn(async () => state)
+    const spawnFn = vi.fn(() => {
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { on: vi.fn(), end: vi.fn() } })
+      queueMicrotask(() => { child.stdout.emit("data", "mock stdout"); child.emit("close", 0) })
+      return child as never
+    })
+    const result = withStageProcessPermission({ snapshot, action, readCurrent }, "node", async () => {
+      await Promise.resolve() // the adapter resolves its binary and reads the prompt here
+      if (kind === "revoked") state.revoked.push("g")
+      return runSecureProcess({ command: kind === "changed-binary" ? "/bin/docker" : process.execPath,
+        args: kind === "changed-argv" ? ["-e", "evil()"] : ["--version"], cwd: kind === "changed-cwd" ? "/other" : "/worktree", spawnFn })
+    })
+    if (kind === "active") {
+      await expect(result).resolves.toMatchObject({ exitCode: 0, stdout: "mock stdout" })
+      expect(spawnFn).toHaveBeenCalledExactlyOnceWith(process.execPath, ["--version"], expect.objectContaining({ shell: false, cwd: "/worktree" }))
+    } else {
+      await expect(result).rejects.toThrow(/Permission denied/)
+      expect(spawnFn).not.toHaveBeenCalled()
+    }
+    if (kind === "revoked") expect(readCurrent).toHaveBeenCalledOnce()
   })
 })

@@ -1,0 +1,8 @@
+gpu_venv/
+models/
+.venv/
+**/__pycache__/
+*.log
+*.bat
+tests/
+docs/

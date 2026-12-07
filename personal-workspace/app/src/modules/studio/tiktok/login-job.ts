@@ -55,16 +55,25 @@ async function launch(profileDir: string, visible: boolean): Promise<BrowserCont
     headless: false,
     locale: "vi-VN",
     viewport: { width: 1280, height: 800 },
-    args: ["--lang=vi-VN", ...(visible ? ["--window-position=80,60"] : ["--window-position=-32000,-32000"])],
+    args: ["--lang=vi-VN", "--no-first-run", "--disable-session-crashed-bubble", "--hide-crash-restore-bubble", ...(visible ? ["--window-position=80,60"] : ["--window-position=-32000,-32000"])],
   })
 }
 
-async function detect(context: BrowserContext, navigate = true): Promise<SessionState> {
+/** Max wait for the logged-in nav to render: a one-shot check needs patience, the login poll retries anyway. */
+const NAV_WAIT_CHECK_MS = 20_000
+const NAV_WAIT_POLL_MS = 5_000
+
+async function detect(context: BrowserContext, navigate = true, navWaitMs = NAV_WAIT_POLL_MS): Promise<SessionState> {
   const page = context.pages()[0] ?? await context.newPage()
   if (navigate) await page.goto(HOME_URL, { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => {})
-  await page.waitForTimeout(3_000)
   const authenticatedNav = page.locator(AUTHENTICATED_NAV_SELECTOR).first()
-  if (await authenticatedNav.isVisible().catch(() => false)) return "ok"
+  // Wait for the SPA to render instead of a fixed sleep; a slow network no longer reads as "expired".
+  try {
+    await authenticatedNav.waitFor({ state: "visible", timeout: navWaitMs })
+    return "ok"
+  } catch (error) {
+    if (isBrowserClosedError(error)) throw error
+  }
   const text = (await page.locator("body").innerText().catch(() => "")).toLowerCase()
   // Challenge first: a CAPTCHA on /login must hand off to the user, not read as expired.
   if (/captcha|security check|verify|2-step verification/.test(text)) return "challenge"
@@ -113,7 +122,7 @@ export async function runTikTokCheckJob(ctx: TikTokJobContext): Promise<{ sessio
     context = await launch(tiktokProfileDir(ctx.job.userId, accountId), false)
     let state: SessionState
     try {
-      state = await detect(context)
+      state = await detect(context, true, NAV_WAIT_CHECK_MS)
     } catch (error) {
       if (!isBrowserClosedError(error)) throw error
       await ctx.log("Chrome TikTok đã đóng; đã hủy tác vụ kiểm tra")

@@ -45,7 +45,7 @@ describe("AiOfficeRolesPage", () => {
           stage: "implementation",
           role: "developer",
           cli: "agy",
-          model: "gemini-3.8-flash-high",
+          model: "gemini-4-hydrogen-high",
           effort: "high",
           skills: ["shadcn"],
           permissions: {},
@@ -86,6 +86,6 @@ describe("AiOfficeRolesPage", () => {
 
     expect(html).toContain("Bảng gán Vai trò &amp; CLI")
     expect(html).toContain("developer")
-    expect(html).toContain("gemini-3.8-flash-high")
+    expect(html).toContain("gemini-4-hydrogen-high")
   })
 })

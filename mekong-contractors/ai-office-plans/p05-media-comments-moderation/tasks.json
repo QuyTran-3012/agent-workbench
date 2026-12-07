@@ -1,0 +1,245 @@
+[
+  {
+    "key": "TASK-501",
+    "title": "P05-A · Storage, upload stream và vòng đời media",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [],
+    "description": "Asset pipeline stream vào storage put/get local /data/media, real content-type/codec/size/duration validation, slot/byte reservation nguyên tử và private read kiểm quyền. Browser-only ảnh 1920 px webp/jpg~80% bỏ EXIF/GPS và poster; mp4 H.264≤ 30 giây≤ 25 MB, không ffmpeg/sharp server/MinIO/transcode. Quota 500 MB/contractor, tổng 10 GB, warning 80%/block 100%, 30 file/giờ/account; guest không ép login. Job pg-boss concurrency 1 giữ deleted media 30 ngày, dọn incomplete 24 h; lỗi upload giữ phần nhập. Không queue duyệt nội dung; processing chỉ validation kỹ thuật. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P01-B; schema tuần tự sau P04-A. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Sửa shared schema.prisma cùng typed Prisma client, chỉ tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p05_a khi có schema delta; không có delta thì bỏ migration, đặc biệt TASK-201/601. Chạy db:generate/db:status/test:integration. Cấm sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã có hay migration_lock.toml. Trước Start schema phải chờ P04-A (TASK-401) merge vào mekong-contractors; không hai task sửa schema song song. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Admin chỉ có thêm Gỡ xác thực, không xác thực thay khách: reason bắt buộc, transaction chuyển verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit, queue email cho contractor và verifier. Sau revoke contractor được mời email khác hoặc mời lại cùng khách trên record postId cũ; liên hệ hai bên ngoài app qua email/phone, không chat và không SLA. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/assets/",
+      "mekong-contractors/app/src/app/api/v1/assets/",
+      "mekong-contractors/app/src/app/api/v1/guest-upload-intents/",
+      "mekong-contractors/app/worker/outbox/",
+      "mekong-contractors/app/tests/p05-a.test.ts",
+      "mekong-contractors/app/tests/db/p05-a.test.ts",
+      "mekong-contractors/app/prisma/schema.prisma",
+      "mekong-contractors/app/prisma/migrations/",
+      "mekong-contractors/app/src/server/storage/",
+      "mekong-contractors/app/src/components/media-processing/",
+      "mekong-contractors/app/worker/main.ts",
+      "mekong-contractors/app/worker/lifecycle/",
+      "mekong-contractors/app/package.json",
+      "mekong-contractors/app/package-lock.json",
+      "mekong-contractors/app/tests/e2e/p05-media-processing.spec.ts",
+      "mekong-contractors/app/tests/db/p05-quota-retention.test.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:migrate -- --name p05_a",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run db:status",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
+      "npm --prefix mekong-contractors/app run test -- tests/p05-a.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p05-a.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-media-processing.spec.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p05-quota-retention.test.ts"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "Hạ tầng storage/stream/quota/lifecycle và helper browser xử lý media không dựng màn; Verification chạy spec browser helper, Security kiểm upload và quyền file.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-502",
+    "title": "P05-B · Guest comment, report và hậu kiểm API",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "high",
+    "dependencies": [
+      "TASK-501"
+    ],
+    "description": "Guest draft/ticket/comment không login, quota 5/1 mỗi submission và media tách gallery; comment hợp lệ hiện ngay. Thêm public report bài/comment và Admin report list/hide có lý do/audit; không pre-approval queue, không tự biến comment thành xác minh. Kiểm hidden-post race, submit replay và private file read; hạch toán qua asset service đã bàn giao. Mở requirements.md, architecture.md, acceptance.md, plan.md; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P04-A, P05-A; schema tuần tự sau P04-B. Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. Sửa shared schema.prisma cùng typed Prisma client, chỉ tạo đúng một migration mới qua npm --prefix mekong-contractors/app run db:migrate -- --name p05_b khi có schema delta; không có delta thì bỏ migration, đặc biệt TASK-201/601. Chạy db:generate/db:status/test:integration. Cấm sửa, đổi tên hoặc xóa bất kỳ thư mục migration đã có hay migration_lock.toml. Trước Start schema phải chờ P04-B (TASK-402) merge vào mekong-contractors; không hai task sửa schema song song. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Admin chỉ có thêm Gỡ xác thực, không xác thực thay khách: reason bắt buộc, transaction chuyển verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit, queue email cho contractor và verifier. Sau revoke contractor được mời email khác hoặc mời lại cùng khách trên record postId cũ; liên hệ hai bên ngoài app qua email/phone, không chat và không SLA. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi. D-01 đã duyệt 2026-11-27: thêm Report reason Tranh chấp xác thực (đề xuất code verification_dispute) vào model/validation/read DTO; dùng API Báo cáo có sẵn. Backend resolve post từ report, không tin postId client; P05 chỉ tạo/list report, không ghi trạng thái verification. Kiểm reason được lưu/đọc và scope đúng bài trong tests/db/p05-b.test.ts.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/modules/guest-contribution/",
+      "mekong-contractors/app/src/modules/moderation/",
+      "mekong-contractors/app/src/app/api/v1/posts/[id]/comments/",
+      "mekong-contractors/app/src/app/api/v1/posts/[id]/comment-drafts/",
+      "mekong-contractors/app/src/app/api/v1/admin/post-decisions/",
+      "mekong-contractors/app/src/app/api/v1/admin/comment-decisions/",
+      "mekong-contractors/app/tests/p05-b.test.ts",
+      "mekong-contractors/app/tests/db/p05-b.test.ts",
+      "mekong-contractors/app/prisma/schema.prisma",
+      "mekong-contractors/app/prisma/migrations/",
+      "mekong-contractors/app/src/app/api/v1/reports/",
+      "mekong-contractors/app/src/app/api/v1/admin/reports/"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run db:migrate -- --name p05_b",
+      "npm --prefix mekong-contractors/app run db:generate",
+      "npm --prefix mekong-contractors/app run db:status",
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
+      "npm --prefix mekong-contractors/app run test -- tests/p05-b.test.ts",
+      "npm --prefix mekong-contractors/app run test -- tests/db/p05-b.test.ts",
+      "npm --prefix mekong-contractors/app run test:integration"
+    ],
+    "workflow": "backend-feature",
+    "requiresUi": false,
+    "touchesBackend": true,
+    "workflowReason": "API/persistence/policy/worker hoặc hạ tầng và E2E release; cần Verification và Security, không dựng màn hình.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "security": {
+        "documents": [
+          "architecture.md",
+          "requirements.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    }
+  },
+  {
+    "key": "TASK-503",
+    "title": "P05-C · Bình luận công khai và Admin xử lý báo cáo",
+    "phase": "implementation",
+    "assignedRole": "developer",
+    "priority": "medium",
+    "dependencies": [
+      "TASK-502"
+    ],
+    "description": "G03 guest form/comment list/report, quota 5/1 và browser xử lý media theo MEDIA-01, lỗi giữ draft; A02 danh sách báo cáo rồi Admin ẩn bài/comment. Gửi hợp lệ hiện ngay, file validating không giả usable; không màn chờ Admin duyệt trước. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Admin chỉ có thêm Gỡ xác thực, không xác thực thay khách: reason bắt buộc, transaction chuyển verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit, queue email cho contractor và verifier. Sau revoke contractor được mời email khác hoặc mời lại cùng khách trên record postId cũ; liên hệ hai bên ngoài app qua email/phone, không chat và không SLA. Mở requirements.md, architecture.md, acceptance.md, plan.md, ux-spec.md, component-spec.md, design-spec.md và ảnh nguồn; nguồn chuẩn mekong-contractors/docs/README.md (quyết định 2026-11-27), docs/business-flow.md §4.2, docs/access-and-content.md, software-architecture.md, system-design.md và ai-office-plan.md §3. Chờ task/đầu vào: P03-C, P05-B, P07-A (API gỡ xác thực). Task khác plan phải COMPLETED và đã merge vào nhánh tích hợp mekong-contractors trước Start; chỉ deps cùng plan ghi trong JSON. DS-01 đã duyệt 2026-11-27, áp mức kiểm FE đã chốt. Wireframes đã duyệt (UI-01, 2026-11-27), gồm G04 theo D-03, là nguồn so sánh; Browser QA vẫn liệt kê mọi độ lệch. Browser QA chụp ~1440 px/~390 px, so nguồn và liệt kê từng lệch. Tranh chấp xác thực đã duyệt 2026-11-27: dùng Báo cáo với reason Tranh chấp xác thực, Admin xử lý tại A02/A04, không màn mới. Admin chỉ có thêm Gỡ xác thực, không xác thực thay khách: reason bắt buộc, transaction chuyển verification revoked + bài Đã xong chưa xác thực + VerificationEvent/audit, queue email cho contractor và verifier. Sau revoke contractor được mời email khác hoặc mời lại cùng khách trên record postId cũ; liên hệ hai bên ngoài app qua email/phone, không chat và không SLA. TECH-01/MEDIA-01 đã chốt, áp topology/quota/codec trong requirements.md; không mở lại cổng quyết định. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file app trong allowlist khi task thực thi. TASK-503 sở hữu G03 ReportForm option Tranh chấp xác thực và nút Gỡ xác thực trong A04 thuộc A02, yêu cầu lý do, gọi API TASK-701 đã merge, xác nhận kết quả/nhật ký/email queued. Không màn/route mới. P07-C không sửa file Admin. Nút này chưa có trong A04 wireframe đã duyệt, so theo chữ UI/UX + Design System. E2E trong tests/e2e/p05-c.spec.ts có case admin revokes verification after dispute report. DS-01 đã duyệt 2026-11-27: giữ tokens Design System v0.5; public G00–G04 forest/amber, heading Georgia; quản lý teal #0F766E và neutral. Mỗi task FE kiểm WCAG AA 4.5:1 cho chữ thường, 3:1 cho chữ lớn và viền/focus UI; axe qua @axe-core/playwright trong spec E2E đang sở hữu, fail serious/critical; Tab tới mọi control khả dụng, focus ring rõ; screenshot khoảng 1440/390 và liệt kê mọi độ lệch. Không screen-reader testing hoặc audit thủ công toàn site trong đợt này. Trong chính tests/e2e/p05-c.spec.ts, thêm case tên axe serious-critical dùng AxeBuilder.withTags(wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa), chạy theo role/fixture thật trên mọi route browserQa; fail nếu violations có impact serious hoặc critical, không quét trang redirect login thay nội dung được giao. Độ tương phản và Tab/focus cũng kiểm theo DS-01 đã duyệt 2026-11-27, không coi axe thay kiểm tay. Dependency @axe-core/playwright do TASK-201 bàn giao; phải có trên nhánh mekong-contractors trước Start FE.",
+    "allowedFiles": [
+      "mekong-contractors/app/src/app/contractors/[id]/posts/[postId]/page.tsx",
+      "mekong-contractors/app/src/app/admin/posts/",
+      "mekong-contractors/app/src/app/admin/comments/",
+      "mekong-contractors/app/src/components/guest-comments/",
+      "mekong-contractors/app/src/components/admin-moderation/",
+      "mekong-contractors/app/tests/p05-c.test.ts",
+      "mekong-contractors/app/tests/e2e/p05-c.spec.ts",
+      "mekong-contractors/app/tests/e2e/fixtures/p05-c.ts"
+    ],
+    "verification": [
+      "npm --prefix mekong-contractors/app run lint",
+      "npm --prefix mekong-contractors/app run typecheck",
+      "npm --prefix mekong-contractors/app run test",
+      "npm --prefix mekong-contractors/app run test -- tests/p05-c.test.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-c.spec.ts",
+      "npm --prefix mekong-contractors/app run test:e2e -- tests/e2e/p05-c.spec.ts --grep \"axe serious-critical\""
+    ],
+    "workflow": "frontend-implementation",
+    "requiresUi": true,
+    "touchesBackend": false,
+    "workflowReason": "Triển khai màn/component từ nguồn thiết kế của plan, kiểm browser thật; không thêm use case/API server trong task FE.",
+    "stageContext": {
+      "implementation": {
+        "documents": [
+          "requirements.md",
+          "architecture.md",
+          "acceptance.md",
+          "plan.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "design-spec.md"
+        ]
+      },
+      "verification": {
+        "documents": [
+          "acceptance.md",
+          "requirements.md",
+          "architecture.md"
+        ]
+      },
+      "final-review": {
+        "documents": [
+          "plan.md",
+          "acceptance.md",
+          "requirements.md"
+        ]
+      },
+      "browser-qa": {
+        "documents": [
+          "design-spec.md",
+          "ux-spec.md",
+          "component-spec.md",
+          "acceptance.md"
+        ]
+      }
+    },
+    "verificationScripts": {
+      "appDir": "mekong-contractors/app",
+      "scripts": [
+        "lint",
+        "typecheck"
+      ]
+    },
+    "browserQa": {
+      "appDir": "mekong-contractors/app",
+      "routes": [
+        "/contractors/fixture-contractor-approved-001/posts/fixture-post-001",
+        "/admin/posts",
+        "/admin/comments"
+      ]
+    }
+  }
+]

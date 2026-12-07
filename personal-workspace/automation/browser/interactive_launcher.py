@@ -45,6 +45,8 @@ def main() -> int:
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-blink-features=AutomationControlled",
+            "--disable-session-crashed-bubble",
+            "--hide-crash-restore-bubble",
             args.url,
         ]
         proc = subprocess.Popen(cmd)

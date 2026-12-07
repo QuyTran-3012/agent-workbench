@@ -1,0 +1,295 @@
+{
+  "lessonId": "01",
+  "title": "JavaScript nền tảng: từ khái niệm đến xử lý lỗi",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "single",
+      "prompt": "Khi gọi một hàm JavaScript, môi trường thực thi nào được tạo cho lần gọi đó?",
+      "choices": [
+        "Một function execution context",
+        "Một global execution context mới",
+        "Tái sử dụng duy nhất context đã tạo lúc khai báo hàm",
+        "Một execution context dùng chung cho mọi lần gọi cùng hàm"
+      ],
+      "answer": 0,
+      "explanation": "Mỗi lần gọi hàm tạo một function execution context. Global execution context gắn với chương trình, không được tạo lại cho từng lần gọi hàm.",
+      "id": "01-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: ngữ cảnh thực thi.",
+      "accepted": [
+        "execution context"
+      ],
+      "explanation": "Execution context là môi trường thực thi một đoạn code. Call stack là cấu trúc lưu các context đang hoạt động, không phải tên của một context.",
+      "id": "01-q02"
+    },
+    {
+      "kind": "single",
+      "prompt": "Call stack quản lý các lời gọi hàm theo thứ tự nào?",
+      "choices": [
+        "FIFO: frame vào trước được lấy ra trước",
+        "LIFO: frame vào sau được xử lý trước",
+        "Theo thứ tự khai báo hàm trong file, bất kể thứ tự gọi",
+        "Frame của hàm gọi được lấy ra ngay khi hàm con bắt đầu"
+      ],
+      "answer": 1,
+      "explanation": "Call stack dùng LIFO nên frame của hàm vừa được gọi nằm trên cùng. FIFO là đặc trưng của hàng đợi, không phải ngăn xếp lời gọi.",
+      "id": "01-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: ngăn xếp lời gọi.",
+      "accepted": [
+        "call stack",
+        "call-stack"
+      ],
+      "explanation": "Call stack là ngăn xếp quản lý các frame lời gọi. Task queue là hàng đợi công việc, không phải ngăn xếp.",
+      "id": "01-q04"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp khi mô tả JavaScript.",
+      "choices": [
+        "A function create an execution context.",
+        "A function creates an execution context.",
+        "A function creating an execution context.",
+        "A function are create an execution context."
+      ],
+      "answer": 1,
+      "explanation": "Present Simple dùng Subject + Verb(s/es) + Object; chủ ngữ số ít A function cần creates. Create thiếu đuôi s, còn creating đứng một mình không tạo vị ngữ hoàn chỉnh.",
+      "id": "01-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Với đoạn `console.log(value); var value = 7;`, giá trị nào được in?",
+      "choices": [
+        "7",
+        "null",
+        "undefined",
+        "ReferenceError"
+      ],
+      "answer": 2,
+      "explanation": "Binding của var được khởi tạo là undefined trước khi chạy lệnh gán. Giá trị 7 chỉ có sau dòng gán nên không thể được in ở dòng trước đó.",
+      "id": "01-q06"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: phạm vi của biến.",
+      "accepted": [
+        "scope"
+      ],
+      "explanation": "Scope nói về nơi một binding có thể được truy cập. Closure là khả năng hàm giữ truy cập outer bindings, không phải chính phạm vi.",
+      "id": "01-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "Đọc một biến let trong cùng scope trước khi biến được khởi tạo gây ra điều gì?",
+      "choices": [
+        "Nhận undefined như var",
+        "Nhận giá trị của let cùng tên ở outer scope, bỏ qua let chưa khởi tạo",
+        "Nhận giá trị ở dòng khởi tạo vì khai báo được hoist",
+        "Ném ReferenceError do Temporal Dead Zone"
+      ],
+      "answer": 3,
+      "explanation": "Binding let chưa được khởi tạo nằm trong Temporal Dead Zone nên việc đọc ném ReferenceError. Let trong scope hiện tại che tên cùng tên ở outer scope ngay cả khi chưa khởi tạo; nó không cho phép tra cứu xuyên ra ngoài để tránh lỗi.",
+      "id": "01-q08"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: cơ chế thiết lập khai báo trước thực thi.",
+      "accepted": [
+        "hoisting"
+      ],
+      "explanation": "Hoisting mô tả việc thiết lập declaration trước khi thực thi các câu lệnh. Initialization là bước khởi tạo giá trị, không đồng nghĩa mọi khai báo đều dùng được ngay.",
+      "id": "01-q09"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp khi mô tả JavaScript.",
+      "choices": [
+        "The call stack store execution frames.",
+        "The call stack storing execution frames.",
+        "The call stack stores execution frames.",
+        "The call stack are stores execution frames."
+      ],
+      "answer": 2,
+      "explanation": "Theo Present Simple, chủ ngữ số ít The call stack đi với stores. Store thiếu s; are stores ghép sai trợ động từ và dạng động từ.",
+      "id": "01-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Khi không tìm thấy một tên biến trong scope hiện tại, JavaScript tra cứu tiếp ở đâu?",
+      "choices": [
+        "Các lexical outer scopes",
+        "Local scope của hàm đã gọi hàm hiện tại, dù không bao ngoài nó",
+        "Các block scope cùng cấp trong cùng hàm",
+        "Prototype chain của object được truyền làm this"
+      ],
+      "answer": 0,
+      "explanation": "Scope chain đi ra các lexical outer scopes được xác định theo vị trí viết code. Nó không chọn scope của hàm gọi theo thứ tự chạy.",
+      "id": "01-q11"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: liên kết biến.",
+      "accepted": [
+        "binding"
+      ],
+      "explanation": "Binding liên kết một tên với giá trị hoặc vùng lưu giá trị. Reference là tham chiếu đến đối tượng, không phải thuật ngữ chỉ liên kết tên biến.",
+      "id": "01-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Trong JavaScript, class chia sẻ các method thông thường giữa các instance chủ yếu nhờ cơ chế nào?",
+      "choices": [
+        "Sao chép toàn bộ method vào mỗi instance",
+        "Prototype chain",
+        "Closure riêng được constructor tạo cho mỗi instance",
+        "Class tự biến mọi method thành static method dùng chung"
+      ],
+      "answer": 1,
+      "explanation": "Các method thông thường của class nằm trên prototype và được tra cứu qua prototype chain. Class field arrow là trường hợp tạo hàm riêng cho instance, không phải cơ chế chia sẻ method thông thường.",
+      "id": "01-q13"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: nguyên mẫu trong cơ chế chia sẻ thuộc tính JavaScript.",
+      "accepted": [
+        "prototype"
+      ],
+      "explanation": "Prototype là đối tượng tham gia chuỗi tra cứu thuộc tính. Class là cú pháp xây trên cơ chế đó, không phải bản dịch của nguyên mẫu.",
+      "id": "01-q14"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp khi mô tả JavaScript.",
+      "choices": [
+        "A closure retain access to outer bindings.",
+        "A closure retains access to outer bindings.",
+        "A closure retaining access to outer bindings.",
+        "A closure are retain access to outer bindings."
+      ],
+      "answer": 1,
+      "explanation": "Present Simple cần retains với chủ ngữ số ít A closure. Retain không hòa hợp chủ ngữ, còn retaining cần cấu trúc khác để tạo thành câu hoàn chỉnh.",
+      "id": "01-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một hàm được outer trả về vẫn đọc được biến của outer sau khi outer kết thúc. Giải thích nào đúng?",
+      "choices": [
+        "Outer phải còn nằm trên call stack",
+        "Biến đã được tự động chuyển thành global",
+        "Closure giữ quyền truy cập lexical binding còn được tham chiếu",
+        "Mọi local variable của mọi hàm đều sống mãi"
+      ],
+      "answer": 2,
+      "explanation": "Closure duy trì quyền truy cập lexical binding còn cần dùng. Điều này không yêu cầu toàn bộ stack frame của outer tiếp tục nằm trên call stack.",
+      "id": "01-q16"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: bao đóng.",
+      "accepted": [
+        "closure"
+      ],
+      "explanation": "Closure giữ quyền truy cập môi trường từ vựng của hàm. Scope chỉ phạm vi tra cứu tên, không diễn tả đầy đủ khả năng giữ truy cập sau khi outer kết thúc.",
+      "id": "01-q17"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một regular method dùng this bị tách ra rồi gọi như callback trần và mất receiver. Cách sửa phù hợp là gì?",
+      "choices": [
+        "Destructure method ra biến rồi truyền biến đó làm callback",
+        "Gọi method.call(null) để khôi phục receiver gốc",
+        "Bọc regular method đã tách trong arrow: () => detachedMethod()",
+        "Bind method với receiver hoặc dùng wrapper arrow gọi qua receiver"
+      ],
+      "answer": 3,
+      "explanation": "Bind cố định receiver cho regular function, còn wrapper gọi qua object gốc giữ đúng cách gọi method. Arrow chỉ gọi detachedMethod() không khôi phục receiver đã mất của regular function bên trong.",
+      "id": "01-q18"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: tham chiếu.",
+      "accepted": [
+        "reference"
+      ],
+      "explanation": "Reference là tham chiếu giúp truy cập đối tượng. Binding là liên kết tên biến; hai khái niệm liên quan nhưng không cùng nghĩa.",
+      "id": "01-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp khi mô tả JavaScript.",
+      "choices": [
+        "Arrow functions captures lexical this.",
+        "Arrow functions capturing lexical this.",
+        "Arrow functions is capture lexical this.",
+        "Arrow functions capture lexical this."
+      ],
+      "answer": 3,
+      "explanation": "Present Simple dùng động từ nguyên mẫu capture với chủ ngữ số nhiều Arrow functions. Captures chỉ phù hợp chủ ngữ ngôi ba số ít; is capture cũng sai cấu trúc.",
+      "id": "01-q20"
+    },
+    {
+      "kind": "single",
+      "prompt": "Đổi một prototype method thành class field arrow để giữ this có đánh đổi nào?",
+      "choices": [
+        "Mỗi instance có một hàm arrow riêng nên có thể tốn thêm bộ nhớ",
+        "Không tăng số hàm vì class field arrow cũng được đặt trên prototype",
+        "Arrow tự bỏ tham chiếu tới instance khi constructor kết thúc",
+        "Có thể dùng call để đổi this của arrow sang instance khác nên không cần giữ receiver"
+      ],
+      "answer": 0,
+      "explanation": "Class field arrow được tạo riêng trên mỗi instance và giữ this theo lexical environment. Nó không nằm trên prototype như method thông thường, và call không đổi được this của arrow.",
+      "id": "01-q21"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: thu gom bộ nhớ.",
+      "accepted": [
+        "garbage collection",
+        "garbage-collection"
+      ],
+      "explanation": "Garbage collection thu hồi đối tượng không còn reachable. Memory leak là việc giữ bộ nhớ ngoài ý muốn, không phải tên của quá trình thu hồi.",
+      "id": "01-q22"
+    },
+    {
+      "kind": "single",
+      "prompt": "Đóng màn hình nhưng heap snapshot vẫn thấy mảng lớn được giữ qua listener và closure. Hành động nào nhắm đúng nguyên nhân?",
+      "choices": [
+        "Chỉ gỡ phần tử giao diện; listener ở nơi khác chắc chắn tự bị xóa",
+        "Kiểm tra retaining path rồi cleanup listener và bỏ reference không còn cần",
+        "Gán biến giữ màn hình thành null là đủ, dù listener vẫn được đăng ký",
+        "Chỉ chờ thêm một vòng garbage collection dù retaining path vẫn còn"
+      ],
+      "answer": 1,
+      "explanation": "Retaining path cho biết listener còn giữ closure và dữ liệu; cleanup đúng lifecycle có thể cắt reference đó. Chỉ gỡ giao diện hoặc chờ garbage collection không giải phóng mảng khi listener nơi khác vẫn giữ nó reachable.",
+      "id": "01-q23"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh có nghĩa: khởi tạo.",
+      "accepted": [
+        "initialization",
+        "initialisation"
+      ],
+      "explanation": "Initialization là bước đưa binding vào trạng thái có giá trị ban đầu; initialisation là biến thể chính tả Anh Anh. Declaration chỉ khai báo tên và không luôn đồng nghĩa với đã khởi tạo.",
+      "id": "01-q24"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp khi mô tả JavaScript.",
+      "choices": [
+        "Garbage collection reclaim unreachable objects.",
+        "Garbage collection reclaiming unreachable objects.",
+        "Garbage collection reclaims unreachable objects.",
+        "Garbage collection are reclaims unreachable objects."
+      ],
+      "answer": 2,
+      "explanation": "Present Simple dùng reclaims vì Garbage collection là chủ ngữ số ít. Reclaim thiếu s và reclaiming đứng riêng không phải vị ngữ hữu hạn của câu này.",
+      "id": "01-q25"
+    }
+  ]
+}

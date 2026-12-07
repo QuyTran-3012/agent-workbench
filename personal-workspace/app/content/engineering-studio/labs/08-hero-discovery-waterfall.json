@@ -1,0 +1,165 @@
+{
+  "labId": "lesson-08-hero-discovery-waterfall",
+  "lessonId": "08",
+  "title": "Tìm khoảng chờ khiến ảnh hero xuất hiện muộn",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Theo case LCP chậm: URL hero chỉ được khám phá sau khi JavaScript chạy. Hai lượt navigation độc lập dùng cùng mạng và thiết bị giả lập; mốc 0 ms bắt đầu lại ở từng lượt. Giữ cùng TTFB và thời gian tải ảnh để thấy tác động của resource load delay. Đây là số đo minh họa, không phải kết quả thực nghiệm; hero là LCP candidate trong cả hai lượt.",
+  "tracks": [
+    {
+      "id": "baseline",
+      "label": "Trước sửa: ảnh phụ thuộc mã"
+    },
+    {
+      "id": "optimized",
+      "label": "Sau sửa: khám phá ảnh sớm"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "HTML có byte đầu tiên ở 300 ms. TTFB là một phần LCP nhưng chưa đủ để kết luận server là nút thắt.",
+      "bars": [
+        {
+          "track": "baseline",
+          "start": 0,
+          "end": 300,
+          "label": "Chờ HTML: 300 ms",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "HTML tải xong ở 400 ms; bundle tải và chạy đến 1.300 ms. URL hero chỉ được tạo khi mã chạy nên preload scanner chưa thấy ảnh.",
+      "bars": [
+        {
+          "track": "baseline",
+          "start": 300,
+          "end": 400,
+          "label": "Nhận HTML",
+          "tone": "ok"
+        },
+        {
+          "track": "baseline",
+          "start": 400,
+          "end": 1000,
+          "label": "Tải bundle",
+          "tone": "ok"
+        },
+        {
+          "track": "baseline",
+          "start": 1000,
+          "end": 1300,
+          "label": "Thực thi mã",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Hero chỉ bắt đầu tải ở 1.300 ms; cần ưu tiên điều tra phần nào?",
+        "choices": [
+          "Khoảng chờ khám phá ảnh",
+          "staleTime của API",
+          "Chỉ giảm TTFB vài mili giây"
+        ],
+        "answer": 0,
+        "explanation": "URL bị giấu sau JavaScript gây resource load delay dài. staleTime không mở đường tải ảnh; giảm TTFB một chút không loại bỏ phụ thuộc bundle."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Ảnh tải mất 800 ms rồi cần 200 ms decode và chờ vẽ. Trace ghi hero được hiển thị ở 2.300 ms.",
+      "bars": [
+        {
+          "track": "baseline",
+          "start": 1300,
+          "end": 2100,
+          "label": "Tải hero: 800 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "baseline",
+          "start": 2100,
+          "end": 2300,
+          "label": "Decode và chờ vẽ: 200 ms",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Sau sửa URL hero có trong HTML và được ưu tiên phù hợp; request bắt đầu ở 350 ms. TTFB vẫn 300 ms.",
+      "bars": [
+        {
+          "track": "optimized",
+          "start": 0,
+          "end": 300,
+          "label": "Chờ HTML: 300 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "optimized",
+          "start": 300,
+          "end": 350,
+          "label": "Khám phá hero",
+          "tone": "ok"
+        }
+      ],
+      "predict": {
+        "question": "Nếu ảnh vẫn tải 800 ms và mất thêm 200 ms đến khi vẽ, LCP mới là bao nhiêu?",
+        "choices": [
+          "1.150 ms",
+          "1.350 ms",
+          "2.300 ms"
+        ],
+        "answer": 1,
+        "explanation": "350 + 800 + 200 = 1.350 ms. Mốc 1.150 ms chỉ là lúc tải xong, chưa phải khi phần tử được hiển thị."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Hero tải song song với bundle, hoàn tất ở 1.150 ms. Mô hình giả định ưu tiên ảnh không đổi thời gian tải các tài nguyên khác.",
+      "bars": [
+        {
+          "track": "optimized",
+          "start": 350,
+          "end": 1150,
+          "label": "Tải hero: 800 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "optimized",
+          "start": 400,
+          "end": 1000,
+          "label": "Tải bundle song song",
+          "tone": "ok"
+        },
+        {
+          "track": "optimized",
+          "start": 1000,
+          "end": 1300,
+          "label": "Thực thi mã",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Hero được vẽ ở 1.350 ms, cải thiện 950 ms. Resource load delay tính từ TTFB giảm từ 1.000 xuống 50 ms; cần đo nhiều lượt và field p75 để xác nhận hiệu quả thực tế.",
+      "bars": [
+        {
+          "track": "optimized",
+          "start": 1150,
+          "end": 1350,
+          "label": "Decode và chờ vẽ: 200 ms",
+          "tone": "ok"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    "Hai lượt giữ cùng TTFB 300 ms và thời gian tải hero 800 ms.",
+    "LCP trước sửa 2.300 ms, sau sửa 1.350 ms; tải xong ở 1.150 ms chưa phải đã hiển thị.",
+    "Khám phá hero sớm loại bỏ 950 ms chờ tài nguyên trong mô hình."
+  ]
+}

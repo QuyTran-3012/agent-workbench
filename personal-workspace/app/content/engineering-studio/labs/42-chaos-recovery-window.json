@@ -1,0 +1,449 @@
+{
+  "labId": "lesson-42-chaos-recovery-window",
+  "lessonId": "42",
+  "title": "Chaos test: gỡ fault theo guard và đo phục hồi",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Bài 42: baseline, fault injection có blast radius nhỏ và recovery verification. Mọi mốc/bars dùng mili giây; số liệu là fixture giả lập, không chạy k6 hoặc tạo traffic. Recovery được định nghĩa trước là từ lúc inject đến đầu hai cửa sổ khỏe liên tiếp, xác nhận sau khi quan sát đủ cả hai.",
+  "tracks": [
+    {
+      "id": "traffic",
+      "label": "Tải cố định và trạng thái phục vụ"
+    },
+    {
+      "id": "fault",
+      "label": "Khoảng inject lỗi"
+    },
+    {
+      "id": "metrics",
+      "label": "Cửa sổ chỉ số 15 giây"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "assert target == local and tenant == lab\nstart open_arrival_schedule(rate=10/s); record timeouts and dropped_iterations\ncollect baseline window [0,30000)\ninject dependency_latency(tenant=lab, extra=700ms, at=30000, max_duration=30000ms)\nfor each 15000ms window: record requests, errors, p95\nif fault_active and error_rate > 5%: remove_fault(); keep_verification_load()\nhealthy = p95 < 500ms and error_rate < 1%\nrequire two consecutive healthy windows after fault\nrecovery_start = start of first window in verified healthy pair\nreport recovery_start - fault_start; report recovery_start - fault_removal\n// Fixed fixture metrics; no load generator is executed by this manifest",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        7,
+        8
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        5
+      ],
+      "5": [
+        6,
+        5
+      ],
+      "6": [
+        7,
+        8
+      ],
+      "7": [
+        8,
+        9
+      ],
+      "8": [
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Khóa mục tiêu vào tenant thử nghiệm trong local stack. Mô hình dùng lịch gửi mở cố định 10 yêu cầu/giây, ghi cả timeout và yêu cầu không gửi kịp; ngưỡng khỏe p95<500 ms, lỗi<1%; ngưỡng dừng fault là lỗi>5% mỗi cửa sổ 15 giây.",
+      "bars": [],
+      "console": [
+        "experiment target=local tenant=lab arrival_rate=10/s",
+        "guard abort_fault_if_error_rate_gt=5% window_ms=15000"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Baseline 0–30000 ms có 300 yêu cầu, không lỗi, p95=180 ms. Giữ profile này khi inject fault để so sánh; số đo được dựng sẵn cho bài học, không suy ra năng lực production.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "window=baseline requests=300 errors=0 p95_ms=180 dropped_iterations=0"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Tại 30000 ms, inject độ trễ 700 ms vào dependency riêng tenant lab. Thời lượng dự kiến tối đa 30 giây; lịch gửi vẫn 10 yêu cầu/giây để không che các request đáng lẽ đến trong lúc hệ thống chậm.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 30000,
+          "label": "Bắt đầu inject lỗi",
+          "tone": "error"
+        }
+      ],
+      "console": [
+        "fault enabled=true t_ms=30000 latency_ms=700 planned_end_ms=60000"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Cửa sổ lỗi 30000–45000 ms có 150 yêu cầu, 12 lỗi (8%) và p95=900 ms. Không lấy average để bỏ qua tail latency; đây là số liệu cần đánh giá theo guard đã chốt.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 45000,
+          "label": "Thêm 700 ms vào dependency của tenant thử nghiệm",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 30000,
+          "end": 45000,
+          "label": "Giữ 10 yêu cầu/giây trong lỗi",
+          "tone": "error"
+        },
+        {
+          "track": "metrics",
+          "start": 30000,
+          "end": 45000,
+          "label": "p95 900 ms; lỗi 8%",
+          "tone": "error"
+        }
+      ],
+      "console": [
+        "window=30000:45000 requests=150 errors=12 error_rate=8% p95_ms=900 dropped_iterations=0"
+      ],
+      "predict": {
+        "question": "Guard đã chốt yêu cầu làm gì ngay sau cửa sổ lỗi 8%?",
+        "choices": [
+          "Tiếp tục inject đến đủ 30 giây",
+          "Tăng tải để chứng minh lỗi rõ hơn",
+          "Gỡ fault và tiếp tục quan sát phục hồi ở tải cũ"
+        ],
+        "answer": 2,
+        "explanation": "8% vượt ngưỡng dừng 5%, nên phải thu hẹp tác động bằng gỡ fault. Tăng tải hoặc cố chạy hết thời gian phá guard; vẫn cần quan sát hồi phục thay vì dừng đo ngay."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Tại 45000 ms, guard gỡ fault sớm. Tải kiểm chứng vẫn 10 yêu cầu/giây; backlog còn làm cửa sổ 45000–60000 ms có 3/150 lỗi và p95=520 ms, nên chưa đạt ngưỡng khỏe.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 45000,
+          "label": "Thêm 700 ms vào dependency của tenant thử nghiệm",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 30000,
+          "end": 45000,
+          "label": "Giữ 10 yêu cầu/giây trong lỗi",
+          "tone": "error"
+        },
+        {
+          "track": "metrics",
+          "start": 30000,
+          "end": 45000,
+          "label": "p95 900 ms; lỗi 8%",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 45000,
+          "end": 60000,
+          "label": "Sau gỡ lỗi: còn backlog",
+          "tone": "warn"
+        },
+        {
+          "track": "metrics",
+          "start": 45000,
+          "end": 60000,
+          "label": "p95 520 ms; lỗi 2%",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "guard action=remove_fault t_ms=45000",
+        "window=45000:60000 requests=150 errors=3 error_rate=2% p95_ms=520"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Cửa sổ 60000–75000 ms đầu tiên đạt ngưỡng khỏe: 150 yêu cầu, không lỗi, p95=220 ms. Chưa chốt recovery vì quy tắc yêu cầu hai cửa sổ khỏe liên tiếp.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 45000,
+          "label": "Thêm 700 ms vào dependency của tenant thử nghiệm",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 30000,
+          "end": 45000,
+          "label": "Giữ 10 yêu cầu/giây trong lỗi",
+          "tone": "error"
+        },
+        {
+          "track": "metrics",
+          "start": 30000,
+          "end": 45000,
+          "label": "p95 900 ms; lỗi 8%",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 45000,
+          "end": 60000,
+          "label": "Sau gỡ lỗi: còn backlog",
+          "tone": "warn"
+        },
+        {
+          "track": "metrics",
+          "start": 45000,
+          "end": 60000,
+          "label": "p95 520 ms; lỗi 2%",
+          "tone": "warn"
+        },
+        {
+          "track": "traffic",
+          "start": 60000,
+          "end": 75000,
+          "label": "Cửa sổ khỏe thứ nhất",
+          "tone": "ok"
+        },
+        {
+          "track": "metrics",
+          "start": 60000,
+          "end": 75000,
+          "label": "p95 220 ms; lỗi 0%",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "window=60000:75000 requests=150 errors=0 p95_ms=220 healthy_windows=1"
+      ],
+      "predict": {
+        "question": "Nếu cửa sổ tiếp theo cũng khỏe, recovery tính từ bắt đầu fault đến đầu chuỗi cửa sổ khỏe sẽ là bao lâu?",
+        "choices": [
+          "15 giây, chỉ tính thời gian sau khi gỡ fault",
+          "30 giây, từ 30000 đến 60000 ms",
+          "60 giây, đến hết thời gian quan sát"
+        ],
+        "answer": 1,
+        "explanation": "Định nghĩa recovery của lab bắt đầu khi inject ở 30000 ms và kết thúc tại đầu chuỗi khỏe ở 60000 ms, nên là 30 giây. 15 giây là độ trễ phục hồi tính từ lúc gỡ fault; 60 giây là thời gian đến khi xác minh xong."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Cửa sổ 75000–90000 ms tiếp tục khỏe với 150 yêu cầu, không lỗi, p95=210 ms. Đến 90000 ms mới có bằng chứng đủ hai cửa sổ; đánh dấu bắt đầu phục hồi ở 60000 ms theo định nghĩa đã chốt.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 45000,
+          "label": "Thêm 700 ms vào dependency của tenant thử nghiệm",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 30000,
+          "end": 45000,
+          "label": "Giữ 10 yêu cầu/giây trong lỗi",
+          "tone": "error"
+        },
+        {
+          "track": "metrics",
+          "start": 30000,
+          "end": 45000,
+          "label": "p95 900 ms; lỗi 8%",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 45000,
+          "end": 60000,
+          "label": "Sau gỡ lỗi: còn backlog",
+          "tone": "warn"
+        },
+        {
+          "track": "metrics",
+          "start": 45000,
+          "end": 60000,
+          "label": "p95 520 ms; lỗi 2%",
+          "tone": "warn"
+        },
+        {
+          "track": "traffic",
+          "start": 60000,
+          "end": 75000,
+          "label": "Cửa sổ khỏe thứ nhất",
+          "tone": "ok"
+        },
+        {
+          "track": "metrics",
+          "start": 60000,
+          "end": 75000,
+          "label": "p95 220 ms; lỗi 0%",
+          "tone": "ok"
+        },
+        {
+          "track": "traffic",
+          "start": 75000,
+          "end": 90000,
+          "label": "Cửa sổ khỏe thứ hai",
+          "tone": "ok"
+        },
+        {
+          "track": "metrics",
+          "start": 75000,
+          "end": 90000,
+          "label": "p95 210 ms; lỗi 0%",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "window=75000:90000 requests=150 errors=0 p95_ms=210 healthy_windows=2",
+        "recovery_confirmed_at_ms=90000 recovery_start_ms=60000"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Báo cáo tách ba mốc: fault chạy 15 giây trước guard; recovery từ lúc bắt đầu fault là 30 giây; sau gỡ fault cần 15 giây để bắt đầu chuỗi khỏe. Không gộp percentile các cửa sổ bằng cách lấy trung bình.",
+      "bars": [
+        {
+          "track": "traffic",
+          "start": 0,
+          "end": 30000,
+          "label": "Baseline: 10 yêu cầu/giây",
+          "tone": "ok"
+        },
+        {
+          "track": "fault",
+          "start": 30000,
+          "end": 45000,
+          "label": "Thêm 700 ms vào dependency của tenant thử nghiệm",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 30000,
+          "end": 45000,
+          "label": "Giữ 10 yêu cầu/giây trong lỗi",
+          "tone": "error"
+        },
+        {
+          "track": "metrics",
+          "start": 30000,
+          "end": 45000,
+          "label": "p95 900 ms; lỗi 8%",
+          "tone": "error"
+        },
+        {
+          "track": "traffic",
+          "start": 45000,
+          "end": 60000,
+          "label": "Sau gỡ lỗi: còn backlog",
+          "tone": "warn"
+        },
+        {
+          "track": "metrics",
+          "start": 45000,
+          "end": 60000,
+          "label": "p95 520 ms; lỗi 2%",
+          "tone": "warn"
+        },
+        {
+          "track": "traffic",
+          "start": 60000,
+          "end": 75000,
+          "label": "Cửa sổ khỏe thứ nhất",
+          "tone": "ok"
+        },
+        {
+          "track": "metrics",
+          "start": 60000,
+          "end": 75000,
+          "label": "p95 220 ms; lỗi 0%",
+          "tone": "ok"
+        },
+        {
+          "track": "traffic",
+          "start": 75000,
+          "end": 90000,
+          "label": "Cửa sổ khỏe thứ hai",
+          "tone": "ok"
+        },
+        {
+          "track": "metrics",
+          "start": 75000,
+          "end": 90000,
+          "label": "p95 210 ms; lỗi 0%",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "experiment fault_duration_ms=15000 recovery_from_fault_start_ms=30000",
+        "experiment recovery_after_fault_removal_ms=15000 confirmed_at_ms=90000",
+        "experiment safety_guard=TRIGGERED recovery_verified=true production_capacity_claim=false"
+      ]
+    }
+  ],
+  "assertions": [
+    "Lỗi 12/150=8% vượt guard 5%, nên fault được gỡ tại 45000 ms trước thời hạn dự kiến 60000 ms.",
+    "Gỡ fault không có nghĩa phục hồi ngay: cửa sổ 45000–60000 ms còn vi phạm p95 và tỷ lệ lỗi.",
+    "Hai cửa sổ 60000–90000 ms đều khỏe xác nhận recovery từ lúc inject là 30000 ms, còn sau gỡ fault là 15000 ms.",
+    "Tải gửi mở giữ 10 yêu cầu/giây trong mô hình, ghi timeout và dropped iterations; kết quả fixture không chứng minh capacity production."
+  ]
+}

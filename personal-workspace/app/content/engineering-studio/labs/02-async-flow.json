@@ -1,0 +1,241 @@
+{
+  "labId": "lesson-02-async-flow",
+  "lessonId": "02",
+  "title": "Theo dấu vòng lặp sự kiện",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo dõi script, microtask và task qua từng ảnh chụp trạng thái. Tên callback trong hàng đợi đại diện cho công việc đang chờ; timer do host quản lý, thời điểm timer đủ điều kiện có thể thay đổi nhưng thứ tự năm dòng log ở đây luôn như nhau. Console chỉ thêm các dòng mới của mỗi bước.",
+  "code": {
+    "language": "javascript",
+    "source": "console.log(\"start\");\nsetTimeout(() => {\n  console.log(\"timeout\");\n}, 0);\nPromise.resolve().then(() => {\n  console.log(\"promise\");\n});\nqueueMicrotask(() => {\n  console.log(\"microtask\");\n});\nconsole.log(\"end\");",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        3,
+        4
+      ],
+      "3": [
+        5,
+        6,
+        7
+      ],
+      "4": [
+        8,
+        9,
+        10
+      ],
+      "5": [
+        11
+      ],
+      "6": [
+        11
+      ],
+      "7": [
+        6
+      ],
+      "8": [
+        9
+      ],
+      "9": [
+        3
+      ],
+      "10": [
+        4
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "call-stack",
+      "label": "Call Stack",
+      "kind": "stack"
+    },
+    {
+      "id": "microtask-queue",
+      "label": "Microtask Queue",
+      "kind": "queue"
+    },
+    {
+      "id": "task-queue",
+      "label": "Task Queue",
+      "kind": "queue"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Script chạy đồng bộ; console.log dòng 1 vừa in start. Stack được ghi từ đáy tới đỉnh.",
+      "panels": {
+        "call-stack": [
+          "script",
+          "console.log(\"start\")"
+        ],
+        "microtask-queue": [],
+        "task-queue": []
+      },
+      "console": [
+        "start"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Đăng ký timer 0 ms với host; callback chưa chạy. Timer không phải là một frame nằm chờ trên stack.",
+      "panels": {
+        "call-stack": [
+          "script"
+        ],
+        "microtask-queue": [],
+        "task-queue": []
+      },
+      "console": []
+    },
+    {
+      "seq": 3,
+      "note": "Promise đã fulfilled nên reaction được xếp vào microtask queue ngay khi gọi then.",
+      "panels": {
+        "call-stack": [
+          "script"
+        ],
+        "microtask-queue": [
+          "Promise.then"
+        ],
+        "task-queue": []
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "queueMicrotask thêm callback sau Promise.then; hàng đợi được đọc từ trái sang phải.",
+      "panels": {
+        "call-stack": [
+          "script"
+        ],
+        "microtask-queue": [
+          "Promise.then",
+          "queueMicrotask"
+        ],
+        "task-queue": []
+      },
+      "console": []
+    },
+    {
+      "seq": 5,
+      "note": "console.log dòng cuối script in end trước mọi callback bất đồng bộ.",
+      "panels": {
+        "call-stack": [
+          "script",
+          "console.log(\"end\")"
+        ],
+        "microtask-queue": [
+          "Promise.then",
+          "queueMicrotask"
+        ],
+        "task-queue": []
+      },
+      "console": [
+        "end"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Script kết thúc, stack trống. Trong ảnh chụp này host đã đưa timer đủ điều kiện vào task queue; dù timer sẵn sàng, microtask checkpoint vẫn chạy trước task kế tiếp.",
+      "panels": {
+        "call-stack": [],
+        "microtask-queue": [
+          "Promise.then",
+          "queueMicrotask"
+        ],
+        "task-queue": [
+          "setTimeout"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "Sau start và end, dòng nào in tiếp?",
+        "choices": [
+          "timeout",
+          "promise",
+          "microtask"
+        ],
+        "answer": 1,
+        "explanation": "Promise.then được xếp trước queueMicrotask và microtask checkpoint diễn ra trước task timer. Độ trễ 0 ms không làm timeout chen vào trước microtask."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Lấy Promise.then khỏi đầu microtask queue, chạy callback và in promise; ảnh chụp ngay sau lệnh log, trước khi callback trả về.",
+      "panels": {
+        "call-stack": [
+          "Promise.then"
+        ],
+        "microtask-queue": [
+          "queueMicrotask"
+        ],
+        "task-queue": [
+          "setTimeout"
+        ]
+      },
+      "console": [
+        "promise"
+      ],
+      "predict": {
+        "question": "Sau promise, dòng nào in tiếp?",
+        "choices": [
+          "timeout",
+          "end",
+          "microtask"
+        ],
+        "answer": 2,
+        "explanation": "queueMicrotask còn nằm trong microtask queue nên phải chạy trước task timer. end đã được in trong script và không chạy lại."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Callback Promise trả về; tiếp tục lấy queueMicrotask ra chạy và in microtask trước khi callback trả về.",
+      "panels": {
+        "call-stack": [
+          "queueMicrotask"
+        ],
+        "microtask-queue": [],
+        "task-queue": [
+          "setTimeout"
+        ]
+      },
+      "console": [
+        "microtask"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Microtask checkpoint đã xong; host chọn task timer. Callback setTimeout in timeout rồi mới trả về.",
+      "panels": {
+        "call-stack": [
+          "setTimeout"
+        ],
+        "microtask-queue": [],
+        "task-queue": []
+      },
+      "console": [
+        "timeout"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Callback timer trả về: stack và hai hàng đợi đều rỗng. Chương trình đã in đủ năm dòng.",
+      "panels": {
+        "call-stack": [],
+        "microtask-queue": [],
+        "task-queue": []
+      },
+      "console": []
+    }
+  ],
+  "assertions": [
+    "Thứ tự console là start → end → promise → microtask → timeout.",
+    "Callback chạy sau khi script kết thúc; Promise.then đứng trước queueMicrotask do được đăng ký trước.",
+    "Timer 0 ms không chạy trước microtask checkpoint; kết thúc lab không còn công việc trong stack hoặc hàng đợi."
+  ]
+}

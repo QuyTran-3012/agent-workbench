@@ -1,0 +1,247 @@
+{
+  "lessonId": "63",
+  "title": "Ôn tập: Governance và Adoption",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Mô hình quản trị hệ thống thiết kế",
+      "accepted": [
+        "governance model"
+      ],
+      "explanation": "Governance model định nghĩa quyền quyết định, đóng góp và trách nhiệm. Không chỉ là danh sách lệnh cấm tùy biến."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Chỉ số mức độ áp dụng hệ thống thiết kế",
+      "accepted": [
+        "adoption metrics",
+        "adoption metric"
+      ],
+      "explanation": "Adoption metrics đo mức sử dụng và chấp nhận thực tế. Không coi lượt tải package là bằng chứng duy nhất về hiệu quả."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Biến đổi mã tự động theo cấu trúc",
+      "accepted": [
+        "codemod",
+        "code modification"
+      ],
+      "explanation": "Codemod sửa mã dựa cấu trúc phù hợp, thường qua AST. Không đồng nhất với replace chuỗi không xét ngữ cảnh."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Đề xuất để các bên góp ý trước quyết định lớn",
+      "accepted": [
+        "request for comments",
+        "RFC"
+      ],
+      "explanation": "RFC mời thảo luận vấn đề, lựa chọn và tác động. Không nhầm với ADR dùng để ghi nhận một quyết định đã được chốt."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Kế hoạch di chuyển từ hợp đồng cũ sang mới",
+      "accepted": [
+        "migration plan"
+      ],
+      "explanation": "Migration plan nêu lộ trình, trách nhiệm và tiêu chí xác nhận. Không chỉ thông báo ngày xóa API cũ."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "Design System có code tốt nhưng ít team dùng thì nên làm gì?",
+      "choices": [
+        "Cấm mọi CSS custom ngay",
+        "Tìm nhu cầu chưa đáp ứng và chi phí tích hợp qua phản hồi người dùng nội bộ",
+        "Chỉ tăng số component",
+        "Chỉ đếm lượt tải"
+      ],
+      "answer": 1,
+      "explanation": "Mức áp dụng thấp có thể đến từ hợp đồng và quy trình chưa phù hợp. Siết lệnh cấm không thay thế được hiểu nguyên nhân."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "Governance độc đoán có rủi ro gì?",
+      "choices": [
+        "Tự tăng adoption",
+        "Loại bỏ mọi nhu cầu ngoại lệ",
+        "Chặn tiến độ và khiến team tìm cách lách quy định",
+        "Tự tăng tốc release"
+      ],
+      "answer": 2,
+      "explanation": "Không có kênh đáp ứng nhu cầu khiến team tự làm ngoài hệ thống. Nhất quán cần đi cùng cách đóng góp và ngoại lệ rõ ràng."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "Centralized governance mô tả mô hình nào?",
+      "choices": [
+        "Mỗi team quyết định mọi thứ không phối hợp",
+        "Không có người duy trì",
+        "Chỉ tự động hóa bằng CI",
+        "Một nhóm trung tâm giữ trách nhiệm quyết định và duy trì chính"
+      ],
+      "answer": 3,
+      "explanation": "Tập trung cho quyền sở hữu rõ nhưng có thể tạo điểm nghẽn. Không nhầm centralized với việc không cần tiếp nhận đóng góp."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Federated governance cần yếu tố nào để tránh phân mảnh?",
+      "choices": [
+        "Đóng góp nhiều team nhưng có hợp đồng và quy trình quyết định chung",
+        "Không cần quy ước nào",
+        "Mỗi brand fork toàn bộ",
+        "Bỏ ownership"
+      ],
+      "answer": 0,
+      "explanation": "Liên kết cho phép chia sẻ trách nhiệm trong khung chung. Nếu mỗi team tự quyết hoàn toàn thì dễ sinh nhiều hệ thống lệch nhau."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Theo phỏng vấn, nâng cấp component hơn 100 nơi dùng nên làm thế nào?",
+      "choices": [
+        "Xóa API cũ ngay trong patch",
+        "RFC, lộ trình deprecation, codemod và rollout từng đợt",
+        "Để mỗi team đoán cách đổi",
+        "Chỉ đổi version không ghi gì"
+      ],
+      "answer": 1,
+      "explanation": "Quy trình phối hợp giảm rủi ro và chi phí cho consumer. Thông báo phiên bản đơn thuần không đủ hướng dẫn thay đổi hợp đồng."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "Codemod đổi isPrimary=true thành variant=primary nên nhận diện gì?",
+      "choices": [
+        "Mọi chữ isPrimary trong mọi file",
+        "Chỉ tên thư mục",
+        "Đúng component, prop, giá trị và xung đột props bằng cấu trúc AST",
+        "Thay cả comment và dữ liệu tùy ý"
+      ],
+      "answer": 2,
+      "explanation": "Biến đổi theo cấu trúc tránh sửa nhầm và phát hiện trường hợp đã có variant. Replace chuỗi không phân biệt code, comment hay component khác."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "Codemod gặp spread props khiến ý nghĩa không rõ nên làm gì?",
+      "choices": [
+        "Ép ghi đè mọi spread",
+        "Xóa spread",
+        "Báo đã thành công dù bỏ sót",
+        "Ghi nhận để review thủ công thay vì tự suy đoán"
+      ],
+      "answer": 3,
+      "explanation": "Spread có thể chứa giá trị xung đột nên tự động sửa chưa chắc bảo toàn hành vi. Cần nêu rõ giới hạn để team xử lý."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "Migration plan cho ba ứng dụng nên bao gồm gì?",
+      "choices": [
+        "Thứ tự rollout, owner, tiêu chí kiểm chứng và đường lùi",
+        "Chỉ ngày kết thúc",
+        "Chỉ logo mới",
+        "Chỉ số commit dự kiến"
+      ],
+      "answer": 0,
+      "explanation": "Kế hoạch vận hành được phải quy định ai làm gì và cách biết thành công. Một deadline không xử lý rủi ro tích hợp."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Hai team cần behavior Select trái ngược nên xử lý thế nào?",
+      "choices": [
+        "Chọn team nói to hơn",
+        "Phân tích use case, xác định điểm mở rộng và ghi quyết định bằng ADR",
+        "Thêm boolean tùy ý ngay",
+        "Cấm cả hai dùng Select"
+      ],
+      "answer": 1,
+      "explanation": "Use case giúp chọn hợp đồng và đánh đổi có cơ sở. Thêm cờ vội có thể tạo tổ hợp trạng thái khó kiểm soát."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Bộ chỉ số nào phản ánh hiệu quả Design System tốt hơn số component?",
+      "choices": [
+        "Chỉ số thư mục",
+        "Chỉ số dòng CSS",
+        "Adoption, duplication, lỗi a11y, tốc độ phát triển và hài lòng developer",
+        "Chỉ số icon"
+      ],
+      "answer": 2,
+      "explanation": "Kết hợp mức dùng, chất lượng và trải nghiệm nội bộ cho thấy giá trị thực. Nhiều code hơn không đồng nghĩa hiệu quả hơn."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Theo phỏng vấn, khi nào chưa nên xây Design System riêng đầy đủ?",
+      "choices": [
+        "Mọi startup đều bắt buộc xây từ đầu",
+        "Khi đã có nhiều team duy trì",
+        "Chỉ khi dùng CSS thuần",
+        "Sản phẩm nhỏ, thiếu người duy trì; bắt đầu từ tokens và thư viện sẵn có"
+      ],
+      "answer": 3,
+      "explanation": "Chi phí xây và vận hành phải phù hợp quy mô nhu cầu. Có tokens và thư viện sẵn có thường đủ cho giai đoạn đầu."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Đồng bộ Figma với token và component trong code nên làm thế nào?",
+      "choices": [
+        "Có nguồn chuẩn, quy ước ánh xạ, review sai lệch và kiểm tra định kỳ",
+        "Sao chép thêm nhiều MASTER độc lập",
+        "Chỉ đối chiếu khi có sự cố",
+        "Cho mọi team đổi tên tùy ý"
+      ],
+      "answer": 0,
+      "explanation": "Ánh xạ và ownership rõ giúp phát hiện drift và xử lý tại nguồn. Nhiều bản sao chuẩn làm thông tin dễ mâu thuẫn."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The governance model define who can approve changes.",
+        "The governance model defines who can approve changes.",
+        "The governance model defining who can approve changes."
+      ],
+      "answer": 1,
+      "explanation": "Governance model là số ít nên dùng defines. Define thiếu s và defining không phải vị ngữ hoàn chỉnh nếu thiếu trợ động từ."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "Teams should reviews the migration plan before upgrading.",
+        "Teams should review the migration plan before to upgrade.",
+        "Teams should review the migration plan before upgrading."
+      ],
+      "answer": 2,
+      "explanation": "Sau should dùng review nguyên mẫu; sau giới từ before trong cấu trúc này dùng upgrading. Không dùng reviews sau should hoặc to upgrade ngay sau before."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The codemod was tested before it was released.",
+        "The codemod was test before it was released.",
+        "The codemod were tested before it was released."
+      ],
+      "answer": 0,
+      "explanation": "Bị động quá khứ cho chủ ngữ số ít dùng was tested. Test không phải quá khứ phân từ và were sai hòa hợp với codemod."
+    }
+  ]
+}

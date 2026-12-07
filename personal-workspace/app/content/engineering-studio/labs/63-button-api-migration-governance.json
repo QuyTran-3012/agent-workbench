@@ -1,0 +1,158 @@
+{
+  "labId": "lesson-63-button-api-migration-governance",
+  "lessonId": "63",
+  "title": "Điều phối migration Button API qua ba ứng dụng",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Theo RFC, codemod an toàn và migration ba ứng dụng của bài 63. Đây là quy trình con người điều phối, không phải chương trình codemod thực thi. Console chỉ là log fixture từ scanner, dry-run và release; số liệu giả lập. Adoption được định nghĩa theo call site Button đủ điều kiện, không suy thành tỷ lệ mọi component của tổ chức.",
+  "states": [
+    {
+      "id": "draft",
+      "label": "RFC nháp"
+    },
+    {
+      "id": "review",
+      "label": "Đang lấy ý kiến"
+    },
+    {
+      "id": "pilot",
+      "label": "Thử nghiệm ứng dụng A"
+    },
+    {
+      "id": "blocked",
+      "label": "Chờ xử lý ca mơ hồ",
+      "tone": "warn"
+    },
+    {
+      "id": "waves",
+      "label": "Di chuyển B và C"
+    },
+    {
+      "id": "observe",
+      "label": "Theo dõi adoption"
+    },
+    {
+      "id": "retired",
+      "label": "Gỡ API cũ",
+      "tone": "ok"
+    }
+  ],
+  "initialState": "draft",
+  "transitions": [
+    {
+      "from": "draft",
+      "to": "review",
+      "event": "Gửi RFC"
+    },
+    {
+      "from": "review",
+      "to": "pilot",
+      "event": "Chấp nhận kế hoạch"
+    },
+    {
+      "from": "pilot",
+      "to": "blocked",
+      "event": "Dry-run phát hiện ca mơ hồ"
+    },
+    {
+      "from": "blocked",
+      "to": "waves",
+      "event": "Team A xác nhận sửa tay"
+    },
+    {
+      "from": "waves",
+      "to": "observe",
+      "event": "Hai ứng dụng còn lại di chuyển"
+    },
+    {
+      "from": "observe",
+      "to": "retired",
+      "event": "Xác nhận hết usage cũ"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "state": "draft",
+      "note": "Đề xuất Button API v2 thay isPrimary bằng variant. Ba ứng dụng A/B/C đang dùng API cũ; RFC ghi owner, cửa sổ deprecation và hướng dẫn migration, chưa đổi code.",
+      "console": []
+    },
+    {
+      "seq": 2,
+      "state": "review",
+      "event": "Gửi RFC",
+      "note": "Gửi RFC tới các team tiêu thụ, thu nhu cầu tùy biến và thống nhất thời hạn. Quyết định được ghi vào nguồn thiết kế chuẩn thay vì tạo bản MASTER sao chép.",
+      "console": []
+    },
+    {
+      "seq": 3,
+      "state": "pilot",
+      "event": "Chấp nhận kế hoạch",
+      "note": "Các team chấp nhận rollout từng đợt. A thử codemod đổi isPrimary={true} tĩnh thành variant=\"primary\"; giữ API cũ để B/C tiếp tục phát triển.",
+      "console": [
+        "codemod dry-run app=A candidates=40"
+      ],
+      "predict": {
+        "question": "Codemod gặp isPrimary={permission} cùng variant=\"ghost\" nên làm gì?",
+        "choices": [
+          "Luôn đổi thành primary để tăng adoption",
+          "Bỏ qua và yêu cầu review nghiệp vụ",
+          "Xóa cả hai props vì xung đột"
+        ],
+        "answer": 1,
+        "explanation": "Không thể suy ý định nghiệp vụ từ ca động hoặc props xung đột. Codemod chỉ tự đổi phép biến đổi an toàn; hai lựa chọn còn lại có thể đổi hành vi sản phẩm."
+      }
+    },
+    {
+      "seq": 4,
+      "state": "blocked",
+      "event": "Dry-run phát hiện ca mơ hồ",
+      "note": "Dry-run A đổi được 38 ca tĩnh nhưng có 2 ca dùng biểu thức hoặc props xung đột. Tool bỏ qua và xuất danh sách; team phải xem nghiệp vụ trước khi sửa.",
+      "console": [
+        "codemod app=A transformed=38 manual_review=2"
+      ]
+    },
+    {
+      "seq": 5,
+      "state": "waves",
+      "event": "Team A xác nhận sửa tay",
+      "note": "Team A xử lý hai ca mơ hồ, kiểm hành vi và chấp nhận pilot. Sau đó B rồi C migrate theo lịch đã thống nhất; chưa gỡ alias cũ.",
+      "console": [
+        "migration app=A verified=40 legacy=0"
+      ]
+    },
+    {
+      "seq": 6,
+      "state": "observe",
+      "event": "Hai ứng dụng còn lại di chuyển",
+      "note": "Scanner fixture sau rollout: A/B/C có 40/30/30 call sites Button đủ điều kiện và tất cả đã dùng v2; usage API cũ bằng 0. Tỷ lệ 100% chỉ nói về tập Button này, không chứng minh mọi UI đã dùng Design System.",
+      "console": [
+        "adoption scope=eligible_button_calls migrated=100 total=100 legacy=0"
+      ],
+      "predict": {
+        "question": "Chỉ số Button v2 đạt 100% có đủ để gỡ API cũ ngay không?",
+        "choices": [
+          "Đủ, scanner thay thế mọi quyết định",
+          "Chưa; còn thời hạn deprecation, xác nhận owner và kiểm thử tiêu thụ",
+          "Phải giữ API cũ vĩnh viễn dù hết usage"
+        ],
+        "answer": 1,
+        "explanation": "Adoption là bằng chứng trong phạm vi scanner, không tự hủy cam kết deprecation hoặc thay kiểm thử. Có thể gỡ sau các điều kiện đã thống nhất, không cần giữ vĩnh viễn."
+      }
+    },
+    {
+      "seq": 7,
+      "state": "retired",
+      "event": "Xác nhận hết usage cũ",
+      "note": "Hết cửa sổ deprecation, owner các team xác nhận, kiểm thử tiêu thụ đạt và không còn usage cũ trong phạm vi đã kiểm. Phát hành major để gỡ API cũ, kèm changelog và lộ trình rõ ràng.",
+      "console": [
+        "release major=3 legacy_button_api=removed"
+      ]
+    }
+  ],
+  "assertions": [
+    "RFC và phản hồi team đi trước rollout; API cũ còn hoạt động trong cửa sổ deprecation.",
+    "Codemod chuyển 38 ca an toàn và để 2 ca mơ hồ cho team A kiểm tra, không tự đoán nghiệp vụ.",
+    "Chỉ gỡ API cũ qua major release sau khi hết usage trong phạm vi kiểm, hết thời hạn và các owner xác nhận."
+  ]
+}

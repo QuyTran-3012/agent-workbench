@@ -1,0 +1,204 @@
+{
+  "labId": "lesson-06-runtime-schema-boundary",
+  "lessonId": "06",
+  "title": "Type assertion không kiểm tra JSON runtime",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo case as User che lỗi API schema của bài 06. Chương trình minh họa chạy trên TypeScript với strict và Zod đã được import; safeParse là boundary từ unknown sang dữ liệu tin cậy. Hai payload giả lập đi qua nhánh không an toàn rồi nhánh có validation. Các type và assertion bị xóa khi build; code minh họa không được lab tự thực thi.",
+  "panels": [
+    {
+      "id": "payload",
+      "label": "Dữ liệu nhận ở runtime",
+      "kind": "value"
+    },
+    {
+      "id": "types",
+      "label": "Kiểu tại vị trí đang xét",
+      "kind": "kv"
+    },
+    {
+      "id": "validation",
+      "label": "Boundary và kết quả",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "typescript",
+    "source": "import { z } from \"zod\";\ntype User = { profile: { name: string } };\nconst schema = z.object({ profile: z.object({ name: z.string() }) });\nconst raw: unknown = JSON.parse('{\"profile\":null}');\nconst assumed = raw as User;\nconsole.log(\"Type assertion accepted\");\n try { console.log(assumed.profile.name); }\n catch { console.error(\"Unsafe read failed\"); }\nfunction showUser(input: unknown) {\n  const result = schema.safeParse(input);\n  if (!result.success) {\n    console.error(\"Invalid user: profile.name must be a string\");\n    return;\n  }\n  console.log(`Hello ${result.data.profile.name}`);\n}\nshowUser(raw);\nshowUser(JSON.parse('{\"profile\":{\"name\":\"Ada\"}}'));",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        4
+      ],
+      "3": [
+        5,
+        6
+      ],
+      "4": [
+        7,
+        8
+      ],
+      "5": [
+        9,
+        10,
+        17
+      ],
+      "6": [
+        11,
+        12,
+        13
+      ],
+      "7": [
+        10,
+        18
+      ],
+      "8": [
+        11,
+        15
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "User mô tả cấu trúc ở compile time; schema là giá trị runtime dùng để kiểm tra dữ liệu. Type không tự sinh schema.",
+      "panels": {
+        "payload": "Chưa parse",
+        "types": {
+          "User": "type, bị xóa khi build",
+          "schema": "giá trị Zod ở runtime"
+        },
+        "validation": "Chưa kiểm tra boundary"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "JSON.parse trả object có profile=null. Gán cho biến unknown buộc code phải kiểm tra trước khi dùng theo cách an toàn.",
+      "panels": {
+        "payload": "{\"profile\":null}",
+        "types": {
+          "raw": "unknown",
+          "profile thực tế": "null"
+        },
+        "validation": "Chưa được validate"
+      },
+      "console": [],
+      "predict": {
+        "question": "Dòng raw as User sẽ làm gì với profile=null?",
+        "choices": [
+          "Ném lỗi validation ngay lập tức",
+          "Tạo object profile.name mặc định",
+          "Chỉ yêu cầu compiler tin kiểu User, payload vẫn không đổi"
+        ],
+        "answer": 2,
+        "explanation": "Assertion chỉ tác động kiểm tra kiểu và bị xóa khi build. Nó không chạy kiểm tra, không thay null bằng object và không tạo name mặc định."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Assertion được compiler chấp nhận; assumed có kiểu User trên giấy nhưng vẫn trỏ tới object với profile=null. Chỉ dòng log tĩnh này chạy thành công.",
+      "panels": {
+        "payload": "{\"profile\":null}",
+        "types": {
+          "raw": "unknown",
+          "assumed": "User ở compile time"
+        },
+        "validation": "Assertion chưa chứng minh dữ liệu đúng"
+      },
+      "console": [
+        "Type assertion accepted"
+      ],
+      "predict": {
+        "question": "Lệnh assumed.profile.name tiếp theo có kết quả nào?",
+        "choices": [
+          "In undefined mà không lỗi",
+          "Ném lỗi runtime vì đang đọc name trên null",
+          "Compiler tự chèn schema để sửa profile"
+        ],
+        "answer": 1,
+        "explanation": "Truy cập thuộc tính trên null gây TypeError trước khi console.log nhận giá trị. Assertion đã bị xóa nên không có phép kiểm tra hay sửa dữ liệu nào được chèn."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Phép đọc không an toàn ném lỗi và catch in thông báo. Không có dòng name nào được in từ payload này.",
+      "panels": {
+        "payload": "{\"profile\":null}",
+        "types": {
+          "assumed": "User trên giấy",
+          "giá trị profile": "null"
+        },
+        "validation": "Nhánh không an toàn thất bại"
+      },
+      "console": [
+        "Unsafe read failed"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "showUser(raw) nhận unknown rồi safeParse kiểm tra object profile và chuỗi name. Kết quả là union thành công hoặc thất bại.",
+      "panels": {
+        "payload": "{\"profile\":null}",
+        "types": {
+          "input": "unknown",
+          "result": "SafeParseResult trước narrowing"
+        },
+        "validation": "safeParse trả success=false"
+      },
+      "console": []
+    },
+    {
+      "seq": 6,
+      "note": "Kiểm tra !result.success thu hẹp sang nhánh lỗi. Log giải thích contract không đạt rồi return trước khi truy cập data.",
+      "panels": {
+        "payload": "{\"profile\":null}",
+        "types": {
+          "result.success": "false",
+          "result": "nhánh lỗi"
+        },
+        "validation": "Payload bị từ chối tại boundary"
+      },
+      "console": [
+        "Invalid user: profile.name must be a string"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Lần gọi mới parse payload có profile.name là chuỗi. safeParse trả nhánh thành công; hai payload không được ép chung vào kiểu tin cậy.",
+      "panels": {
+        "payload": "{\"profile\":{\"name\":\"Ada\"}}",
+        "types": {
+          "input": "unknown",
+          "result.success": "true"
+        },
+        "validation": "Schema chấp nhận payload mới"
+      },
+      "console": []
+    },
+    {
+      "seq": 8,
+      "note": "Sau nhánh lỗi có return, luồng còn lại được thu hẹp thành success. data đã qua validation nên đọc name và in lời chào.",
+      "panels": {
+        "payload": "{\"profile\":{\"name\":\"Ada\"}}",
+        "types": {
+          "result": "nhánh thành công",
+          "result.data.profile.name": "string"
+        },
+        "validation": "Dữ liệu tin cậy đi vào nhánh hiển thị"
+      },
+      "console": [
+        "Hello Ada"
+      ]
+    }
+  ],
+  "assertions": [
+    "raw as User không thay đổi payload và không validate; đọc profile.name của profile=null vẫn gây lỗi runtime.",
+    "safeParse thất bại cho payload lỗi và nhánh return chặn truy cập result.data.",
+    "Khi result.success là true, narrowing cho phép đọc result.data.profile.name và chỉ payload hợp lệ in Hello Ada."
+  ]
+}

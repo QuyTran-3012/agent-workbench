@@ -21,6 +21,9 @@ export async function getAiOfficeBoss(): Promise<PgBoss | null> {
   }
 }
 
+/** One job runs the whole pipeline (up to 3 fix cycles, ~15 min each); a shorter expiry makes pg-boss redeliver it mid-run. */
+export const AI_OFFICE_TASK_JOB_EXPIRE_SECONDS = 6 * 3600
+
 export interface EnqueueResult {
   enqueued: boolean
   jobId?: string | null
@@ -70,7 +73,7 @@ export async function enqueueAiOfficeJob(
     const sendOptions: SendOptions = {
       singletonKey: payload.idempotencyKey,
       priority: 1,
-      expireInSeconds: 900,
+      expireInSeconds: AI_OFFICE_TASK_JOB_EXPIRE_SECONDS,
       retryLimit: 3,
       retryDelay: 10,
       retryBackoff: true,
@@ -155,6 +158,37 @@ export async function enqueueCliCheckJob(
       enqueued: false,
       error: message,
     }
+  }
+}
+
+export interface AiOfficeCliUsagePayload {
+  payloadVersion: 1
+  kind: "cli-usage"
+  createdAt: string
+}
+
+/** Ask the worker (which can run the CLIs on the host) to re-read the usage windows of all three CLIs. */
+export async function enqueueCliUsageJob(
+  boss: PgBoss | null | undefined,
+  options?: SendOptions
+): Promise<EnqueueResult> {
+  if (!boss) return { enqueued: false, error: "PgBoss instance not provided or unavailable" }
+  const payload: AiOfficeCliUsagePayload = {
+    payloadVersion: 1,
+    kind: "cli-usage",
+    createdAt: new Date().toISOString(),
+  }
+  try {
+    const jobId = await boss.send(AI_OFFICE_QUEUE, payload, {
+      singletonKey: "cli-usage",
+      expireInSeconds: 120,
+      retryLimit: 0,
+      ...options,
+    })
+    if (!jobId) return { enqueued: false, error: "A usage refresh is already in progress" }
+    return { enqueued: true, jobId }
+  } catch (err) {
+    return { enqueued: false, error: err instanceof Error ? err.message : String(err) }
   }
 }
 

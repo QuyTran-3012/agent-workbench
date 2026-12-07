@@ -41,7 +41,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "implementation",
       role: "developer",
       cli: "agy",
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "high",
       skills: ["shadcn"],
       permissions: {},
@@ -53,7 +53,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "verification",
       role: "qa-engineer",
       cli: "agy", // Same CLI as developer -> conflict!
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "medium",
       skills: [],
       permissions: {},
@@ -116,6 +116,19 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).not.toContain("Cảnh báo tính độc lập kiểm thử")
   })
 
+  it("renders scope badge next to skill name when skillScopes is provided", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+        skillScopes={{ shadcn: "ui" }}
+      />
+    )
+    expect(html).toContain("shadcn")
+    expect(html).toContain("UI")
+  })
+
   it("renders English locale correctly", () => {
     const html = renderToString(
       <RoleAssignmentTable
@@ -156,8 +169,8 @@ describe("RoleAssignmentTable Component", () => {
     expect(html).toContain('aria-label="Effort for developer"')
 
     // Catalog models for agy
-    expect(html).toContain("gemini-3.8-flash-medium")
-    expect(html).toContain("gemini-3.8-flash-high")
+    expect(html).toContain("gemini-4-hydrogen-medium")
+    expect(html).toContain("gemini-4-hydrogen-high")
 
     // Preserved legacy model option
     expect(html).toContain('value="legacy-custom-model"')
@@ -175,7 +188,7 @@ describe("RoleAssignmentTable Component", () => {
       stage: "implementation",
       role: "developer",
       cli: "agy",
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-hydrogen-high",
       effort: "high",
       skills: ["shadcn"],
       permissions: {
@@ -200,5 +213,72 @@ describe("RoleAssignmentTable Component", () => {
     // Permission badges
     expect(html).toContain("fs: read_write")
     expect(html).toContain("network: false")
+  })
+
+  it("renders mobile stacked cards, overflow-x container, and sticky first column", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    expect(html).toContain("sm:hidden")
+    expect(html).toContain("overflow-x-auto")
+    expect(html).toContain("sticky left-0")
+  })
+
+  it("gives CLI, Model, and Effort columns enough min-width without page overflow and wraps header controls", () => {
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={sampleProfilesNoConflict}
+        projects={sampleProjects}
+        locale="vi"
+      />
+    )
+
+    expect(html).toContain("min-w-[1440px]")
+    expect(html).toContain("min-w-[225px]")
+    expect(html).toContain("min-w-[250px]")
+    expect(html).toContain("min-w-[155px]")
+    expect(html).toContain("min-w-[260px]")
+    expect(html).toContain("min-w-[200px]")
+    expect(html).toContain("min-w-[226px]")
+    expect(html).toContain("min-w-[130px]")
+    expect(html).toContain("flex-wrap")
+    expect(html).toContain("whitespace-nowrap")
+  })
+
+  it("gives Skills column min-width 260px, wraps skill chips as whole items without mid-word breaks, and scrolls horizontally", () => {
+    const profileWithLongSkills: EditableProfile = {
+      id: "prof-skills",
+      stage: "implementation",
+      role: "developer",
+      cli: "agy",
+      model: "gemini-4-hydrogen-high",
+      effort: "high",
+      skills: ["api-design-principles", "supabase-postgres-best-practices"],
+      permissions: {},
+      enabled: true,
+      version: 1,
+    }
+
+    const html = renderToString(
+      <RoleAssignmentTable
+        initialProfiles={[profileWithLongSkills]}
+        projects={sampleProjects}
+        locale="vi"
+        skillScopes={{ "api-design-principles": "backend" }}
+      />
+    )
+
+    expect(html).toContain("min-w-[260px]")
+    expect(html).toContain("min-w-[236px]")
+    expect(html).not.toContain("max-w-[200px]")
+    expect(html).toContain("api-design-principles")
+    expect(html).toContain("supabase-postgres-best-practices")
+    expect(html).toContain("overflow-x-auto")
+    expect(html).toMatch(/inline-flex items-center gap-1 whitespace-nowrap[^>]*><span>api-design-principles<\/span>/)
   })
 })

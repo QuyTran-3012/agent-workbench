@@ -18,7 +18,8 @@ import { runReaperPass } from "./reaper"
 import { reapStaleDeployments, runApprovedReleases } from "./deploy"
 import { runDeployCommand } from "./process"
 import { runCliHealthCheck } from "./cli-health"
-import type { AiOfficeCliCheckPayload, AiOfficePlanningPayload } from "./queue"
+import type { AiOfficeCliCheckPayload, AiOfficeCliUsagePayload, AiOfficePlanningPayload } from "./queue"
+import { refreshCliUsage } from "./cli-usage"
 import {
   AI_OFFICE_MAINTENANCE_QUEUE,
   runMaintenancePass,
@@ -69,6 +70,7 @@ export async function startAiOfficeWorker(
   let isStopping = false
   let reaperTimer: NodeJS.Timeout | null = null
   let deploying = false
+  const activeTaskRuns = new Set<string>()
 
   // Set once the Telegram transport exists; planning results are reported through it.
   let notify: ((chatIds: number[], text: string) => Promise<void>) | null = null
@@ -104,10 +106,14 @@ export async function startAiOfficeWorker(
   }
 
   // Process a single job (a task run, a planning run or a CLI health check)
-  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>) => {
+  const processJob = async (job: Job<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficeCliUsagePayload | AiOfficePlanningPayload>) => {
     const data = job.data
     if ("kind" in data && data.kind === "planning") {
       await processPlanningJob(data)
+      return
+    }
+    if ("kind" in data && data.kind === "cli-usage") {
+      await refreshCliUsage(db)
       return
     }
     // Handle CLI health check job
@@ -121,6 +127,12 @@ export async function startAiOfficeWorker(
       return
     }
 
+    // shortcut: in-memory guard, one worker process only; use a DB lease if the worker is ever scaled out.
+    if (activeTaskRuns.has(data.taskRunId)) {
+      console.warn(`[ai-office:worker] Task run ${data.taskRunId} is already running; skipping redelivered job ${job.id}`)
+      return
+    }
+    activeTaskRuns.add(data.taskRunId)
     try {
       // The real runner only when a verified sandbox exists (never today); fake chain otherwise.
       const runner = isRealSandboxIsolationVerified() ? createRealStageRunner() : createFakeStageRunner(DEFAULT_FAKE_SCRIPT)
@@ -135,8 +147,12 @@ export async function startAiOfficeWorker(
 
       options.onJobComplete?.(data.taskId, result.finalState)
     } catch (err) {
+      // pg-boss keeps no error text for a retried job, so without this line the cause is lost.
+      console.error(`[ai-office:worker] task run ${data.taskRunId} threw:`, err)
       options.onJobError?.(data.taskId, err)
       throw err
+    } finally {
+      activeTaskRuns.delete(data.taskRunId)
     }
   }
 
@@ -151,7 +167,7 @@ export async function startAiOfficeWorker(
       workOptions.localConcurrency = options.concurrency
     }
 
-    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficePlanningPayload>(
+    await boss.work<AiOfficeJobPayload | AiOfficeCliCheckPayload | AiOfficeCliUsagePayload | AiOfficePlanningPayload>(
       AI_OFFICE_QUEUE,
       workOptions,
       async ([job]) => {

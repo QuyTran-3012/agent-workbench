@@ -1,0 +1,454 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1980" height="4700" viewBox="0 0 1980 4700" role="img" aria-labelledby="title desc">
+<title id="title">G01 và G02 — wireframe công khai desktop và mobile</title><desc id="desc">Bản vẽ tĩnh với dữ liệu mẫu, không phải sản phẩm đã triển khai. Desktop 1440 và mobile 390. Danh sách nhà thầu, hồ sơ, liên hệ, yêu thích và các biến thể rỗng, loading. Bài hiển thị trạng thái đã chốt; công khai username người xác thực.</desc>
+<rect x="0" y="0" width="1980" height="4700" rx="0" fill="#F8FAFC" stroke="none"/>
+<text x="40" y="51" font-family="Georgia, Times New Roman, serif" font-size="36" font-weight="700" fill="#063C2A" text-anchor="start">G01 + G02 / Nhà thầu công khai</text>
+<text x="40" y="86" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#475569" text-anchor="start">WIREFRAME TĨNH · dữ liệu mẫu · forest / amber / cream · Design System v0.5 · không phải giao diện đã triển khai</text>
+<text x="40" y="125" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">01   G01 /contractors — DESKTOP 1440 px</text>
+<text x="1520" y="125" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">MOBILE 390 px</text>
+<rect x="40" y="150" width="1440" height="1150" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1520" y="150" width="390" height="1670" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="40" y="150" width="1440" height="100" rx="0" fill="white" stroke="none"/>
+<text x="120" y="172" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicHeader</text>
+<text x="120" y="211" font-family="Georgia, Times New Roman, serif" font-size="32" font-weight="700" fill="#063C2A" text-anchor="start">Nhà Thầu Miền Tây</text>
+<text x="795" y="194" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<text x="1040" y="172" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · outlined / forest filled</text>
+<rect x="1040" y="184" width="156" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1118.0" y="212" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1212" y="184" width="188" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1306.0" y="212" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="120" y="237" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đích mẫu · chỉ hiện từng nút khi có thông tin liên hệ chính thức</text>
+<rect x="40" y="250" width="1440" height="56" rx="0" fill="#063C2A" stroke="none"/>
+<text x="120" y="284" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="white" text-anchor="start">PublicNav</text>
+<text x="420" y="284" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Trang chủ</text>
+<text x="590" y="284" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="white" text-anchor="start">Nhà thầu</text>
+<text x="760" y="284" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Dịch vụ</text>
+<text x="930" y="284" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Công trình</text>
+<text x="1110" y="284" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Liên hệ</text>
+<path d="M582 301H676" stroke="#F5AB3D" stroke-width="3"/>
+<text x="120" y="330" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Active: Nhà thầu · amber underline + weight · aria-current khi triển khai</text>
+<text x="120" y="362" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">SectionHeading</text>
+<text x="760" y="407" font-family="Georgia, Times New Roman, serif" font-size="32" font-weight="700" fill="#063C2A" text-anchor="middle">Tìm nhà thầu tại Miền Tây</text>
+<path d="M120 396H430" stroke="#063C2A" stroke-width="1"/>
+<path d="M1090 396H1400" stroke="#063C2A" stroke-width="1"/>
+<text x="760" y="442" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="middle">Xem hồ sơ công khai, chọn địa bàn và dịch vụ phù hợp.</text>
+<text x="120" y="482" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Địa bàn · FormField</text>
+<rect x="120" y="494" width="510" height="48" rx="8" fill="white" stroke="#063C2A"/>
+<text x="136" y="525" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Tất cả địa bàn</text>
+<path d="M600 513l6 6 6-6" fill="none" stroke="#063C2A" stroke-width="1.5"/>
+<text x="654" y="482" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Dịch vụ · FormField</text>
+<rect x="654" y="494" width="510" height="48" rx="8" fill="white" stroke="#063C2A"/>
+<text x="670" y="525" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Tất cả dịch vụ</text>
+<path d="M1134 513l6 6 6-6" fill="none" stroke="#063C2A" stroke-width="1.5"/>
+<rect x="1188" y="494" width="212" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1294.0" y="522" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Lọc nhà thầu</text>
+<text x="120" y="573" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card/List · 3 hồ sơ minh họa, không phải tổng số kết quả thực tế</text>
+<rect x="120" y="595" width="410" height="326" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="120" y="595" width="410" height="136" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M136 706H514M197.9 661.64L325.0 624.92L452.1 661.64Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="218.39999999999998" y="661.64" width="213.20000000000002" height="44.88" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="255.3" y="672.52" width="49.199999999999996" height="20.4" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="345.5" y="672.52" width="49.199999999999996" height="34.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="134" y="617" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="516" y="721" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">01</text>
+<text x="136" y="753" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card · contractor / ảnh theo ProjectCard</text>
+<text x="136" y="784" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Xây nhà vườn</text>
+<text x="136" y="811" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#142219" text-anchor="start">Nhà thầu An Phú (mẫu)</text>
+<text x="136" y="835" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Cần Thơ</text>
+<text x="136" y="858" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="136" y="871" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="148" y="890" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<rect x="555" y="595" width="410" height="326" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="555" y="595" width="410" height="136" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M571 706H949M632.9 661.64L760.0 624.92L887.1 661.64Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="653.4" y="661.64" width="213.20000000000002" height="44.88" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="690.3" y="672.52" width="49.199999999999996" height="20.4" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="780.5" y="672.52" width="49.199999999999996" height="34.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="569" y="617" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="951" y="721" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">02</text>
+<text x="571" y="753" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card · contractor / ảnh theo ProjectCard</text>
+<text x="571" y="784" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Cải tạo nhà ở</text>
+<text x="571" y="811" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#142219" text-anchor="start">Nhà thầu Bình Minh (mẫu)</text>
+<text x="571" y="835" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Vĩnh Long</text>
+<text x="571" y="858" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="571" y="871" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="583" y="890" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<rect x="990" y="595" width="410" height="326" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="990" y="595" width="410" height="136" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1006 706H1384M1067.9 661.64L1195.0 624.92L1322.1 661.64Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1088.4" y="661.64" width="213.20000000000002" height="44.88" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1125.3" y="672.52" width="49.199999999999996" height="20.4" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1215.5" y="672.52" width="49.199999999999996" height="34.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1004" y="617" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1386" y="721" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">03</text>
+<text x="1006" y="753" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card · contractor / ảnh theo ProjectCard</text>
+<text x="1006" y="784" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Hoàn thiện nhà phố</text>
+<text x="1006" y="811" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#142219" text-anchor="start">Nhà thầu Tân Lộc (mẫu)</text>
+<text x="1006" y="835" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Bến Tre</text>
+<text x="1006" y="858" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="1006" y="871" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1018" y="890" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<text x="120" y="960" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · paging đề xuất</text>
+<rect x="620" y="940" width="280" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="760.0" y="968" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Xem thêm nhà thầu</text>
+<text x="120" y="1017" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Thẻ danh sách mở /contractors/{id}; ảnh là ảnh đại diện công trình mẫu của nhà thầu.</text>
+<rect x="40" y="1120" width="1440" height="180" rx="0" fill="#F7F3EA" stroke="none"/>
+<text x="120" y="1144" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContactBand · PublicButton outlined / forest filled</text>
+<rect x="120" y="1168" width="4" height="44" rx="0" fill="#F5AB3D" stroke="none"/>
+<text x="140" y="1190" font-family="Georgia, Times New Roman, serif" font-size="28" font-weight="700" fill="#063C2A" text-anchor="start">Về Nhà Thầu Miền Tây</text>
+<text x="140" y="1223" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nơi xem hồ sơ nhà thầu và các công trình đã chia sẻ.</text>
+<text x="140" y="1247" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Dữ liệu, hình và đích liên hệ trên bản vẽ đều là mẫu.</text>
+<path d="M790 1168L790 1272" stroke="#063C2A" stroke-width="1"/>
+<text x="830" y="1190" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="700" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<rect x="830" y="1210" width="180" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="920.0" y="1238" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1026" y="1210" width="180" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1116.0" y="1238" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="40" y="1340" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#063C2A" text-anchor="start">BIẾN THỂ G01 · thay vùng kết quả, không hiển thị đồng thời</text>
+<rect x="40" y="1360" width="700" height="158" rx="12" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="64" y="1384" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · no-result</text>
+<text x="64" y="1421" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Không tìm thấy nhà thầu</text>
+<text x="64" y="1451" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thử đổi địa bàn hoặc dịch vụ.</text>
+<rect x="510" y="1416" width="200" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="610.0" y="1444" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Xóa bộ lọc</text>
+<rect x="764" y="1360" width="716" height="158" rx="12" fill="white" stroke="#CBD5E1"/>
+<text x="788" y="1384" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Skeleton · đúng bố cục Card/List</text>
+<rect x="788" y="1400" width="198" height="48" rx="0" fill="#F7F3EA" stroke="none"/>
+<rect x="788" y="1458" width="156" height="10" rx="0" fill="#CBD5E1" stroke="none"/>
+<rect x="788" y="1476" width="106" height="8" rx="0" fill="#CBD5E1" stroke="none"/>
+<rect x="1010" y="1400" width="198" height="48" rx="0" fill="#F7F3EA" stroke="none"/>
+<rect x="1010" y="1458" width="156" height="10" rx="0" fill="#CBD5E1" stroke="none"/>
+<rect x="1010" y="1476" width="106" height="8" rx="0" fill="#CBD5E1" stroke="none"/>
+<rect x="1232" y="1400" width="198" height="48" rx="0" fill="#F7F3EA" stroke="none"/>
+<rect x="1232" y="1458" width="156" height="10" rx="0" fill="#CBD5E1" stroke="none"/>
+<rect x="1232" y="1476" width="106" height="8" rx="0" fill="#CBD5E1" stroke="none"/>
+<text x="788" y="1503" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start">Đang tải nhà thầu… · không giả số hồ sơ / nhãn xác nhận.</text>
+<rect x="40" y="1545" width="1440" height="156" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="64" y="1575" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Chú giải G01</text>
+<text x="64" y="1606" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">ContractorApprovalBadge chỉ nói Admin duyệt nhà thầu, không xác nhận mọi ngôi nhà.</text>
+<text x="64" y="1633" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">FormField giữ nhãn; mobile xếp dọc, mục menu đang chọn là Nhà thầu. Không yêu cầu login để lọc hoặc xem.</text>
+<text x="64" y="1660" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Xóa bộ lọc và Xem thêm là đề xuất bố cục/hành vi; kiểu phân trang và kích thước trang chưa được tài liệu chốt.</text>
+<text x="64" y="1687" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">PublicHeader / ContactBand: cả hai nút minh họa; khi triển khai chỉ hiện từng nút có đích liên hệ hợp lệ.</text>
+<rect x="1520" y="150" width="390" height="202" rx="0" fill="white" stroke="none"/>
+<text x="1536" y="170" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicHeader · liên hệ ngoài menu</text>
+<text x="1536" y="203" font-family="Georgia, Times New Roman, serif" font-size="25" font-weight="700" fill="#063C2A" text-anchor="start">Nhà Thầu Miền Tây</text>
+<text x="1536" y="233" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<text x="1536" y="254" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · outlined / forest filled</text>
+<rect x="1536" y="265" width="170" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1621.0" y="293" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1718" y="265" width="176" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1806.0" y="293" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="1536" y="334" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#475569" text-anchor="start">Đích liên hệ mẫu; chỉ hiện khi có đích.</text>
+<rect x="1520" y="352" width="390" height="58" rx="0" fill="#063C2A" stroke="none"/>
+<text x="1536" y="387" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="start">☰  Menu</text>
+<text x="1742" y="387" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="white" text-anchor="start">Nhà thầu</text>
+<path d="M1740 399H1894" stroke="#F5AB3D" stroke-width="3"/>
+<text x="1536" y="432" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicNav · đóng; active: Nhà thầu</text>
+<text x="1536" y="460" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">SectionHeading</text>
+<text x="1715" y="496" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="middle">Tìm nhà thầu</text>
+<text x="1715" y="527" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="middle">tại Miền Tây</text>
+<text x="1536" y="564" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Địa bàn · FormField</text>
+<rect x="1536" y="576" width="358" height="48" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1552" y="607" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Tất cả địa bàn</text>
+<path d="M1864 595l6 6 6-6" fill="none" stroke="#063C2A" stroke-width="1.5"/>
+<text x="1536" y="648" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Dịch vụ · FormField</text>
+<rect x="1536" y="660" width="358" height="48" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1552" y="691" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Tất cả dịch vụ</text>
+<path d="M1864 679l6 6 6-6" fill="none" stroke="#063C2A" stroke-width="1.5"/>
+<rect x="1536" y="716" width="358" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1715.0" y="744" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Lọc nhà thầu</text>
+<text x="1536" y="784" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card/List · một cột</text>
+<rect x="1536" y="804" width="358" height="326" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1536" y="804" width="358" height="136" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1552 915H1878M1604.02 870.64L1715.0 833.92L1825.98 870.64Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1621.92" y="870.64" width="186.16" height="44.88" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1654.14" y="881.52" width="42.96" height="20.4" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1732.9" y="881.52" width="42.96" height="34.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1550" y="826" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1880" y="930" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">01</text>
+<text x="1552" y="962" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card · contractor / ảnh theo ProjectCard</text>
+<text x="1552" y="993" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Xây nhà vườn</text>
+<text x="1552" y="1020" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#142219" text-anchor="start">Nhà thầu An Phú (mẫu)</text>
+<text x="1552" y="1044" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Cần Thơ</text>
+<text x="1552" y="1067" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="1552" y="1080" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1564" y="1099" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<rect x="1536" y="1150" width="358" height="326" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1536" y="1150" width="358" height="136" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1552 1261H1878M1604.02 1216.64L1715.0 1179.92L1825.98 1216.64Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1621.92" y="1216.64" width="186.16" height="44.88" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1654.14" y="1227.52" width="42.96" height="20.4" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1732.9" y="1227.52" width="42.96" height="34.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1550" y="1172" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1880" y="1276" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">02</text>
+<text x="1552" y="1308" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Card · contractor / ảnh theo ProjectCard</text>
+<text x="1552" y="1339" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Cải tạo nhà ở</text>
+<text x="1552" y="1366" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#142219" text-anchor="start">Nhà thầu Bình Minh (mẫu)</text>
+<text x="1552" y="1390" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Vĩnh Long</text>
+<text x="1552" y="1413" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="1552" y="1426" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1564" y="1445" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<text x="1536" y="1522" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start">… còn hồ sơ Tân Lộc ở dưới</text>
+<rect x="1536" y="1540" width="358" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1715.0" y="1568" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Xem thêm nhà thầu</text>
+<text x="1536" y="1611" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Biến thể · thay vùng kết quả</text>
+<rect x="1536" y="1630" width="358" height="190" rx="12" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1560" y="1654" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · no-result</text>
+<text x="1560" y="1691" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Không tìm thấy nhà thầu</text>
+<text x="1560" y="1721" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thử đổi địa bàn hoặc dịch vụ.</text>
+<rect x="1560" y="1749" width="310" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1715.0" y="1777" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Xóa bộ lọc</text>
+<text x="40" y="1905" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">02   G02 /contractors/{id} — DESKTOP 1440 px</text>
+<text x="1520" y="1905" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">MOBILE 390 px</text>
+<rect x="40" y="1930" width="1440" height="1415" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1520" y="1930" width="390" height="2650" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="40" y="1930" width="1440" height="100" rx="0" fill="white" stroke="none"/>
+<text x="120" y="1952" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicHeader</text>
+<text x="120" y="1991" font-family="Georgia, Times New Roman, serif" font-size="32" font-weight="700" fill="#063C2A" text-anchor="start">Nhà Thầu Miền Tây</text>
+<text x="795" y="1974" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<text x="1040" y="1952" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · outlined / forest filled</text>
+<rect x="1040" y="1964" width="156" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1118.0" y="1992" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1212" y="1964" width="188" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1306.0" y="1992" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="120" y="2017" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đích mẫu · chỉ hiện từng nút khi có thông tin liên hệ chính thức</text>
+<rect x="40" y="2030" width="1440" height="56" rx="0" fill="#063C2A" stroke="none"/>
+<text x="120" y="2064" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="white" text-anchor="start">PublicNav</text>
+<text x="420" y="2064" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Trang chủ</text>
+<text x="590" y="2064" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="white" text-anchor="start">Nhà thầu</text>
+<text x="760" y="2064" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Dịch vụ</text>
+<text x="930" y="2064" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Công trình</text>
+<text x="1110" y="2064" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="white" text-anchor="start">Liên hệ</text>
+<path d="M582 2081H676" stroke="#F5AB3D" stroke-width="3"/>
+<text x="120" y="2110" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Active: Nhà thầu · amber underline + weight · aria-current khi triển khai</text>
+<text x="120" y="2140" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorPublicProfile · header</text>
+<text x="120" y="2191" font-family="Georgia, Times New Roman, serif" font-size="40" font-weight="700" fill="#063C2A" text-anchor="start">Nhà thầu An Phú</text>
+<text x="120" y="2222" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Cần Thơ · Thông tin nhà thầu mẫu</text>
+<text x="120" y="2252" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Dịch vụ: Xây nhà · Cải tạo · Hoàn thiện</text>
+<text x="120" y="2285" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="120" y="2298" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="132" y="2317" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<rect x="840" y="2138" width="560" height="210" rx="12" fill="#F7F3EA" stroke="none"/>
+<text x="864" y="2165" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorPublicProfile · liên hệ nhà thầu</text>
+<text x="864" y="2197" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Liên hệ trực tiếp với nhà thầu</text>
+<text x="864" y="2224" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · outlined / forest filled</text>
+<rect x="864" y="2240" width="230" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="979.0" y="2268" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1110" y="2240" width="266" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1243.0" y="2268" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="864" y="2316" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start">Số điện thoại / link Zalo công khai: dữ liệu mẫu.</text>
+<rect x="120" y="2368" width="1280" height="162" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="144" y="2393" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">FavoriteButton · hai trạng thái thay thế nhau</text>
+<rect x="144" y="2409" width="300" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<path d="M167 2426 C158 2417,152 2431,167 2440 C182 2431,176 2417,167 2426Z" fill="none" stroke="#063C2A" stroke-width="1.6"/>
+<text x="304.0" y="2437" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Lưu yêu thích</text>
+<rect x="800" y="2409" width="344" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<path d="M823 2426 C814 2417,808 2431,823 2440 C838 2431,832 2417,823 2426Z" fill="white" stroke="white" stroke-width="1.6"/>
+<text x="982.0" y="2437" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Đã lưu yêu thích</text>
+<text x="144" y="2482" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Khách vãng lai: cần đăng nhập khi bấm lưu.</text>
+<text x="144" y="2506" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Về đúng hồ sơ; chủ động lưu, không tự xác thực.</text>
+<text x="800" y="2482" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Khách đăng nhập: đã lưu trong danh sách riêng.</text>
+<text x="800" y="2506" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Bấm để bỏ lưu; không ảnh hưởng khách khác.</text>
+<text x="120" y="2567" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">SectionHeading · các bài của chính nhà thầu</text>
+<text x="760" y="2609" font-family="Georgia, Times New Roman, serif" font-size="32" font-weight="700" fill="#063C2A" text-anchor="middle">Công trình đã chia sẻ</text>
+<path d="M120 2598H530" stroke="#063C2A" stroke-width="1"/>
+<path d="M990 2598H1400" stroke="#063C2A" stroke-width="1"/>
+<rect x="120" y="2641" width="410" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="120" y="2641" width="410" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M136 2736H514M197.9 2699.8L325.0 2667.4L452.1 2699.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="218.39999999999998" y="2699.8" width="213.20000000000002" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="255.3" y="2709.4" width="49.199999999999996" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="345.5" y="2709.4" width="49.199999999999996" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="134" y="2663" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="516" y="2751" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">01</text>
+<text x="136" y="2783" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="136" y="2813" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Nhà vườn mái ngói</text>
+<text x="136" y="2840" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="136" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="136" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="148" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="136" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đã xác thực bởi @username</text>
+<rect x="136" y="2933" width="254" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="148" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Đã xác thực</text>
+<rect x="555" y="2641" width="410" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="555" y="2641" width="410" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M571 2736H949M632.9 2699.8L760.0 2667.4L887.1 2699.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="653.4" y="2699.8" width="213.20000000000002" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="690.3" y="2709.4" width="49.199999999999996" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="780.5" y="2709.4" width="49.199999999999996" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="569" y="2663" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="951" y="2751" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">02</text>
+<text x="571" y="2783" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="571" y="2813" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Cải tạo không gian sống</text>
+<text x="571" y="2840" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="571" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="571" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="583" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="571" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
+<rect x="571" y="2933" width="174" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="583" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đang hoàn thiện</text>
+<rect x="990" y="2641" width="410" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="990" y="2641" width="410" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1006 2736H1384M1067.9 2699.8L1195.0 2667.4L1322.1 2699.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1088.4" y="2699.8" width="213.20000000000002" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1125.3" y="2709.4" width="49.199999999999996" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1215.5" y="2709.4" width="49.199999999999996" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1004" y="2663" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1386" y="2751" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">03</text>
+<text x="1006" y="2783" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="1006" y="2813" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Hoàn thiện nhà phố</text>
+<text x="1006" y="2840" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="1006" y="2863" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="1006" y="2873" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="1018" y="2892" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="1006" y="2922" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
+<rect x="1006" y="2933" width="238" height="28" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="1018" y="2952" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Đã xong chưa xác thực</text>
+<text x="120" y="3010" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Nhãn xác nhận minh họa chỉ cho bài / revision có kết quả hiện hành hợp lệ; không lan sang bài khác.</text>
+<text x="120" y="3034" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Công khai chỉ username người xác thực; sửa bài thì cùng khách xác thực lại. Bài và comment hiện ngay.</text>
+<rect x="40" y="3165" width="1440" height="180" rx="0" fill="#F7F3EA" stroke="none"/>
+<text x="120" y="3189" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContactBand · PublicButton outlined / forest filled</text>
+<rect x="120" y="3213" width="4" height="44" rx="0" fill="#F5AB3D" stroke="none"/>
+<text x="140" y="3235" font-family="Georgia, Times New Roman, serif" font-size="28" font-weight="700" fill="#063C2A" text-anchor="start">Về Nhà Thầu Miền Tây</text>
+<text x="140" y="3268" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nơi xem hồ sơ nhà thầu và các công trình đã chia sẻ.</text>
+<text x="140" y="3292" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Dữ liệu, hình và đích liên hệ trên bản vẽ đều là mẫu.</text>
+<path d="M790 3213L790 3317" stroke="#063C2A" stroke-width="1"/>
+<text x="830" y="3235" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="700" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<rect x="830" y="3255" width="180" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="920.0" y="3283" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1026" y="3255" width="180" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1116.0" y="3283" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="40" y="3389" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#063C2A" text-anchor="start">BIẾN THỂ G02 · vùng bài công khai khi chưa có bài</text>
+<rect x="40" y="3410" width="1440" height="158" rx="12" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="64" y="3434" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · chưa có bài công khai</text>
+<text x="64" y="3471" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Chưa có bài công khai</text>
+<text x="64" y="3501" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thông tin và liên hệ nhà thầu vẫn xem được; không dựng bài giả.</text>
+<rect x="40" y="3596" width="1440" height="183" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="64" y="3626" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Đọc đúng ba loại nhãn · Design System §5 / BF-08</text>
+<text x="64" y="3657" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">ContractorApprovalBadge → quyền nhà thầu được Admin duyệt; không phải chứng nhận chất lượng.</text>
+<text x="64" y="3684" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">PublicationStatus → Bài hợp lệ hiện ngay; Admin ẩn sau báo cáo. Không đưa bài nháp hoặc bị ẩn vào lưới public.</text>
+<text x="64" y="3711" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Trạng thái bài → Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực; chỉ khách tạo trạng thái cuối.</text>
+<text x="64" y="3738" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Bài đã sửa: Đã xong chưa xác thực; chính khách đó xác thực lại nội dung mới.</text>
+<text x="64" y="3765" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Khách đăng nhập bằng email đã xác minh trùng email được mời; công khai chỉ username người xác thực.</text>
+<rect x="40" y="3810" width="1440" height="183" rx="12" fill="#F7F3EA" stroke="#CBD5E1"/>
+<text x="64" y="3840" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Giả định bố cục dùng để duyệt</text>
+<text x="64" y="3871" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Card contractor dùng ảnh công trình đại diện + tên dịch vụ làm title serif; tài liệu chưa quy định trường title/ảnh danh sách.</text>
+<text x="64" y="3898" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">G01 dùng Xem thêm và Xóa bộ lọc; mobile minh họa hai thẻ đầu cùng ghi chú tiếp nối, không ngụ ý đổi dữ liệu.</text>
+<text x="64" y="3925" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">G02 dùng cùng header/footer G00, hai trạng thái Favorite đặt cạnh nhau để so sánh, không xuất hiện đồng thời trong sản phẩm.</text>
+<text x="64" y="3952" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Cỡ khối, khoảng cách, tên nhà thầu, địa bàn và công trình đều là mẫu; không có số điện thoại hoặc URL Zalo thật.</text>
+<text x="64" y="3979" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thẻ bài hiển thị Đang hoàn thiện / Đã xong chưa xác thực / Đã xác thực. D-02 hoãn.</text>
+<rect x="1520" y="1930" width="390" height="202" rx="0" fill="white" stroke="none"/>
+<text x="1536" y="1950" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicHeader · liên hệ ngoài menu</text>
+<text x="1536" y="1983" font-family="Georgia, Times New Roman, serif" font-size="25" font-weight="700" fill="#063C2A" text-anchor="start">Nhà Thầu Miền Tây</text>
+<text x="1536" y="2013" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<text x="1536" y="2034" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicButton · outlined / forest filled</text>
+<rect x="1536" y="2045" width="170" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1621.0" y="2073" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1718" y="2045" width="176" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1806.0" y="2073" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="1536" y="2114" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#475569" text-anchor="start">Đích liên hệ mẫu; chỉ hiện khi có đích.</text>
+<rect x="1520" y="2132" width="390" height="58" rx="0" fill="#063C2A" stroke="none"/>
+<text x="1536" y="2167" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="start">☰  Menu</text>
+<text x="1742" y="2167" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="white" text-anchor="start">Nhà thầu</text>
+<path d="M1740 2179H1894" stroke="#F5AB3D" stroke-width="3"/>
+<text x="1536" y="2212" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicNav · đóng; active: Nhà thầu</text>
+<text x="1536" y="2240" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorPublicProfile · header</text>
+<text x="1536" y="2281" font-family="Georgia, Times New Roman, serif" font-size="30" font-weight="700" fill="#063C2A" text-anchor="start">Nhà thầu An Phú</text>
+<text x="1536" y="2311" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorApprovalBadge</text>
+<rect x="1536" y="2324" width="230" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1548" y="2343" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Nhà thầu được Admin duyệt</text>
+<text x="1536" y="2384" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Địa bàn: Cần Thơ</text>
+<text x="1536" y="2408" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Dịch vụ: Xây nhà · Cải tạo</text>
+<text x="1536" y="2432" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Hoàn thiện</text>
+<rect x="1536" y="2455" width="358" height="162" rx="12" fill="#F7F3EA" stroke="none"/>
+<text x="1552" y="2478" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContractorPublicProfile · liên hệ</text>
+<text x="1552" y="2507" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Liên hệ nhà thầu</text>
+<rect x="1552" y="2525" width="154" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1629.0" y="2553" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1718" y="2525" width="160" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1798.0" y="2553" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="1552" y="2592" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#475569" text-anchor="start">PublicButton · đích công khai mẫu</text>
+<text x="1536" y="2650" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">FavoriteButton · KHÁCH VÃNG LAI</text>
+<rect x="1536" y="2667" width="358" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<path d="M1559 2684 C1550 2675,1544 2689,1559 2698 C1574 2689,1568 2675,1559 2684Z" fill="none" stroke="#063C2A" stroke-width="1.6"/>
+<text x="1725.0" y="2695" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Lưu yêu thích</text>
+<text x="1536" y="2738" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Cần đăng nhập → về đúng hồ sơ</text>
+<text x="1536" y="2762" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">→ chủ động lưu yêu thích.</text>
+<text x="1536" y="2799" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">BIẾN THỂ THAY THẾ · ĐÃ LƯU</text>
+<rect x="1536" y="2816" width="358" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<path d="M1559 2833 C1550 2824,1544 2838,1559 2847 C1574 2838,1568 2824,1559 2833Z" fill="white" stroke="white" stroke-width="1.6"/>
+<text x="1725.0" y="2844" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Đã lưu yêu thích</text>
+<text x="1536" y="2886" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Riêng tài khoản này · bấm để bỏ lưu.</text>
+<text x="1536" y="2928" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">SectionHeading</text>
+<text x="1715" y="2964" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="middle">Công trình đã chia sẻ</text>
+<rect x="1536" y="2990" width="358" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1536" y="2990" width="358" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1552 3085H1878M1604.02 3048.8L1715.0 3016.4L1825.98 3048.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1621.92" y="3048.8" width="186.16" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1654.14" y="3058.4" width="42.96" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1732.9" y="3058.4" width="42.96" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1550" y="3012" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1880" y="3100" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">01</text>
+<text x="1552" y="3132" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="1552" y="3162" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Nhà vườn mái ngói</text>
+<text x="1552" y="3189" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="1552" y="3212" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="1552" y="3222" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="1564" y="3241" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="1552" y="3271" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Đã xác thực bởi @username</text>
+<rect x="1552" y="3282" width="254" height="28" rx="6" fill="#F0FDF4" stroke="none"/>
+<text x="1564" y="3301" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#15803D" text-anchor="start">Đã xác thực</text>
+<rect x="1536" y="3340" width="358" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1536" y="3340" width="358" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1552 3435H1878M1604.02 3398.8L1715.0 3366.4L1825.98 3398.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1621.92" y="3398.8" width="186.16" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1654.14" y="3408.4" width="42.96" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1732.9" y="3408.4" width="42.96" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1550" y="3362" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1880" y="3450" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">02</text>
+<text x="1552" y="3482" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="1552" y="3512" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Cải tạo không gian sống</text>
+<text x="1552" y="3539" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="1552" y="3562" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="1552" y="3572" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="1564" y="3591" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="1552" y="3621" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
+<rect x="1552" y="3632" width="174" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="1564" y="3651" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đang hoàn thiện</text>
+<rect x="1536" y="3690" width="358" height="330" rx="12" fill="white" stroke="#CBD5E1"/>
+<rect x="1536" y="3690" width="358" height="120" rx="0" fill="#F7F3EA" stroke="none"/>
+<path d="M1552 3785H1878M1604.02 3748.8L1715.0 3716.4L1825.98 3748.8Z" fill="white" stroke="#063C2A" stroke-width="2"/>
+<rect x="1621.92" y="3748.8" width="186.16" height="39.6" rx="0" fill="white" stroke="#063C2A"/>
+<rect x="1654.14" y="3758.4" width="42.96" height="18.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<rect x="1732.9" y="3758.4" width="42.96" height="30.0" rx="0" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1550" y="3712" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="start">IMAGE · ảnh mẫu</text>
+<text x="1880" y="3800" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="end">03</text>
+<text x="1552" y="3832" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ProjectCard · mở bài đã xuất bản</text>
+<text x="1552" y="3862" font-family="Georgia, Times New Roman, serif" font-size="20" font-weight="700" fill="#063C2A" text-anchor="start">Hoàn thiện nhà phố</text>
+<text x="1552" y="3889" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Nhà thầu An Phú · Cần Thơ</text>
+<text x="1552" y="3912" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">PublicationStatus</text>
+<rect x="1552" y="3922" width="130" height="28" rx="6" fill="#F8FAFC" stroke="none"/>
+<text x="1564" y="3941" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" text-anchor="start">Đã xuất bản</text>
+<text x="1552" y="3971" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">Trạng thái bài</text>
+<rect x="1552" y="3982" width="238" height="28" rx="6" fill="#FFFBEB" stroke="none"/>
+<text x="1564" y="4001" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#92400E" text-anchor="start">Đã xong chưa xác thực</text>
+<text x="1536" y="4066" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · biến thể thay lưới bài</text>
+<rect x="1536" y="4085" width="358" height="190" rx="12" fill="#F7F3EA" stroke="#063C2A"/>
+<text x="1560" y="4109" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">EmptyState · chưa có bài công khai</text>
+<text x="1560" y="4146" font-family="Georgia, Times New Roman, serif" font-size="24" font-weight="700" fill="#063C2A" text-anchor="start">Chưa có bài công khai</text>
+<text x="1560" y="4176" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Thông tin và liên hệ nhà thầu</text>
+<text x="1560" y="4200" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">vẫn xem được.</text>
+<rect x="1520" y="4300" width="390" height="280" rx="0" fill="#F7F3EA" stroke="none"/>
+<text x="1536" y="4322" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="start">ContactBand</text>
+<rect x="1536" y="4340" width="4" height="32" rx="0" fill="#F5AB3D" stroke="none"/>
+<text x="1550" y="4360" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="700" fill="#063C2A" text-anchor="start">Về Nhà Thầu Miền Tây</text>
+<text x="1536" y="4394" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">Xem hồ sơ, dịch vụ và công trình</text>
+<text x="1536" y="4418" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#142219" text-anchor="start">được nhà thầu chia sẻ.</text>
+<text x="1536" y="4459" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="700" fill="#063C2A" text-anchor="start">Liên hệ người quản lý</text>
+<rect x="1536" y="4480" width="170" height="44" rx="8" fill="white" stroke="#063C2A"/>
+<text x="1621.0" y="4508" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#063C2A" text-anchor="middle">Gọi điện</text>
+<rect x="1718" y="4480" width="176" height="44" rx="8" fill="#063C2A" stroke="#063C2A"/>
+<text x="1806.0" y="4508" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="white" text-anchor="middle">Mở Zalo</text>
+<text x="1536" y="4552" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#475569" text-anchor="start">PublicButton · chỉ hiện khi có đích.</text>
+<text x="40" y="4630" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Nguồn: ui-ux.md §3, §7, §10–11 · design-system.md v0.5 §1, §4–7, §9 · business-flow.md BF-03 / BF-08 / BF-09 · access-and-content.md §2–3</text>
+<text x="40" y="4660" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#475569" text-anchor="start">Các khung “biến thể” là chú giải ngoài luồng; SVG độc lập, không font/ảnh/URL phụ thuộc bên ngoài. D-01/D-03 đã chốt 2026-11-27 · D-02 hoãn · UI-01 đã duyệt 2026-11-27.</text>
+</svg>

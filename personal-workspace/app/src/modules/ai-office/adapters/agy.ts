@@ -2,7 +2,8 @@ import "server-only"
 
 import * as fs from "node:fs"
 import * as path from "node:path"
-import type { StageRunRequest } from "./types"
+import { EXECUTION_STAGES, type StageRunRequest } from "./types"
+import { resolveAgyModel } from "../model-catalog"
 import {
   type CliKind,
   type CliStatus,
@@ -196,9 +197,13 @@ export async function checkAgyHealth(
 
 /** Pinned T0 flags (agy-capabilities.json). Prompt goes via stdin ndjson, not --print=<prompt>. */
 export function buildAgyArgv(req: StageRunRequest): string[] {
-  const argv = ["agy", "--add-dir", req.cwd]
-  if (req.model) argv.push("--model", req.model)
-  // No --effort: agy 1.5.13 rejects it unless it equals the model id's suffix (gemini-3.8-flash-medium), and for models without a suffix.
+  const argv = ["agy", "--add-dir", req.cwd, "--add-dir", req.outputDir]
+  if (EXECUTION_STAGES.some((stage) => stage === req.stage)) {
+    argv.push("--mode", "auto", "--sandbox", "--dangerously-skip-permissions")
+  }
+  if (req.contextDir) argv.push("--add-dir", req.contextDir)
+  if (req.model) argv.push("--model", resolveAgyModel(req.model))
+  // No --effort: agy 1.5.13 rejects it unless it equals the model id's suffix (gemini-4-hydrogen-medium), and for models without a suffix.
   argv.push(
     "--input-format", "stream-json",
     "--output-format", "stream-json",
@@ -210,4 +215,28 @@ export function buildAgyArgv(req: StageRunRequest): string[] {
 /** agy stream-json stdin: one NDJSON line per turn; raw text makes it exit 1 ("failed to decode stream input"). Shape verified live 2026-11-19. */
 export function encodeAgyStdin(prompt: string): string {
   return JSON.stringify({ event: "user", message: { content: prompt } }) + "\n"
+}
+
+
+/** Print mode can exit 0 even when it denied a tool and cancelled the turn. */
+export function agyFailureDetail(stdout: string): string | undefined {
+  for (const line of stdout.split("\n").reverse()) {
+    let event: { event?: string; result?: { denied_actions?: Array<{ display_name?: string }>; finished_reason?: string } }
+    try {
+      event = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (event?.event !== "result" || !event.result) continue
+    const denied = event.result.denied_actions
+    if (Array.isArray(denied) && denied.length) {
+      const names = [...new Set(denied.map((action) =>
+        typeof action?.display_name === "string" && /^[a-z0-9 _-]{1,48}$/i.test(action.display_name)
+          ? action.display_name : "tool"
+      ))]
+      return `Antigravity từ chối quyền dùng công cụ: ${names.join(", ")}`
+    }
+    if (event.result.finished_reason === "print_timeout") return "Antigravity đã hết thời gian chạy ở chế độ print"
+    return undefined
+  }
 }

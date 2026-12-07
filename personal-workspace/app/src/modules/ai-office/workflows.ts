@@ -22,8 +22,9 @@ export const KNOWN_STAGE_IDS = [
   "implementation",
   "verification",
   "security",
-  "git",
+  "browser-qa",
   "final-review",
+  "git",
   "deploy-approval",
   "deployment",
 ] as const
@@ -48,7 +49,10 @@ export class WorkflowValidationError extends Error {
 export const WorkflowWhenSchema = z
   .object({
     requires_ui: z.boolean().optional(),
+    touches_backend: z.boolean().optional(),
+    min_risk: z.enum(["medium", "high"]).optional(),
     release_requested: z.boolean().optional(),
+    browser_qa_requested: z.boolean().optional(),
     target: z.enum(["staging", "production"]).optional(),
   })
   .strict()
@@ -209,19 +213,40 @@ export function resolveWorkflowStages(
   def: WorkflowDef | WorkflowSnapshot,
   ctx: {
     requiresUi: boolean
+    touchesBackend?: boolean
+    risk?: "low" | "medium" | "high"
     releaseRequested: boolean
+    browserQaRequested?: boolean
     target?: string
   }
 ): ResolvedWorkflowStage[] {
+  const browserQaRequested = ctx.browserQaRequested ?? false
+  const touchesBackend = ctx.touchesBackend ?? true
+  const risk = ctx.risk ?? "medium"
   return def.stages.map((stage) => {
     let skipped = false
     if (stage.when) {
       if (stage.when.requires_ui !== undefined && stage.when.requires_ui !== ctx.requiresUi) {
         skipped = true
       }
+      if (stage.when.touches_backend !== undefined && stage.when.touches_backend !== touchesBackend) {
+        skipped = true
+      }
+      if (stage.when.min_risk === "medium" && risk === "low" && !touchesBackend) {
+        skipped = true
+      }
+      if (stage.when.min_risk === "high" && risk !== "high") {
+        skipped = true
+      }
       if (
         stage.when.release_requested !== undefined &&
         stage.when.release_requested !== ctx.releaseRequested
+      ) {
+        skipped = true
+      }
+      if (
+        stage.when.browser_qa_requested !== undefined &&
+        stage.when.browser_qa_requested !== browserQaRequested
       ) {
         skipped = true
       }

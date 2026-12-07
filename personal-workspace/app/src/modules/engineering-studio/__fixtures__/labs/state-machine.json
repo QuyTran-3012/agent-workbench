@@ -1,0 +1,50 @@
+{
+  "labId": "fixture-state-machine-circuit-breaker",
+  "lessonId": "93",
+  "title": "Circuit Breaker Pattern",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Vòng đời chuyển trạng thái của Circuit Breaker khi gặp lỗi dịch vụ ngoài.",
+  "initialState": "closed",
+  "states": [
+    { "id": "closed", "label": "Closed", "tone": "ok" },
+    { "id": "open", "label": "Open", "tone": "error" },
+    { "id": "half-open", "label": "Half-Open", "tone": "warn" }
+  ],
+  "transitions": [
+    { "from": "closed", "to": "open", "event": "failure_rate_exceeded" },
+    { "from": "open", "to": "half-open", "event": "timeout_elapsed" },
+    { "from": "half-open", "to": "closed", "event": "probe_succeeded" },
+    { "from": "half-open", "to": "open", "event": "probe_failed" }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trạng thái ban đầu: hệ thống hoạt động bình thường",
+      "console": ["Request #1 -> 200 OK"],
+      "state": "closed"
+    },
+    {
+      "seq": 2,
+      "note": "Tỉ lệ lỗi vượt quá 50%: ngắt mạch",
+      "console": ["Request #2 -> 500 ERR", "Failure threshold 50% hit -> Open circuit"],
+      "state": "open",
+      "event": "failure_rate_exceeded"
+    },
+    {
+      "seq": 3,
+      "note": "Hết thời gian chờ (10s): chuyển sang thăm dò",
+      "console": ["Cooldown 10000ms elapsed -> Switch to Half-Open"],
+      "state": "half-open",
+      "event": "timeout_elapsed"
+    },
+    {
+      "seq": 4,
+      "note": "Gửi request thăm dò thành công: đóng mạch trở lại",
+      "console": ["Probe request -> 200 OK -> Closed circuit"],
+      "state": "closed",
+      "event": "probe_succeeded"
+    }
+  ],
+  "assertions": ["Circuit recovers safely"]
+}

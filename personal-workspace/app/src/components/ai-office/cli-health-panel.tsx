@@ -55,19 +55,19 @@ const CLI_DEFINITIONS: readonly CliMeta[] = [
   {
     key: "claude",
     name: "Claude Code",
-    subtitle: "Analyst, Planner, Architect, Release Reviewer",
+    subtitle: "Phân tích, Lập kế hoạch, Kiến trúc, Duyệt phát hành",
     expectedVersion: "2.1.319",
   },
   {
     key: "agy",
     name: "Antigravity CLI (agy)",
-    subtitle: "Developer, UI Designer, Design System",
+    subtitle: "Lập trình, Thiết kế UI, Design system",
     expectedVersion: "1.5.11",
   },
   {
     key: "codex",
     name: "OpenAI Codex",
-    subtitle: "QA Engineer, Auditor, Git Manager",
+    subtitle: "Kiểm thử, Kiểm toán, Quản lý Git",
     expectedVersion: "0.167.0",
   },
 ] as const
@@ -445,7 +445,7 @@ export function CliHealthPanel({ initialChecks, locale }: CliHealthPanelProps) {
                 {/* Auth status & Binary path */}
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Xác thực (Auth):</span>
+                    <span className="text-muted-foreground">Xác thực:</span>
                     {renderAuthBadge(check?.authOk)}
                   </div>
                   <div className="flex flex-col gap-1">

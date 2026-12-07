@@ -43,3 +43,7 @@ next-env.d.ts
 
 # visual library preview images (copied by import-visual-library --copy-images)
 /public/style-presets/avlib-*
+
+# Playwright (browser-qa)
+/test-results/
+/playwright-report/

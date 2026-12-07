@@ -1,0 +1,238 @@
+{
+  "labId": "lesson-19-cpu-worker-offload",
+  "lessonId": "19",
+  "title": "CPU task và hàng đợi callback Node.js",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Bài 19: worker AI nghẽn vì CPU task. So sánh hai run độc lập cùng phép tính: chạy JavaScript trên luồng chính và chuyển sang worker thread. Các mốc 0/50/200/210 ms là lịch giả lập, không phải benchmark hoặc bảo đảm timer chính xác; bỏ qua chi phí khởi tạo và clone dữ liệu.",
+  "panels": [
+    {
+      "id": "main",
+      "label": "Call stack luồng chính",
+      "kind": "stack"
+    },
+    {
+      "id": "ready",
+      "label": "Callback đã đủ điều kiện",
+      "kind": "queue"
+    },
+    {
+      "id": "worker",
+      "label": "Worker thread",
+      "kind": "value"
+    },
+    {
+      "id": "result",
+      "label": "Tiến độ run",
+      "kind": "kv"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "// Two independent runs; times are simulated fixture values.\nBASELINE at 0ms: schedule heartbeat eligible at 50ms\nBASELINE: result = cpuTask(input)  // main thread occupied until 200ms\nBASELINE: log(\"baseline cpu done result=42\")\nBASELINE: run heartbeat after main stack returns\nOFFLOAD at 0ms: schedule heartbeat eligible at 50ms\nOFFLOAD: worker.postMessage(input); return to eventLoop\nWORKER: result = cpuTask(input)   // dedicated JavaScript thread\nOFFLOAD at 50ms: run heartbeat on main thread\nWORKER at 200ms: postMessage(result)\nOFFLOAD at 210ms: onMessage(result); log(\"offload message handled result=42\")",
+    "highlight": {
+      "1": [
+        2,
+        3
+      ],
+      "2": [
+        3,
+        5
+      ],
+      "3": [
+        4,
+        5
+      ],
+      "4": [
+        6,
+        7,
+        8
+      ],
+      "5": [
+        8,
+        9
+      ],
+      "6": [
+        9
+      ],
+      "7": [
+        10
+      ],
+      "8": [
+        11
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Run baseline bắt đầu CPU task lúc 0 ms; một heartbeat timer dự kiến đủ điều kiện ở 50 ms.",
+      "panels": {
+        "main": [
+          "handleJob",
+          "cpuTask"
+        ],
+        "ready": [],
+        "worker": "Chưa dùng",
+        "result": {
+          "run": "baseline",
+          "clock": "0 ms",
+          "heartbeat": "chưa đủ điều kiện"
+        }
+      },
+      "console": [
+        "baseline cpu start"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Tại 50 ms timer đủ điều kiện nhưng cpuTask còn giữ stack. Chưa có callback JavaScript nào chen vào giữa hàm đồng bộ.",
+      "panels": {
+        "main": [
+          "handleJob",
+          "cpuTask"
+        ],
+        "ready": [
+          "heartbeat"
+        ],
+        "worker": "Chưa dùng",
+        "result": {
+          "run": "baseline",
+          "clock": "50 ms",
+          "heartbeat": "chờ stack trống"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Gắn async vào handleJob nhưng vẫn gọi cpuTask đồng bộ sẽ giúp heartbeat chạy ở 50 ms không?",
+        "choices": [
+          "Có, async tự chuyển CPU sang libuv pool",
+          "Không, JavaScript đồng bộ vẫn giữ luồng chính",
+          "Có, timer được ưu tiên ngắt hàm CPU"
+        ],
+        "answer": 1,
+        "explanation": "async chỉ thay cách trả Promise và tạm dừng tại await phù hợp; nó không tự chuyển CPU sang luồng khác. Timer không preempt JavaScript đang chạy."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "CPU kết thúc ở 200 ms, stack trả về. Heartbeat mới có cơ hội chạy, trễ 150 ms so với mốc đủ điều kiện trong fixture.",
+      "panels": {
+        "main": [],
+        "ready": [],
+        "worker": "Chưa dùng",
+        "result": {
+          "run": "baseline",
+          "clock": "200 ms",
+          "heartbeat": "đã chạy; trễ 150 ms"
+        }
+      },
+      "console": [
+        "baseline cpu done result=42",
+        "baseline heartbeat at=200ms delay=150ms"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Run offload được reset về 0 ms với cùng input. Luồng chính gửi phép tính sang worker thread rồi trả về event loop; chưa nhận kết quả.",
+      "panels": {
+        "main": [],
+        "ready": [],
+        "worker": "Đang chạy cpuTask",
+        "result": {
+          "run": "offload",
+          "clock": "0 ms",
+          "heartbeat": "chưa đủ điều kiện"
+        }
+      },
+      "console": [
+        "offload task posted"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Đến 50 ms, worker vẫn tính. Heartbeat đã đủ điều kiện và stack chính đang trống, sắp được lấy ra thực thi.",
+      "panels": {
+        "main": [],
+        "ready": [
+          "heartbeat"
+        ],
+        "worker": "Đang chạy cpuTask",
+        "result": {
+          "run": "offload",
+          "clock": "50 ms",
+          "heartbeat": "chờ callback"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Callback heartbeat có cần chờ worker gửi kết quả không?",
+        "choices": [
+          "Có, hai thread chung một call stack",
+          "Không, nó chạy được trên luồng chính đang rảnh",
+          "Không, vì libuv tự thực thi callback JavaScript heartbeat"
+        ],
+        "answer": 1,
+        "explanation": "Worker thread có môi trường JavaScript riêng. Luồng chính rảnh nên chạy heartbeat dù worker chưa xong; libuv không chạy callback JavaScript này thay luồng chính."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Luồng chính chạy heartbeat ở 50 ms trong lịch giả lập; CPU vẫn còn trên worker. Tách CPU cải thiện khả năng phản hồi mà không làm phép tính tự nhanh hơn.",
+      "panels": {
+        "main": [],
+        "ready": [],
+        "worker": "Đang chạy cpuTask",
+        "result": {
+          "run": "offload",
+          "clock": "50 ms",
+          "heartbeat": "đã chạy; trễ 0 ms"
+        }
+      },
+      "console": [
+        "offload heartbeat at=50ms delay=0ms"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Worker hoàn thành lúc 200 ms, gửi kết quả qua message. Callback xử lý message được chờ trên luồng chính; gửi message không có nghĩa callback đã chạy.",
+      "panels": {
+        "main": [],
+        "ready": [
+          "onWorkerMessage(42)"
+        ],
+        "worker": "Đã gửi kết quả",
+        "result": {
+          "run": "offload",
+          "clock": "200 ms",
+          "heartbeat": "đã chạy"
+        }
+      },
+      "console": [
+        "worker cpu done result=42"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Luồng chính xử lý message ở 210 ms và lưu kết quả 42 như baseline. Pool thực tế cần giới hạn concurrency, xử lý lỗi và backpressure; khởi tạo worker cho mọi request có chi phí.",
+      "panels": {
+        "main": [],
+        "ready": [],
+        "worker": "Hoàn tất",
+        "result": {
+          "run": "offload",
+          "clock": "210 ms",
+          "result": "42; giống baseline"
+        }
+      },
+      "console": [
+        "offload message handled result=42"
+      ]
+    }
+  ],
+  "assertions": [
+    "Baseline CPU giữ stack đến 200 ms nên heartbeat đủ điều kiện lúc 50 ms bị chậm 150 ms trong fixture.",
+    "Đổi hàm thành async không tự chuyển CPU task sang libuv pool hoặc worker thread.",
+    "Offload cho heartbeat chạy trong lúc worker tính; kết quả vẫn 42 và message cần được xử lý trên luồng chính."
+  ]
+}

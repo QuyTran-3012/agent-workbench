@@ -1,12 +1,13 @@
 import "server-only"
 
+import { Fragment } from "react"
 import { notFound } from "next/navigation"
 import { revalidatePath } from "next/cache"
 
 import { getLocale } from "@/lib/get-locale"
 import { dictionaries } from "@/lib/i18n"
 import { isAdmin } from "@/modules/access/is-admin"
-import { rescanSkillRegistry, groupSkillsForDisplay } from "@/modules/ai-office/skills"
+import { rescanSkillRegistry, groupSkillsForDisplay, groupSkillRowsByRole } from "@/modules/ai-office/skills"
 import { prisma } from "@/server/db"
 import { requireUser } from "@/server/session"
 
@@ -37,6 +38,7 @@ export default async function AiOfficeSkillsPage() {
 
   const bad = registryRows.filter((r) => r.status !== "ok")
   const displayRows = groupSkillsForDisplay(registryRows, agentProfiles, locale)
+  const roleGroups = groupSkillRowsByRole(displayRows)
   const hasUnreportedCli = displayRows.some((r) => r.clis.some((c) => !c.reportsSkillLoad))
 
   return (
@@ -69,18 +71,33 @@ export default async function AiOfficeSkillsPage() {
       ) : (
         <div className="flex flex-col gap-2">
           <div className="w-full overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[800px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-xs font-medium text-muted-foreground">
                   <th className="px-4 py-3">{t.colSkill}</th>
                   <th className="px-4 py-3">{t.colDescription}</th>
                   <th className="px-4 py-3">{t.colSupportedClis}</th>
                   <th className="px-4 py-3">{t.colRoles}</th>
+                  <th className="px-4 py-3">{t.colPriority}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {displayRows.map((row) => (
-                  <tr key={row.skillId} className="hover:bg-muted/30">
+                {roleGroups.map((group) => (
+                  <Fragment key={group.role ?? "__unassigned"}>
+                    <tr className="bg-muted/40">
+                      <th
+                        colSpan={5}
+                        scope="colgroup"
+                        className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-foreground"
+                      >
+                        {group.role ?? t.groupUnassigned}
+                        <span className="ml-2 font-normal normal-case text-muted-foreground">
+                          ({group.rows.length})
+                        </span>
+                      </th>
+                    </tr>
+                    {group.rows.map((row) => (
+                  <tr key={`${group.role ?? "__unassigned"}:${row.skillId}`} className="hover:bg-muted/30">
                     <td className="px-4 py-3 align-top">
                       <div className="flex flex-col gap-0.5">
                         <div className="font-medium text-foreground">
@@ -146,7 +163,24 @@ export default async function AiOfficeSkillsPage() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
+                    <td className="px-4 py-3 align-top">
+                      {group.role && row.rolePriority[group.role] ? (
+                        <span
+                          className={`inline-flex min-w-8 justify-center rounded border px-2 py-0.5 font-mono text-xs ${
+                            row.rolePriority[group.role] === 1
+                              ? "border-primary/40 bg-primary/10 text-primary"
+                              : "border-border bg-muted/40 text-foreground"
+                          }`}
+                        >
+                          #{row.rolePriority[group.role]}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
                   </tr>
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

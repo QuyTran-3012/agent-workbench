@@ -1,0 +1,238 @@
+{
+  "labId": "lesson-47-personalized-request-lifecycle",
+  "lessonId": "47",
+  "title": "Từ URL đến HTML Tasks theo phiên người dùng",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo đường đi GET /tasks của bài 47: lượt truy cập đầu chưa có kết nối; CDN được cấu hình bỏ qua trang cá nhân hóa. DNS, TCP/TLS được rút gọn thành thông điệp logic. Log, địa chỉ và dữ liệu là fixture, không gửi mạng hoặc truy vấn thật.",
+  "code": {
+    "language": "pseudocode",
+    "source": "resolve host; establish TCP + TLS; send GET /tasks with session cookie\nedge: bypass shared cache for authenticated HTML; forward to proxy\nproxy: forward request to Next.js\nuser = requireUser(session cookie) // session lookup in PostgreSQL\ntasksPending = database.findTasks(ownerId = user.id)\nresponse.headers[Cache-Control] = private, no-store\nstream skeleton; tasks = await tasksPending; stream task list\nstatic assets use content hashes and public, immutable caching",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        1
+      ],
+      "3": [
+        1
+      ],
+      "4": [
+        2
+      ],
+      "5": [
+        3
+      ],
+      "6": [
+        4
+      ],
+      "7": [
+        4
+      ],
+      "8": [
+        5
+      ],
+      "9": [
+        6,
+        7
+      ],
+      "10": [
+        5,
+        7
+      ],
+      "11": [
+        7,
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trình duyệt chưa có DNS cache nên hỏi địa chỉ của workspace.example.test.",
+      "message": {
+        "from": "browser",
+        "to": "dns",
+        "label": "Tra địa chỉ tên miền",
+        "kind": "request"
+      },
+      "console": [
+        "dns query host=workspace.example.test cache=miss"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Bộ phân giải trả địa chỉ fixture; trình duyệt dùng kết quả để mở kết nối tới edge.",
+      "message": {
+        "from": "dns",
+        "to": "browser",
+        "label": "Đã phân giải địa chỉ IP",
+        "kind": "response"
+      },
+      "console": [
+        "dns answer address=203.0.113.47"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "TCP và TLS hoàn tất trước GET; cookie phiên được truyền qua kênh HTTPS. Đây là rút gọn nhiều gói mạng thành một thông điệp.",
+      "message": {
+        "from": "browser",
+        "to": "edge",
+        "label": "Kết nối HTTPS rồi GET /tasks kèm cookie",
+        "kind": "request"
+      },
+      "console": [
+        "tls established protocol=TLSv1.3",
+        "http request method=GET path=/tasks"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Edge nhận request có phiên; route /tasks đã được cấu hình bypass cache dùng chung. Chưa có HTML cá nhân hóa nào được phục vụ từ cache.",
+      "message": {
+        "from": "edge",
+        "to": "proxy",
+        "label": "Chuyển request cá nhân hóa tới origin",
+        "kind": "request"
+      },
+      "console": [
+        "cdn route=/tasks cache=BYPASS"
+      ],
+      "predict": {
+        "question": "Để tìm Tasks của đúng người dùng, app cần làm gì trước?",
+        "choices": [
+          "Dùng ownerId do trình duyệt gửi",
+          "Xác thực phiên rồi lấy ownerId từ user tin cậy",
+          "Đọc bản HTML của người truy cập trước"
+        ],
+        "answer": 1,
+        "explanation": "Phiên phía server xác định user và ownerId. ownerId từ client có thể giả mạo; dùng chung HTML cá nhân hóa sẽ rò dữ liệu."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Proxy điều hướng request tới app; proxy không thay thế bước xác thực của ứng dụng.",
+      "message": {
+        "from": "proxy",
+        "to": "app",
+        "label": "GET /tasks tới Next.js",
+        "kind": "request"
+      },
+      "console": [
+        "proxy upstream=nextjs route=/tasks"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "requireUser kiểm tra phiên trong PostgreSQL trước khi app đọc dữ liệu riêng; không đưa token vào log.",
+      "message": {
+        "from": "app",
+        "to": "db",
+        "label": "Tra phiên và user còn hiệu lực",
+        "kind": "request"
+      },
+      "console": [
+        "auth session_lookup started"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Kho phiên trả user u47; danh tính này là đầu vào cho truy vấn Tasks tiếp theo.",
+      "message": {
+        "from": "db",
+        "to": "app",
+        "label": "Phiên hợp lệ: user u47",
+        "kind": "response"
+      },
+      "console": [
+        "auth session_lookup valid user_id=u47"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Server Component truy vấn Tasks theo ownerId đã xác thực, thay vì tin một bộ lọc do client tự gán.",
+      "message": {
+        "from": "app",
+        "to": "db",
+        "label": "Đọc Tasks với ownerId u47",
+        "kind": "request"
+      },
+      "console": [
+        "db query tasks owner_id=u47"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "App stream skeleton trong khi query còn chờ. Header private, no-store áp dụng ngay khi bắt đầu response; skeleton không thay đổi quyền truy cập.",
+      "message": {
+        "from": "app",
+        "to": "browser",
+        "label": "HTML skeleton; Cache-Control: private, no-store",
+        "kind": "response"
+      },
+      "console": [
+        "http stream=skeleton cache_control=\"private, no-store\""
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "DB hoàn tất query, trả hai Tasks thuộc u47. Các chunk nội dung chỉ được tạo từ kết quả đã lọc này.",
+      "message": {
+        "from": "db",
+        "to": "app",
+        "label": "Hai Tasks của u47",
+        "kind": "response"
+      },
+      "console": [
+        "db result rows=2 owner_id=u47"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "Nội dung danh sách được stream qua cùng response. Static assets có tên hash được cache riêng; CDN không lưu HTML chứa Tasks cho người tiếp theo.",
+      "message": {
+        "from": "app",
+        "to": "browser",
+        "label": "Chunk danh sách Tasks và kết thúc response",
+        "kind": "response"
+      },
+      "console": [
+        "http stream=task-list rows=2",
+        "http response complete shared_cache=false"
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "browser",
+      "label": "Trình duyệt"
+    },
+    {
+      "id": "dns",
+      "label": "Bộ phân giải DNS"
+    },
+    {
+      "id": "edge",
+      "label": "CDN và điểm kết thúc TLS"
+    },
+    {
+      "id": "proxy",
+      "label": "Reverse proxy"
+    },
+    {
+      "id": "app",
+      "label": "Next.js và Better Auth"
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL"
+    }
+  ],
+  "assertions": [
+    "Xác thực phiên xảy ra trước truy vấn Tasks theo ownerId lấy từ user tin cậy.",
+    "Skeleton có thể đến trước dữ liệu; chunk danh sách đến sau khi DB hoàn tất.",
+    "HTML cá nhân hóa dùng private, no-store; cache dài hạn chỉ dành cho static assets có hash trong kịch bản."
+  ]
+}

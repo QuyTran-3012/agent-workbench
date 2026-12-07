@@ -1,0 +1,205 @@
+{
+  "labId": "lesson-13-compatible-schema-rollout",
+  "lessonId": "13",
+  "title": "Đổi cột trạng thái mà vẫn giữ đường rollback",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Case chuyên sâu bài 13: đổi tasks.status sang execution_status qua expand → bản tương thích → backfill → chuyển reader → contract. Console là log giả lập của bộ điều phối deploy; không có lệnh migration được thực thi.",
+  "states": [
+    {
+      "id": "legacy",
+      "label": "Chỉ có status",
+      "tone": "ok"
+    },
+    {
+      "id": "expanded",
+      "label": "Đã thêm cột mới",
+      "tone": "ok"
+    },
+    {
+      "id": "dual-write",
+      "label": "Ghi hai cột",
+      "tone": "warn"
+    },
+    {
+      "id": "backfilled",
+      "label": "Đã bù dữ liệu",
+      "tone": "ok"
+    },
+    {
+      "id": "new-readers",
+      "label": "Đọc cột mới",
+      "tone": "warn"
+    },
+    {
+      "id": "rollback",
+      "label": "Quay về bản tương thích",
+      "tone": "warn"
+    },
+    {
+      "id": "verified",
+      "label": "Hết phụ thuộc cũ",
+      "tone": "ok"
+    },
+    {
+      "id": "contracted",
+      "label": "Đã bỏ cột cũ",
+      "tone": "ok"
+    }
+  ],
+  "initialState": "legacy",
+  "transitions": [
+    {
+      "from": "legacy",
+      "to": "expanded",
+      "event": "Thêm cột mới"
+    },
+    {
+      "from": "expanded",
+      "to": "dual-write",
+      "event": "Triển khai bản tương thích"
+    },
+    {
+      "from": "dual-write",
+      "to": "backfilled",
+      "event": "Drain writer cũ và backfill"
+    },
+    {
+      "from": "backfilled",
+      "to": "new-readers",
+      "event": "Chuyển reader"
+    },
+    {
+      "from": "new-readers",
+      "to": "rollback",
+      "event": "Rollback ứng dụng"
+    },
+    {
+      "from": "rollback",
+      "to": "new-readers",
+      "event": "Triển khai bản đã sửa"
+    },
+    {
+      "from": "new-readers",
+      "to": "verified",
+      "event": "Đóng cửa sổ rollback cũ"
+    },
+    {
+      "from": "verified",
+      "to": "contracted",
+      "event": "Bỏ cột cũ"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "state": "legacy",
+      "note": "v 1 chỉ đọc và ghi tasks.status. Cột execution_status chưa tồn tại; đây là mô hình rollout, không thực thi migration.",
+      "console": [
+        "release=v1 read=status write=status"
+      ]
+    },
+    {
+      "seq": 2,
+      "state": "expanded",
+      "note": "Expand thêm execution_status nullable, giữ status để v 1 vẫn chạy được trong lúc v 2 chưa triển khai.",
+      "console": [
+        "migration=expand execution_status=nullable legacy_column=retained"
+      ],
+      "event": "Thêm cột mới"
+    },
+    {
+      "seq": 3,
+      "state": "dual-write",
+      "note": "v 2 đọc status, ghi đồng thời hai cột. Trong rolling rollout, v 1 còn có thể ghi riêng status nên chưa được chuyển reader.",
+      "console": [
+        "release=v2 read=status write=status,execution_status"
+      ],
+      "event": "Triển khai bản tương thích",
+      "predict": {
+        "question": "Đã có v 2 ghi hai cột. Có thể chuyển reader ngay chưa?",
+        "choices": [
+          "Có, vì cột mới tồn tại",
+          "Chưa, phải drain v 1 rồi backfill và đối chiếu",
+          "Có, nếu thêm readiness probe"
+        ],
+        "answer": 1,
+        "explanation": "v 1 còn ghi riêng status nên cột mới có thể thiếu hoặc cũ. Readiness không chứng minh dữ liệu hai cột đã đồng bộ; cần drain writer cũ và kiểm tra backfill trước."
+      }
+    },
+    {
+      "seq": 4,
+      "state": "backfilled",
+      "note": "Drain hết v 1 rồi backfill khi chỉ còn v 2 ghi hai cột. Đối chiếu 1200 hàng không còn NULL hay sai khác giữa hai cột.",
+      "console": [
+        "legacy_writers=0",
+        "backfill rows=1200 nulls=0 mismatches=0"
+      ],
+      "event": "Drain writer cũ và backfill"
+    },
+    {
+      "seq": 5,
+      "state": "new-readers",
+      "note": "v 3 canary đọc execution_status, vẫn ghi hai cột để giữ đường rollback. Metric lỗi tăng do regression ứng dụng; schema chưa bị thu hẹp.",
+      "console": [
+        "release=v3 traffic=5% read=execution_status write=both",
+        "canary error_rate=8% threshold=1%"
+      ],
+      "event": "Chuyển reader",
+      "predict": {
+        "question": "Canary v 3 lỗi; hành động nào giữ khả năng phục hồi?",
+        "choices": [
+          "Xóa status rồi quay về v 1",
+          "Quay về v 2 và giữ cả hai cột",
+          "Rollback image sẽ tự phục hồi schema"
+        ],
+        "answer": 1,
+        "explanation": "v 2 đọc status vẫn được dual-write cập nhật nên có thể chạy lại. Xóa status phá v 1/v 2; rollback ứng dụng không tự đảo schema và dữ liệu."
+      }
+    },
+    {
+      "seq": 6,
+      "state": "rollback",
+      "note": "Dừng rollout, drain v 3, chuyển traffic về v 2 đọc status. Hai cột và dữ liệu vẫn còn; rollback image không tự chạy migration ngược.",
+      "console": [
+        "rollback target=v2 schema=expanded",
+        "read=status write=both error_rate=0.2%"
+      ],
+      "event": "Rollback ứng dụng"
+    },
+    {
+      "seq": 7,
+      "state": "new-readers",
+      "note": "v 3.1 sửa regression, vượt canary rồi lên 100% traffic. Reader dùng cột mới; vẫn dual-write trong cửa sổ quan sát.",
+      "console": [
+        "release=v3.1 traffic=100% read=execution_status write=both"
+      ],
+      "event": "Triển khai bản đã sửa"
+    },
+    {
+      "seq": 8,
+      "state": "verified",
+      "note": "Xác minh API, worker, báo cáo và script hết phụ thuộc status. Drain các bản dual-write; v 4 chỉ dùng cột mới. Đóng cửa sổ rollback về v 1/v 2 trước contract.",
+      "console": [
+        "legacy_readers=0 legacy_writers=0",
+        "release=v4 read=execution_status write=execution_status"
+      ],
+      "event": "Đóng cửa sổ rollback cũ"
+    },
+    {
+      "seq": 9,
+      "state": "contracted",
+      "note": "Contract bỏ status sau khi hết consumer và writer cũ. v 4 tiếp tục chạy; quay về v 2 từ đây cần kế hoạch phục hồi schema/data riêng.",
+      "console": [
+        "migration=contract status=removed",
+        "rollback_floor=v4"
+      ],
+      "event": "Bỏ cột cũ"
+    }
+  ],
+  "assertions": [
+    "Drain writer v 1 và kiểm tra backfill hoàn tất trước khi chuyển reader sang execution_status.",
+    "Canary lỗi rollback về v 2 được vì hai cột còn tồn tại và được dual-write.",
+    "Chỉ contract khi hết phụ thuộc cũ và đã đóng cửa sổ rollback về v 1/v 2."
+  ]
+}

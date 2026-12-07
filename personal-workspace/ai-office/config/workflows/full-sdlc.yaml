@@ -27,10 +27,20 @@ stages:
       max_fix_cycles: 3
   - id: security
     role: auditor
-  - id: git
-    role: git-manager
+    when:
+      min_risk: medium
+  - id: browser-qa
+    role: browser-qa-engineer
+    when:
+      requires_ui: true
+      browser_qa_requested: true
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
   - id: final-review
     role: release-reviewer
+  - id: git
+    role: git-manager
   - id: deploy-approval
     gate: human
     when:

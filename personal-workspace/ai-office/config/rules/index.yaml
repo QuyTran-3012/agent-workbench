@@ -1,0 +1,313 @@
+version: 1
+rules:
+  - id: core
+    version: 1
+    path: global.md
+    summary: Always-loaded core rules for worktree scope, secrets, DB safety, Summary-first Markdown artifacts, and truthful handoff evidence.
+    layer: core
+    priority: 100
+    always: true
+    required: true
+    owner: system-architect
+    source: repo:ai-office/config/rules/global.md
+
+  - id: security
+    version: 1
+    path: security.md
+    summary: Security review rules for input validation, authorization, secret handling, path traversal, and cache/retry permission checks across planning, implementation, security, and final-review.
+    layer: core
+    priority: 95
+    required: true
+    stages: [planning, implementation, security, final-review]
+    owner: auditor
+    source: repo:ai-office/config/rules/security.md
+
+  - id: architecture
+    version: 1
+    path: architecture.md
+    summary: Architecture rules for preserving module layout, justifying new dependencies, and recording ADRs during planning, design-validation, and final-review.
+    layer: workflow
+    priority: 90
+    required: true
+    stages: [planning, design-validation, final-review]
+    owner: system-architect
+    source: repo:ai-office/config/rules/architecture.md
+
+  - id: coding
+    version: 1
+    path: coding.md
+    summary: Developer coding rules for minimal changes, direct imports without barrels, Prettier/ESLint alignment, idempotent writes, and server-boundary checks during implementation and final-review.
+    layer: workflow
+    priority: 85
+    required: true
+    stages: [implementation, final-review]
+    owner: developer
+    source: repo:ai-office/config/rules/coding.md
+
+  - id: testing
+    version: 1
+    path: testing.md
+    summary: Testing policy prohibiting weakening or skipping existing tests, requiring truthful test-report.json output, and directing reviewers to trust pipeline receipts during implementation, verification, and final-review.
+    layer: test
+    priority: 85
+    required: true
+    stages: [implementation, verification, final-review]
+    owner: qa-engineer
+    source: repo:ai-office/config/rules/testing.md
+
+  - id: browser-qa
+    version: 1
+    path: browser-qa.md
+    summary: Browser QA rules for running Playwright against the target app URL, accessibility checks, and writing browser-report.json when UI or E2E flows are in scope.
+    layer: test
+    priority: 80
+    required: true
+    stages: [browser-qa, final-review]
+    match:
+      any:
+        - tags: [ui, frontend, browser-qa]
+        - paths: ["**/*.tsx", "tests/e2e/**"]
+    owner: browser-qa-engineer
+    source: repo:ai-office/config/rules/browser-qa.md
+
+  - id: deployment
+    version: 1
+    path: deployment.md
+    summary: Release and deployment rules for approval gates, rollback references, rolling web/worker compatibility, and post-deploy checks during deployment and final-review.
+    layer: workflow
+    priority: 80
+    required: true
+    stages: [deployment, final-review]
+    owner: release-manager
+    source: repo:ai-office/config/rules/deployment.md
+
+  - id: workflow-planning
+    version: 1
+    path: workflow/planning.md
+    summary: Planning stage rules requiring explicit allowedFiles, tags, productCases, risk level, resolved design decisions, and verifiable acceptance criteria.
+    layer: workflow
+    priority: 80
+    required: true
+    stages: [planning]
+    owner: system-architect
+    source: repo:docs/plans/ai-office-rules-hooks-handoff-plan.md
+
+  - id: workflow-handoff-review
+    version: 1
+    path: workflow/handoff-review.md
+    summary: Handoff and review rules for Summary-first Markdown artifacts, strict allowedFiles boundaries, truthful receipts, Must-fix vs Follow-up separation, and test-integrity enforcement.
+    layer: workflow
+    priority: 80
+    required: true
+    stages: [implementation, verification, security, browser-qa, final-review]
+    owner: system-architect
+    source: repo:docs/plans/ai-office-rules-hooks-handoff-plan.md
+
+  - id: topic-frontend
+    version: 1
+    path: topics/frontend.md
+    summary: Production frontend topic covering loading/empty/error/refresh states, obsolete request cancellation, and profiling before useMemo when UI or frontend files change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, verification, browser-qa, final-review]
+    match:
+      any:
+        - tags: [frontend, ui, react, nextjs]
+        - paths: ["**/*.tsx", "**/*.jsx", "app/src/app/**", "app/src/components/**"]
+    owner: developer
+    source: repo:ai-office/config/rules/topics/frontend.md
+
+  - id: topic-api
+    version: 1
+    path: topics/api.md
+    summary: Production API topic covering end-to-end timeouts, retry coordination, idempotent write replay, and realtime reconnect resync when API or realtime paths change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, verification, final-review]
+    match:
+      any:
+        - tags: [api, backend, realtime]
+        - paths: ["app/src/app/api/**", "app/src/modules/realtime/**"]
+    owner: developer
+    source: repo:ai-office/config/rules/topics/api.md
+
+  - id: topic-database
+    version: 1
+    path: topics/database.md
+    summary: Production PostgreSQL and Prisma topic covering DB uniqueness, conditional transitions, short transactions, bounded queries, and connection budgets when DB or schema files change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, verification, final-review]
+    match:
+      any:
+        - tags: [database, prisma, postgres]
+        - paths: ["app/prisma/**", "app/src/server/**", "app/src/modules/**"]
+    owner: developer
+    source: repo:ai-office/config/rules/topics/database.md
+
+  - id: topic-cache
+    version: 1
+    path: topics/cache.md
+    summary: Production cache topic covering cache scope, post-commit invalidation, read-after-write safety, and stampede limits when caching or mutable reads change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, verification, final-review]
+    match:
+      any:
+        - tags: [cache, performance]
+    owner: developer
+    source: repo:ai-office/config/rules/topics/cache.md
+
+  - id: topic-workers
+    version: 1
+    path: topics/workers.md
+    summary: Production worker topic covering lease rechecks, durable checkpoints, replayable side effects, bounded retries, and graceful shutdown when worker files change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, verification, final-review]
+    match:
+      any:
+        - tags: [worker, background, queue]
+        - paths: ["app/worker/**"]
+    owner: developer
+    source: repo:ai-office/config/rules/topics/workers.md
+
+  - id: topic-operations
+    version: 1
+    path: topics/operations.md
+    summary: Production operations topic covering log correlation with secret redaction, queue wait metrics, and rollout/rollback notes when ops or deployment files change.
+    layer: stack
+    priority: 70
+    required: false
+    stages: [planning, implementation, deployment, final-review]
+    match:
+      any:
+        - tags: [operations, deployment, runtime-ops]
+        - paths: ["ops/**", "app/docker/**", "app/docker-compose.yml"]
+    owner: release-manager
+    source: repo:ai-office/config/rules/topics/operations.md
+
+  - id: syntax-react-nextjs
+    version: 1
+    path: syntax/react-nextjs.md
+    summary: React and Next.js syntax rules for function components, server/client import boundaries, hooks order, derived state, effect cleanup against async races, and stable keys when .tsx/.jsx or UI tags match.
+    layer: syntax
+    priority: 64
+    required: false
+    stages: [implementation, verification, browser-qa, final-review]
+    match:
+      any:
+        - tags: [react, nextjs, ui, frontend]
+        - paths: ["**/*.tsx", "**/*.jsx", "app/src/app/**", "app/src/components/**"]
+    owner: developer
+    source: repo:.claude/skills/vercel-react-best-practices/SKILL.md
+
+  - id: syntax-typescript
+    version: 1
+    path: syntax/typescript.md
+    summary: TypeScript syntax rules for unknown at boundaries, narrowing, explicit nullability, discriminated unions, runtime validation instead of casts, type-only imports, and public contracts when .ts/.tsx files match.
+    layer: syntax
+    priority: 62
+    required: false
+    stages: [implementation, verification, final-review]
+    match:
+      any:
+        - tags: [typescript, nextjs, react]
+        - paths: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
+    owner: developer
+    source: repo:app/eslint.config.mjs
+
+  - id: syntax-javascript
+    version: 1
+    path: syntax/javascript.md
+    summary: JavaScript syntax rules aligned with app/.prettierrc for const/let, strict equality, nullish coalescing, Promise.all, error handling, resource cleanup, and direct imports without barrels.
+    layer: syntax
+    priority: 60
+    required: false
+    stages: [implementation, verification, final-review]
+    match:
+      any:
+        - tags: [javascript, typescript, node, nextjs, react]
+        - paths: ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx", "**/*.ts", "**/*.tsx"]
+    owner: developer
+    source: repo:app/.prettierrc
+
+  - id: tests-common
+    version: 1
+    path: tests/common.md
+    summary: Common testing rules distinguishing Vitest (.test.ts/.test.tsx) from Playwright (browser-qa/**/*.spec.ts), Arrange-Act-Assert, boundary mocks, global/timer restoration, and deterministic assertions.
+    layer: test
+    priority: 55
+    required: false
+    stages: [implementation, verification, final-review]
+    match:
+      any:
+        - tags: [testing, backend, frontend, ui]
+        - paths: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"]
+    owner: qa-engineer
+    source: repo:app/vitest.config.ts
+
+  - id: tests-frontend
+    version: 1
+    path: tests/frontend.md
+    summary: Frontend testing rules separating Node renderToString markup tests (no jsdom/Testing Library assumed) from Playwright browser-qa E2E, covering form states, async races, and accessibility.
+    layer: test
+    priority: 52
+    required: false
+    stages: [implementation, verification, browser-qa, final-review]
+    match:
+      any:
+        - tags: [frontend, ui, react, nextjs, browser-qa]
+        - paths: ["**/*.test.tsx", "app/src/components/**", "app/src/app/**", "tests/e2e/**"]
+    owner: qa-engineer
+    source: repo:app/src/components/ai-office/intake-form.test.tsx
+
+  - id: tests-backend
+    version: 1
+    path: tests/backend.md
+    summary: Backend testing rules for route/action boundaries, auth/permission negative cases, DB constraints, idempotency, worker leases, and isolated DATABASE_URL_TEST execution.
+    layer: test
+    priority: 52
+    required: false
+    stages: [implementation, verification, final-review]
+    match:
+      any:
+        - tags: [backend, api, database, workers]
+        - paths: ["app/src/modules/**", "app/src/server/**", "app/src/app/api/**", "app/worker/**", "**/*.test.ts"]
+    owner: qa-engineer
+    source: repo:app/vitest.config.ts
+
+  - id: case-crud-form
+    version: 1
+    path: cases/crud-form.md
+    summary: Product case rules and failure cases for CRUD and form flows covering server-owned lifecycle state, boundary auth, double-submit guards, draft preservation, and async filter races.
+    layer: case
+    priority: 40
+    required: false
+    stages: [planning, implementation, verification, browser-qa, final-review]
+    match:
+      any:
+        - productCases: [crud-form, crud, form]
+        - tags: [crud, form, intake, ui]
+    owner: developer
+    source: repo:engineering-studio/lessons:7,9,18,19
+
+  - id: case-background-integration
+    version: 1
+    path: cases/background-integration.md
+    summary: Product case rules and failure cases for background jobs and external integrations covering idempotent replay, lease rechecks, short transactions, bounded retries, and SSRF/secret safety.
+    layer: case
+    priority: 40
+    required: false
+    stages: [planning, implementation, verification, security, final-review]
+    match:
+      any:
+        - productCases: [background-integration, worker, webhook, integration]
+        - tags: [worker, background, integration, queue, webhook]
+    owner: developer
+    source: repo:engineering-studio/lessons:21,32,49,51

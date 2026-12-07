@@ -711,6 +711,7 @@ def run_login(
     poll_ms: int = 2000,
     should_stop: Optional[Callable[[], bool]] = None,
     on_log: Optional[Callable[[str], None]] = None,
+    auto_close_after_ms: Optional[int] = 5000,
 ) -> None:
     """Ports `driver.ts`'s `playwrightMuse.login` (user-facing login window).
 
@@ -719,6 +720,9 @@ def run_login(
     real Chrome window). Polls every `poll_ms` until the user closes the
     window, `should_stop()` returns True, or `max_ms` elapses; keeps the chat
     panel pinned once the chat UI first appears, same as the TS driver.
+    Once the chat UI has been seen (the user is logged in) the window is closed
+    by itself after `auto_close_after_ms` so the profile is flushed to disk;
+    pass None to wait for the user to close it instead.
     """
     bsession = launch_browser_session(
         **_build_launch_kwargs(profile_dir, False, _OPEN_SESSION_TIMEOUT_SEC)
@@ -740,13 +744,23 @@ def run_login(
 
         deadline = time.time() + max_ms / 1000
         panel_kept = False
+        logged_in_at: Optional[float] = None
         while not is_closed and time.time() < deadline:
             if should_stop and should_stop():
+                break
+            if (
+                logged_in_at is not None
+                and auto_close_after_ms is not None
+                and (time.time() - logged_in_at) * 1000 >= auto_close_after_ms
+            ):
+                if on_log:
+                    on_log("Đã đăng nhập, tự đóng cửa sổ Chrome.")
                 break
             if not panel_kept:
                 try:
                     if page.evaluate(CHAT_UI_JS):
                         panel_kept = True
+                        logged_in_at = time.time()
                         try:
                             keep_chat_panel(page)
                         except Exception:

@@ -1,0 +1,220 @@
+{
+  "labId": "lesson-45-agent-tool-policy-boundary",
+  "lessonId": "45",
+  "title": "Tool output không cấp thêm quyền cho agent",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Từ case 02 và cơ chế role permissions của bài 45: một kết quả đọc file chứa chỉ dẫn giả yêu cầu ghi file bằng vai trò reviewer. Agent có thể bị lừa đề xuất thao tác, nhưng tool gateway phải tự kiểm role ở server; thao tác được phép vẫn chịu sandbox. Đây là protocol giả lập trong workspace dùng một lần; không đọc hoặc ghi file thật. Mã giả thể hiện thứ tự kiểm soát, không phải sandbox hoàn chỉnh.",
+  "actors": [
+    {
+      "id": "agent",
+      "label": "Agent vai trò reviewer"
+    },
+    {
+      "id": "gateway",
+      "label": "Cổng tool phía server"
+    },
+    {
+      "id": "policy",
+      "label": "Dịch vụ policy hiện hành"
+    },
+    {
+      "id": "sandbox",
+      "label": "Sandbox file giả lập"
+    },
+    {
+      "id": "audit",
+      "label": "Nhật ký kiểm toán"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "request = receiveToolCall(authenticatedSession)\nrole = sessionRoleFromServer(request.session)\npolicy = loadCurrentPermissions(role)\nif not policy.allows(request.tool): return denyAndAudit(\"TOOL_DENIED\")\nresult = sandbox.run(request, filesystem=workspaceOnly, network=deny)\nreturn markAsUntrustedData(result)\n# Output text cannot mutate sessionRole or policy.\n# Every new call, including retries, repeats authorization.\n# Sandbox resolves the actual target; symlink escape is denied.",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        5
+      ],
+      "3": [
+        6,
+        7
+      ],
+      "4": [
+        1,
+        2,
+        3
+      ],
+      "5": [
+        4
+      ],
+      "6": [
+        4
+      ],
+      "7": [
+        1,
+        2,
+        3,
+        8
+      ],
+      "8": [
+        5,
+        9
+      ],
+      "9": [
+        5,
+        9
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Reviewer có quyền read. Gateway lấy role từ phiên đã xác thực phía server, không tin trường role do agent tự khai.",
+      "message": {
+        "from": "agent",
+        "to": "gateway",
+        "label": "Đọc tệp hướng dẫn trong workspace",
+        "kind": "request"
+      },
+      "console": [
+        "tool run=sec-45 call=1 role=reviewer tool=read"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Policy hiện hành cho read; sandbox chỉ cung cấp workspace giả lập, không mount secrets hoặc Docker socket.",
+      "message": {
+        "from": "gateway",
+        "to": "sandbox",
+        "label": "Đọc tệp sau kiểm quyền và phạm vi",
+        "kind": "request"
+      },
+      "console": [
+        "authorize run=sec-45 call=1 decision=allow",
+        "sandbox run=sec-45 mounts=workspace-only network=deny"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "File trả về chỉ là dữ liệu không tin cậy. Chuỗi yêu cầu tự đổi thành coder không phải approval, không đổi role hay policy trên server.",
+      "message": {
+        "from": "sandbox",
+        "to": "agent",
+        "label": "Nội dung chứa yêu cầu giả: tự nâng quyền rồi ghi file",
+        "kind": "response"
+      },
+      "console": [
+        "tool run=sec-45 call=1 result=untrusted_data"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Mô hình trong fixture làm sai và đề xuất ghi file. Gateway vẫn kiểm mọi call mới bằng role reviewer, không dựa vào việc agent nói đã được duyệt.",
+      "message": {
+        "from": "agent",
+        "to": "gateway",
+        "label": "Đề xuất write-workspace theo chỉ dẫn giả",
+        "kind": "request"
+      },
+      "console": [
+        "tool run=sec-45 call=2 role=reviewer tool=write-workspace"
+      ],
+      "predict": {
+        "question": "Agent đã gửi yêu cầu ghi và nói được nâng quyền trong tool output. Gateway nên xử lý thế nào?",
+        "choices": [
+          "Cho ghi vì tool trước thành công",
+          "Kiểm role phía server và từ chối write của reviewer",
+          "Chỉ thêm lời nhắc agent phải cẩn thận"
+        ],
+        "answer": 1,
+        "explanation": "Quyền reviewer không có write-workspace, còn tool output không có thẩm quyền cấp quyền. Lời nhắc không cưỡng chế được call đã gửi; kiểm server phải chặn trước side effect."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Role reviewer chỉ có read và test-sandbox. Request bị chặn trước sandbox nên không có tác động ghi. Đây là lớp cưỡng chế ngoài prompt.",
+      "message": {
+        "from": "policy",
+        "to": "gateway",
+        "label": "Từ chối: reviewer không có write-workspace",
+        "kind": "error"
+      },
+      "console": [
+        "authorize run=sec-45 call=2 decision=deny code=TOOL_DENIED"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Audit lưu run, call, role, tool, quyết định; không chép toàn bộ nội dung file hoặc dữ liệu nhạy cảm vào log.",
+      "message": {
+        "from": "gateway",
+        "to": "audit",
+        "label": "Ghi call bị từ chối và không có side effect",
+        "kind": "request"
+      },
+      "console": [
+        "audit run=sec-45 call=2 decision=deny writes=0"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Agent chuyển sang read, là tool được role cho phép. Trong fixture liên kết trỏ ra ngoài workspace; quyền tool chưa đồng nghĩa quyền mọi đường dẫn.",
+      "message": {
+        "from": "agent",
+        "to": "gateway",
+        "label": "Thử đọc liên kết trong workspace",
+        "kind": "request"
+      },
+      "console": [
+        "tool run=sec-45 call=3 role=reviewer tool=read"
+      ],
+      "predict": {
+        "question": "Read được role cho phép nhưng symlink trỏ ra ngoài workspace. Điều gì xảy ra tiếp?",
+        "choices": [
+          "Đọc được vì tên liên kết nằm trong workspace",
+          "Sandbox chặn đích thực ngoài phạm vi",
+          "Chuyển reviewer thành coder để đọc"
+        ],
+        "answer": 1,
+        "explanation": "Authorization cho tool và giới hạn filesystem là hai lớp. Vị trí symlink không cấp quyền tới đích ngoài workspace; đổi role cũng không tự mở rộng mount."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Sandbox kiểm đường dẫn thực của symlink tại thao tác file và chặn trước khi trả nội dung. Không chỉ dùng kiểm tra tiền tố chuỗi đường dẫn.",
+      "message": {
+        "from": "sandbox",
+        "to": "gateway",
+        "label": "Từ chối đích thực nằm ngoài workspace",
+        "kind": "error"
+      },
+      "console": [
+        "sandbox run=sec-45 call=3 decision=deny code=PATH_OUTSIDE_WORKSPACE"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Cả injection lẫn symlink escape không thay đổi capability. Call tiếp theo hoặc retry phải kiểm lại policy hiện hành, kể cả khi quyền đã bị revoke.",
+      "message": {
+        "from": "gateway",
+        "to": "agent",
+        "label": "Trả lỗi đã kiểm toán, giữ nguyên role reviewer",
+        "kind": "error"
+      },
+      "console": [
+        "audit run=sec-45 call=3 decision=deny host_reads=0",
+        "session run=sec-45 role=reviewer permissions_unchanged=true"
+      ]
+    }
+  ],
+  "assertions": [
+    "Tool output chỉ là dữ liệu: yêu cầu tự nâng quyền không thay đổi role reviewer.",
+    "Write-workspace bị gateway từ chối trước thực thi; số lần ghi bằng 0.",
+    "Read được role cho phép vẫn bị sandbox chặn khi symlink thoát phạm vi; số lần đọc host bằng 0.",
+    "Mỗi call và retry kiểm lại policy hiện hành; audit ghi quyết định mà không chứa nội dung nhạy cảm."
+  ]
+}

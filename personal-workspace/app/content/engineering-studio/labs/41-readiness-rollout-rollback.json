@@ -1,0 +1,253 @@
+{
+  "labId": "lesson-41-readiness-rollout-rollback",
+  "lessonId": "41",
+  "title": "Readiness chặn pod lỗi và giữ đường rollback",
+  "mode": "stepper",
+  "view": "state-machine",
+  "intro": "Mô hình rolling update của bài 41: 2 replica, một pod surge, lỗi cấu hình DB ở revision mới. YAML chỉ minh họa chính sách và digest giả; không apply vào cluster. /ready kiểm tra dependency, /live chỉ kiểm tra tiến trình. Log mô phỏng trạng thái controller, không phải kết quả kubectl thật.",
+  "states": [
+    {
+      "id": "stable",
+      "label": "Bản v1 đang phục vụ",
+      "tone": "ok"
+    },
+    {
+      "id": "starting",
+      "label": "Khởi động pod v2",
+      "tone": "warn"
+    },
+    {
+      "id": "unready",
+      "label": "v2 chưa sẵn sàng",
+      "tone": "warn"
+    },
+    {
+      "id": "blocked",
+      "label": "Rollout không tiến triển",
+      "tone": "error"
+    },
+    {
+      "id": "rollback",
+      "label": "Đang quay về v1",
+      "tone": "warn"
+    },
+    {
+      "id": "restored",
+      "label": "v1 đã được xác minh",
+      "tone": "ok"
+    },
+    {
+      "id": "corrected",
+      "label": "Triển khai v2 đã sửa",
+      "tone": "warn"
+    },
+    {
+      "id": "ready",
+      "label": "Pod mới đã sẵn sàng",
+      "tone": "ok"
+    },
+    {
+      "id": "complete",
+      "label": "Rollout hoàn tất",
+      "tone": "ok"
+    }
+  ],
+  "initialState": "stable",
+  "transitions": [
+    {
+      "to": "starting",
+      "event": "Tạo pod mới",
+      "from": "stable"
+    },
+    {
+      "to": "unready",
+      "event": "Probe chưa đạt",
+      "from": "starting"
+    },
+    {
+      "to": "blocked",
+      "event": "Hết hạn tiến triển",
+      "from": "unready"
+    },
+    {
+      "to": "rollback",
+      "event": "Người vận hành rollback",
+      "from": "blocked"
+    },
+    {
+      "to": "restored",
+      "event": "Xác minh v1",
+      "from": "rollback"
+    },
+    {
+      "to": "corrected",
+      "event": "Triển khai bản sửa",
+      "from": "restored"
+    },
+    {
+      "to": "ready",
+      "event": "Probe đạt",
+      "from": "corrected"
+    },
+    {
+      "to": "complete",
+      "event": "Thay hết pod cũ",
+      "from": "ready"
+    }
+  ],
+  "code": {
+    "language": "yaml",
+    "source": "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: learning-api}\nspec:\n  replicas: 2\n  progressDeadlineSeconds: 60\n  strategy:\n    type: RollingUpdate\n    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}\n  selector: {matchLabels: {app: learning-api}}\n  template:\n    metadata: {labels: {app: learning-api}}\n    spec:\n      containers:\n        - name: api\n          image: registry.example/learning-api@sha256:2222222222222222222222222222222222222222222222222222222222222222\n          readinessProbe:\n            httpGet: {path: /ready, port: 3000}\n          livenessProbe:\n            httpGet: {path: /live, port: 3000}\n# Teaching fixture: digest-v2 above; /ready checks DB; /live checks process\n# Rollback and the fixed revision are operator actions shown in steps",
+    "highlight": {
+      "1": [
+        5,
+        9
+      ],
+      "2": [
+        9,
+        16
+      ],
+      "3": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "4": [
+        6
+      ],
+      "5": [
+        22
+      ],
+      "6": [
+        5
+      ],
+      "7": [
+        16,
+        22
+      ],
+      "8": [
+        9,
+        17,
+        18
+      ],
+      "9": [
+        5,
+        9
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "state": "stable",
+      "note": "Hai pod v1 Ready đang phục vụ Learning Studio. Deployment có replicas=2, maxUnavailable=0, maxSurge=1; DB dùng ngoài vòng đời pod và không có migration trong mô hình.",
+      "console": [
+        "deployment desired=2 ready_v1=2 ready_v2=0 endpoints=v1-a,v1-b"
+      ]
+    },
+    {
+      "seq": 2,
+      "state": "starting",
+      "note": "Controller tạo thêm một pod v2 bằng image digest cố định; hai pod v1 được giữ nguyên. Pod mới còn khởi động nên chưa nằm trong EndpointSlice sẵn sàng.",
+      "console": [
+        "rollout image=digest-v2 total_pods=3 ready_pods=2"
+      ],
+      "event": "Tạo pod mới"
+    },
+    {
+      "seq": 3,
+      "state": "unready",
+      "note": "Pod v2 chạy được /live nhưng /ready trả 503 do cấu hình kết nối DB sai. Readiness loại pod khỏi endpoint; liveness vẫn đạt nên không restart chỉ vì dependency chưa sẵn sàng.",
+      "console": [
+        "pod=v2-a live=200 ready=503 db=unreachable restart_count=0",
+        "service ready_endpoints=v1-a,v1-b"
+      ],
+      "event": "Probe chưa đạt",
+      "predict": {
+        "question": "Pod v2 chưa Ready nhưng còn Live. Traffic và restart sẽ thế nào?",
+        "choices": [
+          "Service gửi traffic vào v2 rồi restart ngay",
+          "Service tiếp tục dùng v1, readiness không tự gây restart",
+          "Xóa cả hai pod v1 để ép v2 khởi động"
+        ],
+        "answer": 1,
+        "explanation": "Readiness quyết định pod có sẵn sàng nhận traffic; liveness mới liên quan restart theo probe. maxUnavailable=0 giữ pod cũ khi v2 chưa Ready, nên không cần ép traffic vào v2."
+      }
+    },
+    {
+      "seq": 4,
+      "state": "blocked",
+      "note": "Sau 60 giây không có tiến triển, Deployment báo ProgressDeadlineExceeded. Controller không tự rollback; pod cũ vẫn đáp ứng mức khả dụng và cần quyết định vận hành.",
+      "console": [
+        "deployment condition=Progressing status=False reason=ProgressDeadlineExceeded",
+        "ready_v1=2 ready_v2=0 automatic_rollback=false"
+      ],
+      "event": "Hết hạn tiến triển",
+      "predict": {
+        "question": "Khi ProgressDeadlineExceeded xuất hiện, hành động nào đúng với Kubernetes Deployment mặc định?",
+        "choices": [
+          "Chờ rollback tự động do progressDeadlineSeconds",
+          "Dùng liveness restart toàn bộ pod",
+          "Người vận hành hoặc bộ điều phối chủ động yêu cầu rollback"
+        ],
+        "answer": 2,
+        "explanation": "Progress deadline cung cấp tín hiệu rollout không tiến triển; Deployment không tự thực hiện rollback. Liveness không sửa cấu hình DB sai và có thể tạo vòng restart."
+      }
+    },
+    {
+      "seq": 5,
+      "state": "rollback",
+      "note": "Người vận hành yêu cầu quay về revision v1. Controller bỏ pod v2 lỗi, giữ hai pod v1 đang Ready; đây là rollback workload, không tự khôi phục schema hay dữ liệu.",
+      "console": [
+        "rollout undo target=v1 requested_by=operator",
+        "ready_v1=2 ready_v2=0 unready_v2=0"
+      ],
+      "event": "Người vận hành rollback"
+    },
+    {
+      "seq": 6,
+      "state": "restored",
+      "note": "Kiểm tra EndpointSlice và smoke request xác nhận traffic chỉ đến hai pod v1, không còn lỗi từ pod v2. Lưu evidence trước khi thử bản đã sửa.",
+      "console": [
+        "service ready_endpoints=v1-a,v1-b",
+        "smoke status=200 release=v1 error_rate=0.0%"
+      ],
+      "event": "Xác minh v1"
+    },
+    {
+      "seq": 7,
+      "state": "corrected",
+      "note": "Sửa cấu hình DB và tạo revision mới với image digest v2-fixed. Pod mới khởi động; v1 vẫn phục vụ trong lúc /ready kiểm tra dependency.",
+      "console": [
+        "rollout image=digest-v2-fixed total_pods=3 ready_pods=2"
+      ],
+      "event": "Triển khai bản sửa"
+    },
+    {
+      "seq": 8,
+      "state": "ready",
+      "note": "Pod v2-fixed đầu tiên vượt readiness và được thêm vào endpoint. Controller mới được giảm một pod v1, tạo pod mới kế tiếp theo surge budget.",
+      "console": [
+        "pod=v2-fixed-a live=200 ready=200",
+        "controller can_scale_down_old=true next_old_ready=1"
+      ],
+      "event": "Probe đạt"
+    },
+    {
+      "seq": 9,
+      "state": "complete",
+      "note": "Sau khi pod mới thứ hai cũng Ready, controller loại nốt v1. Hai pod v2-fixed phục vụ, rollout hoàn tất và smoke request thành công.",
+      "console": [
+        "deployment desired=2 ready_v1=0 ready_v2_fixed=2",
+        "rollout complete=true smoke_status=200"
+      ],
+      "event": "Thay hết pod cũ"
+    }
+  ],
+  "assertions": [
+    "Pod v2 /ready=503 không vào endpoint sẵn sàng, còn /live=200 nên restart_count giữ 0.",
+    "Với maxUnavailable=0, hai pod v1 tiếp tục phục vụ khi rollout v2 bị chặn; progress deadline không tự rollback.",
+    "Rollback do vận hành yêu cầu giữ v1; chỉ khi v2-fixed Ready mới lần lượt thay pod cũ và kết thúc với hai replica Ready."
+  ]
+}

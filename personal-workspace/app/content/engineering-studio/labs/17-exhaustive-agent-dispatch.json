@@ -1,0 +1,203 @@
+{
+  "labId": "lesson-17-exhaustive-agent-dispatch",
+  "lessonId": "17",
+  "title": "Phân nhánh đầy đủ hợp đồng sự kiện agent",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Bài 17: event contract cho nhiều agent không đồng nhất. Theo dõi discriminated union và kiểm tra exhaustiveness khi thêm completed; đây là mô hình phân tích kiểu của TypeScript và ba lần dispatch minh họa, không phải validator dữ liệu mạng.",
+  "panels": [
+    {
+      "id": "event",
+      "label": "Sự kiện đầu vào",
+      "kind": "value"
+    },
+    {
+      "id": "narrowed",
+      "label": "Kiểu tại nhánh đang xét",
+      "kind": "value"
+    },
+    {
+      "id": "remaining",
+      "label": "Biến thể chưa xử lý",
+      "kind": "list"
+    },
+    {
+      "id": "result",
+      "label": "Kết quả dispatch",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "typescript",
+    "source": "type JobEvent =\n  | { type: \"queued\"; jobId: string }\n  | { type: \"failed\"; jobId: string; reason: string }\n  | { type: \"completed\"; jobId: string; outputId: string };\nfunction assertNever(value: never): never { throw Error(\"UNHANDLED_EVENT\"); }\nfunction describe(e: JobEvent): string {\n  switch (e.type) {\n    case \"queued\": return \"queued:\" + e.jobId;\n    case \"failed\": return \"failed:\" + e.reason;\n    case \"completed\": return \"completed:\" + e.outputId;\n    default: return assertNever(e);\n  }\n}\n// Old handler omitted line 10; line 11 then fails type checking.\nconsole.log(describe({ type: \"queued\", jobId: \"job-17\" }));\nconsole.log(describe({ type: \"failed\", jobId: \"job-17\", reason: \"TOOL_TIMEOUT\" }));\nconsole.log(describe({ type: \"completed\", jobId: \"job-17\", outputId: \"out-17\" }));",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3
+      ],
+      "2": [
+        4,
+        14
+      ],
+      "3": [
+        11,
+        14
+      ],
+      "4": [
+        10,
+        11
+      ],
+      "5": [
+        7,
+        15
+      ],
+      "6": [
+        8,
+        15
+      ],
+      "7": [
+        9,
+        16
+      ],
+      "8": [
+        10,
+        17
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Hợp đồng ban đầu chỉ có queued và failed. Handler dùng discriminant type; kiểu payload mỗi nhánh được thu hẹp riêng.",
+      "panels": {
+        "event": "Phân tích kiểu; chưa chạy",
+        "narrowed": "JobEvent",
+        "remaining": [
+          "queued",
+          "failed"
+        ],
+        "result": "Chưa có"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Agent bổ sung completed có outputId. Khi mở rộng union, xem lại tập biến thể còn lại sau hai case cũ trước khi phát hành.",
+      "panels": {
+        "event": "Phân tích phiên bản mới",
+        "narrowed": "JobEvent",
+        "remaining": [
+          "queued",
+          "failed",
+          "completed"
+        ],
+        "result": "Chưa có"
+      },
+      "console": [],
+      "predict": {
+        "question": "Nếu vẫn chỉ giữ case queued và failed, kiểu e ở nhánh default là gì?",
+        "choices": [
+          "never vì đã có default",
+          "Biến thể completed chưa được xử lý",
+          "any vì switch không hiểu union"
+        ],
+        "answer": 1,
+        "explanation": "Union mới còn completed sau hai case cũ nên e chưa phải never. Default không tự làm switch đầy đủ; assertNever(e) sẽ bị lỗi kiểu."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Trong bản handler cũ, completed còn sót nên assertNever(e) không nhận được e. Đây là lỗi kiểm tra kiểu có thể chặn trước khi chạy, khác với kiểm tra schema runtime.",
+      "panels": {
+        "event": "Phân tích handler cũ",
+        "narrowed": "{ type: completed; jobId; outputId }",
+        "remaining": [
+          "completed"
+        ],
+        "result": "Không đạt exhaustiveness"
+      },
+      "console": []
+    },
+    {
+      "seq": 4,
+      "note": "Thêm case completed trong handler mới. Sau ba case trả về, e ở default là never; assertNever giữ vai trò báo động khi union lại mở rộng.",
+      "panels": {
+        "event": "Phân tích handler mới",
+        "narrowed": "never",
+        "remaining": [],
+        "result": "Đủ ba biến thể"
+      },
+      "console": []
+    },
+    {
+      "seq": 5,
+      "note": "Bắt đầu lần dispatch queued của agent lập kế hoạch; payload đã thuộc contract nội bộ. Handler sắp xét switch, chưa tạo kết quả.",
+      "panels": {
+        "event": "queued(jobId=job-17)",
+        "narrowed": "JobEvent",
+        "remaining": [
+          "queued",
+          "failed",
+          "completed"
+        ],
+        "result": "Chờ dispatch"
+      },
+      "console": [],
+      "predict": {
+        "question": "Với type queued, handler được đọc thuộc tính riêng nào để trả kết quả?",
+        "choices": [
+          "outputId của completed",
+          "reason của failed",
+          "jobId có trong queued"
+        ],
+        "answer": 2,
+        "explanation": "Discriminant queued thu hẹp e về biến thể có jobId. reason và outputId thuộc các biến thể khác nên không được đọc tại case này."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Case queued lấy jobId và trả chuỗi. Console thuộc chương trình minh họa sau khi hàm trả về.",
+      "panels": {
+        "event": "queued(jobId=job-17)",
+        "narrowed": "{ type: queued; jobId }",
+        "remaining": [],
+        "result": "queued:job-17"
+      },
+      "console": [
+        "queued:job-17"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Lần dispatch thứ hai nhận failed của agent thực thi. Chỉ nhánh này đọc reason; lỗi nghiệp vụ được mô tả có chủ ý thay vì rơi vào default.",
+      "panels": {
+        "event": "failed(jobId=job-17, reason=TOOL_TIMEOUT)",
+        "narrowed": "{ type: failed; jobId; reason }",
+        "remaining": [],
+        "result": "failed:TOOL_TIMEOUT"
+      },
+      "console": [
+        "failed:TOOL_TIMEOUT"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Lần dispatch thứ ba nhận completed có outputId. Cả ba biến thể cho kết quả; branded ID và runtime validation vẫn cần thiết ở boundary thật, ngoài phạm vi dispatch này.",
+      "panels": {
+        "event": "completed(jobId=job-17, outputId=out-17)",
+        "narrowed": "{ type: completed; jobId; outputId }",
+        "remaining": [],
+        "result": "completed:out-17"
+      },
+      "console": [
+        "completed:out-17"
+      ]
+    }
+  ],
+  "assertions": [
+    "Thêm completed vào union làm handler thiếu case không đạt assertNever; default tự nó không bảo đảm exhaustiveness.",
+    "Trong từng case, TypeScript chỉ cho phép truy cập payload của biến thể đã narrow.",
+    "Ba lần dispatch in queued:job-17, failed:TOOL_TIMEOUT và completed:out-17; kiểm tra kiểu không thay thế validation tại boundary."
+  ]
+}

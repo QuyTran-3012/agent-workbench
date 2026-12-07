@@ -1,0 +1,210 @@
+{
+  "labId": "lesson-50-video-advisory-transaction-lock",
+  "lessonId": "50",
+  "title": "Khóa transaction tuần tự hóa yêu cầu cùng video",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo production case pg_advisory_xact_lock(hashtext(videoId)) của bài 50. Hai request tạo công việc cho cùng video v50; mọi writer trong fixture dùng cùng giao thức khóa và kiểm tra job đang tồn tại trong transaction. Isolation READ COMMITTED, mỗi query sau khi hết chờ lấy snapshot mới. Không chạy SQL; worker/provider ở ngoài transaction vẫn cần lease và idempotency riêng.",
+  "code": {
+    "language": "pseudocode",
+    "source": "begin transaction\nselect pg_advisory_xact_lock(hashtext(videoId))\nexisting = select active job for videoId // new statement snapshot\nif existing: commit; return existing.id\ninsert active job for videoId\ncommit // transaction lock released here\nreturn job.id\n// worker runs later, outside this transaction; use its own claim and idempotency",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        1,
+        2
+      ],
+      "4": [
+        3,
+        5
+      ],
+      "5": [
+        6,
+        7
+      ],
+      "6": [
+        2,
+        3
+      ],
+      "7": [
+        4
+      ],
+      "8": [
+        8
+      ],
+      "9": [
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "A mở transaction cho video v50; khóa chưa được giữ ngoài transaction.",
+      "message": {
+        "from": "a",
+        "to": "db",
+        "label": "BEGIN giao dịch A",
+        "kind": "request"
+      },
+      "console": [
+        "tx=A BEGIN video_id=v50"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "A lấy advisory transaction lock theo cùng khóa video; chưa có request khác giữ nên thành công ngay.",
+      "message": {
+        "from": "db",
+        "to": "a",
+        "label": "A giữ khóa video v50",
+        "kind": "response"
+      },
+      "console": [
+        "tx=A advisory_xact_lock acquired video_id=v50"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "B mở transaction và xin cùng advisory lock. B phải chờ A kết thúc, chưa được đọc kiểm tra hoặc tạo job trong vùng bảo vệ.",
+      "message": {
+        "from": "b",
+        "to": "db",
+        "label": "B chờ khóa cùng video v50",
+        "kind": "request"
+      },
+      "console": [
+        "tx=B BEGIN video_id=v50",
+        "tx=B advisory_xact_lock waiting video_id=v50"
+      ],
+      "predict": {
+        "question": "Khóa A được nhả ở thời điểm nào?",
+        "choices": [
+          "Khi transaction A commit hoặc rollback",
+          "Chỉ khi render ở provider kết thúc",
+          "Khi B bỏ chờ"
+        ],
+        "answer": 0,
+        "explanation": "pg_advisory_xact_lock sống cùng transaction. Worker/provider chạy sau đó không kéo dài khóa DB; B bỏ chờ cũng không nhả khóa A."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Trong transaction A, truy vấn chưa thấy job đang chạy nên A tạo job clip50. Job này chưa bền vững trước commit.",
+      "message": {
+        "from": "a",
+        "to": "db",
+        "label": "Kiểm tra rồi INSERT job clip50",
+        "kind": "request"
+      },
+      "console": [
+        "tx=A active_job=none",
+        "tx=A inserted_job=clip50 committed=false"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "A commit cả job và kết thúc vùng bảo vệ. PostgreSQL tự nhả transaction lock, không cần một lệnh unlock do ứng dụng tự cân bằng.",
+      "message": {
+        "from": "db",
+        "to": "a",
+        "label": "COMMIT A: clip50 đã bền vững",
+        "kind": "response"
+      },
+      "console": [
+        "tx=A COMMIT job_id=clip50 lock_released=true"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "B được cấp khóa sau commit A. SELECT là câu lệnh mới dưới READ COMMITTED nên nhìn thấy clip50 đã commit; B không tạo job thứ hai.",
+      "message": {
+        "from": "db",
+        "to": "b",
+        "label": "B lấy khóa rồi thấy job clip50",
+        "kind": "response"
+      },
+      "console": [
+        "tx=B advisory_xact_lock acquired video_id=v50",
+        "tx=B active_job=clip50"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "B commit và trả cùng job clip50 đã tồn tại. Tính không trùng ở đây cần cả khóa lẫn kiểm tra dữ liệu bên trong vùng khóa.",
+      "message": {
+        "from": "b",
+        "to": "db",
+        "label": "COMMIT B, dùng job clip50",
+        "kind": "request"
+      },
+      "console": [
+        "tx=B COMMIT reused_job=clip50 created=false lock_released=true"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Worker chuẩn bị nhận clip50 sau các transaction. Không còn advisory lock nào của hai request bảo vệ quá trình gọi provider dài hạn.",
+      "message": {
+        "from": "worker",
+        "to": "db",
+        "label": "Chuẩn bị claim job clip50",
+        "kind": "request"
+      },
+      "console": [
+        "worker job_id=clip50 transaction_lock_held=false"
+      ],
+      "predict": {
+        "question": "Để tránh hai worker cùng gọi provider sau đây, cần gì thêm?",
+        "choices": [
+          "Giữ giả định advisory lock vẫn còn",
+          "Claim/lease và idempotency tại ranh giới side effect",
+          "Chỉ đổi tên videoId"
+        ],
+        "answer": 1,
+        "explanation": "Transaction đã kết thúc nên advisory lock không còn tác dụng. Claim/lease và idempotency riêng bảo vệ giai đoạn worker; đổi tên ID không tạo cơ chế điều phối."
+      }
+    },
+    {
+      "seq": 9,
+      "note": "Kho job trả thông tin để bước worker áp dụng cơ chế claim riêng. Lab dừng tại ranh giới này, không khẳng định việc gọi provider đã được chống trùng.",
+      "message": {
+        "from": "db",
+        "to": "worker",
+        "label": "clip50 chờ cơ chế claim của worker",
+        "kind": "response"
+      },
+      "console": [
+        "worker job_id=clip50 next=claim_and_idempotent_dispatch"
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "a",
+      "label": "Request tạo clip A"
+    },
+    {
+      "id": "b",
+      "label": "Request tạo clip B"
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL và khóa video"
+    },
+    {
+      "id": "worker",
+      "label": "Worker nền"
+    }
+  ],
+  "assertions": [
+    "B chỉ đi qua vùng bảo vệ sau khi transaction A kết thúc và nhả khóa cùng video.",
+    "Với mọi writer tuân thủ khóa và kiểm tra active job, A tạo clip50 còn B dùng lại job đó.",
+    "Advisory transaction lock không giữ qua giai đoạn worker/provider ngoài transaction; giai đoạn đó cần cơ chế riêng."
+  ]
+}

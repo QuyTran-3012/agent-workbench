@@ -211,16 +211,6 @@
     "installedOn": "2026-11-19"
   },
   {
-    "name": "git-workflow-and-versioning",
-    "scope": "project",
-    "repository": "https://github.com/addyosmani/agent-skills",
-    "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
-    "sourcePath": "skills/git-workflow-and-versioning",
-    "installedPath": "personal-workspace/ai-office/config/skills/vendor/git-workflow-and-versioning",
-    "sourceFileCount": 1,
-    "installedOn": "2026-11-19"
-  },
-  {
     "name": "shipping-and-launch",
     "scope": "project",
     "repository": "https://github.com/addyosmani/agent-skills",
@@ -239,5 +229,65 @@
     "installedPath": "personal-workspace/ai-office/config/skills/vendor/codebase-design",
     "sourceFileCount": 3,
     "installedOn": "2026-11-19"
+  },
+  {
+    "name": "a11y-debugging",
+    "scope": "project",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "ab911a6dd71ed4960c1c679f831c7b5607bc5505",
+    "sourcePath": "skills/a11y-debugging",
+    "installedPath": "personal-workspace/.claude/skills/a11y-debugging",
+    "sourceFileCount": 2,
+    "installedOn": "2026-11-23"
+  },
+  {
+    "name": "debug-optimize-lcp",
+    "scope": "project",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "ab911a6dd71ed4960c1c679f831c7b5607bc5505",
+    "sourcePath": "skills/debug-optimize-lcp",
+    "installedPath": "personal-workspace/.claude/skills/debug-optimize-lcp",
+    "sourceFileCount": 5,
+    "installedOn": "2026-11-23"
+  },
+  {
+    "name": "memory-leak-debugging",
+    "scope": "project",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "ab911a6dd71ed4960c1c679f831c7b5607bc5505",
+    "sourcePath": "skills/memory-leak-debugging",
+    "installedPath": "personal-workspace/.claude/skills/memory-leak-debugging",
+    "sourceFileCount": 2,
+    "installedOn": "2026-11-23"
+  },
+  {
+    "name": "chrome-devtools-troubleshooting",
+    "scope": "project",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "ab911a6dd71ed4960c1c679f831c7b5607bc5505",
+    "sourcePath": "skills/troubleshooting",
+    "installedPath": "personal-workspace/.claude/skills/chrome-devtools-troubleshooting",
+    "sourceFileCount": 1,
+    "installedOn": "2026-11-23"
+  },
+  {
+    "name": "chrome-devtools-cli",
+    "scope": "project",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "ab911a6dd71ed4960c1c679f831c7b5607bc5505",
+    "sourcePath": "skills/chrome-devtools-cli",
+    "installedPath": "personal-workspace/.claude/skills/chrome-devtools-cli",
+    "sourceFileCount": 2,
+    "installedOn": "2026-11-23"
+  },
+  {
+    "name": "playwright-cli",
+    "scope": "project",
+    "repository": "https://github.com/microsoft/playwright-cli",
+    "commit": "c872a33cec77fa03c28fa7c6d1ad99d15d04ce42",
+    "sourcePath": "skills/playwright-cli",
+    "installedPath": "personal-workspace/.claude/skills/playwright-cli",
+    "sourceFileCount": 11,
+    "installedOn": "2026-11-23"
   }
 ]

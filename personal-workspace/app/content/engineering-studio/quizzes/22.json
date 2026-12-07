@@ -1,0 +1,319 @@
+{
+  "lessonId": "22",
+  "title": "Kiểm tra kiến trúc hướng sự kiện",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "outbox-transaction",
+      "kind": "single",
+      "prompt": "UPDATE jobs và INSERT outbox cùng nằm giữa BEGIN và COMMIT trong một giao dịch. Lợi ích trực tiếp là gì?",
+      "choices": [
+        "Đảm bảo trình duyệt luôn nhận SSE ngay khi COMMIT.",
+        "Cho phép trạng thái job và bản ghi sự kiện được commit hoặc rollback cùng nhau.",
+        "Loại bỏ hoàn toàn nhu cầu retry ở consumer.",
+        "Đảm bảo mọi consumer nhận sự kiện đúng một lần."
+      ],
+      "answer": 1,
+      "explanation": "Giao dịch gắn việc cập nhật job với việc ghi sự kiện outbox thành một đơn vị nguyên tử. Nó không bảo đảm trình duyệt đã nhận SSE, vì việc chuyển tiếp sự kiện diễn ra sau đó và vẫn có thể lỗi."
+    },
+    {
+      "id": "term-architecture",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “kiến trúc”.",
+      "accepted": [
+        "architecture"
+      ],
+      "explanation": "Architecture chỉ cách tổ chức các thành phần và quan hệ của hệ thống. Deployment là triển khai một phiên bản, không phải kiến trúc của hệ thống."
+    },
+    {
+      "id": "term-latency",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “độ trễ”.",
+      "accepted": [
+        "latency"
+      ],
+      "explanation": "Latency là thời gian chờ để một thao tác hoặc phản hồi hoàn thành. Throughput đo lượng công việc theo thời gian nên không đồng nghĩa với độ trễ."
+    },
+    {
+      "id": "term-throughput",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “thông lượng”.",
+      "accepted": [
+        "throughput"
+      ],
+      "explanation": "Throughput đo lượng công việc xử lý trong một đơn vị thời gian. Latency đo thời gian của một thao tác, không phải tổng lượng công việc xử lý."
+    },
+    {
+      "id": "term-bottleneck",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “điểm nghẽn”.",
+      "accepted": [
+        "bottleneck"
+      ],
+      "explanation": "Bottleneck là thành phần giới hạn khả năng xử lý của luồng công việc. Failure là sự cố, trong khi điểm nghẽn vẫn có thể xử lý đúng nhưng chậm."
+    },
+    {
+      "id": "term-reliability",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “độ tin cậy”.",
+      "accepted": [
+        "reliability"
+      ],
+      "explanation": "Reliability nói về khả năng hệ thống hoạt động đúng một cách ổn định. Performance nói về hiệu năng, nên hệ thống nhanh chưa chắc đã có độ tin cậy cao."
+    },
+    {
+      "id": "grammar-cause",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp trong ngữ cảnh hệ thống sự kiện.",
+      "choices": [
+        "The incident occurred because the worker did not released the resource.",
+        "The incident occurred because of the worker did not release the resource.",
+        "The incident occurred because the worker did not release the resource.",
+        "The incident occur because the worker did not release the resource."
+      ],
+      "answer": 2,
+      "explanation": "Quy tắc because + mệnh đề nêu nguyên nhân; sau did not dùng động từ nguyên mẫu “release”. “Did not released” chia quá khứ hai lần nên sai."
+    },
+    {
+      "id": "delivery-duplicates",
+      "kind": "single",
+      "prompt": "Một consumer dùng cơ chế giao ít nhất một lần và cập nhật dữ liệu khi nhận sự kiện. Rủi ro nào cần đưa vào test retry?",
+      "choices": [
+        "Mỗi sự kiện luôn được consumer xử lý đúng một lần dù xác nhận bị mất.",
+        "Retry tự đảm bảo mọi tác dụng phụ chỉ xảy ra một lần.",
+        "Cùng sự kiện có thể được xử lý lại và tạo tác dụng phụ trùng.",
+        "Sự kiện chỉ có thể bị xử lý trùng nếu producer chủ động tạo hai sự kiện khác ID."
+      ],
+      "answer": 2,
+      "explanation": "Giao ít nhất một lần cho phép nhận lại sự kiện nên tác dụng phụ cần chịu được xử lý trùng hoặc có cơ chế khử trùng phù hợp. Retry không tự mang lại bảo đảm xử lý đúng một lần."
+    },
+    {
+      "id": "term-failure",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “sự cố”.",
+      "accepted": [
+        "failure"
+      ],
+      "explanation": "Failure diễn đạt việc hệ thống hoặc thao tác không thực hiện được chức năng mong muốn. Latency chỉ độ trễ và tự nó chưa chứng minh đã xảy ra sự cố."
+    },
+    {
+      "id": "term-deployment",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “triển khai”.",
+      "accepted": [
+        "deployment"
+      ],
+      "explanation": "Deployment là đưa một phiên bản ứng dụng vào môi trường chạy. Development là quá trình phát triển, không phải riêng bước triển khai."
+    },
+    {
+      "id": "term-monitoring",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “giám sát”.",
+      "accepted": [
+        "monitoring"
+      ],
+      "explanation": "Monitoring là theo dõi trạng thái và các tín hiệu vận hành theo thời gian. Debugging tập trung điều tra lỗi cụ thể nên không thay thế nghĩa giám sát."
+    },
+    {
+      "id": "term-performance",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “hiệu năng”.",
+      "accepted": [
+        "performance"
+      ],
+      "explanation": "Performance nói về khả năng đáp ứng và xử lý công việc của hệ thống. Reliability nói về độ tin cậy, không bảo đảm hệ thống đáp ứng nhanh."
+    },
+    {
+      "id": "term-consistency",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “tính nhất quán”.",
+      "accepted": [
+        "consistency"
+      ],
+      "explanation": "Consistency diễn đạt sự nhất quán của trạng thái hoặc dữ liệu theo các bảo đảm đã chọn. Concurrency nói về nhiều công việc diễn ra trong khoảng thời gian chồng lấn, không tự bảo đảm nhất quán."
+    },
+    {
+      "id": "grammar-contrast",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp trong ngữ cảnh hệ thống sự kiện.",
+      "choices": [
+        "Although batching reduces overhead, it can increase latency.",
+        "Although batching reduces overhead, but it can increase latency.",
+        "Although batching reduce overhead, it can increase latency.",
+        "Although batching reduces overhead, it can increases latency."
+      ],
+      "answer": 0,
+      "explanation": "Mẫu nhượng bộ là Although + mệnh đề, mệnh đề chính; không thêm but để nối lại hai vế trong mẫu này. Sau động từ khuyết thiếu can dùng nguyên mẫu “increase”, không dùng “increases”."
+    },
+    {
+      "id": "schema-drift",
+      "kind": "single",
+      "prompt": "Khi nghi producer và consumer hiểu khác cấu trúc sự kiện, bằng chứng nào phù hợp nhất để điều tra schema drift?",
+      "choices": [
+        "Payload thực tế kèm phiên bản contract và log cùng run ID ở hai phía.",
+        "Chỉ log tên loại sự kiện, bỏ payload vì tên giống nhau bảo đảm schema giống nhau.",
+        "Chỉ số latency trung bình của toàn ứng dụng, không kèm sự kiện.",
+        "Chỉ số lần retry vì mọi lỗi validation đều do consumer tạm thời quá tải."
+      ],
+      "answer": 0,
+      "explanation": "Đối chiếu payload thực tế với contract và liên kết log giúp xác định hai phía hiểu dữ liệu ra sao. Latency trung bình có thể cho thấy chậm nhưng không xác định được trường dữ liệu nào lệch schema."
+    },
+    {
+      "id": "term-transaction",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “giao dịch”.",
+      "accepted": [
+        "transaction"
+      ],
+      "explanation": "Transaction là đơn vị thực hiện các thao tác dữ liệu theo bảo đảm giao dịch. Transition chỉ sự chuyển trạng thái và không mặc nhiên có tính nguyên tử của giao dịch."
+    },
+    {
+      "id": "term-concurrency",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “tính đồng thời”.",
+      "accepted": [
+        "concurrency"
+      ],
+      "explanation": "Concurrency là việc nhiều công việc tiến triển trong khoảng thời gian chồng lấn. Consistency là tính nhất quán nên không phải bản dịch của tính đồng thời."
+    },
+    {
+      "id": "term-validation",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “xác thực dữ liệu”.",
+      "accepted": [
+        "validation"
+      ],
+      "explanation": "Validation kiểm tra dữ liệu có đáp ứng các quy tắc mong muốn hay không. Authentication xác minh danh tính, không phải nghĩa xác thực dữ liệu trong câu hỏi này."
+    },
+    {
+      "id": "term-dependency",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “phụ thuộc”.",
+      "accepted": [
+        "dependency"
+      ],
+      "explanation": "Dependency là quan hệ hoặc thành phần mà một thành phần khác dựa vào. Deployment là triển khai nên không diễn đạt quan hệ phụ thuộc."
+    },
+    {
+      "id": "term-scalability",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “khả năng mở rộng”.",
+      "accepted": [
+        "scalability"
+      ],
+      "explanation": "Scalability là khả năng đáp ứng khối lượng công việc tăng lên bằng cách mở rộng hệ thống. Performance là hiệu năng ở điều kiện đang xét, không tự chứng minh khả năng mở rộng."
+    },
+    {
+      "id": "grammar-conditional",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp trong ngữ cảnh hệ thống sự kiện.",
+      "choices": [
+        "If the queue will grow, we will inspect consumer throughput.",
+        "If the queue grows, we will inspect consumer throughput.",
+        "If the queue grow, we will inspect consumer throughput.",
+        "If the queue grows, we will inspects consumer throughput."
+      ],
+      "answer": 1,
+      "explanation": "Câu điều kiện loại 1 dùng If + Present Simple, S + will + V; “the queue” số ít đi với “grows”. “If the queue will grow” dùng will sai trong mệnh đề điều kiện theo mẫu đang học."
+    },
+    {
+      "id": "ordering-stale-event",
+      "kind": "single",
+      "prompt": "Một consumer nhận trạng thái hoàn tất của job rồi lại nhận một sự kiện chạy cũ. Phương án nào phù hợp để kiểm chứng cách xử lý ordering?",
+      "choices": [
+        "Luôn lấy sự kiện đến sau làm mới nhất theo thời gian nghiệp vụ.",
+        "Áp dụng mọi sự kiện vì giao ít nhất một lần đồng thời bảo đảm thứ tự nghiệp vụ.",
+        "Chỉ tăng số lần retry vì retry tự sắp xếp lại sự kiện theo thứ tự nghiệp vụ.",
+        "Tái hiện nhận đảo thứ tự, kiểm tra phiên bản hoặc số thứ tự theo contract trước khi cập nhật trạng thái."
+      ],
+      "answer": 3,
+      "explanation": "Test nhận đảo thứ tự cùng thông tin phiên bản hoặc số thứ tự giúp kiểm tra guard chống cập nhật lùi. Thứ tự đến mạng không tự chứng minh thứ tự nghiệp vụ, nên lấy mọi sự kiện đến sau có thể ghi đè trạng thái mới bằng dữ liệu cũ."
+    },
+    {
+      "id": "term-debugging",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “gỡ lỗi”.",
+      "accepted": [
+        "debugging"
+      ],
+      "explanation": "Debugging là quá trình điều tra và xử lý lỗi. Monitoring là giám sát tín hiệu vận hành, có thể hỗ trợ gỡ lỗi nhưng không đồng nghĩa với nó."
+    },
+    {
+      "id": "term-profiling",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “đo profiling”.",
+      "accepted": [
+        "profiling"
+      ],
+      "explanation": "Profiling là đo và phân tích việc sử dụng thời gian hoặc tài nguyên để tìm điểm tốn kém. Logging chỉ ghi sự kiện, không tự cung cấp phép đo chi phí như profiling."
+    },
+    {
+      "id": "term-regression",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “lỗi tái phát”.",
+      "accepted": [
+        "regression"
+      ],
+      "explanation": "Regression trong ngữ cảnh bài học là lỗi tái phát hoặc hành vi từng đúng bị hỏng sau thay đổi. Rollback là quay lui một thay đổi, không phải tên của lỗi tái phát."
+    },
+    {
+      "id": "term-rollback",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “quay lui”.",
+      "accepted": [
+        "rollback",
+        "roll-back",
+        "roll back"
+      ],
+      "explanation": "Rollback là quay lui về trạng thái hoặc phiên bản trước theo phạm vi thao tác. Retry chỉ thử lại thao tác nên không tự hoàn tác trạng thái đã thay đổi."
+    },
+    {
+      "id": "term-resilience",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “khả năng phục hồi”.",
+      "accepted": [
+        "resilience"
+      ],
+      "explanation": "Resilience là khả năng chịu đựng và phục hồi sau gián đoạn. Reliability nói về hoạt động đúng và ổn định, không chỉ riêng việc phục hồi sau sự cố."
+    },
+    {
+      "id": "grammar-past-incident",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp trong ngữ cảnh hệ thống sự kiện.",
+      "choices": [
+        "We observed the failure, reproduced it, and verify the fix.",
+        "We observe the failure, reproduced it, and verified the fix yesterday.",
+        "We did observed the failure, reproduced it, and verified the fix.",
+        "We observed the failure, reproduced it, and verified the fix."
+      ],
+      "answer": 3,
+      "explanation": "Khi kể sự cố đã xảy ra, mẫu Past Simple dùng chuỗi động từ quá khứ song song “observed, reproduced, verified”. “Did observed” sai vì sau did phải dùng động từ nguyên mẫu."
+    },
+    {
+      "id": "retry-downstream",
+      "kind": "single",
+      "prompt": "Consumer lag tăng và downstream đang quá tải. Cách thử thay đổi retry nào đúng với phương pháp trong bài?",
+      "choices": [
+        "Tăng retry vô hạn vì số lần thử nhiều hơn luôn giúp giảm consumer lag.",
+        "Đo baseline, thử retry có giới hạn với cùng workload và so sánh lag, p95 cùng error count.",
+        "Tăng đồng thời retry và số worker, rồi quy mọi thay đổi p95 cho chính sách retry.",
+        "Chỉ so sánh throughput sau thay đổi vì throughput cao tự bảo đảm dữ liệu đúng."
+      ],
+      "answer": 1,
+      "explanation": "Baseline và workload cố định giúp đánh giá tác động của chính sách retry lên độ trễ, lỗi và correctness. Tăng retry vô hạn có thể làm downstream quá tải hơn nên không phải bằng chứng cho một phương án tốt."
+    },
+    {
+      "id": "root-cause-proof",
+      "kind": "single",
+      "prompt": "Một lần chạy mất sự kiện sau khi deploy khiến nhóm nghi lỗi outbox. Khi nào giả thuyết này đủ cơ sở để gọi là nguyên nhân đã xác nhận?",
+      "choices": [
+        "Khi tên exception chứa từ outbox.",
+        "Khi nhiều người cùng tin đó là nguyên nhân.",
+        "Khi reproduction và trace chỉ ra cơ chế lỗi, rồi bản sửa vượt qua cùng test tái hiện và regression liên quan.",
+        "Khi tăng timeout làm một lần chạy kế tiếp thành công."
+      ],
+      "answer": 2,
+      "explanation": "Reproduction, trace và kiểm chứng bản sửa bằng cùng điều kiện tạo chuỗi bằng chứng cho nguyên nhân. Một lần chạy thành công sau khi tăng timeout có thể do yếu tố khác nên chưa xác nhận được giả thuyết."
+    }
+  ]
+}

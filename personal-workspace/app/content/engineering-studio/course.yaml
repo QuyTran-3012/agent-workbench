@@ -1,0 +1,484 @@
+# Engineering Studio catalog: the single source of truth for the course tree.
+# Lessons are filled by `npm run engineering-studio:sync`; titles edited by hand are kept on re-sync.
+# Guide: personal-workspace/docs/engineering-studio/content-guide.md
+version: 1
+title: Engineering Master Course
+levels:
+  - id: senior-frontend
+    title: Senior Frontend
+    groups:
+      - id: javascript-browser
+        numeral: I
+        title: "JavaScript & Browser"
+        range: "01-03"
+        lessons:
+          - id: "01"
+            title: JavaScript Deep Fundamentals
+            file: lessons/01-javascript-deep-fundamentals.md
+            format: named
+            lab: labs/01-closure-bindings.json
+          - id: "02"
+            title: Async JavaScript
+            file: lessons/02-async-javascript.md
+            format: named
+            lab: labs/02-async-flow.json
+          - id: "03"
+            title: Browser Internals
+            file: lessons/03-browser-internals.md
+            format: named
+            lab: labs/03-layout-thrashing.json
+      - id: frontend-core
+        numeral: II
+        title: Frontend Core
+        range: "04-07"
+        lessons:
+          - id: "04"
+            title: "HTTP & Web Security"
+            file: lessons/04-http-web-security.md
+            format: named
+            lab: labs/04-cors-preflight.json
+          - id: "05"
+            title: CSS Deep Internals
+            file: lessons/05-css-deep-internals.md
+            format: named
+            lab: labs/05-modal-stacking-context.json
+          - id: "06"
+            title: TypeScript Deep Fundamentals
+            file: lessons/06-typescript-deep-fundamentals.md
+            format: named
+            lab: labs/06-runtime-schema-boundary.json
+          - id: "07"
+            title: React Deep Internals
+            file: lessons/07-react-deep-internals.md
+            format: named
+            lab: labs/07-render-commit-effects.json
+      - id: frontend-engineering
+        numeral: III
+        title: Frontend Engineering
+        range: "08-11"
+        lessons:
+          - id: "08"
+            title: Frontend Performance Engineering
+            file: lessons/08-frontend-performance-engineering.md
+            format: named
+            lab: labs/08-hero-discovery-waterfall.json
+          - id: "09"
+            title: "API Integration & State Management"
+            file: lessons/09-api-integration-state-management.md
+            format: named
+            lab: labs/09-optimistic-rollback.json
+          - id: "10"
+            title: "Frontend Architecture & Design Patterns"
+            file: lessons/10-frontend-architecture-design-patterns.md
+            format: named
+            lab: labs/10-workflow-transition-guard.json
+          - id: "11"
+            title: "Testing & Quality Engineering"
+            file: lessons/11-testing-quality-engineering.md
+            format: named
+            lab: labs/11-observable-async-assertion.json
+      - id: production-system-design
+        numeral: IV
+        title: Production System Design
+        range: "12-14"
+        lessons:
+          - id: "12"
+            title: Advanced Frontend Systems
+            file: lessons/12-advanced-frontend-systems.md
+            format: named
+            lab: labs/12-progress-coalescing.json
+          - id: "13"
+            title: "Production & DevOps Engineering"
+            file: lessons/13-production-devops-engineering.md
+            format: named
+            lab: labs/13-compatible-schema-rollout.json
+          - id: "14"
+            title: "Senior Frontend System Design & Engineering Leadership"
+            file: lessons/14-senior-frontend-system-design.md
+            format: named
+            lab: labs/14-workflow-version-conflict.json
+  - id: advanced-engineering
+    title: Advanced Engineering
+    groups:
+      - id: advanced-frontend
+        numeral: V
+        title: Advanced Frontend
+        range: "15-18"
+        lessons:
+          - id: "15"
+            title: Browser Performance Internals
+            file: lessons/15-browser-performance-internals.md
+            format: numbered
+            lab: labs/15-drag-frame-budget.json
+          - id: "16"
+            title: React Performance at Scale
+            file: lessons/16-react-performance-at-scale.md
+            format: numbered
+            lab: labs/16-node-prop-identity.json
+          - id: "17"
+            title: Advanced TypeScript Architecture
+            file: lessons/17-advanced-typescript-architecture.md
+            format: numbered
+            lab: labs/17-exhaustive-agent-dispatch.json
+          - id: "18"
+            title: Frontend Data Engineering
+            file: lessons/18-frontend-data-engineering.md
+            format: numbered
+            lab: labs/18-normalized-job-cache.json
+      - id: backend-distributed-systems
+        numeral: VI
+        title: "Backend & Distributed Systems"
+        range: "19-22"
+        lessons:
+          - id: "19"
+            title: Node.js Internals
+            file: lessons/19-node-js-internals.md
+            format: numbered
+            lab: labs/19-cpu-worker-offload.json
+          - id: "20"
+            title: PostgreSQL Engineering
+            file: lessons/20-postgresql-engineering.md
+            format: numbered
+            lab: labs/20-query-plan-lock-wait.json
+          - id: "21"
+            title: Distributed Systems Fundamentals
+            file: lessons/21-distributed-systems-fundamentals.md
+            format: numbered
+            lab: labs/21-lease-fencing-dedup.json
+          - id: "22"
+            title: Event-Driven Architecture
+            file: lessons/22-event-driven-architecture.md
+            format: numbered
+            lab: labs/22-event-driven.json
+            summary: "Thiết kế hệ thống xử lý bất đồng bộ bằng job queue, worker và cập nhật
+              realtime qua SSE."
+      - id: security-reliability
+        numeral: VII
+        title: "Security & Reliability"
+        range: "23-26"
+        lessons:
+          - id: "23"
+            title: Advanced Web Security
+            file: lessons/23-advanced-web-security.md
+            format: numbered
+            lab: labs/23-job-object-authorization.json
+          - id: "24"
+            title: Reliability & Fault Tolerance
+            file: lessons/24-reliability-fault-tolerance.md
+            format: numbered
+            lab: labs/24-agent-circuit-breaker.json
+          - id: "25"
+            title: Observability & SRE
+            file: lessons/25-observability-sre.md
+            format: numbered
+            lab: labs/25-stalled-job-trace.json
+          - id: "26"
+            title: Production Infrastructure
+            file: lessons/26-production-infrastructure.md
+            format: numbered
+            lab: labs/26-sse-proxy-buffering.json
+      - id: architecture-at-scale
+        numeral: VIII
+        title: Architecture at Scale
+        range: "27-30"
+        lessons:
+          - id: "27"
+            title: Clean Architecture & Domain-Driven Design
+            file: lessons/27-clean-architecture-ddd.md
+            format: numbered
+            lab: labs/27-job-repository-port.json
+          - id: "28"
+            title: System Design at Scale
+            file: lessons/28-system-design-at-scale.md
+            format: numbered
+            lab: labs/28-sse-capacity-backpressure.json
+          - id: "29"
+            title: Multi-Tenant SaaS Architecture
+            file: lessons/29-multi-tenant-saas-architecture.md
+            format: numbered
+            lab: labs/29-tenant-context-isolation.json
+          - id: "30"
+            title: Architecture Trade-offs & Architecture Decision Records
+            file: lessons/30-architecture-trade-offs-adr.md
+            format: numbered
+            lab: labs/30-realtime-adr-review.json
+      - id: ai-engineering
+        numeral: IX
+        title: AI Engineering
+        range: "31-34"
+        lessons:
+          - id: "31"
+            title: AI Agent Architecture
+            file: lessons/31-ai-agent-architecture.md
+            format: numbered
+            lab: labs/31-agent-tool-observation-loop.json
+          - id: "32"
+            title: AI Workflow Execution Engine
+            file: lessons/32-ai-workflow-execution-engine.md
+            format: numbered
+            lab: labs/32-dag-checkpoint-resume.json
+          - id: "33"
+            title: AI System Observability
+            file: lessons/33-ai-system-observability.md
+            format: numbered
+            lab: labs/33-agent-quality-cost-ledger.json
+          - id: "34"
+            title: Staff Engineer & Technical Leadership
+            file: lessons/34-staff-engineer-technical-leadership.md
+            format: numbered
+            lab: labs/34-cross-team-event-contract.json
+  - id: staff-architect
+    title: Staff Architect
+    groups:
+      - id: computer-science-systems
+        numeral: X
+        title: "Computer Science & Systems"
+        range: "35-38"
+        lessons:
+          - id: "35"
+            title: Data Structures & Algorithms for Engineers
+            file: lessons/35-data-structures-algorithms.md
+            format: numbered
+            lab: labs/35-bfs-visited-frontier.json
+          - id: "36"
+            title: Computer Networking Deep Dive
+            file: lessons/36-computer-networking-deep-dive.md
+            format: numbered
+            lab: labs/36-tls-hostname-diagnosis.json
+          - id: "37"
+            title: Linux & Operating System Internals
+            file: lessons/37-linux-operating-system-internals.md
+            format: numbered
+            lab: labs/37-cgroup-cpu-throttling.json
+          - id: "38"
+            title: Redis, Caching & Database Scaling
+            file: lessons/38-redis-caching-database-scaling.md
+            format: numbered
+            lab: labs/38-cache-invalidation-commit-race.json
+      - id: advanced-software-engineering
+        numeral: XI
+        title: Advanced Software Engineering
+        range: "39-42"
+        lessons:
+          - id: "39"
+            title: "Advanced API Design: REST, GraphQL & gRPC"
+            file: lessons/39-advanced-api-engineering.md
+            format: numbered
+            lab: labs/39-concurrent-idempotent-post.json
+          - id: "40"
+            title: SOLID, GoF Design Patterns & Refactoring
+            file: lessons/40-solid-gof-patterns-refactoring.md
+            format: numbered
+            lab: labs/40-provider-adapter-characterization.json
+          - id: "41"
+            title: Cloud Architecture, Kubernetes & Terraform
+            file: lessons/41-cloud-architecture-kubernetes-terraform.md
+            format: numbered
+            lab: labs/41-readiness-rollout-rollback.json
+          - id: "42"
+            title: Advanced Testing, Load Testing & Chaos Engineering
+            file: lessons/42-advanced-testing-chaos-engineering.md
+            format: numbered
+            lab: labs/42-chaos-recovery-window.json
+      - id: security-ai-leadership
+        numeral: XII
+        title: "Security, AI & Leadership"
+        range: "43-46"
+        lessons:
+          - id: "43"
+            title: Threat Modeling & Application Security
+            file: lessons/43-threat-modeling-application-security.md
+            format: numbered
+            lab: labs/43-ssrf-redirect-boundary.json
+          - id: "44"
+            title: RAG, Embeddings & Vector Databases
+            file: lessons/44-rag-embeddings-vector-databases.md
+            format: numbered
+            lab: labs/44-rag-grounded-retrieval.json
+          - id: "45"
+            title: AI Agent Security, Sandboxing & Tool Permissions
+            file: lessons/45-ai-agent-security-sandboxing-tool-permissions.md
+            format: numbered
+            lab: labs/45-agent-tool-policy-boundary.json
+          - id: "46"
+            title: Staff Engineer Leadership & Architecture Governance
+            file: lessons/46-staff-engineer-leadership-architecture-governance.md
+            format: numbered
+            lab: labs/46-error-budget-release-governance.json
+  - id: system-architecture
+    title: System & Design System Architecture
+    groups:
+      - id: system-design
+        numeral: XIII
+        title: System Design
+        range: 47-57
+        lessons:
+          - id: "47"
+            title: Web End-to-End
+            file: lessons/47-web-end-to-end.md
+            lab: labs/47-personalized-request-lifecycle.json
+            format: named
+          - id: "48"
+            title: Requirements, Estimation & Trade-offs
+            file: lessons/48-requirements-estimation-trade-offs.md
+            lab: labs/48-capacity-assumption-ledger.json
+            format: named
+          - id: "49"
+            title: API Design & Frontend-Backend Contracts
+            file: lessons/49-api-design-frontend-backend-contracts.md
+            lab: labs/49-agent-ticket-claim-occ.json
+            format: named
+          - id: "50"
+            title: Data Architecture & Storage
+            file: lessons/50-data-architecture-storage.md
+            lab: labs/50-video-advisory-transaction-lock.json
+            format: named
+          - id: "51"
+            title: Caching, Message Queues & Events
+            file: lessons/51-caching-message-queues-events.md
+            lab: labs/51-outbox-relay-redelivery.json
+            format: named
+          - id: "52"
+            title: Authentication, Authorization & Security
+            file: lessons/52-authentication-authorization-security.md
+            lab: labs/52-session-revocation-module-gate.json
+            format: named
+          - id: "53"
+            title: Scalability, Reliability & Operations
+            file: lessons/53-scalability-reliability-operations.md
+            lab: labs/53-spof-backup-recovery-window.json
+            format: named
+          - id: "54"
+            title: Full-Stack Performance Engineering
+            file: lessons/54-full-stack-performance-engineering.md
+            lab: labs/54-batched-query-latency.json
+            format: named
+          - id: "55"
+            title: System Design for AI Applications
+            file: lessons/55-system-design-ai-applications.md
+            lab: labs/55-script-schema-provider-fallback.json
+            format: named
+          - id: "56"
+            title: Technical Leadership & Architecture Decisions
+            file: lessons/56-technical-leadership-architecture-decisions.md
+            lab: labs/56-strangler-shadow-cutover.json
+            format: named
+          - id: "57"
+            title: System Design Interview Preparation
+            file: lessons/57-system-design-interview-preparation.md
+            lab: labs/57-mock-interview-time-allocation.json
+            format: named
+      - id: design-system
+        numeral: XIV
+        title: Design System
+        range: 58-63
+        lessons:
+          - id: "58"
+            title: Design System UI Foundations
+            file: lessons/58-design-system-ui-foundations.md
+            lab: labs/58-zoom-long-text-reflow.json
+            format: named
+          - id: "59"
+            title: Design Tokens & Multi-Theme Architecture
+            file: lessons/59-design-tokens-themes.md
+            lab: labs/59-brand-token-resolution.json
+            format: named
+          - id: "60"
+            title: Component Engineering & Composition
+            file: lessons/60-component-engineering-composition.md
+            lab: labs/60-controlled-compound-tabs.json
+            format: named
+          - id: "61"
+            title: Design System Accessibility & Testing
+            file: lessons/61-accessibility-testing.md
+            lab: labs/61-dialog-keyboard-focus.json
+            format: named
+          - id: "62"
+            title: Design System Architecture & Performance
+            file: lessons/62-architecture-performance.md
+            lab: labs/62-bundle-side-effect-budget.json
+            format: named
+          - id: "63"
+            title: Senior Design System Governance & Adoption
+            file: lessons/63-governance-adoption.md
+            lab: labs/63-button-api-migration-governance.json
+            format: named
+capstones:
+  - id: "01"
+    title: JavaScript Runtime Explorer
+    file: capstones/01-javascript-runtime-explorer.md
+  - id: "02"
+    title: Production React Dashboard
+    file: capstones/02-production-react-dashboard.md
+  - id: "03"
+    title: Realtime Workflow Monitor
+    file: capstones/03-realtime-workflow-monitor.md
+  - id: "04"
+    title: Production Deployment Pipeline
+    file: capstones/04-production-deployment-pipeline.md
+  - id: "05"
+    title: High-Performance Data Explorer
+    file: capstones/05-high-performance-data-explorer.md
+  - id: "06"
+    title: Distributed Job Processing Engine
+    file: capstones/06-distributed-job-processing-engine.md
+  - id: "07"
+    title: Multi-Tenant SaaS Platform
+    file: capstones/07-multi-tenant-saas-platform.md
+  - id: "08"
+    title: Scalable Cloud Infrastructure
+    file: capstones/08-scalable-cloud-infrastructure.md
+  - id: "09"
+    title: AI Agent Orchestration Platform
+    file: capstones/09-ai-agent-orchestration-platform.md
+  - id: "10"
+    title: Secure AI Engineering Platform
+    file: capstones/10-secure-ai-engineering-platform.md
+  - id: "11"
+    title: Personal Workspace SaaS Scale
+    file: capstones/11-personal-workspace-saas-scale.md
+  - id: "12"
+    title: Shared Design System
+    file: capstones/12-shared-design-system.md
+resources:
+  - id: adr-template
+    title: ADR Template
+    file: resources/adr-template.md
+  - id: architecture-templates
+    title: Architecture Templates
+    file: resources/architecture-templates.md
+  - id: debugging-checklist
+    title: Debugging Checklist
+    file: resources/debugging-checklist.md
+  - id: interview-questions
+    title: Interview Questions
+    file: resources/interview-questions.md
+  - id: system-design-classic-problems
+    title: System Design Classic Problems
+    file: resources/system-design-classic-problems.md
+  - id: design-system-deep-dives
+    title: Design System Deep Dives
+    file: resources/design-system-deep-dives.md
+  - id: design-system-dos-donts
+    title: Design System Dos and Don'ts
+    file: resources/design-system-dos-donts.md
+  - id: glossary
+    title: Glossary
+    file: resources/glossary.md
+  - id: learning-map
+    title: Bản đồ liên kết bài học
+    file: resources/learning-map.md
+# How a lesson's `##` sections map to the reader tabs. Sections that match nothing go to `content`.
+tabRules:
+  numbered:
+    # lessons with the fixed "## 1." … "## 14." outline (15–46)
+    code: [ 4 ]
+    practice: [ 7 ]
+    quiz: [ 10 ]
+    references: [ 12 ]
+  named:
+    # lessons with named sections (01–14); first matching rule wins, case-insensitive
+    - { tab: quiz, pattern: "kiểm tra|quiz" }
+    - { tab: code, pattern: "^(\\d+\\.\\s*)?code" }
+    - { tab: practice, pattern: "thực hành|debugging lab|deliverables" }
+    - { tab: references, pattern: "tài liệu tham khảo|further reading|nguồn" }

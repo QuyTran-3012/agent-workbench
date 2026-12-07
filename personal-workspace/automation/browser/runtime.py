@@ -278,6 +278,10 @@ def launch_browser_session(
         launch_args = [
             "--disable-blink-features=AutomationControlled",
             "--no-default-browser-check",
+            "--no-first-run",
+            # Container stops kill Chrome uncleanly; skip the "Restore pages?" bubble.
+            "--disable-session-crashed-bubble",
+            "--hide-crash-restore-bubble",
         ]
         if extra_launch_args:
             launch_args.extend(extra_launch_args)

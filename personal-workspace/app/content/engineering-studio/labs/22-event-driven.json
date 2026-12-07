@@ -1,0 +1,141 @@
+{
+  "labId": "lesson-22-event-driven",
+  "lessonId": "22",
+  "title": "Event-Driven Job Lifecycle",
+  "mode": "simulation",
+  "nodes": [
+    {
+      "id": "api",
+      "type": "api",
+      "label": "API Server",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "x": 200,
+      "y": 0
+    },
+    {
+      "id": "queue",
+      "type": "queue",
+      "label": "pg-boss",
+      "x": 400,
+      "y": 0
+    },
+    {
+      "id": "worker",
+      "type": "worker",
+      "label": "AI Worker",
+      "x": 600,
+      "y": 0
+    },
+    {
+      "id": "sse",
+      "type": "sse",
+      "label": "SSE Gateway",
+      "x": 800,
+      "y": 0
+    },
+    {
+      "id": "ui",
+      "type": "ui",
+      "label": "React UI",
+      "x": 1000,
+      "y": 0
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "api",
+      "target": "db"
+    },
+    {
+      "id": "e2",
+      "source": "db",
+      "target": "queue"
+    },
+    {
+      "id": "e3",
+      "source": "queue",
+      "target": "worker"
+    },
+    {
+      "id": "e4",
+      "source": "worker",
+      "target": "sse"
+    },
+    {
+      "id": "e5",
+      "source": "sse",
+      "target": "ui"
+    }
+  ],
+  "allowedActions": [
+    "start",
+    "next",
+    "pause",
+    "resume",
+    "retry",
+    "inject_failure",
+    "reset"
+  ],
+  "failurePoints": [
+    {
+      "nodeId": "worker",
+      "errorCode": "SIMULATED_TIMEOUT"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "nodeId": "api",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Request accepted"
+    },
+    {
+      "seq": 2,
+      "nodeId": "db",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Transaction committed"
+    },
+    {
+      "seq": 3,
+      "nodeId": "queue",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Job enqueued"
+    },
+    {
+      "seq": 4,
+      "nodeId": "worker",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Worker processing"
+    },
+    {
+      "seq": 5,
+      "nodeId": "sse",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Event dispatched"
+    },
+    {
+      "seq": 6,
+      "nodeId": "ui",
+      "type": "node.status.changed",
+      "status": "completed",
+      "log": "Dashboard updated"
+    }
+  ],
+  "assertions": [
+    "run ends completed on success path",
+    "failure at worker is visible in graph and logs",
+    "retry creates a new attempt and preserves audit history"
+  ]
+}

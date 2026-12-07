@@ -10,7 +10,9 @@ import {
   startTaskService,
   TaskDependencyBlockedError,
   TaskMissingApprovalError,
+  TaskSkillBlockedError,
 } from "@/modules/ai-office/service"
+import { FixCyclesExhaustedError } from "@/modules/ai-office/verification"
 import {
   ConcurrencyVersionError,
   IdempotencyConflictError,
@@ -64,6 +66,7 @@ export async function POST(
       expectedVersion,
       actorId: auth.user.id,
       idempotencyKey,
+      ...(body.retry === true ? { retry: true } : {}),
     })
 
     // Try to enqueue to pg-boss.
@@ -103,6 +106,8 @@ export async function POST(
     if (
       err instanceof TaskDependencyBlockedError ||
       err instanceof TaskMissingApprovalError ||
+      err instanceof TaskSkillBlockedError ||
+      err instanceof FixCyclesExhaustedError ||
       err instanceof ConcurrencyLimitExceededError ||
       err instanceof ConcurrencyVersionError ||
       err instanceof IdempotencyConflictError

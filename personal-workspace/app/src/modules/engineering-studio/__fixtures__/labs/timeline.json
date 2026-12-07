@@ -1,0 +1,49 @@
+{
+  "labId": "fixture-timeline-waterfall",
+  "lessonId": "94",
+  "title": "Browser Frame Pipeline",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Phân bổ thời gian thực thi của khung hình 60fps (ngân sách 16.7ms).",
+  "frameBudgetMs": 16.7,
+  "tracks": [
+    { "id": "main", "label": "Main Thread" },
+    { "id": "network", "label": "Network" },
+    { "id": "gpu", "label": "GPU Compositor" }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Tải tài nguyên qua mạng",
+      "console": ["Fetch bundle.js started"],
+      "bars": [
+        { "track": "network", "start": 0, "end": 4.5, "label": "Download JS", "tone": "ok" }
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Chạy JavaScript và cập nhật DOM",
+      "console": ["Script evaluation: 5.5ms"],
+      "bars": [
+        { "track": "main", "start": 4.5, "end": 10.0, "label": "Evaluate Script", "tone": "warn" }
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Tính toán Style và Layout",
+      "console": ["Recalculate styles: 2.2ms", "Layout reflow: 1.8ms"],
+      "bars": [
+        { "track": "main", "start": 10.0, "end": 14.0, "label": "Style & Layout", "tone": "ok" }
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "GPU tổng hợp lớp và vẽ khung hình",
+      "console": ["Composite layers: 2.1ms - Total 16.1ms (under 16.7ms)"],
+      "bars": [
+        { "track": "gpu", "start": 14.0, "end": 16.1, "label": "Composite", "tone": "ok" }
+      ]
+    }
+  ],
+  "assertions": ["Frame completes under 16.7ms"]
+}

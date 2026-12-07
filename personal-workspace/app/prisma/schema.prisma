@@ -45,6 +45,9 @@ model User {
   videoSnapshots        StudioVideoSnapshot[]
   demoRenders           StudioDemoRender[]
   aiOfficeProjects AiOfficeProject[]
+  learnProgress         LearnProgress[]
+  learnBookmarks        LearnBookmark[]
+  learnQuizAttempts     LearnQuizAttempt[]
 
   @@map("users")
 }
@@ -523,6 +526,52 @@ model UserModule {
 
   @@id([userId, module])
   @@map("user_modules")
+}
+
+enum LearnProgressStatus {
+  not_started
+  learning
+  completed
+
+  @@map("learn_progress_status")
+}
+
+model LearnProgress {
+  userId    String              @map("user_id") @db.Text
+  lessonId  String              @map("lesson_id") @db.Text
+  status    LearnProgressStatus @default(not_started)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@map("learn_progress")
+}
+
+model LearnBookmark {
+  userId    String   @map("user_id") @db.Text
+  lessonId  String   @map("lesson_id") @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@map("learn_bookmarks")
+}
+
+model LearnQuizAttempt {
+  id        String   @id @default(cuid()) @db.Text
+  userId    String   @map("user_id") @db.Text
+  lessonId  String   @map("lesson_id") @db.Text
+  answers   Json     @map("answers")
+  wrongIds  Json     @map("wrong_ids")
+  correct   Int      @map("correct")
+  total     Int      @map("total")
+  score     Float    @map("score")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, createdAt])
+  @@map("learn_quiz_attempts")
 }
 
 model Task {
@@ -1268,6 +1317,7 @@ model AiOfficeTask {
   description    String?                       @db.Text
   workflowId     String?                       @map("workflow_id") @db.Text
   requiresUi     Boolean?                      @map("requires_ui")
+  browserQaRequested Boolean                   @default(false) @map("browser_qa_requested")
   workflowReason String?                       @map("workflow_reason") @db.Text
   phase          String                        @default("planning") @db.Text
   assignedRole   String                        @default("developer") @map("assigned_role") @db.Text
@@ -1506,6 +1556,15 @@ model AiOfficeCliCheck {
   @@map("ai_office_cli_checks")
 }
 
+model AiOfficeCliUsage {
+  cli       String   @id @db.Text
+  windows   Json     @default("[]")
+  error     String?  @db.Text
+  checkedAt DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  @@map("ai_office_cli_usage")
+}
+
 model AiOfficeAgentProfile {
   id          String                @id @default(uuid()) @db.Text
   projectId   String?               @map("project_id") @db.Text
@@ -1567,3 +1626,34 @@ model AiOfficeTelegramCallback {
   @@index([usedAt])
   @@map("ai_office_telegram_callbacks")
 }
+
+model OpsServiceStatus {
+  serviceId    String    @id @map("service_id") @db.Text
+  state        String    @db.Text
+  detail       String?   @db.Text
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(6)
+  restartCount Int?      @map("restart_count")
+  exitCode     Int?      @map("exit_code")
+  updatedAt    DateTime  @map("updated_at") @db.Timestamptz(6)
+
+  @@map("ops_service_status")
+}
+
+model OpsCommand {
+  id          String    @id @default(uuid()) @db.Text
+  serviceId   String    @map("service_id") @db.Text
+  action      String    @db.Text
+  lines       Int?
+  status      String    @default("queued") @db.Text
+  requestedBy String    @map("requested_by") @db.Text
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  startedAt   DateTime? @map("started_at") @db.Timestamptz(6)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(6)
+  output      String?   @db.Text
+  error       String?   @db.Text
+
+  @@index([status, requestedAt])
+  @@index([serviceId, status])
+  @@map("ops_commands")
+}
+

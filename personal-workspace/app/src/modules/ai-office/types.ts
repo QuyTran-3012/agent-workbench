@@ -10,6 +10,7 @@ export const TASK_STATES = [
   "COMPLETED",
   "BLOCKED",
   "FAILED",
+  "NEEDS_INPUT",
   "CANCEL_REQUESTED",
   "CANCELLED",
   "PAUSE_REQUESTED",
@@ -37,9 +38,13 @@ export const APPROVAL_SCOPES = [
   "push",
   "release",
   "production",
+  "db_delete",
 ] as const
 
 export type ApprovalScope = (typeof APPROVAL_SCOPES)[number]
+
+export const INPUT_KINDS = ["missing_env", "approve_db_delete"] as const
+export type InputKind = (typeof INPUT_KINDS)[number]
 
 export const APPROVAL_ACTIONS = ["approve", "revoke"] as const
 export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number]
@@ -112,7 +117,12 @@ export const EVENT_TYPES = [
   "task.resumed",
   "task.cancelled",
   "task.failed",
+  "task.needs_input",
   "task.completed",
+  "task.integrated",
+  "task.integration_failed",
+  "task.deployed",
+  "task.deployment_failed",
   "handoff.created",
   "handoff.accepted",
   "handoff.rejected",

@@ -1,0 +1,246 @@
+{
+  "lessonId": "61",
+  "title": "Ôn tập: Accessibility và Testing",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Tiêu chuẩn WCAG 2.2 và hướng dẫn thực hành WAI-ARIA",
+      "accepted": [
+        "WCAG 2.2 & WAI-ARIA Authoring Practices",
+        "WCAG 2.2 and WAI-ARIA Authoring Practices"
+      ],
+      "explanation": "WCAG đặt tiêu chí tiếp cận; WAI-ARIA Authoring Practices hướng dẫn mẫu tương tác. Không chỉ gắn vài aria-* là hoàn thành accessibility."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Giữ focus trong modal đang mở",
+      "accepted": [
+        "focus trap"
+      ],
+      "explanation": "Focus trap giữ điều hướng focus trong modal. Không phải xóa focus hay chỉ ngăn click nền."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Phục hồi focus sau khi đóng giao diện nổi",
+      "accepted": [
+        "focus restoration"
+      ],
+      "explanation": "Focus restoration đưa người dùng về trigger hoặc vị trí hợp lý nếu trigger mất. Không mặc định để focus rơi về đầu tài liệu."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Chỉ một mục trong nhóm tham gia thứ tự Tab và chuyển mục bằng phím mũi tên",
+      "accepted": [
+        "roving tabindex"
+      ],
+      "explanation": "Roving tabindex dùng 0 cho mục hiện hành và -1 cho các mục còn lại theo mẫu tương tác. Không gán tabindex dương cho mọi mục."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Kiểm thử hồi quy bằng so sánh hình ảnh",
+      "accepted": [
+        "visual regression testing",
+        "visual regression test"
+      ],
+      "explanation": "Visual regression testing phát hiện thay đổi thị giác. Nó không chứng minh screen reader hoặc bàn phím hoạt động đúng."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "Một native button phù hợp nên được ưu tiên thế nào so với div role=button?",
+      "choices": [
+        "Luôn dùng div",
+        "Ưu tiên button vì có sẵn ngữ nghĩa và hành vi bàn phím",
+        "Luôn bỏ role",
+        "Chỉ dùng span"
+      ],
+      "answer": 1,
+      "explanation": "Native HTML giảm việc phải tự tái tạo hành vi. Gắn role cho div không tự thêm đầy đủ tương tác Enter và Space."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "Mở modal cần quản lý focus ra sao?",
+      "choices": [
+        "Giữ focus sau lớp nền",
+        "Xóa focus mọi nơi",
+        "Đưa focus vào vị trí phù hợp và giữ điều hướng bên trong",
+        "Tab ra khỏi modal tự do"
+      ],
+      "answer": 2,
+      "explanation": "Modal phải có luồng focus có thể dự đoán trong phạm vi tương tác. Chỉ phủ lớp mờ không ngăn bàn phím đi ra nền."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "Khi đóng modal mà trigger còn tồn tại, focus nên về đâu?",
+      "choices": [
+        "Đầu trang bất kể ngữ cảnh",
+        "Phần tử ẩn",
+        "Một nút ngẫu nhiên",
+        "Nút đã mở modal"
+      ],
+      "answer": 3,
+      "explanation": "Trả focus về trigger giữ mạch công việc. Đẩy người dùng về đầu trang buộc họ tìm lại vị trí đang thao tác."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Trigger bị xóa cùng bản ghi khi modal đóng thì xử lý focus thế nào?",
+      "choices": [
+        "Chuyển tới vị trí hợp lý tiếp theo trong luồng",
+        "Focus phần tử không còn tồn tại",
+        "Luôn không làm gì",
+        "Ẩn toàn bộ trang"
+      ],
+      "answer": 0,
+      "explanation": "Khi trigger mất, đích thay thế có ý nghĩa giúp tiếp tục công việc. Cố focus DOM đã bị xóa không khôi phục được điều hướng."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Vì sao không đặt aria-hidden=true lên tổ tiên đang chứa focus?",
+      "choices": [
+        "Nó tăng tương phản",
+        "Nó có thể giấu phần tử đang focus khỏi cây accessibility",
+        "Nó tự đóng dialog",
+        "Nó thay tabindex thành 0"
+      ],
+      "answer": 1,
+      "explanation": "Focus còn hoạt động nhưng biến mất khỏi cây accessibility tạo trải nghiệm mâu thuẫn. aria-hidden không phải công cụ quản lý focus."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "tabindex=-1 có chức năng gì?",
+      "choices": [
+        "Cấm mọi cách focus",
+        "Đưa lên đầu Tab",
+        "Cho phép focus bằng chương trình mà không tham gia thứ tự Tab thông thường",
+        "Thay thế disabled"
+      ],
+      "answer": 2,
+      "explanation": "Giá trị -1 vẫn cho phép programmatic focus. Không nhầm việc bỏ khỏi thứ tự Tab với vô hiệu hóa hoàn toàn phần tử."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "Lạm dụng tabindex dương gây vấn đề nào?",
+      "choices": [
+        "Tự cải thiện screen reader",
+        "Ngăn mọi lỗi focus",
+        "Chỉ thay màu",
+        "Phá thứ tự điều hướng tự nhiên và khó bảo trì"
+      ],
+      "answer": 3,
+      "explanation": "Số dương tạo thứ tự riêng khó khớp cấu trúc DOM. Thường nên dựa thứ tự tự nhiên và 0/-1 khi cần."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "Snapshot markup có đủ chứng minh Dialog dùng được bằng bàn phím không?",
+      "choices": [
+        "Không; cần kiểm tra tương tác Tab, Escape và focus",
+        "Có nếu ảnh đẹp",
+        "Có nếu snapshot lớn",
+        "Chỉ cần đổi tên test"
+      ],
+      "answer": 0,
+      "explanation": "Markup không thực thi hành vi focus. Test tương tác mới xác minh thao tác thực tế của người dùng."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Vì sao screenshot test có thể flaky?",
+      "choices": [
+        "Mọi CSS đều ngẫu nhiên",
+        "Font chưa tải hoặc animation chưa ổn định tại lúc chụp",
+        "Vì TypeScript strict",
+        "Do dùng semantic HTML"
+      ],
+      "answer": 1,
+      "explanation": "Trạng thái thị giác chưa ổn định tạo sai khác không do regression. Chờ font và kiểm soát animation giúp giảm nhiễu."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Axe không báo lỗi có thể kết luận hoàn thành WCAG không?",
+      "choices": [
+        "Có tuyệt đối",
+        "Chỉ cần thêm screenshot",
+        "Không; cần kiểm tra thủ công bằng bàn phím và screen reader",
+        "Có nếu chạy hai lần"
+      ],
+      "answer": 2,
+      "explanation": "Công cụ chỉ tự động hóa một phần tiêu chí và không hiểu hết ngữ cảnh. Chạy lặp lại không thay thế đánh giá thủ công."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Theo phỏng vấn, vì sao không nên tự xây mọi component từ đầu?",
+      "choices": [
+        "Vì CSS bị cấm",
+        "Vì không viết được test",
+        "Vì component không có state",
+        "Bàn phím, screen reader và khác biệt trình duyệt có độ phức tạp cao"
+      ],
+      "answer": 3,
+      "explanation": "Các mẫu tương tác cần nhiều trường hợp biên và kinh nghiệm hỗ trợ công cụ trợ năng. Viết phần nhìn đẹp mới chỉ xử lý một phần."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Nút chỉ có icon cần bổ sung gì?",
+      "choices": [
+        "Accessible name như aria-label hoặc chữ sr-only",
+        "Chỉ title file SVG",
+        "Một màu mới",
+        "tabindex=8"
+      ],
+      "answer": 0,
+      "explanation": "Tên truy cập cho screen reader biết hành động của nút. Màu hoặc hình dạng không bảo đảm truyền được tên hành động."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The focus trap keep keyboard focus inside the modal.",
+        "The focus trap keeps keyboard focus inside the modal.",
+        "The focus trap keeping keyboard focus inside the modal."
+      ],
+      "answer": 1,
+      "explanation": "Focus trap là chủ ngữ số ít nên dùng keeps. Keep sai hòa hợp và keeping thiếu trợ động từ."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "Users should able to close the dialog with Escape.",
+        "Users should be able closing the dialog with Escape.",
+        "Users should be able to close the dialog with Escape."
+      ],
+      "answer": 2,
+      "explanation": "Cấu trúc là should be able to + động từ nguyên mẫu. Thiếu be hoặc thay to close bằng closing đều sai."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "Visual regression tests do not replace screen reader testing.",
+        "Visual regression tests does not replace screen reader testing.",
+        "Visual regression tests do not replaces screen reader testing."
+      ],
+      "answer": 0,
+      "explanation": "Chủ ngữ số nhiều dùng do not và sau do là replace nguyên mẫu. Does và replaces là hai lỗi thường gặp."
+    }
+  ]
+}

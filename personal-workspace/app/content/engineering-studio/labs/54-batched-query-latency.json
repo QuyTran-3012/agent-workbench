@@ -1,0 +1,537 @@
+{
+  "labId": "lesson-54-batched-query-latency",
+  "lessonId": "54",
+  "title": "Đo đường găng danh sách người dùng và module",
+  "mode": "stepper",
+  "view": "timeline",
+  "intro": "Theo case findMany + in của bài 54. Mỗi nhánh trước/sau có đồng hồ riêng bắt đầu ở 0 ms, cùng fixture 6 người dùng, cùng độ trễ và không có cache. Đây là mô hình đo một request, không suy ra p95/RPS thật; code là mã giả Prisma, không thực thi truy vấn.",
+  "tracks": [
+    {
+      "id": "before-db",
+      "label": "Trước: truy vấn DB"
+    },
+    {
+      "id": "before-ui",
+      "label": "Trước: phản hồi và LCP"
+    },
+    {
+      "id": "after-db",
+      "label": "Sau: truy vấn DB"
+    },
+    {
+      "id": "after-ui",
+      "label": "Sau: phản hồi và LCP"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "users = await prisma.user.findMany() // 20 ms, six users\nfor user in users:\n  modules[user.id] = await prisma.userModule.findMany(where={userId: user.id}) // 30 ms each\nrenderAndSend(users, modules) // 40 ms\nloadAndPaintHero() // 60 ms after first byte\n// Same request after batching:\nusers = await prisma.user.findMany() // 20 ms\nmodules = await prisma.userModule.findMany(where={userId: {in: users.map(u => u.id)}}) // 30 ms\nbyUser = groupByUserId(modules) // included in render budget\nrenderAndSend(users, byUser) // 40 ms\nloadAndPaintHero() // same 60 ms",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        3
+      ],
+      "3": [
+        2,
+        3
+      ],
+      "4": [
+        4,
+        5
+      ],
+      "5": [
+        7
+      ],
+      "6": [
+        8
+      ],
+      "7": [
+        9,
+        10
+      ],
+      "8": [
+        11
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trace bắt đầu với một truy vấn lấy 6 người dùng, hoàn tất ở 20 ms; chưa có module nên chưa render đầy đủ.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "trace variant=before query=user.findMany duration_ms=20 rows=6"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Vòng lặp await lấy module người dùng đầu tiên trong 30 ms. Mỗi truy vấn kế tiếp phụ thuộc vòng lặp, tạo N+1 dù mỗi truy vấn riêng không quá chậm.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "trace variant=before query=userModule.findMany user=1 duration_ms=30"
+      ],
+      "predict": {
+        "question": "Nếu còn 5 người dùng và vòng lặp await nối tiếp, DB hoàn tất ở mốc nào?",
+        "choices": [
+          "50 ms vì mọi truy vấn chạy song song",
+          "200 ms: 20 + 6 × 30",
+          "120 ms: 6 × 20"
+        ],
+        "answer": 1,
+        "explanation": "Một truy vấn user 20 ms cộng sáu truy vấn module 30 ms là 200 ms. await trong vòng lặp này không tạo sáu lời gọi song song."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Năm truy vấn module còn lại hoàn tất lần lượt tới 200 ms: tổng 7 truy vấn. Trace xác nhận nút thắt là round trip nối tiếp; tối ưu useMemo không loại được các lần chờ DB này.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 50,
+          "end": 80,
+          "label": "Module người dùng 2",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 80,
+          "end": 110,
+          "label": "Module người dùng 3",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 110,
+          "end": 140,
+          "label": "Module người dùng 4",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 140,
+          "end": 170,
+          "label": "Module người dùng 5",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 170,
+          "end": 200,
+          "label": "Module người dùng 6",
+          "tone": "warn"
+        }
+      ],
+      "console": [
+        "trace variant=before queries=7 db_critical_path_ms=200"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Thêm 40 ms dựng và gửi phản hồi, TTFB giả lập là 240 ms; tài nguyên hero và paint cần thêm 60 ms nên LCP là 300 ms. Mô hình bỏ qua các giai đoạn khác và chỉ so cùng đường găng.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 50,
+          "end": 80,
+          "label": "Module người dùng 2",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 80,
+          "end": 110,
+          "label": "Module người dùng 3",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 110,
+          "end": 140,
+          "label": "Module người dùng 4",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 140,
+          "end": 170,
+          "label": "Module người dùng 5",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 170,
+          "end": 200,
+          "label": "Module người dùng 6",
+          "tone": "warn"
+        },
+        {
+          "track": "before-ui",
+          "start": 200,
+          "end": 240,
+          "label": "Dựng và gửi phản hồi",
+          "tone": "ok"
+        },
+        {
+          "track": "before-ui",
+          "start": 240,
+          "end": 300,
+          "label": "Tải hero và paint",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "trace variant=before ttfb_ms=240 lcp_ms=300"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Chạy lại cùng fixture sau thay đổi. Truy vấn user vẫn tốn 20 ms; chưa thể lấy module vì cần danh sách ID. Hai lượt đo bắt đầu từ 0 riêng biệt.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 50,
+          "end": 80,
+          "label": "Module người dùng 2",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 80,
+          "end": 110,
+          "label": "Module người dùng 3",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 110,
+          "end": 140,
+          "label": "Module người dùng 4",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 140,
+          "end": 170,
+          "label": "Module người dùng 5",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 170,
+          "end": 200,
+          "label": "Module người dùng 6",
+          "tone": "warn"
+        },
+        {
+          "track": "before-ui",
+          "start": 200,
+          "end": 240,
+          "label": "Phản hồi",
+          "tone": "ok"
+        },
+        {
+          "track": "before-ui",
+          "start": 240,
+          "end": 300,
+          "label": "Hero và paint",
+          "tone": "ok"
+        },
+        {
+          "track": "after-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "trace variant=after query=user.findMany duration_ms=20 rows=6"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Một findMany dùng điều kiện in lấy tất cả module của sáu user trong 30 ms. Số truy vấn giảm từ 7 còn 2; dữ liệu phải được nhóm lại theo user ID để giữ đúng kết quả.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 50,
+          "end": 80,
+          "label": "Module người dùng 2",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 80,
+          "end": 110,
+          "label": "Module người dùng 3",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 110,
+          "end": 140,
+          "label": "Module người dùng 4",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 140,
+          "end": 170,
+          "label": "Module người dùng 5",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 170,
+          "end": 200,
+          "label": "Module người dùng 6",
+          "tone": "warn"
+        },
+        {
+          "track": "after-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "after-db",
+          "start": 20,
+          "end": 50,
+          "label": "Lấy module theo lô",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "trace variant=after query=userModule.findMany filter=userId.in count=6 duration_ms=30"
+      ],
+      "predict": {
+        "question": "Giữ nguyên 40 ms render và 60 ms hero, LCP sau batching là bao nhiêu?",
+        "choices": [
+          "50 ms vì DB đã xong",
+          "150 ms: 20 + 30 + 40 + 60",
+          "300 ms vì frontend không đổi"
+        ],
+        "answer": 1,
+        "explanation": "Batching rút DB xuống 50 ms; render 40 ms và hero 60 ms vẫn còn nên LCP là 150 ms. Frontend không đổi vẫn hưởng lợi từ TTFB sớm hơn."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Nhóm module theo user ID, giữ user không có module với danh sách rỗng. Sau 40 ms dựng phản hồi, TTFB là 90 ms; batching cần đối chiếu tính đúng bên cạnh tốc độ.",
+      "bars": [
+        {
+          "track": "after-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "after-db",
+          "start": 20,
+          "end": 50,
+          "label": "Lấy module theo lô",
+          "tone": "ok"
+        },
+        {
+          "track": "after-ui",
+          "start": 50,
+          "end": 90,
+          "label": "Nhóm dữ liệu và phản hồi",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "trace variant=after users=6 grouped=true ttfb_ms=90 queries=2"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Hero vẫn cần 60 ms nên LCP là 150 ms, giảm 150 ms so với trước. Báo cáo thực tế phải tiếp tục đo phân phối latency dưới cùng workload thay vì gọi một sample là p95.",
+      "bars": [
+        {
+          "track": "before-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "before-db",
+          "start": 20,
+          "end": 50,
+          "label": "Module người dùng 1",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 50,
+          "end": 80,
+          "label": "Module người dùng 2",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 80,
+          "end": 110,
+          "label": "Module người dùng 3",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 110,
+          "end": 140,
+          "label": "Module người dùng 4",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 140,
+          "end": 170,
+          "label": "Module người dùng 5",
+          "tone": "warn"
+        },
+        {
+          "track": "before-db",
+          "start": 170,
+          "end": 200,
+          "label": "Module người dùng 6",
+          "tone": "warn"
+        },
+        {
+          "track": "before-ui",
+          "start": 200,
+          "end": 240,
+          "label": "TTFB 240 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "before-ui",
+          "start": 240,
+          "end": 300,
+          "label": "LCP 300 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "after-db",
+          "start": 0,
+          "end": 20,
+          "label": "Lấy 6 người dùng",
+          "tone": "ok"
+        },
+        {
+          "track": "after-db",
+          "start": 20,
+          "end": 50,
+          "label": "Lấy module theo lô",
+          "tone": "ok"
+        },
+        {
+          "track": "after-ui",
+          "start": 50,
+          "end": 90,
+          "label": "TTFB 90 ms",
+          "tone": "ok"
+        },
+        {
+          "track": "after-ui",
+          "start": 90,
+          "end": 150,
+          "label": "LCP 150 ms",
+          "tone": "ok"
+        }
+      ],
+      "console": [
+        "comparison queries=7->2 ttfb_ms=240->90 lcp_ms=300->150 measurement=fixture"
+      ]
+    }
+  ],
+  "assertions": [
+    "N+1 tạo 7 truy vấn và đường găng DB 200 ms; findMany + in tạo 2 truy vấn và đường găng 50 ms trong fixture.",
+    "Nhóm module theo user ID và giữ user không có module giúp bảo toàn dữ liệu trả về.",
+    "TTFB giảm 240 xuống 90 ms, LCP giảm 300 xuống 150 ms; đây là một mẫu mô hình, chưa phải p95 hay kết quả load test."
+  ]
+}

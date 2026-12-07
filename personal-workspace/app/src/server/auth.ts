@@ -23,6 +23,7 @@ const PRIVATE_IPV4 = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)\d+\.\d+
 function trustedLanOrigins(request?: Request) {
   const origin = request?.headers.get("origin")
   if (!origin) return []
+  if (origin === "http://localhost:3010") return [origin]
   try {
     const { protocol, hostname } = new URL(origin)
     return protocol === "http:" && PRIVATE_IPV4.test(hostname) ? [origin] : []

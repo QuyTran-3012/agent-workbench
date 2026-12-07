@@ -1,0 +1,209 @@
+{
+  "labId": "lesson-43-ssrf-redirect-boundary",
+  "lessonId": "43",
+  "title": "Chặn SSRF tại từng lần kết nối và chuyển hướng",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Từ case 03 của bài 43: dịch vụ nhập video đi qua một URL HTTPS hợp lệ rồi nhận redirect về địa chỉ metadata. Mọi hostname, địa chỉ và phản hồi dưới đây là fixture; lab không gửi mạng. Mã giả phân biệt kiểm cú pháp URL với quyền kết nối thực tế, áp dụng giới hạn redirect, kiểm toàn bộ địa chỉ và ghim địa chỉ được duyệt cho lần kết nối.",
+  "actors": [
+    {
+      "id": "user",
+      "label": "Người nhập video"
+    },
+    {
+      "id": "fetcher",
+      "label": "Dịch vụ nhập video"
+    },
+    {
+      "id": "dns",
+      "label": "Bộ phân giải DNS giả lập"
+    },
+    {
+      "id": "egress",
+      "label": "Cổng kiểm soát kết nối"
+    },
+    {
+      "id": "remote",
+      "label": "Máy chủ video giả lập"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "importUrl = parseAndRequireHttps(userInput)\naddresses = resolveAll(importUrl.hostname)\nrequireAllPublic(addresses)\nresponse = connectPinned(importUrl, addresses[0], redirect=\"manual\")\nnextUrl = resolveLocation(response, importUrl)\nrequireHttpsWithoutCredentials(nextUrl)\nnextAddresses = resolveAll(nextUrl.hostname)\nrequireAllPublic(nextAddresses)\nauditDeniedRequestWithoutCredentials()\nretryWithNewValidatedUrlWithinLimit()",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3,
+        4
+      ],
+      "4": [
+        4,
+        5
+      ],
+      "5": [
+        6
+      ],
+      "6": [
+        7
+      ],
+      "7": [
+        8
+      ],
+      "8": [
+        9
+      ],
+      "9": [
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "URL videos.example hợp cú pháp, không chứa tài khoản trong URL. Qua bước này chưa đủ để kết luận an toàn SSRF.",
+      "message": {
+        "to": "fetcher",
+        "label": "Nhập URL video HTTPS",
+        "kind": "request",
+        "from": "user"
+      },
+      "console": [
+        "import run=ssrf-43 url_syntax=accepted"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Dịch vụ hỏi DNS fixture. Chưa mở socket trước khi xét các địa chỉ trả về.",
+      "message": {
+        "to": "dns",
+        "label": "Phân giải toàn bộ địa chỉ của videos.example",
+        "kind": "request",
+        "from": "fetcher"
+      },
+      "console": [
+        "dns run=ssrf-43 host=videos.example lookup=started"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Fixture phân loại địa chỉ của videos.example là công khai. Cổng egress cho phép kết nối ghim vào địa chỉ đó, giữ hostname để kiểm chứng TLS.",
+      "message": {
+        "to": "egress",
+        "label": "Địa chỉ công khai giả lập đã được duyệt",
+        "kind": "response",
+        "from": "dns"
+      },
+      "console": [
+        "egress run=ssrf-43 destination=video_fixture decision=allow"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Máy chủ giả lập trả redirect. Dịch vụ tắt tự động follow để kiểm tra đích mới như một yêu cầu mới.",
+      "message": {
+        "to": "fetcher",
+        "label": "302: chuyển tới metadata.example",
+        "kind": "response",
+        "from": "remote"
+      },
+      "console": [
+        "http run=ssrf-43 status=302 redirect=manual"
+      ],
+      "predict": {
+        "question": "Nhận 302 sau URL đã kiểm tra, dịch vụ nên làm gì?",
+        "choices": [
+          "Theo redirect vì URL đầu an toàn",
+          "Kiểm URL và địa chỉ đích mới trước khi kết nối",
+          "Chỉ kiểm chứng chỉ TLS của đích mới"
+        ],
+        "answer": 1,
+        "explanation": "Quyền kết nối gắn với đích thực tế của từng hop. URL đầu và TLS hợp lệ không chứng minh redirect không trỏ vào mạng nội bộ."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "metadata.example cũng dùng HTTPS và không chứa credentials. URL hợp cú pháp vẫn có thể phân giải vào mạng không được phép.",
+      "message": {
+        "to": "fetcher",
+        "label": "Kiểm URL đích mới và giới hạn redirect",
+        "kind": "request",
+        "from": "fetcher"
+      },
+      "console": [
+        "redirect run=ssrf-43 hop=1 syntax=accepted"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Resolver fixture trả 169.254.169.254 là địa chỉ link-local. Cổng phải xét kết quả DNS hiện tại, không tái dùng quyết định cho videos.example.",
+      "message": {
+        "to": "dns",
+        "label": "Phân giải metadata.example trước khi kết nối",
+        "kind": "request",
+        "from": "fetcher"
+      },
+      "console": [
+        "dns run=ssrf-43 host=metadata.example result=169.254.169.254"
+      ],
+      "predict": {
+        "question": "DNS trả địa chỉ link-local; hành động tiếp theo là gì?",
+        "choices": [
+          "Gửi request rồi xem status",
+          "Chặn trước khi mở kết nối tới đích",
+          "Cho phép vì hostname không phải IP literal"
+        ],
+        "answer": 1,
+        "explanation": "Kiểm hostname không đủ: tên miền có thể phân giải tới link-local. Phải chặn tại ranh giới kết nối; gửi thử request đã tạo ra SSRF."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Cổng từ chối trước khi gửi HTTP tới đích metadata. Cùng cơ chế phải chặn private/reserved và bảo vệ khỏi thay đổi DNS giữa kiểm tra với kết nối.",
+      "message": {
+        "to": "fetcher",
+        "label": "Từ chối đích link-local",
+        "kind": "error",
+        "from": "egress"
+      },
+      "console": [
+        "egress run=ssrf-43 decision=deny code=SSRF_LINK_LOCAL"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Người dùng nhận lỗi nhập; audit ghi run và lý do, không ghi credentials hoặc nội dung bí mật. Không retry tự động URL bị policy từ chối.",
+      "message": {
+        "to": "user",
+        "label": "Từ chối nhập và ghi audit đã lược thông tin nhạy cảm",
+        "kind": "error",
+        "from": "fetcher"
+      },
+      "console": [
+        "import run=ssrf-43 result=blocked outbound_metadata_requests=0"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Người dùng thay bằng fixture video-safe.example. Lần thử mới chạy lại toàn bộ kiểm tra; kết nối ghim tới địa chỉ đã duyệt trả video 200, trong hạn kích thước và thời gian.",
+      "message": {
+        "to": "fetcher",
+        "label": "Thử lại bằng URL video đã kiểm hợp lệ",
+        "kind": "request",
+        "from": "user"
+      },
+      "console": [
+        "import run=ssrf-43 attempt=2 policy=rechecked status=200"
+      ]
+    }
+  ],
+  "assertions": [
+    "Redirect được kiểm như đích mới; chấp nhận cú pháp HTTPS không tự cấp quyền egress.",
+    "Đích 169.254.169.254 bị chặn trước HTTP; số request tới metadata bằng 0.",
+    "Lần thử URL mới chạy lại policy và audit không chứa credentials."
+  ]
+}

@@ -3,7 +3,9 @@ import {
   defaultModel,
   effortsFor,
   isValidSelection,
+  LEGACY_AGY_MODELS,
   modelsFor,
+  resolveAgyModel,
   type ModelCli,
 } from "./model-catalog"
 
@@ -41,7 +43,35 @@ describe("model-catalog", () => {
 
     expect(defaultModel("claude")).toBe("opus")
     expect(defaultModel("codex")).toBe("gpt-6-luna")
-    expect(defaultModel("agy")).toBe("gemini-3.8-flash-medium")
+    expect(defaultModel("agy")).toBe("gemini-4-hydrogen-medium")
+  })
+
+  it("agy catalog defaults to gemini-4-hydrogen-medium and lists no gemini-3.8", () => {
+    expect(defaultModel("agy")).toBe("gemini-4-hydrogen-medium")
+    const agyModels = modelsFor("agy")
+    expect(agyModels).toEqual([
+      "gemini-4-hydrogen-xhigh",
+      "gemini-4-hydrogen-high",
+      "gemini-4-hydrogen-medium",
+      "gemini-4-hydrogen-low",
+      "claude-sonnet-4-6",
+      "claude-opus-4-6-thinking",
+      "gpt-oss-120b-medium",
+    ])
+    expect(agyModels.some((m) => m.includes("gemini-3.8"))).toBe(false)
+  })
+
+  it("resolveAgyModel maps 3.8 flash ids to hydrogen and leaves others unchanged", () => {
+    expect(LEGACY_AGY_MODELS).toEqual({
+      "gemini-3.8-flash-low": "gemini-4-hydrogen-low",
+      "gemini-3.8-flash-medium": "gemini-4-hydrogen-medium",
+      "gemini-3.8-flash-high": "gemini-4-hydrogen-high",
+    })
+    expect(resolveAgyModel("gemini-3.8-flash-low")).toBe("gemini-4-hydrogen-low")
+    expect(resolveAgyModel("gemini-3.8-flash-medium")).toBe("gemini-4-hydrogen-medium")
+    expect(resolveAgyModel("gemini-3.8-flash-high")).toBe("gemini-4-hydrogen-high")
+    expect(resolveAgyModel("gemini-4-hydrogen-xhigh")).toBe("gemini-4-hydrogen-xhigh")
+    expect(resolveAgyModel("claude-sonnet-4-6")).toBe("claude-sonnet-4-6")
   })
 
   it("empty effort valid", () => {
@@ -49,7 +79,7 @@ describe("model-catalog", () => {
     expect(isValidSelection("claude", "opus", undefined)).toBe(true)
     expect(isValidSelection("claude", "opus", null)).toBe(true)
     expect(isValidSelection("codex", "gpt-6-luna", "")).toBe(true)
-    expect(isValidSelection("agy", "gemini-3.8-flash-medium", "")).toBe(true)
+    expect(isValidSelection("agy", "gemini-4-hydrogen-medium", "")).toBe(true)
   })
 
   it("unknown model invalid", () => {
@@ -66,9 +96,9 @@ describe("model-catalog", () => {
   it("preserves validity of seeded profiles", () => {
     expect(isValidSelection("claude", "opus", "medium")).toBe(true)
     expect(isValidSelection("claude", "sonnet", "medium")).toBe(true)
-    expect(isValidSelection("agy", "gemini-3.8-flash-medium", "")).toBe(true)
+    expect(isValidSelection("agy", "gemini-4-hydrogen-medium", "")).toBe(true)
     // agy effort lives in the model id; a separate effort is rejected by agy 1.5.13
-    expect(isValidSelection("agy", "gemini-3.8-flash-medium", "medium")).toBe(false)
+    expect(isValidSelection("agy", "gemini-4-hydrogen-medium", "medium")).toBe(false)
     expect(isValidSelection("codex", "gpt-6-luna", "medium")).toBe(true)
     expect(isValidSelection("codex", "gpt-6-luna", "low")).toBe(true)
     expect(isValidSelection("codex", "gpt-6.1-sol", "medium")).toBe(true)
@@ -76,6 +106,6 @@ describe("model-catalog", () => {
 
   it("rejects ultra for claude and agy", () => {
     expect(isValidSelection("claude", "opus", "ultra")).toBe(false)
-    expect(isValidSelection("agy", "gemini-3.8-flash-medium", "ultra")).toBe(false)
+    expect(isValidSelection("agy", "gemini-4-hydrogen-medium", "ultra")).toBe(false)
   })
 })

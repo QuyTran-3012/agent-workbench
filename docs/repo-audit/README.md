@@ -1,5 +1,7 @@
 # Khảo sát repo Claude-storage: tổng quan
 
+> **Bản chụp cũ (2026-11-14):** chưa phản ánh việc chuyển sang Ubuntu, AI Office mới và spec-kit. Chỉ dùng để tham khảo lịch sử.
+
 Đây là file vào cửa của bộ tài liệu khảo sát. Đọc file này trước, rồi đi theo [lộ trình đọc](#lộ-trình-đọc) ở cuối.
 
 ## Thông tin khảo sát

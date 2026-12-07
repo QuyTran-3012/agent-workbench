@@ -1,0 +1,63 @@
+[
+ {
+  "key": "TASK-205",
+  "title": "P02-E · Auth cho phép http với host loopback",
+  "phase": "implementation",
+  "assignedRole": "developer",
+  "priority": "high",
+  "dependencies": [],
+  "description": "Cho phép BETTER_AUTH_URL và trusted origins dùng http khi host là loopback chính xác (localhost, 127.0.0.1, [::1], có thể kèm cổng) kể cả NODE_ENV=production; mọi host khác vẫn bắt https. Thêm hàm thuần isLoopbackHost so sánh chính xác (cấm includes/endsWith) trong src/server/auth/auth.ts; không đổi secret, rate-limit, email, guard, cookie flags ngoài mặc định Better Auth. Viết test mới tests/p02-e.test.ts cho các ca trong acceptance.md và giữ tests/p02-a.test.ts pass. Mở requirements.md, architecture.md, acceptance.md, plan.md. Chờ TASK-201 đã COMPLETED và merge vào mekong-contractors. Không schema, không migration. Cấm sửa mekong-contractors/demo/, project khác, .env* hoặc chép credential; chỉ sửa file trong allowlist.",
+  "allowedFiles": [
+   "mekong-contractors/app/src/server/auth/auth.ts",
+   "mekong-contractors/app/tests/p02-a.test.ts",
+   "mekong-contractors/app/tests/p02-e.test.ts"
+  ],
+  "verification": [
+   "npm --prefix mekong-contractors/app run lint",
+   "npm --prefix mekong-contractors/app run typecheck",
+   "npm --prefix mekong-contractors/app run test -- tests/p02-a.test.ts tests/p02-e.test.ts"
+  ],
+  "workflow": "backend-feature",
+  "requiresUi": false,
+  "touchesBackend": true,
+  "workflowReason": "Cấu hình auth backend; cần Verification và Security, không dựng màn hình.",
+  "stageContext": {
+   "implementation": {
+    "documents": [
+     "requirements.md",
+     "architecture.md",
+     "acceptance.md",
+     "plan.md"
+    ]
+   },
+   "verification": {
+    "documents": [
+     "acceptance.md",
+     "requirements.md",
+     "architecture.md"
+    ]
+   },
+   "final-review": {
+    "documents": [
+     "plan.md",
+     "acceptance.md",
+     "requirements.md"
+    ]
+   },
+   "security": {
+    "documents": [
+     "architecture.md",
+     "requirements.md",
+     "acceptance.md"
+    ]
+   }
+  },
+  "verificationScripts": {
+   "appDir": "mekong-contractors/app",
+   "scripts": [
+    "lint",
+    "typecheck"
+   ]
+  }
+ }
+]

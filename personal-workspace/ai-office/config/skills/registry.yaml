@@ -18,6 +18,7 @@ skills:
     version: "1"
     description: REST and GraphQL API design
     descriptionVi: "Nguyên tắc thiết kế API REST/GraphQL"
+    appliesTo: backend
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 1f6166c23c0a0f32d703c19d84b3c30c2873daefb9e8732339a009934fa17013 }
       - { cli: agy, kind: repo-skill, path: .claude/skills/api-design-principles/SKILL.md, sha256: 1f6166c23c0a0f32d703c19d84b3c30c2873daefb9e8732339a009934fa17013 }
@@ -30,6 +31,7 @@ skills:
     version: "1"
     description: PostgreSQL best practices
     descriptionVi: "Chuẩn schema, index, truy vấn PostgreSQL"
+    appliesTo: backend
     implementations:
       - { cli: claude, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855 }
       - { cli: agy, kind: repo-skill, path: .claude/skills/supabase-postgres-best-practices/SKILL.md, sha256: ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855 }
@@ -66,6 +68,7 @@ skills:
     version: "1"
     description: UI/UX design intelligence
     descriptionVi: "Tra cứu chuẩn UI/UX: style, màu, font, bố cục"
+    appliesTo: ui
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: b43038a4f7c07221bac0f6af786c0728f312e8687a0effaa6591b9c429babd9d }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/ui-ux-pro-max/SKILL.md, sha256: b43038a4f7c07221bac0f6af786c0728f312e8687a0effaa6591b9c429babd9d }
@@ -78,6 +81,7 @@ skills:
     version: "1"
     description: Distinctive visual design
     descriptionVi: "Định hướng thẩm mỹ, tránh giao diện rập khuôn"
+    appliesTo: ui
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/frontend-design/SKILL.md, sha256: d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3 }
@@ -90,6 +94,7 @@ skills:
     version: "1"
     description: shadcn/ui components
     descriptionVi: "Tìm, thêm và ghép component shadcn/ui"
+    appliesTo: ui
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 93951e5e83f616a3e046491c00d770bd54c0a64164706cd1191822a233d27592 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/shadcn/SKILL.md, sha256: 93951e5e83f616a3e046491c00d770bd54c0a64164706cd1191822a233d27592 }
@@ -102,6 +107,7 @@ skills:
     version: "1"
     description: React and Next.js performance
     descriptionVi: "Viết React/Next.js nhanh, đúng cách"
+    appliesTo: ui
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/vercel-react-best-practices/SKILL.md, sha256: 71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355 }
@@ -114,6 +120,7 @@ skills:
     version: "1"
     description: Prisma Client API reference
     descriptionVi: "Tra cứu truy vấn, quan hệ, transaction Prisma"
+    appliesTo: backend
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: d033821313dc64b2b7dee120c6904b7d4457813e3b9c82d9584f7dee74baabe4 }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/prisma-client-api/SKILL.md, sha256: d033821313dc64b2b7dee120c6904b7d4457813e3b9c82d9584f7dee74baabe4 }
@@ -126,6 +133,7 @@ skills:
     version: "1"
     description: UI and accessibility review
     descriptionVi: "Rà UI và khả năng truy cập theo guideline"
+    appliesTo: ui
     implementations:
       - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f }
       - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/web-design-guidelines/SKILL.md, sha256: f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f }
@@ -140,6 +148,7 @@ skills:
     descriptionVi: "Viết plan triển khai từng bước"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/claude-plugins-official/superpowers/7.0.2/skills/writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/superpowers-writing-plans/SKILL.md, sha256: a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a }
     inputs: []
     outputs: []
     dependencies: []
@@ -150,6 +159,7 @@ skills:
     descriptionVi: "Review chất lượng một thay đổi"
     implementations:
       - { cli: claude, kind: claude-plugin, path: cache/ponytail/ponytail/5.3.3/skills/ponytail-review/SKILL.md, sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/ai-office/config/skills/vendor/ponytail-review/SKILL.md, sha256: 33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e }
     inputs: []
     outputs: []
     dependencies: []
@@ -262,3 +272,29 @@ skills:
     outputs: []
     dependencies: []
     permissions: { fs: read, network: false }
+  - id: playwright-cli
+    version: "1"
+    description: Automate browser interactions and Playwright tests
+    descriptionVi: "Tự động hóa trình duyệt và kiểm thử Playwright"
+    appliesTo: ui
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/playwright-cli/SKILL.md, sha256: 1c4c34000f6102ee71fe91bf25351a221f7da37f48f2d556e1756f66e17d356f }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: true }
+  - id: a11y-debugging
+    version: "1"
+    description: Accessibility debugging and audits
+    descriptionVi: "Kiểm tra và sửa lỗi khả năng tiếp cận (a11y)"
+    appliesTo: ui
+    implementations:
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/a11y-debugging/SKILL.md, sha256: e6e1620e4c1d54bef04c3de1bdabb327602b62b7b3db703557865eac84b871b1 }
+    inputs: []
+    outputs: []
+    dependencies: []
+    permissions: { fs: read, network: true }

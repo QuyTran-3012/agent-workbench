@@ -1,0 +1,317 @@
+{
+  "labId": "lesson-27-job-repository-port",
+  "lessonId": "27",
+  "title": "Theo dõi use case qua repository port",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Bài kiểm chứng của bài 27 dùng fake JobRepository để chạy nghiệp vụ không cần Express, Prisma hay pg-boss. Fake lưu bản ghi thuần và tái dựng một Job mới mỗi lần find, tránh alias object giữa entity và persistence. Stack ghi từ caller đến callee; đây là luồng gọi runtime, khác chiều phụ thuộc mã nguồn. Fixture tuần tự để tập trung vào ranh giới layer; concurrency cần cơ chế riêng.",
+  "code": {
+    "language": "pseudocode",
+    "source": "interface JobRepository { find(id): Job?; save(job): void }\nFake.find(id) = new Job(copy(records[id])) // rehydrate\nFake.save(job): records[job.id] = job.snapshot(); saveCount += 1\nJob.start(): if status != queued: throw InvalidTransition; status = running\nstartJob(id, repo): job = repo.find(id)\n  job.start()\n  repo.save(job)\nrepo = Fake({job-27: {status: queued}}); saveCount = 0\nstartJob(\"job-27\", repo)\ntry startJob(\"job-27\", repo); catch InvalidTransition: reportRejected()",
+    "highlight": {
+      "1": [
+        1,
+        8
+      ],
+      "2": [
+        9,
+        5
+      ],
+      "3": [
+        2,
+        5
+      ],
+      "4": [
+        6,
+        4
+      ],
+      "5": [
+        7,
+        3
+      ],
+      "6": [
+        10,
+        5,
+        2
+      ],
+      "7": [
+        6,
+        4
+      ],
+      "8": [
+        10,
+        1
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Composition root lắp fake adapter vào use case qua port. Bản ghi queued đã có sẵn; chưa khởi tạo ORM, HTTP server hay queue.",
+      "console": [
+        "fixture adapter=FakeRepository external_services=0 save_count=0"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [],
+        "record": {
+          "id": "job-27",
+          "status": "queued"
+        },
+        "entity": {},
+        "writes": "0"
+      }
+    },
+    {
+      "seq": 2,
+      "note": "Lần gọi thứ nhất vào startJob. Use case gọi find của port mà không biết adapter đang là fake.",
+      "console": [
+        "call=1 use_case=startJob port=JobRepository.find"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob",
+          "JobRepository.find",
+          "FakeRepository.find"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "queued"
+        },
+        "entity": {},
+        "writes": "0"
+      },
+      "predict": {
+        "question": "Fake.find nên trả gì để kiểm chứng đúng ranh giới persistence/entity?",
+        "choices": [
+          "Chính object bản ghi để mọi mutation tự lưu",
+          "Một Job được tái dựng từ bản sao bản ghi",
+          "Một Prisma row bắt buộc có ORM client"
+        ],
+        "answer": 1,
+        "explanation": "Tái dựng Job từ bản sao giữ invariant trong domain và tách trạng thái entity khỏi bản ghi. Nếu trả cùng tham chiếu, mutation có thể trông như đã persist trước save, che giấu lỗi use case."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Adapter tái dựng entity e1 với queued. Use case nhận domain object; DTO của ORM không rò qua port.",
+      "console": [
+        "call=1 adapter=FakeRepository entity=e1 rehydrated_status=queued"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "queued"
+        },
+        "entity": {
+          "identity": "e1",
+          "status": "queued"
+        },
+        "writes": "0"
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Domain start chuyển entity e1 sang running. Bản ghi trong fake vẫn queued vì save chưa được gọi.",
+      "console": [
+        "call=1 entity=e1 status=running persisted_status=queued save_count=0"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob",
+          "Job.start"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "queued"
+        },
+        "entity": {
+          "identity": "e1",
+          "status": "running"
+        },
+        "writes": "0"
+      },
+      "predict": {
+        "question": "Use case gọi repo.save(e1) tiếp theo. Bản ghi và saveCount sẽ thay đổi thế nào?",
+        "choices": [
+          "Bản ghi running, saveCount tăng từ 0 lên 1",
+          "Bản ghi vẫn queued, saveCount vẫn 0",
+          "Tạo thêm job mới và tăng saveCount lên 2"
+        ],
+        "answer": 0,
+        "explanation": "Adapter save chụp snapshot e1 đang running và ghi đúng một lần nên bản ghi đổi sang running, saveCount=1. Mutation trước đó chưa lưu; save không tạo thêm job hoặc tự ghi hai lần."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Use case gọi save qua port. Adapter chụp snapshot entity rồi ghi vào kho; lúc này bản ghi mới đổi sang running và saveCount tăng lên 1.",
+      "console": [
+        "call=1 port=JobRepository.save persisted_status=running save_count=1"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob",
+          "JobRepository.save",
+          "FakeRepository.save"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "running"
+        },
+        "entity": {
+          "identity": "e1",
+          "status": "running"
+        },
+        "writes": "1"
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Gọi startJob lần hai với cùng ID. Fake.find đọc bản ghi running và tái dựng entity e2 mới, không tái sử dụng e1.",
+      "console": [
+        "call=2 adapter=FakeRepository entity=e2 rehydrated_status=running"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob",
+          "JobRepository.find",
+          "FakeRepository.find"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "running"
+        },
+        "entity": {
+          "identity": "e2",
+          "status": "running"
+        },
+        "writes": "1"
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Job.start trên e2 bị invariant từ chối. Exception cắt luồng trước repo.save; adapter không tự quyết chính sách chuyển trạng thái.",
+      "console": [
+        "call=2 entity=e2 error=InvalidTransition status=running save_called=false"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [
+          "startJob",
+          "Job.start"
+        ],
+        "record": {
+          "id": "job-27",
+          "status": "running"
+        },
+        "entity": {
+          "identity": "e2",
+          "status": "running"
+        },
+        "writes": "1"
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Fixture bắt exception và kiểm kết quả: bản ghi running, đúng một save, không cần dịch vụ ngoài. Adapter có thể thay bằng Prisma ở composition root mà domain giữ nguyên phụ thuộc.",
+      "console": [
+        "assert persisted_status=running PASS",
+        "assert save_count=1 PASS",
+        "assert domain_infrastructure_imports=0 PASS"
+      ],
+      "panels": {
+        "deps": [
+          "Use case → Job và JobRepository port",
+          "FakeRepository adapter → JobRepository port",
+          "Composition root → use case và adapter",
+          "Domain không import Express, Prisma hoặc pg-boss"
+        ],
+        "call": [],
+        "record": {
+          "id": "job-27",
+          "status": "running"
+        },
+        "entity": {
+          "identity": "e2",
+          "status": "running"
+        },
+        "writes": "1"
+      }
+    }
+  ],
+  "assertions": [
+    "Use case chỉ biết JobRepository port; domain không import Express, Prisma hay pg-boss và fixture dùng 0 dịch vụ ngoài.",
+    "Sau mutation e1, bản ghi vẫn queued cho đến save; snapshot lưu running làm saveCount=1.",
+    "Lần find thứ hai tái dựng e2 từ bản ghi running; invariant ném lỗi trước save, giữ saveCount=1."
+  ],
+  "panels": [
+    {
+      "id": "deps",
+      "label": "Chiều phụ thuộc được khai báo",
+      "kind": "list"
+    },
+    {
+      "id": "call",
+      "label": "Luồng gọi qua port",
+      "kind": "stack"
+    },
+    {
+      "id": "record",
+      "label": "Bản ghi trong fake repository",
+      "kind": "kv"
+    },
+    {
+      "id": "entity",
+      "label": "Entity được tái dựng",
+      "kind": "kv"
+    },
+    {
+      "id": "writes",
+      "label": "Số lần save",
+      "kind": "value"
+    }
+  ]
+}

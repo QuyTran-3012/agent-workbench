@@ -1,0 +1,30 @@
+id: frontend-implementation
+version: 1
+description: "New UI screen or page whose design is already approved outside AI Office (wireframes, design system); no design stages, starts at implementation."
+stages:
+  - id: approval
+    gate: human
+  - id: implementation
+    role: developer
+  - id: verification
+    role: qa-engineer
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: security
+    role: auditor
+    when:
+      min_risk: medium
+      touches_backend: true
+  - id: browser-qa
+    role: browser-qa-engineer
+    when:
+      requires_ui: true
+      browser_qa_requested: true
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
+  - id: final-review
+    role: release-reviewer
+  - id: git
+    role: git-manager

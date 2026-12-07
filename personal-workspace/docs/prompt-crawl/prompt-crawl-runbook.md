@@ -47,17 +47,16 @@ PROMPT_SCHEDULER_TIMEZONE="Asia/Ho_Chi_Minh"
 
 ## 2. Quy trình Khởi động và Dừng Dịch vụ
 
-### 2.1. Khởi động môi trường phát triển cục bộ (`dev-local.bat`)
-Chạy script `dev-local.bat` từ thư mục `personal-workspace/`:
-```cmd
-cd D:\Claude-storage\personal-workspace
-dev-local.bat
+### 2.1. Khởi động môi trường phát triển qua Docker Compose
+Từ thư mục `personal-workspace/app`, khởi động worker crawler bằng Docker Compose:
+```bash
+docker compose --profile crawl up -d worker-prompts
 ```
-Script sẽ tự động:
-1. Kiểm tra và bật Windows Service `postgresql-17`.
-2. Chạy `npm run db:generate` và `npm run db:deploy`.
-3. Khởi động các worker Studio (bốn lệnh `npm run worker:*` trong `docs/local-setup.md`, mục "Worker Studio trên pg-boss"; crawler độc lập với chúng) và Prompt Worker (`npm run worker:prompts`).
-4. Khởi chạy máy chủ Next.js tại `http://localhost:3010`.
+Xem log của worker:
+```bash
+docker compose logs -f worker-prompts
+```
+Chi tiết cấu hình toàn bộ stack và các dịch vụ khác xem tại `docs/local-setup.md`.
 
 ### 2.2. Khởi động Prompt Worker độc lập
 Khi cần chạy hoặc gỡ lỗi riêng tiến trình Prompt Worker:

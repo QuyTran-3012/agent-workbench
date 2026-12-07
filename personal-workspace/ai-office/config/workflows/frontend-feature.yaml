@@ -19,7 +19,15 @@ stages:
     on_failure:
       goto: implementation
       max_fix_cycles: 3
-  - id: git
-    role: git-manager
+  - id: browser-qa
+    role: browser-qa-engineer
+    when:
+      requires_ui: true
+      browser_qa_requested: true
+    on_failure:
+      goto: implementation
+      max_fix_cycles: 3
   - id: final-review
     role: release-reviewer
+  - id: git
+    role: git-manager

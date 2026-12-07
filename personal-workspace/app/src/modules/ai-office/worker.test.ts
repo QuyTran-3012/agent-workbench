@@ -141,6 +141,38 @@ describe("AI Office Worker", () => {
     await worker.stop()
   })
 
+  it("skips a redelivered job while the same task run is still running", async () => {
+    const mockDb = createBaseMockDb() as unknown as PrismaClient
+    let jobHandler: ((job: unknown) => Promise<void>) | undefined
+    const mockBoss = {
+      work: vi.fn().mockImplementation((_queue, _opts, handler) => {
+        jobHandler = handler
+        return Promise.resolve("h1")
+      }),
+      offWork: vi.fn().mockResolvedValue(undefined),
+    } as unknown as PgBoss
+
+    let finish: () => void = () => undefined
+    const runPipelineSpy = vi.spyOn(pipelineModule, "runTaskPipeline").mockImplementation(
+      () => new Promise((resolve) => { finish = () => resolve({ finalState: "COMPLETED" }) })
+    )
+    const worker = await startAiOfficeWorker({ db: mockDb, boss: mockBoss, singlePass: true })
+
+    const job = [{ id: "j-1", name: "ai-office", data: { taskRunId: "tr-dup", taskId: "t-1" } }]
+    const first = jobHandler!(job)
+    await jobHandler!(job) // redelivery while the first is in flight
+    expect(runPipelineSpy).toHaveBeenCalledTimes(1)
+
+    finish()
+    await first
+    const third = jobHandler!(job) // a finished run may be delivered again (normal retry)
+    expect(runPipelineSpy).toHaveBeenCalledTimes(2)
+    finish()
+    await third
+    runPipelineSpy.mockRestore()
+    await worker.stop()
+  })
+
   it("when maintenance is enabled, worker calls createQueue, schedule, and work on maintenance queue; and cleans up on stop", async () => {
     const mockDb = {
       ...createBaseMockDb(),

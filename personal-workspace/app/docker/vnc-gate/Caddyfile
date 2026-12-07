@@ -1,0 +1,16 @@
+# Cổng có mật khẩu đặt trước noVNC, để mở noVNC từ xa qua Cloudflare Tunnel (vnc.<domain> -> localhost:6081).
+# noVNC/x11vnc không có mật khẩu, nên chỉ cổng này được phép ra ngoài; 6080 giữ 127.0.0.1.
+# Thiếu file users thì Caddy không khởi động (đóng an toàn): tạo bằng scripts/vnc-gate-password.sh.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:6081 {
+	redir / /vnc.html?autoconnect=true&resize=remote
+	basic_auth {
+		import /etc/caddy/auth/users
+	}
+	reverse_proxy desktop:6080
+}

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { Capability } from "./execution-permissions"
 import { type PrismaTransactionClient } from "./events"
 import { isValidSelection, modelsFor } from "./model-catalog"
 
@@ -54,6 +55,7 @@ export const AgentProfileCreateSchema = z
       message: "CLI must be one of: 'claude', 'agy', 'codex'",
     }),
     model: z.string().nullable().optional(),
+    model_low_risk: z.string().min(1).nullable().optional(),
     effort: z.string().nullable().optional(),
     skills: z.array(z.string()).default([]),
     permissions: AgentPermissionsSchema.default({
@@ -65,19 +67,21 @@ export const AgentProfileCreateSchema = z
     enabled: z.boolean().default(true),
   })
   .superRefine((data, ctx) => {
-    if (data.model !== undefined && data.model !== null && data.model !== "") {
-      if (!isValidSelection(data.cli, data.model, data.effort)) {
-        if (!modelsFor(data.cli).includes(data.model)) {
+    for (const field of ["model", "model_low_risk"] as const) {
+      const model = data[field]
+      if (model === undefined || model === null || model === "") continue
+      if (!isValidSelection(data.cli, model, data.effort)) {
+        if (!modelsFor(data.cli).includes(model)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ["model"],
-            message: `Invalid model '${data.model}' for CLI '${data.cli}'.`,
+            path: [field],
+            message: `Invalid model '${model}' for CLI '${data.cli}'.`,
           })
         } else {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["effort"],
-            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${data.model}'.`,
+            message: `Invalid effort '${data.effort}' for CLI '${data.cli}' and model '${model}'.`,
           })
         }
       }
@@ -124,6 +128,7 @@ export interface ProfileSnapshotItem {
   role: string
   cli: string
   model: string | null
+  model_low_risk?: string | null
   effort: string | null
   skills: string[]
   permissions: Record<string, unknown>
@@ -164,11 +169,19 @@ export interface BaseProfileRecord {
   role: string
   cli: string
   model?: string | null
+  model_low_risk?: string | null
   effort?: string | null
   skills?: unknown
   permissions?: unknown
   enabled?: boolean
   version?: number
+}
+
+function lowRiskModel(p: BaseProfileRecord): string | null {
+  if (p.model_low_risk !== undefined) return p.model_low_risk
+  // Optional profile metadata shares the existing JSON column; it grants no capabilities.
+  const value = (p.permissions as Record<string, unknown> | null)?.model_low_risk
+  return typeof value === "string" && value.length > 0 ? value : null
 }
 
 /**
@@ -188,6 +201,7 @@ export function resolveEffectiveProfiles(
       role: p.role,
       cli: p.cli,
       model: p.model ?? null,
+      model_low_risk: lowRiskModel(p),
       effort: p.effort ?? null,
       skills: Array.isArray(p.skills) ? (p.skills as string[]) : [],
       permissions: (typeof p.permissions === "object" && p.permissions ? p.permissions : {}) as Record<string, unknown>,
@@ -204,6 +218,7 @@ export function resolveEffectiveProfiles(
       role: p.role,
       cli: p.cli,
       model: p.model ?? null,
+      model_low_risk: lowRiskModel(p),
       effort: p.effort ?? null,
       skills: Array.isArray(p.skills) ? (p.skills as string[]) : [],
       permissions: (typeof p.permissions === "object" && p.permissions ? p.permissions : {}) as Record<string, unknown>,
@@ -243,4 +258,26 @@ export async function captureProfileSnapshot(
     projectId: projectId ?? null,
     profiles: effective,
   }
+}
+
+/** Role ceilings apply even to misconfigured profiles; skills are deliberately absent. */
+export function rolePermissionLimits(stage: string, role: string): Capability[] {
+  if (role === "platform" && ["setup", "git", "push", "deployment", "preflight"].includes(stage)) return ["start", "artifacts", "fs.read", "fs.write", "network", "git", "database", "deploy", "script"]
+  const base: Capability[] = ["start", "artifacts", "fs.read"]
+  if (stage === "implementation" && role === "developer") return [...base, "fs.write", "script", "network"]
+  if (stage === "git" && role === "git-manager") return [...base, "git"]
+  if (["verification", "browser-qa"].includes(stage)) return [...base, "script", "network"]
+  return base
+}
+
+/** Profile requests are declarations, not grants. Never consult skills or another stage's profile. */
+export function requestedRoleCapabilities(stage: string, p: Record<string, unknown>): Capability[] {
+  const requested: Capability[] = ["start", "artifacts"]
+  if (p.fs === "read" || p.fs === "read_write") requested.push("fs.read")
+  if (p.fs === "read_write") requested.push("fs.write")
+  if (p.git === true) requested.push("git")
+  if (p.network === true) requested.push("network")
+  if (p.deploy === true) requested.push("deploy")
+  if (p.script === true || ["verification", "browser-qa"].includes(stage)) requested.push("script")
+  return requested
 }

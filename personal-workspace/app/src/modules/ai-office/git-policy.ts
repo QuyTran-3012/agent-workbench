@@ -7,9 +7,18 @@ import type { PrismaClient } from "@/generated/prisma/client"
 import { prisma } from "@/server/db"
 import { recordAuditLog } from "./audit"
 import { recordEvent } from "./events"
+import {
+  applyIgnore,
+  classifyChanges,
+  listTrackedIgnorable,
+  type HeldFile,
+  type IgnoreHit,
+} from "./ignore-check"
 import type { HostCommandRunner } from "./process"
 import type { Channel } from "./types"
 import { RUNTIME_BRANCH_PREFIX } from "./worktrees"
+import { assertFileScope, inspectFileScope, isAllowedFile, normalizeScopePath, projectScopePrefix, OutsidePlanError, type FileScopeOptions, type FileScopeReport } from "./file-scope"
+export { OutsideProjectError } from "./file-scope"
 
 export class ProtectedBranchError extends Error {
   constructor(branch: string) {
@@ -25,27 +34,121 @@ export class NonRuntimeBranchError extends Error {
   }
 }
 
+/** Reviewed project memory: only a human applies a reviewed patch here, never an agent, not even through allowedFiles. */
+const MEMORY_PATH = "ai-office/memory/**"
+
+export const PROTECTED_PATHS = [
+  "AGENTS.md", "CLAUDE.md", "**/AGENTS.md", "**/CLAUDE.md", "**/vitest.config.*",
+  "**/vite.config.*", "**/jest.config.*", "**/.npmrc", "**/vitest.workspace.*", "**/playwright.config.*", "**/eslint.config.*", "**/.eslintrc*",
+  "**/tsconfig*.json", ".github/**", "ai-office/config/rules/**", MEMORY_PATH,
+] as const
+
+/** Small POSIX glob matcher for this fixed catalogue; wildcards include dot directories. */
+function matchesProtectedPath(file: string, glob: string): boolean {
+  const expression = glob.split("/").map((segment, index, parts) => {
+    if (segment === "**") return index === parts.length - 1 ? ".*" : "(?:[^/]+/)*"
+    return segment.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")
+      + (index === parts.length - 1 ? "" : "/")
+  }).join("")
+  return new RegExp(`^${expression}$`).test(file)
+}
+
+export class ProtectedPathsError extends Error {
+  constructor(public readonly files: string[]) {
+    super(`Refusing changes to protected paths: ${files.join(", ")}`)
+    this.name = "ProtectedPathsError"
+  }
+}
+
+const canonicalScripts = (text: string) => {
+  const scripts = JSON.parse(text).scripts ?? {}
+  const sort = (value: unknown): unknown => Array.isArray(value) ? value.map(sort)
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, sort(v)])) : value
+  return JSON.stringify(sort(scripts))
+}
+
+/** Protected files cannot be laundered through allowedFiles, generated markers or agent commits. */
+export async function checkTaskFileScope(opts: FileScopeOptions): Promise<FileScopeReport> {
+  try { return await inspectTaskFileScope(opts) }
+  catch (error) {
+    if (error instanceof ProtectedPathsError || (opts.scopeMode === "on" && !opts.legacyScope)) throw error
+    const reason = error instanceof Error ? error.message : String(error)
+    console.warn("File scope report failed:", reason)
+    return { baseCommit: opts.baseCommit ?? "HEAD", error: reason, files: [], ownFiles: [], pendingFiles: [],
+      outsideProject: [], outsidePlan: [], deleted: [], ignored: [], held: [], stagedFiles: [], protectedCandidates: [],
+      mode: opts.scopeMode ?? "off", enforcement: opts.legacyScope ? "legacy-report-only" : "report-only" }
+  }
+}
+
+async function inspectTaskFileScope(opts: FileScopeOptions): Promise<FileScopeReport> {
+  const report = await inspectFileScope(opts)
+  const prefix = projectScopePrefix(opts.projectDir)
+  const protectedFiles: string[] = []
+  for (const file of report.protectedCandidates) {
+    const relative = prefix ? file.slice(prefix.length + 1) : file
+    if (PROTECTED_PATHS.some((glob) => matchesProtectedPath(relative, glob))) {
+      protectedFiles.push(file)
+    } else if (path.posix.basename(file) === "package.json") {
+      const previous = await opts.run("git", ["show", `HEAD:${file}`], { cwd: opts.worktreePath })
+      const baseline = report.baseCommit === "HEAD" ? previous : await opts.run("git", ["show", `${report.baseCommit}:${file}`], { cwd: opts.worktreePath })
+      try {
+        if (baseline.exitCode !== 0) throw new Error("Cannot read original package scripts")
+        const working = canonicalScripts(fs.readFileSync(path.join(opts.worktreePath, file), "utf8"))
+        if (report.stagedFiles.includes(file)) {
+          const staged = await opts.run("git", ["show", `:${file}`], { cwd: opts.worktreePath })
+          if (staged.exitCode !== 0 || (previous.exitCode === 0 && canonicalScripts(staged.stdout) !== canonicalScripts(previous.stdout))) protectedFiles.push(file)
+        }
+        if ((previous.exitCode === 0 && working !== canonicalScripts(previous.stdout)) ||
+            (baseline.exitCode === 0 && working !== canonicalScripts(baseline.stdout))) protectedFiles.push(file)
+      } catch {
+        // Deletion or malformed manifests cannot prove that scripts stayed unchanged.
+        protectedFiles.push(file)
+      }
+    }
+  }
+  // A new protected file (fresh .npmrc, nested AGENTS.md, workflow, test config) needs an exact allowedFiles entry
+  // or a scaffold marker; directory grants are not enough. New memory files are never allowed.
+  const exact = new Set((opts.allowedFiles ?? []).map(normalizeScopePath).filter((file): file is string => !!file && !file.endsWith("/"))
+    .map((file) => prefix && !file.startsWith(`${prefix}/`) ? `${prefix}/${file}` : file))
+  const generated = new Set(opts.generated.map(normalizeScopePath).filter((file): file is string => !!file)
+    .map((file) => prefix && !file.startsWith(`${prefix}/`) ? `${prefix}/${file}` : file))
+  for (const file of report.addedFiles ?? []) {
+    const relative = prefix ? file.slice(prefix.length + 1) : file
+    if (matchesProtectedPath(relative, MEMORY_PATH)) protectedFiles.push(file)
+    else if (PROTECTED_PATHS.some((glob) => matchesProtectedPath(relative, glob)) && !exact.has(file) && !generated.has(file)) protectedFiles.push(file)
+  }
+  if (protectedFiles.length) throw new ProtectedPathsError([...new Set(protectedFiles)])
+  assertFileScope(report, opts.allowedFiles)
+  return report
+}
+
 export function assertRuntimeBranch(branch: string, protectedBranches: string[]): void {
   if (protectedBranches.includes(branch)) throw new ProtectedBranchError(branch)
   if (!branch.startsWith(RUNTIME_BRANCH_PREFIX) || branch.length === RUNTIME_BRANCH_PREFIX.length)
     throw new NonRuntimeBranchError(branch)
 }
 
+export interface CommitTaskReport {
+  ignored: IgnoreHit[]
+  held: HeldFile[]
+  outsidePlan: string[]
+  deleted: string[]
+  scope?: { mode: FileScopeReport["mode"]; enforcement: FileScopeReport["enforcement"] }
+}
+
 /** Backend-only commit in a task worktree. The message goes through a file (-F), never argv. */
-export async function commitTaskBranch(opts: {
-  worktreePath: string
+export async function commitTaskBranch(opts: FileScopeOptions & {
   branch: string
   message: string
   protectedBranches: string[]
-  run: HostCommandRunner
-}): Promise<{ sha: string }> {
+}): Promise<{ sha: string; report: CommitTaskReport }> {
   const { worktreePath: cwd, run } = opts
   assertRuntimeBranch(opts.branch, opts.protectedBranches)
 
   const git = async (args: string[]) => {
     const r = await run("git", args, { cwd })
     if (r.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr.trim() || r.error || r.exitCode}`)
-    return r.stdout.trim()
+    return args.includes("-z") ? r.stdout : r.stdout.trim()
   }
 
   // Check the real branch of the worktree, not what the caller claims.
@@ -53,10 +156,41 @@ export async function commitTaskBranch(opts: {
   if (current !== opts.branch) throw new Error(`Worktree is on '${current}', expected '${opts.branch}'`)
   assertRuntimeBranch(current, opts.protectedBranches)
 
-  await git(["add", "-A"])
+  const prefix = projectScopePrefix(opts.projectDir)
+  const normalizedProjectDir = prefix ? `${prefix}/` : ""
+  const projectPath = normalizedProjectDir
+    ? path.join(cwd, normalizedProjectDir.slice(0, -1))
+    : cwd
+
+  // Check before any index/ignore mutation, then re-check the staged paths before commit.
+  const scope = await checkTaskFileScope(opts)
+  const { deleted, outsidePlan } = scope
+  let ignore = scope.ignored
+  let hold = scope.held
+  if (scope.enforcement !== "strict") {
+    const trackedIgnorable = await listTrackedIgnorable(projectPath, run)
+    const candidates = [...new Set([...scope.files.filter((file) => !normalizedProjectDir || file.startsWith(normalizedProjectDir))
+      .map((file) => normalizedProjectDir ? file.slice(normalizedProjectDir.length) : file), ...trackedIgnorable])]
+    const classified = await classifyChanges({ projectPath, files: candidates, generated: opts.generated })
+    ignore = classified.ignore
+    hold = classified.hold
+    await applyIgnore({ projectPath, hits: ignore, run })
+    await git(["add", "-A", "--", normalizedProjectDir || ".", ...hold.map((item) => `:(exclude)${normalizedProjectDir}${item.file}`)])
+  } else {
+    // Strict runs never add .gitignore or stage generated/cache/prerequisite files as a side effect.
+    const ignored = new Set(ignore.map((item) => `${normalizedProjectDir}${item.file}`))
+    const held = new Set(hold.map((item) => `${normalizedProjectDir}${item.file}`))
+    const permitted = scope.ownFiles.filter((file) => scope.pendingFiles.includes(file) && !ignored.has(file) && !held.has(file) && isAllowedFile(file, opts.allowedFiles ?? [], opts.projectDir))
+    if (permitted.length) await git(["add", "-A", "--", ...permitted.map((file) => `:(literal)${file}`)])
+    const stagedFiles = (await git(["diff", "--cached", "--name-only", "-z", "--no-renames"])).split("\0").filter(Boolean)
+    const outside = stagedFiles.filter((file) => !isAllowedFile(file, opts.allowedFiles ?? [], opts.projectDir))
+    if (outside.length) throw new OutsidePlanError(outside)
+  }
+
   // Nothing staged (e.g. redelivery after a crash post-commit): report the existing HEAD.
   const staged = await run("git", ["diff", "--cached", "--quiet"], { cwd })
-  if (staged.exitCode !== 0) {
+  if (staged.exitCode !== 0 && staged.exitCode !== 1) throw new Error(`git diff --cached failed: ${staged.stderr || staged.error || staged.exitCode}`)
+  if (staged.exitCode === 1) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aoc-commit-"))
     try {
       const file = path.join(dir, "message.txt")
@@ -66,7 +200,10 @@ export async function commitTaskBranch(opts: {
       fs.rmSync(dir, { recursive: true, force: true })
     }
   }
-  return { sha: await git(["rev-parse", "HEAD"]) }
+  return {
+    sha: await git(["rev-parse", "HEAD"]),
+    report: { ignored: ignore, held: hold, outsidePlan: opts.allowedFiles?.length || scope.enforcement === "strict" ? outsidePlan : [], deleted, scope: { mode: scope.mode, enforcement: scope.enforcement } },
+  }
 }
 
 export class PushNotApprovedError extends Error {

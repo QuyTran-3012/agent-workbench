@@ -1,0 +1,237 @@
+{
+  "labId": "lesson-16-node-prop-identity",
+  "lessonId": "16",
+  "title": "1000 nodes: memo cần object prop ổn định",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo case unstable props và memoization bài 16. Code JavaScript mô hình hóa Object.is trên prop node của 1000 NodeCard đã bọc React.memo, không chạy React thật. Giả sử các prop khác, context và state riêng không đổi; không có custom comparator. So sánh cùng update node 0 giữa baseline và structural sharing; console là output thực của mô hình.",
+  "code": {
+    "language": "javascript",
+    "source": "const before = Array.from({ length: 1000 }, (_, id) => ({ id, progress: 0 }));\nconst recreated = before.map(node => ({\n  ...node,\n  progress: node.id === 0 ? 50 : node.progress,\n}));\nconst changed = (oldNodes, newNodes) =>\n  newNodes.filter((node, index) => !Object.is(node, oldNodes[index])).length;\nconsole.log(`baseline changed=${changed(before, recreated)}`);\nconst shared = before.map(node =>\n  node.id === 0 ? { ...node, progress: 50 } : node\n);\nconsole.log(`optimized changed=${changed(before, shared)}`);\nconsole.log(`sibling stable=${Object.is(before[1], shared[1])}`);\nconsole.log(`target progress=${shared[0].progress}`);\nconsole.log(`source progress=${before[0].progress}`);",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "3": [
+        6,
+        7,
+        8
+      ],
+      "4": [
+        9,
+        10,
+        11
+      ],
+      "5": [
+        12
+      ],
+      "6": [
+        13
+      ],
+      "7": [
+        14
+      ],
+      "8": [
+        15
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "refs",
+      "label": "Danh tính object",
+      "kind": "kv"
+    },
+    {
+      "id": "memo",
+      "label": "So sánh props node",
+      "kind": "value"
+    },
+    {
+      "id": "values",
+      "label": "Giá trị progress",
+      "kind": "kv"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Dashboard nhận 1000 updates/s; xét một update cho node 0 trong 1000 nodes. Trước cập nhật, mỗi NodeCard nhận một prop node; các prop khác ổn định. Ký hiệu@old là reference ban đầu.",
+      "panels": {
+        "refs": {
+          "node0": "@old0",
+          "node1": "@old1",
+          "node2…999": "@old2…999"
+        },
+        "memo": "Chưa so sánh",
+        "values": {
+          "node0": "0",
+          "node1": "0"
+        }
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Baseline map tạo object mới cho mọi node dù chỉ progress node 0 đổi. Array mới là bình thường; vấn đề ở reference prop node của 999 sibling cũng mới.",
+      "panels": {
+        "refs": {
+          "node0": "@new0",
+          "node1": "@new1",
+          "node2…999": "@new2…999"
+        },
+        "memo": "Chưa đếm reference khác nhau",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "NodeCard dùng React.memo mặc định, chỉ prop node đổi như trên. Bao nhiêu prop node không bằng Object.is?",
+        "choices": [
+          "1 vì chỉ progress node 0 đổi",
+          "1000 vì mọi object được tạo lại",
+          "0 vì memo so sánh sâu nội dung"
+        ],
+        "answer": 1,
+        "explanation": "Object.is so sánh reference object, không duyệt sâu progress. Baseline tạo 1000 object mới nên cả 1000 prop node đều khác; memo không tự nhận biết 999 object có nội dung tương đương."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Bộ đếm reference ghi 1000 thay đổi. Đây là mô hình điều kiện bailout của memo; số render/commit và thời gian thật phải đo bằng React Profiler, không suy ra trực tiếp từ bộ đếm.",
+      "panels": {
+        "refs": {
+          "node0": "@new0 ≠ @old0",
+          "node1": "@new1 ≠ @old1",
+          "node2…999": "Mọi reference đều khác"
+        },
+        "memo": "1000 prop node khác nhau",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [
+        "baseline changed=1000"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Chạy lại cùng update từ cùng snapshot before. Structural sharing tạo object mới cho node 0 và giữ reference của 999 sibling. Không sửa trực tiếp before để bảo toàn snapshot cũ.",
+      "panels": {
+        "refs": {
+          "node0": "@shared0 ≠ @old0",
+          "node1": "@old1",
+          "node2…999": "@old2…999"
+        },
+        "memo": "Chưa đếm kết quả tối ưu",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [],
+      "predict": {
+        "question": "Sau structural sharing, bao nhiêu prop node khác reference cũ?",
+        "choices": [
+          "1000 vì array mới luôn đổi mọi object",
+          "0 vì dùng memo",
+          "1, chỉ node 0"
+        ],
+        "answer": 2,
+        "explanation": "Array mới không buộc các phần tử thành object mới. Chỉ nhánh node 0 tạo object;999 sibling trả lại chính object cũ, tạo điều kiện bailout nếu các props/context/state khác không đổi."
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Mô hình đếm 1 reference thay đổi thay vì 1000. Sibling có thể bailout khi memo so sánh props; context/state riêng thay đổi vẫn có thể khiến component render.",
+      "panels": {
+        "refs": {
+          "node0": "@shared0 ≠ @old0",
+          "node1": "@old1",
+          "node2…999": "@old2…999"
+        },
+        "memo": "1 prop node khác nhau",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [
+        "optimized changed=1"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Kiểm Object.is cho node 1 trả true. Tối ưu dựa trên reference ổn định, không dùng custom comparator bỏ qua trường đang thay đổi.",
+      "panels": {
+        "refs": {
+          "node0": "@shared0",
+          "node1": "@old1 giữ nguyên",
+          "node2…999": "Giữ nguyên"
+        },
+        "memo": "Sibling đủ điều kiện bailout",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [
+        "sibling stable=true"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Xác nhận node đích thật sự đổi progress 50. Chỉ giảm render mà bỏ qua cập nhật cần hiển thị sẽ là lỗi correctness.",
+      "panels": {
+        "refs": {
+          "node0": "@shared0",
+          "node1": "@old1",
+          "node2…999": "Giữ nguyên"
+        },
+        "memo": "Node0 cần phản ánh progress mới",
+        "values": {
+          "node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [
+        "target progress=50"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Snapshot nguồn vẫn progress 0, chứng minh không mutation. Với 1000 updates/s, giữ reference giúp giảm fan-out; cần Profiler so sánh cùng workload và kiểm tra callback/context trước khi kết luận hết nghẽn.",
+      "panels": {
+        "refs": {
+          "node0": "before=@old0; shared=@shared0",
+          "node1": "before và shared cùng @old1",
+          "node2…999": "Giữ nguyên"
+        },
+        "memo": "Đủ điều kiện đo trước/sau bằng Profiler",
+        "values": {
+          "before.node0": "0",
+          "shared.node0": "50",
+          "node1": "0"
+        }
+      },
+      "console": [
+        "source progress=0"
+      ]
+    }
+  ],
+  "assertions": [
+    "Baseline tái tạo 1000 object nên 1000 prop node khác Object.is dù chỉ node 0 thay đổi nội dung.",
+    "Structural sharing chỉ đổi reference node 0;999 sibling giữ reference và đủ điều kiện memo bailout khi mọi đầu vào khác ổn định.",
+    "Node 0 hiển thị progress 50 trong snapshot mới; before[0] vẫn 0, không mutation.",
+    "Bộ đếm reference là mô hình điều kiện bailout, không phải số render hay duration đo bằng React Profiler."
+  ]
+}

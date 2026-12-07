@@ -1,0 +1,216 @@
+{
+  "labId": "lesson-04-cors-preflight",
+  "lessonId": "04",
+  "title": "Theo dấu preflight bị chặn và quyền truy cập",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo case Postman chạy nhưng browser bị chặn trong bài 04. Trang https://app.example.test gọi https://api.example.test với credentials: include và Content-Type: application/json. Hai origin là cùng site nhưng khác origin; giả sử cookie phiên hợp lệ được chính sách cookie cho phép gửi. Preflight tự nó không mang cookie. Các dòng console là access log của máy chủ và lỗi trình duyệt, không chứa token. Sửa CORS chỉ mở đường cho request; API vẫn kiểm tra quyền.",
+  "actors": [
+    {
+      "id": "page",
+      "label": "Trang ứng dụng"
+    },
+    {
+      "id": "browser",
+      "label": "Bộ kiểm tra CORS của browser"
+    },
+    {
+      "id": "api",
+      "label": "API và phân quyền"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "async function createReport() {\n  try {\n    const response = await fetch(\"https://api.example.test/reports\", {\n      method: \"POST\", credentials: \"include\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({ title: \"Quarterly report\" })\n    });\n    console.log(`HTTP ${response.status}`);\n  } catch { console.error(\"Request failed before a readable response\"); }\n}\n// Call once before correcting server CORS, then once after correction.\ncreateReport();",
+    "highlight": {
+      "1": [
+        3,
+        4,
+        5,
+        6,
+        12
+      ],
+      "2": [
+        3,
+        4,
+        5
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        9
+      ],
+      "5": [
+        11
+      ],
+      "6": [
+        3,
+        4,
+        5,
+        12
+      ],
+      "7": [
+        3
+      ],
+      "8": [
+        3,
+        4,
+        6
+      ],
+      "9": [
+        3
+      ],
+      "10": [
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trang gọi fetch tạo báo cáo. JSON Content-Type làm request không thuộc nhóm tránh preflight.",
+      "message": {
+        "from": "page",
+        "to": "browser",
+        "label": "Yêu cầu POST JSON với credentials: include",
+        "kind": "request"
+      },
+      "console": []
+    },
+    {
+      "seq": 2,
+      "note": "Browser gửi OPTIONS với Origin, Access-Control-Request-Method: POST và Access-Control-Request-Headers: content-type; không gửi cookie trong OPTIONS.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "OPTIONS kiểm tra POST và content-type",
+        "kind": "request"
+      },
+      "console": [],
+      "predict": {
+        "question": "Nếu server trả Allow-Origin: * cùng Allow-Credentials: true, browser sẽ làm gì?",
+        "choices": [
+          "Gửi POST vì HTTP 204 là thành công",
+          "Chặn preflight, chưa gửi POST",
+          "Gửi POST nhưng bỏ qua kiểm tra quyền"
+        ],
+        "answer": 1,
+        "explanation": "Credentialed request yêu cầu origin cụ thể; wildcard không hợp lệ trong phép kiểm tra này. HTTP 204 chỉ là status, không đủ làm CORS thành công; authorization cũng không bị bỏ qua."
+      }
+    },
+    {
+      "seq": 3,
+      "note": "API trả 204 nhưng Allow-Origin: *; dù có Allow-Credentials: true, Allow-Methods: POST và Allow-Headers: content-type, phản hồi vẫn không hợp lệ cho chế độ credentials của request.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "204 với origin wildcard không hợp lệ",
+        "kind": "response"
+      },
+      "console": [
+        "OPTIONS /reports 204"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "Browser từ chối preflight nên chưa có POST nào tới API. fetch reject; catch của trang ghi lỗi. Postman không áp dụng cùng phép chặn đọc của browser.",
+      "message": {
+        "from": "browser",
+        "to": "page",
+        "label": "fetch bị từ chối trước khi có response đọc được",
+        "kind": "error"
+      },
+      "console": [
+        "Request failed before a readable response"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Quản trị viên sửa allowlist phía API: origin cụ thể, Allow-Credentials: true và Vary: Origin; áp dụng cả response lỗi. Trang gọi lại cùng hàm, không sửa payload.",
+      "message": {
+        "from": "api",
+        "to": "api",
+        "label": "Đã sửa cấu hình CORS và response lỗi",
+        "kind": "response"
+      },
+      "console": []
+    },
+    {
+      "seq": 6,
+      "note": "Lần gọi mới gửi OPTIONS lại vì lần trước thất bại. Cookie vẫn không có trong preflight.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "OPTIONS sau khi sửa allowlist",
+        "kind": "request"
+      },
+      "console": []
+    },
+    {
+      "seq": 7,
+      "note": "API trả Allow-Origin: https://app.example.test; Allow-Credentials: true; Allow-Methods: POST; Allow-Headers: content-type. Browser chấp nhận preflight.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "204 cho phép origin, POST, content-type và credentials",
+        "kind": "response"
+      },
+      "console": [
+        "OPTIONS /reports 204"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Browser gửi POST kèm cookie phiên hợp lệ của tài khoản chỉ có quyền đọc. Request đã tới logic phân quyền của API.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "POST /reports với phiên chỉ có quyền đọc",
+        "kind": "request"
+      },
+      "console": [],
+      "predict": {
+        "question": "CORS đã thành công nhưng tài khoản không có quyền tạo báo cáo. Kết quả nào đúng?",
+        "choices": [
+          "Tạo báo cáo vì origin đã nằm trong allowlist",
+          "API trả 403; trang đọc được status nếu response lỗi có CORS headers đúng",
+          "Browser tự nâng quyền tài khoản"
+        ],
+        "answer": 1,
+        "explanation": "Allowlist origin quyết định browser được đọc phản hồi, còn server kiểm tra quyền tạo báo cáo. Response 403 có headers CORS đúng nên fetch resolve với status 403, không rơi vào catch chỉ vì status lỗi."
+      }
+    },
+    {
+      "seq": 9,
+      "note": "API từ chối thao tác trước khi tạo dữ liệu; response 403 cũng có origin cụ thể và Allow-Credentials: true.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "403: thiếu quyền tạo báo cáo",
+        "kind": "response"
+      },
+      "console": [
+        "POST /reports 403"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "Browser cho trang đọc response 403. fetch không reject vì HTTP 403; lệnh console.log in status để ứng dụng xử lý thông báo thiếu quyền.",
+      "message": {
+        "from": "browser",
+        "to": "page",
+        "label": "Response 403 được phép đọc",
+        "kind": "response"
+      },
+      "console": [
+        "HTTP 403"
+      ]
+    }
+  ],
+  "assertions": [
+    "JSON POST với credentials gây preflight; OPTIONS không gửi cookie và request POST chưa được gửi khi preflight thất bại.",
+    "Sau khi dùng origin cụ thể cùng Allow-Credentials và cho phép method/header, browser mới gửi POST kèm cookie được phép.",
+    "403 từ API vẫn đọc được khi response có CORS headers đúng; CORS thành công không thay thế authorization."
+  ]
+}

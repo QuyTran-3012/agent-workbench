@@ -8,8 +8,9 @@ export interface MetricItem {
 }
 
 export function SummaryMetrics({ items }: { items: MetricItem[] }) {
+  const colsClass = items.length >= 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl className={`grid grid-cols-2 gap-3 ${colsClass}`}>
       {items.map((i) => {
         const isInteractive = typeof i.onClick === "function"
         return (

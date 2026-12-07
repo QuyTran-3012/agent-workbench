@@ -18,6 +18,7 @@ describe("module access", () => {
     expect(canAccess(user, "user-management")).toBe(false)
     expect(canAccess(user, "knowledge-graph")).toBe(false)
     expect(canAccess(user, "ai-office")).toBe(false)
+    expect(canAccess(user, "operations")).toBe(false)
   })
 
   test("a user can open precisely the enabled optional modules", () => {
@@ -53,8 +54,8 @@ describe("module access", () => {
 
   test("only implemented optional modules can be assigned", () => {
     expect([...TOGGLEABLE].sort()).toEqual([
+      "engineering-studio",
       "resources",
-      "roadmap",
       "tasks",
       "youtube",
     ])
@@ -66,19 +67,21 @@ describe("module access", () => {
       "user-management",
       "knowledge-graph",
       "ai-office",
+      "operations",
       "ai-engineer",
       "ai-studio",
       "calendar",
+      "roadmap",
       "unknown",
     ]) {
       expect(isToggleable(slug)).toBe(false)
     }
   })
 
-  test("roadmap module obeys user module assignment and admin override", () => {
-    expect(canAccess({ role: "user", modules: [] }, "roadmap")).toBe(false)
-    expect(canAccess({ role: "user", modules: ["roadmap"] }, "roadmap")).toBe(true)
-    expect(canAccess({ role: "admin", modules: [] }, "roadmap")).toBe(true)
+  test("roadmap is no longer a toggleable module", () => {
+    expect(isToggleable("roadmap")).toBe(false)
+    expect(TOGGLEABLE).not.toContain("roadmap")
+    expect(canAccess({ role: "user", modules: ["roadmap"] }, "roadmap")).toBe(false)
   })
 
   test("tasks module obeys user module assignment and admin override", () => {
@@ -101,6 +104,15 @@ describe("module access", () => {
       canAccess(
         { role: "user", modules: ["ai-office"] },
         "ai-office"
+      )
+    ).toBe(false)
+  })
+
+  test("a stored module flag cannot grant Operations to a regular user", () => {
+    expect(
+      canAccess(
+        { role: "user", modules: ["operations"] },
+        "operations"
       )
     ).toBe(false)
   })

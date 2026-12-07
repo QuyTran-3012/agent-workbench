@@ -1,0 +1,175 @@
+{
+  "labId": "lesson-23-job-object-authorization",
+  "lessonId": "23",
+  "title": "Chặn đọc job của tenant khác",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Mô phỏng case IDOR/BOLA của bài: người dùng thuộc tenant A biết ID job của B. Session hợp lệ chỉ chứng minh danh tính; máy chủ vẫn phải kiểm quyền trên đối tượng. Dữ liệu và ID đều là fixture, không có token thật. Mã giả chỉ mô tả nhánh truy cập đọc.",
+  "code": {
+    "language": "pseudocode",
+    "source": "request = GET /jobs/job-b?tenantId=B\nsession = sessions.verify(request.cookie)\ntenant = session.activeTenant // membership already verified\nrow = jobs.find({ id: request.id, tenantId: tenant })\nif row is null: audit(\"object_access_denied\"); return 404\nrequest = GET /jobs/job-a\nrow = jobs.find({ id: request.id, tenantId: tenant })\nreturn 200 with authorized job DTO",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        3
+      ],
+      "4": [
+        4
+      ],
+      "5": [
+        5
+      ],
+      "6": [
+        5
+      ],
+      "7": [
+        6,
+        7
+      ],
+      "8": [
+        8
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Client của A gửi ID job-b và tự gắn tenantId=B vào URL; đây là đầu vào không đáng tin.",
+      "console": [
+        "request_id=req-23-a GET /jobs/job-b?tenantId=B"
+      ],
+      "message": {
+        "from": "client",
+        "to": "api",
+        "label": "Đọc job-b, tự khai tenant B",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 2,
+      "note": "API xác minh session ở máy chủ, không chỉ kiểm tra cookie có tồn tại.",
+      "console": [],
+      "message": {
+        "from": "api",
+        "to": "session",
+        "label": "Xác minh phiên và membership",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 3,
+      "note": "Session xác nhận người dùng thuộc A. Query parameter B chưa được dùng làm quyền truy cập.",
+      "console": [
+        "request_id=req-23-a auth=ok active_tenant=A"
+      ],
+      "message": {
+        "from": "session",
+        "to": "api",
+        "label": "Phiên hợp lệ, tenant được phép là A",
+        "kind": "response"
+      },
+      "predict": {
+        "question": "Query tìm job-b tiếp theo phải dùng bộ lọc nào?",
+        "choices": [
+          "Chỉ id=job-b vì đã đăng nhập",
+          "id=job-b và tenantId=B từ URL",
+          "id=job-b và tenantId=A từ session"
+        ],
+        "answer": 2,
+        "explanation": "ID đối tượng do client chọn không trao quyền đọc. Tenant phải lấy từ context đã xác thực; lọc cả ID và tenant ngay ở tầng truy vấn ngăn trả dữ liệu của B."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Repository nhận đồng thời ID job-b và tenant A; không tải job của B rồi mới trả về client.",
+      "console": [
+        "request_id=req-23-a query job_id=job-b tenant_id=A"
+      ],
+      "message": {
+        "from": "api",
+        "to": "repo",
+        "label": "Tìm job-b trong tenant A",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 5,
+      "note": "Không có bản ghi khớp trong A. Dùng 404 thống nhất cho không tồn tại hoặc ngoài phạm vi, không tiết lộ job của B.",
+      "console": [],
+      "message": {
+        "from": "repo",
+        "to": "api",
+        "label": "Không có đối tượng được phép đọc",
+        "kind": "response"
+      }
+    },
+    {
+      "seq": 6,
+      "note": "API ghi audit tối thiểu rồi từ chối; không log nội dung job hay cookie.",
+      "console": [
+        "request_id=req-23-a event=object_access_denied",
+        "request_id=req-23-a status=404 body=NotFound"
+      ],
+      "message": {
+        "from": "api",
+        "to": "client",
+        "label": "404, không có dữ liệu job",
+        "kind": "error"
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Đối chứng: cùng phiên A yêu cầu job-a; query vẫn có tenant A dù URL không nhắc tenant.",
+      "console": [
+        "request_id=req-23-b query job_id=job-a tenant_id=A"
+      ],
+      "message": {
+        "from": "api",
+        "to": "repo",
+        "label": "Đối chứng: tìm job-a trong A",
+        "kind": "request"
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Đối chứng thành công, API chỉ serialize DTO của job-a. Authorization được thực thi trên máy chủ cho cả hai nhánh.",
+      "console": [
+        "request_id=req-23-b status=200 job_id=job-a"
+      ],
+      "message": {
+        "from": "api",
+        "to": "client",
+        "label": "200, DTO job-a của A",
+        "kind": "response"
+      }
+    }
+  ],
+  "assertions": [
+    "Session hợp lệ của A không đọc được job-b của B; response 404 không chứa dữ liệu đối tượng.",
+    "Query của cả nhánh từ chối và đối chứng luôn gắn tenant A từ session đã kiểm membership.",
+    "Đổi tenantId trong URL không đổi phạm vi quyền; audit không chứa cookie hay nội dung job."
+  ],
+  "actors": [
+    {
+      "id": "client",
+      "label": "Client tenant A"
+    },
+    {
+      "id": "api",
+      "label": "API kiểm quyền"
+    },
+    {
+      "id": "session",
+      "label": "Dịch vụ phiên"
+    },
+    {
+      "id": "repo",
+      "label": "Kho job có phạm vi tenant"
+    }
+  ]
+}

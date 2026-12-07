@@ -127,6 +127,10 @@ describe("AI Office Supervisor Reaper", () => {
         }),
       })
     )
+    // closes the stage in the event stream so the Overview graph stops spinning
+    expect(mockTx.aiOfficeEvent.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ type: "run.failed" }) })
+    )
   })
 
   it("does not overwrite taskRun or task when taskRun has succeeded and task is COMPLETED", async () => {
@@ -227,6 +231,8 @@ describe("AI Office Supervisor Reaper", () => {
         },
         aiOfficeTaskRun: { findUnique: vi.fn().mockResolvedValue(null), update: vi.fn() },
         aiOfficeTask: { findUnique: vi.fn().mockResolvedValue(null) },
+        aiOfficeEvent: { create: vi.fn().mockResolvedValue({ id: BigInt(1), createdAt: new Date() }) },
+        $executeRaw: vi.fn().mockResolvedValue(1),
       }
       return {
         aiOfficeAgentRun: { findMany: vi.fn().mockResolvedValue(runs) },

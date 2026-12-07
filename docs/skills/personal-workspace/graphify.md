@@ -17,7 +17,7 @@ Chạy từ gốc repo:
 ./personal-workspace/tools/graphify.ps1 --help
 ```
 
-Wrapper tự chuyển thư mục làm việc sang `personal-workspace`, gọi Python trong môi trường riêng và trả mã thoát. Nó không tạo graph nếu chỉ xem help. Nếu chưa có môi trường sau khi clone sang máy khác, tạo venv tại vị trí trên rồi cài theo `personal-workspace/tools/graphify-requirements.txt`. Cần Python 3.11 cho bộ phiên bản đã kiểm tra trên máy này.
+Wrapper tự chuyển thư mục làm việc sang `personal-workspace`, gọi Python trong môi trường riêng và trả mã thoát. Nó không tạo graph nếu chỉ xem help. Nếu chưa có môi trường sau khi clone sang máy khác, tạo venv tại vị trí trên rồi cài theo `personal-workspace/tools/graphify-requirements.txt`. Cần Python 3.11 cho bộ phiên bản đã kiểm tra trên máy này. Trên Linux (kiểm 2026-11-21): `uv venv --python 3.11 personal-workspace/.tools/graphify/.venv`, rồi `uv pip install --python personal-workspace/.tools/graphify/.venv/bin/python -r personal-workspace/tools/graphify-requirements.txt`, chạy bằng `personal-workspace/tools/graphify.sh`. Venv và Python chép từ Windows không chạy được trên Linux.
 
 Skill, CLI và pipeline tạo graph là các phần khác nhau. Đã kiểm tra import, help và phụ thuộc của CLI; chưa chạy semantic extraction hoặc kiểm tra chất lượng một graph thực tế. Các tính năng mở rộng có thể cần extras, model/API hoặc phần mềm bổ sung; chỉ cài khi có nhu cầu tương ứng.
 

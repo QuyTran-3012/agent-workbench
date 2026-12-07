@@ -1,19 +1,256 @@
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: personal-workspace/app/Dockerfile.dev
+    args:
+      APP_DIR: "${CLAUDE_STORAGE_REPO:?set CLAUDE_STORAGE_REPO in app/.env}/personal-workspace/app"
+      HOST_UID: "${HOST_UID:-1000}"
+      HOST_GID: "${HOST_GID:-1000}"
+  image: personal-workspace-dev:local
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  working_dir: ${CLAUDE_STORAGE_REPO}/personal-workspace/app
+  volumes:
+    - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+    - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+    - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+    - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+  environment: &app-env
+    DATABASE_URL: postgresql://personal_workspace:${POSTGRES_PASSWORD:-personal_workspace}@db:5432/personal_workspace
+    DATABASE_URL_TEST: postgresql://personal_workspace:${POSTGRES_PASSWORD:-personal_workspace}@db:5432/personal_workspace_test
+    CLAUDE_STORAGE_LOCAL: ${CLAUDE_STORAGE_LOCAL}
+
 services:
+  migrate:
+    <<: *app
+    command: sh -c "npm ci && npm run db:generate && npm run db:deploy"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    <<: *app
+    # Build production lúc khởi động (khoảng 80 giây, cổng 3010 chưa mở trong lúc đó) rồi chạy next start.
+    # exec để SIGTERM tới thẳng next. Sửa code xong chạy `docker compose restart web` để build lại.
+    command: sh -c "npx next build && exec npx next start -H 0.0.0.0 -p 3010"
+    ports:
+      - "3010:3010"
+    environment:
+      <<: *app-env
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3010}
+      # Settings > Skills checks claude-plugin skills against the host plugin directory.
+      CLAUDE_PLUGINS_DIR: /host-claude-plugins
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - ${HOME}/.claude/plugins:/host-claude-plugins:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker-studio-ai:
+    <<: *app
+    # Gọi thẳng tsx (như script worker:studio-ai) để SIGTERM tới worker; qua npm thì worker bị cắt ngang khi dừng
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-ai.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-render:
+    <<: *app
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-render.ts"]
+    # Seccomp mặc định của Docker chặn sandbox Chrome ("failed to move to new namespaces").
+    # Chỉ bỏ seccomp ở service chạy Chrome; sandbox của Chrome vẫn bật (người dùng chọn 2026-11-21).
+    shm_size: "2gb"
+    security_opt: ["seccomp=unconfined"]
+    environment:
+      <<: *app-env
+      STUDIO_RENDER_CONCURRENCY: ${STUDIO_RENDER_CONCURRENCY:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-prompts:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["node_modules/.bin/tsx", "--conditions=react-server", "worker/prompts-main.ts"]
+    shm_size: "2gb"
+    security_opt: ["seccomp=unconfined"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  desktop:
+    profiles: ["muse"]
+    build:
+      context: ./docker/desktop
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    image: personal-workspace-desktop:local
+    ports:
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - x11-socket:/tmp/.X11-unix
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /tmp/.X11-unix/X99"]
+      interval: 2s
+      retries: 15
+    restart: unless-stopped
+
+  # Cổng có mật khẩu (Caddy basic auth) trước noVNC cho truy cập từ xa qua Cloudflare Tunnel.
+  # Tunnel trỏ vnc.<domain> vào http://localhost:6081, không bao giờ vào 6080.
+  vnc-gate:
+    profiles: ["muse"]
+    image: caddy:2.10.2-alpine
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      XDG_DATA_HOME: /tmp/caddy-data
+      XDG_CONFIG_HOME: /tmp/caddy-config
+    ports:
+      - "127.0.0.1:6081:6081"
+    volumes:
+      - ./docker/vnc-gate/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}/vnc-gate:/etc/caddy/auth
+    depends_on:
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-muse-session:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-muse-session.ts"]
+    shm_size: "2gb"
+    security_opt: ["seccomp=unconfined"]
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-muse-clips:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-muse-clips.ts"]
+    shm_size: "2gb"
+    security_opt: ["seccomp=unconfined"]
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  worker-main:
+    <<: *app
+    profiles: ["muse"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/main.ts"]
+    shm_size: "2gb"
+    security_opt: ["seccomp=unconfined"]
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+    volumes:
+      - ${CLAUDE_STORAGE_REPO}:${CLAUDE_STORAGE_REPO}
+      - ${CLAUDE_STORAGE_LOCAL:?set CLAUDE_STORAGE_LOCAL in app/.env}:${CLAUDE_STORAGE_LOCAL}
+      - app-node-modules:${CLAUDE_STORAGE_REPO}/personal-workspace/app/node_modules
+      - app-next:${CLAUDE_STORAGE_REPO}/personal-workspace/app/.next
+      - x11-socket:/tmp/.X11-unix
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      desktop:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  cit-voice:
+    profiles: ["tts"]
+    build:
+      context: ../services/cit-voice
+      dockerfile: ../../app/docker/cit-voice/Dockerfile
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    image: personal-workspace-cit-voice:local
+    restart: unless-stopped
+    environment:
+      HF_HOME: ${CLAUDE_STORAGE_LOCAL}/cit-voice/hf-cache
+    volumes:
+      - ${CLAUDE_STORAGE_LOCAL}/cit-voice:${CLAUDE_STORAGE_LOCAL}/cit-voice
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  worker-tts:
+    <<: *app
+    profiles: ["tts"]
+    command: ["node_modules/.bin/tsx", "--tsconfig", "tsconfig.worker.json", "worker/studio-tts.ts"]
+    network_mode: "service:cit-voice"
+    environment:
+      <<: *app-env
+      CIT_TTS_URL: http://127.0.0.1:8001
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cit-voice:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
   db:
     image: postgres:17
+    restart: unless-stopped
+    ports: ["127.0.0.1:5433:5432"]
     environment:
       POSTGRES_USER: personal_workspace
-      # shortcut: mật khẩu mặc định chỉ dùng local, db không mở cổng ra host; đặt POSTGRES_PASSWORD trước khi deploy thật.
+      # Cổng chỉ bind vào 127.0.0.1, mật khẩu mặc định chỉ dùng cho môi trường local.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-personal_workspace}
       POSTGRES_DB: personal_workspace
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U personal_workspace"]
       interval: 2s
       retries: 30
 
-  web:
+  web-prod:
+    profiles: ["prod"]
     build: .
     ports:
       - "3000:3000"
@@ -26,12 +263,9 @@ services:
       db:
         condition: service_healthy
 
-  # Ghi chú vận hành Docker cho Prompt Worker (T7):
-  # Hiện tại Dockerfile và compose chỉ phục vụ Next.js web + PostgreSQL.
-  # Prompt Worker chạy crawler phụ thuộc Python 3.12, venv, Playwright Chromium dependencies
-  # (libnss3, libatk-bridge, etc.) và kho media mount chung với web.
-  # Trong môi trường hiện tại, Prompt Worker được thiết kế chạy Native qua 'npm run worker:prompts'.
-  # Kế hoạch container hóa worker sẽ được triển khai khi có Dockerfile multi-stage riêng.
-
 volumes:
   db-data:
+  app-node-modules:
+  app-next:
+  x11-socket:
+

@@ -1,0 +1,190 @@
+{
+  "labId": "lesson-61-dialog-keyboard-focus",
+  "lessonId": "61",
+  "title": "Giữ và trả focus trong dialog xóa",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Từ case dialog xác nhận xóa và bài kiểm thử bàn phím của bài 61. Đây là mô hình JS hữu hạn của focus trap, không phải thư viện DOM production hay phép kiểm a11y tự động hoàn chỉnh. Giả sử hai control luôn hiển thị, không disabled, trigger không bị tháo. Scroll lock và screen reader còn cần kiểm riêng.",
+  "panels": [
+    {
+      "id": "focus",
+      "label": "Phần tử có focus",
+      "kind": "value"
+    },
+    {
+      "id": "modal",
+      "label": "Trạng thái modal",
+      "kind": "kv"
+    },
+    {
+      "id": "order",
+      "label": "Thứ tự control trong trap",
+      "kind": "list"
+    }
+  ],
+  "code": {
+    "language": "javascript",
+    "source": "const trigger = \"delete-task\";\nconst controls = [\"cancel\", \"confirm\"];\nlet focus = trigger, open = false, inert = false;\nfunction show() { open = true; inert = true; focus = controls[0]; }\nfunction tab(shift = false) {\n  if (!open) return;\n  const delta = shift ? -1 : 1;\n  focus = controls[(controls.indexOf(focus) + delta + controls.length) % controls.length];\n}\nfunction escape() { open = false; inert = false; focus = trigger; }\nconsole.log(\"focus=\" + focus);\nshow(); console.log(`open=${open} inert=${inert} focus=${focus}`);\ntab(); console.log(\"focus=\" + focus);\ntab(); console.log(\"focus=\" + focus);\ntab(true); console.log(\"focus=\" + focus);\nescape(); console.log(`open=${open} inert=${inert} focus=${focus}`);",
+    "highlight": {
+      "1": [
+        1,
+        2,
+        3,
+        11
+      ],
+      "2": [
+        4,
+        12
+      ],
+      "3": [
+        5,
+        6,
+        7,
+        8,
+        13
+      ],
+      "4": [
+        8,
+        14
+      ],
+      "5": [
+        7,
+        8,
+        15
+      ],
+      "6": [
+        10,
+        16
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Nút xóa đang có focus trước khi mở modal. Trigger vẫn tồn tại trong toàn bộ fixture.",
+      "panels": {
+        "focus": "delete-task",
+        "modal": {
+          "open": "false",
+          "background inert": "false"
+        },
+        "order": []
+      },
+      "console": [
+        "focus=delete-task"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Mở dialog xác nhận xóa, lưu trigger để trả focus, làm nền inert và đưa focus vào nút Hủy. Mô hình giả định dialog đã có tên truy cập.",
+      "panels": {
+        "focus": "cancel",
+        "modal": {
+          "open": "true",
+          "background inert": "true"
+        },
+        "order": [
+          "cancel",
+          "confirm"
+        ]
+      },
+      "console": [
+        "open=true inert=true focus=cancel"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Bấm Tab từ Hủy chuyển tới Xác nhận; thứ tự tab chỉ gồm hai control đang bật trong dialog.",
+      "panels": {
+        "focus": "confirm",
+        "modal": {
+          "open": "true",
+          "background inert": "true"
+        },
+        "order": [
+          "cancel",
+          "confirm"
+        ]
+      },
+      "console": [
+        "focus=confirm"
+      ],
+      "predict": {
+        "question": "Bấm Tab thêm một lần từ confirm sẽ đưa focus đi đâu?",
+        "choices": [
+          "Nút điều hướng ở nền",
+          "cancel trong dialog",
+          "Thanh địa chỉ trình duyệt"
+        ],
+        "answer": 1,
+        "explanation": "Trap giới hạn vòng hai control nên từ confirm quay về cancel. Nền inert không tham gia tương tác; chuyển tới chrome trình duyệt không phải nhánh của mô hình này."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Bấm Tab ở control cuối quay về Hủy. Focus không thoát sang nội dung nền.",
+      "panels": {
+        "focus": "cancel",
+        "modal": {
+          "open": "true",
+          "background inert": "true"
+        },
+        "order": [
+          "cancel",
+          "confirm"
+        ]
+      },
+      "console": [
+        "focus=cancel"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Bấm Shift+Tab từ Hủy quay về Xác nhận; vòng focus hoạt động cả hai chiều.",
+      "panels": {
+        "focus": "confirm",
+        "modal": {
+          "open": "true",
+          "background inert": "true"
+        },
+        "order": [
+          "cancel",
+          "confirm"
+        ]
+      },
+      "console": [
+        "focus=confirm"
+      ],
+      "predict": {
+        "question": "Escape cần để lại trạng thái nào trong fixture này?",
+        "choices": [
+          "Dialog đóng, nền hết inert, focus ở delete-task",
+          "Dialog đóng nhưng focus vẫn ở confirm",
+          "Dialog mở, chỉ bỏ focus trap"
+        ],
+        "answer": 0,
+        "explanation": "Escape đóng modal và trả focus tới trigger còn tồn tại. Giữ focus trong dialog đã đóng hoặc mở nền khi modal còn mở đều phá luồng bàn phím."
+      }
+    },
+    {
+      "seq": 6,
+      "note": "Escape đóng dialog, bỏ inert khỏi nền và trả focus về nút đã kích hoạt. Nếu trigger bị xóa thật, implementation phải chọn đích thay thế hợp lý.",
+      "panels": {
+        "focus": "delete-task",
+        "modal": {
+          "open": "false",
+          "background inert": "false"
+        },
+        "order": []
+      },
+      "console": [
+        "open=false inert=false focus=delete-task"
+      ]
+    }
+  ],
+  "assertions": [
+    "Tab và Shift+Tab tuần hoàn giữa cancel và confirm khi modal mở.",
+    "Nền inert trong thời gian modal mở và không nhận focus.",
+    "Escape đóng dialog, phục hồi nền và trả focus về trigger còn tồn tại."
+  ]
+}

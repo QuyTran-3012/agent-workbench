@@ -1,0 +1,236 @@
+{
+  "labId": "lesson-14-workflow-version-conflict",
+  "lessonId": "14",
+  "title": "Hai người sửa workflow: ngăn lost update",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Case lost updates bài 14: A và B cùng mở workflow version 8; expectedVersion bảo vệ thay đổi đã commit. Thông điệp mô tả giao thức, console là access/audit log giả lập; backend kiểm quyền mỗi request.",
+  "actors": [
+    {
+      "id": "a",
+      "label": "Người sửa A"
+    },
+    {
+      "id": "b",
+      "label": "Người sửa B"
+    },
+    {
+      "id": "api",
+      "label": "API workflow"
+    },
+    {
+      "id": "store",
+      "label": "Kho phiên bản workflow"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "note": "A tải workflow trước khi sửa tên.",
+      "message": {
+        "from": "a",
+        "to": "api",
+        "label": "Đọc workflow 42",
+        "kind": "request"
+      },
+      "console": [
+        "GET /workflows/42 client=A"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "A nhận name=Draft, timeout 30 và version 8.",
+      "message": {
+        "from": "api",
+        "to": "a",
+        "label": "Snapshot version 8",
+        "kind": "response"
+      },
+      "console": [
+        "200 client=A version=8 name=Draft timeout=30"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "B mở cùng workflow trước khi A lưu nên chưa thấy thay đổi nào của A.",
+      "message": {
+        "from": "b",
+        "to": "api",
+        "label": "Đọc workflow 42",
+        "kind": "request"
+      },
+      "console": [
+        "GET /workflows/42 client=B"
+      ]
+    },
+    {
+      "seq": 4,
+      "note": "B cũng giữ version 8. A định đổi tên thành Launch; B định tăng timeout lên 60.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "Snapshot version 8",
+        "kind": "response"
+      },
+      "console": [
+        "200 client=B version=8 name=Draft timeout=30"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "A gửi patch tên kèm expectedVersion 8. Backend kiểm quyền tài nguyên trước khi cập nhật.",
+      "message": {
+        "from": "a",
+        "to": "api",
+        "label": "Lưu tên với expectedVersion 8",
+        "kind": "request"
+      },
+      "console": [
+        "PATCH /workflows/42 client=A expectedVersion=8 name=Launch"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Compare-and-swap nguyên tử khớp version 8: cập nhật tên và tăng version lên 9 trong cùng thao tác.",
+      "message": {
+        "from": "api",
+        "to": "store",
+        "label": "Ghi nếu version bằng 8",
+        "kind": "request"
+      },
+      "console": [
+        "CAS workflow=42 expected=8 actual=8 result=updated"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "A nhận thành công; dữ liệu bền vững là name=Launch, timeout 30, version 9.",
+      "message": {
+        "from": "api",
+        "to": "a",
+        "label": "Thành công version 9",
+        "kind": "response"
+      },
+      "console": [
+        "200 client=A version=9"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "B gửi expectedVersion 8 từ snapshot cũ. Sửa trường khác vẫn phải kiểm tra phiên bản.",
+      "message": {
+        "from": "b",
+        "to": "api",
+        "label": "Lưu timeout với expectedVersion 8",
+        "kind": "request"
+      },
+      "console": [
+        "PATCH /workflows/42 client=B expectedVersion=8 timeout=60"
+      ],
+      "predict": {
+        "question": "B gửi version 8 nhưng A đã lưu version 9. API phải làm gì?",
+        "choices": [
+          "Ghi lại snapshot Draft của B",
+          "Trả 409 và giữ dữ liệu version 9",
+          "Coi là request trùng và trả 200"
+        ],
+        "answer": 1,
+        "explanation": "CAS yêu cầu expectedVersion khớp version hiện tại nên 8 khác 9 phải từ chối. Ghi snapshot cũ có thể làm mất cập nhật của A; đây là xung đột phiên bản, không phải request trùng."
+      }
+    },
+    {
+      "seq": 9,
+      "note": "Kho thấy actualVersion 9 nên cập nhật 0 hàng. API đã xác định tài nguyên tồn tại và B có quyền, phân biệt conflict với not-found.",
+      "message": {
+        "from": "api",
+        "to": "store",
+        "label": "Kiểm tra version 8",
+        "kind": "request"
+      },
+      "console": [
+        "CAS workflow=42 expected=8 actual=9 result=conflict"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "API trả conflict, giữ nguyên tên Launch và timeout 30; không ghi đè snapshot cũ của B.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "409: cần tải lại và hợp nhất",
+        "kind": "error"
+      },
+      "console": [
+        "409 client=B code=VERSION_CONFLICT currentVersion=9"
+      ]
+    },
+    {
+      "seq": 11,
+      "note": "B yêu cầu tải lại để review các thay đổi đã commit. Reload không khóa workflow đối với writer khác.",
+      "message": {
+        "from": "b",
+        "to": "api",
+        "label": "Yêu cầu snapshot mới",
+        "kind": "request"
+      },
+      "console": [
+        "GET /workflows/42 client=B"
+      ]
+    },
+    {
+      "seq": 12,
+      "note": "B thấy tên Launch, chọn giữ thay đổi của A và chỉ áp dụng timeout 60 khi xác nhận hợp nhất.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "Snapshot version 9",
+        "kind": "response"
+      },
+      "console": [
+        "200 client=B version=9 name=Launch timeout=30"
+      ],
+      "predict": {
+        "question": "B đã reload version 9 và chọn giữ tên Launch. Lần lưu tiếp cần gì?",
+        "choices": [
+          "Không cần version nữa",
+          "Dùng lại expectedVersion 8",
+          "expectedVersion 9 và CAS lần nữa"
+        ],
+        "answer": 2,
+        "explanation": "Reload chỉ lấy snapshot, không khóa writer khác. Vì thế lần ghi hợp nhất vẫn cần CAS với 9; version 8 chắc chắn tiếp tục conflict."
+      }
+    },
+    {
+      "seq": 13,
+      "note": "B gửi patch timeout 60 với expectedVersion 9. Backend kiểm tra nguyên tử lần nữa; lần này thành công. Nếu writer khác chen vào thì phải conflict lại.",
+      "message": {
+        "from": "b",
+        "to": "api",
+        "label": "Xác nhận hợp nhất với version 9",
+        "kind": "request"
+      },
+      "console": [
+        "PATCH /workflows/42 client=B expectedVersion=9 timeout=60",
+        "CAS workflow=42 expected=9 actual=9 result=updated"
+      ]
+    },
+    {
+      "seq": 14,
+      "note": "Cả hai ý định được giữ: tên Launch của A, timeout 60 của B; version cuối là 10.",
+      "message": {
+        "from": "api",
+        "to": "b",
+        "label": "Thành công version 10",
+        "kind": "response"
+      },
+      "console": [
+        "200 client=B version=10 name=Launch timeout=60"
+      ]
+    }
+  ],
+  "assertions": [
+    "A và B cùng mở version 8; chỉ CAS đầu tiên được ghi thành version 9.",
+    "Request stale của B nhận 409 và không làm mất tên Launch của A.",
+    "B reload, review hợp nhất và CAS version 9; kết quả cuối là Launch, timeout 60, version 10."
+  ]
+}

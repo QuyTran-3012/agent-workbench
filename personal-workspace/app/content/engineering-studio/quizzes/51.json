@@ -1,0 +1,257 @@
+{
+  "lessonId": "51",
+  "title": "Ôn tập: Phần 5: Cache, hàng đợi và sự kiện",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: mô hình cache đứng cạnh, nạp khi cần",
+      "accepted": [
+        "cache-aside pattern",
+        "cache-aside",
+        "cache aside",
+        "lazy loading",
+        "cache-aside pattern (lazy loading)"
+      ],
+      "explanation": "Cache-aside đọc cache trước rồi tải từ DB khi miss và nạp lại cache. Đừng nhầm với write-through, nơi đường ghi cập nhật cache đồng bộ theo thiết kế.",
+      "id": "51-q01"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: dồn tải do hot key hết hạn đồng loạt",
+      "accepted": [
+        "cache stampede"
+      ],
+      "explanation": "Cache stampede xảy ra khi nhiều request cùng nạp lại dữ liệu đã hết hạn. Nó khác cache miss đơn lẻ và thường cần single-flight hoặc khóa cho một hot key.",
+      "id": "51-q02"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: đám request đồng loạt tranh tài nguyên",
+      "accepted": [
+        "thundering herd"
+      ],
+      "explanation": "Thundering herd mô tả nhiều request cùng tràn đến khi một điều kiện thay đổi, chẳng hạn cache hết hạn. Chỉ tăng TTL không giải quyết mọi lần dồn tải, nhất là khi nhiều khóa vẫn hết hạn cùng lúc.",
+      "id": "51-q03"
+    },
+    {
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh: mẫu hộp thư giao dịch",
+      "accepted": [
+        "transactional outbox pattern",
+        "transactional outbox",
+        "outbox pattern"
+      ],
+      "explanation": "Transactional outbox lưu thay đổi nghiệp vụ và sự kiện trong cùng transaction DB. Relay vẫn có thể gửi lại nên consumer cần idempotent, không được coi outbox là exactly-once toàn hệ thống.",
+      "id": "51-q04"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một message thường được đưa vào DLQ khi nào?",
+      "choices": [
+        "Theo policy sau số lần xử lý lỗi tối đa hoặc lỗi không thể xử lý",
+        "Ngay sau mọi lần xử lý thành công",
+        "Khi cache hit",
+        "Trước khi từng được consumer đọc trong mọi trường hợp"
+      ],
+      "answer": 0,
+      "explanation": "DLQ cô lập message không xử lý được để điều tra hoặc replay theo policy. Nó không phải nơi cất kết quả thành công hay cách bỏ lỗi không cần theo dõi.",
+      "id": "51-q05"
+    },
+    {
+      "kind": "single",
+      "prompt": "Worker render bị OOM và mất tiến trình. Hệ thống phát hiện thế nào?",
+      "choices": [
+        "Không có cách phát hiện nếu không dùng Kafka",
+        "Heartbeat ngừng và lease hết hạn để cơ chế thu hồi nhận ra job mồ côi",
+        "Chỉ chờ client bấm refresh",
+        "Luôn coi job hoàn thành"
+      ],
+      "answer": 1,
+      "explanation": "Heartbeat/lease cho phép nhận biết worker không còn giữ quyền xử lý. OOM không nhất thiết gửi được thông báo lỗi nên phải có phát hiện từ bên ngoài.",
+      "id": "51-q06"
+    },
+    {
+      "kind": "single",
+      "prompt": "Sau khi thu hồi job từ worker crash, cần gì trước khi chạy lại?",
+      "choices": [
+        "Coi mọi file đã tạo là chưa tồn tại",
+        "Chạy đồng thời không cần claim",
+        "Retry có giới hạn và bảo vệ idempotency/tác dụng đã thực hiện",
+        "Xóa mọi lịch sử rồi chạy vô hạn"
+      ],
+      "answer": 2,
+      "explanation": "Worker có thể đã tạo một phần tác dụng trước khi chết. Retry phải xem trạng thái và tránh lặp tác dụng, không chỉ đưa job về queued.",
+      "id": "51-q07"
+    },
+    {
+      "kind": "single",
+      "prompt": "Tại sao gửi Kafka trước commit DB có thể tạo phantom event?",
+      "choices": [
+        "Kafka tự commit DB thay ứng dụng",
+        "Message luôn bị thu hồi khi SQL rollback",
+        "Consumer chỉ chạy sau khi DB chắc chắn commit",
+        "Transaction có thể rollback nhưng message đã được consumer thấy"
+      ],
+      "answer": 3,
+      "explanation": "Publish và transaction DB là hai hệ thống riêng nên rollback không thu hồi message đã phát. Outbox cùng transaction giúp ràng buộc dữ liệu và ý định gửi.",
+      "id": "51-q08"
+    },
+    {
+      "kind": "single",
+      "prompt": "Outbox relay gửi thành công rồi crash trước khi đánh dấu đã gửi: điều gì có thể xảy ra?",
+      "choices": [
+        "Sự kiện được gửi lại sau khởi động nên consumer phải khử trùng",
+        "Sự kiện chắc chắn chỉ đến đúng một lần",
+        "DB tự hủy tác dụng consumer",
+        "Không cần lưu event ID"
+      ],
+      "answer": 0,
+      "explanation": "Relay có khoảng trống giữa publish và cập nhật trạng thái nên có thể phát lặp. Event ID và consumer idempotent xử lý tính at-least-once này.",
+      "id": "51-q09"
+    },
+    {
+      "kind": "single",
+      "prompt": "Một consumer idempotent đạt điều gì?",
+      "choices": [
+        "Bỏ qua mọi message sau lần đầu bất kể ID",
+        "Nhiều lần nhận cùng sự kiện không tạo thêm tác dụng nghiệp vụ",
+        "Broker không bao giờ giao trùng",
+        "Không cần transaction cục bộ"
+      ],
+      "answer": 1,
+      "explanation": "Idempotency giới hạn tác dụng của cùng thao tác lặp, thường nhờ khóa duy nhất hoặc ghi nhận event ID. Nó không thay đổi lời hứa giao tin của broker.",
+      "id": "51-q10"
+    },
+    {
+      "kind": "single",
+      "prompt": "Đối với một hot key hết hạn, cách nào trực tiếp giảm nhiều lượt nạp DB song song?",
+      "choices": [
+        "Gửi mọi miss vào DB ngay",
+        "Cho TTL tất cả key bằng nhau",
+        "Single-flight hoặc mutex có cơ chế sở hữu và timeout phù hợp",
+        "Chỉ đổi màu giao diện"
+      ],
+      "answer": 2,
+      "explanation": "Single-flight cho phép một tác vụ nạp lại trong khi các tác vụ khác đợi hoặc dùng stale theo policy. Jitter chủ yếu phân tán thời điểm hết hạn giữa nhiều key.",
+      "id": "51-q11"
+    },
+    {
+      "kind": "single",
+      "prompt": "Thêm jitter vào TTL có tác dụng chính gì?",
+      "choices": [
+        "Làm mọi key có cùng deadline",
+        "Bảo đảm dữ liệu luôn mới tuyệt đối",
+        "Thay thế authorization",
+        "Phân tán thời điểm nhiều khóa hết hạn"
+      ],
+      "answer": 3,
+      "explanation": "TTL lệch nhau giảm dồn tải giữa các khóa hết hạn cùng lúc. Nó không tự bảo đảm chỉ một request nạp lại cùng một hot key.",
+      "id": "51-q12"
+    },
+    {
+      "kind": "single",
+      "prompt": "Thiết kế API cho render kéo dài nên phản hồi thế nào?",
+      "choices": [
+        "202 Accepted cùng job ID rồi theo dõi tiến độ riêng",
+        "200 và khẳng định render xong ngay khi xếp hàng",
+        "Giữ HTTP vô hạn mà không xét timeout",
+        "Không cho người dùng biết job ID"
+      ],
+      "answer": 0,
+      "explanation": "202 xác nhận tiếp nhận, không khẳng định tác vụ đã hoàn tất. Job ID cho phép polling/SSE/WebSocket và xử lý UX khi request ban đầu kết thúc.",
+      "id": "51-q13"
+    },
+    {
+      "kind": "single",
+      "prompt": "Retry with exponential backoff + jitter nhằm điều gì?",
+      "choices": [
+        "Bảo đảm thành công dù token bị thu hồi",
+        "Giãn lần thử và giảm nhiều worker thử lại đồng thời",
+        "Thử vô hạn không giới hạn",
+        "Xóa mọi lỗi nghiệp vụ"
+      ],
+      "answer": 1,
+      "explanation": "Backoff giảm áp lực khi phụ thuộc lỗi, jitter tránh nhịp retry đồng loạt. Lỗi vĩnh viễn cần xử lý riêng thay vì chỉ lặp chậm hơn.",
+      "id": "51-q14"
+    },
+    {
+      "kind": "single",
+      "prompt": "Chính sách invalidation cần xem xét điều gì khi dữ liệu nguồn đổi?",
+      "choices": [
+        "Chỉ tăng TTL lên một năm",
+        "Không cần quan tâm thứ tự đọc và ghi",
+        "Xóa/cập nhật key liên quan và chấp nhận cửa sổ stale rõ ràng",
+        "Cache tự biết mọi thay đổi DB"
+      ],
+      "answer": 2,
+      "explanation": "Cache-aside đòi hỏi phối hợp đường ghi và invalidation, có thể có race nên cần chính sách nhất quán phù hợp. TTL không làm dữ liệu luôn mới ngay sau ghi.",
+      "id": "51-q15"
+    },
+    {
+      "kind": "single",
+      "prompt": "RabbitMQ và Kafka nên được lựa chọn theo tiêu chí nào?",
+      "choices": [
+        "Tên công nghệ nào mới hơn",
+        "Luôn dùng cả hai",
+        "Kafka khiến mọi consumer exactly-once",
+        "Nhu cầu routing, lưu log/replay, throughput và khả năng vận hành"
+      ],
+      "answer": 3,
+      "explanation": "Broker và streaming log có cách lưu/tiêu thụ khác nhau. So yêu cầu thực tế thay vì suy từ nhãn công nghệ ra bảo đảm tác dụng đúng một lần.",
+      "id": "51-q16"
+    },
+    {
+      "kind": "single",
+      "prompt": "Mốc heartbeat 10 giây và tối đa 3 retry trong bài là gì?",
+      "choices": [
+        "Tham số thiết kế cần xét thời gian job, lease và UX",
+        "Giới hạn bắt buộc của HTTP",
+        "Bảo đảm phát hiện crash tức thì",
+        "Chuẩn cố định cho mọi worker"
+      ],
+      "answer": 0,
+      "explanation": "Các mốc này minh họa một cấu hình; phải phù hợp lease và chi phí false recovery. Không thể coi 10 giây là giới hạn giao thức cho tác vụ dài.",
+      "id": "51-q17"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng ở thì hiện tại đơn.",
+      "choices": [
+        "The worker are process a message.",
+        "The worker processes a message.",
+        "The worker process a message.",
+        "The worker processing a message."
+      ],
+      "answer": 1,
+      "explanation": "Chủ ngữ số ít The worker cần động từ processes ở hiện tại đơn. Dùng process không có s hoặc V-ing đứng một mình là sai.",
+      "id": "51-q18"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng với động từ khuyết thiếu should.",
+      "choices": [
+        "Outbox events should checked.",
+        "Outbox events should be checks.",
+        "Outbox events should be checked.",
+        "Outbox events should are checked."
+      ],
+      "answer": 2,
+      "explanation": "Cấu trúc bị động sau should là should + be + past participle, ở đây là checked. Không dùng are sau should hoặc bỏ be.",
+      "id": "51-q19"
+    },
+    {
+      "kind": "grammar",
+      "prompt": "Chọn câu đúng theo mẫu If + hiện tại đơn, S + can + động từ nguyên mẫu.",
+      "choices": [
+        "If a worker fails, we can retries the request.",
+        "If a worker fails, we can to retry the request.",
+        "If a worker fails, we can retrying the request.",
+        "If a worker fails, we can retry the request."
+      ],
+      "answer": 3,
+      "explanation": "Sau can phải dùng động từ nguyên mẫu không to: retry. Retries, to retry và retrying đều sai trong vị trí này.",
+      "id": "51-q20"
+    }
+  ]
+}

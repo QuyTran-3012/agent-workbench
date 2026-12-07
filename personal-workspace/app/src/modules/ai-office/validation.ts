@@ -1,4 +1,12 @@
 import { z } from "zod"
+import { EXECUTION_STAGES } from "./adapters/types"
+import {
+  AgentExtraCheckInputSchema,
+  AgentHandoffSupplySchema,
+  HandoffChangeItemSchema,
+  HandoffManifestV2Schema,
+  LegacyHandoffV1Schema,
+} from "./handoff-contract"
 import {
   APPROVAL_ACTIONS,
   APPROVAL_SCOPES,
@@ -78,6 +86,14 @@ export const TaskDependencySchema = z.object({
   taskId: z.string().min(1),
   dependsOnTaskId: z.string().min(1),
 })
+
+export const DependencyMapItemSchema = z.object({
+  task: z.string().min(1, "Task key is required"),
+  dependsOn: z.array(z.string().min(1, "Dependency task key is required")),
+})
+
+export const DependencyMapSchema = z.array(DependencyMapItemSchema)
+export type DependencyMapItem = z.infer<typeof DependencyMapItemSchema>
 
 export const ApprovalInputSchema = z.object({
   scope: z.enum(APPROVAL_SCOPES),
@@ -159,14 +175,23 @@ export const TaskContractSchema = z.object({
   allowedPaths: z.array(z.string()),
 })
 
-/** handoff.json written by the agent; hashes are re-verified against the files. */
+/** Legacy V1 handoff.json written by the agent; hashes are re-verified against the files. */
 export const HandoffFileSchema = z.object({
+  schemaVersion: z.literal(1).optional(),
   fromRole: z.string().min(1),
   toRole: z.string().min(1),
   artifacts: z.array(ArtifactReferenceSchema),
   claimedChecks: z.record(z.string(), z.unknown()).default({}),
+  changes: z.array(HandoffChangeItemSchema).max(200).optional(),
+  remainingRisks: z.array(z.string().min(1).max(1000)).max(50).optional(),
+  blockers: z.array(z.string().min(1).max(1000)).max(50).optional(),
+  nextStep: z.string().max(1000).nullable().optional(),
+  extraChecks: z.array(AgentExtraCheckInputSchema).max(50).optional(),
 })
 export type HandoffFile = z.infer<typeof HandoffFileSchema>
+
+export { AgentHandoffSupplySchema, HandoffManifestV2Schema, LegacyHandoffV1Schema }
+export const HandoffContractV2Schema = HandoffManifestV2Schema
 
 export const TaskTransitionInputSchema = z.object({
   taskId: z.string().min(1),
@@ -183,6 +208,9 @@ export const TaskTransitionInputSchema = z.object({
 export const MAX_TASKS_JSON_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
 export const MAX_TASKS_PER_PLAN = 50
 
+const TaskMetadataListSchema = z.array(z.string().trim().min(1).max(80)).max(32)
+  .transform((values) => [...new Set(values.map((value) => value.toLowerCase()))])
+
 export const TaskPlanItemSchema = z.object({
   key: z
     .string()
@@ -195,6 +223,9 @@ export const TaskPlanItemSchema = z.object({
   dependencies: z
     .array(z.string().regex(/^TASK-\d+$/i, "Dependency must match TASK-<n> format"))
     .default([]),
+  externalDependencies: z
+    .array(z.string().regex(/^TASK-\d+$/i, "External dependency must match TASK-<n> format"))
+    .default([]),
   inputs: z.array(z.string()).default([]),
   outputs: z.array(z.string()).default([]),
   skills: z.array(z.string()).default([]),
@@ -202,8 +233,24 @@ export const TaskPlanItemSchema = z.object({
   description: z.string().optional().nullable(),
   allowedFiles: z.array(z.string()).default([]),
   verification: z.array(z.string()).default([]),
+  // Keys must be real stage IDs: a typo like "Implementation" would otherwise be ignored silently.
+  stageContext: z.partialRecord(z.enum(EXECUTION_STAGES), z.object({
+    documents: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.(md|json)$/)).max(8).default([]),
+  })).optional(),
+  verificationScripts: z.object({
+    appDir: z.string().min(1).max(240),
+    scripts: z.array(z.enum(["lint", "typecheck", "test", "build"])).min(1).max(4),
+  }).optional(),
+  browserQa: z.object({
+    appDir: z.string().min(1).max(240),
+    routes: z.array(z.string().regex(/^\/(?!\/)[^\s\\]*$/)).min(1).max(8),
+  }).optional(),
   workflow: z.string().min(1).optional(),
   requiresUi: z.boolean().optional(),
+  touchesBackend: z.boolean().optional(),
+  tags: TaskMetadataListSchema.optional(),
+  productCases: TaskMetadataListSchema.optional(),
+  risk: z.enum(["low", "medium", "high"]).default("medium"),
   workflowReason: z.string().max(500).optional(),
 })
 
@@ -276,6 +323,19 @@ export const TasksJsonSchema = z
             code: "custom",
             path: [i, "dependencies", j],
             message: `Task '${task.key}' depends on non-existent task '${depKey}'`,
+          })
+        }
+      }
+
+      for (let j = 0; j < task.externalDependencies.length; j++) {
+        const extKey = task.externalDependencies[j]
+        const normExt = extKey.toUpperCase()
+
+        if (keyMap.has(normExt)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [i, "externalDependencies", j],
+            message: `Task '${task.key}' lists '${extKey}' in externalDependencies, which belongs to the same plan (use dependencies)`,
           })
         }
       }
@@ -361,7 +421,16 @@ export function parseAndValidateTasksJson(
 
   const result = TasksJsonSchema.safeParse(parsed)
   if (!result.success) {
-    const errorDetails = result.error.issues
+    // tasks.json accepts an array or { tasks: [...] }, so zod reports one opaque "root: Invalid input" for the union.
+    // Show the real problems of the closest alternative (the array form unless the file is an object).
+    const flatten = (issues: z.core.$ZodIssue[]): z.core.$ZodIssue[] =>
+      issues.flatMap((issue) => {
+        if (issue.code !== "invalid_union") return [issue]
+        const branches = (issue as unknown as { errors: z.core.$ZodIssue[][] }).errors
+        const preferred = Array.isArray(parsed) ? branches[0] : branches[branches.length - 1]
+        return flatten(preferred ?? [])
+      })
+    const errorDetails = flatten(result.error.issues)
       .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
       .join("; ")
     throw new TasksJsonValidationError(`tasks.json validation failed: ${errorDetails}`, result.error.issues)

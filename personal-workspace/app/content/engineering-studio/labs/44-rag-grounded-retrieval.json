@@ -1,0 +1,301 @@
+{
+  "labId": "lesson-44-rag-grounded-retrieval",
+  "lessonId": "44",
+  "title": "Từ truy hồi bài học tới câu trả lời có nguồn",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Mô hình trợ lý hỏi đáp theo Markdown của bài 44. Các điểm similarity/rerank là fixture, không phải embedding thật. Theo dõi metadata phiên bản, lọc quyền trước truy hồi, khử chunk trùng và kiểm chứng citation. Mã giả dùng các adapter minh họa; lab không gọi mô hình hay vector database.",
+  "panels": [
+    {
+      "id": "query",
+      "label": "Truy vấn và phiên bản",
+      "kind": "kv"
+    },
+    {
+      "id": "candidates",
+      "label": "Ứng viên trong phạm vi được phép",
+      "kind": "list"
+    },
+    {
+      "id": "context",
+      "label": "Ngữ cảnh kèm nguồn",
+      "kind": "list"
+    },
+    {
+      "id": "answer",
+      "label": "Kết quả kiểm chứng",
+      "kind": "value"
+    }
+  ],
+  "code": {
+    "language": "text",
+    "source": "scope = authorize(user, corpus)\nqueryVector = embed(question, model=\"embed-v2\")\ncandidates = hybridSearch(queryVector, question, filter=scope + activeVersion)\ncandidates = deduplicateByChunkId(candidates)\nranked = rerank(question, candidates)\ncontext = selectWithinBudget(ranked, tokens=600)\ndraft = generate(question, context, requireCitations=true)\nverified = checkClaimsAgainstCitedChunks(draft, context)\nif not verified: draft = regenerateSupportedClaimsOnly(context)\nreturn groundedAnswer(draft, sourceVersion=activeVersion)",
+    "highlight": {
+      "1": [
+        1,
+        2
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        5
+      ],
+      "5": [
+        6
+      ],
+      "6": [
+        7
+      ],
+      "7": [
+        8
+      ],
+      "8": [
+        9
+      ],
+      "9": [
+        10
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Xác định quyền và chốt phiên bản corpus/model trước truy hồi; dữ liệu ngoài phạm vi không được đưa vào tập tìm kiếm.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [],
+        "context": [],
+        "answer": "Chưa sinh đáp án"
+      },
+      "console": [
+        "rag run=rag-44 scope=authorized model=embed-v2 corpus=course-v3"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Hybrid search trên đúng model/corpus trả bốn hit; chunk cũ hoặc ngoài phạm vi đã bị filter. Điểm cao chỉ nói độ liên quan theo bộ tìm, chưa bảo đảm chứa bằng chứng.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-a: similarity=0.95; nói về chunking",
+          "44-b: similarity=0.88; nói về không gian embedding",
+          "44-b: hit trùng từ nhánh từ khóa",
+          "44-c: similarity=0.81; nói về reindex"
+        ],
+        "context": [],
+        "answer": "Chưa sinh đáp án"
+      },
+      "console": [
+        "retrieve run=rag-44 hits=4 filtered_scope=true"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Khử hit trùng bằng ID ổn định để một chunk không chiếm hai vị trí trong context.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-a: similarity=0.95",
+          "44-b: similarity=0.88",
+          "44-c: similarity=0.81"
+        ],
+        "context": [],
+        "answer": "Chưa sinh đáp án"
+      },
+      "console": [
+        "retrieve run=rag-44 unique_chunks=3"
+      ],
+      "predict": {
+        "question": "Chunk a có similarity cao nhất nhưng chỉ nói chunking. Bước rerank nên ưu tiên gì?",
+        "choices": [
+          "Luôn giữ a ở đầu vì similarity cao nhất",
+          "Độ liên quan tới câu hỏi reindex và bằng chứng cụ thể",
+          "Chunk nào dài nhất"
+        ],
+        "answer": 1,
+        "explanation": "Similarity là tín hiệu truy hồi, không phải đáp án. Rerank xét truy vấn cụ thể nên b,c chứa cơ chế đổi model phù hợp hơn; độ dài không bảo đảm liên quan."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Reranker đánh giá lại theo câu hỏi cụ thể và đưa b,c lên đầu. Điểm rerank không phải xác suất câu trả lời đúng.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b: rerank=0.96",
+          "44-c: rerank=0.93",
+          "44-a: rerank=0.31"
+        ],
+        "context": [],
+        "answer": "Chưa sinh đáp án"
+      },
+      "console": [
+        "rerank run=rag-44 order=44-b,44-c,44-a"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Chọn b và c trong ngân sách 600 token. Mỗi chunk giữ lesson, section và version; chunk a ít liên quan bị bỏ.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b",
+          "44-c",
+          "44-a"
+        ],
+        "context": [
+          "44-b@course-v3 → bài 44 §2: embedding cùng model mới so sánh có nghĩa",
+          "44-c@course-v3 → bài 44 case 02: đổi model cần tạo lại index"
+        ],
+        "answer": "Chưa sinh đáp án"
+      },
+      "console": [
+        "context run=rag-44 chunks=2 tokens=420 budget=600"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Bản nháp trích b,c nhưng thêm khẳng định reindex luôn tăng tốc 10 lần. Có citation về chủ đề không đủ chứng minh mọi mệnh đề.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b",
+          "44-c",
+          "44-a"
+        ],
+        "context": [
+          "44-b@course-v3 → cùng không gian embedding",
+          "44-c@course-v3 → tạo lại index khi đổi model"
+        ],
+        "answer": "Bản nháp: cần reindex; luôn nhanh gấp 10 [44-b,44-c]"
+      },
+      "console": [
+        "generate run=rag-44 draft=created claims=2"
+      ],
+      "predict": {
+        "question": "Có citation b,c nhưng nguồn không nói tăng tốc 10 lần; bộ kiểm chứng nên làm gì?",
+        "choices": [
+          "Chấp nhận vì đã có citation",
+          "Giữ lại bản nháp và bỏ hoặc sửa mệnh đề không được hỗ trợ",
+          "Tăng top-k sẽ tự chứng minh mệnh đề"
+        ],
+        "answer": 1,
+        "explanation": "Citation phải hỗ trợ đúng mệnh đề. Gắn nguồn cùng chủ đề không chứng minh con số; tăng top-k cũng không tự tạo ra bằng chứng đó."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Bộ kiểm chứng fixture phát hiện không chunk nào hỗ trợ mức tăng 10 lần; bản nháp bị giữ lại, chưa gửi người học.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b",
+          "44-c",
+          "44-a"
+        ],
+        "context": [
+          "44-b@course-v3 → cùng không gian embedding",
+          "44-c@course-v3 → tạo lại index khi đổi model"
+        ],
+        "answer": "Bị từ chối: mệnh đề tăng tốc không có bằng chứng"
+      },
+      "console": [
+        "grounding run=rag-44 supported_claims=1 unsupported_claims=1 result=reject"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "Sinh lại với chỉ mệnh đề có bằng chứng; giữ citation và phiên bản để truy ra đúng nội dung đã dùng.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b",
+          "44-c",
+          "44-a"
+        ],
+        "context": [
+          "44-b@course-v3 → cùng không gian embedding",
+          "44-c@course-v3 → tạo lại index khi đổi model"
+        ],
+        "answer": "Đổi model cần tạo lại vector và index tương ứng vì các vector phải cùng không gian embedding [44-b,44-c]."
+      },
+      "console": [
+        "generate run=rag-44 attempt=2 unsupported_claims=0"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Trả lời kèm nguồn sau kiểm chứng. Recall của truy hồi và độ grounded của đáp án là hai tiêu chí riêng, cần bộ câu hỏi đánh giá ngoài fixture này.",
+      "panels": {
+        "query": {
+          "câu hỏi": "Vì sao đổi embedding model cần reindex?",
+          "model": "embed-v2",
+          "corpus": "course-v3",
+          "phạm vi": "46 bài được cấp quyền"
+        },
+        "candidates": [
+          "44-b",
+          "44-c",
+          "44-a"
+        ],
+        "context": [
+          "Bài 44 §2, course-v3, chunk 44-b",
+          "Bài 44 case 02, course-v3, chunk 44-c"
+        ],
+        "answer": "Đã trả câu trả lời có nguồn; không hứa mức tăng tốc"
+      },
+      "console": [
+        "rag run=rag-44 result=grounded citations=44-b,44-c"
+      ]
+    }
+  ],
+  "assertions": [
+    "Truy hồi dùng quyền, corpus và embedding model đã chốt; hit trùng không chiếm thêm context.",
+    "Rerank có thể đổi thứ tự similarity; context vẫn giữ nguồn và phiên bản trong ngân sách.",
+    "Bản nháp có citation nhưng chứa mệnh đề không được hỗ trợ bị chặn; chỉ bản grounded được trả."
+  ]
+}

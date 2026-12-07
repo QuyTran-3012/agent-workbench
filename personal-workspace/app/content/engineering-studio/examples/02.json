@@ -1,0 +1,138 @@
+{
+  "lessonId": "02",
+  "examples": [
+    {
+      "id": "task-order",
+      "title": "Đồng bộ, microtask rồi timer",
+      "description": "Promise reaction và queueMicrotask dùng chung thứ tự vào hàng microtask trong ví dụ này; timer không chen vào đoạn đồng bộ.",
+      "language": "javascript",
+      "code": "console.log(\"Bắt đầu\");\nsetTimeout(() => console.log(\"Timer\"), 0);\nPromise.resolve().then(() => console.log(\"Promise\"));\nqueueMicrotask(() => console.log(\"Microtask\"));\nconsole.log(\"Kết thúc đồng bộ\");",
+      "expectedOutput": [
+        "Bắt đầu",
+        "Kết thúc đồng bộ",
+        "Promise",
+        "Microtask",
+        "Timer"
+      ],
+      "flow": [
+        {
+          "line": 1,
+          "output": "Bắt đầu",
+          "note": "Đoạn đồng bộ in ngay trên call stack hiện tại."
+        },
+        {
+          "line": 2,
+          "note": "Đăng ký timer với host; thời gian 0 không có nghĩa callback chạy ngay."
+        },
+        {
+          "line": 3,
+          "note": "Promise đã fulfilled nên reaction được xếp vào microtask queue."
+        },
+        {
+          "line": 4,
+          "note": "queueMicrotask xếp callback sau reaction của Promise."
+        },
+        {
+          "line": 5,
+          "output": "Kết thúc đồng bộ",
+          "note": "Chạy hết phần đồng bộ trước khi xử lý microtasks."
+        },
+        {
+          "line": 3,
+          "output": "Promise",
+          "note": "Reaction được xếp trước nên chạy trước tại microtask checkpoint."
+        },
+        {
+          "line": 4,
+          "output": "Microtask",
+          "note": "Microtask tiếp theo chạy khi hàng chưa rỗng."
+        },
+        {
+          "line": 2,
+          "output": "Timer",
+          "note": "Sau microtask checkpoint, callback timer mới có cơ hội chạy ở task tiếp theo."
+        }
+      ]
+    },
+    {
+      "id": "await-error-handling",
+      "title": "await nhường lượt và try/catch bắt rejection",
+      "description": "Không cần mạng: một Promise bị reject mô phỏng thao tác lỗi. finally vẫn chạy sau catch.",
+      "language": "javascript",
+      "code": "async function load() {\n  console.log(\"Bắt đầu tải\");\n  try {\n    await Promise.reject(new Error(\"Dữ liệu không hợp lệ\"));\n    console.log(\"Tải thành công\");\n  } catch (error) {\n    console.log(\"Đã bắt lỗi: \" + error.message);\n  } finally {\n    console.log(\"Dọn tài nguyên\");\n  }\n}\nload();\nconsole.log(\"Luồng gọi tiếp tục\");",
+      "expectedOutput": [
+        "Bắt đầu tải",
+        "Luồng gọi tiếp tục",
+        "Đã bắt lỗi: Dữ liệu không hợp lệ",
+        "Dọn tài nguyên"
+      ],
+      "flow": [
+        {
+          "line": 12,
+          "note": "Gọi async function; phần trước await vẫn thực thi ngay."
+        },
+        {
+          "line": 2,
+          "output": "Bắt đầu tải",
+          "note": "load in thông điệp trước khi chạm await."
+        },
+        {
+          "line": 4,
+          "note": "await tạm dừng phần còn lại của load; nó không chặn luồng gọi bên ngoài."
+        },
+        {
+          "line": 13,
+          "output": "Luồng gọi tiếp tục",
+          "note": "Đoạn đồng bộ bên ngoài chạy tiếp trước continuation của await."
+        },
+        {
+          "line": 7,
+          "output": "Đã bắt lỗi: Dữ liệu không hợp lệ",
+          "note": "Khi tiếp tục, rejection được ném vào try nên catch nhận lỗi; dòng 5 bị bỏ qua."
+        },
+        {
+          "line": 9,
+          "output": "Dọn tài nguyên",
+          "note": "finally chạy sau catch, thích hợp cho cleanup dù thao tác thất bại."
+        }
+      ]
+    },
+    {
+      "id": "cancel-timer-work",
+      "title": "Hủy công việc timer bằng AbortController",
+      "description": "Hàm delay tự hỗ trợ signal bằng cách xóa timer và reject khi abort. AbortController chỉ phát tín hiệu; tác vụ phải chủ động xử lý tín hiệu đó.",
+      "language": "javascript",
+      "code": "function delay(signal) {\n  return new Promise((resolve, reject) => {\n    function onAbort() {\n      clearTimeout(timer);\n      signal.removeEventListener(\"abort\", onAbort);\n      reject(new Error(\"Đã hủy\"));\n    }\n    const timer = setTimeout(() => {\n      signal.removeEventListener(\"abort\", onAbort);\n      resolve(\"Đã hoàn tất\");\n    }, 50);\n    if (signal.aborted) {\n      onAbort();\n    } else {\n      signal.addEventListener(\"abort\", onAbort, { once: true });\n    }\n  });\n}\nconst controller = new AbortController();\ndelay(controller.signal).then(\n  (value) => console.log(value),\n  (error) => console.log(\"Kết quả: \" + error.message)\n);\nconsole.log(\"Đã lên lịch\");\ncontroller.abort();\nconsole.log(\"Đã gửi tín hiệu hủy\");",
+      "expectedOutput": [
+        "Đã lên lịch",
+        "Đã gửi tín hiệu hủy",
+        "Kết quả: Đã hủy"
+      ],
+      "flow": [
+        {
+          "line": 20,
+          "note": "delay tạo timer và đăng ký listener abort trước khi trả về Promise pending; then đăng ký hai nhánh xử lý."
+        },
+        {
+          "line": 24,
+          "output": "Đã lên lịch",
+          "note": "Chưa đến lượt timer nên chưa có kết quả hoàn tất."
+        },
+        {
+          "line": 25,
+          "note": "abort phát sự kiện đồng bộ; onAbort xóa timer, gỡ listener và reject Promise."
+        },
+        {
+          "line": 26,
+          "output": "Đã gửi tín hiệu hủy",
+          "note": "Reject không chạy callback then ngay; đoạn đồng bộ vẫn hoàn tất trước."
+        },
+        {
+          "line": 22,
+          "output": "Kết quả: Đã hủy",
+          "note": "Nhánh rejection chạy ở microtask checkpoint. Timer đã bị xóa nên không có dòng Đã hoàn tất."
+        }
+      ]
+    }
+  ]
+}

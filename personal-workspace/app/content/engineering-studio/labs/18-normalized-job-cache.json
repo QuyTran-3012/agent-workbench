@@ -1,0 +1,277 @@
+{
+  "labId": "lesson-18-normalized-job-cache",
+  "lessonId": "18",
+  "title": "Cache chuẩn hóa và tái xác thực bảng job",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Bài 18: bảng job một triệu dòng chỉ tải từng trang. Mô hình cache theo tenant + bộ lọc + cursor, chuẩn hóa entity theo tenant/jobId và so version khi SSE chạy đua với fetch. Thời điểm và dữ liệu là fixture; cache không thay thế phân quyền máy chủ.",
+  "panels": [
+    {
+      "id": "query",
+      "label": "Cache trang truy vấn",
+      "kind": "kv"
+    },
+    {
+      "id": "entities",
+      "label": "Entity chuẩn hóa",
+      "kind": "kv"
+    },
+    {
+      "id": "ui",
+      "label": "Bảng đang hiển thị",
+      "kind": "list"
+    },
+    {
+      "id": "network",
+      "label": "Yêu cầu đang chờ",
+      "kind": "list"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "function mergeEntity(tenant, row):\n  entityKey = [tenant, row.id]\n  prev = entities[entityKey]\n  if prev absent or row.version > prev.version:\n    entities[entityKey] = row\n  else: log(\"merge skipped\", row.id, row.version)\nfunction readPage(tenant, filter, cursor):\n  key = [tenant, filter, cursor]; page = cache.get(key)\n  if page exists: render(page.ids, entities)\n  if page missing or stale: fetchPage(key, response => onFetch(tenant, key, response))\nfunction onFetch(tenant, key, response):\n  for row in response.rows: mergeEntity(tenant, row)\n  cache[key] = { ids: response.ids, fresh: true }\n  render(cache[key].ids, entities)\nonSSE(tenant, row): mergeEntity(tenant, row); renderCurrentPage()",
+    "highlight": {
+      "1": [
+        7,
+        8,
+        10
+      ],
+      "2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11,
+        12,
+        13,
+        14
+      ],
+      "3": [
+        8,
+        9
+      ],
+      "4": [
+        9,
+        10
+      ],
+      "5": [
+        1,
+        4,
+        5,
+        15
+      ],
+      "6": [
+        11,
+        12
+      ],
+      "7": [
+        4,
+        5,
+        6,
+        12,
+        13,
+        14
+      ],
+      "8": [
+        4,
+        6,
+        15
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Lần mở đầu không có cache. Truy vấn dùng tenant acme, bộ lọc all và cursor first để không trộn trang hoặc tenant.",
+      "panels": {
+        "query": {},
+        "entities": {},
+        "ui": [],
+        "network": [
+          "GET jobs(acme, all, first)"
+        ]
+      },
+      "console": [
+        "cache miss key=acme|all|first"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Fetch trả về một trang có job-7 v4 và job-8 v2. Tách danh sách ID khỏi object; không tải toàn bộ một triệu dòng vào trình duyệt.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; fresh"
+        },
+        "entities": {
+          "acme/job-7": "v4 running",
+          "acme/job-8": "v2 queued"
+        },
+        "ui": [
+          "job-7: running",
+          "job-8: queued"
+        ],
+        "network": []
+      },
+      "console": [
+        "fetch page rows=2",
+        "normalize entities=2"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Sau staleTime, người dùng mở lại cùng trang. Cache vẫn giữ dữ liệu và sắp quyết định cách hiển thị trong khi tái xác thực.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; stale"
+        },
+        "entities": {
+          "acme/job-7": "v4 running",
+          "acme/job-8": "v2 queued"
+        },
+        "ui": [
+          "job-7: running",
+          "job-8: queued"
+        ],
+        "network": []
+      },
+      "console": [],
+      "predict": {
+        "question": "Chính sách stale-while-revalidate sẽ làm gì tiếp?",
+        "choices": [
+          "Xóa bảng và bắt chờ fetch xong",
+          "Giữ dữ liệu cũ, fetch nền cùng key",
+          "Dùng trang của tenant khác nếu còn fresh"
+        ],
+        "answer": 1,
+        "explanation": "SWR cho phép hiển thị cache stale trong lúc cập nhật nền. Xóa bảng gây loading không cần thiết; đổi tenant key sẽ làm lẫn dữ liệu."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Giữ hai hàng cũ và bắt đầu đúng một fetch nền cho key. Thời điểm này chưa biết response mới có version nào.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; revalidating"
+        },
+        "entities": {
+          "acme/job-7": "v4 running",
+          "acme/job-8": "v2 queued"
+        },
+        "ui": [
+          "job-7: running",
+          "job-8: queued"
+        ],
+        "network": [
+          "GET jobs(acme, all, first)"
+        ]
+      },
+      "console": [
+        "cache stale served=true",
+        "revalidate started key=acme|all|first"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "SSE đến trước response, báo job-7 v6 completed. Entity chuẩn hóa được cập nhật một lần; trang giữ ID nên đọc ra giá trị mới.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; revalidating"
+        },
+        "entities": {
+          "acme/job-7": "v6 completed",
+          "acme/job-8": "v2 queued"
+        },
+        "ui": [
+          "job-7: completed",
+          "job-8: queued"
+        ],
+        "network": [
+          "GET jobs(acme, all, first)"
+        ]
+      },
+      "console": [
+        "event applied job=job-7 version=6"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Response nền là snapshot chậm: job-7 v5 running, job-8 v3 running. Nó chưa được merge vào entity; cần so từng version trước.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; revalidating"
+        },
+        "entities": {
+          "acme/job-7": "v6 completed",
+          "acme/job-8": "v2 queued"
+        },
+        "ui": [
+          "job-7: completed",
+          "job-8: queued"
+        ],
+        "network": [
+          "Response: job-7 v5 running; job-8 v3 running"
+        ]
+      },
+      "console": [],
+      "predict": {
+        "question": "Sau merge có kiểm tra version, job-7 hiển thị gì?",
+        "choices": [
+          "running v5 vì fetch đến sau",
+          "completed v6 vì version lớn hơn",
+          "queued vì response chứa hai job"
+        ],
+        "answer": 1,
+        "explanation": "Thứ tự đến không chứng minh độ mới. v5 nhỏ hơn v6 nên bị bỏ qua; entity job-8 vẫn được nâng từ v2 lên v3 độc lập."
+      }
+    },
+    {
+      "seq": 7,
+      "note": "Bỏ riêng job-7 v5; áp dụng job-8 v3. Trang đã tái xác thực nhưng không ghi lùi entity vừa nhận từ SSE.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; fresh"
+        },
+        "entities": {
+          "acme/job-7": "v6 completed",
+          "acme/job-8": "v3 running"
+        },
+        "ui": [
+          "job-7: completed",
+          "job-8: running"
+        ],
+        "network": []
+      },
+      "console": [
+        "merge skipped job=job-7 incoming=5 current=6",
+        "merge applied job=job-8 version=3"
+      ]
+    },
+    {
+      "seq": 8,
+      "note": "SSE lặp lại v6 cũng bị bỏ qua bởi điều kiện lớn hơn nghiêm ngặt. Không phát thêm cập nhật UI cho dữ liệu bằng version.",
+      "panels": {
+        "query": {
+          "acme|all|first": "ids=[job-7,job-8]; fresh"
+        },
+        "entities": {
+          "acme/job-7": "v6 completed",
+          "acme/job-8": "v3 running"
+        },
+        "ui": [
+          "job-7: completed",
+          "job-8: running"
+        ],
+        "network": []
+      },
+      "console": [
+        "merge skipped job=job-7 incoming=6 current=6"
+      ]
+    }
+  ],
+  "assertions": [
+    "Cache query chứa tenant, bộ lọc và cursor; trang chỉ giữ ID, entity dùng tenant/jobId.",
+    "SWR giữ hàng cũ khi fetch nền; không có loading trắng giữa hai snapshot.",
+    "SSE v6 thắng response v5 đến muộn; job-8 vẫn được nâng v3 và event v6 lặp không ghi lại."
+  ]
+}

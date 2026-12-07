@@ -1,0 +1,246 @@
+{
+  "labId": "lesson-40-provider-adapter-characterization",
+  "lessonId": "40",
+  "title": "Refactor Adapter mà vẫn giữ hợp đồng lỗi timeout",
+  "mode": "stepper",
+  "view": "state",
+  "intro": "Theo bài 40: refactor AI job service để thay provider bằng Strategy/Adapter. Case 06 và 08 được mô hình hóa bằng fake SDK và characterization tests; code là pseudocode, console là log giả lập của test harness. Không chạy provider, không truy cập mạng.",
+  "panels": [
+    {
+      "id": "adapter",
+      "label": "Provider được lắp qua interface",
+      "kind": "value"
+    },
+    {
+      "id": "fixture",
+      "label": "Đầu vào kiểm chứng",
+      "kind": "value"
+    },
+    {
+      "id": "result",
+      "label": "Kết quả quan sát được",
+      "kind": "value"
+    },
+    {
+      "id": "checks",
+      "label": "Hợp đồng hành vi",
+      "kind": "list"
+    }
+  ],
+  "code": {
+    "language": "pseudocode",
+    "source": "baseline = {happy: \"draft:lesson\", timeout: ProviderTimeout, blank: PromptRequired}\nGenerateLesson.execute(prompt, signal):\n  if !prompt.trim(): throw PromptRequired\n  return provider.generate(prompt, signal)\nBrokenAdapter.generate(prompt, signal):\n  try: return await sdk.generate(prompt, signal)\n  catch any: return \"\" // BUG: converts failure to success\ncharacterize(BrokenAdapter, baseline)\nFixedAdapter.generate(prompt, signal):\n  try: return await sdk.generate(prompt, signal)\n  catch AbortError caused by own deadline: throw ProviderTimeout\n  catch other: throw other\ncharacterize(FixedAdapter, baseline) // happy, timeout, blank; spy call count",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2,
+        4,
+        5
+      ],
+      "3": [
+        6
+      ],
+      "4": [
+        7,
+        8
+      ],
+      "5": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "6": [
+        10,
+        13
+      ],
+      "7": [
+        11,
+        13
+      ],
+      "8": [
+        3,
+        13
+      ],
+      "9": [
+        13
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trước refactor, chốt ba hành vi quan sát được của service: prompt hợp lệ trả draft, timeout báo ProviderTimeout, prompt trắng báo PromptRequired mà không gọi provider. Đây là characterization contract của fixture.",
+      "panels": {
+        "adapter": "Service cũ",
+        "fixture": "Chưa chạy",
+        "result": "Chưa có",
+        "checks": [
+          "happy → draft:lesson",
+          "timeout → ProviderTimeout",
+          "blank → PromptRequired; calls=0"
+        ]
+      },
+      "console": [
+        "baseline contract_cases=3 recorded=true"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Composition root thay phần HTTP bằng Adapter mới qua ModelProvider. Use case giữ validation prompt; Adapter lỗi đang catch mọi exception rồi trả chuỗi draft rỗng.",
+      "panels": {
+        "adapter": "BrokenAdapter",
+        "fixture": "Chuẩn bị timeout",
+        "result": "Chưa có",
+        "checks": [
+          "Bộ kiểm chứng 3 ca đang chờ"
+        ]
+      },
+      "console": [
+        "composition provider=BrokenAdapter use_case=GenerateLesson"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Fixture provider từ chối với AbortError do deadline riêng của adapter đã hết. Ở bước này Adapter chưa xử lý lỗi; tín hiệu hủy vẫn được truyền xuyên use case.",
+      "panels": {
+        "adapter": "BrokenAdapter",
+        "fixture": "Timeout từ SDK",
+        "result": "SDK ném AbortError",
+        "checks": [
+          "timeout: đang chờ kết quả use case"
+        ]
+      },
+      "console": [
+        "fixture sdk_error=AbortError cause=deadline"
+      ],
+      "predict": {
+        "question": "Với catch-all trả chuỗi rỗng, characterization test timeout sẽ thấy gì?",
+        "choices": [
+          "Pass vì không có exception là luôn tốt",
+          "Fail vì nhận chuỗi thay cho ProviderTimeout",
+          "Pass vì interface Promise<string> bảo đảm semantics"
+        ],
+        "answer": 1,
+        "explanation": "Type Promise<string> không bảo đảm hợp đồng lỗi. Catch-all biến timeout thành thành công giả, nên test đòi ProviderTimeout phải đỏ dù adapter vẫn đúng kiểu."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "Adapter nuốt AbortError và trả chuỗi rỗng; use case hoàn thành như thể provider thành công. Test so sánh hành vi cũ phát hiện regression thay vì chỉ kiểm đúng kiểu.",
+      "panels": {
+        "adapter": "BrokenAdapter",
+        "fixture": "Timeout từ SDK",
+        "result": "Fulfilled: chuỗi rỗng",
+        "checks": [
+          "timeout: FAIL; expected ProviderTimeout"
+        ]
+      },
+      "console": [
+        "characterization case=timeout expected=ProviderTimeout actual=fulfilled_empty FAIL"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Sửa đúng boundary Adapter: AbortError do deadline chuyển thành ProviderTimeout, lỗi khác được ném tiếp. Adapter vẫn truyền signal; validation không bị dời sang SDK.",
+      "panels": {
+        "adapter": "FixedAdapter",
+        "fixture": "Bộ kiểm chứng được reset",
+        "result": "Chưa chạy lại",
+        "checks": [
+          "happy: chờ",
+          "timeout: chờ",
+          "blank: chờ"
+        ]
+      },
+      "console": [
+        "composition provider=FixedAdapter contract=unchanged"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Ca happy với fake SDK trả draft:lesson; Adapter trả nguyên nội dung qua use case. Bộ kiểm chứng đối chiếu đúng giá trị cũ.",
+      "panels": {
+        "adapter": "FixedAdapter",
+        "fixture": "Prompt lesson; SDK thành công",
+        "result": "Fulfilled: draft:lesson",
+        "checks": [
+          "happy: PASS",
+          "timeout: chờ",
+          "blank: chờ"
+        ]
+      },
+      "console": [
+        "characterization case=happy expected=draft:lesson actual=draft:lesson PASS"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Ca timeout chạy lại: fake SDK ném AbortError do deadline. FixedAdapter chuẩn hóa thành ProviderTimeout; characterization giữ nguyên error semantics khi thay SDK.",
+      "panels": {
+        "adapter": "FixedAdapter",
+        "fixture": "Timeout từ SDK",
+        "result": "Rejected: ProviderTimeout",
+        "checks": [
+          "happy: PASS",
+          "timeout: PASS",
+          "blank: chờ"
+        ]
+      },
+      "console": [
+        "characterization case=timeout expected=ProviderTimeout actual=ProviderTimeout PASS"
+      ],
+      "predict": {
+        "question": "Với prompt chỉ có khoảng trắng, bên nào phải từ chối trước khi gọi Adapter?",
+        "choices": [
+          "Use case bằng validation sẵn có",
+          "SDK sau một request mạng",
+          "Factory sau khi retry ba lần"
+        ],
+        "answer": 0,
+        "explanation": "Use case sở hữu quy tắc prompt bắt buộc, nên phải reject trước dependency. Giao SDK kiểm tra làm đổi số lần gọi và hành vi lỗi; factory không xử lý từng prompt."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Prompt trắng bị GenerateLesson từ chối trước provider.generate. Spy ghi calls=0; thêm adapter mới không làm thay đổi quy tắc nghiệp vụ.",
+      "panels": {
+        "adapter": "FixedAdapter",
+        "fixture": "Prompt toàn khoảng trắng",
+        "result": "Rejected: PromptRequired; calls=0",
+        "checks": [
+          "happy: PASS",
+          "timeout: PASS",
+          "blank: PASS"
+        ]
+      },
+      "console": [
+        "characterization case=blank expected=PromptRequired actual=PromptRequired provider_calls=0 PASS"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Đối chiếu đủ ba ca xanh sau thay Adapter. Fixture chứng minh đúng các hành vi đã chốt; các lỗi SDK khác và caller cancellation cần contract riêng, không được tự gộp thành deadline.",
+      "panels": {
+        "adapter": "FixedAdapter",
+        "fixture": "Đã chạy 3 ca",
+        "result": "Tương đương baseline trong fixture",
+        "checks": [
+          "happy: PASS",
+          "timeout: PASS",
+          "blank: PASS"
+        ]
+      },
+      "console": [
+        "characterization total=3 passed=3 failed=0"
+      ]
+    }
+  ],
+  "assertions": [
+    "Catch-all trả chuỗi rỗng làm test timeout đỏ dù Adapter vẫn có kiểu trả về chuỗi.",
+    "FixedAdapter chuẩn hóa deadline của SDK thành ProviderTimeout và giữ kết quả happy path draft:lesson.",
+    "Validation prompt trắng ở use case giữ PromptRequired và provider_calls=0 sau refactor."
+  ]
+}

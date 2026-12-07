@@ -38,6 +38,18 @@ const hasTestDb = Boolean(process.env.DATABASE_URL_TEST)
 // Argument arrays, not a shell string: cmd.exe on Windows does not understand single quotes.
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" })
 
+// The pipeline preflight provisions a Postgres container per project; this test has no Docker.
+const noDbIsolation = {
+  provisionProjectDb: async () => ({
+    key: "e2e",
+    port: 5434,
+    composeFile: "/nonexistent/docker-compose.db.yml",
+    urls: { dev: "postgresql://x", test: "postgresql://x", shadow: "postgresql://x" },
+  }),
+  syncDevDb: async () => ({ kind: "up-to-date" as const }),
+  writeEnvFiles: async () => ({ missing: [] }),
+}
+
 describe("ai-office e2e invariants (unit)", () => {
   it("enforces stage progression and valid task state transitions", () => {
     // Under the state machine, VERIFYING can transition to REVIEWING only when verification succeeds
@@ -284,7 +296,16 @@ describe.skipIf(!hasTestDb)("ai-office full e2e lifecycle (personal_workspace_te
       ],
     }
 
-    const runner = createFakeStageRunner(fakeScript)
+    const scripted = createFakeStageRunner(fakeScript)
+    // A real developer run edits the worktree; the pipeline stops a fix run that changed nothing.
+    let implRuns = 0
+    const runner: typeof scripted = async (req) => {
+      if (req.stage === "implementation") {
+        implRuns += 1
+        fs.writeFileSync(path.join(req.cwd, `e2e-change-${implRuns}.txt`), `change ${implRuns}`)
+      }
+      return scripted(req)
+    }
 
     // 6. Run pipeline
     const pipelineOutcome = await runTaskPipeline(
@@ -298,6 +319,7 @@ describe.skipIf(!hasTestDb)("ai-office full e2e lifecycle (personal_workspace_te
       },
       {
         run: runHostCommand,
+        ...noDbIsolation,
       }
     )
 
@@ -449,6 +471,7 @@ describe.skipIf(!hasTestDb)("ai-office full e2e lifecycle (personal_workspace_te
       },
       {
         run: runHostCommand,
+        ...noDbIsolation,
       }
     )
 
@@ -532,6 +555,20 @@ describe.skipIf(!hasTestDb)("ai-office full e2e lifecycle (personal_workspace_te
         attempt: 1,
         idempotencyKey: `idem-${failedTask.id}-1`,
         status: "failed",
+      },
+    })
+
+    // Retrying a task needs a plan approval that covers that task.
+    await prisma.aiOfficeApproval.create({
+      data: {
+        scope: "plan",
+        targetId: planId,
+        planVersion: 1,
+        digest: initialDigest,
+        taskIds: [failedTask.id],
+        actorId: testUserId,
+        channel: "web",
+        action: "approve",
       },
     })
 

@@ -97,6 +97,13 @@ export default async function CrawlingDataOverviewPage() {
             {isVi ? "Kho Prompt" : "Prompts Catalog"}
           </Link>
           <Link
+            href="/resources/crawling-data/batches"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            <Layers className="h-4 w-4 mr-1.5" />
+            {dict.crawling.batches}
+          </Link>
+          <Link
             href="/resources/crawling-data/sources"
             className={cn(buttonVariants({ variant: "default", size: "sm" }))}
           >

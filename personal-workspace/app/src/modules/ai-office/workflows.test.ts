@@ -5,9 +5,82 @@ import {
   workflowSnapshot,
   WorkflowValidationError,
   WorkflowDef,
+  DESIGN_STAGE_IDS,
+  parseWorkflowYaml,
 } from "./workflows"
 
 describe("workflows module", () => {
+  it.each([
+    ["medium", "low", false, true],
+    ["medium", "low", true, false],
+    ["medium", "medium", false, false],
+    ["medium", "high", false, false],
+    ["medium", undefined, false, false],
+    ["medium", "low", undefined, false],
+    ["high", "low", true, true],
+    ["high", "medium", true, true],
+    ["high", undefined, true, true],
+    ["high", "high", false, false],
+  ] as const)("min_risk %s with risk %s and backend %s => skipped %s", (minRisk, risk, touchesBackend, skipped) => {
+    const def = parseWorkflowYaml(`
+id: risk-routing
+version: 1
+stages:
+  - id: security
+    role: auditor
+    when:
+      min_risk: ${minRisk}
+`)
+    expect(resolveWorkflowStages(workflowSnapshot(def), {
+      requiresUi: false, releaseRequested: false, risk, touchesBackend,
+    })[0].skipped).toBe(skipped)
+  })
+
+  it.each(["low", "critical", "env.RISK"])("rejects invalid min_risk %s", (minRisk) => {
+    expect(() => parseWorkflowYaml(`
+id: invalid-risk
+version: 1
+stages:
+  - { id: security, when: { min_risk: ${minRisk} } }
+`)).toThrow(WorkflowValidationError)
+  })
+
+  it("adds min_risk to every security stage and preserves existing conditions", async () => {
+    const workflows = await loadWorkflows()
+    for (const id of ["backend-feature", "bugfix", "frontend-implementation", "full-sdlc", "small-change"]) {
+      const wf = workflows.get(id)!
+      const when = wf.stages.find((s) => s.id === "security")!.when!
+      expect(when.min_risk).toBe("medium")
+      for (const risk of ["low", "medium", "high"] as const) {
+        for (const touchesBackend of [false, true]) {
+          const security = resolveWorkflowStages(wf, {
+            requiresUi: true, releaseRequested: false, risk, touchesBackend,
+          }).find((s) => s.id === "security")!
+          expect(security.skipped).toBe(!touchesBackend && (risk === "low" || when.touches_backend === true))
+        }
+      }
+    }
+  })
+
+  it("frontend-implementation has no active design stage, so Start needs no design approval", async () => {
+    const wf = (await loadWorkflows()).get("frontend-implementation")!
+    const resolved = resolveWorkflowStages(wf, {
+      requiresUi: true,
+      touchesBackend: false,
+      releaseRequested: false,
+      browserQaRequested: true,
+    })
+    expect(resolved.filter((s) => !s.skipped && DESIGN_STAGE_IDS.has(s.id))).toEqual([])
+    expect(resolved.filter((s) => !s.skipped).map((s) => s.id)).toEqual([
+      "approval",
+      "implementation",
+      "verification",
+      "browser-qa",
+      "final-review",
+      "git",
+    ])
+  })
+
   it("rejects a workflow with an unknown key or an expression in when", async () => {
     // 1. Unknown key at root
     const invalidYamlUnknownRoot = `
@@ -38,12 +111,97 @@ version: 1
 stages:
   - { id: requirements, role: requirement-analyst, when: { expression: "x > 1" } }
 `
+    // 5. Unknown key in when
+    const invalidYamlUnknownWhenKey = `
+id: custom-wf-5
+version: 1
+stages:
+  - { id: requirements, role: requirement-analyst, when: { unknown_flag: true } }
+`
     const { parseWorkflowYaml } = await import("./workflows")
 
     expect(() => parseWorkflowYaml(invalidYamlUnknownRoot)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlUnknownStageKey)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlExpressionInWhen)).toThrow(WorkflowValidationError)
     expect(() => parseWorkflowYaml(invalidYamlBadWhenKey)).toThrow(WorkflowValidationError)
+    expect(() => parseWorkflowYaml(invalidYamlUnknownWhenKey)).toThrow(WorkflowValidationError)
+  })
+
+  it("WorkflowWhenSchema accepts browser_qa_requested and rejects unknown keys", async () => {
+    const { WorkflowWhenSchema } = await import("./workflows")
+    expect(WorkflowWhenSchema.safeParse({ browser_qa_requested: true }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ browser_qa_requested: false }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ requires_ui: true, browser_qa_requested: true }).success).toBe(true)
+    expect(WorkflowWhenSchema.safeParse({ unknown_key: true }).success).toBe(false)
+  })
+
+  it("skips security only when the task does not touch backend", async () => {
+    const workflows = await loadWorkflows()
+    const def = workflows.get("small-change")
+    expect(def).toBeDefined()
+
+    // 1. { requiresUi: true, touchesBackend: true } -> security NOT skipped
+    const r1 = resolveWorkflowStages(def!, {
+      requiresUi: true,
+      touchesBackend: true,
+      releaseRequested: false,
+    })
+    const sec1 = r1.find((s) => s.id === "security")
+    expect(sec1).toBeDefined()
+    expect(sec1?.skipped).toBe(false)
+
+    // 2. { requiresUi: true, touchesBackend: false } -> security skipped
+    const r2 = resolveWorkflowStages(def!, {
+      requiresUi: true,
+      touchesBackend: false,
+      releaseRequested: false,
+    })
+    const sec2 = r2.find((s) => s.id === "security")
+    expect(sec2).toBeDefined()
+    expect(sec2?.skipped).toBe(true)
+
+    // 3. { requiresUi: false } without touchesBackend -> security NOT skipped (defaults to true)
+    const r3 = resolveWorkflowStages(def!, {
+      requiresUi: false,
+      releaseRequested: false,
+    })
+    const sec3 = r3.find((s) => s.id === "security")
+    expect(sec3).toBeDefined()
+    expect(sec3?.skipped).toBe(false)
+  })
+
+  it("skips stage with when.browser_qa_requested when flag is omitted or false, and runs when true", () => {
+    const def: WorkflowDef = {
+      id: "browser-qa-wf",
+      version: 1,
+      stages: [
+        { id: "implementation", role: "developer" },
+        { id: "verification", role: "qa-engineer", when: { browser_qa_requested: true } },
+      ],
+    }
+
+    // Flag omitted: defaults to false -> skipped
+    const resolvedOmitted = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+    })
+    expect(resolvedOmitted[1]).toMatchObject({ id: "verification", skipped: true })
+
+    // Flag explicitly false -> skipped
+    const resolvedFalse = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+      browserQaRequested: false,
+    })
+    expect(resolvedFalse[1]).toMatchObject({ id: "verification", skipped: true })
+
+    // Flag explicitly true -> active (not skipped)
+    const resolvedTrue = resolveWorkflowStages(def, {
+      requiresUi: true,
+      releaseRequested: false,
+      browserQaRequested: true,
+    })
+    expect(resolvedTrue[1]).toMatchObject({ id: "verification", skipped: false })
   })
 
   it("rejects goto to a later stage and max_fix_cycles > 3", async () => {
@@ -100,6 +258,19 @@ stages:
     expect(() => parseWorkflowYaml(duplicateStage)).toThrow(WorkflowValidationError)
   })
 
+  it("accepts browser-qa in stage list", async () => {
+    const { parseWorkflowYaml } = await import("./workflows")
+    const yaml = `
+id: browser-qa-test
+version: 1
+stages:
+  - { id: implementation, role: developer }
+  - { id: browser-qa, role: browser-qa-engineer }
+`
+    const parsed = parseWorkflowYaml(yaml)
+    expect(parsed.stages.map((s) => s.id)).toEqual(["implementation", "browser-qa"])
+  })
+
   it("resolves stages and skips stages when condition is unmet", () => {
     const def: WorkflowDef = {
       id: "test-wf",
@@ -153,11 +324,12 @@ stages:
     expect(snap.stages).toEqual(def.stages)
   })
 
-  it("loads all 6 default workflow YAML files without error and with description", async () => {
+  it("loads all 7 default workflow YAML files without error and with description", async () => {
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(6)
+    expect(workflows.size).toBe(7)
     expect(workflows.has("full-sdlc")).toBe(true)
     expect(workflows.has("frontend-feature")).toBe(true)
+    expect(workflows.has("frontend-implementation")).toBe(true)
     expect(workflows.has("backend-feature")).toBe(true)
     expect(workflows.has("small-change")).toBe(true)
     expect(workflows.has("bugfix")).toBe(true)
@@ -287,12 +459,13 @@ stages:
       "implementation",
       "verification",
       "security",
+      "browser-qa",
       "git",
       "final-review",
     ])
 
     const workflows = await loadWorkflows()
-    expect(workflows.size).toBe(6)
+    expect(workflows.size).toBe(7)
 
     for (const [id, wf] of workflows.entries()) {
       for (const requiresUi of [true, false]) {
@@ -325,13 +498,13 @@ stages:
     }
   })
 
-  it("small-change resolves to stages without security when requires_ui is true and with security when false", async () => {
+  it("small-change resolves to stages without security when touchesBackend is false and with security when true", async () => {
     const workflows = await loadWorkflows()
     const smallChange = workflows.get("small-change")!
     expect(smallChange).toBeDefined()
     expect(smallChange.version).toBe(1)
 
-    // Stage order: planning -> approval -> implementation -> verification -> security -> git -> final-review
+    // Stage order: planning -> approval -> implementation -> verification -> security -> browser-qa -> final-review -> git
     const stageIds = smallChange.stages.map((s) => s.id)
     expect(stageIds).toEqual([
       "planning",
@@ -339,22 +512,25 @@ stages:
       "implementation",
       "verification",
       "security",
-      "git",
+      "browser-qa",
       "final-review",
+      "git",
     ])
 
-    // When requiresUi: true, security is skipped
+    // When touchesBackend: false, security is skipped
     const resolvedWithUi = resolveWorkflowStages(smallChange, {
       requiresUi: true,
+      touchesBackend: false,
       releaseRequested: false,
     })
     const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
     expect(activeWithUi).not.toContain("security")
     expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
 
-    // When requiresUi: false, security is active
+    // When touchesBackend: true, security is active
     const resolvedWithoutUi = resolveWorkflowStages(smallChange, {
       requiresUi: false,
+      touchesBackend: true,
       releaseRequested: false,
     })
     const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)
@@ -387,33 +563,39 @@ stages:
     }
   })
 
-  it("bugfix includes security only when requires_ui is false", async () => {
+  it("bugfix includes security only when touchesBackend is true", async () => {
     const workflows = await loadWorkflows()
     const bugfixWf = workflows.get("bugfix")!
     expect(bugfixWf).toBeDefined()
     expect(bugfixWf.version).toBe(2)
 
-    // Security stage between verification and git
+    // Security stage between verification and final-review/git (with browser-qa in between)
     const stageIds = bugfixWf.stages.map((s) => s.id)
     const verifIdx = stageIds.indexOf("verification")
     const secIdx = stageIds.indexOf("security")
+    const bqaIdx = stageIds.indexOf("browser-qa")
+    const finalReviewIdx = stageIds.indexOf("final-review")
     const gitIdx = stageIds.indexOf("git")
     expect(verifIdx).toBeGreaterThanOrEqual(0)
     expect(secIdx).toBe(verifIdx + 1)
-    expect(gitIdx).toBe(secIdx + 1)
+    expect(bqaIdx).toBe(secIdx + 1)
+    expect(finalReviewIdx).toBe(bqaIdx + 1)
+    expect(gitIdx).toBe(finalReviewIdx + 1)
 
-    // When requiresUi: true, security is skipped
+    // When touchesBackend: false, security is skipped
     const resolvedWithUi = resolveWorkflowStages(bugfixWf, {
       requiresUi: true,
+      touchesBackend: false,
       releaseRequested: false,
     })
     const activeWithUi = resolvedWithUi.filter((s) => !s.skipped).map((s) => s.id)
     expect(activeWithUi).not.toContain("security")
     expect(resolvedWithUi.find((s) => s.id === "security")?.skipped).toBe(true)
 
-    // When requiresUi: false, security is active
+    // When touchesBackend: true, security is active
     const resolvedWithoutUi = resolveWorkflowStages(bugfixWf, {
       requiresUi: false,
+      touchesBackend: true,
       releaseRequested: false,
     })
     const activeWithoutUi = resolvedWithoutUi.filter((s) => !s.skipped).map((s) => s.id)
@@ -432,5 +614,52 @@ stages:
     expect(reqIdx).toBeGreaterThanOrEqual(0)
     expect(archIdx).toBeGreaterThan(reqIdx)
     expect(planIdx).toBeGreaterThan(archIdx)
+  })
+
+  it("five real workflows contain browser-qa before git with the right when and on_failure, hotfix does not", async () => {
+    const workflows = await loadWorkflows()
+    const fiveWorkflows = ["full-sdlc", "frontend-feature", "backend-feature", "bugfix", "small-change"]
+
+    for (const wfId of fiveWorkflows) {
+      const wf = workflows.get(wfId)!
+      expect(wf, `Workflow '${wfId}' missing`).toBeDefined()
+
+      const stageIds = wf.stages.map((s) => s.id)
+      const bqaIdx = stageIds.indexOf("browser-qa")
+      const finalReviewIdx = stageIds.indexOf("final-review")
+      const gitIdx = stageIds.indexOf("git")
+
+      expect(bqaIdx, `Workflow '${wfId}' must contain browser-qa`).toBeGreaterThanOrEqual(0)
+      expect(finalReviewIdx, `Workflow '${wfId}' must contain final-review`).toBe(bqaIdx + 1)
+      expect(gitIdx, `Workflow '${wfId}' must contain git after final-review`).toBe(finalReviewIdx + 1)
+
+      const bqaStage = wf.stages[bqaIdx]
+      expect(bqaStage.role).toBe("browser-qa-engineer")
+      expect(bqaStage.when).toEqual({
+        requires_ui: true,
+        browser_qa_requested: true,
+      })
+      expect(bqaStage.on_failure).toEqual({
+        goto: "implementation",
+        max_fix_cycles: 3,
+      })
+    }
+
+    const hotfix = workflows.get("hotfix")!
+    expect(hotfix).toBeDefined()
+    expect(hotfix.stages.map((s) => s.id)).not.toContain("browser-qa")
+  })
+
+  it("every shipped workflow YAML parses and has final-review before git", async () => {
+    const workflows = await loadWorkflows()
+    expect(workflows.size).toBe(7)
+    for (const [id, wf] of workflows.entries()) {
+      const stageIds = wf.stages.map((s) => s.id)
+      const reviewIdx = stageIds.indexOf("final-review")
+      const gitIdx = stageIds.indexOf("git")
+      expect(reviewIdx, `Workflow '${id}' must contain final-review`).toBeGreaterThanOrEqual(0)
+      expect(gitIdx, `Workflow '${id}' must contain git`).toBeGreaterThan(reviewIdx)
+      expect(gitIdx, `Workflow '${id}' must place git right after final-review`).toBe(reviewIdx + 1)
+    }
   })
 })

@@ -2,8 +2,17 @@ import "server-only"
 
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import path from "node:path"
+import { AsyncLocalStorage } from "node:async_hooks"
+import { checkProcessPermission, PermissionDeniedError, type PermissionGuard } from "./execution-permissions"
 
 export const DEFAULT_PROCESS_TIMEOUT_MS = 60_000
+
+// The read-only CLI adapters need no invocation changes: the backend carries authorization to the actual spawn.
+const stagePermission = new AsyncLocalStorage<{ guard: PermissionGuard; command: string }>()
+export function withStageProcessPermission<T>(guard: PermissionGuard | undefined, command: string, operation: () => T): T {
+  return guard ? stagePermission.run({ guard, command }, operation) : operation()
+}
+
 
 export class SandboxUnverifiedError extends Error {
   constructor(
@@ -22,6 +31,7 @@ export interface VerifiedSandboxExecutor {
 }
 
 export interface ProcessExecutionOptions {
+  permissionGuard?: PermissionGuard
   command: string
   args: string[]
   cwd?: string
@@ -82,6 +92,8 @@ export function buildSanitizedEnvironment(
     "LC_ALL",
     "NODE_ENV",
     "PUBLIC_URL",
+    "BROWSER_QA_BASE_URL",
+    "BROWSER_QA_PORT",
   ])
 
   const sanitized: NodeJS.ProcessEnv = {
@@ -198,7 +210,21 @@ const MAX_CAPTURE_BYTES = 1_000_000
 export async function runSecureProcess(
   options: ProcessExecutionOptions
 ): Promise<ProcessExecutionResult> {
+  options = { ...options, args: [...options.args], env: options.env ? { ...options.env } : undefined,
+    stdin: Buffer.isBuffer(options.stdin) ? Buffer.from(options.stdin) : options.stdin }
   if (!options.cwd) throw new Error("runSecureProcess requires an explicit cwd (the task worktree)")
+  const inherited = stagePermission.getStore()
+  if (inherited) {
+    const binaryName = path.basename(options.command).replace(/\.(cmd|bat|exe)$/i, "")
+    if (!path.isAbsolute(options.command) || binaryName !== inherited.command) throw new PermissionDeniedError("CLI binary changed")
+    // Start authorization binds pinned CLI argv/cwd, not prompt bytes or a caller's environment.
+    await checkProcessPermission(inherited.guard, {
+      command: inherited.command, args: options.args, cwd: options.cwd,
+    })
+  }
+  await checkProcessPermission(options.permissionGuard, {
+    command: options.command, args: options.args, cwd: options.cwd, input: options.stdin, env: options.env,
+  })
   const spawnFn = options.spawnFn ?? spawn
   const timeoutMs = options.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
 
@@ -250,8 +276,8 @@ export async function runSecureProcess(
   })
 }
 
-/** Trusted backend-only binaries (git for worktrees). T12 adds the deploy binary. */
-export const HOST_COMMAND_ALLOWLIST = ["git"] as const
+/** Trusted backend-only binaries (git for worktrees, docker for project DB containers). */
+export const HOST_COMMAND_ALLOWLIST = ["git", "docker"] as const
 export type HostBinary = (typeof HOST_COMMAND_ALLOWLIST)[number]
 
 function resolveBinaryPath(binary: string): Promise<string> {
@@ -274,28 +300,34 @@ function resolveBinaryPath(binary: string): Promise<string> {
 export async function runHostCommand(
   binary: HostBinary,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal }
+  opts: { cwd: string; permissionGuard?: PermissionGuard; timeoutMs?: number; signal?: AbortSignal; input?: string; env?: Record<string, string> }
 ): Promise<ProcessExecutionResult> {
+  args = [...args]
+  opts = { ...opts, env: opts.env ? { ...opts.env } : undefined }
   if (!(HOST_COMMAND_ALLOWLIST as readonly string[]).includes(binary)) {
     throw new Error(`Host binary '${String(binary)}' is not in the allowlist`)
   }
+  await checkProcessPermission(opts.permissionGuard, { command: binary, args, cwd: opts.cwd, input: opts.input, env: opts.env })
   const exe = await resolveBinaryPath(binary)
   return spawnCapture(exe, args, opts)
 }
 
 /** Runs a JS file with the worker's own Node binary (absolute path, no shell, sanitized env). */
-export function runNodeScript(
+export async function runNodeScript(
   script: string,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
+  opts: { cwd: string; permissionGuard?: PermissionGuard; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
 ): Promise<ProcessExecutionResult> {
-  return spawnCapture(process.execPath, [script, ...args], opts)
+  const argv = [script, ...args]
+  opts = { ...opts, env: opts.env ? { ...opts.env } : undefined }
+  await checkProcessPermission(opts.permissionGuard, { command: process.execPath, args: argv, cwd: opts.cwd, env: opts.env })
+  return spawnCapture(process.execPath, argv, opts)
 }
 
 function spawnCapture(
   exe: string,
   args: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
+  opts: { cwd: string; permissionGuard?: PermissionGuard; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string>; input?: string }
 ): Promise<ProcessExecutionResult> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS
   const started = Date.now()
@@ -307,6 +339,10 @@ function spawnCapture(
       shell: false,
       windowsHide: true,
     })
+    if (opts.input !== undefined) {
+      child.stdin?.on("error", () => {})
+      child.stdin?.end(opts.input)
+    }
     let stdout = ""
     let stderr = ""
     let timedOut = false
@@ -352,11 +388,14 @@ export function assertDeployBinaryAllowed(binary: string, allowlist: readonly st
 
 export type DeployCommandRunner = (
   argv: string[],
-  opts: { cwd: string; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
+  opts: { cwd: string; permissionGuard?: PermissionGuard; timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> }
 ) => Promise<ProcessExecutionResult>
 
 /** Real deploy runner: argv[0] must be an allowlisted absolute path; shell:false, sanitized env. */
 export const runDeployCommand: DeployCommandRunner = async (argv, opts) => {
+  argv = [...argv]
+  opts = { ...opts, env: opts.env ? { ...opts.env } : undefined }
+  await checkProcessPermission(opts.permissionGuard, { command: argv[0] ?? "", args: argv.slice(1), cwd: opts.cwd, env: opts.env })
   assertDeployBinaryAllowed(argv[0] ?? "")
   return spawnCapture(argv[0], argv.slice(1), opts)
 }

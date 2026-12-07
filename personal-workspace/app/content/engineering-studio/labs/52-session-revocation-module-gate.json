@@ -1,0 +1,229 @@
+{
+  "labId": "lesson-52-session-revocation-module-gate",
+  "lessonId": "52",
+  "title": "Phiên đăng nhập và quyền module là hai cổng riêng",
+  "mode": "stepper",
+  "view": "sequence",
+  "intro": "Theo production case Better Auth và canAccess của bài 52. Fixture dùng phiên opaque lưu trong PostgreSQL; mỗi request tra trực tiếp kho phiên và quyền hiện hành, không có session cache. Thu hồi có hiệu lực với request bắt đầu kiểm tra sau commit; không hủy ngược request đã được chấp nhận. Không có token, API key hay secret thật trong log.",
+  "code": {
+    "language": "pseudocode",
+    "source": "on protectedRequest(cookie, slug):\n  session = database.findActiveSession(cookie)\n  if session missing or expired: return 401 AUTH_REQUIRED\n  access = database.readCurrentRoleAndModules(session.userId)\n  if not canAccess(access, slug): return 403 MODULE_FORBIDDEN\n  return module.readAuthorizedData(session.userId)\non revokeCurrentSession: delete matching session; commit\n// do not trust client role/module fields; never log the opaque token",
+    "highlight": {
+      "1": [
+        1
+      ],
+      "2": [
+        2
+      ],
+      "3": [
+        4
+      ],
+      "4": [
+        5,
+        8
+      ],
+      "5": [
+        1,
+        2,
+        4
+      ],
+      "6": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "7": [
+        7
+      ],
+      "8": [
+        1,
+        2
+      ],
+      "9": [
+        2,
+        3
+      ],
+      "10": [
+        3
+      ]
+    }
+  },
+  "steps": [
+    {
+      "seq": 1,
+      "note": "Trình duyệt có cookie phiên nhưng cố gọi module Studio chưa được cấp. Trạng thái ẩn nút trên UI không phải một biện pháp phân quyền.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "GET dữ liệu Studio kèm cookie phiên",
+        "kind": "request"
+      },
+      "console": [
+        "request path=/studio/data auth_cookie_present=true"
+      ]
+    },
+    {
+      "seq": 2,
+      "note": "Server tra kho phiên với token opaque nhưng không in token; DB trả session hợp lệ và user u52.",
+      "message": {
+        "from": "db",
+        "to": "api",
+        "label": "Phiên còn hạn, user u52",
+        "kind": "response"
+      },
+      "console": [
+        "auth session_found=true user_id=u52"
+      ]
+    },
+    {
+      "seq": 3,
+      "note": "Server đọc quyền hiện hành: user u52 chỉ được vào Tasks. Việc session hợp lệ chưa quyết định kết quả cổng module Studio.",
+      "message": {
+        "from": "db",
+        "to": "api",
+        "label": "Quyền hiện hành: modules=[tasks]",
+        "kind": "response"
+      },
+      "console": [
+        "authz user_id=u52 modules=tasks requested_module=studio"
+      ],
+      "predict": {
+        "question": "Server nên trả gì cho request Studio này?",
+        "choices": [
+          "200 vì đã đăng nhập",
+          "403 vì thiếu quyền module",
+          "401 vì mọi từ chối quyền đều là lỗi đăng nhập"
+        ],
+        "answer": 1,
+        "explanation": "Session xác thực thành công nên không phải 401. Thiếu module grant là 403; cho 200 chỉ vì có session sẽ bỏ qua authorization."
+      }
+    },
+    {
+      "seq": 4,
+      "note": "canAccess từ chối Studio. Không đọc dữ liệu module; server không dùng role hoặc modules do client tự khai.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "403: chưa được cấp module Studio",
+        "kind": "error"
+      },
+      "console": [
+        "http status=403 code=MODULE_FORBIDDEN data_read=false"
+      ]
+    },
+    {
+      "seq": 5,
+      "note": "Để đối chiếu, cùng phiên yêu cầu module Tasks đã được cấp. Quy trình xác thực và phân quyền vẫn được chạy lại ở server.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "GET Tasks theo quyền đã cấp",
+        "kind": "request"
+      },
+      "console": [
+        "request path=/tasks/data auth_cookie_present=true"
+      ]
+    },
+    {
+      "seq": 6,
+      "note": "Server tìm thấy phiên và quyền Tasks hiện hành, rồi mới đọc dữ liệu được phép cho u52.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "200: dữ liệu Tasks được phép",
+        "kind": "response"
+      },
+      "console": [
+        "auth session_found=true user_id=u52",
+        "authz module=tasks allowed=true",
+        "http status=200"
+      ]
+    },
+    {
+      "seq": 7,
+      "note": "Tác vụ thu hồi xóa phiên hiện tại trong DB và commit; browser có thể vẫn giữ cookie cũ. Đây không phải xóa toàn bộ tài khoản hoặc quyền.",
+      "message": {
+        "from": "admin",
+        "to": "db",
+        "label": "Xóa phiên hiện tại và commit",
+        "kind": "request"
+      },
+      "console": [
+        "session revoke scope=current_session committed=true"
+      ],
+      "predict": {
+        "question": "Request mới dùng cookie cũ sau commit sẽ được xử lý ra sao trong mô hình này?",
+        "choices": [
+          "Được nhận đến khi browser xóa cookie",
+          "Bị 401 do không tìm thấy phiên hoạt động",
+          "Bị 403 nhưng vẫn đọc dữ liệu Tasks"
+        ],
+        "answer": 1,
+        "explanation": "Cookie chỉ là mã tra cứu; DB không còn phiên nên cổng xác thực trả 401 trước đọc dữ liệu. Mô hình tra DB mỗi request, không dùng cache, nên không chờ browser xóa cookie."
+      }
+    },
+    {
+      "seq": 8,
+      "note": "Browser gửi tiếp cookie cũ. Cờ cookie_present không chứng minh phiên còn hợp lệ và không tự phục hồi bản ghi đã xóa.",
+      "message": {
+        "from": "browser",
+        "to": "api",
+        "label": "GET Tasks bằng cookie của phiên đã thu hồi",
+        "kind": "request"
+      },
+      "console": [
+        "request path=/tasks/data auth_cookie_present=true"
+      ]
+    },
+    {
+      "seq": 9,
+      "note": "Kho phiên không tìm thấy phiên hoạt động; server dừng trước bước đọc quyền và dữ liệu module.",
+      "message": {
+        "from": "db",
+        "to": "api",
+        "label": "Không có phiên hoạt động",
+        "kind": "response"
+      },
+      "console": [
+        "auth session_found=false"
+      ]
+    },
+    {
+      "seq": 10,
+      "note": "API trả 401 yêu cầu đăng nhập lại. Một request đã chấp nhận trước khi thu hồi có thể vẫn hoàn tất; lab chỉ kết luận cho request kiểm tra sau commit.",
+      "message": {
+        "from": "api",
+        "to": "browser",
+        "label": "401: cần đăng nhập lại",
+        "kind": "error"
+      },
+      "console": [
+        "http status=401 code=AUTH_REQUIRED data_read=false"
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "browser",
+      "label": "Trình duyệt"
+    },
+    {
+      "id": "api",
+      "label": "Server module Studio"
+    },
+    {
+      "id": "db",
+      "label": "Kho phiên và quyền"
+    },
+    {
+      "id": "admin",
+      "label": "Tác vụ thu hồi phiên"
+    }
+  ],
+  "assertions": [
+    "Phiên hợp lệ nhưng thiếu quyền Studio nhận 403 và không đọc dữ liệu module.",
+    "Cùng phiên truy cập Tasks được cấp quyền nhận 200 sau các kiểm tra server.",
+    "Sau commit thu hồi, request mới dùng cookie cũ nhận 401 trong mô hình không cache phiên; không hủy ngược request đã được chấp nhận."
+  ]
+}

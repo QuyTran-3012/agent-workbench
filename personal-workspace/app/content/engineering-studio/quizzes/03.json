@@ -1,0 +1,295 @@
+{
+  "lessonId": "03",
+  "title": "Kiểm tra cơ chế trình duyệt",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "dom-cssom",
+      "kind": "single",
+      "prompt": "DOM và CSSOM biểu diễn điều gì trong trình duyệt?",
+      "choices": [
+        "DOM biểu diễn tài liệu; CSSOM biểu diễn các quy tắc kiểu dáng.",
+        "DOM biểu diễn kiểu dáng; CSSOM biểu diễn tài liệu.",
+        "Cả hai đều chỉ biểu diễn các pixel đã vẽ.",
+        "CSSOM thay thế hoàn toàn DOM khi trang có CSS."
+      ],
+      "answer": 0,
+      "explanation": "DOM mô hình hóa tài liệu, còn CSSOM mô hình hóa kiểu dáng. Đảo hai vai trò này sẽ nhầm dữ liệu cấu trúc với thông tin trình bày."
+    },
+    {
+      "id": "render-order",
+      "kind": "single",
+      "prompt": "Sau khi đã có DOM và CSSOM, thứ tự khái quát nào của quá trình hiển thị là đúng?",
+      "choices": [
+        "Paint → layout → tính style → composite.",
+        "Composite → paint → layout → tính style.",
+        "Tính style → layout → paint → composite.",
+        "Layout → composite → tính style → paint."
+      ],
+      "answer": 2,
+      "explanation": "Trình duyệt cần tính style và hình học trước khi tạo lệnh vẽ rồi ghép lớp. Paint trước layout là sai vì chưa xác định được hình học cần vẽ."
+    },
+    {
+      "id": "term-renderer",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Bộ kết xuất”.",
+      "accepted": [
+        "renderer"
+      ],
+      "explanation": "Renderer thực hiện công việc kết xuất nội dung. Viewport là vùng nhìn của trang, không phải bộ phận thực hiện kết xuất."
+    },
+    {
+      "id": "term-layout",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Bố cục”.",
+      "accepted": [
+        "layout"
+      ],
+      "explanation": "Layout xác định hình học và vị trí phần tử. Paint tạo nội dung vẽ nên không đồng nghĩa với bố cục."
+    },
+    {
+      "id": "grammar-layout",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp về cơ chế trình duyệt.",
+      "choices": [
+        "The browser calculate layout before painting.",
+        "The browser calculates layout before painting.",
+        "The browser calculates layout before paints.",
+        "The browser calculating layout before painting."
+      ],
+      "answer": 1,
+      "explanation": "Quy tắc Present Simple yêu cầu chủ ngữ số ít “the browser” đi với “calculates”, và before là giới từ trong mẫu before + V-ing. “The browser calculate” thiếu đuôi -s cho động từ."
+    },
+    {
+      "id": "event-phases",
+      "kind": "single",
+      "prompt": "Một sự kiện có hỗ trợ bubbling đi qua các pha nào theo thứ tự?",
+      "choices": [
+        "Bubble → target → capture.",
+        "Capture → target → bubble.",
+        "Target → capture → bubble.",
+        "Capture → bubble → target."
+      ],
+      "answer": 1,
+      "explanation": "Sự kiện đi từ ancestor xuống target ở pha capture rồi lan ngược lên ở pha bubble. Đặt bubble trước target đảo chiều lan truyền của sự kiện."
+    },
+    {
+      "id": "delegation",
+      "kind": "single",
+      "prompt": "Một danh sách thường xuyên thêm phần tử con cần xử lý click. Event delegation phù hợp là gì?",
+      "choices": [
+        "Gắn listener riêng vào từng phần tử con và gọi đó là delegation.",
+        "Gắn listener ở ancestor nhưng chỉ kiểm tra event.currentTarget để xác định phần tử con được click.",
+        "Gắn listener vào ancestor và dùng event.target.closest(...) để tìm phần tử liên quan.",
+        "Gắn listener ở ancestor rồi chặn bubbling tại mọi phần tử con để sự kiện tới ancestor."
+      ],
+      "answer": 2,
+      "explanation": "Listener ở ancestor nhận sự kiện qua bubbling, rồi dùng target và closest để xác định phần tử liên quan. currentTarget chỉ ancestor đang xử lý listener nên không tự xác định phần tử con được click."
+    },
+    {
+      "id": "term-paint",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Vẽ”.",
+      "accepted": [
+        "paint"
+      ],
+      "explanation": "Paint là bước tạo lệnh vẽ cho nội dung hiển thị. Composite là ghép các lớp đã có, không phải chính bước vẽ."
+    },
+    {
+      "id": "term-composite",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Ghép lớp”.",
+      "accepted": [
+        "composite",
+        "compositing"
+      ],
+      "explanation": "Composite, hay compositing khi gọi tên quá trình, là ghép các lớp để hiển thị. Layout tính hình học nên không diễn đạt công việc ghép lớp."
+    },
+    {
+      "id": "grammar-events",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp về cơ chế trình duyệt.",
+      "choices": [
+        "The browser checks the target before handle the event.",
+        "The browser check the target before handling the event.",
+        "The browser checks the target before handling the event.",
+        "The browser checking the target before handling the event."
+      ],
+      "answer": 2,
+      "explanation": "Mẫu Present Simple + before + V-ing dùng “checks” với chủ ngữ số ít và “handling” sau before. “Before handle the event” dùng động từ nguyên mẫu thay vì V-ing nên sai mẫu."
+    },
+    {
+      "id": "storage",
+      "kind": "single",
+      "prompt": "Nhận định nào đúng về localStorage trong trình duyệt?",
+      "choices": [
+        "Luôn bất đồng bộ nên không thể chặn main thread.",
+        "Mã JavaScript chèn qua XSS không thể truy cập nó.",
+        "Tự gửi mọi giá trị lên server cùng mỗi request.",
+        "Là API đồng bộ và không tự bảo vệ dữ liệu khỏi XSS."
+      ],
+      "answer": 3,
+      "explanation": "localStorage thực hiện thao tác đồng bộ và JavaScript cùng origin có thể truy cập dữ liệu. Nhầm nó với kho bảo mật chống XSS có thể dẫn tới lưu dữ liệu nhạy cảm sai chỗ."
+    },
+    {
+      "id": "indexed-db",
+      "kind": "single",
+      "prompt": "Một ứng dụng cần lưu nhiều bản ghi có cấu trúc và thao tác bất đồng bộ. Lựa chọn nào phù hợp nhất theo bài học?",
+      "choices": [
+        "IndexedDB.",
+        "Cookie chứa toàn bộ bản ghi.",
+        "localStorage vì mọi thao tác của nó đều bất đồng bộ.",
+        "Biến trong một callback vì vẫn tồn tại sau khi tải lại trang."
+      ],
+      "answer": 0,
+      "explanation": "IndexedDB hỗ trợ lưu dữ liệu có cấu trúc với thao tác bất đồng bộ. localStorage dễ dùng nhưng là API đồng bộ, nên lý do cho rằng nó bất đồng bộ là sai."
+    },
+    {
+      "id": "term-propagation",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Lan truyền”.",
+      "accepted": [
+        "propagation"
+      ],
+      "explanation": "Propagation nói về sự lan truyền của sự kiện qua các pha. Delegation là kỹ thuật tổ chức listener dựa trên cơ chế đó, không phải tên của sự lan truyền."
+    },
+    {
+      "id": "term-delegation",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Ủy quyền”.",
+      "accepted": [
+        "delegation"
+      ],
+      "explanation": "Delegation là ủy quyền xử lý sự kiện cho listener ở ancestor. Propagation chỉ cơ chế sự kiện di chuyển qua cây, không phải cách bố trí listener."
+    },
+    {
+      "id": "grammar-storage",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp về cơ chế trình duyệt.",
+      "choices": [
+        "The application saves records before closing the database.",
+        "The application save records before closing the database.",
+        "The application saves records before close the database.",
+        "The application saving records before closing the database."
+      ],
+      "answer": 0,
+      "explanation": "Theo Present Simple, “the application” là số ít nên dùng “saves”; mẫu before + V-ing yêu cầu “closing”. “Save” không hòa hợp với chủ ngữ số ít trong câu này."
+    },
+    {
+      "id": "animation",
+      "kind": "single",
+      "prompt": "Nhận định nào chính xác nhất khi chọn thuộc tính để làm animation?",
+      "choices": [
+        "Thay đổi width luôn rẻ hơn transform.",
+        "transform và opacity có thể tránh layout, nhưng vẫn cần đo chi phí thực tế.",
+        "Mọi transform luôn miễn phí trên mọi trình duyệt.",
+        "opacity luôn bắt trình duyệt tính lại hình học toàn trang."
+      ],
+      "answer": 1,
+      "explanation": "transform và opacity có thể tránh bước layout và thường phù hợp cho animation. Điều này không bảo đảm mọi transform đều miễn phí vì vẫn có chi phí vẽ, ghép lớp hoặc tài nguyên."
+    },
+    {
+      "id": "duplicate-listener",
+      "kind": "single",
+      "prompt": "Sau vài lần chuyển trang, một click gọi cùng callback nhiều lần. Điểm kiểm tra đầu tiên hợp lý là gì?",
+      "choices": [
+        "Thêm stopPropagation vào callback để tự loại bỏ các listener đã đăng ký trên cùng phần tử.",
+        "Dùng once: true cho mọi listener để thay thế hoàn toàn cleanup theo lifecycle.",
+        "Kiểm tra đăng ký listener theo lifecycle và cleanup tương ứng.",
+        "Gọi removeEventListener với một arrow function mới có cùng nội dung thay vì callback đã đăng ký."
+      ],
+      "answer": 2,
+      "explanation": "Thiếu cleanup có thể giữ nhiều listener sau mỗi lần mount hoặc chuyển trang. removeEventListener cần đúng function reference và capture tương ứng; một arrow mới cùng nội dung không gỡ được listener cũ."
+    },
+    {
+      "id": "term-viewport",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Vùng nhìn”.",
+      "accepted": [
+        "viewport"
+      ],
+      "explanation": "Viewport là vùng hiển thị trang mà người dùng nhìn thấy. Renderer là bộ kết xuất, không phải vùng nhìn."
+    },
+    {
+      "id": "term-main-thread",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Luồng chính”.",
+      "accepted": [
+        "main thread",
+        "main-thread"
+      ],
+      "explanation": "Main thread là luồng chính xử lý nhiều công việc giao diện và JavaScript. Worker chỉ luồng thực thi riêng nên không đồng nghĩa với luồng chính."
+    },
+    {
+      "id": "grammar-cleanup",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp về cơ chế trình duyệt.",
+      "choices": [
+        "The component removes listeners before unmounts.",
+        "The component remove listeners before unmounting.",
+        "The component removing listeners before unmounting.",
+        "The component removes listeners before unmounting."
+      ],
+      "answer": 3,
+      "explanation": "Present Simple dùng “removes” cho chủ ngữ số ít, còn before + V-ing dùng “unmounting”. “Before unmounts” dùng động từ chia thì thay vì V-ing và thiếu chủ ngữ cho một mệnh đề đầy đủ."
+    },
+    {
+      "id": "layout-thrashing",
+      "kind": "single",
+      "prompt": "Một vòng lặp liên tục ghi style rồi đọc offsetWidth và gây forced layout. Cách cải thiện phù hợp là gì?",
+      "choices": [
+        "Đọc offsetWidth ngay sau mỗi lần ghi để trình duyệt tự gom toàn bộ lần tính layout.",
+        "Chuyển vòng lặp nguyên vẹn vào requestAnimationFrame và coi như đã loại bỏ forced layout.",
+        "Đưa mọi thao tác vào một Promise.then nhưng giữ nguyên việc ghi rồi đọc xen kẽ.",
+        "Gom các lần đọc geometry trước, rồi gom các lần ghi khi các phép tính cho phép."
+      ],
+      "answer": 3,
+      "explanation": "Gom đọc và ghi có thể giảm việc ép trình duyệt tính layout lặp lại. Chỉ bọc cùng chuỗi ghi rồi đọc vào Promise hoặc requestAnimationFrame không loại bỏ phụ thuộc buộc tính lại layout."
+    },
+    {
+      "id": "long-task",
+      "kind": "single",
+      "prompt": "Người dùng gõ bị trễ dù mạng nhanh; trace cho thấy một phép tính JavaScript đồng bộ kéo dài trên main thread. Hướng xử lý nào có cơ sở nhất?",
+      "choices": [
+        "Tối ưu hoặc chia nhỏ phép tính, cân nhắc worker rồi đo lại độ trễ nhập liệu.",
+        "Chuyển hàm thành async nhưng giữ nguyên toàn bộ phép tính trước await đầu tiên.",
+        "Chuyển phép tính nguyên khối vào queueMicrotask để nó tự chạy ở luồng khác.",
+        "Bọc nguyên phép tính vào một setTimeout 0 ms để nó không còn chiếm main thread khi bắt đầu chạy."
+      ],
+      "answer": 0,
+      "explanation": "Main thread bận tính toán làm chậm xử lý input, nên cần giảm công việc hoặc chuyển phần phù hợp sang worker. queueMicrotask vẫn chạy trên cùng luồng; setTimeout chỉ đổi thời điểm bắt đầu chứ không chia nhỏ phép tính."
+    },
+    {
+      "id": "term-reflow",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Tính lại bố cục”.",
+      "accepted": [
+        "reflow",
+        "re-flow"
+      ],
+      "explanation": "Reflow diễn đạt việc tính lại bố cục khi hình học cần cập nhật. Repaint là vẽ lại nên không tự nói rằng hình học phải được tính lại."
+    },
+    {
+      "id": "term-storage",
+      "kind": "translate",
+      "promptVi": "Viết thuật ngữ tiếng Anh cho “Lưu trữ”.",
+      "accepted": [
+        "storage"
+      ],
+      "explanation": "Storage chỉ việc hoặc vùng lưu trữ dữ liệu. Cache là một cơ chế lưu để tái sử dụng nhanh, không bao quát mọi loại lưu trữ."
+    },
+    {
+      "id": "grammar-batching",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp về cơ chế trình duyệt.",
+      "choices": [
+        "The developers batches reads before writing styles.",
+        "The developers batch reads before writing styles.",
+        "The developers batch reads before writes styles.",
+        "The developers batching reads before writing styles."
+      ],
+      "answer": 1,
+      "explanation": "Present Simple dùng động từ nguyên mẫu “batch” với chủ ngữ số nhiều “the developers”, cùng mẫu before + V-ing. “The developers batches” thêm -s sai vì chủ ngữ không phải số ít."
+    }
+  ]
+}

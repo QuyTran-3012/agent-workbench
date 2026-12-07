@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest"
 import {
   AGY_CLI_NAME,
   AGY_PINNED_VERSION,
+  buildAgyArgv,
   checkAgyHealth,
+  agyFailureDetail,
 } from "./agy"
 import type { ProcessExecutor } from "./claude"
 
@@ -37,7 +39,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
       if (args.includes("models")) {
         return {
           exitCode: 0,
-          stdout: "gemini-3.8-flash-high\ngemini-3.8-flash-medium\n",
+          stdout: "gemini-4-hydrogen-high\ngemini-4-hydrogen-medium\n",
           stderr: "",
         }
       }
@@ -87,7 +89,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
         return { exitCode: 0, stdout: "1.6.0", stderr: "" }
       }
       if (args.includes("models")) {
-        return { exitCode: 0, stdout: "gemini-3.8-flash-high", stderr: "" }
+        return { exitCode: 0, stdout: "gemini-4-hydrogen-high", stderr: "" }
       }
       return { exitCode: 0, stdout: "", stderr: "" }
     }
@@ -108,7 +110,7 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
         return { exitCode: 0, stdout: "1.5.11", stderr: "" }
       }
       if (args.includes("models")) {
-        return { exitCode: 0, stdout: "gemini-3.8-flash-high", stderr: "" }
+        return { exitCode: 0, stdout: "gemini-4-hydrogen-high", stderr: "" }
       }
       if (args.some((a) => a.includes("--print="))) {
         return { exitCode: 0, stdout: "OK", stderr: "" }
@@ -126,4 +128,30 @@ describe("Antigravity CLI (agy) Adapter Health Check", () => {
     expect(result.status).toBe("ok")
     expect(result.authOk).toBe(true)
   })
+})
+
+
+it("reports a denied Antigravity tool even when the CLI result says SUCCESS", () => {
+  const event = JSON.stringify({ event: "result", result: { status: "SUCCESS", denied_actions: [{ display_name: "Bash" }] } })
+  expect(agyFailureDetail(`partial line\n${event}\n`)).toBe("Antigravity từ chối quyền dùng công cụ: Bash")
+})
+
+it("agy adapter passes --model gemini-4-hydrogen-medium for a stored gemini-3.8-flash-medium", () => {
+  const argv = buildAgyArgv({
+    taskId: "t1",
+    taskRunId: "r1",
+    agentRunId: "a1",
+    stage: "implementation",
+    role: "developer",
+    cli: "agy",
+    model: "gemini-3.8-flash-medium",
+    cwd: "/tmp/wt",
+    promptFile: "/tmp/prompt.md",
+    outputDir: "/tmp/out",
+    timeoutMs: 60_000,
+    signal: new AbortController().signal,
+  })
+  const modelIdx = argv.indexOf("--model")
+  expect(modelIdx).toBeGreaterThan(-1)
+  expect(argv[modelIdx + 1]).toBe("gemini-4-hydrogen-medium")
 })

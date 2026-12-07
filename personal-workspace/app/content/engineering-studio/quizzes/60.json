@@ -1,0 +1,248 @@
+{
+  "lessonId": "60",
+  "title": "Ôn tập: Component Engineering",
+  "passScore": 0.8,
+  "questions": [
+    {
+      "id": "term-01",
+      "kind": "translate",
+      "promptVi": "Phương pháp thiết kế nguyên tử cho giao diện",
+      "accepted": [
+        "Atomic Design Methodology",
+        "Atomic Design"
+      ],
+      "explanation": "Atomic Design phân tầng atoms, molecules, organisms, templates và pages. Không phải chia file theo kích thước tùy ý."
+    },
+    {
+      "id": "term-02",
+      "kind": "translate",
+      "promptVi": "Thành phần không giao diện và tính đa hình qua phần tử con",
+      "accepted": [
+        "Headless UI & Polymorphism (asChild)",
+        "Headless UI and Polymorphism (asChild)",
+        "Headless UI and Polymorphism"
+      ],
+      "explanation": "Headless UI tách logic khỏi phần trình bày; asChild ghép hành vi vào phần tử con tương thích. Không biến mọi thẻ thành thay thế ngữ nghĩa hợp lệ."
+    },
+    {
+      "id": "term-03",
+      "kind": "translate",
+      "promptVi": "Tổ hợp thành phần thay vì một siêu cấu hình",
+      "accepted": [
+        "composition"
+      ],
+      "explanation": "Composition ghép các phần nhỏ thành giao diện. Không đồng nghĩa thêm vô hạn boolean props vào một component."
+    },
+    {
+      "id": "term-04",
+      "kind": "translate",
+      "promptVi": "Thành phần nhận giá trị từ bên ngoài",
+      "accepted": [
+        "controlled component"
+      ],
+      "explanation": "Controlled component nhận giá trị và thông báo thay đổi qua props. Không đồng thời coi state nội bộ là nguồn chuẩn cạnh tranh."
+    },
+    {
+      "id": "term-05",
+      "kind": "translate",
+      "promptVi": "Truyền tham chiếu tới phần tử DOM thực",
+      "accepted": [
+        "ref forwarding",
+        "forwarding refs"
+      ],
+      "explanation": "Ref forwarding đưa ref tới phần tử cần focus hoặc đo đạc. Không dừng ref ở wrapper không có hành vi DOM mong muốn."
+    },
+    {
+      "id": "concept-01",
+      "kind": "single",
+      "prompt": "Vì sao Button có primary, danger, outline boolean dễ gây lỗi?",
+      "choices": [
+        "Boolean luôn chậm",
+        "Cho phép tổ hợp trạng thái mâu thuẫn",
+        "TypeScript cấm boolean",
+        "Không dùng được CSS"
+      ],
+      "answer": 1,
+      "explanation": "Nhiều cờ độc lập tạo nhiều tổ hợp không hợp lệ. Vấn đề là hợp đồng trạng thái chứ không phải tốc độ kiểu boolean."
+    },
+    {
+      "id": "concept-02",
+      "kind": "single",
+      "prompt": "API nào giúp biểu đạt biến thể Button rõ hơn?",
+      "choices": [
+        "50 boolean tùy ý",
+        "Một chuỗi JSON tùy ý",
+        "variant, tone, size với kiểu giới hạn hợp lệ",
+        "Một any props duy nhất"
+      ],
+      "answer": 2,
+      "explanation": "Các trục biến thể rõ và union phù hợp giới hạn tổ hợp sai. Dùng any làm mất kiểm tra lúc biên dịch."
+    },
+    {
+      "id": "concept-03",
+      "kind": "single",
+      "prompt": "Khi consumer quên provider của compound component, nên làm gì?",
+      "choices": [
+        "Để crash mơ hồ",
+        "Trả state ngẫu nhiên",
+        "Nuốt toàn bộ lỗi",
+        "Kiểm tra context và báo lỗi rõ về provider bị thiếu"
+      ],
+      "answer": 3,
+      "explanation": "Guard context chỉ rõ lỗi sử dụng API giúp sửa nhanh. Nuốt lỗi có thể khiến component hiển thị sai mà không ai biết."
+    },
+    {
+      "id": "concept-04",
+      "kind": "single",
+      "prompt": "Select<T> nên liên hệ options và onChange thế nào?",
+      "choices": [
+        "Cùng dùng T cho kiểu giá trị được chọn",
+        "Options dùng T nhưng onChange là any",
+        "Tất cả chuyển sang string không giải thích",
+        "Không khai báo kiểu"
+      ],
+      "answer": 0,
+      "explanation": "Dùng cùng generic giữ an toàn từ danh sách tới callback. Any làm mất kiểm tra dù options đã có kiểu."
+    },
+    {
+      "id": "concept-05",
+      "kind": "single",
+      "prompt": "Autocomplete nhận response cũ sau response mới nên xử lý thế nào?",
+      "choices": [
+        "Luôn áp response đến cuối",
+        "Hủy request cũ khi phù hợp và kiểm tra request hiện hành trước khi áp dụng",
+        "Chỉ debounce là đủ",
+        "Bỏ loading state"
+      ],
+      "answer": 1,
+      "explanation": "Abort và kiểm tra định danh ngăn kết quả lỗi thời ghi đè. Debounce giảm tần suất nhưng không bảo đảm thứ tự response."
+    },
+    {
+      "id": "concept-06",
+      "kind": "single",
+      "prompt": "Headless component có miễn kiểm tra accessibility sau tích hợp không?",
+      "choices": [
+        "Có vì không có CSS",
+        "Có nếu dùng TypeScript",
+        "Không; phải kiểm tra ngữ nghĩa, nhãn và bàn phím của bản tích hợp",
+        "Chỉ cần ảnh screenshot"
+      ],
+      "answer": 2,
+      "explanation": "Consumer có thể làm sai props, ref và phần tử đích. Thư viện tốt không tự bảo đảm mọi tổ hợp tùy biến đều đúng."
+    },
+    {
+      "id": "concept-07",
+      "kind": "single",
+      "prompt": "Dùng asChild hoặc render với Link cần lưu ý gì?",
+      "choices": [
+        "Bọc button trong button",
+        "Chặn mọi event",
+        "Bỏ ref cho gọn",
+        "Giữ ngữ nghĩa tương tác và chuyển props, ref cần thiết"
+      ],
+      "answer": 3,
+      "explanation": "Phần tử đích phải nhận hợp đồng tương tác đúng. Lồng các phần tử tương tác hoặc bỏ ref có thể phá bàn phím và focus."
+    },
+    {
+      "id": "concept-08",
+      "kind": "single",
+      "prompt": "React 19 nhận ref như prop có ý nghĩa gì cho thư viện đa phiên bản?",
+      "choices": [
+        "Chọn API ref phù hợp phiên bản React mà thư viện hỗ trợ",
+        "Luôn xóa mọi forwardRef ngay",
+        "Không cần ref nữa",
+        "Mọi React cũ đều hỗ trợ như nhau"
+      ],
+      "answer": 0,
+      "explanation": "Cách nhận ref phụ thuộc phiên bản hỗ trợ. Không áp khả năng React 19 cho consumer React cũ mà chưa xét tương thích."
+    },
+    {
+      "id": "concept-09",
+      "kind": "single",
+      "prompt": "Theo câu hỏi phỏng vấn, khi nào headless phù hợp hơn styled component?",
+      "choices": [
+        "Khi muốn bỏ bàn phím",
+        "Cần dùng chung hành vi cho nhiều brand có giao diện khác nhau",
+        "Khi không cần trạng thái",
+        "Khi chỉ cần ảnh tĩnh"
+      ],
+      "answer": 1,
+      "explanation": "Headless cho phép giữ logic và tùy biến style theo brand. Nó không có nghĩa loại bỏ hỗ trợ tương tác."
+    },
+    {
+      "id": "concept-10",
+      "kind": "single",
+      "prompt": "Context khiến DataTable re-render hàng loạt thì nên xem xét gì?",
+      "choices": [
+        "Đặt mọi state vào một object mới mỗi render",
+        "Xóa toàn bộ kiểu dữ liệu",
+        "Tách context, ổn định provider value hoặc dùng selector phù hợp",
+        "Memo mọi thứ không đo"
+      ],
+      "answer": 2,
+      "explanation": "Phân chia subscription và value ổn định giới hạn cập nhật không cần thiết. Tạo value mới liên tục thường làm vấn đề nặng hơn."
+    },
+    {
+      "id": "concept-11",
+      "kind": "single",
+      "prompt": "Controlled component lấy nguồn giá trị chuẩn ở đâu?",
+      "choices": [
+        "Đồng thời hai state độc lập",
+        "Ở CSS class",
+        "Ở tên component",
+        "Ở parent qua value và callback cập nhật"
+      ],
+      "answer": 3,
+      "explanation": "Parent sở hữu giá trị giúp hành vi nhất quán. Hai nguồn chuẩn cạnh tranh dễ gây lệch UI và dữ liệu."
+    },
+    {
+      "id": "concept-12",
+      "kind": "single",
+      "prompt": "Bộ component nên nghiệm thu các edge case nào?",
+      "choices": [
+        "Loading, disabled, thao tác bàn phím và focus restoration",
+        "Chỉ default screenshot",
+        "Chỉ tên export",
+        "Chỉ số lượng component"
+      ],
+      "answer": 0,
+      "explanation": "Các trạng thái tương tác quyết định component dùng được thực tế. Nhiều component sơ sài không thay thế được độ sâu kiểm thử."
+    },
+    {
+      "id": "grammar-01",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "The component receive its value through props.",
+        "The component receives its value through props.",
+        "The component receiving its value through props."
+      ],
+      "answer": 1,
+      "explanation": "Component số ít dùng receives ở hiện tại đơn. Receive không hòa hợp chủ vị và receiving cần trợ động từ."
+    },
+    {
+      "id": "grammar-02",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "If the request are outdated, we should ignore its result.",
+        "If the request is outdated, we should ignores its result.",
+        "If the request is outdated, we should ignore its result."
+      ],
+      "answer": 2,
+      "explanation": "Request số ít dùng is; sau should dùng ignore nguyên mẫu. Are hoặc ignores đều sai trong cấu trúc này."
+    },
+    {
+      "id": "grammar-03",
+      "kind": "grammar",
+      "prompt": "Chọn câu tiếng Anh đúng ngữ pháp.",
+      "choices": [
+        "Refs must be passed to the correct DOM element.",
+        "Refs must passed to the correct DOM element.",
+        "Refs must be pass to the correct DOM element."
+      ],
+      "answer": 0,
+      "explanation": "Bị động với modal dùng must be + quá khứ phân từ passed. Không bỏ be hoặc dùng nguyên mẫu pass sau be."
+    }
+  ]
+}
