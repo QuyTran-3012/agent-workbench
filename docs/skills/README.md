@@ -45,6 +45,9 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [design-system-patterns](mekong-contractors/design-system-patterns.md) (`mekong-contractors`): token ba tầng, component và quy tắc design system
    - [tech-resume-optimizer](cv-job-search/tech-resume-optimizer.md) (`cv-job-search`): viết và tối ưu CV cho vị trí kỹ thuật
    - [linkedin-profile-optimizer](cv-job-search/linkedin-profile-optimizer.md) (`cv-job-search`): cập nhật hồ sơ LinkedIn (headline, About, kinh nghiệm, kỹ năng)
+   - [resume-ats-optimizer](cv-job-search/resume-ats-optimizer.md) (`cv-job-search`): kiểm tra CV qua vòng lọc ATS, đối chiếu từ khóa
+   - [resume-tailor](cv-job-search/resume-tailor.md) (`cv-job-search`): chỉnh CV theo từng tin tuyển dụng
+   - [job-description-analyzer](cv-job-search/job-description-analyzer.md) (`cv-job-search`): phân tích tin tuyển dụng, tính điểm khớp và điểm thiếu
 2. **Plugin** (khai báo trong `.claude/settings.json`): Claude Code tự hỏi cài khi mở repo trên máy mới (cần trust thư mục). Plugin chỉ có trong Claude Code, Antigravity không dùng được.
 
 ## Plugin
