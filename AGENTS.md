@@ -75,7 +75,7 @@ When the user asks to work on a ticket such as `TASK-123`, follow `docs/delegate
 
 ## Git
 
-- Remote `origin` is `git@github-2:QuyTran-3012/Claude-storage.git`. `github-2` is an SSH host alias in `~/.ssh/config` that uses key `~/.ssh/id_ed25519_github2` (GitHub account QuyTran-3012). Keep the alias: switching to `git@github.com:` would push with this machine's other account (`yukitran30121997`).
+- Remote `origin` is `git@github-2:QuyTran-3012/life-os.git`. `github-2` is an SSH host alias in `~/.ssh/config` that uses key `~/.ssh/id_ed25519_github2` (GitHub account QuyTran-3012). Keep the alias: switching to `git@github.com:` would push with this machine's other account (`yukitran30121997`).
 - Commit author is set in this repo's local git config to `QuyTran-3012 <351791911+QuyTran-3012@users.noreply.github.com>`. The global git config on this machine belongs to the other account, so don't override the local setting.
 - Default branch: `main`.
 - Setting up a new machine: follow `docs/setup/new-machine-setup.md`.
