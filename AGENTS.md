@@ -79,3 +79,4 @@ When the user asks to work on a ticket such as `TASK-123`, follow `docs/delegate
 - Commit author is set in this repo's local git config to `QuyTran-3012 <351791911+QuyTran-3012@users.noreply.github.com>`. The global git config on this machine belongs to the other account, so don't override the local setting.
 - Default branch: `main`.
 - Setting up a new machine: follow `docs/setup/new-machine-setup.md`.
+- Public mirror: `QuyTran-3012/agent-workbench` is a filtered, one-way copy of `main`, pushed by `.github/workflows/sync-public-mirror.yml` (logic in `.github/public-mirror/sync.sh`). Never commit or push to it directly; edit here. Only the paths allowlisted in `sync.sh` are public, so a new project stays private until added there, and nothing personal or secret may go into an allowlisted folder. If the sync fails on gitleaks or the email guard, fix the cause; never force-push the mirror.
