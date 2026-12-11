@@ -5,9 +5,6 @@
 /tg-bot/tg.lock
 /.delegate/tasks/*/runs/
 
-# CV chứa thông tin cá nhân (số điện thoại, địa chỉ), không commit
-cv-job-search/cv/
-
 # superpowers subagent-driven-development scratch workspace (ledgers, briefs, review packages)
 /.superpowers/
 
