@@ -1611,7 +1611,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
       })
     })
 
-  it.each(["FAILED", "BLOCKED", "CANCELLED"])("retries %s with a fresh workflow snapshot", async (state) => {
+  it.each([["FAILED", "verification"], ["BLOCKED", "verification"], ["CANCELLED", "verification"], ["FAILED", "push"]])("retries %s from %s with a fresh workflow snapshot", async (state, stage) => {
     const digest = "a".repeat(64)
     mockTx.aiOfficeTask.findUniqueOrThrow
       .mockResolvedValueOnce({
@@ -1629,7 +1629,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
     mockTx.aiOfficeTaskRun.findUnique.mockResolvedValueOnce(null)
     mockTx.aiOfficeTaskRun.findFirst.mockResolvedValue({ id: "previous-run", attempt: 1 })
     mockTx.aiOfficeAgentRun.count.mockResolvedValueOnce(1)
-    mockTx.aiOfficeEvent.findFirst.mockResolvedValueOnce({ payload: { stage: "verification" } })
+    mockTx.aiOfficeEvent.findFirst.mockResolvedValueOnce({ payload: { stage } })
     mockTx.aiOfficeTaskRun.create.mockResolvedValueOnce({ id: "retry-run", attempt: 1 })
 
     const outcome = await retryTaskService("retry-task", 4, "user-1", "retry-key")
@@ -1639,7 +1639,7 @@ describe("AI Office Service Unit Tests (Core Acceptance Criteria)", () => {
       data: expect.objectContaining({
         policySnapshot: expect.objectContaining({
           workflow: expect.objectContaining({ id: "backend-feature" }),
-          retryCheckpoint: { stage: "verification", sourceRunId: "previous-run" },
+          retryCheckpoint: { stage, sourceRunId: "previous-run" },
           runContext: expect.objectContaining({ delta: { sourceRunId: "previous-run", added: [], removed: [], changed: [] } }),
         }),
       }),

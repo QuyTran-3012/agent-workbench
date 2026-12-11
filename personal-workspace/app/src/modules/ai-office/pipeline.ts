@@ -2573,13 +2573,18 @@ ${execution.verification.join("\n")}` : "",
           await moveTo(tx, STAGE_STATE[next])
           return STAGE_STATE[next]
         }
-        await moveTo(tx, "COMPLETED")
-        await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "succeeded", endedAt: new Date() } })
-        await ev(tx, "task.completed", { attempt: taskRun.attempt, adapter: "pipeline" })
-        await recordAuditLog(tx, { actor: ACTOR, action: "task.completed", target: taskId, after: { runId: opts.taskRunId } })
+        // With a shared branch the task stays REVIEWING until push (and deployment) succeed: finishTask completes it.
+        if (!sharedBranch) await completeTask(tx)
         return "COMPLETED"
       })
     }
+  }
+
+  async function completeTask(tx: PrismaTransactionClient) {
+    await moveTo(tx, "COMPLETED")
+    await tx.aiOfficeTaskRun.update({ where: { id: opts.taskRunId }, data: { status: "succeeded", endedAt: new Date() } })
+    await ev(tx, "task.completed", { attempt: taskRun.attempt, adapter: "pipeline" })
+    await recordAuditLog(tx, { actor: ACTOR, action: "task.completed", target: taskId, after: { runId: opts.taskRunId } })
   }
 
   let taskDependencies: Array<{
@@ -2875,10 +2880,11 @@ ${execution.verification.join("\n")}` : "",
      * Stage Push then stage Deployment, both after the task is COMPLETED.
      * Push: merge the task into the project's shared branch and push that branch.
      * Deployment: bring the dev database up to date and rebuild the app container from the shared branch.
-     * A conflict, a failed push or a failed build is reported as events (and the stage turns red); the task stays COMPLETED.
+     * A conflict, a failed push or a failed build is reported as events (and the stage turns red) and returned,
+     * so finishTask fails the task instead of completing it.
      */
-    async function integrateCompletedTask(): Promise<void> {
-      if (!sharedBranch) return
+    async function integrateCompletedTask(): Promise<{ stage: "push" | "deployment"; reason: string } | null> {
+      if (!sharedBranch) return null
       platformStage = "push"
       activeAgentStage = undefined
       activeAgentRunId = undefined
@@ -2978,7 +2984,7 @@ ${execution.verification.join("\n")}` : "",
           ...(err instanceof IntegrationConflictError ? { files: err.files.slice(0, 20) } : {}),
         })
         await stageEvent("run.failed", "push", { reason })
-        return
+        return { stage: "push", reason }
       } finally {
         clearTimeout(checksDeadline)
       }
@@ -2994,7 +3000,9 @@ ${execution.verification.join("\n")}` : "",
         await stageEvent("run.completed", "push")
       } else {
         integrationStatus = "failed"
-        await stageEvent("run.failed", "push", { reason: `đã gộp vào nhánh chung nhưng push lỗi: ${redactSecrets(result.pushError ?? "")}`.slice(0, 500) })
+        const reason = `đã gộp vào nhánh chung nhưng push lỗi: ${redactSecrets(result.pushError ?? "")}`.slice(0, 500)
+        await stageEvent("run.failed", "push", { reason })
+        return { stage: "push", reason }
       }
 
       // Stage Deployment (only for projects with a deploy configuration)
@@ -3006,16 +3014,16 @@ ${execution.verification.join("\n")}` : "",
         const reason = (err as Error).message
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
-        return
+        return { stage: "deployment", reason }
       }
-      if (!deployCfg) return
+      if (!deployCfg) return null
       const deployInput = { integrationWorktree: integrationWt, projectDir, config: deployCfg }
       const skip = (deps.deploymentSkipReason ?? deploymentSkipReason)(deployInput)
       if (skip) {
         deploymentStatus = "skipped"
         // Nothing to build yet: the Deployment stage stays idle instead of showing "running".
         await record("stage.skipped", { stage: "deployment", reason: skip })
-        return
+        return null
       }
       await stageEvent("run.started", "deployment")
       platformStage = "deployment"
@@ -3027,7 +3035,7 @@ ${execution.verification.join("\n")}` : "",
         const reason = error instanceof Error ? error.message : String(error)
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
-        return
+        return { stage: "deployment", reason }
       }
       const outcome = await (deps.deployProject ?? deployProject)({
         project: { id: project.id, key: project.key, repoRoot: project.repoRoot },
@@ -3049,7 +3057,19 @@ ${execution.verification.join("\n")}` : "",
         const reason = redactSecrets(outcome.reason).slice(0, 500)
         await record("task.deployment_failed", { reason })
         await stageEvent("run.failed", "deployment", { reason })
+        return { stage: "deployment", reason }
       }
+      return null
+    }
+
+    /** The task is COMPLETED only once every stage, push and deployment included, has succeeded. */
+    async function finishTask(): Promise<TaskState> {
+      if (!sharedBranch) return "COMPLETED"
+      const failure = await integrateCompletedTask()
+      if (failure) return failTask(null, "crash", `${failure.stage}: ${failure.reason}`, { stage: failure.stage })
+      await db.$transaction((tx) => completeTask(tx))
+      await writePlanProgress(db, task0.planId, opts.artifactsRoot)
+      return "COMPLETED"
     }
 
     async function preflight(): Promise<TaskState | null> {
@@ -3262,14 +3282,17 @@ ${execution.verification.join("\n")}` : "",
       })
     }
 
+    // Code was already committed on the task branch: a retry after a failed push/deployment only re-integrates.
+    const retryStage = (policySnapshot?.retryCheckpoint as { stage?: string } | undefined)?.stage
+    if (retryStage === "push" || retryStage === "deployment") return { finalState: await finalizeTerminal(await finishTask()) }
+
     let stage = await startStage(cur.state)
     while (stage) {
       if (opts.signal.aborted) break
       const step = stage === "git" ? await executeGitStage() : await executeStage(stage)
       await writePlanProgress(db, task0.planId, opts.artifactsRoot)
       if (step.done) {
-        if (step.state === "COMPLETED") await integrateCompletedTask()
-        return { finalState: await finalizeTerminal(step.state) }
+        return { finalState: await finalizeTerminal(step.state === "COMPLETED" ? await finishTask() : step.state) }
       }
       stage = step.next
     }

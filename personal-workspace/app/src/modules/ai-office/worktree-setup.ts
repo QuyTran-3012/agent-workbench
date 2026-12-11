@@ -41,16 +41,23 @@ export async function prepareWorktree(projectPath: string, signal?: AbortSignal)
   for (const rel of NODE_DIRS) {
     const dir = path.join(projectPath, rel)
     if (!fs.existsSync(path.join(dir, "package-lock.json"))) continue
-    if (fs.existsSync(path.join(dir, "node_modules"))) continue
-    const npmCli = findNpmCli()
-    if (!npmCli) throw new Error("npm not found next to the Node binary running the worker")
+    // A reused worktree (the integration one) keeps node_modules across merges: reinstall when the lockfile is newer
+    // than the last install, and always regenerate the Prisma client, whose schema may have changed with the merge.
+    const modules = path.join(dir, "node_modules")
+    const installed = path.join(modules, ".package-lock.json")
+    const linked = fs.existsSync(modules) && fs.lstatSync(modules).isSymbolicLink() // never wipe a shared install
+    const stale = !linked && (!fs.existsSync(installed) || fs.statSync(path.join(dir, "package-lock.json")).mtimeMs > fs.statSync(installed).mtimeMs)
     const before = snapshotFiles(projectPath)
-    const install = await runNodeScript(npmCli, ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
-      cwd: dir,
-      timeoutMs: 10 * 60_000,
-      signal,
-    })
-    if (install.exitCode !== 0) throw new Error(`npm ci failed in ${rel}: ${install.stderr.trim().slice(-300) || install.error}`)
+    if (stale) {
+      const npmCli = findNpmCli()
+      if (!npmCli) throw new Error("npm not found next to the Node binary running the worker")
+      const install = await runNodeScript(npmCli, ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
+        cwd: dir,
+        timeoutMs: 10 * 60_000,
+        signal,
+      })
+      if (install.exitCode !== 0) throw new Error(`npm ci failed in ${rel}: ${install.stderr.trim().slice(-300) || install.error}`)
+    }
     const prismaCli = path.join(dir, "node_modules", "prisma", "build", "index.js")
     if (fs.existsSync(path.join(dir, "prisma", "schema.prisma")) && fs.existsSync(prismaCli)) {
       const gen = await runNodeScript(prismaCli, ["generate"], {

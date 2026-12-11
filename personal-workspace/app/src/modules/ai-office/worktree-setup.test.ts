@@ -16,6 +16,11 @@ function makeTmpDir(): string {
   tmpDirs.push(dir)
   return dir
 }
+/** A node_modules installed after the lockfile, as npm leaves it. */
+function installed(dir: string) {
+  fs.mkdirSync(path.join(dir, "node_modules"), { recursive: true })
+  fs.writeFileSync(path.join(dir, "node_modules", ".package-lock.json"), "{}")
+}
 
 beforeEach(() => {
   runNodeScriptMock.mockReset().mockResolvedValue({
@@ -44,7 +49,7 @@ describe("prepareWorktree", () => {
   it("skips when node_modules already exists", async () => {
     const dir = makeTmpDir()
     fs.writeFileSync(path.join(dir, "package-lock.json"), "{}")
-    fs.mkdirSync(path.join(dir, "node_modules"))
+    installed(dir)
     await expect(prepareWorktree(dir)).resolves.toEqual({ generated: [] })
     expect(runNodeScriptMock).not.toHaveBeenCalled()
   })
@@ -70,7 +75,7 @@ describe("prepareWorktree", () => {
   it("skips a folder that already has node_modules but still prepares the other", async () => {
     const dir = makeTmpDir()
     fs.writeFileSync(path.join(dir, "package-lock.json"), "{}")
-    fs.mkdirSync(path.join(dir, "node_modules"))
+    installed(dir)
     fs.mkdirSync(path.join(dir, "app"))
     fs.writeFileSync(path.join(dir, "app", "package-lock.json"), "{}")
 
@@ -81,6 +86,38 @@ describe("prepareWorktree", () => {
     )
     expect(npmCalls).toHaveLength(1)
     expect((npmCalls[0][2] as { cwd: string }).cwd).toBe(path.join(dir, "app"))
+  })
+
+  it("reinstalls when the lockfile is newer than the last install", async () => {
+    const dir = makeTmpDir()
+    installed(dir)
+    fs.writeFileSync(path.join(dir, "package-lock.json"), "{}")
+    const old = new Date(Date.now() - 60_000)
+    fs.utimesSync(path.join(dir, "node_modules", ".package-lock.json"), old, old)
+    await prepareWorktree(dir)
+    expect(runNodeScriptMock.mock.calls.filter((c) => (c[1] as string[])[0] === "ci")).toHaveLength(1)
+  })
+
+  it("regenerates the Prisma client even when node_modules is up to date", async () => {
+    const dir = makeTmpDir()
+    fs.mkdirSync(path.join(dir, "prisma"))
+    fs.writeFileSync(path.join(dir, "prisma", "schema.prisma"), "")
+    fs.writeFileSync(path.join(dir, "package-lock.json"), "{}")
+    installed(dir)
+    const prismaBin = path.join(dir, "node_modules", "prisma", "build", "index.js")
+    fs.mkdirSync(path.dirname(prismaBin), { recursive: true })
+    fs.writeFileSync(prismaBin, "")
+    await prepareWorktree(dir)
+    expect(runNodeScriptMock.mock.calls.map((c) => (c[1] as string[])[0])).toEqual(["generate"])
+  })
+
+  it("never reinstalls into a symlinked node_modules", async () => {
+    const dir = makeTmpDir()
+    const shared = makeTmpDir()
+    fs.writeFileSync(path.join(dir, "package-lock.json"), "{}")
+    fs.symlinkSync(shared, path.join(dir, "node_modules"))
+    await prepareWorktree(dir)
+    expect(runNodeScriptMock).not.toHaveBeenCalled()
   })
 
   it("reports files created by prisma generate", async () => {

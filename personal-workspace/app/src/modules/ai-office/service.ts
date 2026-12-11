@@ -911,7 +911,7 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
 
     let previousContext: RunContext | undefined
     let previousRunId: string | undefined
-    let retryCheckpoint: { stage: ExecutionStage; sourceRunId: string } | undefined
+    let retryCheckpoint: { stage: ExecutionStage | "push" | "deployment"; sourceRunId: string } | undefined
     if (input.retry) {
       // A manual retry is a human decision and starts a fresh fix-cycle budget (the pipeline counts per task run);
       // final-review, no-change and Owner: human stops bound the waste.
@@ -926,8 +926,8 @@ export async function startTaskService(input: StartTaskInput & { retry?: boolean
         const payload = failure?.payload as { stage?: string } | undefined
         const previousPolicy = latest.policySnapshot as { retryCheckpoint?: { stage?: string } } | null
         const stage = payload?.stage ?? previousPolicy?.retryCheckpoint?.stage
-        if (stage && EXECUTION_STAGES.some((id) => id === stage)) {
-          retryCheckpoint = { stage: stage as ExecutionStage, sourceRunId: latest.id }
+        if (stage && (stage === "push" || stage === "deployment" || EXECUTION_STAGES.some((id) => id === stage))) {
+          retryCheckpoint = { stage: stage as ExecutionStage | "push" | "deployment", sourceRunId: latest.id }
         }
 
       }

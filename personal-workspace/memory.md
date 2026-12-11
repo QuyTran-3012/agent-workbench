@@ -227,3 +227,7 @@ Bài học kỹ thuật riêng của dự án, ghi theo ngày. Không ghi dữ l
 
 ## 2026-12-01: field Prisma sai schema lọt qua tsc
 - Key đặt trong spread có điều kiện (`...(x ? { model: "y" } : {})`) không bị TS kiểm excess property, còn test pipeline dùng DB giả, nên `Unknown argument` chỉ lộ khi chạy thật (TASK-303: `agentRun.model` từ 3bf2a0e làm mọi verification scripted bị reaper giết sau 60 giây). `pipeline.integration.test.ts` chỉ kiểm bảng tồn tại. Đổi lệnh ghi Prisma thì so key với `schema.prisma` hoặc chạy một luồng trên DB test.
+
+## 2026-12-01: AI Office chỉ COMPLETED khi đủ stage
+- Worktree integration dùng lại `node_modules` qua nhiều lần merge; `prepareWorktree` từng bỏ qua cả `prisma generate` khi đã có `node_modules`, nên client Prisma cũ làm typecheck sau merge fail (TASK-303). Nay luôn generate, `npm ci` lại khi `package-lock.json` mới hơn `node_modules/.package-lock.json`, không đụng `node_modules` là symlink.
+- Có nhánh chung thì stage git giữ task ở REVIEWING; push/deploy lỗi → FAILED (`task.failed` stage `push`/`deployment`), Retry chạy lại chỉ phần tích hợp. Task COMPLETED cũ bị kẹt (trước bản sửa) không Retry được vì COMPLETED là terminal.

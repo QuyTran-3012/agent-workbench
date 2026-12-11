@@ -2200,7 +2200,7 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       return { h, run }
     }
 
-    it("reports failing post-merge checks, fails Push and leaves the task COMPLETED", async () => {
+    it("reports failing post-merge checks and fails the task at Push", async () => {
       const { IntegrationChecksFailedError } = await import("./integration-branch")
       const { h, run } = integrationChecksFixture(["typecheck", "test", "lint", "build"])
       const integrationWt = path.join(tmp, "integration-wt")
@@ -2228,8 +2228,9 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
         },
         deployProject: deploy,
       })
-      expect(res.finalState).toBe("COMPLETED")
-      expect(h.get().tasks[0].state).toBe("COMPLETED")
+      expect(res.finalState).toBe("FAILED")
+      expect(h.get().tasks[0].state).toBe("FAILED")
+      expect(events.some((e) => e.type === "task.completed")).toBe(false)
       expect(checked).toEqual(["typecheck", "test"])
       const reason = events.find((e) => e.type === "task.integration_failed")?.payload.reason
       expect(reason).toContain("checks failed after merge: typecheck=0, test=1")
@@ -2237,7 +2238,7 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
       expect(reason).not.toContain("sk-secret1234567890")
       expect(reason).not.toContain("prefix")
       expect(reason.length).toBeLessThanOrEqual(500)
-      expect(events.filter((e) => e.payload?.stage === "push").map((e) => e.type)).toEqual(["run.started", "run.failed"])
+      expect(events.filter((e) => e.payload?.stage === "push").map((e) => e.type)).toEqual(["run.started", "run.failed", "task.failed"])
       expect(events.some((e) => e.type === "task.integrated")).toBe(false)
       expect(deploy).not.toHaveBeenCalled()
     })
@@ -2302,13 +2303,13 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
           throw new IntegrationChecksFailedError(check.summary)
         },
       })
-      expect(res.finalState).toBe("COMPLETED")
+      expect(res.finalState).toBe("FAILED")
       expect(events.find((e) => e.type === "task.integration_failed")?.payload.reason).toContain("checks failed after merge:")
       expect(events.some((e) => e.type === "run.failed" && e.payload?.stage === "push")).toBe(true)
       expect(events.some((e) => e.type === "task.integrated")).toBe(false)
     })
 
-    it("reports a conflict as task.integration_failed and keeps the task COMPLETED", async () => {
+    it("reports a conflict as task.integration_failed and fails the task", async () => {
       const { IntegrationConflictError } = await import("./integration-branch")
       const h = makeDb()
       ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => sharedProject
@@ -2319,7 +2320,7 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
           throw new IntegrationConflictError("TASK-1", "shared", ["src/a.ts", "src/b.ts"])
         },
       })
-      expect(res.finalState).toBe("COMPLETED")
+      expect(res.finalState).toBe("FAILED")
       const ev = events.find((e) => e.type === "task.integration_failed")
       expect(String(ev?.payload?.reason)).toContain("xung đột")
       expect(ev?.payload?.files).toEqual(["src/a.ts", "src/b.ts"])
@@ -2398,16 +2399,16 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
         expect(events.find((e) => e.type === "task.deployed")?.payload).toMatchObject({ sha: "abc123", projectName: "app-x", port: 3200 })
       })
 
-      it("a failed build turns only the Deployment stage red and keeps the task COMPLETED", async () => {
+      it("a failed build turns only the Deployment stage red and fails the task", async () => {
         const h = makeDb()
         ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
         const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
           ...base,
           deployProject: async () => ({ status: "failed" as const, reason: "docker compose up lỗi (1): boom" }),
         })
-        expect(res.finalState).toBe("COMPLETED")
+        expect(res.finalState).toBe("FAILED")
         expect(stageEvents("push")).toEqual(["run.started", "run.completed"])
-        expect(stageEvents("deployment")).toEqual(["run.started", "run.failed"])
+        expect(stageEvents("deployment")).toEqual(["run.started", "run.failed", "task.failed"])
         expect(String(events.find((e) => e.type === "task.deployment_failed")?.payload?.reason)).toContain("boom")
       })
 
@@ -2438,20 +2439,40 @@ describe("Preflight and NEEDS_INPUT isolation", () => {
           deployProject: deploy as never,
         })
         expect(deploy).not.toHaveBeenCalled()
-        expect(stageEvents("push")).toEqual(["run.started", "run.failed"])
+        expect(stageEvents("push")).toEqual(["run.started", "run.failed", "task.failed"])
       })
 
-      it("a push that fails after a good merge turns Push red but still deploys the merged code", async () => {
+      it("a push that fails after a good merge fails the task at Push without deploying", async () => {
         const h = makeDb()
         ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
         const deploy = vi.fn(async () => ({ status: "deployed" as const, sha: "abc123", projectName: "app-x" }))
-        await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
+        const res = await go(h, createFakeStageRunner(DEFAULT_FAKE_SCRIPT), {
           ...base,
           integrateTask: async () => ({ sha: "abc123", merged: true, pushed: false, pushError: "no remote" }),
           deployProject: deploy,
         })
-        expect(stageEvents("push")).toEqual(["run.started", "run.failed"])
+        expect(res.finalState).toBe("FAILED")
+        expect(stageEvents("push")).toEqual(["run.started", "run.failed", "task.failed"])
+        expect(deploy).not.toHaveBeenCalled()
+      })
+
+      it("a retry from Push re-integrates without re-running any agent stage", async () => {
+        const h = makeDb()
+        ;(h.db as unknown as Row).aiOfficeProject.findUniqueOrThrow = async () => deployProject_
+        h.get().taskRuns[0].policySnapshot = { retryCheckpoint: { stage: "push", sourceRunId: "run-old" } }
+        const wt = path.join(tmp, "wt")
+        fs.mkdirSync(wt, { recursive: true })
+        fs.writeFileSync(path.join(wt, ".git"), "gitdir: test")
+        h.get().tasks[0].worktreePath = wt
+        h.get().tasks[0].branch = "ai-office/TASK-1"
+        const runner = vi.fn()
+        const deploy = vi.fn(async () => ({ status: "deployed" as const, sha: "abc123", projectName: "app-x" }))
+        const res = await go(h, runner, { ...base, deployProject: deploy })
+        expect(res.finalState).toBe("COMPLETED")
+        expect(h.get().tasks[0].state).toBe("COMPLETED")
+        expect(runner).not.toHaveBeenCalled()
         expect(deploy).toHaveBeenCalledTimes(1)
+        expect(events.filter((e) => e.type === "task.completed")).toHaveLength(1)
       })
     })
   })
