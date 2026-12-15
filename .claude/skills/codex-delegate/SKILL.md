@@ -54,8 +54,8 @@ brief. Full guidance and a template: [references/writing-the-brief.md](reference
 
 This skill selects Codex as the **implementer**. Codex as the **orchestrator** is a separate role:
 background waiting requires codex-background and its configured MCP server. Installing
-codex-delegate does not automatically install or configure that support utility. See the
-[codex-background setup guide](../codex-background/references/configuration.md).
+codex-delegate does not automatically install or configure that support utility, and this
+repository does not ship it: get codex-background and its setup guide from its own source.
 
 ### 2. Dispatch
 

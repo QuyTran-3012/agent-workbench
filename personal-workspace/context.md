@@ -14,9 +14,19 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `../.delegate/tasks/2026-11-29-ai-office-rules-memory/plan.md` | Bộ giao agy-cli nâng cấp rules, hooks, permissions, handoff và project memory: 15 brief, contracts và checklist handoff; chờ người dùng review 2026-11-29, chưa dispatch |
 | `../docs/superpowers/plans/2026-11-30-ai-office-agent-instruction-isolation.md` | Plan chặn agent CLI của AI Office tự nạp ~89 KB CLAUDE.md/AGENTS.md/memory.md của repo: cờ cô lập theo CLI, rule `projects/<key>.md`, env `AI_OFFICE_AGENT_INSTRUCTIONS`; viết 2026-11-30, chờ duyệt |
 | `docs/plans/ai-office-rules-hooks-handoff-plan.md` | Plan nâng cấp rules theo task/stage, syntax React/JS/TS, test FE/BE, verification receipts, hooks, permissions, handoff và project memory có review; đề xuất 2026-11-28, bổ sung memory 2026-11-29, chưa duyệt triển khai |
-| `docs/plans/ai-office-clone-plan.md` | Kế hoạch menu AI Office Clone phủ toàn bộ spec SDLC (`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`): 14 task T0–T13 theo M1–M6, CLI, vai trò, skill, Telegram, deploy; không chép code AI Office; chưa duyệt |
-| `docs/plans/ai-office-clone-remaining-plan.md` | Plan triển khai phần còn lại: sửa DB test, fix T7, T8–T13 dạng TDD với interface, test và thứ tự song song; chạy bằng adapter fake; chưa duyệt |
-| `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Bộ giao việc Antigravity Desktop qua IDE: 14 brief T0–T13, allowlist, phụ thuộc, gate kiểm tra và quyết định còn chờ; chưa duyệt, chưa dispatch |
+| `docs/plans/ai-office-clone-plan.md` | Lịch sử: kế hoạch gốc của AI Office (khi còn tên AI Office Clone, đổi tên ở commit `929b1dd`), phủ spec SDLC `../demo-labs/2026-11-ai-office-research/ai-office-sdlc-master-spec.md`: 14 task T0–T13 theo M1–M6 |
+| `docs/plans/ai-office-clone-remaining-plan.md` | Lịch sử: plan phần còn lại T7–T13 của AI Office Clone; đường dẫn `ai-office-clone/` trong file nay là `ai-office/` |
+| `docs/plans/ai-office-clone-cli-spike.md`, `docs/plans/ai-office-clone-review-T0.md` | Lịch sử: báo cáo spike CLI/model/cô lập (T0) và review của Codex, 2026-11-15 |
+| `../.delegate/tasks/2026-11-15-ai-office-clone/plan.md` | Lịch sử: bộ giao việc 14 brief T0–T13 của AI Office Clone |
+| `docs/plans/ai-office-canvas-workflow-lanes-plan.md` | Plan canvas AI Office vẽ theo workflow của task (lane Browser QA, Release); xong 2026-11-23 |
+| `docs/plans/ai-office-browser-qa-plan.md` | Plan stage `browser-qa` chạy thật; xong code 2026-11-23, chưa chạy thử task thật |
+| `docs/plans/ai-office-selective-rerun-plan.md` | Plan rework ngắn, bỏ qua stage không cần khi chạy lại; chưa duyệt (2026-11-28) |
+| `docs/ai-office/browser-qa.md` | Cách stage Browser QA chạy: điều kiện bật, skill, báo cáo và file test sinh ra |
+| `docs/ai-office/cli-worktree-check.md` | Kết quả kiểm chứng từng CLI trong worktree (2026-11-20), sinh bởi `app/scripts/ai-office/cli-worktree-check.ts` |
+| `docs/ai-office/flow-roles-skills-review.md` | Rà luồng vai trò, skill và đề xuất giảm lặp (2026-11-20; §8–§13 đã làm) |
+| `docs/ai-office/task-201-tracking.md` | Nhật ký lỗi pipeline khi chạy TASK-201 và cách sửa |
+| `docs/ai-office/ui-audit-2026-11.md` | Soi UI và performance trang AI Office (2026-11-23) |
+| `docs/ai-office/pipeline-lessons.md` | Bài học có ngày khi làm pipeline AI Office (stage, worker, CLI agent), chuyển từ `memory.md` 2026-12-13 |
 | `docs/ai-office/project-memory.md` | Runbook project memory: bật tắt, vòng đời candidate, cách áp patch bằng tay, giới hạn, nghiệm thu |
 | `docs/ai-office/runbook.md`, `docs/ai-office/acceptance.md` | Runbook vận hành AI Office (backup, retention, Telegram, biến môi trường) và biên bản nghiệm thu M1–M6 |
 | `docs/plans/english-agent-plan.md` | Đề xuất agent học tiếng Anh dùng DeepSeek; chưa triển khai |
@@ -35,7 +45,7 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `docs/engineering-studio/content-guide.md` | Cách sửa, thêm bài, lab và chạy sync nội dung Engineering Studio |
 | `../.delegate/tasks/2026-11-22-engineering-studio/plan.md` | Bộ giao việc T1–T9 (agy CLI, Gemini 3.8 Flash Medium) và O1 cho P1; xong 2026-11-22 |
 | `../.delegate/tasks/2026-11-23-engineering-studio-mock-fix/plan.md` | Bộ giao việc T1–T2 (agy CLI) và O1 sửa màn bài học Engineering Studio cho đúng mock; xong 2026-11-23 |
-| `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; chưa triển khai |
+| `docs/plans/worker-platform-plan.md` | Kế hoạch pg-boss, bốn worker Studio độc lập và sửa lỗi crawler; code đã có `server/job-queue/` và các worker `studio-*`, dòng trạng thái trong plan cũ hơn code |
 | `docs/plans/studio-scene-prompts-improvement-plan.md` | Kế hoạch cải thiện prompt Studio; A/B/C đã triển khai, giới hạn kiểm chứng xem biên bản bên dưới |
 | `docs/youtube-studio/studio-scene-prompts-verification.md` | Kết quả triển khai, migration, backup prompt và kiểm chứng Studio ngày 2026-11-17 |
 | `docs/plans/studio-muse-follow-up-fixes-plan.md` | Kế hoạch bổ sung sau kiểm tra 107/108: lời dẫn, âm thanh, overlay, nối cảnh, TTS, mô tả tiếng Anh và upload ảnh BIN; chưa triển khai |
@@ -64,13 +74,15 @@ Mục lục file, mỗi dòng một file hoặc thư mục. Chi tiết kiến tr
 | `app/src/modules/api-keys/` | Provider AI, model, mã hóa API key |
 | `app/src/modules/prompts/` | Kho prompt: dữ liệu, nhập, job crawl, media, lịch |
 | `app/src/modules/realtime/` | SSE và LISTEN/NOTIFY cho tiến độ job |
-| `app/src/modules/roadmap/` | Module Roadmap cũ; nội dung đã gộp vào Engineering Studio (bài 47–63), code cũ chờ T9 loại bỏ |
+| `app/src/modules/ai-office/` | AI Office: pipeline stage, adapter CLI, worktree, artifact, audit, deploy, project memory |
 | `app/src/modules/runtime-ops/` | Services trong menu Vận hành: registry service, lệnh, trạng thái, ops agent |
 | `app/src/modules/jobs-monitor/` | Jobs trong menu Vận hành: adapter đọc job/batch/worker, phát hiện job treo |
 | `app/src/modules/studio/` | YouTube Studio: kịch bản AI, thư viện, video/cảnh, Muse (`muse/`), video triết lý (`philosophy/`), render demo |
 | `app/src/modules/tasks/` | Tasks kiểu Jira và API cho `../tools/delegate-tasks.mjs` |
 | `app/src/modules/today/` | Trang Hôm nay |
-| `app/worker/main.ts` | Worker Studio, ba làn (`main`, `login`, `render`) trên bảng `studio_jobs` |
+| `app/worker/main.ts` | Worker Studio hai làn (`main`, `login`) trên bảng `studio_jobs`; render đã tách sang `studio-render.ts` |
+| `app/worker/studio-ai.ts`, `studio-render.ts`, `studio-muse-session.ts`, `studio-muse-clips.ts` | Worker Studio chạy riêng trên queue pg-boss (`src/server/job-queue/`) |
+| `app/worker/ai-office-main.ts` | Worker AI Office (chạy trên máy, xem `docs/local-setup.md`) |
 | `app/worker/ops-agent.ts` | Ops agent trên máy: thực thi lệnh Docker/systemd cho tab Runtime |
 | `app/worker/studio-tts.ts` | Worker đọc giọng (queue `studio-tts`, gọi CIT) |
 | `services/cit-voice/` | CIT VieNeu TTS đưa vào project (`UPSTREAM.md`, chạy bằng `tools/cit-voice.ps1`) |

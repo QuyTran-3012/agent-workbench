@@ -90,6 +90,8 @@ Từ máy khác hoặc mạng khác: mở `https://vnc.quytran-studio.site`, nh�
 
 ## AI Office worker trên máy (systemd)
 
+Mục này dành cho Linux. Trên Windows không có systemd: mở một tab terminal, đặt PATH sang Node 22 rồi chạy `npm run worker:ai-office` trong `app/`.
+
 Worker AI Office cần chạy các công cụ CLI và truy cập git worktree trên máy host nên không đưa vào Docker. Worker chạy dưới dạng user service systemd `personal-workspace-ai-office`:
 - Template unit nằm tại `personal-workspace/ops/systemd/`.
 - Cài đặt và kích hoạt bằng script (chạy từ `personal-workspace/`):
@@ -129,7 +131,7 @@ Video cũ giữ giọng và audio đã chọn; giọng đang bị ẩn không xu
 
 Dữ liệu ở `studio_voice_preferences.enabled_voice_ids` và `enabled_voice_engines`, thêm bởi hai migration `20261117160000_studio_enabled_voices` và `20261117163000_studio_voice_engine_visibility` (đã áp dụng local ngày 2026-11-17). DB test `personal_workspace_test` được tạo lại ngày 2026-11-17 và `migrate deploy` áp đủ 46 migration (hết P3009).
 
-Kiểm chứng 2026-11-17: typecheck và lint qua (3 warning cũ); 35 test liên quan qua, bổ sung kiểm giữ mặc định/yêu thích khi tạo preference lần đầu cũng qua. Full suite có 1.661 test qua, 7 skip và suite `ai-office-clone/service.integration.test.ts` lỗi setup; build vẫn lỗi `node:fs` ở AI Office Clone settings/roles. Graphify đã cập nhật sau thay đổi code.
+Kiểm chứng 2026-11-17: typecheck và lint qua (3 warning cũ); 35 test liên quan qua, bổ sung kiểm giữ mặc định/yêu thích khi tạo preference lần đầu cũng qua. Full suite có 1.661 test qua, 7 skip và suite `ai-office-clone/service.integration.test.ts` (nay là `ai-office/service.integration.test.ts`) lỗi setup; build vẫn lỗi `node:fs` ở AI Office Clone settings/roles (lỗi của ngày đó). Graphify đã cập nhật sau thay đổi code.
 
 ## Biến môi trường
 

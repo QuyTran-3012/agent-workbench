@@ -23,7 +23,7 @@ Tất cả nằm trong `.claude/settings.json` (commit vào repo). Script hook n
 - `deny Read` chỉ chặn tool Read, Grep, Glob. Lệnh `cat` qua Bash vẫn đọc được.
 - Luật Bash so theo chữ của lệnh: `git -C . push` hay `git 'push'` không khớp `Bash(git push *)`. Lệnh ghép (`cd x && git push`) thì vẫn khớp.
 - Hook quét `git diff --cached`, riêng `git commit -a` thì quét mọi thay đổi đã track. `git commit <đường-dẫn>` chưa được xử lý riêng. Mẫu secret là danh sách cố định nên không bắt được mọi loại.
-- Hook cần `jq` trên máy.
+- Hook cần `jq` trên máy. **Thiếu `jq` thì hook cho qua mọi lệnh mà không báo gì**, kể cả `git commit` có secret. Kiểm bằng `jq --version`; Windows cài bằng `winget install jqlang.jq`, Ubuntu bằng `sudo apt install jq`. Máy Windows đã cài jq 1.8.2 ngày 2026-12-13, test hook qua hết.
 - Lớp này chỉ áp cho Claude Code. Antigravity và Codex, hay chính bạn chạy `git commit` trong terminal, đều không bị chặn.
 
 ## Kiểm tra

@@ -3,7 +3,7 @@
 Ngày: 2026-11-15. Trạng thái: bản nháp, chờ người dùng duyệt. Chưa có plan, chưa có code.
 
 Nguồn:
-- Blueprint `demo-labs/AI_VIDEO_FACTORY_WORKFLOW.md`.
+- Blueprint `demo-labs/2026-11-ai-video-factory/ai-video-factory-workflow.md`.
 - Các quyết định người dùng đưa ra trong phiên ngày 2026-11-15.
 - Code lab đọc ngày 2026-11-15: `youtube-channel/remotion/src/videos/story/tach-tra-tap-03/Composition.tsx` (cùng tập 01 và 04), `pipeline/storybook/tach-tra-tap-03/` (script.md, storyboard.csv, caption_tiktok.txt), `scripts/gen-voice-cit.py`.
 - Bản clone `youtube-channel/cit-voice-studio/` (Apache-2.0, commit 6fc8d14).

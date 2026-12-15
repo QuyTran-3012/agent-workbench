@@ -21,6 +21,6 @@ Tài liệu và plan viết bằng tiếng Việt; file rule (`AGENTS.md`, `CLAU
 
 ## Dùng lại skill
 
-Chép thư mục skill cần dùng vào `.claude/skills/` của dự án bạn. Mỗi skill có một trang giải thích tiếng Việt, liệt kê trong [docs/skills/README.md](../docs/skills/README.md).
+Chép thư mục skill cần dùng vào `.claude/skills/` của dự án bạn. Mỗi skill có một trang giải thích tiếng Việt, liệt kê trong [docs/skills/README.md](../../docs/skills/README.md).
 
-Một số skill chép từ repo khác. Nguồn và commit gốc ghi trong [docs/skills/web-skills-sources.json](../docs/skills/web-skills-sources.json); các skill đó theo giấy phép của repo gốc.
+Một số skill chép từ repo khác. Nguồn và commit gốc ghi trong [docs/skills/web-skills-sources.json](../../docs/skills/web-skills-sources.json); các skill đó theo giấy phép của repo gốc.

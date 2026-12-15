@@ -29,3 +29,7 @@ Mỗi dự án học chia thành nhiều phần, mỗi phần có checklist `- [
 - `tg-bot/`: bot Telegram báo tiến độ phiên làm việc (đang tắt)
 - `.delegate/`: cấu hình và lịch sử giao việc cho Codex/Antigravity
 - `.claude/`: skill và cấu hình Claude dùng chung cho các dự án khác
+- `.specify/`: cấu hình spec-kit (skill `speckit-*`)
+- `docs/delegate-tasks-tool.md`: cách agent nhận và báo cáo ticket `TASK-…` qua `tools/delegate-tasks.mjs`
+- `docs/repo-audit/`: bản rà soát repo cũ (2026-11-14), chỉ để tham khảo
+- `.github/`: workflow đẩy bản lọc công khai sang mirror `agent-workbench` (danh sách được public trong `.github/public-mirror/sync.sh`)

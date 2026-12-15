@@ -1,7 +1,7 @@
 # Kế hoạch: menu AI Office Clone (AI Office SDLC)
 
 - Ngày: 2026-11-14, cập nhật 2026-11-15
-- Nguồn yêu cầu: [`../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md`](../../../demo-labs/AI_OFFICE_SDLC_MASTER_SPEC.md) (bản đề xuất v1.0). Plan này phủ **toàn bộ** spec; bảng truy vết ở mục 1.1.
+- Nguồn yêu cầu: [`demo-labs/2026-11-ai-office-research/ai-office-sdlc-master-spec.md`](../../../demo-labs/2026-11-ai-office-research/ai-office-sdlc-master-spec.md) (bản đề xuất v1.0). Plan này phủ **toàn bộ** spec; bảng truy vết ở mục 1.1.
 - Quyết định: **giữ nguyên menu AI Office hiện tại.** Thêm menu mới AI Office Clone và dựng tính năng SDLC trong spec **từ đầu**, không chép tính năng hay giao diện nào của AI Office hiện tại. Module riêng trong app, chỉ dùng chung hạ tầng DB, auth, pg-boss và SSE của personal-workspace.
 - Trạng thái: **đề xuất, chưa duyệt, chưa triển khai.** Không code trước khi người dùng duyệt plan và chọn task để start.
 

@@ -20,7 +20,7 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [prompt-master](shared/prompt-master.md): viết và tối ưu prompt cho từng công cụ AI
    - [headroom](shared/headroom.md): nén log, JSON, tool output trước khi app gửi cho LLM để bớt token
    - [spec-kit](shared/spec-kit.md) (`speckit-*`, 9 skill): quy trình spec → plan → tasks → code của GitHub, chỉ chạy khi gọi tên
-   Antigravity cũng dùng chung các skill này qua symlink `.agents/skills` → `.claude/skills`, và đọc quy tắc trong `AGENTS.md`.
+   Antigravity và Codex cũng dùng chung các skill này qua symlink `.agents/skills` → `.claude/skills`, và đọc quy tắc trong `AGENTS.md`.
 
    Skill riêng của một project nằm trong `<project>/.claude/skills/`, chỉ có tác dụng khi làm việc trong thư mục đó:
    - [remotion](youtube-channel/remotion.md) (`youtube-channel`): dựng video bằng React, xuất MP4
