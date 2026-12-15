@@ -1,0 +1,27 @@
+<script>
+// Checklist ticks and tracking-table notes are kept in this browser's localStorage.
+(() => {
+  const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+  const seen = {};
+  const key = (s) => `cv:${s}:${(seen[s] = (seen[s] || 0) + 1)}`;
+  document.querySelectorAll('.task-list input[type=checkbox]').forEach((box) => {
+    const k = key(box.closest('li').textContent.trim().slice(0, 120));
+    box.disabled = false;
+    box.checked = store(k) === '1';
+    box.addEventListener('change', () => store(k, box.checked ? '1' : '0'));
+  });
+  document.querySelectorAll('table').forEach((table) => {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+      [...tr.children].forEach((td, i) => {
+        if (!['Trạng thái', 'Ghi chú'].includes(heads[i])) return;
+        const k = key(`${tr.children[0].textContent.trim()}|${heads[i]}`);
+        td.contentEditable = 'true';
+        td.setAttribute('aria-label', `${heads[i]}: ${tr.children[0].textContent.trim()}`);
+        td.textContent = store(k) ?? td.textContent;
+        td.addEventListener('input', () => store(k, td.textContent));
+      });
+    });
+  });
+})();
+</script>
