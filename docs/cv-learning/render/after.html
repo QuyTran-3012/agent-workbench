@@ -23,5 +23,38 @@
       });
     });
   });
+
+  // Table of contents: only the group being read is expanded.
+  const groups = [...document.querySelectorAll('#TOC > ul > li')];
+  const open = (li) => groups.forEach((g) => g.classList.toggle('closed', g !== li));
+  // Scroll spy: the last heading above the top quarter of the window is the one being read.
+  const links = [...document.querySelectorAll('#TOC a')];
+  const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+  const toc = document.getElementById('TOC');
+  let current;
+  const spy = () => {
+    let i = 0;
+    heads.forEach((h, n) => { if (h && h.getBoundingClientRect().top < innerHeight / 4) i = n; });
+    const link = links[i];
+    if (link === current) return;
+    current?.classList.remove('active');
+    current?.removeAttribute('aria-current');
+    current = link;
+    link.classList.add('active');
+    link.setAttribute('aria-current', 'location');
+    open(groups.find((g) => g.contains(link)));
+    const box = toc.getBoundingClientRect();
+    const at = link.getBoundingClientRect();
+    if (at.top < box.top || at.bottom > box.bottom) toc.scrollTop += at.top - box.top - box.height / 2;
+  };
+  // Clicking the group already being read must reopen it, even though the current link does not change.
+  toc.addEventListener('click', (e) => { const g = e.target.closest('#TOC > ul > li'); if (g) open(g); });
+  let queued = false;
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; spy(); });
+  }, { passive: true });
+  spy();
 })();
 </script>
