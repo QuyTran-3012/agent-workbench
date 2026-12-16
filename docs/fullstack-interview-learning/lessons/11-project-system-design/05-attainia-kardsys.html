@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11.5 Project Interview: Attainia và Kardsys — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="11.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson is-current" data-lesson-link="11.5" aria-current="page"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 11: Project Interview &amp; System Design</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 11.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 11.5</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="11.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Project Interview: Attainia và Kardsys</h1>
+      <div class="lesson-summary"><p>Khi được hỏi về Attainia và Kardsys, bạn cần nêu rõ mình đã làm phần nào ở mỗi dự án và giải thích được các quy tắc phía sau màn hình. Bài này luyện trả lời về quyền theo phòng ban và dự án, vòng đời requisition, catalog và kiểm tra thanh toán, với các thiết kế tham khảo để xử lý câu hỏi mở rộng.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giới thiệu được domain, vai trò ghi trong CV và phạm vi công việc của từng dự án.</li><li>Giải thích được quyền theo role, department và project khi áp vào một thao tác cụ thể.</li><li>Vẽ được các chuyển trạng thái hợp lệ cho một requisition, kể cả khi thay workflow hoặc hủy.</li><li>Phân biệt được SKU filter, mẫu mặt hàng, liên kết sản phẩm và dòng hàng đã thêm vào dự án.</li><li>Kiểm tra được số tiền theo đơn vị nhỏ nhất và xử lý được phản hồi báo phí về sai thứ tự trên Angular.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=vue3" class="chip chip-link">Vue 3</a><a href="../../cv-skill-mapping.html?skill=vuex" class="chip chip-link">Vuex</a><a href="../../cv-skill-mapping.html?skill=angular" class="chip chip-link">Angular</a><a href="../../cv-skill-mapping.html?skill=rbac" class="chip chip-link">Role, Department, Project-level Permission</a><a href="../../cv-skill-mapping.html?skill=approval-workflow" class="chip chip-link">Approval Workflow, Requisition</a><a href="../../cv-skill-mapping.html?skill=product-catalog" class="chip chip-link">Product Catalog</a><a href="../../cv-skill-mapping.html?skill=payment-flow" class="chip chip-link">Payment Validation, Payment Flows</a><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="chip chip-link">3.3 Vuex, Vuetify và Vue Performance</a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="chip chip-link">3.4 Angular: DI, RxJS và Change Detection</a><a href="../../lessons/08-security/03-rbac-permission.html" class="chip chip-link">8.3 RBAC và Permission đa cấp</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-department"><td>department</td><td>/dɪˈpɑrtmənt/</td><td>phòng ban</td><td>Một phạm vi áp dụng cho chính sách truy cập</td></tr><tr id="term-requisition"><td>requisition</td><td>/ˌrɛkwəˈzɪʃən/</td><td>phiếu yêu cầu</td><td>Yêu cầu mua sắm đi qua quy trình xét duyệt</td></tr><tr id="term-approval"><td>approval</td><td>/əˈpruvəl/</td><td>phê duyệt</td><td>Thao tác nghiệp vụ của người có quyền ở bước hiện tại</td></tr><tr id="term-workflow-substitution"><td>workflow substitution</td><td>/ˈwɝkˌfloʊ ˌsʌbstəˈtuʃən/</td><td>thay quy trình</td><td>Chọn hoặc chuyển sang quy trình xử lý khác theo chính sách</td></tr><tr id="term-archive"><td>archive</td><td>/ˈɑrkaɪv/</td><td>lưu trữ</td><td>Đưa mục ra khỏi tập đang xử lý mà vẫn giữ bản ghi</td></tr><tr id="term-stock-keeping-unit"><td>stock keeping unit</td><td>/ˈstɑk ˌkipɪŋ ˌjunɪt/</td><td>mã SKU</td><td>Mã nhận diện một mặt hàng hoặc biến thể trong phạm vi catalog</td></tr><tr id="term-template"><td>template</td><td>/ˈtɛmplət/</td><td>mẫu</td><td>Giá trị hoặc cấu trúc dùng làm điểm khởi tạo</td></tr><tr id="term-invoice"><td>invoice</td><td>/ˈɪnvɔɪs/</td><td>hóa đơn</td><td>Bản ghi số tiền và thông tin thanh toán, lập hóa đơn</td></tr><tr id="term-minor-unit"><td>minor unit</td><td>/ˈmaɪnɚ ˌjunɪt/</td><td>đơn vị tiền nhỏ nhất</td><td>Đơn vị biểu diễn số tiền bằng số nguyên, ví dụ cent với USD</td></tr><tr id="term-beneficiary"><td>beneficiary</td><td>/ˌbɛnəˈfɪʃiˌɛri/</td><td>người thụ hưởng</td><td>Đối tượng nhận tiền trong giao dịch chuyển tiền</td></tr><tr id="term-quote"><td>quote</td><td>/kwoʊt/</td><td>báo giá giao dịch</td><td>Bản phí hoặc tỷ giá có thể gắn với đầu vào và thời hạn cụ thể</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-hai-du-an-hai-nhom-nghiep-vu">WHAT: Hai dự án, hai nhóm nghiệp vụ</h3>
+<div class="table-wrap"><table><thead><tr><th>Dự án</th><th>Bối cảnh và thời gian</th><th>Stack xác nhận</th><th>Vai trò và team</th></tr></thead><tbody><tr><td>Attainia</td><td>Nền tảng lập kế hoạch thiết bị y tế, 04/2021 đến 01/2023</td><td>Vue, Vuex, REST API</td><td>CV ghi chức danh chung Frontend Developer tại TPS Software, chưa ghi vai trò riêng. Team gồm 6 frontend, 8 backend, 4 QC, 1 BA.</td></tr><tr><td>Kardsys</td><td>Nền tảng mobile money cho người dùng tại Mỹ, 10/2020 đến 04/2021</td><td>Angular</td><td>CV chưa ghi vai trò riêng và chưa ghi cơ cấu team.</td></tr></tbody></table></div>
+<p>Ở Attainia, phần việc trong CV gồm xây tính năng Vue và Vuex để thiết lập vai trò, giới hạn theo phòng ban và quản lý quyền theo dự án. Phần catalog gồm lọc SKU, mẫu mặt hàng, liên kết sản phẩm và thêm mặt hàng vào dự án. Ứng viên xây màn hình requisition và invoice, gồm payment validation, thông tin giao hàng, thông tin lập hóa đơn và trường nhà cung cấp. Phần mở rộng REST API cho approval workflow gồm kiểm tra điều kiện sửa và xóa, thay thế workflow, hủy và lưu trữ requisition.</p>
+<p>Ở Kardsys, phần việc là xây các luồng Angular cho thanh toán nội địa và quốc tế, cùng các luồng nạp tiền qua bank transfer, debit card và payroll deposit. Khi kể phiên bản Vue hay Angular đã dùng, hãy chuẩn bị dữ kiện thực tế. Phần mô tả công việc Attainia ghi Vue và Vuex.</p>
+<h3 id="why-quy-tac-cua-man-hinh-phai-khop-voi-hanh-dong-nghiep-vu">WHY: Quy tắc của màn hình phải khớp với hành động nghiệp vụ</h3>
+<p>Một reviewer có thể xem phiếu nhưng chỉ được duyệt khi là người được giao ở bước hiện tại. Một SKU xuất hiện trong kết quả tìm kiếm hôm nay có thể đổi thông tin ngày mai trong khi phiếu cũ vẫn cần mở đúng bối cảnh. Một biểu mẫu thanh toán hợp lệ tại client có thể thất bại phía server vì hạn mức hoặc báo giá đã hết hiệu lực. Các câu hỏi kiểu này kiểm tra bạn hiểu dữ liệu phía sau UI và thời điểm quy tắc có hiệu lực.</p>
+<h3 id="how-thiet-ke-tham-khao-cho-tung-pham-vi">HOW: Thiết kế tham khảo cho từng phạm vi</h3>
+<ul><li><strong>Attainia.</strong> Xét quyền thao tác theo role cùng điều kiện department và project. Giả định cả ba điều kiện đều phải thỏa, trừ khi policy quy định quyền vượt phạm vi rõ ràng. Vuex giữ dữ liệu dùng chung như tập quyền để dựng UI, còn API ra quyết định tại thời điểm ghi. Catalog giữ danh tính của sản phẩm và quan hệ giữa chúng. Dòng trong dự án giữ <code>productId</code> cùng các trường snapshot nếu nghiệp vụ cần bảo toàn nội dung đã chọn.</li><li><strong>Kardsys.</strong> Biểu mẫu Angular chia theo loại thanh toán hoặc nạp tiền. Chọn loại nghiệp vụ trước khi dựng payload để chỉ gửi trường thuộc luồng đó. Nếu có bước báo phí hoặc tỷ giá trong thiết kế tham khảo, xác nhận dựa trên báo giá của đúng đầu vào và kiểm lại ở server. CV ghi các luồng Angular, còn hợp đồng xử lý tiền phía server cần xác nhận riêng nếu được hỏi.</li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng Vuex cho dữ liệu nhiều view phải dùng chung như quyền theo dự án hiện hành. Giữ giá trị nhập dở của một form ở form hoặc route nếu vòng đời chỉ ở đó. Xem bài 3.3.</li><li>Dùng reactive forms khi tập trường và validator thay đổi theo luồng hoặc cần kiểm thử ở cấp form model. Điều kiện số dư, hạn mức và trạng thái giao dịch cần dữ liệu server tại thời điểm xử lý. Xem bài 3.4 và 4.7.</li><li>Dùng snapshot cho thuộc tính cần giữ trên requisition hoặc invoice đã phát hành theo nghiệp vụ. Thuộc tính mô tả chỉ cần hiển thị thông tin mới có thể đọc từ catalog qua ID còn liên kết.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Role cho biết người dùng được thực hiện loại hành động nào. Chính sách có thể giới hạn quyền đó theo department, project hoặc bước duyệt hiện tại.</li><li>Workflow definition là cấu hình các bước. Workflow instance là lượt duyệt phiếu cụ thể. Chuyển definition cho instance đang chạy cần quy tắc xử lý cả lượt duyệt đã có và người đang chờ duyệt.</li><li>Hủy là một sự kiện nghiệp vụ. Archive là quyết định về vòng đời lưu trữ và hiển thị. Xóa cần chính sách dữ liệu riêng, nhất là khi phiếu đã có lịch sử hoặc tham chiếu.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <h3 id="thiet-ke-tham-khao-dieu-kien-va-chuyen-trang-thai-cua-requisition">Thiết kế tham khảo: Điều kiện và chuyển trạng thái của requisition</h3>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trạng thái hoặc dữ liệu cần đọc</th><th>Cơ chế xử lý</th></tr></thead><tbody><tr><td>1. Tạo nháp</td><td>Project, nhà cung cấp, dòng hàng, thông tin giao hàng và lập hóa đơn</td><td>Có thể lưu dở theo hợp đồng nháp, với dữ liệu nguồn và snapshot đã chọn</td></tr><tr><td>2. Gửi duyệt</td><td><code>draft</code>, đủ trường bắt buộc, quyền gửi và definition đang áp dụng</td><td>Tạo instance theo một version của definition, xác định bước chờ duyệt</td></tr><tr><td>3. Duyệt một bước</td><td><code>pending</code>, đúng bước, người xử lý hợp lệ</td><td>Ghi quyết định và chuyển bước trong cùng transaction. Hoàn tất thì thành <code>approved</code></td></tr><tr><td>4. Thay workflow</td><td>Trạng thái cho phép thay, quyền thay và version workflow đích</td><td>Ví dụ chính sách cho thay ở <code>draft</code>, còn <code>pending</code> phải mở lại theo quy tắc có lưu vết</td></tr><tr><td>5. Hủy hoặc lưu trữ</td><td>Quyền riêng cho từng hành động và trạng thái đủ điều kiện</td><td>Trong mô hình này, <code>pending</code> được hủy và <code>cancelled</code> có thể archive. Giữ lịch sử cho người có quyền xem</td></tr></tbody></table></div>
+<p>API có thể tạo một tài nguyên quyết định bằng <code>POST /requisitions/{id}/decisions</code> với <code>stepId</code> và hành động. Server đọc requisition trong phạm vi người dùng, xác nhận bước vẫn đang mở, sau đó ghi quyết định và bước mới một cách nguyên tử. Khi người dùng đủ quyền song trạng thái đã đổi và quyết định không còn áp dụng, <code>409 Conflict</code> phù hợp với hợp đồng này. Với <code>If-Match</code> và precondition không thỏa, dùng semantics <code>412 Precondition Failed</code> theo RFC, có ngoại lệ khi server xác định được yêu cầu thay đổi đã thành công. <a href="https://www.rfc-editor.org/rfc/rfc9110.html" target="_blank" rel="noopener noreferrer">RFC 9110, HTTP Semantics</a></p>
+<h3 id="thiet-ke-tham-khao-form-thanh-toan-va-nap-tien">Thiết kế tham khảo: Form thanh toán và nạp tiền</h3>
+<p>Một thiết kế có hai dạng kiểm tra. Form kiểm tra cấu trúc đầu vào, trường bắt buộc và định dạng số tiền. Backend kiểm tra loại giao dịch được phép, điều kiện theo tài khoản và tính hợp lệ của báo giá nếu có. Dùng mã tiền tệ và số tiền theo đơn vị nhỏ nhất đã quy định trong hợp đồng. Nếu đổi dữ liệu mà báo giá ràng buộc, chẳng hạn số tiền hoặc người nhận, cần lấy báo giá theo đầu vào mới. Trường hợp request xác nhận đã gửi nhưng mạng ngắt, UI có thể hiển thị «đang kiểm tra kết quả» và truy vấn giao dịch bằng ID nếu API hỗ trợ.</p>
+<div class="table-wrap"><table><thead><tr><th>Nhánh tham khảo trên Angular</th><th>Câu hỏi để xác định trường và trạng thái</th></tr></thead><tbody><tr><td>Thanh toán nội địa</td><td>Cần định danh người nhận theo thông tin nào? Sau khi gửi, trạng thái nào xác nhận đã tiếp nhận?</td></tr><tr><td>Thanh toán quốc tế</td><td>Có thêm quốc gia đích và tiền tệ nhận không? Nếu có tỷ giá và phí, chúng gắn với đầu vào nào và hết hạn lúc nào?</td></tr><tr><td>Nạp qua bank transfer</td><td>UI cần hiển thị tham chiếu nhận tiền nào và trạng thái nào trong lúc chờ ghi nhận khoản nạp?</td></tr><tr><td>Nạp qua debit card</td><td>Form cần thông tin gì để chọn phương thức, và hiển thị kết quả xác nhận hoặc lỗi ở bước nào?</td></tr><tr><td>Payroll deposit</td><td>UI cần hướng dẫn thiết lập nguồn nạp và theo dõi trạng thái nào trước khi khoản tiền đầu tiên được ghi nhận?</td></tr></tbody></table></div>
+<p>Trong Angular, reactive forms biểu diễn trạng thái và validator bằng form model. Một yêu cầu preview dùng <code>HttpClient</code> được thực hiện khi subscribe. <code>switchMap</code> giúp UI chuyển sang kết quả của đầu vào mới và bỏ đăng ký yêu cầu preview cũ. Việc unsubscribe phía client không bảo đảm một thao tác ghi đã đến server bị đảo ngược. Với thao tác xác nhận, phải xem lifecycle giao dịch và hợp đồng thử lại trên server. <a href="https://angular.dev/guide/forms/reactive-forms" target="_blank" rel="noopener noreferrer">Angular, Reactive Forms</a>, <a href="https://angular.dev/guide/http/making-requests" target="_blank" rel="noopener noreferrer">Angular, Making Requests</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các trạng thái và endpoint trong bài là thiết kế tham khảo. Những hàm JavaScript bên dưới thử từng quy tắc độc lập, còn tính nguyên tử của API cần transaction hoặc một phép ghi có điều kiện trong kho dữ liệu thực. Vuex hỗ trợ action bất đồng bộ và mutation đồng bộ để cập nhật state. Store có thể giữ quyền hiển thị và dữ liệu gần nhất mà client biết. Khi backend cho phép ghi dựa trên quyền và bước duyệt hiện tại, UI cập nhật theo kết quả do server trả. <a href="https://vuex.vuejs.org/guide/actions.html" target="_blank" rel="noopener noreferrer">Vuex, Actions</a>, <a href="https://vuex.vuejs.org/guide/mutations.html" target="_blank" rel="noopener noreferrer">Vuex, Mutations</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Thiết kế tham khảo cho quyết định duyệt</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-24" viewBox="0 0 827 536" width="827" height="536" class="diagram-svg diagram-seq"><title id="diag-title-seq-24">Thiết kế tham khảo cho quyết định duyệt</title><defs><marker id="seq-arrow-24" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="482" class="diag-lifeline"/><line x1="299" y1="54" x2="299" y2="482" class="diag-lifeline"/><line x1="517" y1="54" x2="517" y2="482" class="diag-lifeline"/><line x1="745" y1="54" x2="745" y2="482" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Reviewer</tspan></text></g><g class="seq-actor"><rect x="245" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="299" y="40" text-anchor="middle" class="diag-node-text"><tspan x="299" dy="0">Vue UI</tspan></text></g><g class="seq-actor"><rect x="463" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="40" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">REST API</tspan></text></g><g class="seq-actor"><rect x="691" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="745" y="40" text-anchor="middle" class="diag-node-text"><tspan x="745" dy="0">DB</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="295" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-24)"/><rect x="99.5" y="76" width="182" height="36" rx="4" class="diag-label-bg"/><text x="190.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="190.5" dy="0">Chọn Duyệt ở bước đang</tspan><tspan x="190.5" dy="16">thấy</tspan></text></g><g class="seq-msg"><line x1="299" y1="182" x2="513" y2="182" class="diag-arrow" marker-end="url(#seq-arrow-24)"/><rect x="316" y="140" width="184" height="36" rx="4" class="diag-label-bg"/><text x="408" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="408" dy="0">Gửi mã requisition và mã</tspan><tspan x="408" dy="16">bước</tspan></text></g><g class="seq-msg"><line x1="517" y1="246" x2="741" y2="246" class="diag-arrow" marker-end="url(#seq-arrow-24)"/><rect x="541" y="204" width="180" height="36" rx="4" class="diag-label-bg"/><text x="631" y="217" text-anchor="middle" class="diag-edge-text"><tspan x="631" dy="0">Đọc phạm vi, trạng thái</tspan><tspan x="631" dy="16">và bước hiện tại</tspan></text></g><g class="seq-msg"><line x1="517" y1="310" x2="741" y2="310" class="diag-arrow" marker-end="url(#seq-arrow-24)"/><rect x="534" y="268" width="194" height="36" rx="4" class="diag-label-bg"/><text x="631" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="631" dy="0">Ghi quyết định và chuyển</tspan><tspan x="631" dy="16">bước trong transaction</tspan></text></g><g class="seq-msg"><line x1="745" y1="358" x2="521" y2="358" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-24)"/><rect x="551" y="332" width="160" height="20" rx="4" class="diag-label-bg"/><text x="631" y="345" text-anchor="middle" class="diag-edge-text"><tspan x="631" dy="0">Trạng thái đã commit</tspan></text></g><g class="seq-msg"><line x1="517" y1="406" x2="303" y2="406" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-24)"/><rect x="322.5" y="380" width="171" height="20" rx="4" class="diag-label-bg"/><text x="408" y="393" text-anchor="middle" class="diag-edge-text"><tspan x="408" dy="0">Trả phiếu đã cập nhật</tspan></text></g><g class="seq-msg"><line x1="299" y1="454" x2="86" y2="454" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-24)"/><rect x="99" y="428" width="183" height="20" rx="4" class="diag-label-bg"/><text x="190.5" y="441" text-anchor="middle" class="diag-edge-text"><tspan x="190.5" dy="0">Hiển thị bước tiếp theo</tspan></text></g><g class="seq-actor"><rect x="28" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="506" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Reviewer</tspan></text></g><g class="seq-actor"><rect x="245" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="299" y="506" text-anchor="middle" class="diag-node-text"><tspan x="299" dy="0">Vue UI</tspan></text></g><g class="seq-actor"><rect x="463" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="506" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">REST API</tspan></text></g><g class="seq-actor"><rect x="691" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="745" y="506" text-anchor="middle" class="diag-node-text"><tspan x="745" dy="0">DB</tspan></text></g></svg></div></figure>
+<p>Lần theo một lần bấm duyệt từ UI đến transaction. Nếu bước đổi trước lúc ghi, server chạy nhánh xung đột. UI nạp lại phiếu để người duyệt biết trạng thái mới trước khi quyết định tiếp. Áp cùng cách đọc cho nút hủy: xác định hành động, phạm vi, trạng thái nguồn và ảnh hưởng tới lịch sử.</p>
+<h3 id="star-va-du-kien-can-chuan-bi">STAR và dữ kiện cần chuẩn bị</h3>
+<ul><li><strong>Attainia, luồng duyệt.</strong> S: phiếu và quy tắc đang cần thay đổi <code>[điền chi tiết thực tế]</code>. T: phần màn hình hoặc API mình phụ trách <code>[điền chi tiết thực tế]</code>. A: kể phần mở rộng đã làm, ví dụ kiểm điều kiện sửa hoặc hủy, cùng một lựa chọn và cách QC kiểm <code>[điền chi tiết thực tế]</code>. R: kết quả quan sát được <code>[điền chi tiết thực tế]</code>.</li><li><strong>Kardsys, một luồng nạp hoặc thanh toán.</strong> S: người dùng cần thực hiện luồng <code>[điền chi tiết thực tế]</code>. T: phần Angular mình nhận <code>[điền chi tiết thực tế]</code>. A: mô tả các bước UI, điều kiện nhập và cách xử lý kết quả API thực tế <code>[điền chi tiết thực tế]</code>. R: cách kiểm và kết quả có thể xác nhận <code>[điền chi tiết thực tế]</code>.</li><li><strong>Attainia cần chuẩn bị.</strong> Ví dụ một role và project scope, quy tắc department, nghĩa thật của workflow substitution, trạng thái nào được sửa/xóa/hủy/archive, quan hệ sản phẩm đã làm, một validation có ví dụ hợp lệ và không hợp lệ, phiên bản Vue/Vuex.</li><li><strong>Kardsys cần chuẩn bị.</strong> Một đường đi cụ thể cho chuyển nội địa, chuyển quốc tế hoặc nạp tiền, trường nào thay đổi theo phương thức, lỗi API từng xử lý ở UI, cách xác nhận kết quả, phiên bản Angular, vai trò và team nếu có thể xác nhận.</li><li><strong>Nếu được hỏi về xử lý tiền phía sau API.</strong> Khi không biết, có thể nói «Phần tôi phụ trách là luồng Angular. Tôi có thể mô tả dữ liệu gửi và trạng thái tôi xử lý ở màn hình <code>[điền chi tiết thực tế]</code>. Với cách hạch toán hoặc đối soát phía server, tôi cần xem lại thiết kế.»</li></ul>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-template-tao-dong-hang-lien-ket-lam-goi-y">Ví dụ 1: Template tạo dòng hàng, liên kết làm gợi ý</h3>
+<p>Trong catalog tham khảo, mẫu đề xuất số lượng ban đầu. Liên kết <code>recommendedAccessories</code> giúp gợi ý mặt hàng đi kèm để người dùng tự chọn.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> catalog = [
+  { id: <span class="tk-str">&quot;chair&quot;</span>, sku: <span class="tk-str">&quot;MED-CHAIR&quot;</span>, defaultQty: <span class="tk-num">2</span>, recommendedAccessories: [<span class="tk-str">&quot;pad&quot;</span>] },
+  { id: <span class="tk-str">&quot;pad&quot;</span>, sku: <span class="tk-str">&quot;MED-PAD&quot;</span>, defaultQty: <span class="tk-num">1</span>, recommendedAccessories: [] },
+];
+<span class="tk-kw">const</span> selected = catalog.<span class="tk-fn">find</span>((item) =&gt; item.sku === <span class="tk-str">&quot;MED-CHAIR&quot;</span>);
+<span class="tk-kw">const</span> suggestions = catalog.<span class="tk-fn">filter</span>((item) =&gt; selected.recommendedAccessories.<span class="tk-fn">includes</span>(item.id));
+<span class="tk-kw">const</span> projectLine = { productId: selected.id, quantity: selected.defaultQty };
+
+console.<span class="tk-fn">log</span>(projectLine.productId, projectLine.quantity);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;suggest:&quot;</span>, suggestions.<span class="tk-fn">map</span>((item) =&gt; item.sku).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">chair 2
+suggest: MED-PAD</code></pre></div>
+<p>Tìm đúng SKU trong fixture nhỏ, dùng mẫu của item để tạo dòng dự án rồi trả riêng gợi ý phụ kiện. Trong API thật, tra sản phẩm trong phạm vi catalog hợp lệ trước khi tạo dòng và xử lý SKU không tìm thấy. ID của quan hệ gợi ý khác với danh sách dòng thực sự được lưu.</p>
+<p><strong>Lỗi thường gặp</strong> Tạo luôn dòng cho mọi phụ kiện gợi ý, làm thay đổi số lượng hoặc chi phí mà người dùng chưa xác nhận.</p>
+<p><strong>Ứng dụng production</strong> Xác định rõ kiểu liên kết: gợi ý có thể bỏ, phụ kiện bắt buộc cần validate và có thể có quy tắc số lượng riêng.</p>
+<h3 id="vi-du-2-chuan-hoa-amount-usd-de-kiem-tra-han-muc">Ví dụ 2: Chuẩn hóa amount USD để kiểm tra hạn mức</h3>
+<p>Ví dụ giới hạn đầu vào ở số dương USD có tối đa hai chữ số thập phân. Phần server và client cần thống nhất cách parse và giới hạn số chữ số. Giả định hạn mức là <code>3000</code> cent cho fixture.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">toUsdCents</span>(raw) {
+  <span class="tk-kw">if</span> (<span class="tk-kw">typeof</span> raw !== <span class="tk-str">&quot;string&quot;</span> || !/^\d{<span class="tk-num">1</span>,<span class="tk-num">9</span>}(?:\.\d{<span class="tk-num">1</span>,<span class="tk-num">2</span>})?$/.<span class="tk-fn">test</span>(raw)) <span class="tk-kw">return</span> <span class="tk-kw">null</span>;
+  <span class="tk-kw">const</span> [whole, fraction = <span class="tk-str">&quot;&quot;</span>] = raw.<span class="tk-fn">split</span>(<span class="tk-str">&quot;.&quot;</span>);
+  <span class="tk-kw">const</span> cents = <span class="tk-fn">BigInt</span>(whole) * <span class="tk-num">100n</span> + <span class="tk-fn">BigInt</span>(fraction.<span class="tk-fn">padEnd</span>(<span class="tk-num">2</span>, <span class="tk-str">&quot;0&quot;</span>));
+  <span class="tk-kw">return</span> cents &gt; <span class="tk-num">0n</span> ? cents : <span class="tk-kw">null</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> raw <span class="tk-kw">of</span> [<span class="tk-str">&quot;19.90&quot;</span>, <span class="tk-str">&quot;30.00&quot;</span>, <span class="tk-str">&quot;30.01&quot;</span>, <span class="tk-str">&quot;0.001&quot;</span>, <span class="tk-str">&quot;0&quot;</span>]) {
+  <span class="tk-kw">const</span> cents = <span class="tk-fn">toUsdCents</span>(raw);
+  <span class="tk-kw">const</span> result = cents === <span class="tk-kw">null</span> ? <span class="tk-str">&quot;invalid&quot;</span> : cents &gt; <span class="tk-num">3000n</span> ? <span class="tk-str">&quot;over limit&quot;</span> : cents.<span class="tk-fn">toString</span>();
+  console.<span class="tk-fn">log</span>(raw, result);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">19.90 1990
+30.00 3000
+30.01 over limit
+0.001 invalid
+0 invalid</code></pre></div>
+<p>Regex định hình chuỗi, phép tách giữ phần nguyên và phần lẻ. <code>BigInt</code> chuyển sang đơn vị nhỏ nhất trước khi so hạn mức. Ví dụ chỉ nhận input chuỗi đã chuẩn hóa. Qua JSON, gửi số nguyên dưới dạng chuỗi nếu hợp đồng dùng kiểu này, vì <code>JSON.stringify</code> mặc định không serialize được <code>BigInt</code>. Chọn số chữ số thập phân theo tiền tệ và hợp đồng xử lý.</p>
+<p><strong>Lỗi thường gặp</strong> Parse số thập phân thành <code>Number</code> rồi nhân <code>100</code>, đưa sai số nhị phân vào kiểm tra hạn mức.</p>
+<p><strong>Ứng dụng production</strong> Tách chuỗi hiển thị theo locale khỏi giá trị gửi lên API. Kiểm thử ở đúng hạn mức, vượt một đơn vị và có số chữ số thập phân không hợp lệ.</p>
+<h3 id="vi-du-3-angular-kiem-tra-truong-theo-loai-giao-dich">Ví dụ 3: Angular kiểm tra trường theo loại giao dịch</h3>
+<p>Đặt đoạn dưới vào một module TypeScript trong app Angular dùng <code>@angular/forms</code> với typed forms (Angular 14 trở lên). Import module từ app và xem ba giá trị trong console. Phép thử chạy trên form model, nên có thể thực hiện trước khi nối template và backend.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { <span class="tk-type">FormControl</span>, <span class="tk-type">FormGroup</span>, <span class="tk-type">Validators</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;@angular/forms&#39;</span>;
+
+<span class="tk-kw">const</span> form = <span class="tk-kw">new</span> <span class="tk-fn">FormGroup</span>({
+  amount: <span class="tk-kw">new</span> <span class="tk-fn">FormControl</span>(<span class="tk-str">&#39;&#39;</span>, { nonNullable: <span class="tk-kw">true</span>, validators: [<span class="tk-type">Validators</span>.required] }),
+  destinationCountry: <span class="tk-kw">new</span> <span class="tk-fn">FormControl</span>(<span class="tk-str">&#39;&#39;</span>, { nonNullable: <span class="tk-kw">true</span> }),
+});
+
+<span class="tk-kw">function</span> <span class="tk-fn">setPaymentType</span>(<span class="tk-kw">type</span>: <span class="tk-str">&#39;domestic&#39;</span> | <span class="tk-str">&#39;international&#39;</span>) {
+  <span class="tk-kw">const</span> country = form.controls.destinationCountry;
+  country.<span class="tk-fn">setValidators</span>(<span class="tk-kw">type</span> === <span class="tk-str">&#39;international&#39;</span> ? [<span class="tk-type">Validators</span>.required] : []);
+  country.<span class="tk-fn">updateValueAndValidity</span>();
+}
+
+form.controls.amount.<span class="tk-fn">setValue</span>(<span class="tk-str">&#39;19.90&#39;</span>);
+<span class="tk-fn">setPaymentType</span>(<span class="tk-str">&#39;domestic&#39;</span>);
+console.<span class="tk-fn">log</span>(form.valid);
+<span class="tk-fn">setPaymentType</span>(<span class="tk-str">&#39;international&#39;</span>);
+console.<span class="tk-fn">log</span>(form.valid);
+form.controls.destinationCountry.<span class="tk-fn">setValue</span>(<span class="tk-str">&#39;JP&#39;</span>);
+console.<span class="tk-fn">log</span>(form.valid);</code></pre></div>
+<p>Kết quả lần lượt là <code>true</code>, <code>false</code>, <code>true</code>. Sau khi sửa validator, <code>updateValueAndValidity()</code> tính lại lỗi của control và cập nhật trạng thái form cha. Ví dụ chỉ kiểm trường bắt buộc. Trình tự thật có thể thêm chuẩn hóa số tiền và validator theo loại giao dịch. <a href="https://angular.dev/api/forms/AbstractControl" target="_blank" rel="noopener noreferrer">Angular, AbstractControl</a></p>
+<p><strong>Lỗi thường gặp</strong> Gỡ trường khỏi màn hình mà để validator required cũ, khiến form tiếp tục không hợp lệ. Hoặc thấy form <code>VALID</code> rồi gửi mọi trường còn giữ trong model.</p>
+<p><strong>Ứng dụng production</strong> Dựng payload theo loại giao dịch và khai báo trường của từng loại. Sau khi đổi loại, kiểm lại cả <code>form.valid</code> lẫn dữ liệu chuẩn bị gửi.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Quyết định trong thiết kế tham khảo</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Giữ ID catalog và đọc thuộc tính hiện tại</td><td>Luôn phản ánh mô tả mới, bớt sao chép</td><td>Mở phiếu cũ có thể thấy thuộc tính khác lúc chọn</td><td>Trường mô tả được phép thay theo catalog</td></tr><tr><td>Giữ ID kèm snapshot trường nghiệp vụ</td><td>Đọc lại đúng dữ kiện lúc tạo hoặc phát hành</td><td>Cần xác định thời điểm chụp và làm rõ trường nào đọc trực tiếp</td><td>Dòng phiếu, tên và đơn giá cần tái hiện theo chính sách</td></tr><tr><td>Ghim workflow definition version khi gửi duyệt</td><td>Bước chờ ổn định và giải thích được quyết định cũ</td><td>Cần lưu nhiều version, quy tắc đổi khi phiếu đang chạy</td><td>Quy trình thay đổi nhưng lịch sử phải nhất quán</td></tr><tr><td>Tạo lại instance khi chính sách yêu cầu chuyển workflow</td><td>Áp ngay luồng mới với ranh giới bắt đầu rõ</td><td>Có thể cần duyệt lại, người dùng phải thấy lý do</td><td>Trường hợp chuyển quy trình có chủ đích và có lưu vết</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Bạn đã làm gì ở Attainia?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Attainia</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vuex</span><span class="chip chip-sm">product-catalog</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Attainia, tôi làm phần Vue và Vuex cho quản lý người dùng và quyền. Tôi cũng làm các tính năng catalog như lọc SKU và thêm mặt hàng vào dự án, xây màn hình requisition và invoice, rồi mở rộng REST API cho một số thao tác trong luồng duyệt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn một thao tác đã làm như kiểm tra điều kiện xóa hoặc lưu trữ phiếu, rồi giải thích dữ liệu vào, điều kiện xét và kết quả trả cho UI <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Hỏi «ai là owner của cả kiến trúc?» cần trả lời theo phạm vi bạn trực tiếp nắm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Bạn đã làm gì ở Kardsys?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Kardsys</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span><span class="chip chip-sm">payment-flow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xây các luồng Angular cho thanh toán nội địa và quốc tế ở Kardsys. Tôi cũng làm các luồng nạp tiền qua bank transfer, debit card và payroll deposit. Tôi có thể chọn một luồng để đi qua các bước trên UI và phần tích hợp tôi phụ trách.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị một ví dụ thực tế từ màn hình nhập dữ liệu đến trạng thái cuối, thêm contract và cách hiển thị lỗi nếu nhớ rõ <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu câu hỏi chuyển sang nhà cung cấp hoặc cơ chế settlement, chỉ nêu dữ kiện đã xác nhận.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Khi nào nên đưa state vào Vuex?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vuex</span><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng Vuex khi nhiều màn hình cần cùng một trạng thái và phải thấy thay đổi nhất quán. Ví dụ, danh sách và trang chi tiết đều cần bộ quyền của dự án đang mở. Giá trị đang nhập trong một form độc lập có thể giữ ở form.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Action có thể chờ gọi API. Mutation là bước cập nhật đồng bộ. Nếu kết quả gắn với một project, lưu nó theo project ID hoặc kiểm project còn hiện hành trước khi áp dụng. <strong>Bẫy follow-up.</strong> Màn hình có quyền hiển thị từ store vẫn cần backend xác nhận lại khi gửi yêu cầu sửa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Reactive forms trong Angular là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Reactive forms cho tôi định nghĩa control và nhóm control trong code, cùng các validator. Template liên kết với form model đó. Ví dụ, khi chuyển sang thanh toán quốc tế, tôi có thể đặt quốc gia đích thành bắt buộc và kiểm trực tiếp trạng thái của form.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>FormControl</code> cho một trường và <code>FormGroup</code> cho tập trường liên quan. Khi đổi validator bằng <code>setValidators</code>, gọi <code>updateValueAndValidity()</code> để tính lại trạng thái. <strong>Bẫy follow-up.</strong> <code>value</code> của <code>FormGroup</code> đang enabled chỉ chứa giá trị của các control con đang enabled. <code>getRawValue()</code> lấy cả giá trị của các control con bị disabled. Chọn payload theo nghiệp vụ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">SKU là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">product-catalog</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SKU là mã một mặt hàng hoặc biến thể trong catalog, ví dụ hai kích thước của cùng thiết bị có SKU riêng. Tôi dùng SKU để tìm hoặc lọc mặt hàng. Khi lưu tham chiếu, tôi hỏi mã nào ổn định và SKU duy nhất trong phạm vi nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể giữ ID nội bộ làm định danh và tra SKU theo catalog hoặc vendor tùy quy tắc. Khi thêm sản phẩm vào dự án, cần quy định trường sẽ snapshot và trường sẽ theo dữ liệu catalog hiện tại. <strong>Bẫy follow-up.</strong> Hai catalog có thể dùng cùng một chuỗi SKU nếu quy ước xác định tính duy nhất theo từng catalog.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Role đủ nhưng người dùng thuộc phòng ban khác thì có cho sửa phiếu không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Attainia</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rbac</span><span class="chip chip-sm">approval-workflow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hỏi lại chính sách ưu tiên. Trong thiết kế tham khảo mà cả ba điều kiện đều bắt buộc, tôi chỉ cho sửa khi role có quyền, department hợp lệ và người dùng có quyền ở dự án của phiếu. Ngoại lệ cho quản trị viên cần được định nghĩa rõ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xét phạm vi từ chính phiếu và áp quy tắc cho cả danh sách lẫn đường sửa. Chuẩn bị policy thực tế để nói cụ thể <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu department chỉ là thuộc tính dùng để xem báo cáo ở một luồng khác, không tự mang điều kiện đó sang nghiệp vụ này.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi thay workflow, các bước đã duyệt xử lý thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Attainia</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">approval-workflow</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hỏi việc thay quy trình có áp dụng cho phiếu đang duyệt không. Trong thiết kế tham khảo, phiếu đang duyệt giữ version cũ. Nếu cần chuyển ngay, tôi coi đó là một thao tác có quyền và lưu lại quy trình cũ, rồi xác định bước bắt đầu ở quy trình mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Không thể ghép bước cũ và mới theo thứ tự mảng, vì cùng vị trí có thể khác người duyệt hoặc điều kiện. Cần quy tắc chuyển rõ hoặc yêu cầu duyệt lại. <strong>Bẫy follow-up.</strong> Nếu dự án thật dùng thuật ngữ substitution cho một thao tác cụ thể khác với việc migrate instance, mô tả đúng định nghĩa thật <code>[điền chi tiết thực tế]</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Người duyệt bấm nút sau khi phiếu đã bị hủy thì API trả gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">approval-workflow</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu người dùng có quyền và server thấy phiếu đã hủy, tôi trả <code>409</code> theo hợp đồng của endpoint duyệt. UI tải lại phiếu để hiển thị trạng thái mới. Điều kiện phiếu còn chờ duyệt phải được kiểm ngay ở đường ghi quyết định.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham khảo, transaction ghi bước duyệt và lịch sử cùng nhau, chỉ khi trạng thái và mã bước vẫn khớp. Nếu API phát hiện phiếu đã hủy ở bước kiểm tra thông thường, <code>409</code> có ưu tiên trước khi xét <code>If-Match</code>. Khi đến bước xét <code>If-Match</code>, ETag không khớp thường dẫn tới <code>412</code>. <strong>Bẫy follow-up.</strong> Nếu không có quyền xem phiếu, API áp chính sách che dữ liệu trước khi tiết lộ trạng thái. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.2.1" target="_blank" rel="noopener noreferrer">RFC 9110, When to Evaluate</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Payment validation nên làm ở frontend hay backend?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">payment-flow</span><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng cả hai. Form kiểm định dạng số tiền và các trường bắt buộc để phản hồi sớm. Server kiểm lại dữ liệu và những điều kiện có thể đổi như hạn mức hoặc báo giá khi xử lý yêu cầu. UI hiển thị kết quả server trả.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Số tiền cần đi cùng mã tiền tệ và biểu diễn chính xác theo hợp đồng. Mỗi loại giao dịch có tập trường và quy tắc riêng. <strong>Bẫy follow-up.</strong> Màn hình invoice của Attainia có payment validation trong CV. Kardsys có các luồng thanh toán và nạp tiền Angular. Khi kể kinh nghiệm, nêu dữ kiện cụ thể của từng dự án.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Hủy request báo phí trên Angular có hủy được chuyển tiền không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span><span class="chip chip-sm">payment-flow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với báo phí, tôi có thể bỏ request cũ để UI chỉ dùng kết quả của đầu vào mới. Với lệnh chuyển tiền đã gửi, tôi sẽ tra kết quả bằng mã giao dịch nếu API hỗ trợ. Tắt subscription ở trình duyệt không đảo ngược thao tác server đã làm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Preview có thể dùng <code>switchMap</code> cho request mới nhất. Xác nhận giao dịch cần hợp đồng riêng cho gửi lại, trạng thái đang xử lý và đối soát kết quả. <strong>Bẫy follow-up.</strong> Disable nút tránh bấm lặp trong một màn hình, nhưng không bao phủ reload, hai tab hoặc lỗi mạng sau khi server nhận lệnh.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Điều kiện OR cho phép sửa phiếu ngoài phạm vi phòng ban</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">auth</span>
+              <span class="badge badge-project">Attainia</span>
+              <span class="chip chip-sm">rbac</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một chính sách yêu cầu quyền sửa, cùng phòng ban và có quyền ở đúng project. Phiếu P7 thuộc Billing.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Phép kiểm trả về <code>true</code> cho người có role editor và quyền project P7, dù phòng ban của họ là Logistics.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Predicate dùng <code>OR</code> giữa điều kiện department và project. Chỉ cần chuỗi project khớp đã đủ qua, trong khi policy yêu cầu cả hai.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy riêng từng block. Giữ role và quyền project giống nhau, rồi so hai người khác department.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Viết bảng đúng/sai riêng cho <code>canEdit</code>, department và project. Dừng trên dòng đánh giá policy và đối chiếu tổ hợp <code>true</code>, <code>false</code>, <code>true</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Test predicate ở Node.js, bảng policy đã xác nhận với BA và fixture hai phòng ban.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng điều kiện đồng thời cho policy giả định. Viết nhánh có tên và test riêng nếu có ngoại lệ vượt phòng ban.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> requisition = { department: <span class="tk-str">&quot;Billing&quot;</span>, projectId: <span class="tk-str">&quot;P7&quot;</span> };
+<span class="tk-kw">const</span> editor = { canEdit: <span class="tk-kw">true</span>, department: <span class="tk-str">&quot;Logistics&quot;</span>, projectIds: [<span class="tk-str">&quot;P7&quot;</span>] };
+
+<span class="tk-kw">function</span> <span class="tk-fn">allowed</span>(user, requisition) {
+  <span class="tk-kw">const</span> sameDept = user.department === requisition.department;
+  <span class="tk-kw">const</span> inProject = user.projectIds.<span class="tk-fn">includes</span>(requisition.projectId);
+  <span class="tk-kw">return</span> user.canEdit &amp;&amp; (sameDept || inProject);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(editor, requisition), <span class="tk-fn">allowed</span>({ ...editor, department: <span class="tk-str">&quot;Billing&quot;</span> }, requisition));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> requisition = { department: <span class="tk-str">&quot;Billing&quot;</span>, projectId: <span class="tk-str">&quot;P7&quot;</span> };
+<span class="tk-kw">const</span> editor = { canEdit: <span class="tk-kw">true</span>, department: <span class="tk-str">&quot;Logistics&quot;</span>, projectIds: [<span class="tk-str">&quot;P7&quot;</span>] };
+
+<span class="tk-kw">function</span> <span class="tk-fn">allowed</span>(user, requisition) {
+  <span class="tk-kw">const</span> sameDept = user.department === requisition.department;
+  <span class="tk-kw">const</span> inProject = user.projectIds.<span class="tk-fn">includes</span>(requisition.projectId);
+  <span class="tk-kw">return</span> user.canEdit &amp;&amp; (sameDept &amp;&amp; inProject);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(editor, requisition), <span class="tk-fn">allowed</span>({ ...editor, department: <span class="tk-str">&quot;Billing&quot;</span> }, requisition));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Siết đúng rule có thể làm lộ các vai trò liên phòng ban được cấp thiếu dữ liệu. Cần thống nhất cách biểu diễn ngoại lệ và nguồn cấp quyền trước khi áp rule lên các vai trò đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm đủ tổ hợp thiếu một điều kiện riêng và tổ hợp đủ cả ba. Dùng cùng policy ở lớp xử lý yêu cầu ghi và kiểm riêng quyền hiển thị của danh sách.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đối chiếu bảng quyền trước. Trong policy này, role, phòng ban và project đều bắt buộc. Code đang cho qua khi chỉ khớp project, nên tôi sửa toán tử rồi kiểm lại cả người khác phòng ban và người đủ ba điều kiện.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Lệnh duyệt từ tab cũ ghi đè trạng thái đã hủy</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">race-condition</span>
+              <span class="badge badge-project">Attainia</span>
+              <span class="chip chip-sm">approval-workflow</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một reviewer mở phiếu đang chờ duyệt. Trước lúc reviewer xác nhận, người có quyền đã hủy phiếu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau khi reviewer bấm duyệt ở tab cũ, phiếu trở thành <code>approved</code> dù trước đó đã <code>cancelled</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hàm ghi dựa vào trạng thái mà UI gửi từ bản đã mở để cho phép chuyển bước, rồi áp lên trạng thái hiện hành khác với trạng thái đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block độc lập. Phép thử mô phỏng thứ tự hủy trước, yêu cầu duyệt từ tab cũ đến sau. Các điều kiện quyền và bước được giả định hợp lệ để cô lập kiểm tra trạng thái.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So trạng thái trong payload với trạng thái đã ghi tại thời điểm xử lý. Xem có quyết định duyệt nào được chấp nhận sau sự kiện hủy hay không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Test transition với fixture tuần tự, log trạng thái nguồn/đích và test tích hợp ghi đồng thời ở tầng lưu trữ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng trạng thái hiện hành trong guard. Trong DB phải giữ phép kiểm và ghi nguyên tử, ví dụ điều kiện trạng thái trong cùng phép ghi hoặc khóa dòng trong transaction.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> record = { status: <span class="tk-str">&quot;cancelled&quot;</span> };
+<span class="tk-kw">const</span> command = { displayedStatus: <span class="tk-str">&quot;pending&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">approve</span>(record, command) {
+  <span class="tk-kw">if</span> (command.displayedStatus !== <span class="tk-str">&quot;pending&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;conflict&quot;</span>;
+  record.status = <span class="tk-str">&quot;approved&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;saved&quot;</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">approve</span>(record, command), record.status);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">saved approved</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> record = { status: <span class="tk-str">&quot;cancelled&quot;</span> };
+<span class="tk-kw">const</span> command = { displayedStatus: <span class="tk-str">&quot;pending&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">approve</span>(record, command) {
+  <span class="tk-kw">if</span> (record.status !== <span class="tk-str">&quot;pending&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;conflict&quot;</span>;
+  record.status = <span class="tk-str">&quot;approved&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;saved&quot;</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">approve</span>(record, command), record.status);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">conflict cancelled</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Duyệt dựa trên trạng thái hiện hành có thể buộc người dùng tải lại và xác nhận lại. Nếu quy trình có thể quay từ <code>pending</code> về <code>pending</code> ở một bước mới, cần kiểm thêm ID bước hoặc version.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử chuỗi mở phiếu, hủy qua luồng khác, duyệt từ dữ liệu cũ và xác nhận không ghi quyết định duyệt. Đánh giá thêm xung đột khi hai giao dịch chạy chồng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem server lấy trạng thái cho phép duyệt từ đâu. Tab cũ vẫn thấy <code>pending</code>, còn phiếu đã hủy. Tôi kiểm trạng thái và mã bước trực tiếp tại phép ghi, rồi trả xung đột để UI tải lại phiếu.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Phiếu đã phát hành đổi đơn giá khi catalog được sửa</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              <span class="badge badge-project">Attainia</span>
+              <span class="chip chip-sm">product-catalog</span><span class="chip chip-sm">payment-flow</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Theo quy tắc của bài, phiếu đã phát hành phải hiển thị đơn giá tại thời điểm phát hành. Catalog cập nhật đơn giá từ <code>500</code> lên <code>700</code> đơn vị nhỏ nhất sau đó.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mở lại dòng phiếu có số lượng hai cho tổng <code>1400</code> thay vì <code>1000</code>, dù phép nhân số lượng đúng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hàm đọc phiếu tính tổng từ giá catalog hiện tại. Dòng phiếu đã có giá snapshot, nhưng hàm không dùng giá đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. Giữ dòng phiếu giá <code>500</code> và thay giá catalog trước khi mở lại phiếu.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu ba giá trị: giá lúc phát hành, giá đang có ở catalog và biến được nhân trong hàm tính tổng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture catalog và invoice, debugger trên hàm tính tổng, test đọc lại phiếu đã phát hành.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đọc <code>unitPriceMinor</code> từ dòng phiếu. Giá lấy tại thời điểm phát hành phải được chốt từ nguồn tin cậy cùng giao dịch tạo hoặc phát hành phiếu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> catalog = { chair: { unitPriceMinor: <span class="tk-num">500</span> } };
+<span class="tk-kw">const</span> line = { productId: <span class="tk-str">&quot;chair&quot;</span>, quantity: <span class="tk-num">2</span>, unitPriceMinor: <span class="tk-num">500</span> };
+
+catalog.chair.unitPriceMinor = <span class="tk-num">700</span>;
+<span class="tk-kw">const</span> total = line.quantity * catalog[line.productId].unitPriceMinor;
+console.<span class="tk-fn">log</span>(total);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1400</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> catalog = { chair: { unitPriceMinor: <span class="tk-num">500</span> } };
+<span class="tk-kw">const</span> line = { productId: <span class="tk-str">&quot;chair&quot;</span>, quantity: <span class="tk-num">2</span>, unitPriceMinor: <span class="tk-num">500</span> };
+
+catalog.chair.unitPriceMinor = <span class="tk-num">700</span>;
+<span class="tk-kw">const</span> total = line.quantity * line.unitPriceMinor;
+console.<span class="tk-fn">log</span>(total);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1000</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Snapshot giúp tái hiện phiếu cũ, nhưng draft có thể cần nút làm mới giá theo nghiệp vụ. Ví dụ dùng số nguyên nhỏ, tổng thực tế cần giới hạn kiểu số hoặc dùng số nguyên đủ lớn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Tạo phiếu từ catalog, đổi đơn giá và mở lại phiếu. Xác nhận trạng thái draft và issued áp đúng quy tắc cập nhật đã thống nhất.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so giá được lưu trên dòng phiếu với giá catalog lúc mở lại. Trong ví dụ này, tổng bị đổi vì code nhân theo giá mới. Tôi dùng giá chốt trên dòng đã phát hành và kiểm lại sau khi chỉnh catalog.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Báo phí đến muộn ghi đè mức phí của số tiền mới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">race-condition</span>
+              <span class="badge badge-project">Kardsys</span>
+              <span class="chip chip-sm">angular</span><span class="chip chip-sm">payment-flow</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Màn hình xem trước phí gửi yêu cầu cho số tiền A, rồi người dùng đổi sang B. Yêu cầu B trả về trước A.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Số tiền vẫn là B nhưng báo phí cuối cùng trên màn hình mang giá trị của A.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Mọi response đều ghi vào cùng state bất kể nó thuộc lần nhập nào.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy riêng hai block. Fixture giữ hai hàm nhận response và gọi B trước A, nên kết quả không phụ thuộc timer. Bản sau còn thử trường hợp người dùng xóa số tiền trước khi một response khác về.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So request ID với đầu vào và thứ tự response. Kiểm tra nơi callback ghi <code>visibleFee</code>, kể cả đường lỗi và loading khi triển khai thật.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network timeline, test với hai response điều khiển được, debugger tại điểm nhận kết quả.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi số thứ tự và xóa phí hiển thị ngay khi đầu vào đổi, kể cả khi chưa gửi request mới. Chỉ áp dụng response khớp lượt nhập hiện tại. Với Angular, có thể dùng <code>switchMap</code> cho preview nếu luồng bên ngoài phát cả lần đầu vào không hợp lệ, để hủy subscription cũ ngay khi cần.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> requestId = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> visibleFee;
+
+<span class="tk-kw">function</span> <span class="tk-fn">requestPreview</span>() {
+  <span class="tk-kw">const</span> id = ++requestId;
+  <span class="tk-kw">return</span> (fee) =&gt; {
+    visibleFee = fee;
+  };
+}
+
+<span class="tk-kw">const</span> fromA = <span class="tk-fn">requestPreview</span>();
+<span class="tk-kw">const</span> fromB = <span class="tk-fn">requestPreview</span>();
+<span class="tk-fn">fromB</span>(<span class="tk-num">250</span>);
+<span class="tk-fn">fromA</span>(<span class="tk-num">100</span>);
+console.<span class="tk-fn">log</span>(visibleFee);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">100</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> inputVersion = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> visibleFee;
+
+<span class="tk-kw">function</span> <span class="tk-fn">changeAmount</span>(valid) {
+  <span class="tk-kw">const</span> version = ++inputVersion;
+  visibleFee = <span class="tk-kw">undefined</span>;
+  <span class="tk-kw">if</span> (!valid) <span class="tk-kw">return</span>;
+  <span class="tk-kw">return</span> (fee) =&gt; {
+    <span class="tk-kw">if</span> (version === inputVersion) visibleFee = fee;
+  };
+}
+
+<span class="tk-kw">const</span> fromA = <span class="tk-fn">changeAmount</span>(<span class="tk-kw">true</span>);
+<span class="tk-kw">const</span> fromB = <span class="tk-fn">changeAmount</span>(<span class="tk-kw">true</span>);
+<span class="tk-fn">fromB</span>(<span class="tk-num">250</span>);
+<span class="tk-fn">fromA</span>(<span class="tk-num">100</span>);
+console.<span class="tk-fn">log</span>(visibleFee);
+
+<span class="tk-kw">const</span> pending = <span class="tk-fn">changeAmount</span>(<span class="tk-kw">true</span>);
+<span class="tk-fn">changeAmount</span>(<span class="tk-kw">false</span>);
+<span class="tk-fn">pending</span>(<span class="tk-num">300</span>);
+console.<span class="tk-fn">log</span>(visibleFee ?? <span class="tk-str">&quot;no quote&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">250
+no quote</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kiểm ID bỏ qua kết quả cũ nhưng không dừng công việc ở server. <code>switchMap</code> có thể hủy subscription cho preview, song cần chính sách riêng cho xác nhận thanh toán. Khi đầu vào đổi, UI cũng cần coi phí đang hiển thị là cũ trong lúc chờ mức phí mới.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hai thứ tự response và đường lỗi của yêu cầu cũ. Đảm bảo nút xác nhận chỉ dùng báo giá thuộc đầu vào hiện hành nếu API có hợp đồng báo giá.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ nhìn thứ tự gửi và nhận hai request. Response của A về sau và ghi đè phí cho B. Tôi ràng buộc kết quả preview với lượt nhập gần nhất, rồi tách bước xác nhận thành một luồng có kiểm tra hiệu lực phía server.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Vue 3</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Smart Exchange ghi rõ Vue 3. Attainia ghi Vue và Vuex, chưa có phiên bản.</td><td>Có minh chứng dự án</td><td>Kể phần việc Vue ở Attainia, chuẩn bị phiên bản thực tế trước khi nêu.</td></tr><tr><td>Vuex</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Tính năng quản lý người dùng, role, department và quyền theo dự án dùng Vue và Vuex.</td><td>Có minh chứng dự án</td><td>Kể dữ liệu chia sẻ giữa các màn hình. Store phân quyền tham khảo là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Angular</td><td>Technical Skills + Experience</td><td>Kardsys</td><td>Luồng thanh toán nội địa, quốc tế và nạp tiền theo ba phương thức.</td><td>Có minh chứng dự án</td><td>Chọn một form có dữ kiện thực tế. Reactive forms trong ví dụ là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Role, Department, Project-level Permission</td><td>Experience</td><td>Attainia</td><td>Thiết lập vai trò, giới hạn phòng ban, quyền theo dự án.</td><td>Có minh chứng dự án</td><td>Mô tả điều kiện nghiệp vụ thật, chuẩn bị ví dụ cho người có quyền và thiếu quyền.</td></tr><tr><td>Approval Workflow, Requisition</td><td>Experience</td><td>Attainia</td><td>Màn hình requisition và mở rộng API: điều kiện sửa/xóa, thay workflow, hủy hoặc archive.</td><td>Có minh chứng dự án</td><td>Kể một chuyển trạng thái và phép kiểm. State machine trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Product Catalog</td><td>Experience</td><td>Attainia</td><td>Lọc SKU, mẫu mặt hàng, liên kết sản phẩm và thêm item vào dự án.</td><td>Có minh chứng dự án</td><td>Minh họa một luồng từ tra SKU đến xác nhận thêm.</td></tr><tr><td>Payment Validation, Payment Flows</td><td>Experience</td><td>Attainia, Kardsys</td><td>Attainia có payment validation trong phần requisition/invoice. Kardsys có luồng thanh toán và nạp tiền Angular.</td><td>Có minh chứng dự án</td><td>Kể đúng dữ kiện từng dự án. Minor unit và báo giá trong ví dụ là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API cho approval workflow.</td><td>Có minh chứng dự án</td><td>Trình bày endpoint từng làm nếu nhớ rõ. Contract minh họa là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What did you build for Attainia&#39;s catalog?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đã làm gì cho catalog của Attainia?</p></div><div class="en-field"><strong>Answer:</strong> <p>I worked on SKU filters, item templates, and product links. I also built features for adding items to projects.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi làm bộ lọc SKU, mẫu mặt hàng và liên kết sản phẩm. Tôi cũng xây tính năng thêm mặt hàng vào dự án.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>template /ˈtɛmplət/ mẫu, item /ˈaɪtəm/ mặt hàng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>For + V-ing</code> trong <code>features for adding</code> diễn tả mục đích của tính năng.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Which payment and funding flows did you build in Angular?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xây những luồng thanh toán và nạp tiền nào bằng Angular?</p></div><div class="en-field"><strong>Answer:</strong> <p>I built flows for domestic and international payments. I also built account funding flows for bank transfers, debit cards, and payroll deposits.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi xây các luồng thanh toán nội địa và quốc tế. Tôi cũng xây luồng nạp tiền qua chuyển khoản ngân hàng, thẻ ghi nợ và khoản nạp qua bảng lương.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>domestic /dəˈmɛstɪk/ nội địa, funding /ˈfʌndɪŋ/ nạp tiền</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Also</code> đứng trước động từ chính để thêm một ý.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How would you handle a request to approve a cancelled requisition?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xử lý yêu cầu duyệt một phiếu đã hủy thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the user&#39;s permissions and the current state on the server. If the user has approval rights and the requisition is already cancelled, I would return a conflict and let the user reload the page.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm tra quyền của người dùng và trạng thái hiện hành ở server. Nếu người dùng có quyền duyệt và phiếu đã hủy, tôi báo xung đột và cho người dùng tải lại trang.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>approve /əˈpruv/ duyệt, current /ˈkɝənt/ hiện tại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Let + tân ngữ + động từ nguyên mẫu</code> trong <code>let the user reload</code> diễn tả việc cho phép người dùng làm gì.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why might you keep the original price on an invoice line?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn có thể giữ giá gốc trên dòng hóa đơn?</p></div><div class="en-field"><strong>Answer:</strong> <p>The catalog price can change later. A saved unit price lets the invoice show the price per item that it showed when it was issued.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Giá catalog có thể đổi sau đó. Đơn giá đã lưu cho phép hóa đơn hiển thị đúng giá mỗi mặt hàng lúc phát hành.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>original /əˈrɪdʒənəl/ ban đầu, issue /ˈɪʃu/ phát hành</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Was issued</code> là quá khứ đơn bị động, tập trung vào hóa đơn được phát hành.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What should a payment form validate before submission?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Form thanh toán nên kiểm tra gì trước khi gửi?</p></div><div class="en-field"><strong>Answer:</strong> <p>It should check the amount format and the required fields. The server then checks the payment rules using the latest data.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Form nên kiểm tra định dạng số tiền và các trường bắt buộc. Server sau đó kiểm tra quy tắc thanh toán bằng dữ liệu mới nhất.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>amount /əˈmaʊnt/ số tiền, required /rɪˈkwaɪɚd/ bắt buộc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Should + động từ nguyên mẫu</code> diễn tả việc nên làm.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How do you keep an old fee quote from replacing the new one?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn ngăn báo phí cũ ghi đè báo phí mới thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would clear the old fee when the input changes. I would show a new fee only if its response matches the current input.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ xóa phí cũ khi đầu vào thay đổi. Tôi chỉ hiển thị phí mới nếu phản hồi khớp với đầu vào hiện tại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>match /mætʃ/ đối chiếu, fee /fi/ phí</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Only if + mệnh đề</code> nêu điều kiện bắt buộc để hiển thị phí mới.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Attainia: Vue và Vuex cho quyền, catalog theo SKU, requisition và invoice, REST API cho validation và thao tác phê duyệt. Kardsys: Angular cho thanh toán nội địa, quốc tế và nạp tiền qua bank transfer, debit card, payroll deposit.</li><li>Trong thiết kế tham khảo, role, department và project cùng góp phần xác định quyền. Workflow definition, lượt duyệt và trạng thái hiện tại trả lời những câu hỏi khác nhau.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Đọc quyền trên tài nguyên thực tế, kiểm trạng thái và bước hiện hành, ghi quyết định kèm bước mới, trả dữ liệu đã commit.</li><li>Catalog định danh bằng ID và SKU theo phạm vi đã chọn. Template khởi tạo dòng, liên kết gợi ý sản phẩm, snapshot giữ giá trị cần tái hiện.</li><li>Reactive forms tính hợp lệ từ các control và validator. Khi phụ thuộc loại thanh toán, đổi validator rồi tính lại validity và dựng payload theo loại.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng <code>OR</code> cho hai phạm vi cùng bắt buộc. Cho phép chuyển trạng thái theo dữ liệu cũ từ màn hình.</li><li>Dùng giá catalog mới khi mở bản đã phát hành. Dùng phép tính số thực cho đơn vị tiền nhỏ nhất mà bỏ qua sai số và giới hạn kiểu số.</li><li>Kể phần mở rộng REST API của Attainia như kinh nghiệm backend Kardsys. Biến ví dụ Vue 3, reactive forms hoặc báo giá thành chi tiết thật của dự án.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Giữ workflow version hoặc định nghĩa một thao tác chuyển rõ ràng. Lưu quyết định cũ và nêu quy tắc duyệt lại.</li><li>Preview chỉ áp kết quả còn khớp đầu vào. Khi xác nhận chưa rõ kết quả, kiểm trạng thái giao dịch trước khi cho người dùng thực hiện tiếp theo hợp đồng API.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>department scope</code>, <code>workflow version</code>, <code>state transition</code>, <code>SKU</code>, <code>snapshot</code>, <code>minor unit</code>, <code>reactive form</code>, <code>quote</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu project vừa đổi department trong lúc người dùng đang mở phiếu, nguồn dữ liệu nào quyết định họ còn sửa được hay không?</li><li>Nếu một liên kết sản phẩm là phụ kiện bắt buộc, việc xóa phụ kiện ở draft và ở phiếu đã phát hành có cần cùng quy tắc không?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 11.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="11.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 11: Project Interview &amp; System Design</span>
+              <span data-part-progress-text="11">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="11" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">11.4 — Project Interview: DNA Explorer</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">11.6 — System Design, Project Presentation và Behavioral</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9.5 SonarQube, Code Quality và Code Review — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="9.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson is-current" data-lesson-link="9.5" aria-current="page"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 9: Testing &amp; DevOps</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 9.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 9.5</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="9.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>SonarQube, Code Quality và Code Review</h1>
+      <div class="lesson-summary"><p>Một PR xanh quality gate vẫn có thể làm sai nghiệp vụ. Khi phỏng vấn, hãy giải thích máy kiểm được tín hiệu nào, reviewer cần đọc gì và kết quả nào có quyền chặn merge. CV ghi việc review code và viết agent skills, local rules dựa trên SonarQube và quy tắc JavaScript/TypeScript. Bài này dùng cùng bối cảnh để luyện cách đọc báo cáo và phản hồi một diff cụ thể.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân biệt được rule, issue, quality profile và quality gate trong một lượt phân tích.</li><li>Giải thích được cách phân tích tĩnh tìm một mẫu code và chỉ ra lỗi runtime có thể nằm ngoài quy tắc.</li><li>Xác định phạm vi new code của PR và của branch, rồi kiểm cổng đang áp điều kiện nào.</li><li>Lần được từ report upload tới kết quả gate và phân biệt lỗi import coverage với thiếu test.</li><li>Viết được một nhận xét review nêu input tái hiện, tác động và điều kiện để chấp nhận PR.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=sonarqube" class="chip chip-link">SonarQube</a><a href="../../cv-skill-mapping.html?skill=code-review" class="chip chip-link">Code Review</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="chip chip-link">9.1 Testing Strategy, Unit, Integration và Jest</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-static-analysis"><td>static analysis</td><td>/ˈstætɪk əˈnæləsɪs/</td><td>phân tích tĩnh</td><td>Phân tích mã mà không chạy ứng dụng theo một kịch bản người dùng</td></tr><tr id="term-abstract-syntax-tree"><td>abstract syntax tree</td><td>/ˈæbstrækt ˈsɪnˌtæks tri/</td><td>cây cú pháp trừu tượng</td><td>Biểu diễn cấu trúc của biểu thức và câu lệnh</td></tr><tr id="term-data-flow"><td>data flow</td><td>/ˈdeɪtə floʊ/</td><td>luồng dữ liệu</td><td>Đường giá trị có thể truyền giữa khai báo, phép gán và thao tác</td></tr><tr id="term-code-smell"><td>code smell</td><td>/koʊd smɛl/</td><td>dấu hiệu khó bảo trì</td><td>Tín hiệu cần xem xét về khả năng đọc, sửa hoặc mở rộng code</td></tr><tr id="term-quality-profile"><td>quality profile</td><td>/ˈkwɑləti ˈproʊfaɪl/</td><td>bộ rule phân tích</td><td>Tập rule hoạt động và tham số theo ngôn ngữ</td></tr><tr id="term-quality-gate"><td>quality gate</td><td>/ˈkwɑləti ɡeɪt/</td><td>cổng chất lượng</td><td>Tập điều kiện trên các chỉ số sau phân tích</td></tr><tr id="term-new-code"><td>new code</td><td>/nu koʊd/</td><td>phần code mới hoặc sửa</td><td>Phần thay đổi được xác định theo đích PR hoặc định nghĩa trên branch</td></tr><tr id="term-false-positive"><td>false positive</td><td>/fɔls ˈpɑzətɪv/</td><td>cảnh báo sai</td><td>Phát hiện mà kiểm chứng cho thấy quy tắc không thực sự bị vi phạm</td></tr><tr id="term-maintainability"><td>maintainability</td><td>/meɪnˌteɪnəˈbɪləti/</td><td>khả năng bảo trì</td><td>Mức dễ hiểu, sửa và kiểm lại khi yêu cầu thay đổi</td></tr><tr id="term-duplication"><td>duplication</td><td>/ˌduplɪˈkeɪʃən/</td><td>sự lặp mã</td><td>Tín hiệu các đoạn code giống nhau theo cách đo của analyzer</td></tr><tr id="term-code-review"><td>code review</td><td>/koʊd rɪˈvju/</td><td>soát xét thay đổi</td><td>Đánh giá diff cùng hợp đồng, tác động và bằng chứng kiểm thử</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-rule-tim-tin-hieu-gate-danh-gia-ket-qua">WHAT: Rule tìm tín hiệu, gate đánh giá kết quả</h3>
+<p>Static analyzer đọc source và có thể dựng AST, thông tin kiểu hoặc đồ thị điều khiển tùy rule. Một rule AST có thể nhận ra hai nhánh điều kiện giống nhau dù cách xuống dòng khác. Rule data flow có thể lần đường một giá trị qua các phép gán. Quality profile quyết định rule nào được áp dụng cho từng ngôn ngữ, còn issue là phát hiện ở vị trí code sau một lượt phân tích. Quality gate lấy các metric theo điều kiện đã cấu hình để cho trạng thái của lần phân tích.</p>
+<h3 id="why-bao-ve-phan-dang-sua-va-giu-no-cu-quan-sat-duoc">WHY: Bảo vệ phần đang sửa và giữ nợ cũ quan sát được</h3>
+<p>Trên repo có nhiều mã cũ, đặt điều kiện trên new code để PR nhỏ có thể đạt nếu phần thêm hoặc sửa tuân thủ chuẩn. Ví dụ, dự án có thể yêu cầu coverage của new code đạt ngưỡng đã thống nhất và đặt giới hạn duplication. Coverage toàn repo vẫn là tín hiệu để ưu tiên vùng cần cải thiện. Trong SonarQube Server, PR analysis áp các điều kiện thuộc new code, với phạm vi dựa vào target branch. Branch analysis có thể dùng định nghĩa reference branch, previous version, số ngày tính lùi từ hiện tại hoặc một analysis cụ thể theo cấu hình và phạm vi được hỗ trợ. <a href="https://docs.sonarsource.com/sonarqube-server/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates" target="_blank" rel="noopener noreferrer">SonarQube Server, Quality gates</a>, <a href="https://docs.sonarsource.com/sonarqube-server/user-guide/about-new-code" target="_blank" rel="noopener noreferrer">SonarQube Server, New code</a></p>
+<h3 id="how-phan-tich-tu-dong-va-review-theo-hop-dong">HOW: Phân tích tự động và review theo hợp đồng</h3>
+<p>Đọc PR từ entry point tới side effect. Ví dụ, một PR đổi fallback cho hạn mức cần kiểm giá trị bị thiếu, giá trị bằng 0 do người dùng chủ động cấu hình, và dữ liệu cũ. Một biểu thức dùng truthiness nhìn gọn và có thể không bị rule nào báo, nhưng vẫn đổi nghĩa của 0. Viết nhận xét dựa trên input cụ thể và giá trị nhận/giá trị mong đợi. Nếu PR chỉ refactor, rà phần nào của behavior phải giữ rồi đọc test regression có đi qua API công khai hay chưa. Cách chọn lớp test xem bài 9.1.</p>
+<p>Khi có issue, đọc rule ID, vị trí chính và vị trí liên quan nếu có. Tái hiện bằng input hoặc phân tích đường điều khiển. Ở Standard Experience, code smell là một loại phát hiện về khả năng bảo trì. Ở Multi-Quality Rule mode, xem software quality và severity tương ứng. Hai mode có cách trình bày và phân loại khác nhau. Với vi phạm có thật nhưng hoãn sửa có lý do, dùng trạng thái chấp nhận phù hợp với policy. Dùng false positive khi đã kiểm và có bằng chứng rule không áp dụng vào tình huống thực tế. <a href="https://docs.sonarsource.com/sonarqube-server/instance-administration/analysis-functions/instance-mode/instance-mode-overview" target="_blank" rel="noopener noreferrer">SonarQube Server, Instance modes</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng profile và gate để tự động kiểm những điều kiện lặp lại mà team mô tả được. Để review tập trung vào API contract, dữ liệu, lỗi nghiệp vụ và tác động vận hành.</li><li>Dùng test khi câu hỏi phụ thuộc execution, runtime config hoặc kết quả tương tác. Coverage báo vị trí code đã chạy dưới bộ test, còn assertion quyết định lần chạy đó có phát hiện giá trị sai hay không.</li><li>Dùng suppression hoặc disposition có phạm vi hẹp và lý do kiểm lại được. Khi rule gây nhiều cảnh báo sai có cùng nguyên nhân, đánh giá cấu hình chung của profile thay vì sửa code chỉ để đổi điểm.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Scanner gửi report thành công chưa đủ xác nhận background task xử lý xong và gate pass.</li><li>SonarQube nhận báo cáo coverage JS/TS từ công cụ ngoài theo LCOV. Cần tạo báo cáo trước scan và bảo đảm đường dẫn trùng với source đã index.</li><li>Gate pass chỉ nói điều kiện đang áp đã đạt. Nếu coverage là điều kiện duy nhất, đọc thêm assertion và code thay đổi để đánh giá độ đúng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Theo một PR JavaScript từ checkout tới kết quả gate. Với SonarQube Server, phân tích PR và branch riêng phụ thuộc edition. Ví dụ PR giả định Developer Edition trở lên có hỗ trợ phân tích PR. Ví dụ branch chính có thể dùng một project lab riêng.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Thành phần thực hiện</th><th>Dữ kiện kiểm khi lỗi</th></tr></thead><tbody><tr><td>1. Checkout</td><td>Runner lấy source đúng revision, metadata Git và target branch phù hợp cho PR analysis</td><td>SHA, target branch, history đủ thấy tổ tiên chung</td></tr><tr><td>2. Sinh coverage</td><td>Công cụ test ghi LCOV từ source của cùng revision</td><td>File report tồn tại, các mục <code>SF:</code> khớp đường dẫn source</td></tr><tr><td>3. Scan</td><td>Analyzer index file trong scope, chạy các rule từ profile và đọc report được cấu hình</td><td>Rule ID, scanner context, source scope, warning import</td></tr><tr><td>4. Nộp báo cáo</td><td>Scanner upload report và có thể ghi metadata <code>report-task.txt</code> chứa <code>ceTaskId</code></td><td>Log nộp thành công và task ID của lần scan này</td></tr><tr><td>5. Xử lý nền</td><td>Server xử lý report và tính các metric, sau đó đánh giá gate được gán</td><td>Trạng thái task, kết quả gate và điều kiện đang fail</td></tr><tr><td>6. Áp kết quả</td><td>Runner đợi hoặc nhận trạng thái rồi thực thi chính sách merge/deploy</td><td>Job nhận đúng kết quả cho revision, policy thực sự chặn khi fail</td></tr></tbody></table></div>
+<p>Với PR analysis, checkout mã nguồn PR và fetch target theo tài liệu dành cho scanner. Job test candidate của bài 9.4 có thể kiểm kết quả ghép, còn job Sonar PR cần checkout và SCM metadata đúng theo yêu cầu PR analysis. Đường dẫn source trong LCOV phải ánh xạ được vào file thuộc phạm vi phân tích. Cùng một report đặt dưới <code>coverage/</code> mà chứa đường dẫn sang checkout khác vẫn có thể bị báo unresolved. Xem cả nơi lưu report và các dòng <code>SF:</code>. <a href="https://docs.sonarsource.com/sonarqube-server/2025.5/analyzing-source-code/pull-request-analysis/setting-up-the-pull-request-analysis" target="_blank" rel="noopener noreferrer">SonarQube Server, Setting up PR analysis</a>, <a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/test-coverage/javascript-typescript-test-coverage" target="_blank" rel="noopener noreferrer">SonarQube Server, JS/TS coverage</a></p>
+<p>Cổng trên new code vẫn phải đọc theo phép đo và cấu hình đang chạy. Theo tài liệu Server hiện hành, khi bật quality gate fudge factor, điều kiện duplication bị bỏ qua nếu số dòng mới dưới 20, còn điều kiện coverage bị bỏ qua nếu số dòng mới cần coverage dưới 20. Hai mẫu số khác nhau. Nếu PR nhỏ pass dù số đo nhìn thấp, kiểm cài đặt và condition thật trước khi kết luận report bị sai. <a href="https://docs.sonarsource.com/sonarqube-server/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates#quality-gate-fudge-factor" target="_blank" rel="noopener noreferrer">SonarQube Server, Quality gate fudge factor</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Mô hình «AST → issue → metric → gate» giúp tách nơi phát hiện và nơi quyết định. Analyzer thật có nhiều loại rule và nguồn dữ liệu. Các rule có thể dùng semantic hoặc data flow vượt quá AST đơn giản. Coverage đi vào từ báo cáo chạy test, đặc biệt khác với phân tích tĩnh. Scanner và server có hai vòng đời khác nhau, nên log upload phải gắn với kết quả của đúng background task khi dùng gate trong CI. <a href="https://docs.sonarsource.com/sonarqube-server/2025.1/analyzing-source-code/background-tasks" target="_blank" rel="noopener noreferrer">SonarQube Server, Background tasks</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ diff tới quyết định review</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Đọc hợp đồng</span></button><p class="flow-step-desc">Liệt kê input, đầu ra và side effect bị thay đổi.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Chạy phân tích</span></button><p class="flow-step-desc">Xác nhận profile, revision và dữ liệu coverage đã nộp.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Đọc gate</span></button><p class="flow-step-desc">Kiểm scope new code và điều kiện đang áp.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Tái hiện issue</span></button><p class="flow-step-desc">Dùng input nhỏ hoặc đọc đường dữ liệu của rule được báo.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Ghi nhận xét</span></button><p class="flow-step-desc">Nêu hậu quả, bằng chứng và điều kiện xác nhận sau sửa.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Đọc hợp đồng</div><p class="flow-active-desc" data-flow-active-desc>Liệt kê input, đầu ra và side effect bị thay đổi.</p></div></figure>
+<p>Đọc từ trên xuống khi review một PR có cả issue máy báo và thay đổi nghiệp vụ. Nếu gate đỏ, đi về bước phân tích để phân biệt điều kiện fail thật với import dữ liệu sai. Nếu gate xanh, vẫn đọc code từ entry point tới các side effect. Một nhận xét có thể viết «Với <code>limit = 0</code>, hàm trả 25. Quy tắc quy định 0 là tắt tính năng. Thêm test cho cả 0 và trường hợp bỏ trường». Nhận xét đó mô tả điều cần kiểm và để tác giả chọn implementation.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-mo-hinh-rule-cu-phap-phat-hien-dieu-kien-bi-lap">Ví dụ 1: Mô hình rule cú pháp phát hiện điều kiện bị lặp</h3>
+<p>Fixture đã giản lược AST thành mảng điều kiện. Giả sử mọi biểu thức đều so sánh strict equality của cùng biến với literal, không có side effect. Tìm nhánh kiểm lại điều kiện của nhánh đứng trước.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> branches = [
+  { field: <span class="tk-str">&quot;mode&quot;</span>, operator: <span class="tk-str">&quot;===&quot;</span>, literal: <span class="tk-str">&quot;draft&quot;</span>, line: <span class="tk-num">2</span> },
+  { field: <span class="tk-str">&quot;mode&quot;</span>, operator: <span class="tk-str">&quot;===&quot;</span>, literal: <span class="tk-str">&quot;draft&quot;</span>, line: <span class="tk-num">4</span> },
+  { field: <span class="tk-str">&quot;mode&quot;</span>, operator: <span class="tk-str">&quot;===&quot;</span>, literal: <span class="tk-str">&quot;live&quot;</span>, line: <span class="tk-num">6</span> },
+];
+<span class="tk-kw">const</span> firstSeen = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> { field, operator, literal, line } <span class="tk-kw">of</span> branches) {
+  <span class="tk-kw">const</span> key = JSON.<span class="tk-fn">stringify</span>([field, operator, literal]);
+  <span class="tk-kw">if</span> (firstSeen.<span class="tk-fn">has</span>(key)) {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;repeat:&quot;</span>, line, <span class="tk-str">&quot;first:&quot;</span>, firstSeen.<span class="tk-kw">get</span>(key));
+  } <span class="tk-kw">else</span> {
+    firstSeen.<span class="tk-kw">set</span>(key, line);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">repeat: 4 first: 2</code></pre></div>
+<p>Khóa lấy cấu trúc so sánh thay vì chuỗi đã định dạng. Lượt hai báo dòng 4 vì cùng điều kiện. Rule thật phải suy ra cấu trúc từ source và áp phạm vi, operator và semantic mà nó hỗ trợ. Block minh họa kiểu tín hiệu chứ không mô phỏng một rule ID hay toàn bộ analyzer Sonar.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ thấy issue duplicate rồi xóa nhánh mà không đọc yêu cầu. Có thể nhánh thứ hai dự định kiểm một mode khác.</p>
+<p><strong>Ứng dụng production</strong> Đọc vị trí đầu tiên và vị trí lặp, rồi so với enum hoặc contract được công bố trước khi sửa.</p>
+<h3 id="vi-du-2-review-mot-han-muc-co-gia-tri-0">Ví dụ 2: Review một hạn mức có giá trị 0</h3>
+<p>Hợp đồng dùng 0 để tắt gợi ý và dùng 25 khi trường bị thiếu. Hai input có thể đi chung một đường nếu fallback dựa vào truthiness.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> readLimit = (settings) =&gt; settings.limit ?? <span class="tk-num">25</span>;
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> settings <span class="tk-kw">of</span> [{ limit: <span class="tk-num">0</span> }, {}, { limit: <span class="tk-num">8</span> }]) {
+  <span class="tk-kw">const</span> withOr = settings.limit || <span class="tk-num">25</span>;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;truthiness:&quot;</span>, withOr, <span class="tk-str">&quot;contract:&quot;</span>, <span class="tk-fn">readLimit</span>(settings));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">truthiness: 25 contract: 0
+truthiness: 25 contract: 25
+truthiness: 8 contract: 8</code></pre></div>
+<p><code>||</code> đi vào fallback với 0, còn <code>??</code> giữ 0 và dùng fallback cho <code>null</code> hoặc <code>undefined</code>. Ví dụ giả định input đã được validate và null nếu có được coi như thiếu. Nếu null là lỗi, kiểm riêng tại ranh giới. Reviewer có thể đề nghị test cho 0 và trường hợp bỏ trường.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ chọn một số dương trong test refactor. Cả hai toán tử trả giống nhau với input đó.</p>
+<p><strong>Ứng dụng production</strong> Review các giá trị sentinel như 0, chuỗi rỗng, false và missing theo hợp đồng của API hoặc cấu hình.</p>
+<h3 id="vi-du-3-sinh-lcov-truoc-khi-scanner-doi-gate">Ví dụ 3: Sinh LCOV trước khi scanner đợi gate</h3>
+<p>Ví dụ dành cho repo Node có lockfile, Jest test và mã chính dưới <code>src</code>, test tách dưới <code>test</code>. Tạo sẵn project lab <code>quality-lab</code> trên SonarQube Server, cài SonarScanner CLI phù hợp, cấp <code>SONAR_HOST_URL</code> và <code>SONAR_TOKEN</code> qua môi trường chạy. Chạy ở repo gốc bằng Bash.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">set</span><span class="tk-prop"> -e</span>
+<span class="tk-kw">npm</span> ci
+<span class="tk-kw">npx</span><span class="tk-prop"> --no-install</span> jest<span class="tk-prop"> --runInBand</span><span class="tk-prop"> --coverage</span><span class="tk-prop"> --coverageReporters</span>=lcov
+test<span class="tk-prop"> -s</span> coverage/lcov.info
+sonar-scanner<span class="tk-prop"> -Dsonar</span>.projectKey=quality-lab \
+ <span class="tk-prop"> -Dsonar</span>.sources=src<span class="tk-prop"> -Dsonar</span>.tests=test \
+ <span class="tk-prop"> -Dsonar</span>.javascript.lcov.reportPaths=coverage/lcov.info \
+ <span class="tk-prop"> -Dsonar</span>.qualitygate.wait=true</code></pre></div>
+<p>Jest ghi report rồi <code>test -s</code> xác nhận nó có dữ liệu. Scanner nộp report và đợi kết quả gate cho lần phân tích. Kết quả mong đợi là job thoát 0 nếu test, scan và gate đều đạt. Gate fail làm scanner trả lỗi khi đã bật wait. Timeout chờ gate cũng làm job lỗi và cần đọc log để phân biệt với condition fail. <a href="https://docs.sonarsource.com/sonarqube-server/2026.1/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui" target="_blank" rel="noopener noreferrer">SonarQube Server 2026.1, Analysis parameters</a></p>
+<p><strong>Lỗi thường gặp</strong> Chạy scan ở job khác nhưng quên chuyển <code>lcov.info</code>, hoặc đem report của revision cũ sang job mới.</p>
+<p><strong>Ứng dụng production</strong> Cùng revision và workspace path rõ ràng cho source và coverage. Lưu task ID để đối chiếu đúng lần phân tích khi nhiều PR chạy đồng thời.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Kỹ thuật</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Phân tích tĩnh</td><td>Tìm mẫu lặp và vấn đề theo rule trên nhiều file ngay cả khi test chưa đi qua</td><td>Chỉ nhìn được theo mô hình và scope analyzer hỗ trợ</td><td>Code smell, một số lỗi reliability hoặc security có rule kiểm được</td></tr><tr><td>Test chạy code</td><td>Xác nhận output hoặc side effect cho tình huống đã dựng</td><td>Chỉ kiểm input và môi trường có mặt trong test</td><td>Logic nghiệp vụ, hợp đồng integration, regression</td></tr><tr><td>Review của người</td><td>Đọc được mục đích thay đổi, tương thích và trade-off</td><td>Phụ thuộc context và mức tập trung, khó lặp lại mọi kiểm tra máy làm tốt</td><td>API contract, migration, xử lý thất bại và thay đổi kiến trúc</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Phạm vi gate</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>New code</td><td>Chặn chất lượng giảm ngay trong phần mới sửa</td><td>Cần baseline đúng, nợ ở vùng cũ vẫn cần theo dõi</td><td>PR và repo đang cải thiện dần</td></tr><tr><td>Overall code</td><td>Thấy xu hướng trên toàn phạm vi phân tích</td><td>Có thể làm gate của branch fail vì nợ cũ dù thay đổi nhỏ</td><td>Branch hoặc dự án có mục tiêu chất lượng trên toàn repo</td></tr><tr><td>New code làm cổng, overall để theo dõi</td><td>Vừa có phản hồi PR vừa thấy khoản nợ dài hạn</td><td>Cần quy ước ai xử lý nợ chung và theo dõi riêng</td><td>Nhóm cải thiện code đang sử dụng mà vẫn cần phát hành đều</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">SonarQube là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SonarQube phân tích code theo rule và tập hợp kết quả về chất lượng, như issue, duplication và coverage được import. Team có thể dùng quality gate để quyết định bản phân tích đạt hay chưa, rồi đưa trạng thái đó vào luồng review.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Scanner thu thập và nộp report, server xử lý và tính gate. Một số phép đo đến từ công cụ bên ngoài, ví dụ LCOV cho JS/TS. Bẫy follow-up: cài scanner chưa làm PR tự chặn. Vẫn cần kết nối trạng thái với quy tắc merge hoặc job tiếp theo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Static analysis là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Static analysis đọc cấu trúc và luồng có thể xảy ra trong mã, không cần chạy app với request thật. Ví dụ, một rule có thể phát hiện nhánh lặp điều kiện. Tôi vẫn dùng test cho output hoặc hành vi ở môi trường thực thi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tùy rule, analyzer có thể dùng AST, thông tin kiểu, luồng điều khiển hoặc luồng dữ liệu. Kết quả phụ thuộc cấu hình và mô hình hỗ trợ. Một lỗi chỉ xảy ra khi bật một cờ runtime là ví dụ cần test hoặc quan sát dù static analysis sạch.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Code smell là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Code smell là dấu hiệu đoạn mã sẽ khó hiểu hoặc khó sửa, ví dụ nhiều tầng điều kiện lồng nhau. Tôi đọc tác động và hợp đồng thật trước khi refactor để giữ đúng hành vi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong Standard Experience của SonarQube, code smell là một loại issue về maintainability. MQR trình bày theo software quality. Bẫy follow-up: trùng code không luôn cần abstraction ngay. Hai nhánh giống nhau về cấu trúc có thể thay đổi theo các quy tắc nghiệp vụ riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Quality gate là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Quality gate là tập điều kiện quyết định lần phân tích đạt hay không. Ví dụ, team đặt ngưỡng coverage trên phần code mới. Tôi đọc đúng scope và chỉ số fail trước khi yêu cầu tác giả sửa PR.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Profile chọn rule theo ngôn ngữ, gate so metric sau analysis. Với PR analysis, chỉ các điều kiện trên new code được áp. Bẫy follow-up: thay profile có thể đổi issue và kết quả gate, dù bản thân ngưỡng gate giữ nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Bạn review code theo thứ tự nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đọc mục đích của PR trước rồi đi qua entry point, dữ liệu đầu vào và side effect. Tôi soi đường lỗi và cách test tái hiện. Với điểm cần sửa, tôi đưa input và tác động cụ thể để tác giả kiểm lại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ưu tiên regression, mất dữ liệu, quyền, hợp đồng API hoặc tương thích. Tách câu hỏi cần làm rõ với vấn đề cần sửa trước merge. Bẫy follow-up: nếu diff quá rộng, yêu cầu giới hạn theo từng thay đổi logic hoặc chỉ rõ cách xác nhận từng phần, vì một lần review tổng thể có thể bỏ qua điểm nối.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">New code trên pull request và trên branch được tính thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với PR, SonarQube xét phần thay đổi so với target. Với phân tích branch, tôi kiểm definition đang chọn, ví dụ reference branch hoặc previous version. Khi kết quả lạ, tôi so revision, target và lịch sử Git mà job đã checkout.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Previous version phụ thuộc mốc version của project, còn reference branch là phép so với branch được chỉ định. PR cần target và metadata đủ để xác định phần thay đổi. Bẫy follow-up: tăng project version mỗi lần build có thể đổi mốc baseline nếu dự án dùng previous version.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao Jest có coverage nhưng SonarQube không hiển thị?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm Jest đã ghi LCOV, scanner có đọc đúng file và từng đường dẫn trong report có khớp source được scan không. Nếu test và scan ở hai job, tôi so revision và nơi giải nén report ở job scan.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>sonar.javascript.lcov.reportPaths</code> dùng cho cả JS và TS. Kiểm scope source và dòng <code>SF:</code> trước khi thêm test. Bẫy follow-up: report có line coverage cao vẫn có thể không nhập được nếu các file report chỉ tới mã build hoặc một checkout cũ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Scanner thành công nhưng quality gate lại đỏ, vì sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Có thể scanner mới nộp report thành công. Server còn xử lý nền và tính gate sau đó. Tôi lấy task ID của lần scan, xem trạng thái gate của đúng task rồi cấu hình CI đợi kết quả nếu cần chặn merge.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>sonar.qualitygate.wait=true</code> khi muốn scanner poll và trả lỗi theo gate, hoặc nhận trạng thái qua tích hợp riêng. Phân biệt task xử lý lỗi, timeout chờ và condition fail. Bẫy follow-up: đọc trạng thái mới nhất của project có thể trúng lần phân tích khác đang chạy song song.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Bạn xử lý cảnh báo false positive thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sonarqube</span><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi mở rule và lần theo dữ liệu ngay tại vị trí được báo. Nếu có bằng chứng rule không áp dụng, tôi ghi lại lý do và dùng cách đánh dấu của dự án. Nếu rủi ro có thật nhưng hoãn sửa, tôi ghi nhận như một quyết định riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Bằng chứng có thể là kiểu thực tế được ràng buộc ở upstream, hành vi đã kiểm hoặc analyzer không hiểu được guard. Giữ nguyên phạm vi của lý do đó. Bẫy follow-up: coverage cao và test xanh không tự bác bỏ cảnh báo tĩnh. Cần đối chiếu chính đường dữ liệu mà rule báo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">PR có gate xanh nhưng bỏ mặc giá trị 0, bạn phản hồi sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-review</span><span class="chip chip-sm">sonarqube</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi viết input tái hiện và kết quả sai: cấu hình 0 đáng lẽ tắt gợi ý, nhưng hàm trả mặc định. Tôi đề nghị giữ đúng hợp đồng và thêm regression test. Gate xanh vẫn chỉ đại diện cho các điều kiện đã cài.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm cả giá trị thiếu và giá trị 0. Nếu đây là regression của client hiện tại, nêu caller và tác động để tác giả chọn sửa đúng lớp. Bẫy follow-up: chỉ thay <code>||</code> bằng <code>??</code> đủ với 0, nhưng contract có thể xử lý riêng <code>null</code>, số âm hoặc input sai kiểu.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Bước scan upload xong rồi pipeline cho merge quá sớm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">sonarqube</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Pipeline lab dựa vào exit code scanner để vào bước merge. Project dùng một gate trên new code.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Job chuyển xanh ngay khi report được nộp. Dashboard sau đó báo gate fail cho đúng lần scan.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Scanner chạy với wait tắt và job đọc trạng thái nộp report như kết quả gate.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng project lab từ ví dụ 3 và tạo một điều kiện gate chắc chắn fail với thay đổi lab, ví dụ điều kiện trên issue new code với một rule đang bật và issue đã tái hiện. Chạy hai bản trên cùng một commit đã được so với baseline phù hợp. Trước mỗi lượt đối chiếu điều kiện và task ID. Bản trước có thể thoát 0 dù gate cuối đỏ, bản sau thoát khác 0 khi gate fail.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So thời điểm log upload xong và thời điểm background task hoàn tất. Mở kết quả theo <code>ceTaskId</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>SonarScanner CLI, scanner metadata và trang Background Tasks.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cho scanner đợi gate và để exit code truyền đến mức job. Với tích hợp nhận trạng thái riêng, áp chính sách chặn ở nơi đó.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash">sonar-scanner<span class="tk-prop"> -Dsonar</span>.projectKey=quality-lab \
+ <span class="tk-prop"> -Dsonar</span>.sources=src \
+ <span class="tk-prop"> -Dsonar</span>.javascript.lcov.reportPaths=coverage/lcov.info \
+ <span class="tk-prop"> -Dsonar</span>.qualitygate.wait=false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash">sonar-scanner<span class="tk-prop"> -Dsonar</span>.projectKey=quality-lab \
+ <span class="tk-prop"> -Dsonar</span>.sources=src \
+ <span class="tk-prop"> -Dsonar</span>.javascript.lcov.reportPaths=coverage/lcov.info \
+ <span class="tk-prop"> -Dsonar</span>.qualitygate.wait=true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chờ trực tiếp dễ nối exit code, nhưng chiếm slot runner trong lúc server xử lý. Tích hợp bất đồng bộ phù hợp nếu đảm bảo ghép đúng task với commit và chặn đúng revision.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy thử một analysis lab có gate fail để xác nhận merge hoặc deploy không được đi tiếp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ phân biệt nộp report và gate đã tính. Tôi gắn kết quả gate với task của đúng commit, rồi kiểm pipeline có chặn được một gate fail thật không.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: LCOV có dữ liệu nhưng trỏ tới thư mục build cũ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">sonarqube</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Scanner chỉ index <code>src</code>, nhưng report coverage chuyển từ job khác dùng đường dẫn dưới <code>dist</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>File LCOV có dòng đã chạy, còn phép đo coverage của <code>src/label.js</code> không nhận dữ liệu từ report đó.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Field <code>SF:</code> chỉ tới <code>dist/label.js</code>, nằm ngoài scope phân tích <code>src</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong project lab có file một dòng <code>src/label.js</code> chứa <code>console.log(&quot;Saved&quot;);</code>, dùng lần lượt hai nội dung dưới đây cho <code>coverage/lcov.info</code>. Scan với <code>sonar.sources=src</code> và report path như ví dụ 3. Bản trước không map bản ghi lên file nguồn, bản sau dùng đúng file trong scope. Đây là fixture LCOV để chẩn đoán, phần đếm thực tế cần sinh từ bộ test.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Mở warning import, đọc mục <code>SF:</code> và so với các file được index ở cùng project base directory.</p></div>
+<div class="case-field"><h4>Tools</h4><p>LCOV, scanner log và màn hình source coverage.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sinh lại report dựa trên source cùng revision, giữ đường dẫn tương thích với checkout của scanner. Fixture chỉ đổi field bị lệch.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">TN:
+SF:dist/label.js
+DA:1,1
+LF:1
+LH:1
+end_of_record</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">TN:
+SF:src/label.js
+DA:1,1
+LF:1
+LH:1
+end_of_record</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Sinh report từ source đơn giản hơn chuyển đổi đường dẫn sau build. Nếu test bắt buộc chạy bundle, cấu hình source map phù hợp và kiểm số dòng sau khi remap.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Lưu report cùng commit ID. So một vài path <code>SF:</code> đại diện với source scope khi đổi layout monorepo hoặc tách job.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem scanner có đọc file report rồi mới xem các path bên trong. Khi report ghi dist mà scanner chỉ index src, tôi sửa nguồn xuất coverage để khớp với source được đo.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Nhánh lưu trữ nằm sau điều kiện đã tiêu thụ cùng trạng thái</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">sonarqube</span><span class="chip chip-sm">code-review</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bảng quản lý có ba nhóm đơn: đang mở, đã lưu trữ và khác. Developer sao chép nhánh đầu để thêm nhóm lưu trữ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Đơn có trạng thái <code>archived</code> luôn vào nhóm <code>Other</code>, còn nhánh <code>Archive</code> chưa bao giờ chạy với input chuỗi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Cả hai nhánh kiểm <code>status === &quot;open&quot;</code>. Nhánh đầu đã return với mọi string thỏa điều kiện đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. So output cho <code>open</code>, <code>archived</code> và một trạng thái khác. Dòng giữa cho thấy regression.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đọc cả hai điều kiện rồi so bảng ánh xạ trạng thái dự kiến. Rule S1862 của SonarJS có thể khoanh điều kiện lặp trong chuỗi <code>if/else if</code>, còn giá trị đúng cần lấy từ hợp đồng. <a href="https://github.com/SonarSource/SonarJS/blob/master/packages/analysis/src/jsts/rules/S1862/rule.ts" target="_blank" rel="noopener noreferrer">SonarJS, S1862</a></p></div>
+<div class="case-field"><h4>Tools</h4><p>Node, bảng trạng thái và báo cáo rule nếu profile bật rule tương ứng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sửa literal của nhánh Archive thành trạng thái trong hợp đồng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">bucket</span>(status) {
+  <span class="tk-kw">if</span> (status === <span class="tk-str">&quot;open&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;Open&quot;</span>;
+  <span class="tk-kw">else</span> <span class="tk-kw">if</span> (status === <span class="tk-str">&quot;open&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;Archive&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;Other&quot;</span>;
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> status <span class="tk-kw">of</span> [<span class="tk-str">&quot;open&quot;</span>, <span class="tk-str">&quot;archived&quot;</span>, <span class="tk-str">&quot;cancelled&quot;</span>]) {
+  console.<span class="tk-fn">log</span>(status, <span class="tk-fn">bucket</span>(status));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">open Open
+archived Other
+cancelled Other</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">bucket</span>(status) {
+  <span class="tk-kw">if</span> (status === <span class="tk-str">&quot;open&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;Open&quot;</span>;
+  <span class="tk-kw">else</span> <span class="tk-kw">if</span> (status === <span class="tk-str">&quot;archived&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;Archive&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;Other&quot;</span>;
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> status <span class="tk-kw">of</span> [<span class="tk-str">&quot;open&quot;</span>, <span class="tk-str">&quot;archived&quot;</span>, <span class="tk-str">&quot;cancelled&quot;</span>]) {
+  console.<span class="tk-fn">log</span>(status, <span class="tk-fn">bucket</span>(status));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">open Open
+archived Archive
+cancelled Other</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Hai nhánh đơn giản dễ kiểm. Khi bảng trạng thái có thêm nhiều hàng, một map có thể dễ đối chiếu hơn nếu fallback và cách xử lý key lạ vẫn rõ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khi thêm enum hoặc mapping, thêm một hàng test cho trạng thái mới và giữ ca trạng thái lạ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi dùng cảnh báo lặp để tìm hai điều kiện, rồi đối chiếu enum nghiệp vụ. Archive phải nhận archived, nên tôi sửa literal và kiểm lại output từng nhóm.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bản xem trước sắp xếp lại danh sách mà caller đang giữ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">code-review</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bản xem trước in các mục theo tên. Caller vẫn cần giữ thứ tự do người dùng sắp trong editor.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Preview in đúng thứ tự chữ cái. Sau đó editor cũng đọc được thứ tự đã sắp khi dùng lại mảng ban đầu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>sort()</code> sắp xếp tại chỗ. Hàm xem trước nhận và sửa cùng mảng mà editor còn dùng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trên Node 22. So dòng <code>preview</code> với dòng <code>editor</code>. Cả hai bản cho preview <code>A,B</code>, nhưng chỉ bản sau giữ editor ở thứ tự <code>B,A</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo reference từ caller vào preview. So snapshot của mảng trước và sau lời gọi. Nếu preview đúng mà caller đổi dữ liệu, ưu tiên kiểm phép ghi tại chỗ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node, breakpoint ở caller và một assertion trên mảng gốc sau khi gọi preview.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>toSorted()</code> để lấy mảng đã sắp riêng, giữ nguyên bản gốc và comparator.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">preview</span>(items) {
+  <span class="tk-kw">return</span> items.<span class="tk-fn">sort</span>().<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>);
+}
+<span class="tk-kw">const</span> editor = [<span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;A&quot;</span>];
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;preview:&quot;</span>, <span class="tk-fn">preview</span>(editor));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;editor:&quot;</span>, editor.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">preview: A,B
+editor: A,B</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">preview</span>(items) {
+  <span class="tk-kw">return</span> items.<span class="tk-fn">toSorted</span>().<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>);
+}
+<span class="tk-kw">const</span> editor = [<span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;A&quot;</span>];
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;preview:&quot;</span>, <span class="tk-fn">preview</span>(editor));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;editor:&quot;</span>, editor.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">preview: A,B
+editor: B,A</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p><code>toSorted()</code> tạo một mảng mới và chỉ sao chép nông. Với mảng object, cần kiểm riêng việc sửa property trên các object vẫn dùng chung. Runtime cũ có thể cần <code>[...items].sort()</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test cả nội dung preview và thứ tự caller giữ sau lời gọi. Với TypeScript, nhận <code>readonly</code> array khi hợp đồng cấm hàm sửa mảng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ chỉ ra rằng preview nhìn đúng nhưng editor bị đổi thứ tự. Tôi đề nghị sắp trên mảng mới rồi kiểm cả kết quả preview và dữ liệu editor giữ.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>SonarQube</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Nêu cách chuyển một rule đã dùng thật thành hướng dẫn có thể kiểm. Cấu hình gate trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Code Review</td><td>Technical Skills + Experience</td><td>Smart Hub, Engineering Productivity</td><td>Review frontend ở Smart Hub. Review và merge pull request trong công việc chung, review diff khi giao agent viết code.</td><td>Có minh chứng dự án</td><td>Kể một nhận xét review thực tế và bằng chứng xác nhận bản sửa. Review code sinh bởi agent xem bài 10.4.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does static analysis look at?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Static analysis xem xét gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It looks at the source code and how parts of the code fit together. It can find patterns such as two branches that use the same condition.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó xem mã nguồn và cách các phần code nối với nhau. Nó có thể tìm mẫu như hai nhánh dùng cùng điều kiện.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>pattern /ˈpætɚn/ mẫu, condition /kənˈdɪʃən/ điều kiện</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Such as + ví dụ</code> nêu một trường hợp thuộc nhóm trước đó.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What is the difference between a quality profile and a quality gate?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Quality profile và quality gate khác nhau thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>A profile selects the rules for a language. A gate checks the results against the conditions for the project.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Profile chọn các rule cho một ngôn ngữ. Gate so kết quả với điều kiện của dự án.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>profile /ˈproʊfaɪl/ bộ cấu hình, against /əˈɡɛnst/ đối chiếu với</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Check X against Y</code> nghĩa là đối chiếu X với tiêu chí Y.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why set a quality gate on new code?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao đặt quality gate trên new code?</p></div><div class="en-field"><strong>Answer:</strong> <p>It gives the team a clear check for the code it is changing now. The team can track old issues and plan time to fix them.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Việc đó cho team tiêu chí kiểm rõ cho phần code đang sửa. Team có thể theo dõi issue cũ và lên thời gian xử lý.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>track /træk/ theo dõi, issue /ˈɪʃu/ vấn đề được báo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The code it is changing</code> dùng hiện tại tiếp diễn để chỉ phần đang được sửa.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why can a successful scan still lead to a failed gate?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao scan thành công vẫn có thể cho gate fail?</p></div><div class="en-field"><strong>Answer:</strong> <p>The scanner can finish after sending the report. The server still needs to process it and check the gate conditions.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Scanner có thể hoàn tất sau khi gửi report. Server vẫn cần xử lý report và kiểm các điều kiện gate.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>report /rɪˈpɔrt/ báo cáo, process /ˈprɑˌsɛs/ xử lý</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After + V-ing</code> chỉ thứ tự thực hiện.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How do you write a useful code review comment?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn viết nhận xét code review có ích thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I give a small example that shows the problem. I explain the expected result and ask for a test that covers the example.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi đưa ví dụ nhỏ cho thấy vấn đề. Tôi giải thích kết quả mong đợi và đề nghị thêm một test bao phủ ví dụ đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>expected /ɪkˈspɛktɪd/ được mong đợi, cover /ˈkʌvɚ/ bao phủ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Ask for + danh từ</code> dùng khi đề nghị một thứ cụ thể.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What would you check if coverage was missing from the report?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm gì nếu báo cáo thiếu coverage?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check that the test job created the LCOV file. Then I would compare the paths in that file with the source files that the scanner found.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm job test đã tạo LCOV chưa. Sau đó tôi so đường dẫn trong file với các file nguồn scanner đã tìm được.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>missing /ˈmɪsɪŋ/ bị thiếu, compare /kəmˈpɛr/ so sánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Compare X with Y</code> nêu hai đối tượng đem so.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Quality profile chọn rule, issue chỉ vị trí phát hiện, gate so metric với điều kiện đã cấu hình. Static analysis và coverage dùng các nguồn bằng chứng khác nhau.</li><li>PR xét new code theo target. Branch dùng định nghĩa baseline phù hợp. Cổng new code bảo vệ phần đang sửa, còn số overall hỗ trợ quyết định cải thiện dài hạn.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Scanner nộp report. Server xử lý nền, tính gate và trả trạng thái qua tích hợp hoặc cơ chế đợi. Ghép đúng task ID với commit khi kiểm.</li><li>JS/TS coverage đến từ LCOV do công cụ test sinh. Report path và từng source path bên trong phải khớp workspace và scope.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Thấy scanner thành công rồi cho merge. Chỉ mở cổng khi có kết quả gate thuộc chính lần phân tích cần kiểm.</li><li>Đánh dấu false positive chỉ vì lỗi khó sửa. Kiểm bằng chứng của rule, tách trường hợp chấp nhận vi phạm đã biết theo chính sách.</li><li>Thấy gate xanh và bỏ qua giá trị biên của hợp đồng, như missing, false, chuỗi rỗng hoặc 0 có nghĩa riêng.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Review issue bằng rule ID, vị trí liên quan và input nhỏ. Xác nhận bản sửa bằng regression test hoặc phân tích lại cùng scope.</li><li>Với PR nhỏ có coverage thấp nhưng gate xanh, kiểm condition, baseline và fudge factor trước khi thay profile.</li><li>Viết review comment có tác động, input tái hiện và kết quả mong đợi. Ghi rõ điều gì cần xác nhận trước merge.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>AST, data flow, code smell, quality profile, quality gate, new code, LCOV, background task, false positive.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu PR đổi target sang release branch, bằng chứng nào cho thấy new code và gate đang dùng target mới?</li><li>Nếu thêm test làm coverage tăng mà vẫn bỏ lọt lỗi của giá trị biên, bạn sửa input hay assertion nào để test đỏ trước bản sửa?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 9.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="9.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 9: Testing &amp; DevOps</span>
+              <span data-part-progress-text="9">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="9" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/09-testing-devops/04-git-cicd.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">9.4 — Git Workflow và CI/CD</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">10.1 — AI Coding Agent và Agent Skills</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

@@ -67,7 +67,7 @@ Lần theo `/products/A1?tab=stock` khi người dùng tới page lần đầu r
 | 4. Chuyển query | App Router cập nhật segment cần thiết và có thể dùng kết quả prefetch. Page nhận query mới. Layout Server Component dùng chung có thể giữ qua lần chuyển. | Browser không nhất thiết tải tài liệu mới. Đọc `tab` cập nhật từ Page hoặc Client Component theo URL. |
 | 5. Ghi dữ liệu | Server Action nhận `POST`, kiểm tra quyền và ghi. Sau khi ghi thành công, vô hiệu hóa path hoặc tag cần thiết rồi trả kết quả cho UI. | Kiểm tra giá trị tại nguồn trước, rồi kiểm cache và payload mới. |
 
-Hydration mismatch có nhiều nguồn. Giá trị sinh trong render như `Date.now()`, `Math.random()`, format ngày theo locale hoặc timezone khác nhau, hay đọc `localStorage` quá sớm có thể làm text lệch. HTML sai nesting như `div` bên trong `p` có thể bị browser sửa cây trước khi React chạy. Extension, proxy biến đổi HTML, CSS-in-JS cấu hình sai hoặc dữ liệu đổi giữa hai lần render cũng cần xem xét. Dùng cùng snapshot đầu tiên. Sau hydrate, `useEffect` hoặc event có thể đồng bộ phần chỉ có trong browser. `suppressHydrationWarning` dùng giới hạn cho mức con trực tiếp khi sai khác thực sự không tránh được. React có thể giữ text cũ ở node đã suppress. [React, hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot), [Next.js, Hydration Error](https://nextjs.org/docs/messages/react-hydration-error)
+Hydration mismatch có nhiều nguồn. Giá trị sinh trong render như `Date.now()`, `Math.random()`, format ngày theo locale hoặc timezone khác nhau, hay đọc `localStorage` quá sớm có thể làm text lệch. HTML sai nesting như `div` bên trong `p` có thể bị browser sửa cây trước khi React chạy. Extension, proxy biến đổi HTML, CSS-in-JS cấu hình sai hoặc dữ liệu đổi giữa hai lần render cũng cần xem xét. Dùng cùng snapshot đầu tiên. Sau hydrate, `useEffect` hoặc event có thể đồng bộ phần chỉ có trong browser. `suppressHydrationWarning` chỉ áp dụng cho thuộc tính và nội dung trực tiếp của phần tử được gắn prop khi sai khác không tránh được. React không sửa phần text bị lệch ở phần tử đó. [React, hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot), [Next.js, Hydration Error](https://nextjs.org/docs/messages/react-hydration-error)
 
 | Nơi lưu | Phạm vi | Cách nhận ra giá trị cũ |
 |---|---|---|
@@ -226,7 +226,7 @@ export default async function Page() {
 
 Build và mở `/labels` thấy `Danh mục`. Argument `locale` tham gia cache key, còn tag cho phép chọn nhóm entry cần làm mới. `cacheLife('hours')` chọn profile vòng đời của Next.js 16 cho scope. Chuẩn bị cả tệp tiếng Anh nếu thêm lượt gọi `readLabel('en')`.
 
-**Lỗi thường gặp** Coi tag như cache key hoặc truyền một object giữ toàn bộ request vào scope cached. Tag gom entry theo chủ đề, còn argument đã được React hỗ trợ mới phù hợp làm đầu vào cho cache.
+**Lỗi thường gặp** Coi tag như cache key hoặc truyền một object giữ toàn bộ request vào scope cached. Tag gom entry theo chủ đề, còn argument dùng để tính cache key phải tuần tự hóa được theo quy tắc của `'use cache'`.
 
 **Ứng dụng production** Cache nhãn công khai theo locale. Sau khi lưu thay đổi, quyết định dùng cơ chế expire ngay hay làm mới nền tùy vào trải nghiệm người dùng cần thấy.
 
@@ -396,7 +396,7 @@ Nhánh `typeof window` tránh lỗi lúc chạy server nhưng vẫn tạo hai sn
 Đặt badge làm `app/theme-demo/page.tsx` trong app Next.js 16. Mở `/theme-demo` trên localhost, nhập `localStorage.setItem('theme-demo', 'dark')` trong Console rồi tải lại trang. Bản lỗi phát sinh hydration mismatch. Thay bằng bản sửa, tải lại và kiểm tra badge cập nhật thành `Theme: dark` sau khi hydrate.
 
 #### Debugging
-Mở response của request tài liệu để xem badge server gửi. So diff của React với giá trị storage. Thử tab sạch để kiểm chứng điều kiện cần là giá trị `dark` đã tồn tại.
+Mở response của request tài liệu để xem badge server gửi. So diff của React với giá trị storage. Xóa khóa `theme-demo` rồi tải lại để đối chứng. Tab thường khác trên cùng origin và cùng hồ sơ trình duyệt vẫn dùng chung `localStorage`.
 
 #### Tools
 DevTools Network, Console và Application → Local Storage. Tắt extension gây sửa DOM trong phiên thử nếu cần cô lập nguồn sai khác.
@@ -699,9 +699,9 @@ Form có thể được mở từ lúc người dùng còn quyền. Tôi kiểm 
 
 **VI:** Khi nào bạn dùng Route Handler cho dữ liệu?
 
-**Answer:** I would use a Route Handler when an external client needs an HTTP API. It gives the client a URL, a status code, and a response body.
+**Answer:** I would use a Route Handler when an external client needs an HTTP API. The handler receives requests at a URL and returns a status code, with a body when needed.
 
-**Answer VI:** Tôi sẽ dùng Route Handler khi client bên ngoài cần API HTTP. Nó cung cấp URL, mã trạng thái và response body cho client.
+**Answer VI:** Tôi sẽ dùng Route Handler khi client bên ngoài cần API HTTP. Handler nhận request tại một URL và trả mã trạng thái, kèm body khi cần.
 
 **Vocabulary:** external /ɪkˈstɝnəl/ bên ngoài, status /ˈsteɪtəs/ trạng thái
 

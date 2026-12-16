@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11.4 Project Interview: DNA Explorer — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="11.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson is-current" data-lesson-link="11.4" aria-current="page"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 11: Project Interview &amp; System Design</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 11.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 11.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="11.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Project Interview: DNA Explorer</h1>
+      <div class="lesson-summary"><p>Bạn sẽ giới thiệu DNA Explorer thế nào khi người phỏng vấn hỏi từ nghiệp vụ của BA đến quyền sửa feedback và cách chạy ứng dụng? Bài này dùng phần việc ghi trong CV để tập kể dự án, rồi dùng một thiết kế tham khảo để luyện giải thích ranh giới quyền, truy vấn PostgreSQL và thứ tự khởi động trong Docker Compose.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giới thiệu đúng đầu vào, đầu ra và phần việc của mình trong DNA Explorer trong khoảng một phút.</li><li>Vẽ được luồng BA xem đề cương, ghi nhận phản hồi, gán người xử lý và lọc danh sách.</li><li>Phân biệt được quyền sửa feedback của người thao tác với điều kiện hợp lệ của người được gán.</li><li>Giải thích được truy vấn lọc theo đề cương, thứ tự phân trang và cách kiểm chứng index bằng plan.</li><li>Chẩn đoán được ba mốc riêng khi khởi động Node.js và PostgreSQL bằng Compose: tiến trình chạy, DB nhận kết nối và schema sẵn sàng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nodejs" class="chip chip-link">Node.js</a><a href="../../cv-skill-mapping.html?skill=postgresql" class="chip chip-link">PostgreSQL</a><a href="../../cv-skill-mapping.html?skill=docker-compose" class="chip chip-link">Docker Compose</a><a href="../../cv-skill-mapping.html?skill=rbac" class="chip chip-link">Role, Department, Project-level Permission</a><a href="../../cv-skill-mapping.html?skill=business-workflow" class="chip chip-link">Feedback Workflow, Business Flow Outline</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="chip chip-link">5.1 PostgreSQL, SQL, Relationship và Normalization</a><a href="../../lessons/08-security/03-rbac-permission.html" class="chip chip-link">8.3 RBAC và Permission đa cấp</a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="chip chip-link">9.3 Docker và Docker Compose</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-business-flow"><td>business flow</td><td>/ˈbɪznəs floʊ/</td><td>luồng nghiệp vụ</td><td>Các bước, tác nhân và nhánh xử lý của một quy trình</td></tr><tr id="term-outline"><td>outline</td><td>/ˈaʊtˌlaɪn/</td><td>đề cương</td><td>Bản tóm tắt có cấu trúc để BA trao đổi và xác nhận</td></tr><tr id="term-feedback"><td>feedback</td><td>/ˈfidˌbæk/</td><td>phản hồi</td><td>Ghi nhận một điểm cần làm rõ hoặc chỉnh sửa</td></tr><tr id="term-assignee"><td>assignee</td><td>/əˌsaɪˈni/</td><td>người được giao</td><td>Người phụ trách xử lý một phản hồi</td></tr><tr id="term-priority"><td>priority</td><td>/praɪˈɔrəti/</td><td>độ ưu tiên</td><td>Thuộc tính giúp sắp xếp thứ tự xử lý</td></tr><tr id="term-role-based-access-control"><td>role-based access control</td><td>/ˈroʊl beɪst ˈæksɛs kənˌtroʊl/</td><td>kiểm soát truy cập theo vai trò</td><td>Gán quyền thao tác cho vai trò rồi cấp vai trò cho người dùng</td></tr><tr id="term-membership"><td>membership</td><td>/ˈmɛmbɚˌʃɪp/</td><td>tư cách thành viên</td><td>Quan hệ cho biết một người tham gia phạm vi nào</td></tr><tr id="term-composite-index"><td>composite index</td><td>/kəmˈpɑzət ˈɪndɛks/</td><td>chỉ mục ghép</td><td>Chỉ mục chứa nhiều cột theo một thứ tự xác định</td></tr><tr id="term-health-check"><td>health check</td><td>/ˈhɛlθ ˌtʃɛk/</td><td>kiểm tra sức khỏe</td><td>Phép thử định kỳ để xác định trạng thái của dịch vụ</td></tr><tr id="term-named-volume"><td>named volume</td><td>/ˈneɪmd ˈvɑljum/</td><td>volume có tên</td><td>Vùng lưu trữ được quản lý độc lập với vòng đời container</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-dna-explorer-ho-tro-ba-o-buoc-nao">WHAT: DNA Explorer hỗ trợ BA ở bước nào?</h3>
+<p>Trong CV, DNA Explorer là dự án công cụ web nội bộ từ 08/2026 đến 10/2026. Công cụ chuyển tài liệu thô (PDF, DOCX) và source code thành đề cương luồng nghiệp vụ để BA dùng khi trao đổi với khách hàng. Phần feedback giúp ghi lại các điểm cần xem xét khi rà đề cương.</p>
+<div class="table-wrap"><table><thead><tr><th>Mục</th><th>Dữ kiện trong CV</th></tr></thead><tbody><tr><td>Stack xác nhận</td><td>Node.js, PostgreSQL, Docker Compose.</td></tr><tr><td>Vai trò và team</td><td>CV chưa ghi chức danh riêng cho dự án và chưa ghi cơ cấu team.</td></tr><tr><td>Trách nhiệm</td><td>Thêm mức ưu tiên cho comment, quyền theo vai trò, người được giao và bộ lọc cho feedback workflow. Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td></tr></tbody></table></div>
+<h3 id="why-feedback-can-quyen-va-du-lieu-co-cau-truc">WHY: Feedback cần quyền và dữ liệu có cấu trúc</h3>
+<p>Trong một buổi rà đề cương, BA có thể ghi hai câu hỏi vào cùng một bước nghiệp vụ, đánh mức ưu tiên khác nhau rồi lọc các mục cần xử lý trước. Ưu tiên trả lời «việc nào trước?», người được giao trả lời «ai phụ trách?». Quyền trả lời «ai được sửa mục này?». Giữ ba khái niệm riêng để việc chuyển người xử lý không tự cấp thêm quyền truy cập.</p>
+<h3 id="how-thiet-ke-tham-khao-cho-vong-phan-hoi">HOW: Thiết kế tham khảo cho vòng phản hồi</h3>
+<p>Lưu đề cương và feedback như hai thực thể. Feedback trỏ tới đề cương, có thể kèm tham chiếu tới một mục ổn định trong bản đề cương đã xem. Ví dụ tham khảo dùng <code>outlineId</code>, <code>priority</code>, <code>assigneeId</code> có thể rỗng và <code>version</code>. Backend Node.js lấy danh tính từ phiên đã xác thực, xét vai trò trong phạm vi đề cương, xác thực người được gán rồi ghi thay đổi. PostgreSQL giữ dữ liệu và thực thi ràng buộc. Phần tạo đề cương có thể chạy ngoài đường xử lý feedback nếu việc đọc nguồn tốn CPU hoặc kéo dài. CV chỉ xác nhận đầu vào và đầu ra, vì vậy hãy điền <code>[điền chi tiết thực tế]</code> nếu muốn kể cách tạo đề cương của dự án.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng RBAC khi các hành động lặp lại theo vai trò. Trong thiết kế tham khảo, gắn vai trò với phạm vi đề cương nếu cùng một người có thể làm biên tập viên ở đề cương A và chỉ xem ở đề cương B. Xem bài 8.3 về mô hình quyền.</li><li>Dùng Compose để tái tạo bộ dịch vụ và cấu hình kết nối khi chạy tích hợp. Với yêu cầu dự phòng, khôi phục dữ liệu hoặc triển khai nhiều máy, cần thiết kế thêm theo mục tiêu vận hành. Xem bài 9.3 về container và volume.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Gọi đây là dự án xây engine đọc PDF, DOCX hoặc source code sẽ làm người nghe hiểu sai phạm vi đóng góp. Khi kể kinh nghiệm, hãy bắt đầu ở feedback và đóng gói ứng dụng.</li><li><code>async</code> cho phép dùng <code>await</code>. Đoạn JavaScript chạy CPU đồng bộ bên trong hàm vẫn chiếm event loop. Khi cần phân tích kỹ cơ chế Node.js, xem bài 4.1 và 4.2.</li><li><code>assigneeId = null</code> có nghĩa chưa giao trong thiết kế này. Bỏ trống bộ lọc lại có nghĩa xem mọi mục trong phạm vi được phép, gồm cả mục đã giao.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Trong thiết kế tham khảo dưới đây, một BA mở đề cương rồi sửa người phụ trách phản hồi <code>F7</code>. Ví dụ giả định quyền sửa đến từ vai trò <code>editor</code> của đề cương và chỉ thành viên hiện tại mới nhận việc được.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Xử lý</th><th>Điều cần kiểm chứng</th></tr></thead><tbody><tr><td>1. Đọc đề cương</td><td>API lấy danh tính từ phiên và kiểm tra phạm vi trước khi tải dữ liệu</td><td>Danh sách và trang chi tiết áp cùng quy tắc phạm vi</td></tr><tr><td>2. Nhận yêu cầu sửa</td><td>API lấy đề cương thực sự của <code>F7</code> và kiểm tra vai trò người thao tác</td><td>ID đề cương từ UI chỉ phục vụ định tuyến, quyền dựa trên quan hệ lưu ở server</td></tr><tr><td>3. Kiểm tra người nhận</td><td>Đối chiếu <code>assigneeId</code> với thành viên của đề cương này. <code>null</code> biểu diễn bỏ gán</td><td>Editor hợp lệ vẫn có thể gửi một người nhận không hợp lệ</td></tr><tr><td>4. Ghi</td><td>Cập nhật kèm <code>version</code> đã đọc, tăng version khi thành công. Nếu có bản ghi thay đổi bắt buộc, ghi cùng transaction</td><td>Phiên cũ không âm thầm ghi đè phiên mới</td></tr><tr><td>5. Trả dữ liệu</td><td>Trả trạng thái đã commit. UI nạp lại danh sách theo bộ lọc hiện tại hoặc cập nhật dòng theo response</td><td>Dòng vừa gán có thể rời danh sách «chưa gán» ngay sau lưu</td></tr></tbody></table></div>
+<p>Nếu tư cách thành viên được cập nhật đồng thời, một truy vấn kiểm tra rồi một câu ghi tách rời có thể dùng kết quả cũ. Với chính sách «người được giao luôn thuộc đề cương», một phương án lược đồ tham khảo là khóa ngoại ghép từ <code>(outline_id, assignee_id)</code> tới membership và thao tác bỏ gán trước khi xóa membership trong cùng transaction. Quyền người thao tác vẫn có chính sách riêng. Nếu nghiệp vụ yêu cầu việc thu hồi quyền và việc ghi được sắp thứ tự nghiêm ngặt, cần điều phối qua cùng bản ghi membership, chẳng hạn khóa phù hợp trong transaction và thống nhất thứ tự khóa giữa hai đường ghi. Giữ transaction ngắn, không giữ khóa trong lúc chờ người dùng. <a href="https://www.postgresql.org/docs/16/explicit-locking.html" target="_blank" rel="noopener noreferrer">PostgreSQL 16, Explicit Locking</a>, <a href="https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK" target="_blank" rel="noopener noreferrer">PostgreSQL 16, Foreign Keys</a></p>
+<p>Với truy vấn danh sách theo đề cương và mức ưu tiên, một B-tree <code>(outline_id, priority, id DESC)</code> khớp hai điều kiện bằng và thứ tự theo <code>id DESC</code> của ví dụ. <code>id</code> là thứ tự duyệt giả định ở đây. Nếu nghiệp vụ yêu cầu «mới nhất theo thời gian», dùng <code>created_at</code> cùng <code>id</code> làm khóa phá hòa, rồi đưa cả hai vào điều kiện cursor và thứ tự index. <code>EXPLAIN (ANALYZE, BUFFERS)</code> chạy truy vấn thật và cho biết số dòng, loại scan, sort và truy cập buffer. So trên dữ liệu có phân bố tương tự môi trường cần phân tích. <a href="https://www.postgresql.org/docs/16/indexes-ordering.html" target="_blank" rel="noopener noreferrer">PostgreSQL 16, Indexes and ORDER BY</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ đi theo đường cập nhật thành công. Trong các ví dụ chạy Node.js, mỗi mảng hoặc object chỉ chứa trạng thái cần cho một phép thử. Isolation và durability đến từ kho dữ liệu, chẳng hạn MVCC và transaction của PostgreSQL. Compose áp điều kiện khởi động theo health check hoặc kết quả của service chạy một lần. Ứng dụng vẫn cần xử lý trường hợp DB mất kết nối sau khi đã khởi động. Khi Node.js chờ I/O, event loop có thể chạy callback khác. Callback tính toán dài sẽ trì hoãn những callback khác trên cùng event loop. <a href="https://docs.docker.com/compose/how-tos/startup-order/" target="_blank" rel="noopener noreferrer">Docker Compose, Startup Order</a>, <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop" target="_blank" rel="noopener noreferrer">Node.js, Don&#39;t Block the Event Loop</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Thiết kế tham khảo cho cập nhật feedback</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-23" viewBox="0 0 817 648" width="817" height="648" class="diagram-svg diagram-seq"><title id="diag-title-seq-23">Thiết kế tham khảo cho cập nhật feedback</title><defs><marker id="seq-arrow-23" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="594" class="diag-lifeline"/><line x1="305" y1="54" x2="305" y2="594" class="diag-lifeline"/><line x1="508" y1="54" x2="508" y2="594" class="diag-lifeline"/><line x1="732" y1="54" x2="732" y2="594" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">BA</tspan></text></g><g class="seq-actor"><rect x="251" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="305" y="40" text-anchor="middle" class="diag-node-text"><tspan x="305" dy="0">Web UI</tspan></text></g><g class="seq-actor"><rect x="451.5" y="16" width="113" height="38" rx="8" class="diag-node-box"/><text x="508" y="40" text-anchor="middle" class="diag-node-text"><tspan x="508" dy="0">Node.js API</tspan></text></g><g class="seq-actor"><rect x="675" y="16" width="114" height="38" rx="8" class="diag-node-box"/><text x="732" y="40" text-anchor="middle" class="diag-node-text"><tspan x="732" dy="0">PostgreSQL</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="301" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-23)"/><rect x="99.5" y="76" width="188" height="20" rx="4" class="diag-label-bg"/><text x="193.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="193.5" dy="0">Gán người xử lý phản hồi</tspan></text></g><g class="seq-msg"><line x1="305" y1="166" x2="504" y2="166" class="diag-arrow" marker-end="url(#seq-arrow-23)"/><rect x="322" y="124" width="169" height="36" rx="4" class="diag-label-bg"/><text x="406.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="406.5" dy="0">Gửi mã phản hồi, người</tspan><tspan x="406.5" dy="16">nhận, version</tspan></text></g><g class="seq-msg"><line x1="508" y1="230" x2="728" y2="230" class="diag-arrow" marker-end="url(#seq-arrow-23)"/><rect x="525" y="188" width="190" height="36" rx="4" class="diag-label-bg"/><text x="620" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="620" dy="0">Đọc quyền theo đề cương</tspan><tspan x="620" dy="16">và kiểm tra người nhận</tspan></text></g><g class="seq-msg"><line x1="508" y1="294" x2="728" y2="294" class="diag-arrow" marker-end="url(#seq-arrow-23)"/><rect x="528" y="252" width="184" height="36" rx="4" class="diag-label-bg"/><text x="620" y="265" text-anchor="middle" class="diag-edge-text"><tspan x="620" dy="0">Ghi thay đổi với version</tspan><tspan x="620" dy="16">dự kiến</tspan></text></g><g class="seq-msg"><line x1="732" y1="342" x2="512" y2="342" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-23)"/><rect x="547.5" y="316" width="145" height="20" rx="4" class="diag-label-bg"/><text x="620" y="329" text-anchor="middle" class="diag-edge-text"><tspan x="620" dy="0">Trả dòng cập nhật</tspan></text></g><g class="seq-msg"><line x1="508" y1="390" x2="728" y2="390" class="diag-arrow" marker-end="url(#seq-arrow-23)"/><rect x="547" y="364" width="146" height="20" rx="4" class="diag-label-bg"/><text x="620" y="377" text-anchor="middle" class="diag-edge-text"><tspan x="620" dy="0">Commit transaction</tspan></text></g><g class="seq-msg"><line x1="732" y1="438" x2="512" y2="438" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-23)"/><rect x="556.5" y="412" width="127" height="20" rx="4" class="diag-label-bg"/><text x="620" y="425" text-anchor="middle" class="diag-edge-text"><tspan x="620" dy="0">Xác nhận commit</tspan></text></g><g class="seq-msg"><line x1="508" y1="502" x2="309" y2="502" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-23)"/><rect x="335.5" y="460" width="142" height="36" rx="4" class="diag-label-bg"/><text x="406.5" y="473" text-anchor="middle" class="diag-edge-text"><tspan x="406.5" dy="0">Trả người nhận và</tspan><tspan x="406.5" dy="16">version mới</tspan></text></g><g class="seq-msg"><line x1="305" y1="566" x2="86" y2="566" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-23)"/><rect x="99" y="524" width="189" height="36" rx="4" class="diag-label-bg"/><text x="193.5" y="537" text-anchor="middle" class="diag-edge-text"><tspan x="193.5" dy="0">Cập nhật danh sách đang</tspan><tspan x="193.5" dy="16">lọc</tspan></text></g><g class="seq-actor"><rect x="28" y="594" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="618" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">BA</tspan></text></g><g class="seq-actor"><rect x="251" y="594" width="108" height="38" rx="8" class="diag-node-box"/><text x="305" y="618" text-anchor="middle" class="diag-node-text"><tspan x="305" dy="0">Web UI</tspan></text></g><g class="seq-actor"><rect x="451.5" y="594" width="113" height="38" rx="8" class="diag-node-box"/><text x="508" y="618" text-anchor="middle" class="diag-node-text"><tspan x="508" dy="0">Node.js API</tspan></text></g><g class="seq-actor"><rect x="675" y="594" width="114" height="38" rx="8" class="diag-node-box"/><text x="732" y="618" text-anchor="middle" class="diag-node-text"><tspan x="732" dy="0">PostgreSQL</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Quyền được xét trên đề cương mà phản hồi thuộc về. Bước kiểm tra và bước ghi được vẽ riêng để xét khả năng dữ liệu thay đổi giữa hai lúc. Khi số dòng cập nhật bằng <code>0</code>, API xử lý tài nguyên vắng mặt hoặc xung đột phiên bản theo chính sách trả lỗi của dịch vụ. UI chỉ hiển thị trạng thái đã lưu sau khi nhận response thành công.</p>
+<h3 id="ke-du-an-va-chuan-bi-vi-du-that">Kể dự án và chuẩn bị ví dụ thật</h3>
+<p>«DNA Explorer là công cụ nội bộ tạo đề cương luồng nghiệp vụ từ tài liệu và source code để BA dùng khi trao đổi với khách hàng. Tôi làm phần feedback: bổ sung mức ưu tiên cho comment, quyền theo vai trò, người xử lý và bộ lọc. Tôi cũng đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.»</p>
+<ul><li><strong>STAR về feedback.</strong> S: <code>[điền chi tiết thực tế]</code> về lúc BA cần rà lại đề cương. T: <code>[điền chi tiết thực tế]</code> về phần mình phụ trách. A: chọn một trong các việc đã ghi (ưu tiên, quyền, người xử lý hoặc lọc), rồi nói quy tắc, lựa chọn và phép kiểm <code>[điền chi tiết thực tế]</code>. R: nêu kết quả có thể xác nhận <code>[điền chi tiết thực tế]</code>.</li><li><strong>STAR về đóng gói.</strong> S: bối cảnh cần chạy ứng dụng <code>[điền chi tiết thực tế]</code>. T: đóng gói app Node.js và PostgreSQL bằng Compose. A: mô tả cấu hình mình làm, một quyết định và lý do <code>[điền chi tiết thực tế]</code>. R: kể cách xác nhận stack chạy đúng và ai dùng kết quả <code>[điền chi tiết thực tế]</code>.</li><li><strong>Dữ kiện cần chuẩn bị.</strong> Vai trò, thành phần team, một feedback đã được phép mô tả, danh sách vai trò và phạm vi thật, điều kiện hợp lệ của người xử lý, bộ lọc đã làm, phiên bản runtime, cách cấp cấu hình, thứ tự migrate và một phép kiểm Compose từng chạy.</li><li><strong>Nếu bị hỏi sâu về bộ tạo đề cương.</strong> Nếu phần đó nằm ngoài phạm vi mình biết, có thể nói «Tôi biết đầu vào và đầu ra mà BA dùng. Tôi có thể giải thích phần feedback và đóng gói tôi phụ trách. Để nói chính xác cơ chế tạo đề cương, tôi cần kiểm tra lại phần đó.»</li></ul>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-hai-lan-gan-can-cung-mot-phien-ban">Ví dụ 1: Hai lần gán cần cùng một phiên bản</h3>
+<p>Mô hình trong bộ nhớ cho điều kiện ghi trên một phản hồi. Hai request đều đã mở bản số <code>3</code>. Cả hai người nhận trong ví dụ được giả định hợp lệ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> feedback = { version: <span class="tk-num">3</span>, assignee: <span class="tk-kw">null</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">assign</span>(expectedVersion, assignee) {
+  <span class="tk-kw">if</span> (feedback.version !== expectedVersion) <span class="tk-kw">return</span> <span class="tk-str">&quot;conflict&quot;</span>;
+  feedback.assignee = assignee;
+  feedback.version += <span class="tk-num">1</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;saved&quot;</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">assign</span>(<span class="tk-num">3</span>, <span class="tk-str">&quot;A&quot;</span>), <span class="tk-fn">assign</span>(<span class="tk-num">3</span>, <span class="tk-str">&quot;B&quot;</span>));
+console.<span class="tk-fn">log</span>(feedback.assignee, feedback.version);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">saved conflict
+A 4</code></pre></div>
+<p>Lần đầu so khớp <code>3</code> và tăng version thành <code>4</code>. Lần hai vẫn gửi <code>3</code> nên bị từ chối. Trong PostgreSQL ở <code>Read Committed</code>, hai <code>UPDATE</code> đơn giản nhắm cùng dòng có thể chờ nhau. Nếu giao dịch trước commit, câu lệnh đang chờ đánh giá lại <code>WHERE</code> trên phiên bản dòng đã cập nhật. Đặt điều kiện version ngay trong câu ghi để tránh khoảng trống giữa đọc và ghi. <a href="https://www.postgresql.org/docs/16/transaction-iso.html#XACT-READ-COMMITTED" target="_blank" rel="noopener noreferrer">PostgreSQL 16, Read Committed</a></p>
+<p><strong>Lỗi thường gặp</strong> Chỉ so version ở UI hoặc so ở một truy vấn đọc, sau đó ghi bằng ID.</p>
+<p><strong>Ứng dụng production</strong> Khi xung đột, hiển thị người đang được giao và cho phép người thao tác xác nhận lại với phiên bản mới.</p>
+<h3 id="vi-du-2-mot-trang-feedback-cung-do-uu-tien">Ví dụ 2: Một trang feedback cùng độ ưu tiên</h3>
+<p>Chạy nguyên block trong một phiên PostgreSQL 16. Bảng tạm chỉ tồn tại trong phiên. Đề cương <code>10</code> có ba mục độ ưu tiên <code>1</code>, nhưng điều kiện cursor chỉ cho lấy các ID sau dòng <code>52</code> theo thứ tự giảm dần.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> feedback_demo (
+  id bigint <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,
+  outline_id bigint <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  priority smallint <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> <span class="tk-kw">CHECK</span> (priority <span class="tk-kw">BETWEEN</span> <span class="tk-num">1</span> <span class="tk-kw">AND</span> <span class="tk-num">3</span>)
+);
+
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> feedback_demo <span class="tk-kw">VALUES</span>
+  (<span class="tk-num">53</span>, <span class="tk-num">10</span>, <span class="tk-num">1</span>), (<span class="tk-num">52</span>, <span class="tk-num">10</span>, <span class="tk-num">1</span>), (<span class="tk-num">51</span>, <span class="tk-num">10</span>, <span class="tk-num">1</span>), (<span class="tk-num">50</span>, <span class="tk-num">10</span>, <span class="tk-num">2</span>), (<span class="tk-num">49</span>, <span class="tk-num">20</span>, <span class="tk-num">1</span>);
+
+<span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> <span class="tk-kw">ON</span> feedback_demo (outline_id, priority, id <span class="tk-kw">DESC</span>);
+
+<span class="tk-kw">SELECT</span> id
+<span class="tk-kw">FROM</span> feedback_demo
+<span class="tk-kw">WHERE</span> outline_id = <span class="tk-num">10</span> <span class="tk-kw">AND</span> priority = <span class="tk-num">1</span> <span class="tk-kw">AND</span> id &lt; <span class="tk-num">52</span>
+<span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id <span class="tk-kw">DESC</span>
+<span class="tk-kw">LIMIT</span> <span class="tk-num">2</span>;</code></pre></div>
+<p>Kết quả truy vấn là một dòng <code>51</code>. <code>53</code> đứng trước cursor, <code>52</code> chính là cursor, <code>50</code> khác mức ưu tiên và <code>49</code> khác đề cương. <code>LIMIT</code> là cận trên. Với năm hàng, planner có thể thích quét bảng và sort. Kết quả đúng không chứng minh index đã được dùng.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>id &lt;= 52</code>, khiến dòng cuối trang trước lặp lại ở đầu trang mới.</p>
+<p><strong>Ứng dụng production</strong> Giữ điều kiện phân quyền độc lập với cursor, đặt lại cursor khi người dùng đổi scope hoặc filter. Nếu trạng thái hoặc bộ lọc của mục thay đổi giữa hai trang, keyset pagination vẫn có thể thấy tập bản ghi khác nhau. Chốt chính sách snapshot nếu nghiệp vụ cần một danh sách cố định.</p>
+<h3 id="vi-du-3-ham-async-van-chay-doan-quet-dong-bo">Ví dụ 3: Hàm async vẫn chạy đoạn quét đồng bộ</h3>
+<p>Mô phỏng hai việc trên cùng event loop. Một callback xử lý danh sách feedback đã được xếp lịch. Hàm đếm tiêu đề trong tài liệu bắt đầu chạy ngay sau đó. Input nhỏ giúp thấy thứ tự thực thi mà không cần tạo tải nặng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> feedbackReady = <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; {
+  <span class="tk-fn">setImmediate</span>(() =&gt; {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;feedback callback&quot;</span>);
+    <span class="tk-fn">resolve</span>();
+  });
+});
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">countHeadings</span>(lines) {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;scan start&quot;</span>);
+  <span class="tk-kw">const</span> count = lines.<span class="tk-fn">filter</span>((line) =&gt; line.<span class="tk-fn">startsWith</span>(<span class="tk-str">&quot;# &quot;</span>)).length;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;scan end&quot;</span>);
+  <span class="tk-kw">return</span> count;
+}
+
+<span class="tk-kw">const</span> count = <span class="tk-kw">await</span> <span class="tk-fn">countHeadings</span>([<span class="tk-str">&quot;# Intake&quot;</span>, <span class="tk-str">&quot;details&quot;</span>, <span class="tk-str">&quot;# Review&quot;</span>]);
+<span class="tk-kw">await</span> feedbackReady;
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;headings:&quot;</span>, count);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">scan start
+scan end
+feedback callback
+headings: 2</code></pre></div>
+<p><code>setImmediate</code> xếp callback cho pha check khi Node.js trở lại event loop. Lời gọi <code>countHeadings</code> chạy đoạn quét đồng bộ rồi mới trả Promise kết quả cho <code>await</code> ở caller. Callback feedback chỉ có cơ hội chạy sau khi đoạn đồng bộ kết thúc. Sau khi callback gọi <code>resolve</code>, lệnh <code>await feedbackReady</code> cho phép in số tiêu đề.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm <code>async</code> vào một hàm quét tài liệu rồi kỳ vọng request đọc feedback sẽ có thêm lượt chạy trong lúc hàm quét đang tính toán.</p>
+<p><strong>Ứng dụng production</strong> Đo event loop delay và thời gian xử lý của tác vụ trước khi chọn giải pháp. Nếu phần quét thật tốn CPU, cân nhắc worker có giới hạn đồng thời và đo chi phí chuyển dữ liệu sang worker.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Thiết kế tham khảo</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Vai trò chung toàn ứng dụng</td><td>Mô hình đơn giản, ít dữ liệu cấp quyền</td><td>Khó biểu diễn cùng người có quyền khác nhau giữa các đề cương</td><td>Công cụ mà mọi đề cương dùng chung chính sách</td></tr><tr><td>Vai trò của thành viên theo đề cương</td><td>Tách phạm vi đọc và sửa, dễ kiểm thử theo cặp người và đề cương</td><td>Thêm bước quản lý membership và cần quy tắc khi rút thành viên</td><td>Nhiều nhóm BA có phạm vi làm việc riêng</td></tr><tr><td>Lọc tập đã tải ở client</td><td>Đổi bộ lọc nhanh và ít request</td><td>Kết quả chỉ bao phủ dữ liệu đã tải, dữ liệu quyền phải được server lọc từ trước</td><td>Tập nhỏ đã tải đầy đủ</td></tr><tr><td>Lọc và phân trang ở server</td><td>Áp điều kiện trên toàn tập được phép, payload nhỏ</td><td>Thêm round trip, cần chỉ mục và theo dõi truy vấn thực</td><td>Feedback nhiều hoặc cần thấy thay đổi sau mỗi lần tải</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Bạn đã làm gì trong DNA Explorer?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">DNA Explorer</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">business-workflow</span><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi bổ sung mức ưu tiên cho comment, quyền theo vai trò, người xử lý và bộ lọc cho phần feedback. Công cụ này tạo đề cương luồng nghiệp vụ từ tài liệu và source code để BA dùng khi trao đổi với khách hàng. Tôi cũng đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nối một yêu cầu của BA với một quyết định mình trực tiếp làm và phép kiểm <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu được hỏi kích thước team hoặc công nghệ xử lý tài liệu mà bạn chưa xác nhận, trả lời từ phần bạn trực tiếp biết và nêu thông tin cần kiểm tra.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Node.js là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Node.js là runtime chạy JavaScript ngoài trình duyệt. Một API có thể nhận request, gửi truy vấn DB rồi xử lý công việc khác trong lúc chờ kết quả. Nếu callback chạy tính toán đồng bộ quá lâu, các request cùng event loop vẫn phải đợi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>V8 chạy JavaScript. Node.js phối hợp với libuv và cơ chế I/O của hệ điều hành. Với tác vụ CPU dài, tôi cân nhắc worker có giới hạn đồng thời sau khi đo. <strong>Bẫy follow-up.</strong> Đặt đoạn tính toán vào một hàm <code>async</code> vẫn có thể chặn event loop.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Khóa ngoại dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khóa ngoại giữ tính toàn vẹn của tham chiếu giữa các bảng. Ví dụ, nếu feedback trỏ tới một đề cương qua khóa ngoại, PostgreSQL sẽ từ chối ghi một mã đề cương không tồn tại. Tôi cũng cần quyết định chuyện gì xảy ra với feedback khi xóa đề cương.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu người được gán phải thuộc đề cương, tham chiếu cặp <code>(outline_id, assignee_id)</code> tới bảng membership. Khóa đích phải đủ điều kiện được tham chiếu, chẳng hạn là khóa chính ghép. <strong>Bẫy follow-up.</strong> Với mặc định <code>MATCH SIMPLE</code>, <code>assignee_id</code> là <code>NULL</code> làm khóa ngoại ghép này không cần tìm dòng đích. <code>outline_id</code> vẫn có thể cần khóa ngoại riêng để luôn trỏ tới đề cương hợp lệ. <a href="https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK" target="_blank" rel="noopener noreferrer">PostgreSQL 16, Foreign Keys</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Docker Compose là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Docker Compose cho tôi khai báo và chạy nhiều container của một ứng dụng cùng nhau. Ví dụ, tôi mô tả service API, PostgreSQL, mạng kết nối và volume dữ liệu trong file Compose. Khi API và DB cùng mạng mà Compose tạo, API dùng tên service để tìm DB.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Image cung cấp môi trường chạy, còn file Compose nối các service và truyền cấu hình. Volume có tên tồn tại khi thay container, miễn volume vẫn được giữ. <strong>Bẫy follow-up.</strong> <code>localhost</code> bên trong container API trỏ về container đó, nên dùng tên service DB và cổng nội bộ để kết nối qua mạng chung.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">RBAC khác ACL thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rbac</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>RBAC gắn quyền với vai trò, ví dụ editor được sửa feedback. ACL thường liệt kê ai hoặc nhóm nào được làm gì trên một tài nguyên. Tôi sẽ dùng vai trò cho quyền lặp lại, rồi xác định phạm vi đề cương nơi vai trò đó có hiệu lực.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể kết hợp cả hai. Ví dụ, cấp role <code>editor</code> theo đề cương và có ACL riêng khi cần chia sẻ một bản ghi cụ thể. Khi kết hợp, định nghĩa điều kiện và thứ tự áp dụng rõ ràng. <strong>Bẫy follow-up.</strong> Một entry của ACL có thể cấp quyền cho cả nhóm. Điều phân biệt ở đây là ACL được xét theo tài nguyên, còn RBAC tổ chức tập quyền quanh vai trò.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Comment ưu tiên cao có tự chuyển cho người xử lý khác không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">DNA Explorer</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">business-workflow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hỏi quy tắc nghiệp vụ trước. Mức ưu tiên cho biết mục nào cần xem trước. Người được giao là thông tin trách nhiệm riêng. Trong thiết kế tham khảo, tôi chỉ thay cả hai khi yêu cầu có quy định rõ và có phép kiểm cho tình huống đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ví dụ có thể lọc mục ưu tiên cao chưa có assignee để BA tự giao. Tự động giao thêm phụ thuộc như năng lực xử lý hoặc người đang nghỉ. <strong>Bẫy follow-up.</strong> Nếu được hỏi dự án thật có auto-assignment không, chỉ trả lời theo dữ kiện bạn đã xác nhận <code>[điền chi tiết thực tế]</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao phân trang theo priority cần thêm cột phá hòa?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span><span class="chip chip-sm">business-workflow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nhiều feedback có cùng priority. Nếu cursor chỉ lưu priority, tôi không biết mình đã đọc tới mục nào trong nhóm đó. Tôi dùng thêm ID để tạo thứ tự xác định rồi xây điều kiện trang sau theo cả hai cột.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>ORDER BY priority ASC, id ASC</code>, trang sau bắt đầu ở cặp <code>(priority, id)</code> lớn hơn cặp chốt của trang trước. Index phù hợp tùy truy vấn và các cột phạm vi. <strong>Bẫy follow-up.</strong> Nếu priority của một dòng đổi giữa hai lần đọc, dòng đó có thể đổi vị trí qua cursor.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">DB healthy rồi mà API vẫn báo thiếu bảng, kiểm tra gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker-compose</span><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tra API có kết nối đúng database và đúng schema không, rồi xem migration đã chạy tới phiên bản API yêu cầu chưa. Health check dùng <code>pg_isready</code> xác nhận server nhận kết nối. Tôi đặt bước migration riêng và chỉ mở readiness của API khi schema phù hợp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong Compose, có thể cho migrator chờ DB healthy rồi cho API chờ migrator hoàn thành thành công. Kiểm tra cả trường hợp volume cũ giữ schema cũ. <strong>Bẫy follow-up.</strong> Nếu DB mất kết nối sau khởi động, cần xử lý trong vòng đời app vì điều kiện startup chỉ giải quyết thứ tự khởi động.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hai BA cùng sửa một phản hồi thì giữ thay đổi nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span><span class="chip chip-sm">business-workflow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu cả hai cùng sửa người phụ trách dựa trên cùng phiên bản, tôi cho lần ghi hợp lệ đầu tiên thành công. Lần sau thấy version đã đổi thì báo xung đột và tải lại. Người dùng sẽ thấy ai đang phụ trách trước khi quyết định ghi tiếp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đưa version cũ vào <code>WHERE</code> và tăng version trong cùng <code>UPDATE</code>. Nếu có lịch sử bắt buộc, ghi chung transaction. <strong>Bẫy follow-up.</strong> Với hai trường độc lập như priority và nội dung, version chung cả hàng có thể tạo xung đột dù hai cập nhật có thể hợp nhất theo nghiệp vụ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Nếu người phỏng vấn yêu cầu vẽ hệ thống tạo đề cương, bạn trả lời ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">DNA Explorer</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span><span class="chip chip-sm">business-workflow</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi bắt đầu bằng phần tôi biết, gồm tài liệu và source code đầu vào, đề cương cho BA và luồng feedback tôi tham gia. Nếu anh chị muốn tôi đề xuất kiến trúc, tôi sẽ vẽ thiết kế tham khảo và nêu rõ giả định về thời gian xử lý và cách BA lấy kết quả.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với thiết kế tham khảo, cần hỏi đầu vào có giới hạn nào, BA cần kết quả ngay hay có thể chờ, và feedback cần bám bản đề cương nào. <strong>Bẫy follow-up.</strong> Khi được hỏi framework hay cấu trúc dữ liệu thực tế, nói phần cần kiểm tra nếu bạn chưa biết. Dùng <code>[điền chi tiết thực tế]</code> để luyện phần xác nhận được.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Người nhận feedback thuộc đề cương khác</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              <span class="badge badge-project">DNA Explorer</span>
+              <span class="chip chip-sm">rbac</span><span class="chip chip-sm">business-workflow</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: BA có quyền gán feedback trong đề cương A. Danh sách gợi ý người nhận lấy từ nhiều đề cương và còn một người chỉ thuộc B.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Người ngoài đề cương được lưu làm người xử lý. Khi mở danh sách công việc của chính mình, người đó không thấy mục thuộc A.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Phép xác thực người nhận dùng tập thành viên toàn ứng dụng. Nơi ghi phản hồi cần kiểm tra thành viên của đề cương thực sự chứa phản hồi.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block riêng. Gán <code>uB</code> cho một phản hồi thuộc A rồi thử với thành viên <code>uA</code>. Quyền của người thao tác được giả định đã kiểm tra ở cả hai bản.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>outlineId</code> lấy từ bản ghi feedback với scope truy vấn người nhận. Kiểm tra cả kết quả từ API gợi ý và điều kiện tại đường ghi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Debugger Node.js, test bảng membership và phản hồi fixture của hai đề cương.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tra membership của đề cương đích ở đường ghi. Cùng điều kiện đó có thể áp dụng để lọc danh sách ứng viên hợp lệ cho UI.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> members = { A: [<span class="tk-str">&quot;uA&quot;</span>], B: [<span class="tk-str">&quot;uB&quot;</span>] };
+
+<span class="tk-kw">function</span> <span class="tk-fn">canAssign</span>(outlineId, assigneeId) {
+  <span class="tk-kw">return</span> <span class="tk-type">Object</span>.<span class="tk-fn">values</span>(members).<span class="tk-fn">flat</span>().<span class="tk-fn">includes</span>(assigneeId);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canAssign</span>(<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;uB&quot;</span>), <span class="tk-fn">canAssign</span>(<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;uA&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> members = { A: [<span class="tk-str">&quot;uA&quot;</span>], B: [<span class="tk-str">&quot;uB&quot;</span>] };
+
+<span class="tk-kw">function</span> <span class="tk-fn">canAssign</span>(outlineId, assigneeId) {
+  <span class="tk-kw">return</span> (members[outlineId] ?? []).<span class="tk-fn">includes</span>(assigneeId);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canAssign</span>(<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;uB&quot;</span>), <span class="tk-fn">canAssign</span>(<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;uA&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phạm vi chặt hơn làm xuất hiện quyết định khi rút thành viên đang giữ việc. Nghiệp vụ cần quy định chuyển giao, bỏ gán hoặc giữ lịch sử trong bản ghi riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test người nhận đúng và sai phạm vi với cùng editor. Kiểm thử thêm việc rút thành viên đang được giao nếu có tính năng rút.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra quyền của BA trước, rồi kiểm tra riêng tư cách thành viên của người nhận. Trong ví dụ này, BA được sửa phản hồi, nhưng người được chọn chỉ thuộc đề cương B. Tôi sẽ đặt phép kiểm người nhận vào đường ghi và kiểm thử lại với cả hai đề cương.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Bộ lọc chưa gán trả cả phản hồi đã có người xử lý</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              <span class="badge badge-project">DNA Explorer</span>
+              <span class="chip chip-sm">business-workflow</span><span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Sau khi API parse bộ lọc, <code>undefined</code> nghĩa là tất cả, <code>null</code> nghĩa là chưa gán và chuỗi ID nghĩa là lọc theo người được giao.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Chọn chưa gán vẫn nhận cả mục đã có người xử lý. Lọc theo một ID cụ thể vẫn hoạt động.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện <code>!assigneeId</code> gộp hai trạng thái của bộ lọc vì cả <code>null</code> và <code>undefined</code> đều falsy.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy riêng hai block trên Node.js. Gọi lần lượt với <code>null</code> và <code>undefined</code>, giữ nguyên danh sách đầu vào.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint ở điều kiện bỏ qua bộ lọc. Xác nhận request đã được chuyển thành <code>null</code> đúng hợp đồng, rồi theo nhánh xử lý.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network panel, log bộ lọc sau khi parse và test cho ba chế độ: tất cả, chưa gán, theo ID.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ bỏ lọc khi tham số là <code>undefined</code>. Giữ phép so chính xác với <code>null</code> hoặc mã người được giao.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [{ id: <span class="tk-str">&quot;F1&quot;</span>, assigneeId: <span class="tk-kw">null</span> }, { id: <span class="tk-str">&quot;F2&quot;</span>, assigneeId: <span class="tk-str">&quot;u7&quot;</span> }];
+<span class="tk-kw">function</span> <span class="tk-fn">ids</span>(assigneeId) {
+  <span class="tk-kw">return</span> rows.<span class="tk-fn">filter</span>((row) =&gt; !assigneeId || row.assigneeId === assigneeId)
+    .<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">ids</span>(<span class="tk-kw">null</span>), <span class="tk-fn">ids</span>(<span class="tk-kw">undefined</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">F1,F2 F1,F2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [{ id: <span class="tk-str">&quot;F1&quot;</span>, assigneeId: <span class="tk-kw">null</span> }, { id: <span class="tk-str">&quot;F2&quot;</span>, assigneeId: <span class="tk-str">&quot;u7&quot;</span> }];
+<span class="tk-kw">function</span> <span class="tk-fn">ids</span>(assigneeId) {
+  <span class="tk-kw">return</span> rows.<span class="tk-fn">filter</span>((row) =&gt; assigneeId === <span class="tk-kw">undefined</span> || row.assigneeId === assigneeId)
+    .<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">ids</span>(<span class="tk-kw">null</span>), <span class="tk-fn">ids</span>(<span class="tk-kw">undefined</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">F1 F1,F2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phân biệt bằng giá trị phù hợp trong hàm nội bộ. Qua query string, nên biểu diễn bằng chế độ riêng như <code>assignment=unassigned</code> vì chuỗi <code>null</code> vẫn là chuỗi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả bộ parse HTTP và truy vấn. Nếu lưu <code>NULL</code> trong PostgreSQL, test riêng nhánh dùng <code>IS NULL</code> với dữ liệu có cả hai loại.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem server hiểu «chưa gán» thành giá trị gì. Ví dụ này đã parse đúng thành <code>null</code>, nhưng điều kiện falsy lại coi nó như chưa chọn bộ lọc. Tôi tách hai điều kiện và kiểm thêm người dùng chọn một assignee cụ thể.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Phản hồi ghim nhầm vào mục sau khi đề cương đổi thứ tự</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              <span class="badge badge-project">DNA Explorer</span>
+              <span class="chip chip-sm">business-workflow</span><span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: BA ghi chú vào mục «Duyệt». Bản sửa đề cương đưa mục «Tiếp nhận» lên đầu, còn mã định danh của mỗi mục giữ nguyên.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Nội dung phản hồi vẫn còn nhưng xuất hiện dưới mục «Tiếp nhận» sau khi mở bản đã đổi thứ tự.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Phép nối feedback và mục đề cương dựa trên vị trí mảng lúc tạo. Vị trí diễn tả thứ tự trình bày nên đổi khi chèn hoặc sắp lại mục.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block riêng. Fixture giữ cả vị trí cũ và ID ổn định để so hai phép tra sau khi đổi thứ tự.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>In mã mục và vị trí lúc ghi rồi so với dữ liệu đọc. Xác định mục có bị thay nội dung hay chỉ đổi thứ tự.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Một fixture hai phiên bản đề cương, debugger Node.js và snapshot payload.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng ID ổn định khi nối. Nếu mục bị tách hoặc bị thay hoàn toàn, lưu tham chiếu về bản gốc và yêu cầu đối chiếu theo nghiệp vụ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> steps = [{ id: <span class="tk-str">&quot;intake&quot;</span>, title: <span class="tk-str">&quot;Tiếp nhận&quot;</span> }, { id: <span class="tk-str">&quot;approve&quot;</span>, title: <span class="tk-str">&quot;Duyệt&quot;</span> }];
+<span class="tk-kw">const</span> note = { originalIndex: <span class="tk-num">0</span>, stepId: <span class="tk-str">&quot;approve&quot;</span> };
+<span class="tk-kw">const</span> target = steps[note.originalIndex];
+console.<span class="tk-fn">log</span>(target?.title ?? <span class="tk-str">&quot;missing&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Tiếp nhận</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> steps = [{ id: <span class="tk-str">&quot;intake&quot;</span>, title: <span class="tk-str">&quot;Tiếp nhận&quot;</span> }, { id: <span class="tk-str">&quot;approve&quot;</span>, title: <span class="tk-str">&quot;Duyệt&quot;</span> }];
+<span class="tk-kw">const</span> note = { originalIndex: <span class="tk-num">0</span>, stepId: <span class="tk-str">&quot;approve&quot;</span> };
+<span class="tk-kw">const</span> target = steps.<span class="tk-fn">find</span>((step) =&gt; step.id === note.stepId);
+console.<span class="tk-fn">log</span>(target?.title ?? <span class="tk-str">&quot;missing&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Duyệt</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>ID ổn định giữ liên kết qua sắp xếp, nhưng cần quy ước khi tạo lại đề cương. Nếu BA cần biết chính xác tài liệu lúc viết comment, version của đề cương cũng phải được giữ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử sắp xếp lại, xóa mục và chèn mục phía trước. Khi chuyển dữ liệu cũ từ index sang ID, dùng bản đề cương đúng tại thời điểm tạo phản hồi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so mục BA chọn lúc ghi với mục UI đang hiển thị. Ở ví dụ này, comment giữ vị trí <code>0</code>, nhưng vị trí đó đã đổi chủ. Tôi dùng ID ổn định để tra, và sẽ giữ thêm version nếu nghiệp vụ cần mở lại đúng bản BA đã xem.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: App thử kết nối trong khi PostgreSQL đang khởi tạo</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              <span class="badge badge-project">DNA Explorer</span>
+              <span class="chip chip-sm">docker-compose</span><span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Stack Compose mới khởi động. Service <code>probe</code> chạy một lần để mô phỏng ứng dụng chỉ thử kết nối DB lúc boot. Trong lab, container <code>db</code> đã chạy nhưng PostgreSQL đợi một file báo hiệu trước khi bắt đầu khởi tạo.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Compose đã start container DB nhưng lần <code>SELECT 1</code> của <code>probe</code> thoát lỗi kết nối. Sau khi DB khởi tạo xong, chạy lại phép thử thì thành công.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>service_started</code> chỉ yêu cầu container DB đã được start. Tại thời điểm đó PostgreSQL có thể chưa lắng nghe TCP.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu mỗi block dưới tên <code>compose.yaml</code> trong một thư mục lab riêng. Trong mỗi thư mục, chạy <code>docker compose up -d --force-recreate</code> để container mới bắt đầu với file báo hiệu chưa tồn tại. Với bản trước, đợi <code>probe</code> thoát rồi xem <code>docker compose logs probe</code>. Lần kết nối phải thất bại vì PostgreSQL chưa chạy. Sau đó gọi <code>docker compose exec -T db touch /tmp/start-postgres</code>, đợi <code>db</code> báo healthy rồi thử lại bằng <code>docker compose run --rm --no-deps probe</code> để thấy kết quả <code>1</code>. Với bản sau, <code>up -d</code> chờ health check. Từ terminal thứ hai trong cùng thư mục, sau khi container <code>db</code> chạy, gọi <code>docker compose exec -T db touch /tmp/start-postgres</code> trong thời gian chờ health check. Khi <code>up -d</code> hoàn tất, đợi <code>probe</code> thoát rồi xem log để thấy kết quả <code>1</code>. Dùng <code>docker compose ps -a</code> để kiểm tra exit code của <code>probe</code> do <code>up</code> khởi động.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu log của <code>db</code> và <code>probe</code>. Phân biệt lỗi DNS, lỗi kết nối và lỗi xác thực. Kiểm tra trạng thái health bằng <code>docker compose ps</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Docker Compose v2, <code>pg_isready</code> và <code>psql</code> đi cùng image PostgreSQL 16.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cho <code>probe</code> chờ health check TCP của DB báo healthy. <code>SELECT 1</code> sau đó vẫn là bước kiểm tra đăng nhập và truy vấn riêng. Mật khẩu bên dưới chỉ là giá trị cho lab khép kín.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-yaml"><span class="tk-prop">services</span>:
+<span class="tk-prop">  db</span>:
+<span class="tk-prop">    image</span>: postgres:<span class="tk-num">16</span>
+<span class="tk-prop">    entrypoint</span>: [<span class="tk-str">&quot;sh&quot;</span>, <span class="tk-str">&quot;-c&quot;</span>, <span class="tk-str">&quot;until test -f /tmp/start-postgres; do sleep 1; done; exec docker-entrypoint.sh postgres&quot;</span>]
+<span class="tk-prop">    environment</span>:
+<span class="tk-prop">      POSTGRES_PASSWORD</span>: lab-password
+<span class="tk-prop">    healthcheck</span>:
+<span class="tk-prop">      test</span>: [<span class="tk-str">&quot;CMD&quot;</span>, <span class="tk-str">&quot;pg_isready&quot;</span>, <span class="tk-str">&quot;-h&quot;</span>, <span class="tk-str">&quot;127.0.0.1&quot;</span>, <span class="tk-str">&quot;-U&quot;</span>, <span class="tk-str">&quot;postgres&quot;</span>]
+<span class="tk-prop">      interval</span>: 1s
+<span class="tk-prop">      timeout</span>: 1s
+<span class="tk-prop">      retries</span>: <span class="tk-num">30</span>
+<span class="tk-prop">      start_period</span>: 2m
+<span class="tk-prop">  probe</span>:
+<span class="tk-prop">    image</span>: postgres:<span class="tk-num">16</span>
+<span class="tk-prop">    entrypoint</span>: [<span class="tk-str">&quot;psql&quot;</span>, <span class="tk-str">&quot;-h&quot;</span>, <span class="tk-str">&quot;db&quot;</span>, <span class="tk-str">&quot;-U&quot;</span>, <span class="tk-str">&quot;postgres&quot;</span>, <span class="tk-str">&quot;-tAc&quot;</span>, <span class="tk-str">&quot;SELECT 1&quot;</span>]
+<span class="tk-prop">    environment</span>:
+<span class="tk-prop">      PGPASSWORD</span>: lab-password
+<span class="tk-prop">    depends_on</span>:
+<span class="tk-prop">      db</span>:
+<span class="tk-prop">        condition</span>: service_started</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-yaml"><span class="tk-prop">services</span>:
+<span class="tk-prop">  db</span>:
+<span class="tk-prop">    image</span>: postgres:<span class="tk-num">16</span>
+<span class="tk-prop">    entrypoint</span>: [<span class="tk-str">&quot;sh&quot;</span>, <span class="tk-str">&quot;-c&quot;</span>, <span class="tk-str">&quot;until test -f /tmp/start-postgres; do sleep 1; done; exec docker-entrypoint.sh postgres&quot;</span>]
+<span class="tk-prop">    environment</span>:
+<span class="tk-prop">      POSTGRES_PASSWORD</span>: lab-password
+<span class="tk-prop">    healthcheck</span>:
+<span class="tk-prop">      test</span>: [<span class="tk-str">&quot;CMD&quot;</span>, <span class="tk-str">&quot;pg_isready&quot;</span>, <span class="tk-str">&quot;-h&quot;</span>, <span class="tk-str">&quot;127.0.0.1&quot;</span>, <span class="tk-str">&quot;-U&quot;</span>, <span class="tk-str">&quot;postgres&quot;</span>]
+<span class="tk-prop">      interval</span>: 1s
+<span class="tk-prop">      timeout</span>: 1s
+<span class="tk-prop">      retries</span>: <span class="tk-num">30</span>
+<span class="tk-prop">      start_period</span>: 2m
+<span class="tk-prop">  probe</span>:
+<span class="tk-prop">    image</span>: postgres:<span class="tk-num">16</span>
+<span class="tk-prop">    entrypoint</span>: [<span class="tk-str">&quot;psql&quot;</span>, <span class="tk-str">&quot;-h&quot;</span>, <span class="tk-str">&quot;db&quot;</span>, <span class="tk-str">&quot;-U&quot;</span>, <span class="tk-str">&quot;postgres&quot;</span>, <span class="tk-str">&quot;-tAc&quot;</span>, <span class="tk-str">&quot;SELECT 1&quot;</span>]
+<span class="tk-prop">    environment</span>:
+<span class="tk-prop">      PGPASSWORD</span>: lab-password
+<span class="tk-prop">    depends_on</span>:
+<span class="tk-prop">      db</span>:
+<span class="tk-prop">        condition</span>: service_healthy</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Health check thêm thời gian chờ và cần chọn timeout phù hợp. Nếu ứng dụng cần bảng cụ thể để nhận traffic, cần thêm bước migrate và readiness riêng. Một lần <code>SELECT 1</code> thành công cũng chỉ xác nhận thời điểm thử.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy kiểm thử cold start với volume sạch và khởi động lại DB khi API đang chạy. Xác nhận ứng dụng tái kết nối hoặc báo trạng thái chưa sẵn sàng theo thiết kế.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đối chiếu thời điểm app thử kết nối với lúc PostgreSQL bắt đầu nhận TCP. Khi container chỉ mới chạy, app có thể thử quá sớm. Tôi sẽ dùng <code>service_healthy</code> cho khởi động và kiểm tra riêng migration, quyền đăng nhập và trường hợp DB restart sau đó.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Node.js</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Nói stack đã đóng gói. Kiến thức bổ trợ phỏng vấn về event loop và đường ghi tham khảo.</td></tr><tr><td>PostgreSQL</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng có PostgreSQL.</td><td>Có minh chứng dự án</td><td>Kiến thức bổ trợ phỏng vấn về khóa ngoại, version và index.</td></tr><tr><td>Docker Compose</td><td>Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL với Compose.</td><td>Có minh chứng dự án</td><td>Chuẩn bị nội dung cấu hình và bước kiểm tra thực tế.</td></tr><tr><td>Role, Department, Project-level Permission</td><td>Experience</td><td>DNA Explorer</td><td>Bổ sung quyền theo vai trò trong luồng feedback.</td><td>Có minh chứng dự án</td><td>Kể rule mình thực hiện. Kiến thức bổ trợ phỏng vấn về scope theo đề cương.</td></tr><tr><td>Feedback Workflow, Business Flow Outline</td><td>Experience</td><td>DNA Explorer</td><td>Công cụ tạo đề cương cho BA. Bổ sung ưu tiên comment, assignee và bộ lọc cho feedback.</td><td>Có minh chứng dự án</td><td>Mô tả vòng rà soát từ góc nhìn BA và ranh giới phần việc.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What was DNA Explorer used for?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>DNA Explorer được dùng để làm gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It was an internal web tool. It turned documents and source code into a business flow outline. Business analysts used the outline in talks with clients.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Đó là công cụ web nội bộ. Nó chuyển tài liệu và source code thành đề cương luồng nghiệp vụ. BA dùng đề cương khi trao đổi với khách hàng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>internal /ɪnˈtɝnəl/ nội bộ, outline /ˈaʊtˌlaɪn/ đề cương</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Turn A into B</code> diễn tả chuyển đổi từ A thành B.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Which feedback features did you add?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đã bổ sung những tính năng feedback nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I added comment priorities, role-based permissions, assignees, and filters. These features were part of the feedback workflow.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi thêm mức ưu tiên cho comment, quyền theo vai trò, người xử lý và bộ lọc. Các tính năng này thuộc luồng feedback.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>assignee /əˌsaɪˈni/ người được giao, filter /ˈfɪltɚ/ bộ lọc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Were part of</code> diễn tả việc thuộc về một phần lớn hơn trong quá khứ.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How did you package the application?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đóng gói ứng dụng như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I used Docker Compose. I packaged the Node.js app and PostgreSQL together.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng Docker Compose. Tôi đóng gói ứng dụng Node.js cùng PostgreSQL.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>package /ˈpækɪdʒ/ đóng gói, together /təˈɡɛðɚ/ cùng nhau</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Used</code> và <code>packaged</code> là động từ quá khứ đơn để kể phần việc đã làm.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How would you check who can edit a feedback item?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm tra ai được sửa một phản hồi thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would find the outline that owns the item. Then I would check the user&#39;s role in that outline before saving the change.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ tìm đề cương chứa phản hồi. Sau đó tôi kiểm tra vai trò của người dùng trong đề cương đó trước khi lưu thay đổi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>own /oʊn/ sở hữu, change /tʃeɪndʒ/ thay đổi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> diễn tả bước cần làm trước một thao tác khác.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What would you do if two people assigned the same item at once?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ xử lý thế nào nếu hai người gán cùng một mục đồng thời?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the item version when saving the change. If the version is old, I would ask the user to reload the item and check the new assignee.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm tra phiên bản của mục lúc lưu. Nếu phiên bản đã cũ, tôi sẽ đề nghị người dùng tải lại mục và xem người đang được giao.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>version /ˈvɝʒən/ phiên bản, reload /ˌriˈloʊd/ tải lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Ask someone to do something</code> diễn tả yêu cầu ai thực hiện một việc.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check if the database is ready?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm tra DB đã sẵn sàng thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would first check if the server accepts connections. Then I would test the login and check if the app has the tables it needs.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Trước hết tôi kiểm tra server đã nhận kết nối chưa. Sau đó tôi thử đăng nhập và kiểm tra các bảng ứng dụng cần.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>accept /əkˈsɛpt/ chấp nhận, connection /kəˈnɛkʃən/ kết nối</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Check if + mệnh đề</code> dùng để kiểm tra một điều kiện có đúng hay không.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Dữ kiện CV: DNA Explorer là công cụ web nội bộ tạo đề cương luồng nghiệp vụ cho BA. Phần việc được ghi là ưu tiên comment, phân quyền theo vai trò, gán người xử lý, lọc feedback và đóng gói Node.js cùng PostgreSQL bằng Compose.</li><li>Khi vẽ thiết kế tham khảo, bắt đầu bằng phiên bản đề cương, phản hồi và người xử lý. Nếu BA cần truy lại bối cảnh lúc góp ý, giữ mã mục cùng phiên bản đề cương.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Danh tính xác thực → tài nguyên và phạm vi → vai trò của người thao tác → điều kiện người nhận → ghi → phản hồi đã commit.</li><li>Lọc theo phạm vi và điều kiện cursor cùng chiều với <code>ORDER BY</code>, rồi giới hạn số dòng. Thêm khóa phá hòa để thứ tự xác định. Dùng <code>IS NULL</code> cho tập chưa gán.</li><li>Compose chờ health check khi cấu hình <code>service_healthy</code>. Bước đăng nhập, migration và phục hồi sau khi DB restart cần phép kiểm riêng.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Suy ra quyền sửa từ việc được giao xử lý, hoặc thay đổi phạm vi theo ID do UI gửi mà không đối chiếu tài nguyên.</li><li>Lẫn giá trị «không lọc» với «chưa có người được giao». Gắn feedback với index mảng rồi mất đích sau khi sắp xếp.</li><li>Gắn số liệu, chức danh, quy mô team hoặc kiến trúc tạo đề cương vào câu trả lời dự án khi chưa có dữ kiện xác nhận.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Cập nhật theo version khi hai người có thể sửa cùng mục. Khi xung đột, tải lại dữ liệu trước khi đề nghị ghi tiếp.</li><li>Kiểm chứng index bằng plan trên dữ liệu đại diện. Thử cold start để thấy khoảng cách giữa lúc container chạy và DB nhận kết nối.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>business flow outline</code>, <code>feedback workflow</code>, <code>scoped role</code>, <code>assignee</code>, <code>stable ID</code>, <code>keyset pagination</code>, <code>service_healthy</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu thu hồi membership và thay assignee diễn ra cùng lúc, quy tắc nào phải đúng sau commit và hai thao tác sắp thứ tự ở đâu?</li><li>Nếu BA đổi điều kiện lọc trong lúc một trang đang tải, kết quả cũ nên được xử lý như thế nào trước khi ghép vào danh sách?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 11.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="11.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 11: Project Interview &amp; System Design</span>
+              <span data-part-progress-text="11">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="11" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">11.3 — Project Interview: Smart Exchange</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">11.5 — Project Interview: Attainia và Kardsys</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

@@ -31,13 +31,13 @@ Mô hình quan hệ dùng thuộc tính và tuple để biểu diễn dữ kiệ
 
 ### WHY: Một quy tắc nghiệp vụ có thể có nhiều đường ghi
 
-Nếu mỗi dự án dùng một mã tài liệu riêng, quy tắc là duy nhất theo cặp `(workspace_id, code)`. Frontend có thể kiểm tra trước để phản hồi nhanh, còn `UNIQUE (workspace_id, code)` bảo vệ mọi đường ghi vào bảng, kể cả import. Nếu một hồ sơ mở rộng chỉ thuộc một tài khoản và mỗi tài khoản có tối đa một hồ sơ, bảng hồ sơ có thể dùng cùng cột làm khóa chính lẫn khóa ngoại. Quy tắc này vẫn cho phép tài khoản chưa có hồ sơ. [PostgreSQL 17, Constraints](https://www.postgresql.org/docs/17/ddl-constraints.html)
+Nếu mã tài liệu chỉ cần duy nhất trong từng workspace và cả workspace lẫn mã đều bắt buộc, đặt `NOT NULL` trên hai cột rồi bảo vệ tính duy nhất theo cặp `(workspace_id, code)`. Frontend có thể kiểm tra trước để phản hồi nhanh, còn `UNIQUE (workspace_id, code)` bảo vệ mọi đường ghi vào bảng, kể cả import. Nếu một hồ sơ mở rộng chỉ thuộc một tài khoản và mỗi tài khoản có tối đa một hồ sơ, bảng hồ sơ có thể dùng cùng cột làm khóa chính lẫn khóa ngoại. Quy tắc này vẫn cho phép tài khoản chưa có hồ sơ. [PostgreSQL 17, Constraints](https://www.postgresql.org/docs/17/ddl-constraints.html)
 
 ### HOW: Xác định đơn vị của dòng trước khi chọn khóa
 
 Quan hệ một-nhiều đặt khóa ngoại ở phía nhiều. Thêm `NOT NULL` nếu mỗi dòng con bắt buộc có cha. Với nhiều-nhiều, tạo bảng liên kết chứa hai khóa ngoại. Nếu mỗi cặp chỉ được xuất hiện một lần, khóa chính ghép bảo vệ đúng quy tắc đó. Nếu một cặp có thể lặp theo từng phiên, cần tính cả định danh phiên vào quy tắc duy nhất.
 
-Xét bảng ghi danh có khóa ứng viên `(student_id, course_id)`. Giả sử mỗi khóa học có một giảng viên, mỗi giảng viên có một email công việc và email được phép trùng giữa các giảng viên. Ở bước 1NF, mô hình hóa một lượt ghi danh thành một dòng với một giá trị đúng miền cho mỗi thuộc tính, thay cho nhóm cột lặp kiểu `course_1`, `course_2`. Để đạt 2NF, mỗi thuộc tính không nằm trong bất kỳ khóa ứng viên nào phải phụ thuộc đầy đủ vào từng khóa ứng viên. `course_title` chỉ phụ thuộc `course_id`, nên chuyển sang bảng khóa học. [Codd, Further Normalization of the Data Base Relational Model](https://apollo.inf.upol.cz/~urbanec/teaching/2021/data2/files/codd2.pdf)
+Xét bảng ghi danh có khóa ứng viên `(student_id, course_id)`. Giả sử mỗi khóa học có một giảng viên. Mỗi giảng viên có thể dạy nhiều khóa học và có một email công việc. Email được phép trùng giữa các giảng viên. Ở bước 1NF, mô hình hóa một lượt ghi danh thành một dòng với một giá trị đúng miền cho mỗi thuộc tính, thay cho nhóm cột lặp kiểu `course_1`, `course_2`. Để đạt 2NF, mỗi thuộc tính không nằm trong bất kỳ khóa ứng viên nào phải phụ thuộc đầy đủ vào từng khóa ứng viên. `course_title`, `instructor_id` và `instructor_email` phụ thuộc `course_id`, nên chuyển chúng sang bảng khóa học ở bước này. [Codd, Further Normalization of the Data Base Relational Model](https://apollo.inf.upol.cz/~urbanec/teaching/2021/data2/files/codd2.pdf)
 
 3NF xử lý tiếp `course_id → instructor_id → instructor_email`. Đưa email vào bảng giảng viên thì mỗi lần đổi email chỉ sửa một dòng. Theo định nghĩa 3NF, với mỗi phụ thuộc hàm không tầm thường `X → A`, X phải là siêu khóa hoặc A phải thuộc ít nhất một khóa ứng viên. Siêu khóa là tập thuộc tính đủ để định danh một dòng, dù có thể chứa cột dư. [Zaniolo, A New Normal Form for the Design of Relational Database Schemata](https://web.cs.ucla.edu/~zaniolo/papers/tods82b.pdf)
 
@@ -559,9 +559,9 @@ Tên hiện hành thuộc về nhà cung cấp. Tôi chuyển phép đổi tên 
 
 **VI:** Bạn kiểm tra một giá trị bắt buộc có bị thiếu ở đâu?
 
-**Answer:** I check it in the API to give the user a clear message. I also add a NOT NULL constraint so the database rejects missing values.
+**Answer:** I check it in the API to give the user a clear message. I also add a NOT NULL constraint so the database rejects null values. If an insert omits the column and it has a non-null default, PostgreSQL uses that default.
 
-**Answer VI:** Tôi kiểm tra ở API để người dùng nhận thông báo rõ ràng. Tôi cũng thêm NOT NULL để database từ chối giá trị bị thiếu.
+**Answer VI:** Tôi kiểm tra ở API để người dùng nhận thông báo rõ ràng. Tôi cũng thêm NOT NULL để database từ chối NULL. Nếu bỏ cột khi chèn và cột có giá trị mặc định khác NULL, PostgreSQL sẽ dùng giá trị mặc định.
 
 **Vocabulary:** required /rɪˈkwaɪɚd/ bắt buộc; reject /rɪˈdʒɛkt/ từ chối
 

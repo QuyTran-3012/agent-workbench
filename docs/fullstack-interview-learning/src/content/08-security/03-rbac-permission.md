@@ -98,29 +98,35 @@ const permissions = { viewer: ["read"], editor: ["read", "update"] };
 const actor = {
   org: "O1",
   active: true,
-  grants: [{ role: "viewer", department: "sales" }, { role: "editor", project: "P1" }],
+  grants: [
+    { role: "viewer", department: "sales" },
+    { role: "editor", project: "P1" },
+    { role: "viewer" }, // Grant thiếu scope trong fixture.
+  ],
 };
 
 function can(action, resource) {
-  if (!actor.active || actor.org !== resource.org) return false;
+  if (!actor.active || actor.org == null || actor.org !== resource.org) return false;
   return actor.grants.some(grant => {
-    const inScope = grant.project
+    const inScope = grant.project != null
       ? grant.project === resource.project
-      : grant.department === resource.department;
-    return inScope && permissions[grant.role]?.includes(action);
+      : grant.department != null && grant.department === resource.department;
+    return inScope && Object.hasOwn(permissions, grant.role) && permissions[grant.role].includes(action);
   });
 }
 
 const p2 = { org: "O1", department: "sales", project: "P2" };
 console.log(can("read", p2), can("update", p2));
 console.log(can("update", { ...p2, project: "P1" }));
+console.log(can("read", { org: "O1" }));
 ```
 ```output
 true false
 true
+false
 ```
 
-Biên tenant được xét trước. Với P2 chỉ có viewer của Sales khớp. Với P1, editor của project khớp action update. Fixture có hai loại scope; production nên khai báo loại bằng field tường minh.
+Biên tenant được xét trước. Với P2 chỉ có viewer của Sales khớp. Với P1, editor của project khớp action update. Grant thiếu scope bị bỏ qua, kể cả khi tài nguyên cũng thiếu scope. Fixture có hai loại scope. Production nên khai báo loại bằng field tường minh.
 
 **Lỗi thường gặp** Gộp quyền thành một danh sách phẳng rồi quên mỗi quyền đến từ grant nào.
 

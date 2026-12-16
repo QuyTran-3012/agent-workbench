@@ -145,7 +145,7 @@ export default function OrderSearch() {
 }
 ```
 
-Ban đầu thấy `A-1, A-3`. Mở trợ giúp giữ prefix và có thể tái sử dụng kết quả, nên log thường không thêm. Gõ B làm phép lọc chạy lại rồi hiện `B-2`. Dữ liệu mẫu nhỏ để theo dõi, không dùng để kết luận hiệu năng.
+Ban đầu thấy `A-1, A-3`. Mở trợ giúp giữ prefix và có thể tái sử dụng kết quả, nên log thường không thêm. Thay `A` bằng `B` trong ô Prefix làm phép lọc chạy lại rồi hiện `B-2`. Dữ liệu mẫu nhỏ để theo dõi, không dùng để kết luận hiệu năng.
 
 **Lỗi thường gặp** Nếu chuyển `orders` thành prop reactive thì phải đưa vào dependency. Đổi dữ liệu có thể yêu cầu kết quả khác dù prefix giữ nguyên.
 
@@ -246,7 +246,7 @@ Log có ID `summary`, phase `mount` rồi các phase `update` và thời gian t�
 ### Q: useCallback là gì?
 > type: fundamental | difficulty: junior | priority: P0 | skills: react | project: -
 
-**Ngắn:** Hook này trả lại callback đã cache khi dependency chưa đổi. Tôi dùng khi có nơi hưởng lợi từ identity của hàm, ví dụ truyền cho con memoized. Lúc gọi callback, phần thân hàm vẫn chạy bình thường.
+**Ngắn:** Hook này có thể trả lại callback đã cache khi dependency chưa đổi. Tôi dùng khi có nơi hưởng lợi từ identity của hàm, ví dụ truyền cho con memoized. Lúc gọi callback, phần thân hàm vẫn chạy bình thường.
 
 **Sâu:** JavaScript vẫn đánh giá biểu thức hàm mỗi render. React có thể bỏ hàm vừa nhận và trả hàm từ lần trước. **Bẫy follow-up.** Bỏ prop reactive khỏi deps để callback «ổn định hơn» có thể giữ snapshot cũ và làm hành vi sai.
 
@@ -303,7 +303,7 @@ Log có ID `summary`, phase `mount` rồi các phase `update` và thời gian t�
 
 Các block JSX chạy trong app React 18/19 dùng client root. Tắt Compiler và Strict Mode trong lượt tái hiện bằng log, rồi dùng build có profiling để so thời gian khi cần.
 
-### Case: Đóng mở panel điều khiển làm biểu đồ nhận cấu hình mới
+### Case: Đóng mở panel hướng dẫn làm vùng tóm tắt nhận cấu hình mới
 > group: performance | tech: react | priority: P0 | project: -
 
 #### Scenario
@@ -372,7 +372,7 @@ Prop primitive làm rõ dữ liệu cần dùng. Nếu component cần nhiều c
 Khi thêm object prop, rà lại component con dùng trường nào. Đo lại thao tác thay đổi state không liên quan và thao tác đổi chế độ thật.
 
 #### Interview Answer
-Tôi thấy panel đổi trạng thái còn chế độ vẫn như cũ, nên kiểm reference của prop. Summary chỉ dùng một chuỗi. Truyền thẳng chuỗi giúp `memo` nhận ra lần mở panel không yêu cầu render lại Summary.
+Nếu mở panel mà vùng tóm tắt chạy lại dù chế độ giữ nguyên, tôi sẽ kiểm reference của prop. Summary chỉ dùng một chuỗi. Truyền thẳng chuỗi giúp `memo` nhận ra lần mở panel không yêu cầu render lại Summary.
 
 ### Case: Nút gửi bản xem trước dùng mẫu cũ sau khi đổi mẫu
 > group: state | tech: react | priority: P0 | project: -
@@ -510,7 +510,7 @@ State sống theo vòng đời Notes. Nếu cần giữ nháp khi ẩn hẳn Not
 Khi thêm state tần suất cao như nhập liệu, xem component nào thật sự đọc nó. Dùng profiler trên một thao tác gõ, kiểm focus và dữ liệu sau khi sửa.
 
 #### Interview Answer
-Tôi thấy mỗi phím cập nhật state ở cha chung dù lịch sử không dùng nháp. Tôi chuyển state xuống vùng nhập, giữ component ở cấp module và đo lại cùng thao tác để kiểm lịch sử được bỏ qua.
+Nếu mỗi phím cập nhật state ở cha chung dù lịch sử không dùng nháp, tôi sẽ chuyển state xuống vùng nhập, giữ component ở cấp module và đo lại cùng thao tác để kiểm lịch sử được bỏ qua.
 
 ### Case: Bật trạng thái xem chi tiết làm báo cáo sắp xếp lại
 > group: performance | tech: react | priority: P0 | project: -
@@ -648,9 +648,9 @@ Tôi kiểm xem sort cần toàn bộ options hay chỉ cần tên cột. Nó ch
 
 **VI:** Bạn kiểm layout có làm một lần bấm bị chậm bằng cách nào?
 
-**Answer:** I record the click in the browser's Performance panel. I look for layout work after the update and check how much time it takes.
+**Answer:** I record the click in the browser's Performance panel. I check how much time layout takes during the click and in the frames that follow.
 
-**Answer VI:** Tôi ghi lại lần bấm trong Performance panel của trình duyệt. Tôi tìm công việc layout sau cập nhật và xem nó tốn bao lâu.
+**Answer VI:** Tôi ghi lại lần bấm trong Performance panel của trình duyệt. Tôi xem layout tốn bao lâu trong lúc xử lý lần bấm và ở các frame tiếp theo.
 
 **Vocabulary:** record /rɪˈkɔrd/ ghi lại; layout /ˈleɪˌaʊt/ bố cục
 

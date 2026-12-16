@@ -426,7 +426,7 @@ Mở và đóng menu làm badge chạy lại dù số sản phẩm không đổi
 Selector tạo một object mới mỗi lần đọc. React Redux so kết quả mặc định bằng `===`. Store cập nhật menu và snapshot đổi, nên kết quả mới bị xem là khác.
 
 #### Reproduction
-Chạy mỗi bản JSX trong app có `react-redux` và RTK 2.x. Tắt Compiler và Strict Mode. Sau mount, bấm «Đổi menu» rồi xem log `badge render`. Bản sửa giữ nguyên số 2 và không cần cập nhật badge từ store.
+Chạy mỗi bản JSX trong app có `react-redux` và RTK 2.x. Tắt Compiler và Strict Mode. Sau mount, bấm «Đổi menu» rồi xem log `badge render`. Bản sửa giữ nguyên số 2 và không cần cập nhật badge từ store. Sau đó bấm «Thêm sản phẩm». Cả hai bản đều render badge với số 3.
 
 #### Debugging
 Gọi selector hai lần với cùng snapshot và kiểm tra reference. Xác nhận nút chỉ dispatch action của menu.
@@ -443,12 +443,20 @@ import { configureStore } from "@reduxjs/toolkit";
 import { Provider, useDispatch, useSelector } from "react-redux";
 
 const store = configureStore({
-  reducer: (s = { total: 2, open: false }, a) =>
-    a.type === "menu/toggled" ? { ...s, open: !s.open } : s,
+  reducer: (state = { total: 2, open: false }, action) => {
+    switch (action.type) {
+      case "menu/toggled": return { ...state, open: !state.open };
+      case "cart/added": return { ...state, total: state.total + 1 };
+      default: return state;
+    }
+  },
 });
-function Menu() {
+function Controls() {
   const dispatch = useDispatch();
-  return <button onClick={() => dispatch({ type: "menu/toggled" })}>Đổi menu</button>;
+  return <>
+    <button onClick={() => dispatch({ type: "menu/toggled" })}>Đổi menu</button>
+    <button onClick={() => dispatch({ type: "cart/added" })}>Thêm sản phẩm</button>
+  </>;
 }
 function Badge() {
   const { total } = useSelector(s => ({ total: s.total }));
@@ -456,7 +464,7 @@ function Badge() {
   return <output>{total}</output>;
 }
 export default function Header() {
-  return <Provider store={store}><Menu /><Badge /></Provider>;
+  return <Provider store={store}><Controls /><Badge /></Provider>;
 }
 ```
 
@@ -466,12 +474,20 @@ import { configureStore } from "@reduxjs/toolkit";
 import { Provider, useDispatch, useSelector } from "react-redux";
 
 const store = configureStore({
-  reducer: (s = { total: 2, open: false }, a) =>
-    a.type === "menu/toggled" ? { ...s, open: !s.open } : s,
+  reducer: (state = { total: 2, open: false }, action) => {
+    switch (action.type) {
+      case "menu/toggled": return { ...state, open: !state.open };
+      case "cart/added": return { ...state, total: state.total + 1 };
+      default: return state;
+    }
+  },
 });
-function Menu() {
+function Controls() {
   const dispatch = useDispatch();
-  return <button onClick={() => dispatch({ type: "menu/toggled" })}>Đổi menu</button>;
+  return <>
+    <button onClick={() => dispatch({ type: "menu/toggled" })}>Đổi menu</button>
+    <button onClick={() => dispatch({ type: "cart/added" })}>Thêm sản phẩm</button>
+  </>;
 }
 function Badge() {
   const total = useSelector(s => s.total);
@@ -479,7 +495,7 @@ function Badge() {
   return <output>{total}</output>;
 }
 export default function Header() {
-  return <Provider store={store}><Menu /><Badge /></Provider>;
+  return <Provider store={store}><Controls /><Badge /></Provider>;
 }
 ```
 

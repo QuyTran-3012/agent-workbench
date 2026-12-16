@@ -28,7 +28,7 @@ Khi một lần bấm nút làm nhiều component chạy lại nhưng chỉ đ�
 
 ### WHAT: Từ mô tả giao diện đến DOM
 
-JSX như `<Row id="A" />` tạo React element mô tả điều cần hiển thị. React DOM còn có cây Fiber để quản lý công việc và cây DOM mà trình duyệt sở hữu. «Virtual DOM» là cách gọi chung cho lớp biểu diễn UI trong bộ nhớ. Khi phỏng vấn, nên gọi tên chính xác đối tượng đang nói tới vì một React element, một Fiber và một DOM node có vòng đời khác nhau. Function component có thể trả một nút host, một cây con hoặc `null`.
+JSX như `<Row id="A" />` tạo React element mô tả điều cần hiển thị. React DOM còn có cây Fiber để quản lý công việc và cây DOM mà trình duyệt sở hữu. «Virtual DOM» là cách gọi chung cho lớp biểu diễn UI trong bộ nhớ. Khi phỏng vấn, nên gọi tên chính xác đối tượng đang nói tới vì một React element, một Fiber và một DOM node có vòng đời khác nhau. Function component có thể trả một element mô tả nút host, một cây element hoặc `null`.
 
 ### WHY: Một lượt render có thể không đổi DOM
 
@@ -544,7 +544,7 @@ export default function App() {
 Đồng bộ commit có thể flush update đang chờ ngoài callback và làm chậm sự kiện. DOM mới sẵn cho phép đo khi `flushSync` trả về, còn paint vẫn do browser lên lịch.
 
 #### Prevention
-Trong test adapter, assert kết quả trả ngay từ callback. Test lại sau khi thêm liên tiếp để phát hiện phép đo chậm một lượt.
+Trong test adapter, assert số dòng đọc được ngay trong callback. Test lại sau khi thêm liên tiếp để phát hiện phép đo chậm một lượt.
 
 #### Interview Answer
 Tôi sẽ thử đo ngay sau setter và kiểm thời điểm DOM đổi. Nếu thư viện buộc DOM sẵn trong callback, tôi dùng `flushSync` cho update đó. Nếu thư viện có thể đợi, tôi đo sau commit để giữ cơ chế gom update bình thường.

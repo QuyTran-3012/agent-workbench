@@ -50,7 +50,7 @@ MVCC là Multi-Version Concurrency Control. Một UPDATE trên bảng heap thôn
 
 - Giữ READ COMMITTED cho thao tác đơn giản có thể viết thành một câu ghi có điều kiện, và kiểm kết quả `RETURNING`.
 - Dùng REPEATABLE READ khi báo cáo nhiều statement cần chung một snapshot. Nếu có ghi, xử lý lỗi cập nhật cạnh tranh và giữ transaction đủ ngắn để PostgreSQL có thể dọn phiên bản cũ.
-- Dùng SERIALIZABLE khi các đường ghi cùng cần bảo vệ quy tắc qua nhiều dòng và có thể retry. Nếu chọn khóa tường minh, mọi đường ghi liên quan cần khóa cùng một đối tượng đại diện cho quy tắc trước khi kiểm.
+- Dùng SERIALIZABLE khi các đường ghi cùng cần bảo vệ quy tắc qua nhiều dòng và có thể retry. Với READ COMMITTED và khóa tường minh, mọi đường ghi liên quan cần khóa cùng một đối tượng đại diện cho quy tắc rồi kiểm bằng một statement riêng để lấy snapshot mới.
 
 ### Hiểu lầm thường gặp
 
@@ -275,7 +275,7 @@ A đọc `10` ban đầu rồi nhận `40001` ở locking SELECT vì B đã cậ
 
 **Ngắn:** Khi chưa có dòng khớp, không có dòng mục tiêu để khóa. Nếu quy tắc là chỉ tạo một bản ghi cho một mã, tôi đặt UNIQUE trên mã đó rồi xử lý kết quả khi hai lượt chèn cạnh tranh.
 
-**Sâu:** Nếu quy tắc là giới hạn số dòng theo nhóm, có thể khóa bản ghi cha đã tồn tại rồi kiểm số dòng, miễn các đường ghi tuân theo cùng quy ước. **Bẫy follow-up.** Predicate lock ở SSI dùng để theo dõi phụ thuộc ngay cả khi phép đọc trả rỗng. Nó không buộc writer chờ như FOR UPDATE.
+**Sâu:** Nếu quy tắc là giới hạn số dòng theo nhóm, có thể dùng READ COMMITTED, khóa bản ghi cha đã tồn tại rồi kiểm số dòng bằng statement kế tiếp. Các đường ghi cần tuân theo cùng quy ước. **Bẫy follow-up.** Predicate lock ở SSI dùng để theo dõi phụ thuộc ngay cả khi phép đọc trả rỗng. Nó không buộc writer chờ như FOR UPDATE.
 
 ### Q: Bạn truy ngược request bị chờ khóa bằng gì?
 > type: production | difficulty: middle | priority: P1 | skills: postgresql | project: -
@@ -348,7 +348,7 @@ Tôi sẽ kiểm tra app đang gửi một giá trị đã tính hay yêu cầu 
 > group: data-consistency | tech: postgresql | priority: P0 | project: -
 
 #### Scenario
-Case minh họa: Mỗi ca luôn phải có một người trực. Mỗi người có thể bỏ trực nếu một người khác vẫn đang trực trong ca.
+Case minh họa: Mỗi ca luôn phải có ít nhất một người trực. Mỗi người có thể bỏ trực nếu một người khác vẫn đang trực trong ca.
 
 #### Symptom
 Hai transaction dưới REPEATABLE READ cùng commit. Cả hai dòng cuối cùng có `on_call = false`.
@@ -396,7 +396,7 @@ COMMIT;
 ```
 
 #### Trade-off
-SSI có chi phí theo dõi phụ thuộc và có thể hủy giao dịch để retry. Nếu có bản ghi đại diện cho ca, khóa bản ghi đó trước khi kiểm là một cách tuần tự hóa các thay đổi trong ca.
+SSI có chi phí theo dõi phụ thuộc và có thể hủy giao dịch để retry. Nếu có bản ghi đại diện cho ca, một cách khác là dùng READ COMMITTED, khóa bản ghi đó rồi kiểm bằng statement riêng sau khi lấy được khóa.
 
 #### Prevention
 Kiểm bằng lịch xen kẽ có kiểm soát. Xác nhận ít nhất một người còn trực sau commit, rồi chạy retry để kiểm nhánh điều kiện không còn thỏa.
@@ -560,9 +560,9 @@ Tôi sẽ vẽ ai giữ dòng nào và đang đợi ai. Ở đây hai lượt ch
 
 **VI:** Hai lần đọc có thể thấy giá trị khác nhau trong READ COMMITTED không?
 
-**Answer:** Yes. Each statement gets a new snapshot. The second read can see a change that another transaction committed between the two reads.
+**Answer:** Yes. Each plain SELECT gets a new snapshot. The second read can see a change that another transaction committed between the two reads.
 
-**Answer VI:** Có. Mỗi statement nhận snapshot mới. Lần đọc thứ hai có thể thấy thay đổi mà giao dịch khác commit giữa hai lần đọc.
+**Answer VI:** Có. Mỗi câu SELECT thường nhận snapshot mới. Lần đọc thứ hai có thể thấy thay đổi mà giao dịch khác commit giữa hai lần đọc.
 
 **Vocabulary:** statement /ˈsteɪtmənt/ câu lệnh; between /bɪˈtwin/ ở giữa
 

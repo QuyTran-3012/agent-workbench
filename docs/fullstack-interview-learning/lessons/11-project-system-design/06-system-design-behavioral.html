@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11.6 System Design, Project Presentation và Behavioral — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="11.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson is-current" data-lesson-link="11.6" aria-current="page"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 11: Project Interview &amp; System Design</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 11.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 11.6</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">60 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="11.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>System Design, Project Presentation và Behavioral</h1>
+      <div class="lesson-summary"><p>Bạn có thể dùng một dự án trong CV để mở đầu câu trả lời, rồi chuyển sang đề thiết kế mà người phỏng vấn đưa ra. Bài này luyện hai thiết kế full stack theo domain đã làm, cách trình bày đóng góp cá nhân và cách kể một tình huống behavioral. Hai đề thiết kế dùng giả định riêng để bạn có thể tính tải, chọn cơ chế xử lý lỗi và giải thích các quyết định ngay trên bảng.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Đi từ yêu cầu đến ước lượng, API, mô hình dữ liệu, thành phần, lỗi và observability trong một bài design.</li><li>Ước lượng được peak request, dung lượng kết quả và mức đồng thời của worker từ các giả định có đơn vị.</li><li>Vẽ được kiến trúc đọc dashboard theo cặp tiền tệ và kiến trúc theo dõi job tạo ảnh.</li><li>Trình bày một dự án theo bối cảnh, phần việc, một quyết định và cách xác nhận kết quả thực tế.</li><li>Nói được phần tự giới thiệu 60–90 giây bằng tiếng Việt và tiếng Anh, rồi kể một câu chuyện STAR có bằng chứng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=frontend-architecture" class="chip chip-link">Frontend Architecture</a><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a><a href="../../cv-skill-mapping.html?skill=mentoring" class="chip chip-link">Mentoring</a><a href="../../cv-skill-mapping.html?skill=english" class="chip chip-link">English (technical documents)</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="chip chip-link">4.7 Concurrency, Idempotency, Retry và Background Jobs</a><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="chip chip-link">6.1 Frontend Architecture: Layered và Feature-based</a><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="chip chip-link">11.1 Project Interview: Smart Hub</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-functional-requirement"><td>functional requirement</td><td>/ˈfʌŋkʃənəl rɪˈkwaɪɚmənt/</td><td>yêu cầu chức năng</td><td>Hành động và kết quả người dùng cần</td></tr><tr id="term-throughput"><td>throughput</td><td>/ˈθruˌpʊt/</td><td>thông lượng</td><td>Số đơn vị công việc xử lý trong một đơn vị thời gian</td></tr><tr id="term-concurrency"><td>concurrency</td><td>/kənˈkɝənsi/</td><td>mức đồng thời</td><td>Lượng công việc đang chạy hoặc đang chờ xử lý cùng lúc, tùy đại lượng đang đo</td></tr><tr id="term-freshness"><td>freshness</td><td>/ˈfrɛʃnəs/</td><td>độ mới</td><td>Khoảng cách giữa thời điểm dữ liệu nguồn và thời điểm người dùng tiêu thụ</td></tr><tr id="term-retention"><td>retention</td><td>/rɪˈtɛnʃən/</td><td>thời gian lưu</td><td>Thời hạn giữ dữ liệu để đọc lại, kiểm tra hoặc khôi phục</td></tr><tr id="term-snapshot"><td>snapshot</td><td>/ˈsnæpˌʃɑt/</td><td>ảnh chụp trạng thái</td><td>Dữ liệu được cố định theo một mốc hoặc version</td></tr><tr id="term-backpressure"><td>backpressure</td><td>/ˈbækˌprɛʃɚ/</td><td>hãm tải</td><td>Hạn chế tốc độ nhận hoặc phát việc khi phía tiêu thụ bão hòa</td></tr><tr id="term-retry"><td>retry</td><td>/ˌriˈtraɪ/</td><td>thử lại</td><td>Thực hiện lại một thao tác theo chính sách có giới hạn</td></tr><tr id="term-observability"><td>observability</td><td>/əbˌzɝvəˈbɪləti/</td><td>khả năng quan sát</td><td>Suy ra trạng thái hệ thống từ tín hiệu như metrics, logs và traces</td></tr><tr id="term-trade-off"><td>trade-off</td><td>/ˈtreɪdˌɔf/</td><td>đánh đổi</td><td>Chi phí và lợi ích khi chọn một phương án kỹ thuật</td></tr><tr id="term-evidence"><td>evidence</td><td>/ˈɛvədəns/</td><td>bằng chứng</td><td>Dữ kiện để kiểm tra một kết quả hoặc phần đóng góp</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-hai-dang-cau-hoi-trong-buoi-phong-van">WHAT: Hai dạng câu hỏi trong buổi phỏng vấn</h3>
+<p>Trong system design, người phỏng vấn đưa một bài toán và muốn thấy cách bạn chốt yêu cầu, dự báo tải, chọn thiết kế và phản ứng khi giả định đổi. Trong project presentation, họ muốn hiểu dự án thật và phần bạn trực tiếp đóng góp. Với CV này, có thể kể việc xây frontend Smart Exchange và việc làm cả Next.js lẫn NestJS ở Smart Hub. Khi chuyển sang bài toán giả định, nói «Với yêu cầu này, đây là thiết kế tham khảo tôi đề xuất» rồi ghi giả định trên bảng.</p>
+<h3 id="why-rang-buoc-quyet-dinh-cau-truc-he-thong">WHY: Ràng buộc quyết định cấu trúc hệ thống</h3>
+<p>Dashboard có thể cần phản hồi nhanh dù nguồn dữ liệu vừa trễ. Tạo ảnh có thể cần giữ yêu cầu qua lần refresh dù người dùng chấp nhận chờ lâu hơn. Nếu chỉ nêu tên công nghệ, người nghe chưa thấy cam kết bạn đang giữ. Chốt cụ thể như «chỉ hiển thị dữ liệu cũ kèm mốc cập nhật» hoặc «refresh trang vẫn thấy đúng job đã gửi» để làm rõ cách thiết kế đáp ứng yêu cầu.</p>
+<h3 id="how-di-qua-bay-buoc-roi-dien-tap-mot-loi">HOW: Đi qua bảy bước, rồi diễn tập một lỗi</h3>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Điều cần làm rõ</th><th>Đầu ra để vẽ hoặc nói</th></tr></thead><tbody><tr><td>Yêu cầu</td><td>Ai dùng, làm gì, chấp nhận trễ bao lâu, dữ liệu nào phải nhất quán?</td><td>Hai luồng chính, giới hạn phạm vi, một mục tiêu vận hành giả định</td></tr><tr><td>Ước lượng</td><td>Bao nhiêu người đồng thời, tần suất đọc/ghi, burst, kích thước và retention?</td><td>Công thức có đơn vị, một phép kiểm trực giác và một giả định cần đo lại</td></tr><tr><td>API</td><td>Client gửi gì, nhận gì, retry thế nào và theo dõi trạng thái ở đâu?</td><td>Một hợp đồng đọc và một hợp đồng ghi, ví dụ status và trường bắt buộc</td></tr><tr><td>Dữ liệu</td><td>Thực thể có khóa và phạm vi nào, quan hệ nào cần nhất quán?</td><td>Khóa, trường version hoặc timestamp, nguồn dữ liệu chuẩn</td></tr><tr><td>Thành phần</td><td>Ai phục vụ đường đọc, ai làm tác vụ nền, chỗ nào áp hạn mức?</td><td>Sơ đồ luồng chính và ranh giới quyền trên từng lần truy cập</td></tr><tr><td>Lỗi</td><td>Một dependency chậm, process chết hoặc response mất thì dữ liệu và UI ra sao?</td><td>Đường phục hồi, điều kiện thử lại, bước xử lý xung đột hoặc giảm tải</td></tr><tr><td>Quan sát</td><td>Tín hiệu gì phân biệt được API chậm với dữ liệu trễ hoặc worker bão hòa?</td><td>Metric có đơn vị, log theo mã thao tác và nơi theo dõi cảnh báo</td></tr></tbody></table></div>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Chọn đường đồng bộ nếu nội dung ngắn và có ngân sách thời gian rõ. Dùng job có trạng thái riêng khi thời gian biến động hoặc cần phục hồi qua mất kết nối. Xem bài 4.7 về hợp đồng REST và xử lý lỗi.</li><li>Chọn module rõ trong một ứng dụng trước khi tách service nếu lưu lượng và ownership chưa đòi hỏi tách. Thêm worker riêng nếu CPU, concurrency hoặc vòng đời công việc cần cách cấp tài nguyên khác với HTTP. Xem bài 6.1 về ranh giới frontend.</li><li>Dùng STAR khi người phỏng vấn hỏi một tình huống đã xảy ra. Với câu hỏi «bạn sẽ làm gì nếu…», nêu giả định và hành động dự kiến, sau đó có thể nối sang kinh nghiệm thật liên quan.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Số người online, RPS và số job đang chạy có đơn vị khác nhau. Cần tần suất thao tác và thời gian xử lý để chuyển giữa các đại lượng.</li><li>API trả trong 100 ms vẫn có thể phục vụ dữ liệu nguồn đã cũ nhiều phút. Độ mới cần mốc dữ liệu chứ không chỉ latency của request.</li><li>Một kết quả quan sát được có thể là một test, một PR hoặc thay đổi đã được chấp nhận, nếu đó là việc thực sự xảy ra. Khi thiếu đo lường, kể điều có thể xác nhận và phương pháp đo nếu được hỏi.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <h3 id="thiet-ke-tham-khao-1-dashboard-rui-ro-ngoai-hoi-theo-cap-tien-te">Thiết kế tham khảo 1: Dashboard rủi ro ngoại hối theo cặp tiền tệ</h3>
+<p><strong>Liên hệ CV.</strong> Smart Exchange là SaaS quản lý rủi ro ngoại hối cho công ty và ngân hàng Nhật Bản. CV ghi phần frontend Vue 3 và TypeScript với dashboard amCharts, dải dự báo AI-vote và thiết lập lưu theo cặp tiền tệ. Đề dưới đây tập thiết kế đường đọc dữ liệu và lưu thiết lập. Xem bài 11.3 về câu hỏi dự án và cách hiển thị chart.</p>
+<ul><li><strong>Yêu cầu giả định.</strong> Người dùng trong tổ chức chọn một cặp để xem dải dự báo theo khoảng thời gian và nhớ thiết lập riêng. Tải biểu đồ có thể dùng bản gần nhất khi nguồn tạm chậm. Sau hai phút kể từ <code>asOf</code>, UI gắn nhãn dữ liệu cũ. Giả định mục tiêu API đọc ở p95 dưới 300 ms trong điều kiện hoạt động bình thường. Phần sinh dự báo đứng ngoài phạm vi, coi đầu vào là snapshot dùng được và đến theo từng mốc.</li><li><strong>Ước lượng giả định.</strong> <code>600</code> người đồng thời, mỗi người tải trung bình một lần mỗi <code>15</code> giây trong giờ cao điểm, khoảng <code>40</code> request đọc/giây. Với response dashboard <code>20 kB</code>, lưu lượng ra khoảng <code>800 kB/s</code> trước nén và overhead. Nếu tất cả polling cùng giây, có thể dồn tới <code>600</code> request trong một giây. Thêm lệch ngẫu nhiên và đo peak thực. Giả định một bộ dự báo dùng chung cho <code>30</code> cặp, mỗi cặp một snapshot <code>20 kB</code> mỗi phút, giữ <code>7</code> ngày: <code>30 × 1.440 × 7 × 20 kB ≈ 6,05 GB</code> thô, chưa tính index và bản sao. Nếu dự báo khác theo tổ chức, nhân tải ghi và lưu trữ theo số tổ chức thực sự có bộ dự báo riêng.</li><li><strong>API và dữ liệu.</strong> <code>GET /forecasts?pair=USD-JPY&amp;range=1d</code> trả <code>asOf</code>, <code>snapshotId</code> và các series cùng snapshot. <code>GET /me/pair-settings/USD-JPY</code> trả thiết lập hiện tại và version. <code>PUT /me/pair-settings/USD-JPY</code> thay toàn bộ thiết lập ở cặp đó. Có thể dùng ETag và <code>If-Match</code> để phát hiện hai tab lưu chồng. <code>ForecastSnapshot(pair, snapshotId, asOf, publishedAt, series)</code> giữ dữ liệu đã công bố. <code>PairSetting(orgId, userId, pair, version, options)</code> có khóa nghiệp vụ <code>(orgId, userId, pair)</code>.</li><li><strong>Thành phần.</strong> Thành phần nhập dự báo kiểm dữ liệu đủ các series rồi cập nhật con trỏ snapshot hiện hành. Cập nhật con trỏ có điều kiện theo <code>asOf</code> hoặc thứ tự do nguồn cấp để bản đến muộn không thay bản mới hơn. API kiểm quyền của tổ chức và cặp trước khi trả snapshot. Cache nội bộ theo cặp, khoảng thời gian và phiên bản áp dụng cho snapshot mà các tổ chức được phép xem có cùng nội dung. Với thiết lập cá nhân, giữ cache theo phạm vi tổ chức, người dùng và cặp, hoặc dùng <code>Cache-Control: private</code> để cache HTTP dùng chung không lưu response. Tách hai lượt tải ở UI để chart vẫn mở khi chưa lấy được thiết lập. <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.7" target="_blank" rel="noopener noreferrer">RFC 9111, private</a></li><li><strong>Lỗi.</strong> Nguồn chậm thì tiếp tục trả snapshot gần nhất trong cửa sổ cho phép và hiển thị <code>asOf</code>. Sau ngưỡng tối đa do nghiệp vụ định nghĩa, chuyển sang trạng thái không có dữ liệu sử dụng được. Khi <code>PUT</code> gặp xung đột version, hiển thị thiết lập mới để người dùng quyết định giữ hay thay. Giữ ETag nhất quán với representation và đánh giá điều kiện ghi tại server. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1" target="_blank" rel="noopener noreferrer">RFC 9110, If-Match</a></li><li><strong>Quan sát.</strong> Đo p95 latency đường đọc, tuổi snapshot theo cặp, thời gian từ <code>asOf</code> đến publish và tỷ lệ không tải được thiết lập. Nếu latency bình thường nhưng tuổi snapshot tăng, kiểm luồng nhập dữ liệu trước. Tránh đưa ID từng người dùng vào nhãn metric để số chuỗi thời gian không tăng theo số user.</li></ul>
+<h3 id="thiet-ke-tham-khao-2-luong-tao-va-chinh-anh-noi-that-bat-dong-bo">Thiết kế tham khảo 2: Luồng tạo và chỉnh ảnh nội thất bất đồng bộ</h3>
+<p><strong>Liên hệ CV.</strong> Smart Hub là nền tảng AI cho thiết kế nội thất tại Nhật Bản. CV ghi ứng viên triển khai luồng tạo ảnh với upload mặt bằng, chỉ định bố trí nội thất và chỉnh ảnh bằng prompt. Đề này tập cấu trúc job và cách khôi phục khi thao tác kéo dài. Xem bài 11.1 về phần việc dự án.</p>
+<ul><li><strong>Yêu cầu giả định.</strong> Người dùng upload một mặt bằng, chọn vị trí đồ, gửi tác vụ rồi thấy trạng thái sau khi refresh. Chỉnh ảnh tạo tác vụ mới gắn với ảnh nguồn. Phạm vi là nhận yêu cầu và trả kết quả. Hiệu năng tạo ảnh phụ thuộc worker, nên đặt ngân sách thời gian chờ riêng với latency nhận lệnh.</li><li><strong>Ước lượng giả định.</strong> Ngày thường có <code>1.000</code> job, mỗi job thành công tạo một ảnh <code>4 MB</code>, giữ <code>30</code> ngày. Giả sử tất cả thành công, kết quả chiếm khoảng <code>120 GB</code> thô, chưa gồm ảnh nguồn, các phiên bản khác và bản sao. Trong burst, <code>120 job/phút = 2 job/s</code>. Nếu mỗi job giữ một slot trung bình <code>12 s</code>, tải duy trì ở <code>2 job/s</code> chiếm trung bình <code>24</code> slot. Kiểm thêm phần đuôi của thời gian xử lý và giới hạn của worker. Với <code>8</code> slot, năng lực trung bình khoảng <code>40 job/phút</code>, nên burst một phút làm backlog tăng khoảng <code>80</code> job nếu worker chạy đủ công suất và API nhận mọi job.</li><li><strong>API và dữ liệu.</strong> Ví dụ dùng <code>POST /image-jobs</code> với <code>inputAssetId</code>, bố trí, prompt và một idempotency key do client giữ khi gửi lại cùng ý định. Trả <code>202 Accepted</code> sau khi lưu job để xử lý, kèm <code>jobId</code> và URL trạng thái trong body. <code>GET /image-jobs/{id}</code> trả <code>queued</code>, <code>running</code>, <code>succeeded</code> hoặc <code>failed</code> cùng thông tin phù hợp. Job giữ <code>ownerId</code>, <code>inputAssetId</code>, tham số đã chốt, <code>status</code>, <code>attempt</code>, <code>leaseUntil</code> và <code>resultAssetId</code>. <code>Asset</code> giữ owner, tham chiếu lưu trữ và metadata. Ràng buộc duy nhất theo <code>(ownerId, key)</code> cùng so fingerprint payload giúp phân biệt retry với việc tái sử dụng key cho yêu cầu khác. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3" target="_blank" rel="noopener noreferrer">RFC 9110, 202 Accepted</a></li><li><strong>Thành phần.</strong> UI upload và lấy <code>inputAssetId</code>, sau đó gửi yêu cầu tạo job. API kiểm người dùng có quyền trên asset đầu vào trước khi ghi job và kiểm quyền sở hữu khi đọc trạng thái hoặc cấp quyền đọc ảnh kết quả. Bản đơn giản dùng bảng job bền vững làm nguồn lấy việc. Worker claim job bằng cập nhật có điều kiện trong một transaction ngắn, rồi xử lý ảnh ngoài transaction. Kho đối tượng giữ nội dung ảnh, DB giữ metadata. UI đưa job ID vào route sau <code>202</code> để khi reload vẫn tra được trạng thái, poll có backoff và dừng khi job kết thúc. Nếu nhận lại trang trước khi có mã job, UI cần giữ được key của yêu cầu đang gửi để thử lại cùng key. Với hàng đợi tách riêng, có thể ghi sự kiện outbox cùng transaction lưu job để một tiến trình khác gửi lại khi lần gửi trước thất bại. Consumer vẫn cần xử lý bản giao trùng.</li><li><strong>Lỗi.</strong> Nếu HTTP timeout sau commit, retry cùng key nhận job cũ. Worker mất kết nối có thể để lease hết hạn. Worker sau tiếp quản với <code>attempt</code> mới. Chỉ attempt hiện hành có quyền publish kết quả bằng phép ghi có điều kiện. Ghi ảnh theo key riêng của từng attempt và thu dọn ảnh không còn tham chiếu sau một khoảng an toàn. Hai attempt vẫn có thể cùng chạy tính toán, nên cần giới hạn retry và dùng cơ chế dedup phía xử lý nếu dependency hỗ trợ. Khi hàng đợi đầy, chặn nhận thêm theo quota hoặc ngưỡng tải và trả thời gian chờ nếu có căn cứ.</li><li><strong>Quan sát.</strong> Đo tuổi job lâu nhất còn chờ, số job theo trạng thái, thời gian xử lý p95, tỷ lệ lỗi theo bước và số retry. Theo dõi <code>jobId</code> và trace hoặc correlation ID qua API và worker. Dùng metadata đã giảm nhạy cảm, tránh đưa prompt, nội dung ảnh và URL truy cập tạm thời vào log.</li></ul>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các số ở trên là đầu vào cho bài phỏng vấn. Phép chia và nhân giả định tốc độ trung bình trong từng khoảng. Hệ thống thực cần đo phân phối, burst, tải nền, chi phí serialization và dung lượng thực tế. <code>202</code> theo HTTP có nghĩa yêu cầu đã được chấp nhận để xử lý. Cam kết «job đã tồn tại bền vững» là hợp đồng do thiết kế này chọn. Tương tự, lease là cơ chế ứng dụng và kho dữ liệu phải thực thi phép ghi có điều kiện. Bản demo trong bộ nhớ giúp tập trung vào điều kiện đúng hoặc sai, còn crash recovery cần kiểm với kho bền vững. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3" target="_blank" rel="noopener noreferrer">RFC 9110, 202 Accepted</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-graph" data-diagram="graph"><figcaption class="diagram-title">Thiết kế tham khảo cho dashboard ngoại hối</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-graph-25" viewBox="0 0 419 458" width="419" height="458" class="diagram-svg diagram-graph"><title id="diag-title-graph-25">Thiết kế tham khảo cho dashboard ngoại hối</title><defs><marker id="graph-arrow-25" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><path d="M 209.5 78 C 209.5 113, 209.5 113, 209.5 148" fill="none" class="diag-edge" marker-end="url(#graph-arrow-25)"/><g class="graph-edge-label"><rect x="155" y="95" width="109" height="36" rx="4" class="diag-label-bg"/><text x="209.5" y="109" text-anchor="middle" class="diag-edge-text"><tspan x="209.5" dy="0">tải chart và</tspan><tspan x="209.5" dy="15">settings riêng</tspan></text></g><path d="M 199.5 192 C 199.5 227, 104.5 227, 104.5 262" fill="none" class="diag-edge" marker-end="url(#graph-arrow-25)"/><g class="graph-edge-label"><rect x="85" y="209" width="134" height="36" rx="4" class="diag-label-bg"/><text x="152" y="223" text-anchor="middle" class="diag-edge-text"><tspan x="152" dy="0">lấy snapshot theo</tspan><tspan x="152" dy="15">cặp</tspan></text></g><path d="M 219.5 192 C 219.5 227, 304 227, 304 262" fill="none" class="diag-edge" marker-end="url(#graph-arrow-25)"/><g class="graph-edge-label"><rect x="182.75" y="129" width="158" height="36" rx="4" class="diag-label-bg"/><text x="261.75" y="143" text-anchor="middle" class="diag-edge-text"><tspan x="261.75" dy="0">đọc hoặc cập nhật có</tspan><tspan x="261.75" dy="15">điều kiện</tspan></text></g><path d="M 209.5 380 C 209.5 345, 124.5 345, 124.5 310" fill="none" class="diag-edge" marker-end="url(#graph-arrow-25)"/><g class="graph-edge-label"><rect x="102" y="327" width="130" height="36" rx="4" class="diag-label-bg"/><text x="167" y="341" text-anchor="middle" class="diag-edge-text"><tspan x="167" dy="0">công bố snapshot</tspan><tspan x="167" dy="15">hoàn chỉnh</tspan></text></g><g class="graph-node"><rect x="147" y="20" width="125" height="58" rx="8" class="diag-node-box"/><text x="209.5" y="45" text-anchor="middle" class="diag-node-text"><tspan x="209.5" dy="0">Dashboard và</tspan><tspan x="209.5" dy="18">settings</tspan></text></g><g class="graph-node"><rect x="142" y="152" width="135" height="40" rx="8" class="diag-node-box"/><text x="209.5" y="177" text-anchor="middle" class="diag-node-text"><tspan x="209.5" dy="0">API kiểm quyền</tspan></text></g><g class="graph-node"><rect x="36" y="266" width="157" height="40" rx="8" class="diag-node-box"/><text x="114.5" y="291" text-anchor="middle" class="diag-node-text"><tspan x="114.5" dy="0">Snapshot công bố</tspan></text></g><g class="graph-node"><rect x="225" y="266" width="158" height="40" rx="8" class="diag-node-box"/><text x="304" y="291" text-anchor="middle" class="diag-node-text"><tspan x="304" dy="0">Thiết lập cá nhân</tspan></text></g><g class="graph-node"><rect x="123" y="380" width="173" height="58" rx="8" class="diag-node-box"/><text x="209.5" y="405" text-anchor="middle" class="diag-node-text"><tspan x="209.5" dy="0">Thành phần nhập dữ</tspan><tspan x="209.5" dy="18">liệu</tspan></text></g></svg></div></figure>
+<p>Đọc từ UI xuống API. Đường bên trái đọc snapshot, đường bên phải tải thiết lập trong scope người dùng. Mũi tên từ thành phần nhập dữ liệu đi riêng. Vì vậy, khi dữ liệu nguồn trễ, đường đọc có thể phản hồi nhanh và vẫn báo đúng tuổi dữ liệu.</p>
+<figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Thiết kế tham khảo cho tạo ảnh nội thất</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-26" viewBox="0 0 1011 664" width="1011" height="664" class="diagram-svg diagram-seq"><title id="diag-title-seq-26">Thiết kế tham khảo cho tạo ảnh nội thất</title><defs><marker id="seq-arrow-26" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="610" class="diag-lifeline"/><line x1="303" y1="54" x2="303" y2="610" class="diag-lifeline"/><line x1="498" y1="54" x2="498" y2="610" class="diag-lifeline"/><line x1="729" y1="54" x2="729" y2="610" class="diag-lifeline"/><line x1="923" y1="54" x2="923" y2="610" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Web UI</tspan></text></g><g class="seq-actor"><rect x="249" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="303" y="40" text-anchor="middle" class="diag-node-text"><tspan x="303" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="444" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="498" y="40" text-anchor="middle" class="diag-node-text"><tspan x="498" dy="0">Job Store</tspan></text></g><g class="seq-actor"><rect x="675" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="729" y="40" text-anchor="middle" class="diag-node-text"><tspan x="729" dy="0">Worker</tspan></text></g><g class="seq-actor"><rect x="863" y="16" width="120" height="38" rx="8" class="diag-node-box"/><text x="923" y="40" text-anchor="middle" class="diag-node-text"><tspan x="923" dy="0">Asset Store</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="299" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="129.5" y="76" width="126" height="36" rx="4" class="diag-label-bg"/><text x="192.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">Gửi asset ID và</tspan><tspan x="192.5" dy="16">idempotency key</tspan></text></g><g class="seq-msg"><line x1="303" y1="166" x2="494" y2="166" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="320.5" y="140" width="160" height="20" rx="4" class="diag-label-bg"/><text x="400.5" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="400.5" dy="0">Lưu job đã xác thực</tspan></text></g><g class="seq-msg"><line x1="498" y1="214" x2="307" y2="214" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-26)"/><rect x="320" y="188" width="161" height="20" rx="4" class="diag-label-bg"/><text x="400.5" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="400.5" dy="0">Commit và trả job ID</tspan></text></g><g class="seq-msg"><line x1="303" y1="262" x2="86" y2="262" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-26)"/><rect x="104.5" y="236" width="176" height="20" rx="4" class="diag-label-bg"/><text x="192.5" y="249" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">202 với URL trạng thái</tspan></text></g><g class="seq-msg"><line x1="729" y1="326" x2="502" y2="326" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="531" y="284" width="165" height="36" rx="4" class="diag-label-bg"/><text x="613.5" y="297" text-anchor="middle" class="diag-edge-text"><tspan x="613.5" dy="0">Claim job với attempt</tspan><tspan x="613.5" dy="16">mới</tspan></text></g><g class="seq-msg"><line x1="729" y1="390" x2="919" y2="390" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="746" y="348" width="160" height="36" rx="4" class="diag-label-bg"/><text x="826" y="361" text-anchor="middle" class="diag-edge-text"><tspan x="826" dy="0">Lưu ảnh kết quả của</tspan><tspan x="826" dy="16">attempt</tspan></text></g><g class="seq-msg"><line x1="729" y1="454" x2="502" y2="454" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="515" y="412" width="197" height="36" rx="4" class="diag-label-bg"/><text x="613.5" y="425" text-anchor="middle" class="diag-edge-text"><tspan x="613.5" dy="0">Chốt kết quả nếu attempt</tspan><tspan x="613.5" dy="16">còn hợp lệ</tspan></text></g><g class="seq-msg"><line x1="82" y1="518" x2="299" y2="518" class="diag-arrow" marker-end="url(#seq-arrow-26)"/><rect x="99" y="476" width="187" height="36" rx="4" class="diag-label-bg"/><text x="192.5" y="489" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">Poll trạng thái bằng job</tspan><tspan x="192.5" dy="16">ID</tspan></text></g><g class="seq-msg"><line x1="303" y1="582" x2="86" y2="582" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-26)"/><rect x="107" y="540" width="171" height="36" rx="4" class="diag-label-bg"/><text x="192.5" y="553" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">Trả trạng thái và kết</tspan><tspan x="192.5" dy="16">quả nếu thành công</tspan></text></g><g class="seq-actor"><rect x="28" y="610" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="634" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Web UI</tspan></text></g><g class="seq-actor"><rect x="249" y="610" width="108" height="38" rx="8" class="diag-node-box"/><text x="303" y="634" text-anchor="middle" class="diag-node-text"><tspan x="303" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="444" y="610" width="108" height="38" rx="8" class="diag-node-box"/><text x="498" y="634" text-anchor="middle" class="diag-node-text"><tspan x="498" dy="0">Job Store</tspan></text></g><g class="seq-actor"><rect x="675" y="610" width="108" height="38" rx="8" class="diag-node-box"/><text x="729" y="634" text-anchor="middle" class="diag-node-text"><tspan x="729" dy="0">Worker</tspan></text></g><g class="seq-actor"><rect x="863" y="610" width="120" height="38" rx="8" class="diag-node-box"/><text x="923" y="634" text-anchor="middle" class="diag-node-text"><tspan x="923" dy="0">Asset Store</tspan></text></g></svg></div></figure>
+<p>Lần theo job ID từ lần nhận yêu cầu đến poll. Vẽ thêm hai nhánh khi luyện: response <code>202</code> bị mất trên đường về và worker cũ hoàn thành sau khi job được giao cho worker khác. Chỉ rõ khóa và điều kiện ghi ở từng nhánh.</p>
+<h3 id="cach-trinh-bay-du-an-trong-khoang-hai-phut">Cách trình bày dự án trong khoảng hai phút</h3>
+<div class="table-wrap"><table><thead><tr><th>Thời lượng tập</th><th>Nội dung</th><th>Dữ kiện có thể dùng</th></tr></thead><tbody><tr><td>20 giây</td><td>Domain, thời gian và team</td><td>Smart Hub là nền tảng AI cho thiết kế nội thất tại Nhật Bản, từ 07/2025 đến 04/2026. Team gồm 2 frontend, 2 backend, 2 QC</td></tr><tr><td>30 giây</td><td>Vai trò và phần trực tiếp làm</td><td>Frontend/backend developer và frontend reviewer. Thiết lập Next.js monorepo, xây UI hiển thị polygon và NestJS API cho tìm kiếm sản phẩm bằng ảnh</td></tr><tr><td>45 giây</td><td>Một quyết định mình tham gia, phương án cân nhắc và cách kiểm</td><td>Chọn một điểm về cấu trúc frontend, shared code hoặc API mà mình nắm rõ <code>[điền chi tiết thực tế]</code></td></tr><tr><td>25 giây</td><td>Kết quả, phạm vi hiểu biết và bài học</td><td>Kết quả kiểm chứng hoặc thông tin review <code>[điền chi tiết thực tế]</code>. Khi được mời thiết kế hệ thống mới, nêu giả định rồi đưa thiết kế tham khảo</td></tr></tbody></table></div>
+<p>Chuẩn bị trước một hình vẽ có thể công khai, một ví dụ input/output đã bỏ dữ liệu khách hàng, hai quyết định có phương án cân nhắc, một việc tự làm và một việc làm cùng team. Với câu hỏi «hệ thống có bao nhiêu request mỗi giây?», nếu không biết, có thể nói «Tôi chưa có số đo để trả lời chính xác. Nếu đây là bài thiết kế, tôi sẽ ước lượng từ số người đồng thời, tần suất thao tác và kích cỡ payload.»</p>
+<h3 id="tu-gioi-thieu-60-90-giay-bang-tieng-viet">Tự giới thiệu 60–90 giây bằng tiếng Việt</h3>
+<p>«Chào anh chị. Tôi có sáu năm kinh nghiệm phát triển ứng dụng web B2B, chủ yếu cho khách hàng Nhật Bản. Tôi bắt đầu với Angular, sau đó làm Vue rồi React và Next.js. Kinh nghiệm chính của tôi là frontend. Tôi cũng đã đảm nhận các phần backend với NestJS.</p>
+<p>Ở Smart Exchange, tôi thiết lập cấu trúc frontend ban đầu. Tôi phát triển giao diện Vue 3 và TypeScript, gồm dashboard có dải dự báo và phần lưu thiết lập theo từng cặp tiền tệ. Tôi cũng viết Playwright test cho luồng quản lý tổ chức thành viên.</p>
+<p>Ở Smart Hub, tôi thiết lập Next.js monorepo và làm tính năng tìm sản phẩm bằng ảnh, từ UI hiển thị vùng phát hiện đến NestJS API. Ở PIM, tôi xây màn hình cấu hình và thử nghiệm trích xuất dữ liệu, đồng thời mở rộng dịch vụ ETL. Ngoài phần tính năng, tôi review pull request và hướng dẫn thành viên mới. Khi dùng coding agent, tôi review từng diff. Hôm nay tôi có thể đi sâu vào một tính năng tôi đã làm cả frontend lẫn backend.»</p>
+<h3 id="tu-gioi-thieu-60-90-giay-bang-tieng-anh">Tự giới thiệu 60–90 giây bằng tiếng Anh</h3>
+<p>“Hi, I have six years of experience building B2B web applications, mostly for Japanese clients. I started with Angular, moved to Vue, and later worked with React and Next.js. Most of my work has been on the frontend. I have also worked on backend features with NestJS.</p>
+<p>On Smart Exchange, I set up the first frontend structure. I worked on the Vue 3 and TypeScript frontend, including dashboards with forecast bands and saved settings for each currency pair. I also wrote Playwright tests for member organization management.</p>
+<p>On Smart Hub, I set up a Next.js monorepo. I built image-based product search, including the screen that shows the detected shapes and the NestJS API behind it. On PIM, I built screens for setting up and testing data extraction. I also extended ETL services. I review pull requests and help train new team members. When I use coding agents, I review each diff. I can walk you through a feature I built across the frontend and backend.”</p>
+<h3 id="behavioral-khung-star-de-dien-du-kien-that">Behavioral: Khung STAR để điền dữ kiện thật</h3>
+<div class="table-wrap"><table><thead><tr><th>Câu chuyện</th><th>Situation</th><th>Task</th><th>Action</th><th>Result và câu hỏi tiếp</th></tr></thead><tbody><tr><td>Review và bất đồng kỹ thuật</td><td>PR ở TPS hoặc Smart Hub <code>[điền chi tiết thực tế]</code></td><td>Điều gì mình chịu trách nhiệm khi review <code>[điền chi tiết thực tế]</code></td><td>Nêu hai phương án, dữ kiện đã xem và cách đi tới quyết định <code>[điền chi tiết thực tế]</code></td><td>Kết quả review có thể xác nhận <code>[điền chi tiết thực tế]</code>. Nếu tác giả chưa đồng ý, hai bên xử lý thế nào?</td></tr><tr><td>Hướng dẫn thành viên mới</td><td>Một lần onboarding tại TPS <code>[điền chi tiết thực tế]</code></td><td>Công việc người mới cần tự làm được <code>[điền chi tiết thực tế]</code></td><td>Cách giải thích, giao thử và phản hồi trên phần việc <code>[điền chi tiết thực tế]</code></td><td>Dấu hiệu người mới tự thực hiện được <code>[điền chi tiết thực tế]</code>. Bạn đổi cách hướng dẫn khi nào?</td></tr><tr><td>Ước lượng và thay đổi phạm vi</td><td>Hạng mục đã estimate bằng story point <code>[điền chi tiết thực tế]</code></td><td>Ràng buộc và phần việc cần chốt <code>[điền chi tiết thực tế]</code></td><td>Nêu câu hỏi đã đặt, việc nào tách, việc nào phụ thuộc người khác <code>[điền chi tiết thực tế]</code></td><td>Mốc hoặc phạm vi được chốt <code>[điền chi tiết thực tế]</code>. Bạn báo lại khi giả định đổi ra sao?</td></tr><tr><td>Sai sót và điều chỉnh</td><td>Chọn một lần thực tế có phần mình chịu trách nhiệm <code>[điền chi tiết thực tế]</code></td><td>Điều phải khôi phục hoặc làm rõ <code>[điền chi tiết thực tế]</code></td><td>Điều mình đã làm ngay, cách tìm nguyên nhân và thay đổi quy trình <code>[điền chi tiết thực tế]</code></td><td>Bằng chứng lần sau có phát hiện hoặc ngăn được lỗi <code>[điền chi tiết thực tế]</code>. Nếu lặp lại, bạn thay đổi bước nào đầu tiên?</td></tr></tbody></table></div>
+<p>Khi luyện, dành phần lớn thời gian cho hành động. Nêu một lần mình trao đổi hoặc thay đổi code đủ cụ thể để người nghe hỏi lại. Nếu không có số đo sau thay đổi, dùng kết quả đã quan sát được nếu có, rồi giải thích phép đo mình sẽ bổ sung. Phần «tôi» diễn tả việc cá nhân làm. Phần «team» diễn tả quyết định và kết quả chung.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-uoc-luong-tai-doc-va-burst">Ví dụ 1: Ước lượng tải đọc và burst</h3>
+<p>Dashboard có <code>600</code> phiên đang mở. Tính tải trung bình khi các phiên phân bố đều, rồi so với một nhịp polling đồng loạt trong một giây.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> sessions = <span class="tk-num">600</span>;
+<span class="tk-kw">const</span> secondsBetweenReads = <span class="tk-num">15</span>;
+<span class="tk-kw">const</span> responseKb = <span class="tk-num">20</span>;
+<span class="tk-kw">const</span> averageRps = sessions / secondsBetweenReads;
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;average rps:&quot;</span>, averageRps);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;average kB/s:&quot;</span>, averageRps * responseKb);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;aligned peak in one second:&quot;</span>, sessions);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">average rps: 40
+average kB/s: 800
+aligned peak in one second: 600</code></pre></div>
+<p>Chia <code>600</code> lượt đọc cho <code>15</code> giây để có request/giây. Nhân kích cỡ mỗi response với request/giây ra dung lượng mỗi giây. Nếu tất cả đọc cùng một giây, peak theo cửa sổ một giây là <code>600</code>, dù mức trung bình vẫn <code>40</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Coi <code>40</code> RPS đủ để đặt ngưỡng giới hạn cho mọi thời điểm.</p>
+<p><strong>Ứng dụng production</strong> Dùng tần suất đọc thật từ telemetry, bắt đầu poll lệch nhịp và kiểm tải với nhiều client đồng pha để phát hiện giới hạn.</p>
+<h3 id="vi-du-2-cung-cong-bo-cac-duong-cua-dai-du-bao">Ví dụ 2: Cùng công bố các đường của dải dự báo</h3>
+<p>Hai phần của dải dự báo có thể đến riêng. Mô hình này nhận các phần đã qua kiểm tra định dạng, ghép theo version và chỉ công bố khi cả hai đường có điểm của cùng một version mới hơn. Giả định version là số tăng dần mà nguồn cấp cho một cặp.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> staging = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">let</span> published = { version: <span class="tk-num">9</span>, lower: [<span class="tk-num">1.1</span>], upper: [<span class="tk-num">1.2</span>] };
+
+<span class="tk-kw">function</span> <span class="tk-fn">acceptPart</span>(version, kind, points) {
+  <span class="tk-kw">if</span> (version &lt;= published.version) <span class="tk-kw">return</span>;
+  <span class="tk-kw">const</span> snapshot = staging.<span class="tk-kw">get</span>(version) ?? { version };
+  snapshot[kind] = points;
+  staging.<span class="tk-kw">set</span>(version, snapshot);
+
+  <span class="tk-kw">if</span> (snapshot.lower?.length &amp;&amp; snapshot.upper?.length) {
+    published = snapshot;
+    staging.<span class="tk-kw">delete</span>(version);
+  }
+}
+
+<span class="tk-fn">acceptPart</span>(<span class="tk-num">10</span>, <span class="tk-str">&quot;lower&quot;</span>, [<span class="tk-num">1.05</span>]);
+console.<span class="tk-fn">log</span>(published.version, published.lower[<span class="tk-num">0</span>], published.upper[<span class="tk-num">0</span>]);
+<span class="tk-fn">acceptPart</span>(<span class="tk-num">10</span>, <span class="tk-str">&quot;upper&quot;</span>, []);
+console.<span class="tk-fn">log</span>(published.version, published.lower[<span class="tk-num">0</span>], published.upper[<span class="tk-num">0</span>]);
+<span class="tk-fn">acceptPart</span>(<span class="tk-num">10</span>, <span class="tk-str">&quot;upper&quot;</span>, [<span class="tk-num">1.3</span>]);
+console.<span class="tk-fn">log</span>(published.version, published.lower[<span class="tk-num">0</span>], published.upper[<span class="tk-num">0</span>]);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">9 1.1 1.2
+9 1.1 1.2
+10 1.05 1.3</code></pre></div>
+<p>Sau khi nhận đường dưới của version <code>10</code>, UI vẫn nhận hai đường của version <code>9</code>. Đường trên rỗng cũng giữ nguyên bản công bố. Khi nhận đường trên có điểm, cả dải <code>10</code> được công bố cùng lúc. Đây là bộ đệm minh họa cho một cặp, với <code>kind</code> là <code>lower</code> hoặc <code>upper</code>. Nếu version <code>11</code> đã được công bố rồi version <code>10</code> mới đến đủ, guard sẽ bỏ qua phần đến muộn.</p>
+<p><strong>Lỗi thường gặp</strong> Công bố riêng từng đường khi nhận. Chart có thể lấy đường dưới của phiên bản mới ghép với đường trên của phiên bản cũ.</p>
+<p><strong>Ứng dụng production</strong> Kiểm tra hai đường cùng trục thời gian và đúng thứ tự giá trị trước khi publish. Chốt snapshot bất biến và con trỏ hiện hành trong kho bền vững. Đặt thời hạn dọn các phiên bản còn thiếu phần để staging không tăng mãi.</p>
+<h3 id="vi-du-3-tinh-nang-luc-lay-viec-khi-burst-den-nhanh-hon-worker">Ví dụ 3: Tính năng lực lấy việc khi burst đến nhanh hơn worker</h3>
+<p>Mô hình ở trạng thái ổn định, mỗi slot giữ một tác vụ trong <code>12</code> giây. Giả sử arrival và throughput đều trong khoảng đo, bỏ qua thời gian lấp đầy worker lúc bắt đầu.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> arrivalsPerMinute = <span class="tk-num">120</span>;
+<span class="tk-kw">const</span> secondsPerJob = <span class="tk-num">12</span>;
+<span class="tk-kw">const</span> slots = <span class="tk-num">8</span>;
+<span class="tk-kw">const</span> throughputPerMinute = slots * (<span class="tk-num">60</span> / secondsPerJob);
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;slots for sustained load:&quot;</span>, (arrivalsPerMinute / <span class="tk-num">60</span>) * secondsPerJob);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;jobs per minute with eight slots:&quot;</span>, throughputPerMinute);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;extra backlog in one minute:&quot;</span>, arrivalsPerMinute - throughputPerMinute);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">slots for sustained load: 24
+jobs per minute with eight slots: 40
+extra backlog in one minute: 80</code></pre></div>
+<p>Lấy job/giây nhân số giây mỗi job để ước lượng số slot bận. Với tám slot, mỗi slot xử lý trung bình năm job/phút theo giả định. Trong một phút, số đến trừ số hoàn thành cho mức tăng số job chưa hoàn tất, gồm cả job chờ lẫn job đang chạy. Worker thực tế trống hoặc bị quá giới hạn dependency làm kết quả chênh lệch.</p>
+<p><strong>Lỗi thường gặp</strong> Cấp đúng <code>24</code> slot rồi coi thời gian chờ bằng không. Nếu tải trung bình bằng năng lực trung bình, biến động nhỏ có thể tạo hàng đợi dai dẳng.</p>
+<p><strong>Ứng dụng production</strong> Đo queue wait và service time riêng. Chọn headroom, quota và điểm giảm tải theo thời gian chờ mà người dùng chấp nhận.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Phương án tham khảo</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Trả kết quả trong cùng HTTP request</td><td>Ít trạng thái UI, dễ hiểu đường thành công</td><td>Timeout khi công việc dài, client khó phục hồi nếu mất response</td><td>Có thời hạn xử lý ngắn và ổn định</td></tr><tr><td>Job bền vững và polling có backoff</td><td>Theo dõi được sau khi refresh, chịu được thời gian xử lý biến động</td><td>Thêm trạng thái, retry và tải đọc tiến độ</td><td>Tạo ảnh hoặc xử lý tài liệu kéo dài</td></tr><tr><td>Đọc snapshot đã công bố</td><td>Trả nhanh, các series cùng version</td><td>Cần đánh dấu độ mới và xử lý nguồn cập nhật chậm</td><td>Dashboard chấp nhận dữ liệu trễ có giới hạn</td></tr><tr><td>Gọi nguồn cho từng lượt đọc</td><td>Có thể lấy dữ liệu mới theo hợp đồng upstream</td><td>Latency và lỗi của nguồn lan vào API, tải tăng theo người xem</td><td>Nguồn có hợp đồng và năng lực phù hợp với yêu cầu về độ mới</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Hãy giới thiệu về bản thân bạn.</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">english</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi có sáu năm làm web B2B, chủ yếu cho khách hàng Nhật. Thế mạnh của tôi là frontend, từ Angular và Vue đến React và Next.js. Tôi cũng làm NestJS. Ví dụ ở Smart Hub, tôi xây tính năng tìm sản phẩm bằng ảnh từ phần hiển thị vùng phát hiện đến API phía sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu được cho khoảng một phút, dùng mẫu tự giới thiệu và giữ một ví dụ full stack. <strong>Bẫy follow-up.</strong> Khi người nghe hỏi kỹ hơn về API, chỉ ra một endpoint hoặc hành vi mình trực tiếp làm <code>[điền chi tiết thực tế]</code> trước khi vẽ hệ thống rộng hơn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Bạn bắt đầu một bài system design như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi hỏi ai dùng, họ cần làm gì và điều gì xảy ra nếu xử lý chậm hoặc lỗi. Sau đó tôi ghi vài giả định về tải và chọn luồng quan trọng nhất để vẽ từ UI tới dữ liệu. Khi đi qua một lỗi cụ thể, tôi chỉ ra nhu cầu thay đổi thiết kế nếu có.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ví dụ, với tạo ảnh tôi hỏi có cần lấy lại job sau refresh và người dùng chờ được bao lâu. Hai câu đó giúp chọn mô hình trả kết quả. <strong>Bẫy follow-up.</strong> Khi người phỏng vấn chưa cho số tải, dùng số giả định và nói công thức để họ có thể sửa đầu vào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Yêu cầu chức năng và phi chức năng khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Yêu cầu chức năng nói người dùng làm được gì. Ví dụ, người dùng gửi yêu cầu tạo ảnh và xem trạng thái. Yêu cầu phi chức năng nói hệ thống đáp ứng ở điều kiện nào, ví dụ thời gian trả mã job hoặc số tác vụ có thể nhận trong giờ cao điểm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Viết mục tiêu có đối tượng đo, thời gian và phạm vi. p95 nhận job khác với p95 hoàn thành job và cần hai mốc đo riêng. <strong>Bẫy follow-up.</strong> Nếu đặt mục tiêu dưới tải bình thường, nêu cách ứng xử khi quá tải, chẳng hạn từ chối theo quota và hiển thị tình trạng chờ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Bạn tự hào nhất về dự án nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu chọn Smart Hub, tôi sẽ kể tính năng tìm sản phẩm bằng ảnh. Tôi làm phần Next.js hiển thị kết quả phát hiện dạng polygon và NestJS API. Câu chuyện tôi muốn đi sâu là một quyết định khi nối hai phần đó và cách tôi đã kiểm dữ liệu đi qua đúng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị lý do bạn thực sự chọn dự án, một quyết định có phương án được cân nhắc và cách kiểm <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu được hỏi backend lưu dữ liệu hoặc triển khai thế nào mà bạn không nắm, phân biệt phần tự xác nhận với phần cần xem lại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Từ 600 người đang xem dashboard, ước lượng peak RPS ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cần biết mỗi phiên gọi bao nhiêu request và lặp lại mỗi bao lâu. Nếu mỗi người đọc một lần trong 15 giây, trung bình là 40 RPS. Nếu cùng poll trong một giây, peak có thể lên 600, nên tôi sẽ kiểm tra nhịp gọi và khả năng dồn tải.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tách lần tải đầu, polling và hành động đổi bộ lọc. Nhân mỗi đường với kích cỡ response để ước lượng băng thông rồi so giả định với số đo nếu có. <strong>Bẫy follow-up.</strong> Nếu chart và thiết lập dùng hai endpoint, cần đếm cả hai nhưng chúng có thể chạy ở tần suất khác nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Bạn làm gì khi dashboard tải nhanh nhưng dự báo đã cũ?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hiển thị thời điểm dữ liệu và báo cũ khi quá ngưỡng nghiệp vụ. Sau đó tôi so mốc dữ liệu nguồn, mốc publish và tuổi cache để khoanh vùng đoạn bị trễ. Nếu dữ liệu đã quá cửa sổ an toàn, UI chuyển sang trạng thái không có dữ liệu dùng được.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>ACL vẫn áp khi trả snapshot dự phòng. Đo latency và tuổi dữ liệu riêng vì cache nhanh có thể làm request tốt trong lúc nguồn ngừng cập nhật. <strong>Bẫy follow-up.</strong> ETag giúp phát hiện nội dung đã đổi theo contract. ETag không cho biết thời điểm dự báo còn đủ mới.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao luồng tạo ảnh có thể trả 202 thay vì chờ tới khi xong?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu việc tạo ảnh có thể lâu, tôi lưu job trước rồi trả <code>202</code> với mã và URL trạng thái. Người dùng có thể tải lại trang mà vẫn xem tiến độ. UI chỉ hiển thị ảnh khi trạng thái job báo thành công.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trước khi trả <code>202</code>, thiết kế này yêu cầu lưu job bền vững. Nếu response bị mất, client thử lại cùng key để lấy cùng job. <strong>Bẫy follow-up.</strong> Chỉ gửi <code>202</code> không tự bảo đảm tác vụ có worker nhận hoặc hoàn thành. Cần giám sát backlog, lỗi và thời gian chờ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Nếu worker mất lease rồi vẫn trả kết quả, ai được quyền publish ảnh?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cấp một attempt mới khi giao lại job. Khi ghi kết quả, worker phải chứng minh nó vẫn giữ attempt và lease hiện hành. Worker cũ có thể đã tạo xong ảnh, nhưng ảnh đó không được trỏ vào trạng thái chính nếu điều kiện ghi không còn đúng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ghi kết quả theo ID riêng cho từng attempt. Tại lúc cập nhật job, kiểm trạng thái đang chạy, token attempt khớp và lease còn hiệu lực theo đồng hồ kho dữ liệu. <strong>Bẫy follow-up.</strong> Điều kiện publish ngăn ghi đè kết quả đã chọn. Nếu việc tạo ảnh có chi phí, còn cần giới hạn chạy trùng và quan sát số lần retry.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hãy kể về một lần bạn hướng dẫn thành viên mới.</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mentoring</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi có hướng dẫn thành viên mới ở TPS. Tôi sẽ chọn một lần cụ thể, nói bạn ấy cần tự làm được việc gì, tôi đã hỗ trợ ở bước nào và căn cứ nào cho thấy bạn ấy có thể tự làm tiếp <code>[điền chi tiết thực tế]</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị một thay đổi trong cách hướng dẫn khi bạn nhận thấy người mới vướng, kèm kết quả quan sát được. Ví dụ chỉ dùng prompt «bạn ấy tự giải thích được bước nào?» để tìm dữ kiện thật. <strong>Bẫy follow-up.</strong> Tách việc mình chỉ cho xem khỏi phần họ tự thực hiện sau đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Bạn xử lý bất đồng khi review code thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mentoring</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi review và merge pull request ở TPS. Nếu có bất đồng, tôi sẽ chốt tiêu chí trước, như hành vi hiện tại cần giữ hay lỗi nào cần ngăn. Sau đó tôi đề nghị hai bên đối chiếu bằng code hoặc test và nêu điều kiện để chấp nhận từng phương án.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Để kể một lần thật, điền cụ thể mình nhận xét gì, tác giả phản hồi gì, ai chốt quyết định và PR thay đổi ra sao <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu đó là khác biệt về sở thích viết code, xem quy ước team trước khi giữ yêu cầu sửa hoặc chặn PR.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Nếu được hỏi quy mô vận hành mà bạn chưa từng đo thì trả lời sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">english</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ nói tôi chưa có số đo đó. Tôi có thể nói phần mình đã triển khai và cách đã kiểm tra nó <code>[điền chi tiết thực tế]</code>. Nếu câu hỏi là ước lượng cho thiết kế mới, tôi sẽ nêu các giả định để tính rồi chỉ ra mình cần đo gì để hiệu chỉnh.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu được hỏi latency, làm rõ đang nói thời gian API, thời gian render hay thời gian hoàn thành công việc. Đề xuất lấy p50 và p95 theo luồng từ telemetry. <strong>Bẫy follow-up.</strong> Số người dùng hoặc kết quả kiểm trong môi trường lab chỉ áp dụng đúng môi trường đo.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Worker cũ ghi kết quả sau khi job đã được nhận lại</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">race-condition</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">rest-api</span><span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Worker A đang tạo ảnh thì hết lease. Worker B claim lại, tạo kết quả và lưu. A hoàn thành muộn sau khi B đã publish.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Job thành công nhưng URL đang trỏ ảnh của B bị A ghi đè. Người dùng có thể thấy ảnh thay đổi giữa hai lần poll.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Phép publish chỉ kiểm job ID. A và B dùng cùng ID, còn <code>attempt</code> khác nhau.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block riêng. Fixture bắt đầu sau lúc B đã publish với attempt <code>2</code>. Thử publish attempt <code>1</code> và kiểm URL cuối cùng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu <code>jobId</code>, attempt khi claim và attempt ở đường ghi. Xác nhận hai file ảnh có key riêng và việc đổi kết quả nằm ở con trỏ của job.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture kiểm state, log attempt ID và test tích hợp cho đường claim lại sau hết lease.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm điều kiện attempt vào phép ghi publish ngay tại kho dữ liệu. Ở production còn kiểm trạng thái <code>running</code> và lease chưa hết hạn. Fixture cô lập điều kiện attempt theo đúng ca worker cũ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> job = { id: <span class="tk-str">&quot;J1&quot;</span>, attempt: <span class="tk-num">2</span>, result: <span class="tk-str">&quot;image-b&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">publish</span>(id, attempt, result) {
+  <span class="tk-kw">if</span> (job.id !== id) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  job.result = result;
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">publish</span>(<span class="tk-str">&quot;J1&quot;</span>, <span class="tk-num">1</span>, <span class="tk-str">&quot;image-a&quot;</span>), job.result);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true image-a</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> job = { id: <span class="tk-str">&quot;J1&quot;</span>, attempt: <span class="tk-num">2</span>, result: <span class="tk-str">&quot;image-b&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">publish</span>(id, attempt, result) {
+  <span class="tk-kw">if</span> (job.id !== id || job.attempt !== attempt) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  job.result = result;
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">publish</span>(<span class="tk-str">&quot;J1&quot;</span>, <span class="tk-num">1</span>, <span class="tk-str">&quot;image-a&quot;</span>), job.result);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false image-b</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Điều kiện ghi bảo vệ kết quả được chọn, nhưng thời gian xử lý và file tạm của A vẫn tốn tài nguyên. Cần cân nhắc heartbeat, hạn retry và việc dọn ảnh mất tham chiếu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả thứ tự A hoàn thành trước và sau B khi lease đã được giao lại. Kiểm riêng trường hợp worker báo xong hai lần với cùng attempt.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem worker nào claim lần cuối và ai ghi URL. Trong ví dụ, hai worker có cùng job ID nên worker cũ vẫn ghi đè được. Tôi sẽ lưu attempt và kiểm cả trạng thái lẫn lease trong phép ghi kết quả.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Banner báo cập nhật mới trong khi nguồn dự báo đã ngừng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Nguồn dự báo ngừng cập nhật. API nạp lại cùng một snapshot vào cache sau mỗi lần cache hết hạn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Dashboard báo dữ liệu mới, dù snapshot đang hiển thị có <code>asOf</code> cách hiện tại năm phút và ngưỡng nghiệp vụ là hai phút.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Cờ <code>stale</code> tính từ lúc cache nạp bản ghi. Mốc đó đổi mỗi lần reload dù dữ liệu gốc giữ nguyên.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với đồng hồ giả lập theo giây. Đặt tuổi dữ liệu là <code>300</code> giây và tuổi entry cache là <code>5</code> giây. Hai bản chỉ khác mốc dùng để tính tuổi.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>asOf</code> trong response với thời điểm cache ghi. Lấy một snapshot ID và theo từ nguồn tới API để xem giá trị nào thực sự đổi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network panel, log <code>asOf</code> và <code>snapshotId</code>, biểu đồ tuổi dữ liệu và cache hit rate.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng mốc dữ liệu nguồn theo hợp đồng freshness. Có thể giữ mốc cache để hỗ trợ điều tra riêng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> now = <span class="tk-num">500</span>;
+<span class="tk-kw">const</span> entry = { asOf: <span class="tk-num">200</span>, cachedAt: <span class="tk-num">495</span> };
+<span class="tk-kw">const</span> stale = now - entry.cachedAt &gt; <span class="tk-num">120</span>;
+console.<span class="tk-fn">log</span>(stale ? <span class="tk-str">&quot;stale&quot;</span> : <span class="tk-str">&quot;fresh&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fresh</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> now = <span class="tk-num">500</span>;
+<span class="tk-kw">const</span> entry = { asOf: <span class="tk-num">200</span>, cachedAt: <span class="tk-num">495</span> };
+<span class="tk-kw">const</span> stale = now - entry.asOf &gt; <span class="tk-num">120</span>;
+console.<span class="tk-fn">log</span>(stale ? <span class="tk-str">&quot;stale&quot;</span> : <span class="tk-str">&quot;fresh&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">stale</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đánh giá theo <code>asOf</code> phụ thuộc chất lượng timestamp từ nguồn. Cần quy định độ lệch đồng hồ chấp nhận được và hành vi khi metadata thiếu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Viết test cache nạp lại bản cũ. Đặt cảnh báo tuổi dữ liệu độc lập với tốc độ đọc và tỷ lệ cache hit.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra mốc mà banner dùng. Bản ghi vừa vào cache, nhưng dự báo đã cũ từ trước đó. Tôi tính tuổi từ <code>asOf</code> và theo dõi thời gian publish riêng để biết dữ liệu trễ ở đoạn nào.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Chart biến mất vì request tải thiết lập riêng bị lỗi</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI có mặc định để hiển thị chart. Khi mở cặp tiền, request snapshot thành công, còn endpoint thiết lập của người dùng tạm lỗi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang chặn cả chart, dù dữ liệu dự báo vẫn tải được và có thể hiển thị bằng thiết lập mặc định.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>UI ghép cả hai lời gọi qua <code>Promise.all</code>. Một lỗi từ phần tùy chọn làm promise tổng reject, ngăn đường render đã định.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trên Node.js ở chế độ module. Fixture cho snapshot resolve và thiết lập reject với cùng input.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm tra Network panel để nhìn mã trạng thái của hai request. Dừng ở chỗ ghép kết quả và xem nhánh render đã được gọi chưa.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Test với Promise fixture, Network panel và log phân biệt đường chart với đường settings.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bắt lỗi tải phần tùy chọn tại nơi ghép và dùng thiết lập mặc định. Giữ lỗi của dữ liệu bắt buộc truyền đến nhánh báo lỗi. Trong UI thật, báo nhẹ đang dùng mặc định và ghi telemetry để có thể điều tra.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> readForecast = <span class="tk-kw">async</span> () =&gt; ({ points: <span class="tk-num">24</span> });
+<span class="tk-kw">const</span> readSettings = <span class="tk-kw">async</span> () =&gt; { <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;settings unavailable&quot;</span>); };
+
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">const</span> [forecast, settings] = <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([<span class="tk-fn">readForecast</span>(), <span class="tk-fn">readSettings</span>()]);
+  console.<span class="tk-fn">log</span>(forecast.points, settings.style);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">settings unavailable</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> readForecast = <span class="tk-kw">async</span> () =&gt; ({ points: <span class="tk-num">24</span> });
+<span class="tk-kw">const</span> readSettings = <span class="tk-kw">async</span> () =&gt; { <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;settings unavailable&quot;</span>); };
+
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">const</span> [forecast, settings] = <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([<span class="tk-fn">readForecast</span>(), <span class="tk-fn">readSettings</span>().<span class="tk-kw">catch</span>(() =&gt; ({ style: <span class="tk-str">&quot;default&quot;</span> }))]);
+  console.<span class="tk-fn">log</span>(forecast.points, settings.style);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">24 default</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mặc định chỉ phù hợp khi settings là tùy chọn trình bày. Nếu settings quyết định dữ liệu nào được quyền xem, server cần áp quyền và UI phải dùng đường lỗi tương ứng. Code mẫu còn chờ request settings settle, nên bản thật có thể render chart trước với mặc định nếu hợp đồng cho phép.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hai lỗi riêng: chart lỗi và settings lỗi. Thêm deadline hoặc timeout cho phần tùy chọn để lỗi chậm cũng không chặn phần chính quá thời gian đã chọn.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm từng request thay vì nhìn thông báo lỗi chung. Chart có dữ liệu, chỉ settings bị lỗi. Nếu settings là tùy chọn hiển thị, tôi dùng mặc định với thông báo phù hợp và giữ đường báo lỗi riêng cho dữ liệu dự báo.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Log API và worker mất liên kết sau lần thử lại</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">rest-api</span><span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một job tạo ảnh gặp timeout khi worker xử lý. Người trực dùng correlation ID từ log API để tìm bản ghi lỗi qua lần retry. Phản hồi API có job ID để tra được luồng theo mã công việc.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Log API báo nhận job. Log worker báo lỗi timeout nhưng truy vấn theo correlation ID từ API chỉ trả bản ghi đầu tiên.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Context đi cùng request lúc nhận việc, nhưng payload job lưu cho worker chỉ có <code>jobId</code>. Worker ghi job ID và số attempt, nhưng thiếu correlation ID gốc dùng để tra chung với log request.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy riêng hai block. Fixture tạo payload, rồi lọc cả hai bản ghi bằng correlation ID của lần khởi tạo.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So cấu trúc bản ghi từ API và worker, sau đó kiểm các trường thực sự được lưu khi enqueue. Xác định lần retry dựng payload từ dữ liệu đã lưu hay từ ngữ cảnh request cũ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Log có cấu trúc, test hợp đồng payload và truy vấn theo <code>jobId</code>, attempt và correlation ID.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ correlation ID gốc như metadata của job bên cạnh ID công việc. Context tracing đầy đủ có thể dùng trace propagation với quan hệ phù hợp cho việc async. Mỗi worker attempt vẫn có định danh lần chạy riêng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> request = { correlationId: <span class="tk-str">&quot;C7&quot;</span> };
+<span class="tk-kw">const</span> job = { jobId: <span class="tk-str">&quot;J9&quot;</span> };
+<span class="tk-kw">const</span> events = [
+  { step: <span class="tk-str">&quot;accepted&quot;</span>, jobId: job.jobId, correlationId: request.correlationId },
+  { step: <span class="tk-str">&quot;worker-timeout&quot;</span>, jobId: job.jobId, correlationId: job.correlationId, attempt: <span class="tk-num">2</span> },
+];
+
+console.<span class="tk-fn">log</span>(events.<span class="tk-fn">filter</span>((event) =&gt; event.correlationId === <span class="tk-str">&quot;C7&quot;</span>).<span class="tk-fn">map</span>((event) =&gt; event.step).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">accepted</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> request = { correlationId: <span class="tk-str">&quot;C7&quot;</span> };
+<span class="tk-kw">const</span> job = { jobId: <span class="tk-str">&quot;J9&quot;</span>, correlationId: request.correlationId };
+<span class="tk-kw">const</span> events = [
+  { step: <span class="tk-str">&quot;accepted&quot;</span>, jobId: job.jobId, correlationId: request.correlationId },
+  { step: <span class="tk-str">&quot;worker-timeout&quot;</span>, jobId: job.jobId, correlationId: job.correlationId, attempt: <span class="tk-num">2</span> },
+];
+
+console.<span class="tk-fn">log</span>(events.<span class="tk-fn">filter</span>((event) =&gt; event.correlationId === <span class="tk-str">&quot;C7&quot;</span>).<span class="tk-fn">map</span>((event) =&gt; event.step).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">accepted,worker-timeout</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Thêm dữ liệu truyền qua job cần quy ước sinh ID và schema tương thích với job cũ. ID từng job phù hợp để tra log hoặc trace. Dùng nó làm nhãn metric thường làm cardinality tăng theo lưu lượng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm luồng xuyên qua retry. Xác nhận cả log nhận việc và log của từng attempt tìm được bằng job ID và correlation ID, đồng thời từng attempt vẫn phân biệt được.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tra cả theo job ID và mã đi cùng request. Nếu chỉ API có correlation ID, tôi thêm mã đó vào metadata bền vững của job. Khi worker thử lại, tôi dùng cùng mã để nối log và giữ số attempt để xác định lần nào lỗi.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Frontend Architecture</td><td>Technical Skills + Experience</td><td>Smart Exchange, Smart Hub</td><td>Đề xuất và triển khai kiến trúc frontend, tham gia quyết định kỹ thuật và thư viện.</td><td>Có minh chứng dự án</td><td>Chuẩn bị một quyết định có dữ kiện. Hai bài system design là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API cho thao tác trong approval workflow.</td><td>Có minh chứng dự án</td><td>Kể một contract đã làm. Endpoint dashboard và job là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Mentoring</td><td>Technical Skills + Experience</td><td>TPS Software</td><td>Hướng dẫn thành viên mới trong công việc chung.</td><td>Có minh chứng dự án</td><td>Chuẩn bị một tình huống onboarding đã xảy ra và dấu hiệu tiến bộ quan sát được.</td></tr><tr><td>English (technical documents)</td><td>Languages</td><td>—</td><td>Đọc và viết tài liệu kỹ thuật bằng tiếng Anh.</td><td>Có minh chứng dự án</td><td>Tập phần giới thiệu và cách giải thích contract bằng câu ngắn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Can you tell me a little about yourself?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn giới thiệu đôi nét về bản thân được không?</p></div><div class="en-field"><strong>Answer:</strong> <p>I have six years of experience building B2B web applications. I have worked with Angular, Vue, React, and Next.js. I also build backend features with NestJS.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có sáu năm làm ứng dụng web B2B. Tôi đã làm với Angular, Vue, React và Next.js. Tôi cũng xây tính năng backend bằng NestJS.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>experience /ɪkˈspɪriəns/ kinh nghiệm, feature /ˈfitʃɚ/ tính năng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>I have worked with</code> dùng hiện tại hoàn thành để kể kinh nghiệm đến hiện tại.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What would you ask before drawing the system?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ hỏi gì trước khi vẽ hệ thống?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would ask who uses the system and what they need to do. I would also ask how long they can wait for a result.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ hỏi ai dùng hệ thống và họ cần làm gì. Tôi cũng hỏi họ có thể chờ kết quả bao lâu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>system /ˈsɪstəm/ hệ thống, result /rɪˈzʌlt/ kết quả</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How long + chủ ngữ + động từ</code> trong câu hỏi gián tiếp có thứ tự <code>how long they can wait</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How do you estimate read traffic for a dashboard?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn ước lượng tải đọc của dashboard thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I count the users who are active at the same time. Then I estimate how often each user sends a request. I also check what happens if many users send requests at once.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi đếm người dùng hoạt động đồng thời. Sau đó tôi ước lượng mỗi người gửi yêu cầu thường xuyên thế nào. Tôi cũng kiểm tra điều xảy ra nếu nhiều người gửi cùng lúc.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>estimate /ˈɛstəˌmeɪt/ ước lượng, traffic /ˈtræfɪk/ lưu lượng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Who are active</code> là mệnh đề quan hệ bổ nghĩa cho <code>the users</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How can users find their image job after a page reload?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Người dùng tìm lại job tạo ảnh sau khi tải lại trang thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The server can save the job and return a job ID. The page can keep that ID in its URL. After a reload, it can use the ID to get the current status.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Server có thể lưu job và trả mã job. Trang có thể giữ mã đó trong URL. Sau khi tải lại, trang dùng mã để lấy trạng thái hiện tại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>save /seɪv/ lưu, status /ˈstætəs/ trạng thái</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Use something to do something</code> diễn tả dùng một thứ để làm một việc.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you show that a forecast is out of date?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ hiển thị dự báo đã cũ như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would show the time of the forecast. If the data is older than the limit, I would mark it as out of date.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ hiển thị thời điểm của dự báo. Nếu dữ liệu cũ quá ngưỡng, tôi sẽ đánh dấu là đã cũ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>forecast /ˈfɔrˌkæst/ dự báo, limit /ˈlɪmət/ ngưỡng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Older than</code> là cấu trúc so sánh hơn.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How do you know if a new team member can work on their own?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn biết thành viên mới đã có thể tự làm việc bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would ask them to explain the steps in their own words. Then I would let them try a small task and review what they did.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ đề nghị họ giải thích các bước theo cách hiểu của mình. Sau đó tôi cho họ thử một việc nhỏ và xem lại phần họ đã làm.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>explain /ɪkˈspleɪn/ giải thích, review /rɪˈvju/ xem lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>On their own</code> diễn tả việc tự làm. <code>In their own words</code> nói về cách diễn đạt của chính họ.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">What would you say if you did not know the production traffic?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ nói gì nếu chưa biết tải thực tế của hệ thống?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would say that I do not have that number. I can explain what I built. For a design question, I can state my assumptions and estimate the traffic from those numbers.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ nói mình chưa có số liệu đó. Tôi có thể giải thích phần mình đã xây dựng. Với câu hỏi thiết kế, tôi có thể nêu giả định và ước lượng tải từ những con số đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>assume /əˈsum/ giả định, number /ˈnʌmbɚ/ con số</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>What I built</code> làm tân ngữ cho <code>explain</code> và diễn tả phần đã thực hiện.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>System design đi qua yêu cầu, ước lượng, API, dữ liệu, thành phần, lỗi và observability. Đi hết một đường thành công rồi thử một lỗi để thấy cần cam kết gì ở client và server.</li><li>Project presentation kể domain, vai trò, quyết định và cách kiểm chứng. Behavioral kể tình huống thật bằng S, T, A, R. Điền dữ kiện và ranh giới trách nhiệm trước khi luyện nói.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Dashboard công bố snapshot nhất quán theo cặp và version, trả <code>asOf</code> để UI hiển thị độ mới. Thiết lập cá nhân có phạm vi và đường ghi riêng.</li><li>Tạo ảnh lưu job trước khi trả <code>202</code>, nhìn lại bằng job ID và dedup yêu cầu gửi lại theo key. Worker claim bằng lease và attempt, kết quả chỉ publish qua phép ghi có điều kiện.</li><li>RPS đọc xấp xỉ người đang hoạt động nhân tần suất mỗi người. Slot bận trung bình xấp xỉ job/giây nhân giây/job trong điều kiện ổn định.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng số giả định như số vận hành CV. Kể kiến trúc tham khảo như mô tả hệ thống dự án.</li><li>Để cache làm mới timestamp của dữ liệu nguồn. Dùng chung quyền và phạm vi cache giữa snapshot và thiết lập cá nhân.</li><li>Dùng <code>202</code> nhưng thiếu đường tra trạng thái. Retry tạo job mới hoặc cho worker cũ ghi lên kết quả sau khi đã giao lại job.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đo tuổi dữ liệu độc lập với latency, kiểm burst riêng với tải trung bình và đặt giới hạn theo cửa sổ tải chấp nhận được.</li><li>Đo queue wait, service time và số lần retry. Dùng correlation ID cho log, theo dõi vòng đời theo job và attempt.</li><li>Tập nói phần giới thiệu trong 60–90 giây. Chuẩn bị một câu chuyện có kết quả quan sát được và một câu trả lời khi chưa có số liệu.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>requirements</code>, <code>peak RPS</code>, <code>freshness</code>, <code>snapshot</code>, <code>202 Accepted</code>, <code>idempotency key</code>, <code>lease</code>, <code>observability</code>, <code>STAR</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu một tổ chức cần bộ dự báo riêng, khóa dữ liệu, cache và ước lượng lưu trữ đổi cụ thể ra sao?</li><li>Nếu thời gian tạo ảnh p95 gấp nhiều lần trung bình, bạn sẽ chọn phép đo và điều kiện từ chối tải nào trước khi đổi số worker?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 11.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="11.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 11: Project Interview &amp; System Design</span>
+              <span data-part-progress-text="11">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="11" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">11.5 — Project Interview: Attainia và Kardsys</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <span class="pager-card is-disabled"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">Không có</span></span>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

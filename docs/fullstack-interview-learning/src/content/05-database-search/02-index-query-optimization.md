@@ -105,6 +105,12 @@ SELECT n, n % 100, CASE WHEN n % 3 = 0 THEN 'closed' ELSE 'open' END,
 FROM generate_series(1, 50000) AS g(n);
 ANALYZE feed;
 
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id FROM feed
+WHERE team_id = 7 AND status = 'open'
+  AND created_at >= TIMESTAMPTZ '2026-01-01 00:00+00'
+ORDER BY created_at DESC, id DESC LIMIT 3;
+
 CREATE INDEX feed_lookup_idx ON feed (team_id, status, created_at DESC, id DESC);
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id FROM feed
@@ -113,7 +119,7 @@ WHERE team_id = 7 AND status = 'open'
 ORDER BY created_at DESC, id DESC LIMIT 3;
 ```
 
-Chạy riêng SELECT để thấy `49907, 49807, 49607` theo thứ tự. Để đo mốc trước khi thêm index, chạy EXPLAIN sau ANALYZE rồi mới tạo index và đo lại. Plan trước phải quét bảng vì chưa có index. Sau khi tạo, tìm đường truy cập có thứ tự dưới node Limit và kiểm tra Sort có còn xuất hiện hay không. Hai cột đầu cố định nhóm khóa, cột thời gian cùng ID duy trì thứ tự trong nhóm.
+Chạy riêng SELECT để thấy `49907, 49807, 49607` theo thứ tự. Lần EXPLAIN đầu phải quét bảng vì chưa có index. Sau khi tạo, tìm đường truy cập có thứ tự dưới node Limit và kiểm tra Sort có còn xuất hiện hay không. Hai cột đầu cố định nhóm khóa, cột thời gian cùng ID duy trì thứ tự trong nhóm.
 
 **Lỗi thường gặp** Chọn `(created_at, team_id, status)` chỉ vì thời gian có nhiều giá trị khác nhau. Với query này, khoảng thời gian rộng có thể xen nhiều đội và trạng thái.
 
@@ -142,7 +148,7 @@ SELECT riêng trả `label-24` trước cập nhật và `changed` sau cập nh�
 
 ### Ví dụ 3: Đo UPDATE và quan sát thay đổi trước ROLLBACK
 
-Đếm số điểm trong bảng tạm trước khi sửa, ngay sau khi chạy EXPLAIN và sau rollback.
+Đếm số điểm trong bảng tạm trước khi sửa, ngay sau khi chạy EXPLAIN và sau rollback. Gửi từng statement trong `psql` với autocommit mặc định để phần tạo và nạp bảng đã commit trước `BEGIN`.
 
 ```sql
 CREATE TEMP TABLE measure_score (id integer PRIMARY KEY, score integer NOT NULL);

@@ -59,12 +59,12 @@ Tạo index đích với mapping, analyzer, setting và quyền đã kiểm. `_r
 |---|---|---|
 | 1. Cố định ranh giới | Chọn snapshot gắn với mốc log. Nếu tạm dừng ghi, đợi các ghi đang chạy hoàn tất và refresh nguồn trước khi `_reindex` | Biết sự kiện nào nằm trong bản nạp đầu và sự kiện nào phải phát lại |
 | 2. Backfill | Đọc document, chuyển kiểu nếu cần, ghi bằng ID nghiệp vụ ổn định. Mapping đích dựng postings hoặc chỉ mục vector mới | Ghi nhận lỗi từng item, kiểm dữ liệu nguồn còn đủ để dựng lại |
-| 3. Bắt kịp thay đổi | Áp các sự kiện sau mốc, kể cả delete. Tôn trọng thứ tự theo ID hoặc dùng version nguồn để chặn bản cũ | Độ trễ cập nhật đã đạt ngưỡng để chuyển. Sau lần chặn ghi cuối, đích đã áp tới mốc cuối |
+| 3. Bắt kịp thay đổi | Áp các sự kiện sau mốc, kể cả delete. Tôn trọng thứ tự theo ID hoặc dùng version nguồn và giữ dấu xóa đủ lâu để chặn bản cũ | Độ trễ cập nhật đã đạt ngưỡng để chuyển. Sau lần chặn ghi cuối, đích đã áp tới mốc cuối |
 | 4. Kiểm đích | Đợi search visibility rồi đối chiếu khóa, giá trị, query, quyền và tải | Tài khoản ứng dụng đọc đúng tài liệu, lỗi từng item đã xử lý |
 | 5. Cutover | Đổi alias nội bộ hoặc chuyển client và endpoint qua đích | Theo dõi traffic đọc lẫn ghi thực, các request đang chạy và mốc dữ liệu cuối |
 | 6. Cửa sổ rollback | Giữ môi trường cũ cùng khả năng bắt kịp các ghi mới hoặc rebuild | Xác nhận dữ liệu cũ đủ mới trước khi phục vụ lại |
 
-Ở Elasticsearch 8.19, `_reindex` lấy view của nguồn lúc bắt đầu, không tiếp tục theo các lần ghi mới. Đích mặc định dùng version nội bộ và có thể ghi đè cùng ID. `op_type: "create"` chỉ tạo ID còn thiếu, document đã có gây version conflict. `conflicts: "proceed"` chỉ đổi cách xử lý version conflict. Vẫn phải đọc `failures`, `version_conflicts` và các counter liên quan. Với remote reindex, cấu hình quyền, host được phép kết nối, TLS và batch phù hợp. Giữ giới hạn tải hoặc throttle để tránh làm nghẽn luồng đang phục vụ. [Elastic 8.19, Reindex API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-reindex.html)
+Ở Elasticsearch 8.19, `_reindex` với một slice đọc snapshot tìm kiếm tại lúc bắt đầu. Khi chia nhiều slice, mỗi slice lấy snapshot riêng ở thời điểm gần nhau. `_reindex` không tiếp tục theo các lần ghi mới. Đích mặc định dùng version nội bộ và có thể ghi đè cùng ID. `op_type: "create"` chỉ tạo ID còn thiếu, document đã có gây version conflict. `conflicts: "proceed"` chỉ đổi cách xử lý version conflict. Vẫn phải đọc `failures`, `version_conflicts` và các counter liên quan. Với remote reindex, cấu hình quyền, host được phép kết nối, TLS và batch phù hợp. Giữ giới hạn tải hoặc throttle để tránh làm nghẽn luồng đang phục vụ. [Elastic 8.19, Reindex API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-reindex.html)
 
 Deep paging với `from+size` buộc mỗi shard giữ đủ ứng viên cho cả phần bỏ qua. Ví dụ `from=9000, size=100` có thể yêu cầu mỗi shard thu tới 9100 hit trước khi node điều phối gộp kết quả. Elasticsearch mặc định giới hạn cửa sổ ở 10.000. `search_after` bắt đầu sau tuple sort của hit cuối. PIT giữ view qua nhiều request và Elasticsearch thêm `_shard_doc` làm tiebreaker trong PIT. Giữ nguyên query và sort, chuyển tiếp toàn bộ `hit.sort` và dùng PIT ID mới nhất mà response trả. Đóng PIT khi xong. PIT sống lâu có thể giữ segment và tăng tài nguyên cho cluster. [Elastic 8.19, paginate search results](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/paginate-search-results.html)
 
@@ -188,7 +188,7 @@ PUT /study-55-catalog/_doc/B8?refresh=true
 {"sku":"S-008"}
 ```
 
-Đoạn JS sau mở PIT, đọc hết các trang và đóng PIT trên Node.js 22. Nó dùng `fetch` và các biến `ES_URL` (URL gốc HTTPS có CA được Node tin cậy) và `ES_API_KEY` (API key ở dạng encoded có quyền đọc index) của môi trường học. Chạy sau khi hai document của fixture đã được ghi. Mỗi lần lặp chỉ lấy một document để thấy rõ cursor.
+Đoạn JS sau mở PIT, đọc hết các trang và đóng PIT trên Node.js 22. Nó dùng `fetch` và các biến `ES_URL` (URL gốc HTTPS có CA được Node tin cậy) và `ES_API_KEY` (API key ở dạng encoded có quyền `read` cho các index mà alias trỏ tới) của môi trường học. Chạy sau khi hai document của fixture đã được ghi. Mỗi lần lặp chỉ lấy một document để thấy rõ cursor.
 
 ```js
 const { ES_URL, ES_API_KEY } = process.env;
@@ -424,7 +424,7 @@ Tra ID `B8` tại snapshot, log và cả hai index. So mốc sự kiện cuối 
 Fixture replay, log theo ID và vị trí sự kiện, mục kết quả Bulk và `_count` hoặc truy vấn theo nhóm ID để đối soát.
 
 #### Solution
-Xử lý sự kiện `delete` bằng thao tác xóa theo cùng ID. Chỉ xác nhận mốc bắt kịp sau khi đích đã áp thành công các thao tác trước mốc.
+Xử lý sự kiện `delete` bằng thao tác xóa theo cùng ID và cùng routing nếu index dùng custom routing. Chỉ xác nhận mốc bắt kịp sau khi đích đã áp thành công các thao tác trước mốc.
 
 #### Code Before
 ```js run
@@ -460,7 +460,7 @@ A7=new chair
 ```
 
 #### Trade-off
-Phát lại delete đòi hỏi nguồn lưu được sự kiện xóa hoặc dấu xóa tới hết khoảng chuyển. Nếu nguồn chỉ có snapshot, có thể chọn cửa sổ tạm dừng ghi để rebuild và kiểm tập ID cuối.
+Phát lại delete đòi hỏi nguồn lưu được sự kiện xóa hoặc dấu xóa tới hết khoảng chuyển. Nếu chặn ghi cũ bằng external versioning của Elasticsearch 8.19, version của document đã xóa chỉ được giữ theo `index.gc_deletes` (mặc định 60 giây). Muốn chống ghi cũ sau khoảng đó, giữ dấu xóa bền vững hoặc bảo đảm thứ tự replay. Nếu nguồn chỉ có snapshot, có thể chọn cửa sổ tạm dừng ghi để rebuild và kiểm tập ID cuối. [Elastic 8.19, Delete API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-delete.html)
 
 #### Prevention
 Tạo fixture có update và delete xảy ra sau mốc snapshot. Chạy cả trường hợp phát lại một sự kiện đã xử lý và kiểm ID xóa không xuất hiện lại do bản ghi cũ.
@@ -517,7 +517,7 @@ Tôi sẽ thử lại nguyên payload trên cluster đích để tách lỗi que
 > group: data-consistency | tech: elasticsearch | priority: P0 | project: -
 
 #### Scenario
-Case minh họa: API duyệt theo `updated_at` và ID phân định. Khi đóng gói cursor, một mapper chỉ giữ thời điểm của hit cuối.
+Case minh họa: API duyệt theo `updated_at` và trường `keyword` duy nhất có doc values để phân định. Trong Elasticsearch 8.19, mặc định không thể dùng `_id` trực tiếp để sort. [Elastic 8.19, Migrating to 8.0](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/migrating-8.0.html) Khi đóng gói cursor, một mapper chỉ giữ thời điểm của hit cuối.
 
 #### Symptom
 Trang đầu trả `A`. Trang hai nhảy thẳng sang `C` và bỏ qua `B` có cùng thời điểm với `A`.

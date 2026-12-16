@@ -62,8 +62,8 @@ Với SQL, driver gửi giá trị qua bind parameters. Identifier và hướng 
 | 3. Trả quyết định CORS | Server | Origin được phép, method/header cần thiết và credentials theo hợp đồng |
 | 4. Gửi request chính | Browser | Cookie còn tùy credentials mode, scope, SameSite và policy browser |
 | 5. Xử lý thao tác | API | Kiểm authentication, authorization, CSRF nếu dùng credential tự động, và validate input |
-| 6. Cho script đọc | Browser | Kiểm CORS trên response chính; server có thể đã xử lý ở bước trước |
-| 7. Ghi dữ liệu và log | API, DB | Bind giá trị vào SQL, dùng quyền tối thiểu và không ghi credential |
+| 6. Ghi dữ liệu và log | API, DB | Bind giá trị vào SQL, dùng quyền tối thiểu và không ghi credential |
+| 7. Cho script đọc | Browser | Kiểm CORS trên response chính sau khi API có thể đã ghi dữ liệu |
 
 Preflight CORS thông thường không gửi cookie cross-origin. Vì vậy lớp xử lý OPTIONS cần trả policy CORS phù hợp trước yêu cầu session của request chính. Nếu preflight bị từ chối, browser không gửi request chính phụ thuộc preflight đó. Nếu request không cần preflight, việc thiếu header CORS trên response thường làm Fetch báo lỗi cho script sau khi request đã đi. Khi phản hồi origin động từ allowlist, thêm `Vary: Origin` để cache xét đúng biến thể. [Fetch Standard, CORS-preflight fetch](https://fetch.spec.whatwg.org/#cors-preflight-fetch)
 
@@ -293,6 +293,7 @@ Dùng `textContent` tại đúng sink. Giữ nguyên dữ liệu nhãn.
 ```js
 const node = document.createElement("span");
 node.innerHTML = "Ký hiệu <b>mẫu</b>";
+document.body.append(node);
 console.log(node.textContent, node.childElementCount);
 ```
 
@@ -300,6 +301,7 @@ console.log(node.textContent, node.childElementCount);
 ```js
 const node = document.createElement("span");
 node.textContent = "Ký hiệu <b>mẫu</b>";
+document.body.append(node);
 console.log(node.textContent, node.childElementCount);
 ```
 
@@ -423,7 +425,7 @@ Test phát hiện sentinel của secret xuất hiện trong log khởi động.
 Lệnh log serialize cả config, gồm trường credential cần giới hạn quyền đọc.
 
 #### Reproduction
-Chạy hai phiên bản với marker giả. Test log kiểm sự hiện diện của trường `apiKey` thay vì in giá trị trong output.
+Chạy hai phiên bản với marker giả. Test kiểm marker có xuất hiện trong log và chỉ in kết quả boolean.
 
 #### Debugging
 Lần đường đi của trường credential từ config loader tới logger và các đầu nhận telemetry.
@@ -438,7 +440,7 @@ Chỉ ghi tên môi trường cần cho chẩn đoán. Secret vẫn tồn tại 
 ```js run
 const config = { environment: "test", apiKey: "fixture-marker" };
 const startupLog = JSON.stringify(config);
-console.log(startupLog.includes("apiKey"));
+console.log(startupLog.includes(config.apiKey));
 ```
 ```output
 true
@@ -448,7 +450,7 @@ true
 ```js run
 const config = { environment: "test", apiKey: "fixture-marker" };
 const startupLog = JSON.stringify({ environment: config.environment });
-console.log(startupLog.includes("apiKey"));
+console.log(startupLog.includes(config.apiKey));
 ```
 ```output
 false

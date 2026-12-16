@@ -68,9 +68,9 @@ Với một ảnh LCP cần tải qua mạng, hãy căn các mốc trên cùng t
 
 Khi ứng viên là khối chữ không có resource LCP riêng, tập trung TTFB và khoảng trước khi khối chữ được render. Khi tài nguyên được preload trước cả khi có byte HTML, các mốc có thể chồng lên nhau. Dùng breakdown của công cụ với cùng một quy ước, tránh tự cộng trùng phần thời gian. [Optimize LCP](https://web.dev/articles/optimize-lcp)
 
-Với Event Timing, `processingStart - startTime` là input delay của entry. `processingEnd - processingStart` là thời gian xử lý event. Phần còn lại của `duration` xấp xỉ presentation delay vì duration được lượng tử hóa theo mốc 8 ms. Một thao tác có thể sinh nhiều event cùng `interactionId`. Giá trị độ trễ của thao tác lấy duration lớn nhất trong nhóm. Với ít hơn 50 tương tác, INP thường lấy tương tác chậm nhất. Với mỗi 50 tương tác, bỏ qua một tương tác chậm nhất khi chọn giá trị đại diện. Đây là bước trong từng lượt xem, trước khi tính phân vị giữa các lượt. [Interaction to Next Paint](https://web.dev/articles/inp), [Event Timing](https://w3c.github.io/event-timing/)
+Với Event Timing, `processingStart - startTime` là input delay của entry. `processingEnd - processingStart` là thời gian xử lý event. Phần còn lại của `duration` xấp xỉ presentation delay của entry vì duration được lượng tử hóa theo mốc 8 ms. Khi phân tích ba pha của thao tác, xét các entry thuộc cùng frame để tránh tính thời gian xử lý của event kế tiếp vào presentation delay. Một thao tác có thể sinh nhiều event cùng `interactionId`. Giá trị độ trễ của thao tác lấy duration lớn nhất trong nhóm. Với ít hơn 50 tương tác, INP thường lấy tương tác chậm nhất. Với mỗi 50 tương tác, bỏ qua một tương tác chậm nhất khi chọn giá trị đại diện. Đây là bước trong từng lượt xem, trước khi tính phân vị giữa các lượt. [Interaction to Next Paint](https://web.dev/articles/inp), [Event Timing](https://w3c.github.io/event-timing/), [Optimize INP](https://web.dev/articles/optimize-inp)
 
-CLS tính điểm mỗi shift bằng impact fraction nhân distance fraction. Impact fraction dựa trên diện tích hợp vùng hộp bị tác động trong viewport. Distance fraction dùng quãng dịch chuyển lớn nhất theo trục tương ứng chia cho kích thước lớn hơn của viewport. Gom các shift hợp lệ có khoảng cách liên tiếp dưới 1 giây, trong một cửa sổ kéo dài tối đa 5 giây. Giữ điểm của cửa sổ cao nhất. [Cumulative Layout Shift](https://web.dev/articles/cls)
+CLS tính điểm mỗi shift bằng impact fraction nhân distance fraction. Impact fraction là phần diện tích viewport nằm trong hợp các vùng nhìn thấy trước và sau của các phần tử dịch chuyển. Distance fraction lấy độ dịch chuyển tuyệt đối lớn nhất theo một trong hai trục, chia cho cạnh dài hơn của viewport và giới hạn ở 1. Các shift trong cùng cửa sổ cách shift liền trước dưới 1 giây và cách shift đầu tiên dưới 5 giây. Giữ điểm của cửa sổ cao nhất. [Cumulative Layout Shift](https://web.dev/articles/cls), [Layout Instability API, Layout Shift Value](https://wicg.github.io/layout-instability/#sec-layout-shift-value)
 
 ### Mô hình đơn giản hóa và implementation thực tế
 
@@ -194,7 +194,7 @@ Console sẽ có entry `click` với một ID và duration phụ thuộc lần c
 
 **Ngắn:** LCP cho biết nội dung lớn nhất đủ điều kiện trong viewport xuất hiện khi nào, tính từ đầu điều hướng. Tôi sẽ mở trace xem phần tử nào được chọn cuối cùng trước khi tìm cách sửa.
 
-**Sâu:** Trình duyệt có thể ghi nhiều ứng viên khi nội dung lớn dần xuất hiện. Đổi kích thước nội dung hoặc kích thước viewport có thể chuyển ứng viên sang phần tử khác. **Bẫy follow-up.** FCP chỉ cần nội dung đầu tiên đủ điều kiện, nên dòng chữ nhỏ có thể hiện rất sớm trong khi ảnh chính làm LCP vẫn trễ.
+**Sâu:** Trình duyệt có thể ghi ứng viên mới khi phần tử đủ điều kiện lớn hơn được vẽ. Khi xét diện tích, trình duyệt dùng kích thước và vị trí trong viewport lúc phần tử được vẽ lần đầu. Việc đổi kích thước hoặc vị trí của phần tử đã vẽ không tự sinh ứng viên mới. **Bẫy follow-up.** FCP chỉ cần nội dung đầu tiên đủ điều kiện, nên dòng chữ nhỏ có thể hiện rất sớm trong khi ảnh chính làm LCP vẫn trễ.
 
 ### Q: INP là gì?
 > type: fundamental | difficulty: middle | priority: P1 | skills: lighthouse | project: -
@@ -324,7 +324,7 @@ Nếu heading đã có trong HTML nhưng LCP vẫn trễ, tôi sẽ xem lúc nà
 Case minh họa: Người dùng bấm tính báo cáo, trang đổi trạng thái ngay rồi chạy một phép tính CPU thuần.
 
 #### Symptom
-Nhãn «Đang tính» chỉ xuất hiện rất ngắn hoặc không thấy được. Trace cho thấy click mất nhiều thời gian trong script.
+Nhãn «Đang tính» bị thay bằng kết quả trong cùng task nên không xuất hiện ở frame nào. Trace cho thấy click mất nhiều thời gian trong script.
 
 #### Root Cause
 Đoạn tính chạy đồng bộ trên main thread ngay sau lần ghi trạng thái. Browser không có cơ hội trình bày frame trong lúc task đó đang chạy.
@@ -395,7 +395,11 @@ self.onmessage = () => self.postMessage(calculate());
   }
   const worker = new Worker("./report-worker.js", { type: "module" });
   worker.onmessage = (event) => showResult(event.data);
-  worker.onerror = () => showResult("Không tính được báo cáo");
+  worker.onerror = () => {
+    worker.terminate();
+    result.textContent = "Không tính được báo cáo. Hãy tải lại trang để thử lại.";
+    button.disabled = true;
+  };
   button.onclick = () => {
     button.disabled = true;
     result.textContent = "Đang tính…";
@@ -496,7 +500,7 @@ In start và last timestamp của mỗi cụm. Kiểm hai biên 1 giây giữa c
 Node.js và trace Layout Shifts để đối chiếu timestamp của fixture khi chuyển sang trình duyệt.
 
 #### Solution
-Reset cửa sổ khi một trong hai giới hạn bị vượt theo điều kiện của phép đo. Giữ điểm cực đại để trả về.
+Reset cửa sổ khi entry cách entry trước ít nhất 1.000 ms hoặc cách entry đầu của cụm ít nhất 5.000 ms. Giữ điểm cực đại để trả về.
 
 #### Code Before
 ```js run

@@ -28,7 +28,7 @@ Khi một endpoint đọc file chậm, điều gì đang chờ trong libuv và �
 
 ### WHAT: Một lượt đọc file đi qua những thành phần nào
 
-V8 phân tích và thực thi JavaScript. Ignition diễn giải bytecode, còn các tầng JIT có thể biên dịch mã đang chạy dựa trên thông tin thu được lúc thực thi. V8 cũng quản lý heap và garbage collection. Node cung cấp API như `fs.readFile` và các binding native để nối lời gọi JS với công việc bên dưới. Với file thông thường, libuv giao các thao tác filesystem bất đồng bộ cho pool rồi chuyển hoàn thành về loop đã gửi yêu cầu. Callback JavaScript chạy trên luồng của loop đó. [V8, Maglev](https://v8.dev/blog/maglev), [libuv, Design overview](https://docs.libuv.org/en/v1.x/design.html)
+V8 phân tích và thực thi JavaScript. Ignition diễn giải bytecode, còn các tầng JIT có thể biên dịch mã đang chạy dựa trên thông tin thu được lúc thực thi. V8 cũng quản lý heap và garbage collection. Node cung cấp API như `fs.readFile` và các binding native để nối lời gọi JS với công việc bên dưới. Với file thông thường, libuv thường giao các thao tác filesystem bất đồng bộ cho pool rồi chuyển hoàn thành về loop đã gửi yêu cầu. Callback JavaScript chạy trên luồng của loop đó. [V8, Maglev](https://v8.dev/blog/maglev), [libuv, Design overview](https://docs.libuv.org/en/v1.x/design.html)
 
 ### WHY: Cùng là chờ nhưng nghẽn ở ba chỗ khác nhau
 
@@ -36,7 +36,7 @@ Một phép parse JSON lớn giữ luồng JS đang chạy. Trong lúc đó, cal
 
 ### HOW: Phân loại theo API cụ thể
 
-Async filesystem dùng pool, với ngoại lệ như cơ chế theo dõi của `fs.watch` dựa trên cơ chế của hệ điều hành khi được hỗ trợ. Các API như `crypto.pbkdf2`, `crypto.scrypt`, `crypto.randomBytes` có callback, zlib bất đồng bộ và `dns.lookup` cũng dùng pool. `dns.lookup` gọi cơ chế phân giải của hệ điều hành qua `getaddrinfo`. `dns.resolve*` thực hiện truy vấn DNS qua mạng và có thể cho kết quả khác khi hệ điều hành có cấu hình như file hosts. Đọc và ghi socket TCP/UDP dùng thông báo I/O từ kernel, chẳng hạn epoll trên Linux hay IOCP trên Windows. Một lần mở kết nối bằng hostname vẫn có thể cần bước lookup dùng pool. [Node.js, CLI](https://nodejs.org/docs/latest-v22.x/api/cli.html#uv_threadpool_sizesize), [Node.js, DNS implementation considerations](https://nodejs.org/docs/latest-v22.x/api/dns.html#implementation-considerations), [libuv, Design overview](https://docs.libuv.org/en/v1.x/design.html)
+Async filesystem thường dùng pool. `fs.watch` dùng cơ chế theo dõi của hệ điều hành khi được hỗ trợ. Trên Linux, một số thao tác file có thể đi qua `io_uring` tùy phiên bản, cấu hình và kernel. Từ libuv 1.49.0, mặc định quay lại dùng pool. Các API như `crypto.pbkdf2`, `crypto.scrypt`, `crypto.randomBytes` có callback, zlib bất đồng bộ và `dns.lookup` cũng dùng pool. `dns.lookup` gọi cơ chế phân giải của hệ điều hành qua `getaddrinfo`. `dns.resolve*` thực hiện truy vấn DNS qua mạng và có thể cho kết quả khác khi hệ điều hành có cấu hình như file hosts. Đọc và ghi socket TCP/UDP dùng thông báo I/O từ kernel, chẳng hạn epoll trên Linux hay IOCP trên Windows. Một lần mở kết nối bằng hostname vẫn có thể cần bước lookup dùng pool. [Node.js, CLI](https://nodejs.org/docs/latest-v22.x/api/cli.html#uv_threadpool_sizesize), [Node.js, DNS implementation considerations](https://nodejs.org/docs/latest-v22.x/api/dns.html#implementation-considerations), [libuv, Design overview](https://docs.libuv.org/en/v1.x/design.html), [libuv, File system operations](https://docs.libuv.org/en/v1.x/fs.html)
 
 ### Khi nào dùng, khi nào không
 
@@ -50,7 +50,7 @@ Dùng API bất đồng bộ trong đường xử lý request. Một script kh�
 
 ## internals
 
-Đọc bảng như một vòng quay trong trạng thái loop đang chạy, bắt đầu ở nơi thuận tiện để thấy vị trí của `check`. Từ libuv 1.45.0 (Node.js 20), trong mỗi vòng timers được xử lý sau poll. libuv vẫn có lượt chạy timer tương thích trước khi vào vòng lặp với chế độ `UV_RUN_DEFAULT`. [Node.js, The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick), [libuv, Design overview](https://docs.libuv.org/en/v1.x/design.html)
+Đọc bảng như một vòng quay trong trạng thái loop đang chạy, bắt đầu ở nơi thuận tiện để thấy vị trí của `check`. Từ libuv 1.45.0 (có trong Node.js từ 20.3.0), trong mỗi vòng timers được xử lý sau poll. libuv vẫn có lượt chạy timer tương thích trước khi vào vòng lặp với chế độ `UV_RUN_DEFAULT`. [Node.js, The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick), [Node.js 20.3.0](https://nodejs.org/en/blog/release/v20.3.0), [libuv, `uv_run`](https://github.com/libuv/libuv/blob/v1.45.0/src/unix/core.c#L388-L438)
 
 | Bước | Công việc | Dấu hiệu |
 |---|---|---|
@@ -180,7 +180,7 @@ Timer mặc định giữ loop sống. `unref` bỏ yêu cầu đó nhưng giữ
 ### Q: Node.js có đơn luồng không?
 > type: fundamental | difficulty: junior | priority: P1 | skills: nodejs | project: -
 
-**Ngắn:** JavaScript của một môi trường Node thường chạy trên một luồng. Process vẫn có các luồng của V8 và libuv. Ví dụ đọc file async dùng pool, rồi callback về luồng JavaScript của bên đã gọi.
+**Ngắn:** JavaScript của một môi trường Node thường chạy trên một luồng. Process vẫn có các luồng của V8 và libuv. Ví dụ đọc file async thường dùng pool, rồi callback về luồng JavaScript của bên đã gọi.
 
 **Sâu:** Mỗi Worker do ứng dụng tạo có môi trường JS và loop riêng, nhưng pool native của libuv dùng chung trong process. **Bẫy follow-up.** Một luồng JS vẫn có race về thứ tự logic khi hai request xen nhau qua điểm `await`. Thực thi từng callback lần lượt không khóa trọn cả request.
 
@@ -215,7 +215,7 @@ Timer mặc định giữ loop sống. `unref` bỏ yêu cầu đó nhưng giữ
 ### Q: API nào dùng thread pool của Node.js?
 > type: practical | difficulty: middle | priority: P1 | skills: nodejs | project: -
 
-**Ngắn:** Tôi sẽ kể theo API cụ thể. Đọc file async, `pbkdf2` async, zlib async và `dns.lookup` dùng pool. Với socket đã kết nối, loop nhận thông báo I/O từ kernel.
+**Ngắn:** Tôi sẽ kể theo API cụ thể. `pbkdf2` async, zlib async và `dns.lookup` dùng pool. Đọc file async thường cũng dùng pool. Với socket đã kết nối, loop nhận thông báo I/O từ kernel.
 
 **Sâu:** Với kết nối theo hostname, cần tách bước phân giải tên theo cấu hình OS khỏi đọc hoặc ghi socket. `dns.resolve*` truy vấn máy chủ DNS qua mạng. **Bẫy follow-up.** Đổi `lookup` sang `resolve4` để tránh pool có thể bỏ qua mapping của file hosts và thay kết quả của ứng dụng.
 
@@ -457,7 +457,7 @@ Tôi sẽ xem job nào đã được nộp trước lúc manifest vào hàng. N�
 Case minh họa: CLI lên lịch phát thông báo cuối cùng sau một khoảng nghỉ ngắn. Một lần chỉnh code áp dụng `unref` giống timer bảo trì tùy chọn.
 
 #### Symptom
-Khi chạy độc lập, CLI có thể chỉ in `scheduled` rồi thoát. Khi chạy cạnh một công việc giữ loop sống, thông báo cuối có thể vẫn xuất hiện.
+Khi chạy độc lập, CLI có thể chỉ in `scheduled false` rồi thoát. Khi chạy cạnh một công việc giữ loop sống, thông báo cuối có thể vẫn xuất hiện.
 
 #### Root Cause
 Timer đã bỏ reference nên process được phép thoát trước khi timer chạy. Đường xử lý thông báo là công việc bắt buộc của CLI.
@@ -572,13 +572,13 @@ Tôi sẽ kiểm tra `hasRef` trên timer và chạy thử CLI riêng. Timer nà
 
 **VI:** Bạn kiểm tra thế nào nếu nghi job nền làm chậm việc đọc file?
 
-**Answer:** I would run the same file read with and without the background job. I would also measure event loop delay to see if JavaScript is busy.
+**Answer:** I would run the same file read with and without the background job. I would also measure event loop delay and use a CPU profile to check whether JavaScript is keeping the loop busy.
 
-**Answer VI:** Tôi sẽ chạy cùng phép đọc file khi có và khi không có job nền. Tôi cũng đo độ trễ event loop để xem JavaScript có đang bận hay không.
+**Answer VI:** Tôi sẽ chạy cùng phép đọc file khi có và khi không có job nền. Tôi cũng đo độ trễ event loop và dùng CPU profile để kiểm tra JavaScript có đang giữ luồng của loop hay không.
 
 **Vocabulary:** background /ˈbækˌɡraʊnd/ chạy nền; measure /ˈmɛʒɚ/ đo
 
-**Grammar:** `To see if` nêu điều cần kiểm tra bằng phép đo.
+**Grammar:** `To check whether` nêu điều cần kiểm tra bằng phép đo.
 
 ## quick-review
 

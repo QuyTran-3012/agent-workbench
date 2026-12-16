@@ -29,7 +29,7 @@ Một ô chọn dòng, thanh công cụ và khung xem trước đều cần bi�
 
 Component nên có hợp đồng cụ thể. Danh sách nhận `rows` và `selectedId`, hiển thị dòng được chọn rồi báo `onSelect(id)` khi người dùng bấm. Component cha có thể chấp nhận, từ chối hoặc chuẩn hóa ID trước khi truyền prop mới xuống. Danh sách chỉ có thể vẽ giá trị cha đã truyền cho lần render đó.
 
-Một component có thể được kiểm soát về lựa chọn và vẫn tự quản lý việc mở phần trợ giúp. Với input gốc, `value` hoặc `checked` cùng `onChange` tạo hợp đồng controlled, còn `defaultValue` hoặc `defaultChecked` thiết lập giá trị ban đầu cho DOM. Với component tự viết, tên `defaultX` cũng nên mang nghĩa khởi tạo một lần và cần được mô tả trong API. [React, Sharing State Between Components](https://react.dev/learn/sharing-state-between-components), [React, input](https://react.dev/reference/react-dom/components/input)
+Một component có thể được kiểm soát về lựa chọn và vẫn tự quản lý việc mở phần trợ giúp. Với input gốc, `value` điều khiển giá trị ô nhập văn bản, `checked` điều khiển trạng thái chọn của checkbox hoặc radio. Input controlled có thể chỉnh sửa cần `onChange` cập nhật giá trị tương ứng đồng bộ. Với trường cố ý chỉ đọc, có thể khai báo `readOnly`. `defaultValue` hoặc `defaultChecked` thiết lập giá trị ban đầu cho DOM. Với component tự viết, tên `defaultX` cũng nên mang nghĩa khởi tạo một lần và cần được mô tả trong API. [React, Sharing State Between Components](https://react.dev/learn/sharing-state-between-components), [React, input](https://react.dev/reference/react-dom/components/input)
 
 ### WHY: Hai bản sao của cùng một lựa chọn dễ lệch nhau
 
@@ -254,7 +254,7 @@ Owner giữ `"B2"`. Mỗi lần gọi lấy danh sách hiện tại, nên tên �
 
 **Ngắn:** Với phần controlled, caller quyết định giá trị qua prop và xử lý callback khi người dùng tương tác. Với phần uncontrolled, component hoặc DOM giữ giá trị sau lúc khởi tạo. Tôi chọn theo việc các component khác có cần điều khiển giá trị đó không.
 
-**Sâu:** Input controlled nhận `value` ổn định về kiểu và cập nhật backing state trong `onChange`. Input uncontrolled có thể dùng `defaultValue` và đọc khi submit. **Bẫy follow-up.** Khởi đầu bằng `value={undefined}` rồi chuyển sang chuỗi khiến input đổi chế độ. Dùng chuỗi rỗng từ đầu nếu hợp đồng là controlled.
+**Sâu:** Ô nhập văn bản controlled nhận `value` dạng chuỗi. Checkbox và radio controlled nhận `checked` dạng boolean. Với ô cho phép chỉnh sửa, cập nhật backing state đồng bộ trong `onChange`. Input uncontrolled có thể dùng `defaultValue` hoặc `defaultChecked` và đọc khi submit. **Bẫy follow-up.** Khởi đầu bằng `value={undefined}` rồi chuyển sang chuỗi khiến ô nhập đổi chế độ. Dùng chuỗi rỗng từ đầu nếu ô nhập controlled chưa có dữ liệu.
 
 ### Q: Lifting state up là gì?
 > type: fundamental | difficulty: junior | priority: P1 | skills: react | project: -
@@ -685,9 +685,9 @@ Cùng tên Hook chỉ cho tôi cùng logic. Hai component trong ví dụ vẫn g
 
 **VI:** Hai lượt gọi cùng một custom Hook có dùng chung local state không?
 
-**Answer:** Each call has its own local state. If I need one shared draft, I can call the Hook in the parent and pass the value down.
+**Answer:** If the Hook calls useState, each call has its own local state. If I need one shared draft, I can call the Hook in the parent and pass the value down.
 
-**Answer VI:** Mỗi lượt có local state riêng. Nếu cần chung một draft, tôi có thể gọi Hook ở cha rồi truyền giá trị xuống.
+**Answer VI:** Nếu Hook gọi `useState`, mỗi lượt có local state riêng. Nếu cần chung một draft, tôi có thể gọi Hook ở cha rồi truyền giá trị xuống.
 
 **Vocabulary:** local /ˈloʊkəl/ cục bộ; draft /dræft/ bản nháp
 

@@ -32,9 +32,9 @@ Trong HTTP NestJS, request đi qua middleware khớp route, guards, interceptors
 
 ### WHY: Mỗi tầng biết một phần khác nhau của request
 
-Middleware thấy request và response của adapter, phù hợp cho việc chung theo HTTP như gắn thông tin tương quan hoặc đo từ lúc request tới. Guard có `ExecutionContext`, đọc được `getHandler()`, `getClass()` và request qua `switchToHttp()`. Nó có thể dùng metadata trên route để quyết định có cho thực thi tiếp. `canActivate()` nhận kết quả boolean trực tiếp, từ Promise hoặc từ Observable. `false` dẫn tới `ForbiddenException` trong HTTP NestJS. Nếu cần báo thiếu xác thực bằng 401, guard có thể ném `UnauthorizedException` tường minh. [NestJS, Middleware](https://docs.nestjs.com/middleware), [NestJS, Guards](https://docs.nestjs.com/guards)
+Middleware thấy request và response của adapter, phù hợp cho việc chung theo HTTP như gắn thông tin tương quan hoặc đo từ lúc request tới. Guard có `ExecutionContext`, đọc được `getHandler()`, `getClass()` và request qua `switchToHttp()`. Nó có thể dùng metadata trên route để quyết định có cho thực thi tiếp. `canActivate()` trả `boolean`, `Promise<boolean>` hoặc `Observable<boolean>`. `false` dẫn tới `ForbiddenException` trong HTTP NestJS. Nếu cần báo thiếu xác thực, guard có thể ném `UnauthorizedException` để Nest trả 401. Lớp xử lý HTTP cần gửi kèm challenge `WWW-Authenticate` phù hợp với cơ chế xác thực. [NestJS, Middleware](https://docs.nestjs.com/middleware), [NestJS, Guards](https://docs.nestjs.com/guards), [RFC 9110, 401 Unauthorized](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.2)
 
-Pipe nhận giá trị của một đối số và `ArgumentMetadata` như nguồn giá trị, kiểu runtime nếu có và tên tham số đối với một binding như `@Param("id")`. Nó trả giá trị mới hoặc ném exception. Ví dụ, `ParseIntPipe` cho handler số `7` từ URL có đoạn `7`. Guard chạy trước nên vẫn thấy chuỗi trong `req.params.id`, giả sử middleware chưa sửa nó. Pipe tạo đối số để Nest gọi handler. Đừng dựa vào phép biến đổi đó để tìm số đã parse trên request gốc. Xem bài 4.6 cho DTO và cấu hình `ValidationPipe`. [NestJS, Pipes](https://docs.nestjs.com/pipes)
+Pipe nhận giá trị của một đối số và `ArgumentMetadata` như nguồn giá trị, kiểu runtime nếu có và khóa truyền vào decorator, ví dụ `"id"` trong `@Param("id")`. Nó trả giá trị mới hoặc ném exception. Ví dụ, `ParseIntPipe` cho handler số `7` từ URL có đoạn `7`. Guard chạy trước nên vẫn thấy chuỗi trong `req.params.id`, giả sử middleware chưa sửa nó. Pipe tạo đối số để Nest gọi handler. Đừng dựa vào phép biến đổi đó để tìm số đã parse trên request gốc. Xem bài 4.6 cho DTO và cấu hình `ValidationPipe`. [NestJS, Pipes](https://docs.nestjs.com/pipes)
 
 ### HOW: Bọc phần thực thi phía trong bằng CallHandler
 
@@ -352,7 +352,7 @@ Quy tắc tương tự áp dụng cho `APP_GUARD`, `APP_PIPE` và `APP_FILTER` k
 ### Q: Đo thế nào để thống kê cả request bị guard từ chối?
 > type: production | difficulty: middle | priority: P1 | skills: nestjs | project: -
 
-**Ngắn:** Tôi đo ở tầng HTTP vào trước guard. Với Express, có thể gắn listener `finish` từ middleware để đọc status khi response được hoàn tất bên server. Interceptor vẫn phù hợp để đo riêng đoạn chạy sau guard.
+**Ngắn:** Tôi đo ở tầng HTTP vào trước guard. Với Express, có thể gắn listener `finish` từ middleware để đọc status khi response được hoàn tất bên server. Để đếm riêng lượt bị guard chặn, tôi ghi nhận quyết định tại guard vì 401 hoặc 403 có thể đến từ tầng khác.
 
 **Sâu:** `finish` cho biết dữ liệu cuối đã được chuyển cho hệ điều hành để gửi. Nếu cần thống kê lượt kết nối đóng sớm, theo dõi thêm `close` và phân biệt lượt đã finish. **Bẫy follow-up.** Một request có thể phát cả hai event, nên ghi một kết quả duy nhất theo quy tắc đã chọn. [Node.js, HTTP ServerResponse](https://nodejs.org/docs/latest-v22.x/api/http.html#class-httpserverresponse)
 
@@ -435,7 +435,7 @@ Tôi sẽ so đường có header với đường thiếu header. Nếu request 
 > group: reliability | tech: nestjs | priority: P0 | project: -
 
 #### Scenario
-Case minh họa: Route chỉ bật bản preview cho mã mẫu có đoạn URL đúng bằng `7`. Sau guard, handler dùng ID dạng số.
+Case minh họa: Route chỉ bật bản preview khi giá trị `id` đã được Express giải mã là chuỗi `"7"`. Sau guard, handler dùng ID dạng số.
 
 #### Symptom
 `/probe/7` trả 403 dù đây là mã đã bật preview. Đổi phần khai kiểu của tham số handler vẫn không sửa được.
@@ -444,7 +444,7 @@ Case minh họa: Route chỉ bật bản preview cho mã mẫu có đoạn URL �
 Guard thực hiện so sánh strict với số `7` trên giá trị URL dạng chuỗi. Pipe của handler chưa chạy.
 
 #### Reproduction
-Trong ví dụ 1, thay class `PreviewGuard` bằng từng bản. Gọi `GET /probe/7` và `GET /probe/8` trên app cục bộ. So status và xác nhận handler chỉ ghi log `handler number` ở đường thành công.
+Trong ví dụ 1, thay class `PreviewGuard` bằng từng bản. Gọi `GET /probe/7`, `GET /probe/%37` và `GET /probe/8` trên app cục bộ. So status và xác nhận handler chỉ ghi log `handler number` ở đường thành công.
 
 #### Debugging
 Đặt breakpoint ở `canActivate`. Kiểm `typeof id` và giá trị nhận được. Đặt thêm breakpoint ở handler để xác nhận bản trước sửa chưa qua được guard.
@@ -453,7 +453,7 @@ Trong ví dụ 1, thay class `PreviewGuard` bằng từng bản. Gọi `GET /pro
 Debugger, curl và log kiểu dữ liệu trong handler.
 
 #### Solution
-So đoạn URL thô với chuỗi `"7"` theo đúng hợp đồng của preview. Giữ `ParseIntPipe` để handler tiếp tục nhận số.
+So `req.params.id` với chuỗi `"7"` theo đúng hợp đồng của preview. Giữ `ParseIntPipe` để handler tiếp tục nhận số.
 
 #### Code Before
 ```ts
@@ -466,7 +466,7 @@ class PreviewGuard implements CanActivate {
 }
 ```
 
-Hai lượt trả 403.
+Cả ba lượt trả 403.
 
 #### Code After
 ```ts
@@ -479,16 +479,16 @@ class PreviewGuard implements CanActivate {
 }
 ```
 
-Mã `7` trả 200 với `{"data":{"id":7}}`. Mã `8` vẫn trả 403.
+`/probe/7` và `/probe/%37` trả 200 với `{"data":{"id":7}}`. `/probe/8` vẫn trả 403.
 
 #### Trade-off
-So chuỗi giữ đúng quy tắc chỉ bật đường dẫn `/probe/7`, nên cả `/probe/07` cũng bị từ chối. Nếu sản phẩm xem hai cách viết là cùng một ID, policy cần dùng bộ parse có hợp đồng rõ thay cho so sánh chuỗi.
+So chuỗi trên `req.params.id` chấp nhận cả `/probe/7` và `/probe/%37`, vì Express giải mã tham số. `/probe/07` vẫn bị từ chối. Nếu sản phẩm xem `7` và `07` là cùng một ID, policy cần dùng bộ parse có hợp đồng rõ thay cho so sánh chuỗi. [Express 5, req.params](https://expressjs.com/en/5x/api/request/#req.params)
 
 #### Prevention
 Kiểm trên HTTP thật với hai ID. Thử thêm dạng `07` nếu hợp đồng định nghĩa ID canonical. Test gọi thẳng method bằng số sẽ bỏ qua lỗi trong guard.
 
 #### Interview Answer
-Tôi sẽ nhìn giá trị ngay ở guard. URL đưa vào chuỗi, còn số chỉ xuất hiện khi pipe chuẩn bị đối số cho handler. Ở route này quy tắc xét đúng đoạn URL, nên tôi so với chuỗi rồi kiểm lại cả mã được bật và mã bị từ chối.
+Tôi sẽ nhìn giá trị ngay ở guard. Express cung cấp giá trị tham số đã giải mã ở dạng chuỗi. Pipe chuyển nó thành số khi chuẩn bị đối số cho handler. Ở route này quy tắc xét chuỗi đã giải mã, nên tôi so với chuỗi rồi kiểm lại cả mã được bật và mã bị từ chối.
 
 ### Case: Body mất trường data sau khi handler thêm header tải về
 > group: reliability | tech: nestjs | priority: P0 | project: -
@@ -692,9 +692,9 @@ Nếu lỗi từ dependency ra 410, tôi sẽ kiểm filter gần route đã b�
 
 **VI:** Bạn theo dõi những request bị guard chặn thế nào?
 
-**Answer:** I would track them in middleware at the start of the request. I would read the status when the server finishes the response.
+**Answer:** I would record the decision in the guard. Middleware can log the final HTTP status when the server finishes the response.
 
-**Answer VI:** Tôi sẽ theo dõi chúng trong middleware ở đầu request. Tôi sẽ đọc status khi server hoàn tất response.
+**Answer VI:** Tôi sẽ ghi nhận quyết định tại guard. Middleware có thể ghi mã HTTP cuối khi server hoàn tất response.
 
 **Vocabulary:** track /træk/ theo dõi; status /ˈsteɪtəs/ trạng thái
 

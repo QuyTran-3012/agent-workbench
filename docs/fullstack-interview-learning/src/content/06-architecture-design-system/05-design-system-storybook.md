@@ -436,7 +436,7 @@ Click đi qua nút, nhưng `toHaveBeenCalledTimes(1)` báo giá trị nhận đ�
 Story ghi đè `onSave` ở meta bằng callback thường. Callback đó vẫn callable, nhưng nó không lưu lịch sử lời gọi mà matcher cần.
 
 #### Reproduction
-Giữ component, imports, meta và `type Story` ở ví dụ 3. Thay export `SavesOnClick` bằng từng block. Mở story và xem Interactions. Bản trước dừng ở assertion. Bản sau ghi đúng một click.
+Giữ component, imports và meta ở ví dụ 3. Thay export `SavesOnClick` bằng từng block. Case này dùng `StoryObj<typeof SaveButton>` để khai callback thường theo kiểu prop. `StoryObj<typeof meta>` suy ra kiểu mock từ `args.onSave` của meta và sẽ từ chối callback thường khi kiểm kiểu. Mở story và xem Interactions. Bản trước dừng ở assertion. Bản sau ghi đúng một click.
 
 #### Debugging
 Xem bước click đã tìm đúng nút và kiểm giá trị `args.onSave` trong `play`. Nếu lỗi tại matcher, kiểm fixture spy trước khi sửa component.
@@ -449,7 +449,7 @@ Dùng `fn()` tại args của story đang test. Giữ nguyên click và assertio
 
 #### Code Before
 ```tsx
-export const SavesOnClick: Story = {
+export const SavesOnClick: StoryObj<typeof SaveButton> = {
   args: { onSave: () => {} },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Lưu bản nháp" }));
@@ -460,7 +460,7 @@ export const SavesOnClick: Story = {
 
 #### Code After
 ```tsx
-export const SavesOnClick: Story = {
+export const SavesOnClick: StoryObj<typeof SaveButton> = {
   args: { onSave: fn() },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Lưu bản nháp" }));

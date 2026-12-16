@@ -77,15 +77,15 @@ Hai hàng «task → checkpoint microtask» đủ để giải đa số bài log
 ```flow
 title: Lần thứ tự log của timer và Promise
 Chạy script | Chạy executor và các lệnh log đồng bộ trong script.
-Ghi lịch | Ghi timer vào cột task và reaction đã đủ điều kiện vào cột microtask.
+Ghi lịch | Đánh dấu timer đang chờ. Xếp reaction đã sẵn sàng vào cột microtask.
 Rời callback | Khi stack rỗng tại điểm checkpoint, lấy microtask đầu hàng.
 Rút hết microtask | Ghi các microtask mới vào cuối hàng cho đến khi hàng rỗng.
-Chọn lượt kế | Khi timer đủ điều kiện và được chọn, chạy callback rồi xét checkpoint tiếp.
+Chọn lượt kế | Sau ngưỡng chờ, host xếp task của timer. Khi task được chọn, chạy callback rồi xét checkpoint tiếp.
 ```
 
 Đọc từ trên xuống. Giữ một cột log và hai cột lịch. Với Promise pending, ghi handler cạnh Promise và chỉ chuyển sang hàng microtask khi nó settle. Nếu đang xét callback lồng, đánh dấu còn caller nào trên stack trước khi rút hàng.
 
-Trong simulator `event-loop`, thử một đoạn có log đồng bộ, timer, `.then()` và microtask tạo thêm microtask nếu giao diện cho phép. Trước khi bước tiếp, đoán mục kế tiếp và kiểm xem mục mới nằm ở cuối hàng nào. Dùng ví dụ 2 dưới đây khi cần tách riêng hành vi của `await` và thenable.
+Trong simulator `event-loop`, thử một đoạn có log đồng bộ, timer, `.then()` và microtask tạo thêm microtask. Simulator đưa timer 0 ms thẳng vào hàng task để minh họa thứ tự. Trước khi bước tiếp, đoán mục kế tiếp và kiểm xem mục mới nằm ở cuối hàng nào. Dùng ví dụ 2 dưới đây khi cần tách riêng hành vi của `await` và thenable.
 
 ## code
 
@@ -218,7 +218,7 @@ timer B
 
 **Ngắn:** Promise đại diện cho kết quả có thể chưa sẵn sàng. Nó bắt đầu pending rồi có thể fulfilled với giá trị hoặc rejected với lý do. Tôi dùng `.then()` hoặc `await` để nối phần xử lý kết quả.
 
-**Sâu:** Executor chạy ngay khi tạo Promise. `resolve` có thể tiếp nhận kết quả của một Promise khác, khi đó Promise ngoài đã khóa cách nhận kết quả nhưng vẫn pending đến lúc nguồn settle. **Bẫy follow-up.** Lần `reject` gọi sau lần `resolve` đầu tiên không giành lại kết quả.
+**Sâu:** Executor chạy ngay khi tạo Promise. `resolve` có thể khóa kết quả theo một Promise khác. Promise ngoài có thể vẫn pending dù nguồn đã settle, vì việc tiếp nhận kết quả đi qua các Promise job. **Bẫy follow-up.** Lần `reject` gọi sau lần `resolve` đầu tiên không giành lại kết quả.
 
 ### Q: Async và await hoạt động thế nào?
 > type: mechanism | difficulty: middle | priority: P0 | skills: javascript | project: -
@@ -239,7 +239,7 @@ timer B
 
 **Ngắn:** Số `0` là yêu cầu hẹn giờ, còn thời điểm callback chạy phụ thuộc vào host. Callback phải chờ hết đoạn đang chạy, qua các checkpoint cần thiết và đến lượt task tương ứng.
 
-**Sâu:** HTML còn áp giới hạn tối thiểu cho các timer lồng đủ sâu và host có thể trì hoãn thêm. Luồng chính bận làm ngưỡng chờ đã qua từ lâu trước khi callback chạy. **Bẫy follow-up.** Hàm gọi trong timer nhận độ trễ vào scheduler, không có SLA về thời điểm thực thi. [HTML, Timers](https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers)
+**Sâu:** HTML còn áp giới hạn tối thiểu cho các timer lồng đủ sâu và host có thể trì hoãn thêm. Luồng chính bận làm ngưỡng chờ đã qua từ lâu trước khi callback chạy. **Bẫy follow-up.** `setTimeout(fn, 0)` chuyển độ trễ cho scheduler và gọi `fn` khi đến lượt. Muốn truyền đối số cho `fn`, đặt chúng sau đối số độ trễ. [HTML, Timers](https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers)
 
 ### Q: Promise truyền lỗi thế nào khi handler trong then ném exception?
 > type: mechanism | difficulty: middle | priority: P0 | skills: javascript | project: -

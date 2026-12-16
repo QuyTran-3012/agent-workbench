@@ -622,9 +622,9 @@ Nếu DOM có class mà Styles không hiện rule, tôi sẽ tìm class đó tro
 
 **VI:** Rule dùng class có thể thắng rule dùng ID trong CSS không?
 
-**Answer:** Yes, if the class rule is in a higher priority layer. The browser checks the layers before it compares selector specificity.
+**Answer:** Yes. For normal author rules in the same context, a class rule in a higher priority layer wins before the browser compares specificity.
 
-**Answer VI:** Có, nếu rule dùng class nằm trong layer ưu tiên cao hơn. Browser xét layer trước khi so độ đặc hiệu selector.
+**Answer VI:** Có. Với các rule author normal cùng context, rule dùng class ở layer ưu tiên cao hơn thắng trước khi browser so độ đặc hiệu selector.
 
 **Vocabulary:** layer /ˈleɪɚ/ lớp, compare /kəmˈpɛr/ so sánh
 

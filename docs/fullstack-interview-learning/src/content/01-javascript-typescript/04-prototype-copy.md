@@ -38,7 +38,7 @@ Copy lớp ngoài cho hai object có danh tính khác nhau. Nếu cả hai cùng
 
 ### HOW: Xác định cạnh dùng chung trước khi copy
 
-Vẽ một node cho mỗi object. Đánh dấu đường sẽ sửa. Nếu chỉ cập nhật một nhánh trong state, copy mỗi lớp dọc đường đó, rồi dùng lại các nhánh giữ nguyên. Nếu cần snapshot độc lập của đồ thị dữ liệu, `structuredClone` hỗ trợ vòng, quan hệ chia sẻ trong đồ thị, `Date`, `Map`, `Set` và nhiều kiểu nhị phân. Clone một class tự định nghĩa chỉ mang dữ liệu enumerable có thể tuần tự hóa của instance. Prototype tùy chỉnh, private fields và descriptor gốc không được dựng lại. Getter enumerable được đọc để lấy giá trị và kết quả thành data property. [HTML, StructuredSerializeInternal](https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal), [HTML, StructuredDeserialize](https://html.spec.whatwg.org/multipage/structured-data.html#structureddeserialize)
+Vẽ một node cho mỗi object. Đánh dấu đường sẽ sửa. Nếu chỉ cập nhật một nhánh trong state, copy mỗi lớp dọc đường đó, rồi dùng lại các nhánh giữ nguyên. Nếu cần snapshot độc lập của đồ thị dữ liệu, `structuredClone` hỗ trợ vòng, quan hệ chia sẻ trong đồ thị, `Date`, `Map`, `Set` và nhiều kiểu nhị phân. Khi host cho phép clone `SharedArrayBuffer`, hai object buffer vẫn chia sẻ cùng vùng byte. Với instance của class thường, thuật toán đọc các property riêng enumerable có key chuỗi. Một giá trị đọc được mà không clone được làm cả phép clone báo lỗi. Prototype tùy chỉnh, private fields và descriptor gốc không được dựng lại. Getter enumerable được đọc để lấy giá trị và kết quả thành data property. [HTML, StructuredSerializeInternal](https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal), [HTML, StructuredDeserialize](https://html.spec.whatwg.org/multipage/structured-data.html#structureddeserialize)
 
 ### Khi nào dùng, khi nào không
 
@@ -84,7 +84,7 @@ draft -> filter: filters
 
 Đọc cạnh từ từng object ngoài xuống `filters`. Hai cạnh gặp một node nên ghi `draft.filters.region` cũng làm lần đọc từ `saved` thấy giá trị mới. Sau bản sửa, vẽ riêng hai node `filters`. Ở nhánh khác không sửa, dùng chung danh tính vẫn hợp lệ nếu không nơi nào mutate.
 
-Trong simulator `copy-lab`, thử sửa property lồng sau copy nông, đặt lại nguồn rồi chạy chế độ copy sâu nếu có. Trước mỗi lần sửa, đoán cặp nào có `===` là `true` ở lớp ngoài và ở lớp trong. Dùng ví dụ 3 để thử thêm vòng và object key trong `Map`.
+Trong simulator `copy-lab`, thử sửa property lồng sau copy nông, rồi chọn `structuredClone(src)`. Thử với checkbox function đang bật để thấy lỗi, sau đó bỏ chọn để clone và sửa property lồng. Trước mỗi lần sửa, đoán cặp nào có `===` là `true` ở lớp ngoài và ở lớp trong. Dùng ví dụ 3 để thử thêm vòng và object key trong `Map`.
 
 ## code
 
@@ -239,9 +239,9 @@ Bản sao có vòng riêng. Key trong `Map` trỏ đúng `snapshot.key` nhờ th
 ### Q: Khi nào `instanceof` trả false dù object được tạo bằng class cùng tên?
 > type: follow-up | difficulty: senior | priority: P1 | skills: javascript | project: -
 
-**Ngắn:** Mặc định, `instanceof` tìm đúng object `prototype` của constructor trong chuỗi prototype của giá trị. Hai class cùng tên ở hai realm hoặc hai bản module có thể có prototype khác danh tính.
+**Ngắn:** Với class thông thường, `instanceof` tìm đúng object `prototype` của class trong chuỗi prototype của giá trị. Hai class cùng tên ở hai realm hoặc hai bản module có thể có prototype khác danh tính.
 
-**Sâu:** `Symbol.hasInstance` có thể tùy chỉnh phép kiểm. Với class thông thường qua hai realm, so tên class không chứng minh quan hệ. **Bẫy follow-up.** Một object được tạo bằng `Object.create(C.prototype)` có thể qua `instanceof C` dù constructor chưa chạy. Với mảng qua realm, dùng `Array.isArray`.
+**Sâu:** `Symbol.hasInstance` có thể tùy chỉnh phép kiểm. Với hàm tạo bằng `bind`, thuật toán mặc định chuyển phép kiểm sang hàm gốc. **Bẫy follow-up.** Một object được tạo bằng `Object.create(C.prototype)` có thể qua `instanceof C` dù constructor chưa chạy. Với mảng qua realm, dùng `Array.isArray`. [ECMAScript, OrdinaryHasInstance](https://tc39.es/ecma262/multipage/abstract-operations.html#sec-ordinaryhasinstance)
 
 ### Q: Vì sao sửa một ô mà UI lại bỏ qua nhánh đã đổi?
 > type: production | difficulty: middle | priority: P1 | skills: javascript | project: -
@@ -255,7 +255,7 @@ Bản sao có vòng riêng. Key trong `Map` trỏ đúng `snapshot.key` nhờ th
 
 **Ngắn:** Tôi copy khi bên gửi và bên nhận cùng cần đọc byte sau khi gửi. Tôi transfer khi bên gửi đã xong với buffer và có thể chuyển quyền sử dụng cho bên nhận. Sau transfer, buffer cũ bị detach.
 
-**Sâu:** Với `ArrayBuffer`, transfer tránh nhân bản byte theo hợp đồng chuyển giao. Các view còn giữ buffer nguồn cũng chịu ảnh hưởng detach. **Bẫy follow-up.** Với typed array, resource chuyển là `view.buffer`. Các view cùng vùng nhớ cần được xét cùng nhau.
+**Sâu:** Với `ArrayBuffer`, transfer chuyển quyền truy cập byte và có thể dùng lại vùng nhớ, tùy cách host chuyển tài nguyên. Các view còn giữ buffer nguồn cũng chịu ảnh hưởng detach. **Bẫy follow-up.** Với typed array, resource chuyển là `view.buffer`. Các view cùng vùng nhớ cần được xét cùng nhau.
 
 ### Q: Khi nào bạn chọn composition thay cho extends?
 > type: production | difficulty: middle | priority: P1 | skills: javascript | project: -

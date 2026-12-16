@@ -63,7 +63,7 @@ Giả sử `LabelsController → LabelService → LABEL_SOURCE`. `LabelSourceMod
 | 4. Tìm binding | Tìm trong module sở hữu consumer và theo các nhánh import có công bố token | Module nguồn có provider nhưng thiếu export vẫn khiến lớp ở module tiêu thụ không phân giải được |
 | 5. Lấy instance | Tạo hoặc dùng lại giá trị theo scope và context, chờ factory bất đồng bộ khi cần | Hai đường inject cùng token có thể nhận cùng hoặc khác instance tùy binding và context |
 
-Với `Controller → CatalogService → RequestContext`, scope `REQUEST` của `RequestContext` lan lên `CatalogService` và controller, vì cả hai cần dependency của đúng request. Nếu `CatalogService` còn inject `CatalogRepository` mặc định và repository không phụ thuộc cây request, repository vẫn dùng chung. Một transient được inject vào singleton tạo instance riêng cho consumer singleton đó, và singleton tiếp tục dùng instance đã nhận qua các lần gọi method. `REQUEST` của `@nestjs/core` là token đại diện request HTTP trong cây DI tương ứng. `ModuleRef.get()` dùng cho provider tĩnh. Với provider theo scope, `resolve()` dùng context ID, và những lần resolve cần chia sẻ cùng cây phải dùng chung context ID. [NestJS, Injection scopes](https://docs.nestjs.com/fundamentals/injection-scopes), [NestJS, Module reference](https://docs.nestjs.com/fundamentals/module-ref)
+Với `Controller → CatalogService → RequestContext`, scope `REQUEST` của `RequestContext` lan lên `CatalogService` và controller, vì cả hai cần dependency của đúng request. Nếu `CatalogService` còn inject `CatalogRepository` mặc định và repository không phụ thuộc cây request, repository vẫn dùng chung. Một transient được inject vào singleton tạo instance riêng cho consumer singleton đó, và singleton tiếp tục dùng instance đã nhận qua các lần gọi method. `REQUEST` của `@nestjs/core` là token đại diện request HTTP trong cây DI tương ứng. `ModuleRef.get()` dùng cho provider scope mặc định có cây phụ thuộc tĩnh. Với request scope hoặc transient, dùng `resolve()`. Những lần resolve cần chia sẻ cùng cây phải dùng chung context ID. [NestJS, Injection scopes](https://docs.nestjs.com/fundamentals/injection-scopes), [NestJS, Module reference](https://docs.nestjs.com/fundamentals/module-ref)
 
 Khi A và B inject lẫn nhau, ưu tiên tìm dependency dùng chung hoặc một use case trung gian để bỏ cạnh ngược. Với vòng giữa hai class provider thực sự cần giữ tạm, Nest hỗ trợ `@Inject(forwardRef(() => B))` và khai báo tương ứng ở đầu kia. Với vòng giữa hai module, dùng `forwardRef(() => OtherModule)` ở `imports` hai bên. `forwardRef` hoãn tra tham chiếu, và thứ tự dựng constructor trong vòng là bất định. Khai báo `class B` chưa khởi tạo vẫn có thể gây lỗi nếu compiler phát sinh metadata đọc trực tiếp class đó trước khi callback `forwardRef` được gọi. Vòng import file qua barrel `index.ts` cần xem riêng theo bài 1.1. [NestJS, Circular dependency](https://github.com/nestjs/docs.nestjs.com/blob/master/content/fundamentals/circular-dependency.md)
 
@@ -688,9 +688,9 @@ Tôi sẽ vẽ hai mũi tên từ constructor. Ở đây service xuất cần ph
 
 **VI:** Khi nào bạn dùng hai token cho cùng một instance?
 
-**Answer:** I would do this when old and new code need the same service. I use `useExisting` to point the new token to the old one.
+**Answer:** I would do this when old and new code need the same singleton service. I use `useExisting` to point the new token to the old one.
 
-**Answer VI:** Tôi làm vậy khi code cũ và mới cần cùng một service. Tôi dùng `useExisting` để token mới trỏ đến token cũ.
+**Answer VI:** Tôi làm vậy khi code cũ và mới cần cùng một instance của service singleton. Tôi dùng `useExisting` để token mới trỏ đến token cũ.
 
 **Vocabulary:** instance /ˈɪnstəns/ thể hiện, point to /ˈpɔɪnt tə/ trỏ tới
 
@@ -700,9 +700,9 @@ Tôi sẽ vẽ hai mũi tên từ constructor. Ở đây service xuất cần ph
 
 **VI:** Điều gì xảy ra khi controller phụ thuộc vào service có request scope?
 
-**Answer:** Nest resolves the controller for each request context. A shared repository can stay a singleton if it does not depend on request data.
+**Answer:** Nest resolves the controller for each request context. A shared repository can stay a singleton if it has no request-scoped dependencies.
 
-**Answer VI:** Nest phân giải controller cho từng context request. Repository dùng chung có thể giữ scope singleton nếu không phụ thuộc dữ liệu của request.
+**Answer VI:** Nest phân giải controller cho từng context request. Repository dùng chung có thể giữ scope singleton nếu cây DI của nó không chứa dependency có request scope.
 
 **Vocabulary:** resolve /rɪˈzɑlv/ phân giải, shared /ʃɛrd/ dùng chung
 

@@ -71,7 +71,7 @@ Với OAuth bearer token hết hạn, phản hồi điển hình là 401 và `WW
 
 Compact JWS ký trên chính hai đoạn base64url nhận được, nối bằng dấu chấm. Nếu parse JSON rồi serialize lại, thứ tự key hay khoảng trắng có thể đổi byte được ký. Cấu hình verifier giới hạn thuật toán và nguồn khóa tin cậy. `kid` giúp chọn trong tập khóa đó. Nếu profile yêu cầu chữ ký, từ chối `alg: none`. Sau verify, kiểm `iss`, `aud`, loại token theo profile, `exp`, và `nbf` nếu có. NumericDate dùng giây, trong khi `Date.now()` dùng mili giây. Thời điểm hiện tại phải đứng trước `exp`, với tolerance nhỏ nếu hệ thống cần dung sai đồng hồ. [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515), [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725)
 
-Rotation giữ quan hệ giữa các token của một grant. Lượt đổi hợp lệ đánh dấu token hiện tại đã dùng và lưu token tiếp theo trong cùng thao tác nguyên tử. Khi token đã dùng xuất hiện lại, issuer có thể thu hồi refresh token hiện hành của grant và buộc xác thực lại. Issuer không phân biệt được lượt gửi trùng từ tab khác với việc credential bị lộ chỉ bằng tín hiệu reuse. Token lạ chưa từng phát và token hết hạn cần được phân loại riêng. [RFC 9700, Refresh Token Protection](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
+Rotation giữ quan hệ giữa các token của một grant. Lượt đổi hợp lệ đánh dấu token hiện tại đã dùng và lưu token tiếp theo trong cùng thao tác nguyên tử. Khi phát hiện refresh token đã dùng bị trình lại, cơ chế rotation trong RFC 9700 thu hồi refresh token hiện hành của grant. Client hợp lệ phải xin grant mới. Issuer không phân biệt được lượt gửi trùng từ tab khác với việc credential bị lộ chỉ bằng tín hiệu reuse. Token lạ chưa từng phát và token hết hạn cần được phân loại riêng. [RFC 9700, Refresh Token Protection](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
 
 ### Mô hình đơn giản hóa và implementation thực tế
 
@@ -92,7 +92,7 @@ API --> App: Trả kết quả theo policy
 
 Đọc từ trên xuống. Điều kiện kích hoạt refresh do hợp đồng API quyết định. Hàng đợi dùng chung kết quả refresh trong một client. Retry tối đa một lần cho luồng này; với thao tác ghi, bảo toàn ngữ nghĩa bằng hợp đồng idempotency khi thích hợp, xem bài 4.7.
 
-Trong simulator token refresh, chọn **Tua tới khi access token hết hạn**, rồi **Gửi 3 request song song**. Đếm lượt refresh và nhìn token hiện hành đổi thế nào. Chọn nhánh dùng lại token cũ của simulator để quan sát trạng thái family, rồi **Đăng nhập lại** để so với family mới.
+Trong simulator token refresh, chọn **Tua tới khi access token hết hạn**, rồi **Gửi 3 request song song**. Khi chưa bật single-flight, các lượt đổi trùng làm family bị thu hồi. Chọn **Đăng nhập lại**, bật **Single-flight refresh** rồi lặp lại hai thao tác đầu để thấy chỉ một lượt đổi token. Lúc này family còn hiệu lực và có token cũ để thử nút **Kẻ trộm dùng refresh token cũ**.
 
 ## code
 
@@ -236,7 +236,7 @@ Lượt đầu lưu promise trong phần chạy đồng bộ. Hai lượt sau t�
 ### Q: Hai tab cùng refresh thì issuer nên xử lý thế nào?
 > type: production | difficulty: senior | priority: P0 | skills: rest-api | project: -
 
-**Ngắn:** Issuer cần một phép tiêu thụ nguyên tử để chỉ một lượt đổi được token hiện tại. Nếu lượt sau trình token đã dùng, policy reuse có thể khóa family. Client cũng cần giảm số lượt gửi trùng.
+**Ngắn:** Issuer cần một phép tiêu thụ nguyên tử để chỉ một lượt đổi được token hiện tại. Với rotation theo RFC 9700, nếu lượt sau trình token đã dùng và issuer phát hiện reuse, issuer thu hồi refresh token hiện hành của family. Client cũng cần giảm số lượt gửi trùng.
 
 **Sâu:** Khóa trong một process không đủ cho hai instance. Kho dùng chung phải kiểm điều kiện token hiện hành và ghi token kế tiếp trong cùng transaction hoặc CAS. **Bẫy follow-up.** Nếu response đầu mất sau commit, retry có thể trông giống reuse.
 
@@ -505,8 +505,8 @@ Tôi sẽ kiểm bản ghi phía server. Với phiên opaque, logout cần thu h
 
 ### EN: How would you handle an expired access token?
 **VI:** Bạn sẽ xử lý access token hết hạn thế nào?
-**Answer:** I would ask the token server for a fresh access token. If the grant is no longer active, I would ask the user to sign in again.
-**Answer VI:** Tôi sẽ xin token server cấp access token mới. Nếu grant đã mất hiệu lực, tôi sẽ yêu cầu người dùng đăng nhập lại.
+**Answer:** If I have a valid refresh token, I would use it at the token endpoint. If I cannot refresh because the grant has ended, I would ask the user to sign in again.
+**Answer VI:** Nếu có refresh token hợp lệ, tôi sẽ dùng nó tại token endpoint. Nếu không thể refresh vì grant đã kết thúc, tôi sẽ yêu cầu người dùng đăng nhập lại.
 **Vocabulary:** expired /ɪkˈspaɪɚd/ hết hạn; grant /ɡrænt/ quyền đã cấp
 **Grammar:** `Ask + người + to + động từ` diễn tả việc yêu cầu ai làm gì.
 

@@ -38,7 +38,7 @@ Nếu UI package đổi entry point, cùng một pull request có thể sửa co
 ### HOW: Khai cạnh phụ thuộc và giao diện ở đúng chỗ
 
 - App khai `"@demo/ui": "workspace:^"` để buộc pnpm lấy package local theo tên. Cả `workspace:*` và `workspace:^` đều lấy bản local. Khi pack, `workspace:*` chuyển thành phiên bản chính xác của package đích, còn `workspace:^` chuyển thành dải caret của bản đó. Một dải tường minh như `workspace:^2.0.0` đòi hỏi phiên bản local thỏa dải ngay lúc cài.
-- Đặt dải phiên bản của thư viện dùng lặp lại ở `catalog` mặc định hoặc `catalogs` có tên. Mỗi package vẫn phải khai nó trong `dependencies`, `devDependencies` hoặc `peerDependencies` tùy vai trò. Catalog cung cấp dải, còn lockfile lưu kết quả resolve.
+- Đặt dải phiên bản của thư viện dùng lặp lại ở `catalog` mặc định hoặc `catalogs` có tên. Mỗi package vẫn phải khai nó trong `dependencies`, `devDependencies`, `optionalDependencies` hoặc `peerDependencies` tùy vai trò. Catalog cung cấp dải, còn lockfile lưu kết quả resolve.
 - Giữ public API của shared package trong `exports`. Quyết định consumer nhận source để bundler biên dịch hay nhận `dist` đã build. Cách thứ hai cần thứ tự build và kiểm tra file trong artifact. Alias trỏ thẳng tới source trong bundler của app có thể che lỗi package, nên thử import bằng một consumer tối thiểu. [pnpm 10, Catalogs](https://pnpm.io/10.x/catalogs), [Node.js 22, Package entry points](https://nodejs.org/docs/latest-v22.x/api/packages.html#package-entry-points)
 
 ### Khi nào dùng, khi nào không

@@ -169,7 +169,12 @@ type SaveResult =
 type Saved = Extract<SaveResult, { kind: "saved" }>;
 
 function applyPatch(current: Settings, patch: SettingsPatch): Saved {
-  return { kind: "saved", value: { ...current, ...patch } };
+  const value = {
+    ...current,
+    label: patch.label ?? current.label,
+    retryLimit: patch.retryLimit ?? current.retryLimit,
+  };
+  return { kind: "saved", value };
 }
 
 const initial = { id: "A7", label: "Monthly", retryLimit: 3 };
@@ -180,7 +185,7 @@ console.log(result.kind, result.value.label, result.value.retryLimit);
 saved Monthly 0
 ```
 
-`Pick` chọn hai key rồi `Partial` cho phép bỏ từng trường. `Extract` chỉ giữ thành viên có `kind: "saved"`, nên caller đọc được `result.value`. Khi chạy, spread giữ `label` cũ và ghi `retryLimit` mới bằng `0`. Nếu dùng hàm này làm hợp đồng nội bộ, bật thêm `--exactOptionalPropertyTypes` để checker từ chối patch `{ retryLimit: undefined }`. Dữ liệu ngoài vẫn cần parse trước khi gọi. [TypeScript TSConfig, exactOptionalPropertyTypes](https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html)
+`Pick` chọn hai key rồi `Partial` cho phép bỏ từng trường. `Extract` chỉ giữ thành viên có `kind: "saved"`, nên caller đọc được `result.value`. Khi chạy, hàm chỉ đọc hai trường được phép sửa từ `patch`. Một biến có thêm `id` vẫn có thể qua kiểm kiểu theo cấu trúc, nhưng `id` của `current` được giữ. `??` giữ `label` cũ và dùng `retryLimit` mới bằng `0`. Nếu dùng hàm này làm hợp đồng nội bộ, bật thêm `--exactOptionalPropertyTypes` để checker từ chối patch `{ retryLimit: undefined }`. Dữ liệu ngoài vẫn cần parse trước khi gọi. [TypeScript TSConfig, exactOptionalPropertyTypes](https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html)
 
 **Lỗi thường gặp** Dùng `Partial<Settings>` cho màn hình này, vô tình cho phép sửa cả `id` trong hợp đồng.
 

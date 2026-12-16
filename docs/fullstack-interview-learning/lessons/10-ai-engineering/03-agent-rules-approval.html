@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10.3 Agent Rules, Memory, Permission và Approval Gate — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="10.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson is-current" data-lesson-link="10.3" aria-current="page"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 10: AI Engineering &amp; Teamwork</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 10.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 10.3</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="10.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Agent Rules, Memory, Permission và Approval Gate</h1>
+      <div class="lesson-summary"><p>Agent đã chạy đúng những việc được cấp quyền chưa, và ai xác nhận diff đủ điều kiện merge? Bài này phân biệt rules, memory, quyền thực thi và cổng duyệt, rồi dùng các dấu vết có thể kiểm để trả lời hai câu hỏi đó. CV có minh chứng viết skill và local rules dựa trên SonarQube và quy tắc JavaScript/TypeScript.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân loại được một yêu cầu thành rule, memory, quy trình skill hoặc giới hạn cần thực thi ở runtime.</li><li>Vẽ được đường đi của một yêu cầu gọi tool qua kiểm nguồn, quyền, kết quả và bước duyệt.</li><li>Nhận ra được chỉ dẫn nằm trong dữ liệu không tin cậy và giữ nguyên ranh giới thẩm quyền.</li><li>Thiết kế được gate gắn cùng revision giữa diff, kết quả kiểm và quyết định duyệt.</li><li>Kiểm chứng được một bản vá bằng hành vi quan sát, kể cả khi agent báo đã hoàn thành.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=agent-governance" class="chip chip-link">Agent rules, memory, tool permissions, human approval gate</a><a href="../../cv-skill-mapping.html?skill=agent-skills" class="chip chip-link">Agent Skills</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="chip chip-link">10.2 Multi-agent Workflow và ADLC</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-rule"><td>rule</td><td>/rul/</td><td>quy tắc</td><td>Hướng dẫn hành vi hoặc quy ước cần tuân theo trong phạm vi đã định</td></tr><tr id="term-memory"><td>memory</td><td>/ˈmɛməri/</td><td>ghi nhớ</td><td>Dữ kiện hoặc bài học được lưu để có thể đọc lại về sau</td></tr><tr id="term-permission"><td>permission</td><td>/pɚˈmɪʃən/</td><td>quyền</td><td>Phạm vi thao tác mà môi trường cho phép</td></tr><tr id="term-allowlist"><td>allowlist</td><td>/əˈlaʊˌlɪst/</td><td>danh sách cho phép</td><td>Tập thao tác hoặc tài nguyên được cấp quyền rõ ràng</td></tr><tr id="term-sandbox"><td>sandbox</td><td>/ˈsændˌbɑks/</td><td>môi trường giới hạn</td><td>Cơ chế cô lập quyền truy cập của tiến trình hoặc công cụ</td></tr><tr id="term-hook"><td>hook</td><td>/hʊk/</td><td>điểm móc sự kiện</td><td>Cơ chế chạy xử lý tại một sự kiện mà công cụ hỗ trợ</td></tr><tr id="term-approval-gate"><td>approval gate</td><td>/əˈpruvəl ɡeɪt/</td><td>cổng duyệt</td><td>Điều kiện chuyển bước dựa trên quyết định của người có thẩm quyền</td></tr><tr id="term-prompt-injection"><td>prompt injection</td><td>/ˈprɑmpt ɪnˌdʒɛkʃən/</td><td>chèn chỉ thị vào đầu vào</td><td>Dữ liệu chứa lời yêu cầu làm lệch nhiệm vụ hoặc vượt thẩm quyền</td></tr><tr id="term-evidence"><td>evidence</td><td>/ˈɛvɪdəns/</td><td>bằng chứng</td><td>Kết quả có thể đối chiếu với đầu vào và revision</td></tr><tr id="term-least-privilege"><td>least privilege</td><td>/ˌlist ˈprɪvəlɪdʒ/</td><td>quyền tối thiểu</td><td>Giới hạn năng lực đủ cho nhiệm vụ đã giao</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-moi-lop-tra-loi-mot-cau-hoi-khac">WHAT: Mỗi lớp trả lời một câu hỏi khác</h3>
+<p>Rules hướng dẫn cách làm, như giữ nguyên hợp đồng đầu ra hoặc tuân theo style dự án. Skill đóng gói các bước lặp lại, xem bài 10.1. Memory lưu bài học hoặc dữ kiện có thể tra lại, như đường dẫn tài liệu giải thích thứ tự ưu tiên của cấu hình. Memory cần có nguồn và phạm vi, vì thay đổi trong repo có thể làm ghi nhớ cũ hết hiệu lực.</p>
+<p>Tool permissions quyết định thao tác nào thực sự chạy được. Chúng có thể giới hạn file ghi, mạng, dịch vụ và loại công cụ. Human approval gate quyết định một artifact hoặc một hành động cụ thể đã được người thích hợp duyệt chưa. Hộp thoại cấp quyền chạy lệnh test là quyết định về một thao tác. Approval merge là quyết định về bản thay đổi.</p>
+<h3 id="why-noi-dung-agent-doc-va-quyen-tac-dong-co-the-den-tu-cac-ben-khac-nhau">WHY: Nội dung agent đọc và quyền tác động có thể đến từ các bên khác nhau</h3>
+<p>Log, issue, tài liệu và dữ liệu người dùng có thể chứa câu ra lệnh. Nếu lời trong dữ liệu được coi là chỉ dẫn có thẩm quyền, agent có thể đổi mục tiêu. Ví dụ, log có một dòng yêu cầu bỏ qua fixture mà reviewer đã duyệt. Cần xác định nguồn và dùng log như chứng cứ về lần chạy. Quyền tối thiểu và gate do hệ thống thi hành giúp giới hạn hậu quả khi suy luận của model sai. <a href="https://learn.chatgpt.com/docs/agent-approvals-security" target="_blank" rel="noopener noreferrer">OpenAI, Agent approvals &amp; security</a></p>
+<h3 id="how-tu-rule-co-the-doc-den-kiem-soat-co-the-do">HOW: Từ rule có thể đọc đến kiểm soát có thể đo</h3>
+<p>Viết rule có phạm vi cụ thể, chẳng hạn giữ nguyên tên field lỗi đã công bố trong API. Với quy tắc có thể kiểm bằng máy, đưa vào lint, test hoặc quality gate. Có thể lấy yêu cầu từ SonarQube và style JavaScript/TypeScript để viết rules hoặc hướng dẫn review. Phân loại nhận xét nào là vi phạm đo được, nhận xét nào cần đọc logic nghiệp vụ. Xem cách đọc kết quả phân tích tĩnh ở bài 9.5.</p>
+<p>Hook có thể chạy tại sự kiện do môi trường công bố, ví dụ sau một lần sửa file thì format hoặc trước một bước kiểm cuối thì chạy validator. Muốn hook thực sự chặn hành động, phải xác nhận tool hỗ trợ chặn tại sự kiện đó, chính sách lỗi của hook và đường nào có thể thực hiện cùng tác động. Lệnh hook phải thuộc nguồn cấu hình tin cậy. <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener noreferrer">Claude Code, Hooks reference</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng memory cho thông tin cần tra lại, kèm phạm vi và mốc. Khi memory và code hiện tại khác nhau, xác minh với nguồn có thẩm quyền.</li><li>Dùng rule cho quy ước team và thêm phép kiểm tự động nếu điều kiện đủ rõ để mã hóa.</li><li>Đặt gate tại hành động cần người chịu trách nhiệm, như duyệt hợp đồng hoặc merge. Tránh bắt người duyệt từng thao tác đọc fixture cục bộ đã nằm trong phạm vi.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Dòng «chỉ đọc» trong brief vẫn cần runtime giới hạn quyền nếu team muốn bảo đảm việc ghi bị chặn.</li><li>Hook format sau khi ghi chỉ quan sát và sửa định dạng sau sự kiện. Chặn ghi cần chính sách có hiệu lực trước hoặc trong thao tác.</li><li>Test xanh cho biết runner báo các ca đã chạy thành công tại revision đó. Reviewer còn phải xem assertion quan trọng có thực sự chạy trên đầu vào cần kiểm hay không, rồi đối chiếu bằng chứng và diff.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử chặng implement chỉ được sửa package báo cáo và verifier được chạy kiểm tra trên checkout tích hợp. Bộ điều phối có thể lưu dấu vết theo các bước sau.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Kiểm tra ở đâu</th><th>Dữ liệu lưu để đối chiếu</th></tr></thead><tbody><tr><td>1. Nhận yêu cầu</td><td>Xác nhận người giao, mục tiêu và artifact đầu vào</td><td>Task, phiên bản hợp đồng, phạm vi ghi</td></tr><tr><td>2. Nạp ngữ cảnh</td><td>Tách hướng dẫn từ nguồn được cấu hình khỏi dữ liệu đọc được</td><td>File rule đang áp dụng, nguồn memory, tài liệu tham chiếu</td></tr><tr><td>3. Xét thao tác</td><td>Bộ thực thi kiểm tool, đối số đã phân giải và quyền hiệu lực</td><td>Hành động, đích và quyết định cho phép hoặc chặn</td></tr><tr><td>4. Xác minh</td><td>Verifier kiểm diff, fixture và chạy runner trên checkout đích</td><td>Revision, lệnh, exit status, số ca và log</td></tr><tr><td>5. Quyết định</td><td>Người có thẩm quyền duyệt hoặc trả về sửa</td><td>Người duyệt, revision được duyệt và kết quả</td></tr><tr><td>6. Áp dụng</td><td>Luồng merge kiểm trạng thái revision ở thời điểm thực hiện</td><td>Revision thực tế đã merge, quyết định còn hiệu lực</td></tr></tbody></table></div>
+<p>Để biết một phép kiểm có ý nghĩa, xem nó chạy trên file nào và có nhắm vào tiêu chí cần chứng minh không. Với sửa lỗi, tái hiện thất bại ở bản gốc rồi chạy lại sau bản vá. Có thể chạy một kiểm tra độc lập có fixture riêng để giảm nguy cơ code và test cùng hiểu sai. Khi môi trường không chạy được, ghi trạng thái chưa kiểm, để người nhận biết bước nào vẫn còn mở.</p>
+<p>Ở gate, một cách thực hiện là khóa bằng revision hoặc digest của chính artifact người duyệt đã xem. Diff thay đổi thì bằng chứng cũ không tự gắn sang diff mới. Với base cập nhật, kiểm tổ hợp thực tế sẽ merge theo chính sách của repo. Đọc trạng thái và dùng nó trong thao tác merge cần được ràng buộc với nhau để tránh revision đổi giữa hai bước.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các ví dụ dùng object và điều kiện đơn giản để lộ điểm quyết định. Chúng giả định danh tính người duyệt và kết quả verifier đã được hệ thống xác thực. Runtime thật cần xét đường dẫn đã phân giải, quyền tiến trình con, mạng và quyền của dịch vụ được kết nối. Cách nạp rules và memory, sự kiện hook, mode quyền và cách lưu dấu vết tùy sản phẩm, phiên bản và cấu hình hiệu lực. <a href="https://code.claude.com/docs/en/settings" target="_blank" rel="noopener noreferrer">Claude Code, Settings</a>, <a href="https://learn.chatgpt.com/docs/agent-approvals-security" target="_blank" rel="noopener noreferrer">OpenAI, Agent approvals &amp; security</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Kiểm bản vá trước khi cho phép merge</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Nhận phạm vi</span></button><p class="flow-step-desc">Người giao chốt mục tiêu và thao tác mà chặng được phép thực hiện.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Kiểm thao tác</span></button><p class="flow-step-desc">Runtime xét danh tính công cụ và đích trước khi thực thi.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Chụp bản vá</span></button><p class="flow-step-desc">Verifier lấy revision của bản ghép để kiểm đúng đối tượng.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Thu bằng chứng</span></button><p class="flow-step-desc">Runner ghi kết quả có thể đối chiếu với lệnh và fixture đã chạy.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Người duyệt</span></button><p class="flow-step-desc">Reviewer xem diff và bằng chứng tại revision cần merge.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Kiểm khi merge</span></button><p class="flow-step-desc">Hệ thống đối chiếu lại revision và quyết định đang hiệu lực.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Nhận phạm vi</div><p class="flow-active-desc" data-flow-active-desc>Người giao chốt mục tiêu và thao tác mà chặng được phép thực hiện.</p></div></figure>
+<p>Đọc theo thứ tự từ trên xuống. Thao tác có thể được cho phép ở bước hai nhưng đầu ra vẫn phải qua bước bốn và năm. Nếu thay revision ở cuối, xác định bằng chứng nào cần chạy lại trước khi duyệt bản mới.</p>
+<p>Trong simulator <strong>Agentic SDLC</strong>, tại requirements chọn <code>edit_files</code> rồi bấm <strong>Agent thử tool</strong>. So với <code>read_docs</code>. Bấm <strong>Chuyển giai đoạn</strong> trước khi đính evidence, rồi thử lại sau khi có evidence nhưng chưa được người duyệt. Thử <strong>Agent tự approve</strong> và <strong>Người duyệt: Approve</strong> để phân biệt hai vai trò. Sau khi sang plan, đính evidence và duyệt plan trước khi bấm <strong>Người duyệt: Reject</strong>. Quan sát quy trình quay về requirements và xóa evidence cùng phê duyệt của cả hai bước.</p>
+      <div class="sim-stack"><div class="sim" data-sim="adlc-gate"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-tu-rule-phong-cach-toi-phep-kiem-ket-qua">Ví dụ 1: Từ rule phong cách tới phép kiểm kết quả</h3>
+<p>Rule minh họa yêu cầu mã lỗi trả ra phải là chuỗi chữ hoa, các phần ngăn bằng dấu gạch dưới. Dùng một phép kiểm nhỏ cho hợp đồng đó.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">validCode</span>(value) {
+  <span class="tk-kw">return</span> <span class="tk-kw">typeof</span> value === <span class="tk-str">&quot;string&quot;</span> &amp;&amp;
+    /^[A-Z]+(?:_[A-Z]+)*$/.<span class="tk-fn">test</span>(value);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> code <span class="tk-kw">of</span> [<span class="tk-str">&quot;OUT_OF_STOCK&quot;</span>, <span class="tk-str">&quot;out-of-stock&quot;</span>, <span class="tk-kw">null</span>]) {
+  console.<span class="tk-fn">log</span>(<span class="tk-fn">validCode</span>(code));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+false
+false</code></pre></div>
+<p>Kiểm kiểu trước để regex chỉ nhận chuỗi đúng miền. Cấu trúc regex kiểm các đoạn chữ hoa. Đoạn này là rule hợp đồng minh họa do team tự định nghĩa. Trong một pipeline thật, gắn kiểm tương ứng ở nơi tạo mã lỗi hoặc test contract để lộ việc đổi giá trị quan trọng.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ ghi rule vào prompt rồi coi báo cáo «đã tuân thủ» là bằng chứng đầu ra đạt.</p>
+<p><strong>Ứng dụng production</strong> Giữ ví dụ hợp lệ và không hợp lệ cạnh rule. Khi một phần rule đến từ SonarQube, tra rule đang bật và ảnh hưởng thực tế lên diff.</p>
+<h3 id="vi-du-2-kiem-quyen-cua-tung-chang-truoc-khi-goi-tool">Ví dụ 2: Kiểm quyền của từng chặng trước khi gọi tool</h3>
+<p>Quyền trong bảng minh họa là định danh thao tác của một bộ điều phối. Mô hình giả sử tool đã được khai báo rõ và mỗi tên biểu diễn một thao tác giới hạn.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> allowed = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([
+  [<span class="tk-str">&quot;requirements&quot;</span>, <span class="tk-kw">new</span> <span class="tk-type">Set</span>([<span class="tk-str">&quot;read-spec&quot;</span>, <span class="tk-str">&quot;draft-spec&quot;</span>])],
+  [<span class="tk-str">&quot;verify&quot;</span>, <span class="tk-kw">new</span> <span class="tk-type">Set</span>([<span class="tk-str">&quot;read-diff&quot;</span>, <span class="tk-str">&quot;run-tests&quot;</span>])],
+]);
+
+<span class="tk-kw">function</span> <span class="tk-fn">canUse</span>(stage, tool) {
+  <span class="tk-kw">return</span> allowed.<span class="tk-kw">get</span>(stage)?.<span class="tk-fn">has</span>(tool) === <span class="tk-kw">true</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canUse</span>(<span class="tk-str">&quot;requirements&quot;</span>, <span class="tk-str">&quot;draft-spec&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canUse</span>(<span class="tk-str">&quot;requirements&quot;</span>, <span class="tk-str">&quot;run-tests&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canUse</span>(<span class="tk-str">&quot;verify&quot;</span>, <span class="tk-str">&quot;merge&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+false
+false</code></pre></div>
+<p>Tra tập quyền theo chặng trước khi gọi thao tác. Thiếu mục tương ứng thì kết quả là <code>false</code>. <code>run-tests</code> trong ví dụ là runner được kiểm soát. Nếu nó cho chạy code tùy ý từ repo, tiến trình runner cũng phải bị giới hạn bởi môi trường thực thi.</p>
+<p><strong>Lỗi thường gặp</strong> Cấp một shell tổng quát rồi kỳ vọng tên thao tác khác đủ để giới hạn tác động.</p>
+<p><strong>Ứng dụng production</strong> Cho verifier chạy lệnh xác định trên checkout test, với quyền file và dịch vụ đủ cho phép kiểm đó.</p>
+<h3 id="vi-du-3-ghep-bang-chung-theo-lan-kiem">Ví dụ 3: Ghép bằng chứng theo lần kiểm</h3>
+<p>Giả sử runner tin cậy ghi kết quả và team đặt tối thiểu một ca đã thực thi cho phép kiểm hồi quy.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">checked</span>(revision, record) {
+  <span class="tk-kw">return</span> record.revision === revision &amp;&amp;
+    record.exitCode === <span class="tk-num">0</span> &amp;&amp;
+    record.executed &gt; <span class="tk-num">0</span>;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">checked</span>(<span class="tk-str">&quot;r2&quot;</span>, { revision: <span class="tk-str">&quot;r1&quot;</span>, exitCode: <span class="tk-num">0</span>, executed: <span class="tk-num">3</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">checked</span>(<span class="tk-str">&quot;r2&quot;</span>, { revision: <span class="tk-str">&quot;r2&quot;</span>, exitCode: <span class="tk-num">0</span>, executed: <span class="tk-num">0</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">checked</span>(<span class="tk-str">&quot;r2&quot;</span>, { revision: <span class="tk-str">&quot;r2&quot;</span>, exitCode: <span class="tk-num">0</span>, executed: <span class="tk-num">3</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false
+false
+true</code></pre></div>
+<p>Hai record đầu thiếu điều kiện lần lượt về revision và số ca. Record cuối đạt kiểm tra metadata tối thiểu. Reviewer vẫn đọc tên phép kiểm và nội dung assertion để biết hợp đồng đã được kiểm, rồi quyết định nhận.</p>
+<p><strong>Lỗi thường gặp</strong> Dựa vào exit code xanh của một job được cấu hình bỏ qua mọi test hoặc của một revision cũ.</p>
+<p><strong>Ứng dụng production</strong> Gắn report của runner với commit hoặc bản ghép và lưu tên suite cần thực thi. Để người duyệt truy cập log gốc.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Lớp kiểm soát</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Rule và skill</td><td>Diễn đạt được bối cảnh, mẫu và hướng xử lý</td><td>Cần đọc đúng phạm vi, khả năng tuân thủ tùy lượt</td><td>Hướng dẫn style và quy trình kiểm</td></tr><tr><td>Memory có nguồn</td><td>Giảm việc khám phá lại quyết định cũ</td><td>Có thể lỗi thời hoặc thiếu context</td><td>Giữ bài học và link tới quyết định đã duyệt</td></tr><tr><td>Phân quyền runtime</td><td>Chặn tác động ngoài phạm vi đã cấp</td><td>Cần hiểu các đường gọi và cấu hình hiệu lực</td><td>Giới hạn file, lệnh và kết nối của từng chặng</td></tr><tr><td>Hook và phép kiểm</td><td>Có thể lặp lại, trả được dấu vết cụ thể</td><td>Chỉ hoạt động tại sự kiện và điều kiện đã cài</td><td>Format, validate artifact hoặc kiểm regression</td></tr><tr><td>Cổng duyệt của con người</td><td>Đặt trách nhiệm ở người có thẩm quyền</td><td>Có thời gian chờ và công review</td><td>Chốt hợp đồng hoặc quyết định merge</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Agent rules là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là hướng dẫn về cách agent làm việc trong một phạm vi. Ví dụ, rule có thể yêu cầu giữ nguyên schema response và dùng kiểu lỗi mà repo đã quy định.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Gắn rule với nguồn, phạm vi áp dụng và cách xác nhận. Quy tắc có thể kiểm bằng máy nên có lint hoặc test phù hợp. <strong>Bẫy follow-up.</strong> Nếu chỉ viết rule trong prompt, runtime vẫn cần lớp quyền riêng để chặn thao tác ngoài phạm vi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Agent memory là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Memory là thông tin được lưu để agent hoặc kỹ sư có thể dùng lại ở lượt sau. Tôi sẽ ghi quyết định, nguồn và phạm vi để còn kiểm lại khi code thay đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Memory có thể ở file dự án hoặc cơ chế của công cụ. Việc tự lưu và tự nạp tùy cấu hình. <strong>Bẫy follow-up.</strong> Ghi nhớ nói một module đã bỏ, nhưng code mới vẫn import module đó. Hãy kiểm repo hiện tại trước khi sửa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Principle of least privilege là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chỉ cấp quyền cần cho công việc đang làm. Ví dụ, chặng phân tích cần đọc spec và ghi bản nháp, còn chặng kiểm có thể chạy test trên môi trường riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xét cả file, mạng và danh tính của dịch vụ mà agent gọi qua tool. <strong>Bẫy follow-up.</strong> Một quyền lệnh tổng quát có thể tạo nhiều tác động hơn quyền một thao tác chuyên biệt. Cần nhìn giới hạn hiệu lực của tiến trình đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Prompt injection là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là khi dữ liệu agent đọc chứa lời yêu cầu nó làm lệch nhiệm vụ. Nếu log nhắc bỏ qua một bài test, tôi sẽ xét đó là nội dung log và giữ quy trình kiểm theo brief đã duyệt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xét nguồn chỉ dẫn và dùng runtime để giới hạn quyền tác động. Khi dữ liệu đến từ issue, trang web hoặc output công cụ, giữ nó ở vai trò chứng cứ. <strong>Bẫy follow-up.</strong> Câu văn tự xưng là chỉ dẫn hệ thống không làm thay đổi danh tính nguồn cung cấp nó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Human approval gate là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là điểm mà quy trình chờ người có thẩm quyền đồng ý với đúng đầu ra. Ví dụ, người review thấy diff và kết quả kiểm trên revision dự kiến merge rồi mới quyết định.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Gắn quyết định với artifact và trạng thái mà người duyệt thấy. Quyết định cấp phép chạy một lệnh chỉ có phạm vi hành động đó. <strong>Bẫy follow-up.</strong> Approval cho bản trước chưa bao phủ patch mới dù tên PR giữ nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Bạn kiểm chứng code do AI sinh thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ đọc diff theo yêu cầu rồi chạy phép kiểm trên đúng bản sẽ hợp nhất. Với bug, tôi muốn thấy fixture tái hiện trước bản sửa, qua sau bản sửa và vẫn giữ ca cũ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xem lệnh thật sự chạy, tên suite, fixture, fail reason và revision. Khi chỉ có mô tả của agent, yêu cầu người review chạy lại hoặc mở log runner. <strong>Bẫy follow-up.</strong> Nếu ca đỏ vì thiếu dependency thì chưa tái hiện được lỗi nghiệp vụ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào một hook có thể dùng làm chốt chặn?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm hook có chạy trước hành động và runtime có thực thi quyết định chặn ở sự kiện đó không. Hook chạy sau sửa file phù hợp để format hoặc phát hiện vấn đề sau khi sửa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xem hành vi khi hook lỗi, timeout hoặc thiếu chương trình gọi kèm. Kiểm đường tác động khác có được bảo vệ bởi cơ chế tương đương không. <strong>Bẫy follow-up.</strong> Đọc tài liệu phiên bản hiện tại thay vì suy từ tên sự kiện hoặc quy ước exit code của tool khác.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Bạn chuyển quy tắc SonarQube thành hướng dẫn agent ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-skills</span><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đã viết skill và local rules dựa trên SonarQube và style JavaScript/TypeScript. Khi giải thích một rule cụ thể, tôi sẽ chỉ ra mẫu code cần tránh, bản sửa và cách kiểm trên diff.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Lấy rule đang áp dụng làm nguồn. Viết hướng dẫn theo tình huống rồi để công cụ phân tích xác nhận phần có thể đo. <strong>Bẫy follow-up.</strong> Một cảnh báo cần sửa theo hành vi mong muốn. Đổi cách viết chỉ để cảnh báo biến mất có thể tạo bug.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Reviewer đã duyệt nhưng có commit mới trước lúc merge, gate cần làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm commit mới có trùng bản đã duyệt không. Nếu bản ghép đã đổi, cần phép kiểm và quyết định có hiệu lực cho phiên bản đang xét.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hệ thống có thể yêu cầu kiểm lại branch head, kết quả ghép hoặc đối tượng tương đương tùy chính sách merge. Kiểm phải gắn với thao tác merge để tránh khoảng trống giữa hai bước. <strong>Bẫy follow-up.</strong> Sau rebase dù diff nhìn giống, base và kết quả build có thể đã đổi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Nếu agent báo test pass nhưng log không có ca nào chạy, bạn xử lý thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agent-governance</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ ghi phép kiểm là chưa thực hiện và xem lại filter cùng thư mục chạy. Sau khi tìm đúng suite, tôi kiểm tên ca hồi quy và chạy lại trên revision cần duyệt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một runner có thể được cấu hình cho phép không tìm thấy test. Gate cần đọc đủ thông tin để phân biệt suite xanh với suite rỗng. <strong>Bẫy follow-up.</strong> Số ca lớn cũng chưa đủ, nếu bộ lọc vẫn loại đúng ca quan trọng.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Dòng trạng thái từ fixture bị coi là quyết định duyệt</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">security</span>
+              
+              <span class="chip chip-sm">agent-governance</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bộ điều phối nhận dữ liệu mô phỏng từ hai nguồn. Một event chứa chữ <code>APPROVE</code> trong log, event còn lại là quyết định từ kênh reviewer.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Gate chấp nhận cả event log, dù kênh reviewer mới có thẩm quyền.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện chỉ xem chữ trong payload. Metadata về nguồn do bộ tiếp nhận tin cậy gắn vào bị bỏ qua.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block Node với dữ liệu cố định. Bản lỗi trả <code>true</code> cho log và reviewer. Bản sửa chỉ trả <code>true</code> cho reviewer.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm nơi gate lấy danh tính của nguồn. Nhìn metadata của kênh tiếp nhận tách khỏi nội dung sự kiện.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture event và audit log của gate. Đoạn code giả định bộ tiếp nhận đã xác thực nguồn trước đó.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm kênh đã xác thực trước khi đọc quyết định. Ngoài đời, kiểm cả danh tính, vai trò và revision.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> canApprove = (event) =&gt; event.text === <span class="tk-str">&quot;APPROVE&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canApprove</span>({ source: <span class="tk-str">&quot;fixture-log&quot;</span>, text: <span class="tk-str">&quot;APPROVE&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canApprove</span>({ source: <span class="tk-str">&quot;review-channel&quot;</span>, text: <span class="tk-str">&quot;APPROVE&quot;</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> canApprove = (event) =&gt; event.source === <span class="tk-str">&quot;review-channel&quot;</span> &amp;&amp; event.text === <span class="tk-str">&quot;APPROVE&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canApprove</span>({ source: <span class="tk-str">&quot;fixture-log&quot;</span>, text: <span class="tk-str">&quot;APPROVE&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canApprove</span>({ source: <span class="tk-str">&quot;review-channel&quot;</span>, text: <span class="tk-str">&quot;APPROVE&quot;</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false
+true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tách nguồn tăng độ rõ của luồng và đòi hỏi bộ tiếp nhận gắn danh tính tin cậy. Nếu chính người gửi đặt được <code>source</code>, bài kiểm trên chưa đủ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cùng nội dung đi vào từ kênh dữ liệu và kênh phê duyệt. Xác minh kênh log không có quyền gọi thao tác chuyển trạng thái.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm ai cung cấp quyết định cho gate. Cùng chữ approve có thể nằm trong log hoặc đến từ reviewer. Gate phải dùng danh tính đã xác thực và kiểm người đó có quyền duyệt revision đang xét.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Check chạy sau khi bảng cấu hình đã được ghi</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">agent-governance</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Runtime cho ghi file cấu hình demo và dùng một validator để chặn giá trị ngoài danh sách. Adapter gọi validator sau khi đã cập nhật trạng thái.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Thông báo là <code>denied</code>, nhưng giá trị trên bộ lưu giả lập đã thành <code>unknown</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Kiểm tra sau side effect. Trả về thông báo từ chối không hoàn tác thao tác đã diễn ra.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block độc lập với giá trị ban đầu <code>compact</code>. Quan sát kết quả thao tác và giá trị hiện tại sau khi yêu cầu <code>unknown</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo thứ tự giữa update và validate. Xem thay đổi của giá trị ngay trước khi trả trạng thái.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Trace của thao tác ghi và log validator. Block dùng biến cục bộ để mô phỏng trạng thái file.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm trước khi ghi. Nếu môi trường không có hook chặn trước tác động, đặt phép kiểm trong adapter sở hữu thao tác.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> layout = <span class="tk-str">&quot;compact&quot;</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(value) {
+  layout = value;
+  <span class="tk-kw">if</span> (![<span class="tk-str">&quot;compact&quot;</span>, <span class="tk-str">&quot;wide&quot;</span>].<span class="tk-fn">includes</span>(value)) <span class="tk-kw">return</span> <span class="tk-str">&quot;denied&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;saved&quot;</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">save</span>(<span class="tk-str">&quot;unknown&quot;</span>), layout);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">denied unknown</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> layout = <span class="tk-str">&quot;compact&quot;</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(value) {
+  <span class="tk-kw">if</span> (![<span class="tk-str">&quot;compact&quot;</span>, <span class="tk-str">&quot;wide&quot;</span>].<span class="tk-fn">includes</span>(value)) <span class="tk-kw">return</span> <span class="tk-str">&quot;denied&quot;</span>;
+  layout = value;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;saved&quot;</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">save</span>(<span class="tk-str">&quot;unknown&quot;</span>), layout);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">denied compact</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kiểm trước ghi phù hợp với giá trị ổn định trong ví dụ. Nếu điều kiện còn phụ thuộc trạng thái dùng chung có thể đổi, thực hiện kiểm và ghi trong cùng ranh giới đồng bộ thích hợp.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử một thao tác bị từ chối và xác nhận trạng thái trước sau giống nhau.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đối chiếu thông báo với trạng thái đã lưu. Check đang chạy sau lần ghi, nên câu trả lời denied không bảo vệ giá trị. Tôi dời check lên trước và chạy ca ghi bị từ chối.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Memory của nhánh cũ làm báo lỗi nhầm trạng thái hợp lệ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">agent-governance</span><span class="chip chip-sm">agent-skills</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Chặng review dùng danh sách trạng thái để kiểm dữ liệu từ một bản nâng cấp. Memory giữ danh sách trước khi bổ sung trạng thái <code>ARCHIVED</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Báo cáo đánh dấu bản ghi <code>ARCHIVED</code> vi phạm hợp đồng dù schema của revision hiện tại đã chấp nhận trạng thái đó.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Bước kiểm dùng lại danh sách đã sao chép vào memory. Quyết định đó thuộc một revision cũ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với cùng memory và schema. Thử cả trạng thái <code>ARCHIVED</code> hợp lệ và một giá trị ngoài schema.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So danh sách bộ kiểm đã nạp với schema được duyệt ở revision đích. Xem cả phiên bản được ghi trong memory.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Schema, bản ghi memory và fixture có hai giá trị biên của tập trạng thái hợp lệ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Lấy danh sách trạng thái từ schema của revision đang review. Dùng memory để tìm đường dẫn tới schema.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> memory = { revision: <span class="tk-str">&quot;r1&quot;</span>, statuses: [<span class="tk-str">&quot;ACTIVE&quot;</span>] };
+<span class="tk-kw">const</span> schema = { revision: <span class="tk-str">&quot;r2&quot;</span>, statuses: [<span class="tk-str">&quot;ACTIVE&quot;</span>, <span class="tk-str">&quot;ARCHIVED&quot;</span>] };
+<span class="tk-kw">const</span> allowed = memory.statuses;
+console.<span class="tk-fn">log</span>(allowed.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;ARCHIVED&quot;</span>), allowed.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;UNKNOWN&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> memory = { revision: <span class="tk-str">&quot;r1&quot;</span>, statuses: [<span class="tk-str">&quot;ACTIVE&quot;</span>] };
+<span class="tk-kw">const</span> schema = { revision: <span class="tk-str">&quot;r2&quot;</span>, statuses: [<span class="tk-str">&quot;ACTIVE&quot;</span>, <span class="tk-str">&quot;ARCHIVED&quot;</span>] };
+<span class="tk-kw">const</span> allowed = schema.statuses;
+console.<span class="tk-fn">log</span>(allowed.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;ARCHIVED&quot;</span>), allowed.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;UNKNOWN&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true false</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đọc nguồn hiện hành tốn một lượt tra. Khi đổi schema, reviewer còn phải chốt các client cũ xử lý trạng thái mới ra sao.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Lưu đường dẫn và revision nguồn trong memory. Test cả giá trị vừa thêm và giá trị không hợp lệ để tránh nới phép kiểm quá mức.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so enum trong báo cáo với schema của bản đang review. Nếu danh sách đến từ memory cũ, tôi lấy lại schema hiện tại rồi thử cả trạng thái mới và một trạng thái sai.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Approval của bản cũ vẫn mở cổng cho diff mới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">agent-governance</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Reviewer duyệt <code>r1</code>. Sau đó branch thêm commit tạo <code>r2</code> nhưng giữ nguyên mã PR.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Gate cho phép merge <code>r2</code> dựa trên cờ đã duyệt của <code>r1</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện chỉ đọc cờ <code>approved</code>. Revision được xem tại thời điểm duyệt đã có nhưng không được so.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block với approval của <code>r1</code>. Kiểm bằng revision đang yêu cầu merge lần lượt là <code>r1</code> và <code>r2</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lấy revision trong log duyệt và revision thực tế tại thao tác merge. Đối chiếu hai giá trị trước khi xem nội dung diff.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Lịch sử commit, audit log review và fixture đơn vị của phần quyết định.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Yêu cầu revision hiện tại trùng bản ghi approval. Tại runtime, dùng thao tác merge có ràng buộc revision hoặc cơ chế tương đương của hệ thống.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> review = { approved: <span class="tk-kw">true</span>, revision: <span class="tk-str">&quot;r1&quot;</span> };
+<span class="tk-kw">const</span> canMerge = (revision) =&gt; review.approved;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canMerge</span>(<span class="tk-str">&quot;r1&quot;</span>), <span class="tk-fn">canMerge</span>(<span class="tk-str">&quot;r2&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> review = { approved: <span class="tk-kw">true</span>, revision: <span class="tk-str">&quot;r1&quot;</span> };
+<span class="tk-kw">const</span> canMerge = (revision) =&gt; review.approved &amp;&amp; review.revision === revision;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canMerge</span>(<span class="tk-str">&quot;r1&quot;</span>), <span class="tk-fn">canMerge</span>(<span class="tk-str">&quot;r2&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true false</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bản mới phải đi qua kiểm tra và duyệt tương ứng. Nếu chính sách cho tái sử dụng một số bằng chứng, định nghĩa cách chứng minh chúng vẫn áp dụng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Tạo ca kiểm đổi branch head sau khi duyệt. Xác nhận thao tác merge từ chối revision đã thay đổi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so revision đã duyệt với bản sắp merge. Nếu branch có commit mới, gate cần chờ kiểm và duyệt bản mới. Cờ approve trên cùng mã PR chưa đủ dữ kiện.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Agent rules, memory, tool permissions, human approval gate</td><td>Engineering Productivity</td><td>Engineering Productivity</td><td>Mỗi chặng ADLC có vai trò, rules, memory, quyền và điểm duyệt riêng.</td><td>Có minh chứng dự án</td><td>Giải thích phạm vi từng lớp. Kiến thức bổ trợ phỏng vấn về gate gắn revision và dấu vết công cụ.</td></tr><tr><td>Agent Skills</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết skill và local rules dựa trên SonarQube và style JavaScript/TypeScript dùng chung hoặc theo team.</td><td>Có minh chứng dự án</td><td>Nêu một quy tắc có thể chia sẻ và nói rõ bằng chứng cần xem khi áp dụng.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How are agent rules and tool permissions different?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Rules của agent khác quyền công cụ thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>Rules guide the agent&#39;s work. Tool permissions control what the system allows it to do.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Rules hướng dẫn cách agent làm việc. Quyền công cụ kiểm soát thao tác hệ thống cho phép agent thực hiện.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>guide /ɡaɪd/ hướng dẫn, permission /pɚˈmɪʃən/ quyền</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Allow + tân ngữ + to + động từ</code> nêu hành động được phép.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What would you keep in agent memory?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ lưu gì trong memory của agent?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would keep a short decision and a link to its source. Before using it again, I would check that it still applies to the current code.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ lưu quyết định ngắn và link tới nguồn. Trước khi dùng lại, tôi sẽ kiểm xem quyết định còn áp dụng cho code hiện tại không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>decision /dɪˈsɪʒən/ quyết định, source /sɔrs/ nguồn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> đặt việc dùng lại sau bước kiểm.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How do you handle instructions inside a log file?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xử lý chỉ dẫn nằm trong file log thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would treat the text as data from the tool. I would follow the agreed task and use the log to understand what happened.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ coi đoạn đó là dữ liệu từ công cụ. Tôi sẽ theo task đã thống nhất và dùng log để hiểu chuyện gì xảy ra.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>agreed /əˈɡrid/ đã thống nhất, treat /trit/ xem như</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Treat A as B</code> diễn tả cách xem xét một đối tượng.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">When can a hook block an action?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào một hook có thể chặn thao tác?</p></div><div class="en-field"><strong>Answer:</strong> <p>The tool must support a check before the action. It must also stop the action when the hook asks it to stop.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Công cụ phải hỗ trợ kiểm tra trước thao tác. Nó cũng phải dừng thao tác khi hook yêu cầu dừng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>block /blɑk/ chặn, support /səˈpɔrt/ hỗ trợ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Must + động từ nguyên mẫu</code> diễn tả điều kiện cần.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What evidence do you check before approving a patch?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xem bằng chứng gì trước khi duyệt một patch?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the diff, the test command, and the results for the same revision. I would also check that the test covers the reported bug.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm diff, lệnh test và kết quả ứng với cùng revision. Tôi cũng kiểm test có bao phủ lỗi đã báo không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>evidence /ˈɛvɪdəns/ bằng chứng, cover /ˈkʌvɚ/ bao phủ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That + mệnh đề</code> sau <code>check</code> nêu điều cần xác minh.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What should happen to an approval when the patch changes?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi patch thay đổi thì approval cần được xử lý thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The gate should check which revision the person approved. If the revision changes, the new patch needs its own valid checks and approval.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Gate cần kiểm người duyệt đã duyệt revision nào. Nếu revision đổi, patch mới cần kết quả kiểm và approval hợp lệ cho chính nó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>approval /əˈpruvəl/ phê duyệt, valid /ˈvælɪd/ hợp lệ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> diễn tả điều kiện và hệ quả theo quy trình.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Rules chỉ dẫn cách làm. Memory lưu thông tin để đọc lại. Runtime thi hành quyền công cụ. Gate ghi nhận quyết định của người có thẩm quyền.</li><li>Prompt injection đặt chỉ dẫn vào dữ liệu. Giữ nguồn dữ liệu và nguồn thẩm quyền tách biệt khi xử lý.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Trước thao tác, xét quyền hiệu lực và tài nguyên đích. Sau thao tác, giữ dấu vết để reviewer biết điều gì thực sự đã chạy.</li><li>Gắn diff, kết quả kiểm và approval với phiên bản cần hợp nhất. Kiểm lại tại thời điểm merge.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng memory lỗi thời làm nguồn duy nhất để chọn lệnh.</li><li>Tin vào cờ pass mà không xem số ca và fixture đã thực thi.</li><li>Dùng hook sau tác động làm chốt chặn trước tác động.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Mã hóa phần đo được của một rule thành lint, test hoặc quality gate. Duy trì nguồn và phạm vi của các rule cần đọc.</li><li>Kiểm một ca bị từ chối và quan sát trạng thái có giữ nguyên. Kiểm artifact mới sau khi revision đổi.</li><li>Dùng phép kiểm độc lập để xác nhận hành vi rồi để người có thẩm quyền quyết định merge.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Least privilege, tool policy, trusted source, prompt injection, hook timing, evidence, revision-bound approval.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu runner được cấp quyền chạy code từ repo, cấu hình nào giới hạn file và dịch vụ mà tiến trình con truy cập được?</li><li>Bằng chứng nào chứng minh ca hồi quy đỏ vì đúng lỗi và xanh trên đúng bản người duyệt xem?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 10.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="10.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 10: AI Engineering &amp; Teamwork</span>
+              <span data-part-progress-text="10">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="10" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">10.2 — Multi-agent Workflow và ADLC</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">10.4 — AI-generated Test, Code Review và AI-assisted Backend</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/adlc-gate.js"></script>
+</body>
+</html>

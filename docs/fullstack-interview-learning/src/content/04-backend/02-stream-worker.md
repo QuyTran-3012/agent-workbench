@@ -35,7 +35,7 @@ Khi một API nhận file lớn, chỗ nào giữ byte, chỗ nào làm chậm n
 
 ### WHY: Tốc độ của khâu chậm nhất quyết định lượng dữ liệu tích lại
 
-Nếu nguồn đọc nhanh hơn đích ghi, các chunk chờ sẽ giữ bộ nhớ. Ở writable, `write()` trả `false` khi cần giảm tốc. Chunk vừa truyền đã được writable nhận, nên nguồn chờ `'drain'` rồi gửi **chunk kế tiếp**. `highWaterMark` là ngưỡng điều tiết, tính theo byte cho luồng byte và theo số phần tử với object mode. Readable đã gọi `setEncoding()` đếm theo đơn vị mã UTF-16. Một chunk lớn hoặc producer tiếp tục ghi sau `false` vẫn có thể đẩy lượng đệm qua ngưỡng. [Node.js, Buffering](https://nodejs.org/docs/latest-v22.x/api/stream.html#buffering), [Node.js, `writable.write()`](https://nodejs.org/docs/latest-v22.x/api/stream.html#writablewritechunk-encoding-callback)
+Nếu nguồn đọc nhanh hơn đích ghi, các chunk chờ sẽ giữ bộ nhớ. Khi writable đang hoạt động bình thường, `write()` trả `false` để yêu cầu giảm tốc. Chunk vừa truyền đã được writable nhận, nên nguồn chờ `'drain'` rồi gửi **chunk kế tiếp**. `highWaterMark` là ngưỡng điều tiết, thường tính theo byte cho luồng byte và theo số phần tử với object mode. Readable đã gọi `setEncoding()` đếm theo đơn vị mã UTF-16. Writable giữ nguyên chuỗi với `decodeStrings: false` cũng đếm độ dài chuỗi theo đơn vị mã UTF-16. Một chunk lớn hoặc producer tiếp tục ghi sau `false` vẫn có thể đẩy lượng đệm qua ngưỡng. [Node.js, Buffering](https://nodejs.org/docs/latest-v22.x/api/stream.html#buffering), [Node.js, `writable.write()`](https://nodejs.org/docs/latest-v22.x/api/stream.html#writablewritechunk-encoding-callback)
 
 ### HOW: Điều tiết dữ liệu, rồi chọn nơi thực thi
 
@@ -51,7 +51,7 @@ Streaming giảm lượng dữ liệu giữ cùng lúc. Nếu transform vẫn ch
 
 ### Hiểu lầm thường gặp
 
-- `'drain'` cho phép ghi tiếp. `'finish'` báo writable đã xử lý các lần ghi sau khi gọi `end()`. Cần giao kèo riêng nếu nghiệp vụ đòi dữ liệu bền vững trên đĩa.
+- `'drain'` cho phép ghi tiếp. `'finish'` phát sau khi gọi `end()` và writable đã xử lý hết dữ liệu ghi vào. Cần giao kèo riêng nếu nghiệp vụ đòi dữ liệu bền vững trên đĩa.
 - `allocUnsafe()` có thể chứa byte cũ. Phải ghi kín vùng sẽ đọc hoặc trả ra. `Buffer.alloc()` khởi tạo bằng zero khi cần buffer sạch.
 - `async` hoặc việc chia CPU thành stream chunk không tự chuyển đoạn JavaScript sang worker.
 
@@ -92,7 +92,7 @@ Kết thúc chuỗi | Pipeline đợi hoàn tất hoặc trả lỗi để calle
 
 ## code
 
-### Ví dụ 1: View dùng chung byte và bản sao có vùng nhớ riêng
+### Ví dụ 1: View dùng chung byte và bản sao byte
 
 Lấy hai byte đầu để sửa header của một bản ghi nhị phân. Dự đoán thay đổi nào nhìn thấy từ buffer gốc.
 
@@ -112,7 +112,7 @@ console.log(Buffer.byteLength('đ', 'utf8'), 'đ'.length);
 2 1
 ```
 
-`view[0]` ghi vào byte của packet. `copy` giữ bản sao hai byte ở thời điểm tạo nên lần ghi vào `copy[1]` chỉ đổi bản sao. `đ` có một đơn vị mã UTF-16 và hai byte UTF-8.
+`view[0]` ghi vào byte của packet. `copy` giữ bản sao hai byte ở thời điểm tạo nên lần ghi vào `copy[1]` chỉ đổi bản sao. Hai Buffer nhỏ có thể nằm ở các đoạn khác nhau của cùng pool `ArrayBuffer`. `đ` có một đơn vị mã UTF-16 và hai byte UTF-8.
 
 **Lỗi thường gặp** Truyền toàn bộ `view.buffer` cho API nhị phân dù view chỉ đại diện vùng từ `byteOffset` đến `byteOffset + byteLength`.
 
@@ -245,7 +245,7 @@ Parent đọc đúng pipe của `stdout`. `stderr` dùng chung đích với pare
 ### Q: Backpressure là gì?
 > type: fundamental | difficulty: middle | priority: P2 | skills: nodejs | project: -
 
-**Ngắn:** Backpressure là lúc khâu nhận yêu cầu khâu gửi chậm lại. Với writable, khi `write()` trả `false`, tôi chờ `'drain'` rồi mới gửi chunk tiếp theo.
+**Ngắn:** Backpressure là lúc khâu nhận yêu cầu khâu gửi chậm lại. Khi writable đang hoạt động bình thường mà `write()` trả `false`, tôi chờ `'drain'` rồi mới gửi chunk tiếp theo.
 
 **Sâu:** Giá trị `false` trong đường ghi bình thường cho biết đệm đã chạm ngưỡng. Chunk hiện tại đã vào stream. Với producer tự viết, cần theo dõi cả lỗi và việc đích đóng trong lúc chờ. **Bẫy follow-up.** Gửi lại chunk vừa trả `false` làm dữ liệu bị lặp nếu lần ghi đầu thành công.
 
@@ -590,13 +590,13 @@ Tôi tách lỗi mã thoát khỏi lỗi chuyển kiểu output. Ở đây child
 
 **VI:** Bạn làm gì khi `write()` trả về `false`?
 
-**Answer:** I wait for the `drain` event. Then I send the next chunk.
+**Answer:** If the stream is still open and healthy, I wait for `drain` before sending the next chunk. If it closes or fails while I wait, I stop writing.
 
-**Answer VI:** Tôi chờ sự kiện `drain`. Sau đó tôi gửi chunk kế tiếp.
+**Answer VI:** Nếu stream vẫn mở và hoạt động bình thường, tôi chờ `drain` trước khi gửi chunk kế tiếp. Nếu stream đóng hoặc lỗi trong lúc chờ, tôi dừng ghi.
 
 **Vocabulary:** wait /weɪt/ chờ, next /nɛkst/ kế tiếp
 
-**Grammar:** `Then` đứng đầu câu để chỉ hành động tiếp theo.
+**Grammar:** `Before + V-ing` nêu hành động phải chờ bước trước hoàn tất.
 
 ### EN: Why use a streaming decoder for UTF-8 input?
 

@@ -58,11 +58,11 @@ Một `import("./reports.js")` với đường dẫn tĩnh cho bundler thấy ra
 | 3. Sinh asset | Runtime/manifest ánh xạ chunk sang file có thể có hash | Build cũ còn trỏ tới URL nào sau lần deploy mới |
 | 4. Tìm cache | Cache xét request method, URI và các request header được chọn qua `Vary` | `Vary: Accept-Language` giúp phân biệt các representation ngôn ngữ |
 | 5. Kiểm freshness | Cache so tuổi hiện tại với freshness lifetime | `Age` phản ánh tuổi do cache tính, gồm cả thời gian đã lưu ở cache trước và độ trễ theo quy tắc RFC |
-| 6. Validate hoặc lấy mới | Cache có validator như ETag gửi request điều kiện, hoặc tải response mới | Khi ETag khớp, server có thể trả `304` không body để cache dùng body đã lưu. Nếu tài nguyên đổi, thường nhận `200` với body mới |
+| 6. Validate hoặc lấy mới | Cache có validator như ETag gửi request điều kiện, hoặc tải response mới | Với GET hoặc HEAD có `If-None-Match` khớp, server trả `304` không body nếu request lẽ ra trả `200`. Khi GET cần lấy bản đã đổi, response thường là `200` với body mới |
 
 | Response directive | Tác dụng |
 |---|---|
-| `max-age=60` | Đặt freshness lifetime 60 giây tính theo tuổi hiện tại của response |
+| `max-age=60` | Đặt freshness lifetime là 60 giây. Bản cache còn fresh khi tuổi hiện tại nhỏ hơn 60 giây |
 | `s-maxage=300` | Với shared cache, đặt lifetime riêng và ưu tiên hơn `max-age` hoặc `Expires`. Khi stale, shared cache phải validate trước khi reuse theo ngữ nghĩa shared-cache revalidation |
 | `no-cache` | Response có thể lưu, nhưng không được dùng lại nếu chưa validate thành công |
 | `no-store` | Cache không được lưu request/response tương ứng hoặc dùng response đó để thỏa mãn request khác |
@@ -74,7 +74,7 @@ Một `import("./reports.js")` với đường dẫn tĩnh cho bundler thấy ra
 
 ### Mô hình đơn giản hóa và implementation thực tế
 
-ECMAScript quy định cách phân giải và đánh giá module. Cách nhóm chunk, minify, suy export chưa dùng và đọc `sideEffects` là quyết định của toolchain. HTTP quy định hành vi cache được phép, nhưng CDN có thể có cấu hình cache key và purge riêng. Trong Network, `memory cache`, `disk cache`, `304` và response do service worker phục vụ là các dấu hiệu khác nhau. Xem header và status để phân biệt. Tải lại mạnh hoặc bật Disable cache làm thay đổi điều kiện thí nghiệm. [ECMAScript, Scripts and Modules](https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html), [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html)
+ECMAScript quy định cách liên kết và đánh giá module, còn việc phân giải đường dẫn hoặc tên module và nạp file do host như browser hay Node.js xử lý. Cách nhóm chunk, minify, suy export chưa dùng và đọc `sideEffects` là quyết định của toolchain. HTTP quy định hành vi cache được phép, nhưng CDN có thể có cấu hình cache key và purge riêng. Trong Network, `memory cache`, `disk cache`, `304` và response do service worker phục vụ là các dấu hiệu khác nhau. Xem header và status để phân biệt. Tải lại mạnh hoặc bật Disable cache làm thay đổi điều kiện thí nghiệm. [ECMAScript, Scripts and Modules](https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html), [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html)
 
 ## workflow
 
@@ -121,7 +121,7 @@ Entry có thể làm việc trước khi gọi import. Lần đầu nạp và đ
 
 **Ứng dụng production** Dùng đường dẫn import tĩnh cho bundler và ghi trace một lần tải lạnh để thấy request có đúng sau tín hiệu mở feature.
 
-### Ví dụ 2: Hai chỉ dẫn tải sớm phục vụ hai thời điểm
+### Ví dụ 2: Chỉ dẫn tải sớm cho trang hiện tại và trang sau
 
 Giả sử build có sẵn `entry.js` là ES module và hai file woff2 đúng các URL bên dưới. Lưu HTML cạnh module và phục vụ qua HTTP. Trang hiện tại dùng font heading. Font thứ hai dành cho một trang tài liệu có thể mở sau.
 
@@ -206,7 +206,7 @@ Ba block đầu là lần cache lưu HTML, request điều kiện và xác nhậ
 ### Q: Lazy loading là gì?
 > type: fundamental | difficulty: junior | priority: P1 | skills: code-splitting | project: -
 
-**Ngắn:** Lazy loading là dời việc nạp tới khi người dùng hoặc màn hình cần tới phần đó. Tôi thường đặt lời gọi tải trong đường mở tính năng và chuẩn bị trạng thái chờ, lỗi.
+**Ngắn:** Lazy loading là dời việc nạp tới khi người dùng hoặc màn hình cần tới phần đó. Nếu cần hoãn tải, tôi sẽ đặt lời gọi trong luồng mở tính năng và chuẩn bị trạng thái chờ, lỗi.
 
 **Sâu:** `import()` trả Promise. Code ở cấp module có thể gọi nó ngay khi trang khởi động nên chunk vẫn tải sớm. Giữ lời gọi ở event hoặc điều kiện cần dùng. **Bẫy follow-up.** Một người có thể bấm nhiều lần trong lúc tải; phần điều khiển UI vẫn cần chủ động tránh nhiều thao tác trùng nhau.
 
@@ -229,7 +229,7 @@ Ba block đầu là lần cache lưu HTML, request điều kiện và xác nhậ
 
 **Ngắn:** No-cache có thể lưu response rồi hỏi lại server trước khi dùng. No-store yêu cầu cache không lưu response đó. Với HTML luôn cần kiểm có bản mới, tôi có thể dùng no-cache và ETag.
 
-**Sâu:** Nếu validator khớp, server trả `304`, client dùng lại body đang có và vẫn trả giá cho một round trip. **Bẫy follow-up.** Thêm no-store vào response mới không thay thế thao tác purge một bản cũ mà cache vẫn đang xem là fresh.
+**Sâu:** Khi tái xác thực GET bằng ETag còn khớp, server trả `304`, client dùng lại body đang có và vẫn mất một round trip. **Bẫy follow-up.** Thêm no-store vào response mới không thay thế thao tác purge một bản cũ mà cache vẫn đang xem là fresh.
 
 ### Q: Webpack chỉ dùng một hàm nhưng vẫn kéo cả thư viện, bạn xem gì?
 > type: practical | difficulty: middle | priority: P1 | skills: code-splitting, lighthouse | project: -
@@ -290,7 +290,7 @@ Mở request `csv.js` hoặc chunk tương ứng, xem Initiator và mốc reques
 Network với cache lạnh, Performance và build stats nếu có bundler.
 
 #### Solution
-Dời biểu thức gọi import vào handler. Giữ nguyên xử lý lỗi và phép dựng CSV.
+Dời biểu thức gọi import vào `try` trong handler để lỗi tải được bắt ngay trong luồng bấm. Bản trước có thể báo Promise rejection chưa xử lý nếu import thất bại trước khi người dùng bấm. Phép dựng CSV giữ nguyên.
 
 #### Code Before
 ```js
@@ -453,7 +453,7 @@ Cùng thời điểm, lần mở sau trên cache ấm vẫn thấy cờ cũ. M�
 `max-age=3600` làm response cũ còn fresh. Browser có quyền dùng lại nó mà không gọi server. Sự cố tái hiện ngay cả khi server đã đổi ETag.
 
 #### Reproduction
-Lưu mỗi block thành `flags.mjs` và chạy riêng. Mở `http://127.0.0.1:8123/`, bấm «Đọc» rồi «Bật» rồi «Đọc». Để Disable cache tắt. Bản trước có thể giữ `false` ở lần đọc cuối do cache còn fresh; bản sau xác thực rồi hiện `true`. Đọc thêm một lần khi cờ chưa đổi để kiểm `304`. Dùng profile sạch hoặc xóa site data giữa hai bản để bỏ response TTL cũ.
+Lưu mỗi block thành `flags.mjs` và chạy riêng. Mở `http://127.0.0.1:8123/` với Disable cache tắt. Bấm «Đọc», đợi log `{ enabled: false }`, bấm «Bật», đợi log «đã bật» rồi bấm «Đọc» lần nữa. Bản trước có thể giữ `false` ở lần đọc cuối do cache còn fresh. Bản sau xác thực lại rồi hiện `true`. Đọc thêm một lần khi cờ chưa đổi để kiểm `304`. Dùng profile sạch hoặc xóa site data giữa hai bản để bỏ response TTL cũ.
 
 #### Debugging
 So response của request đầu và sau khi server đổi cờ. Xem Network có bắn request điều kiện không và ETag nào đã được gửi.

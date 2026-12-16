@@ -76,7 +76,7 @@ title: Từ giá vừa đổi tới nhãn tổng tiền
 Đọc hai trường | Getter total đọc price và qty trong cùng một lượt tính.
 Ghi giá mới | Setter qua proxy thông báo dependency của price.
 Gom việc | Vue gom job render và watcher mặc định khi có nhiều lần ghi liên tiếp.
-Đọc total | Getter xác nhận kết quả còn dùng được hoặc tính lại từ nguồn mới.
+Đọc total | Vue kiểm tra cache và chỉ gọi getter khi cần tính lại.
 Patch DOM | Template nhận tổng mới trước khi watcher post đọc DOM đã cập nhật.
 ```
 
@@ -163,7 +163,7 @@ await nextTick();
 console.log('flush done');
 ```
 
-Kỳ vọng `effect 1` lúc đăng ký, rồi `sync 2` và `sync 3` trước `handler done`. Lượt flush in `effect 3`, `pre 1 3`, `post 3`, cuối cùng là `flush done`. Trên component thật, dùng watcher post để đọc DOM đã cập nhật và dùng `await nextTick()` khi chính handler cần đợi patch sau phép ghi.
+Kỳ vọng `effect 1` lúc đăng ký, rồi `sync 2` và `sync 3` trước `handler done`. Lượt flush in `effect 3` và `pre 1 3` trước `post 3`, cuối cùng là `flush done`. Thứ tự giữa hai job pre trong fixture phụ thuộc scheduler, nên điểm cần kiểm là cả hai chạy trước post. Trên component thật, dùng watcher post để đọc DOM đã cập nhật và dùng `await nextTick()` khi chính handler cần đợi patch sau phép ghi.
 
 **Lỗi thường gặp** Đổi mọi watcher sang sync để sửa một phép đo DOM. Sync chạy trước khi Vue kịp patch và có thể lặp theo từng lần ghi.
 
@@ -377,7 +377,7 @@ Bấm thêm hàng lần đầu, danh sách hiện A2 nhưng kết quả tìm hà
 Watcher mặc định chạy trước bản patch DOM của chính component. Dữ liệu đã có A2 và DOM mà ref trỏ tới vẫn chứa A1.
 
 #### Reproduction
-Mount từng SFC trong app Vue 3, bấm **Thêm** một lần và so log. Bản lỗi ra `A1`. Bản sửa ra `A2`.
+Mount từng SFC trong app Vue 3, bấm **Thêm** một lần và so log. Fixture ghi log hàng được chọn làm đích cuộn. Bản lỗi ra `A1`. Bản sửa ra `A2`.
 
 #### Debugging
 Log cả `rows.value.at(-1)` và text của node cuối bên trong callback để thấy hai thời điểm đọc lệch nhau.
@@ -498,7 +498,7 @@ Tôi tìm chỗ ref được đọc. Nếu đọc lần đầu sau await, watchE
 
 | Skill | CV Section | Project | Evidence | Evidence Level | Interview Application |
 |---|---|---|---|---|---|
-| Vue 3 | Technical Skills + Experience | Smart Exchange, Attainia | CV ghi Vue 3 và TypeScript cho frontend Smart Exchange, gồm dashboard và thiết lập lưu theo cặp tiền tệ. Attainia ghi Vue và Vuex, phiên bản Vue chưa được nêu. | Có minh chứng dự án | Dùng Smart Exchange để mở phần hỏi về Vue 3. Kiến thức bổ trợ phỏng vấn về dependency và lịch watcher. |
+| Vue 3 | Technical Skills + Experience | Smart Exchange | CV ghi Vue 3 và TypeScript cho frontend Smart Exchange, gồm dashboard và thiết lập lưu theo cặp tiền tệ. Attainia ghi Vue và Vuex, phiên bản Vue chưa được nêu. | Có minh chứng dự án | Dùng Smart Exchange để mở phần hỏi về Vue 3. Kiến thức bổ trợ phỏng vấn về dependency và lịch watcher. |
 
 ## english
 

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10.5 Agile, Estimation, Feasibility và Mentoring — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="10.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson is-current" data-lesson-link="10.5" aria-current="page"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 10: AI Engineering &amp; Teamwork</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 10.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 10.5</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="10.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Agile, Estimation, Feasibility và Mentoring</h1>
+      <div class="lesson-summary"><p>Bạn sẽ ước lượng một thay đổi full stack thế nào khi phần UI đã rõ nhưng khả năng hỗ trợ của backend còn bỏ ngỏ? Bài này dùng Agile, Scrum, story points và feasibility spike để giải thích cách đưa ra dự báo có căn cứ. Phần mentoring luyện cách giúp đồng đội tự lần được đường đi của một thay đổi, dựa trên kinh nghiệm ước lượng và đào tạo được ghi trong CV.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giải thích được Agile, Scrum và vai trò của Sprint Goal cùng Definition of Done.</li><li>Ước lượng tương đối một lát full stack bằng story đã biết và chỉ ra giả định làm thay đổi estimate.</li><li>Phân biệt được kích thước công việc, năng lực của team và dự báo thời gian giao hàng.</li><li>Thiết kế được một feasibility spike có câu hỏi, giới hạn thời gian, mẫu thử và tiêu chí quyết định.</li><li>Mô tả được một buổi mentoring có mục tiêu cụ thể và cách kiểm người học tự làm được.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=agile-scrum" class="chip chip-link">Agile/Scrum</a><a href="../../cv-skill-mapping.html?skill=estimation" class="chip chip-link">Estimation</a><a href="../../cv-skill-mapping.html?skill=feasibility" class="chip chip-link">Technical Feasibility Analysis</a><a href="../../cv-skill-mapping.html?skill=mentoring" class="chip chip-link">Mentoring</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-agile"><td>agile</td><td>/ˈædʒəl/</td><td>linh hoạt</td><td>Cách tiếp cận coi trọng phản hồi và khả năng điều chỉnh công việc</td></tr><tr id="term-scrum"><td>Scrum</td><td>/skrʌm/</td><td>khung Scrum</td><td>Khung làm việc nhằm tạo giá trị qua các Sprint</td></tr><tr id="term-sprint-goal"><td>Sprint Goal</td><td>/ˈsprɪnt ˌɡoʊl/</td><td>mục tiêu Sprint</td><td>Mục tiêu chung giúp Developers điều chỉnh kế hoạch trong Sprint</td></tr><tr id="term-story-point"><td>story point</td><td>/ˈstɔri ˌpɔɪnt/</td><td>điểm tương đối</td><td>Đơn vị nội bộ để so kích thước giữa các hạng mục</td></tr><tr id="term-estimate"><td>estimate</td><td>/ˈɛstəmət/</td><td>ước lượng</td><td>Đánh giá độ lớn dựa trên dữ kiện và giả định hiện có</td></tr><tr id="term-forecast"><td>forecast</td><td>/ˈfɔrˌkæst/</td><td>dự báo</td><td>Nhận định về khả năng hoàn thành trong một khoảng thời gian</td></tr><tr id="term-feasibility"><td>feasibility</td><td>/ˌfizəˈbɪləti/</td><td>tính khả thi</td><td>Mức đáp ứng ràng buộc kỹ thuật và vận hành của một phương án</td></tr><tr id="term-spike"><td>spike</td><td>/spaɪk/</td><td>việc thăm dò kỹ thuật</td><td>Thử nghiệm giới hạn thời gian nhằm trả lời một ẩn số</td></tr><tr id="term-timebox"><td>timebox</td><td>/ˈtaɪmˌbɑks/</td><td>giới hạn thời gian</td><td>Khoảng tối đa dành cho hoạt động đã định</td></tr><tr id="term-mentoring"><td>mentoring</td><td>/ˈmɛntərɪŋ/</td><td>hướng dẫn phát triển năng lực</td><td>Giúp người học hình thành cách tự giải quyết công việc</td></tr><tr id="term-definition-of-done"><td>Definition of Done</td><td>/ˌdɛfəˈnɪʃən əv ˈdʌn/</td><td>định nghĩa hoàn tất</td><td>Mô tả trạng thái của Increment đáp ứng tiêu chuẩn chất lượng</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-phan-hoi-khung-lam-viec-va-uoc-luong">WHAT: Phản hồi, khung làm việc và ước lượng</h3>
+<p>Agile đề cao giao phần mềm chạy được, trao đổi với người dùng hoặc stakeholder và điều chỉnh theo điều học được. Scrum là một khung làm việc cụ thể dựa trên minh bạch, kiểm tra và thích nghi. Scrum Guide 2020 mô tả ba trách nhiệm trong Scrum Team là Product Owner, Scrum Master và Developers. Trong Sprint, team hướng tới Sprint Goal và tạo Increment có thể sử dụng, đáp ứng Definition of Done. Story points là một kỹ thuật sizing có thể dùng với Scrum theo thỏa thuận team. <a href="https://agilemanifesto.org/" target="_blank" rel="noopener noreferrer">Agile Manifesto</a>, <a href="https://scrumguides.org/scrum-guide.html" target="_blank" rel="noopener noreferrer">Scrum Guide 2020</a></p>
+<h3 id="why-thoi-gian-do-lon-va-do-chac-chan-tra-loi-cac-viec-khac-nhau">WHY: Thời gian, độ lớn và độ chắc chắn trả lời các việc khác nhau</h3>
+<p>Một hạng mục đổi tên label và một hạng mục thêm bộ lọc từ UI qua API có thể nhìn giống nhau trên mockup. Bộ lọc còn phải xác định hợp đồng truy vấn, tổng số và trường hợp người dùng đổi lọc ở trang cuối. Story points so độ lớn tương đối trong cùng team, có thể phản ánh lượng việc, độ phức tạp và bất định theo thỏa thuận. Khi có nghỉ phép hoặc phụ thuộc đối tác, dự báo giao hàng thay đổi. Không quy đổi điểm sang giờ bằng một hệ số cố định.</p>
+<h3 id="how-uoc-luong-lat-viec-thu-an-so-va-huong-dan-theo-bang-chung">HOW: Ước lượng lát việc, thử ẩn số và hướng dẫn theo bằng chứng</h3>
+<p>Làm rõ ai dùng tính năng, kết quả cần thấy và phạm vi hoàn tất. Đối chiếu với một hạng mục đã làm có lát tương tự, gồm cả test và review. Nếu hai người đưa điểm rất xa nhau, hỏi mỗi người đang giả định về schema, dữ liệu cũ hoặc phụ thuộc nào. Nếu một ẩn số có thể đảo phương án, như input là PDF scan hay PDF có lớp text, làm feasibility spike. Đặt câu hỏi có thể trả lời, chọn bộ mẫu đại diện, giới hạn thời gian rồi ghi bằng chứng và phương án tiếp theo.</p>
+<p>Khi mentoring, chọn kỹ năng cụ thể, chẳng hạn tự tìm endpoint được gọi khi bấm Lưu. Làm mẫu một đường trace, rồi để người học tự làm ca gần giống và giải thích lý do. Xác nhận bằng một quan sát trực tiếp như họ chỉ đúng handler, request body và test nên thêm. Khi kể kinh nghiệm thật, CV xác nhận đào tạo thành viên mới và estimate bằng story points. Ví dụ cụ thể trong bài đều là tình huống luyện tập.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng sizing tương đối để thảo luận độ lớn và chia các lát có thể giao. Khi cần dự báo một mốc, xét lịch team, lịch sử và phụ thuộc.</li><li>Dùng spike nếu một phép thử nhỏ có thể thay đổi quyết định. Khi đầu việc đã quen, dùng acceptance criteria và đối chiếu story tham chiếu.</li><li>Dùng hướng dẫn có thực hành với kỹ năng sẽ lặp lại. Khi đang xử lý sự cố gấp, có thể giải quyết việc khẩn rồi hẹn phiên luyện riêng.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Sprint Review kiểm tra kết quả Sprint và điều chỉnh hướng đi với stakeholder. Increment đáp ứng Definition of Done có thể được giao trước khi Sprint kết thúc. <a href="https://scrumguides.org/scrum-guide.html" target="_blank" rel="noopener noreferrer">Scrum Guide 2020</a></li><li>Daily Scrum là sự kiện để Developers kiểm tiến độ hướng tới Sprint Goal và điều chỉnh kế hoạch. Cách tổ chức cụ thể thuộc Developers.</li><li>Điểm của một team phụ thuộc thang đo nội bộ. So trực tiếp giữa các team hoặc dùng điểm để chấm cá nhân dễ làm lệch hành vi ước lượng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Scrum Guide 2020 gắn Product Backlog với Product Goal, Sprint Backlog với Sprint Goal và Increment với Definition of Done. Product Owner chịu trách nhiệm tối đa hóa giá trị và quản lý Product Backlog hiệu quả. Các Developers sẽ thực hiện hạng mục chịu trách nhiệm ước lượng kích thước của nó. Scrum Master chịu trách nhiệm thiết lập Scrum và hỗ trợ hiệu quả của Scrum Team. Sprint có độ dài cố định tối đa một tháng, chứa Sprint Planning, Daily Scrum, Sprint Review và Sprint Retrospective. Khi phát hiện thêm thông tin, Developers có thể làm rõ và thương lượng phạm vi với Product Owner trong khi giữ Sprint Goal. <a href="https://scrumguides.org/scrum-guide.html" target="_blank" rel="noopener noreferrer">Scrum Guide 2020</a></p>
+<p>Giả sử team cần cho người dùng tải danh sách theo bộ lọc hiện tại. So với một lát hiển thị đã làm, luồng mới có thêm giới hạn về số dòng và quyền xem dữ liệu.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Câu hỏi cần chốt</th><th>Đầu ra quan sát được</th></tr></thead><tbody><tr><td>1. Hiểu giá trị</td><td>Người dùng cần tải tất cả kết quả lọc hay trang đang xem?</td><td>Ví dụ kỳ vọng cùng bộ lọc có nhiều trang</td></tr><tr><td>2. Đọc đường đi</td><td>UI gửi gì, API trả gì, dữ liệu cũ và quyền ảnh hưởng ra sao?</td><td>Danh sách ràng buộc và lớp bị tác động</td></tr><tr><td>3. Chọn lát</td><td>Có thể giao một luồng hoàn chỉnh với giới hạn rõ trước không?</td><td>Lát tải file có đầu vào, đầu ra và test đi kèm</td></tr><tr><td>4. Đo ẩn số</td><td>Thư viện có đọc đúng mẫu dữ liệu lớn nhất được phép không?</td><td>Spike có corpus, tiêu chí và timebox</td></tr><tr><td>5. So độ lớn</td><td>Lát này khác hạng mục tham chiếu ở điểm nào?</td><td>Điểm hoặc khoảng ước lượng và các giả định</td></tr><tr><td>6. Dự báo</td><td>Team có thời gian và phụ thuộc nào trong kỳ tới?</td><td>Phạm vi dự kiến, điều kiện và điều cần cập nhật</td></tr></tbody></table></div>
+<p>Nếu team dùng velocity, một cách là nhìn số điểm hoàn thành ở một số Sprint tương tự để có tín hiệu về khả năng thực hiện trong kỳ tới. Đọc cả độ dao động, năng lực thực tế và các việc chưa từng gặp. Với phụ thuộc có lịch cụ thể, ghi rõ điều kiện mở khóa. Ví dụ, endpoint đối tác đến sau tuần tới khiến một việc nhỏ vẫn chưa thể hoàn thành đúng mốc.</p>
+<p>Một spike cần trả câu hỏi có thể quyết định. Nếu hết timebox mà mẫu PDF scan chưa chạy đúng, ghi phần đã kiểm, phần còn thiếu và hệ quả đối với phạm vi. Kết quả mẫu thử hỗ trợ lựa chọn hướng làm. Việc triển khai đầy đủ còn cần đi qua thiết kế tích hợp, test và tiêu chuẩn hoàn tất của team.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các bảng sizing và bài tập dưới đây dùng quy ước của một team giả định. Scrum Guide quy định khung và trách nhiệm, còn team có thể chọn cách sizing và dự báo. Spike là kỹ thuật thăm dò, có thể được theo dõi trong backlog khi thích hợp. Cách phản hồi trong mentoring tùy mức tự chủ của người học và kỹ năng cần rèn.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Ước lượng và làm rõ một lát full stack</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chốt kết quả</span></button><p class="flow-step-desc">Xác định khách hàng cần tải toàn bộ tập lọc hay trang hiện tại.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Vẽ đường xử lý</span></button><p class="flow-step-desc">Nối UI, API, quyền và dữ liệu để thấy phần việc phải giao.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Tách ẩn số</span></button><p class="flow-step-desc">Chọn một giả định kỹ thuật có thể làm thay đổi phương án.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Thử trong timebox</span></button><p class="flow-step-desc">Chạy spike trên mẫu đại diện và ghi bằng chứng.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">So với lát đã biết</span></button><p class="flow-step-desc">So độ lớn và viết điều kiện khiến estimate phải đổi.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Cập nhật kế hoạch</span></button><p class="flow-step-desc">Dùng kích thước cùng năng lực, phụ thuộc và Sprint Goal để dự báo.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chốt kết quả</div><p class="flow-active-desc" data-flow-active-desc>Xác định khách hàng cần tải toàn bộ tập lọc hay trang hiện tại.</p></div></figure>
+<p>Đọc từ trên xuống. Sau bước spike, nếu tiêu chí không đạt thì thu hẹp phạm vi, thử phương án khác hoặc giữ ẩn số trong dự báo. Khi mentoring về cách ước lượng, để người học tự làm bước vẽ đường xử lý cho một ticket tương tự, rồi cùng xem chỗ họ bỏ sót caller hoặc dữ liệu cũ.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-so-mot-lat-tai-du-lieu-voi-story-tham-chieu">Ví dụ 1: So một lát tải dữ liệu với story tham chiếu</h3>
+<p>Mẫu điền bằng văn bản. Các điểm là ví dụ thảo luận của một team giả định.</p>
+<div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">Tham chiếu: lọc trạng thái từ UI qua API, 3 điểm.
+Lát mới: tải kết quả theo bộ lọc trạng thái đang dùng.
+Mục tiêu: file tải ra chứa đúng các dòng mà người dùng có quyền thấy.
+Tái sử dụng: validation truy vấn và biểu thức lọc của danh sách.
+Phần thêm: endpoint tải file, giới hạn số dòng, kiểm tiêu đề cột.
+Giả định: bộ lọc hiện tại có thể tái sử dụng cho toàn bộ tập kết quả.
+So tương đối: 5 điểm nếu giả định đúng, mang thảo luận lại nếu cần truy vấn riêng.</code></pre></div>
+<p>Đọc story đã biết để hiểu thang đo của team. Xác định khác biệt về công việc và rủi ro rồi so tương đối. Đầu ra kỳ vọng là một estimate có điều kiện và một câu hỏi về khả năng tái sử dụng truy vấn, để team kiểm trước khi dự báo.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ nhìn UI có thêm một nút và bỏ sót hợp đồng dữ liệu cùng quyền truy cập ở API.</p>
+<p><strong>Ứng dụng production</strong> Ghi giả định vào ticket để dễ đánh giá lại nếu truy vấn cần đi qua đường khác.</p>
+<h3 id="vi-du-2-cham-ket-qua-spike-dua-tren-nhom-mau">Ví dụ 2: Chấm kết quả spike dựa trên nhóm mẫu</h3>
+<p>Giả sử phạm vi cần nhận cả tài liệu có text lẫn bản scan. Dành tối đa hai giờ để thử hướng trích bảng đang cân nhắc trên hai nhóm đầu vào. Probe dưới đây dùng kết quả giả định để quyết định có đưa phương án sang bước thử nội dung chi tiết hay cần xem lại hướng xử lý scan.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> samples = [
+  { id: <span class="tk-str">&quot;T1&quot;</span>, kind: <span class="tk-str">&quot;text&quot;</span>, expected: <span class="tk-num">3</span>, extracted: <span class="tk-num">3</span> },
+  { id: <span class="tk-str">&quot;S1&quot;</span>, kind: <span class="tk-str">&quot;scan&quot;</span>, expected: <span class="tk-num">2</span>, extracted: <span class="tk-num">0</span> },
+];
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> sample <span class="tk-kw">of</span> samples) {
+  console.<span class="tk-fn">log</span>(sample.id, sample.kind, sample.extracted === sample.expected ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;fail&quot;</span>);
+}
+
+console.<span class="tk-fn">log</span>(samples.<span class="tk-fn">every</span>((s) =&gt; s.extracted === s.expected)
+  ? <span class="tk-str">&quot;continue-prototype&quot;</span>
+  : <span class="tk-str">&quot;review-input-scope&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">T1 text pass
+S1 scan fail
+review-input-scope</code></pre></div>
+<p>Mỗi mẫu lưu kỳ vọng độc lập. Kiểm cả nhóm input nằm trong phạm vi. Việc chấm số dòng ở đây chỉ là một probe nhỏ. Spike thật còn cần kiểm nội dung từng dòng, giới hạn file và điều kiện thực thi. Sau timebox, quyết định giữ cả scan với phương án bổ sung hay giao phần text trước.</p>
+<p><strong>Lỗi thường gặp</strong> Tuyên bố tất cả tài liệu dùng được sau khi chỉ thử một file có lớp text.</p>
+<p><strong>Ứng dụng production</strong> Giữ bảng mẫu và lý do chọn từng nhóm, để người khác có thể lặp lại phép thử trước khi đổi estimate.</p>
+<h3 id="vi-du-3-bai-tap-mentoring-kiem-cach-tu-lan-duong-di">Ví dụ 3: Bài tập mentoring kiểm cách tự lần đường đi</h3>
+<p>Cho người học một adapter báo cáo nhỏ. Mục tiêu là giải thích bộ lọc nằm ở đâu rồi tự tìm điều kiện khiến dòng chưa duyệt không xuất hiện. Mentor chỉ đường tìm ở ca đầu và quan sát ca thứ hai.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [
+  { id: <span class="tk-str">&quot;A1&quot;</span>, status: <span class="tk-str">&quot;approved&quot;</span> },
+  { id: <span class="tk-str">&quot;B2&quot;</span>, status: <span class="tk-str">&quot;draft&quot;</span> },
+];
+
+<span class="tk-kw">function</span> <span class="tk-fn">listRows</span>(status) {
+  <span class="tk-kw">return</span> rows.<span class="tk-fn">filter</span>((row) =&gt; row.status === status);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">listRows</span>(<span class="tk-str">&quot;approved&quot;</span>).<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">listRows</span>(<span class="tk-str">&quot;draft&quot;</span>).<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A1
+B2</code></pre></div>
+<p>Ở ca đầu, mentor làm mẫu lần từ đối số <code>approved</code> tới điều kiện của <code>filter</code>. Ở ca sau, để người học dự đoán đầu ra với <code>draft</code> và giải thích bằng chính điều kiện đó. Trong repo thật, thêm bước tự đặt breakpoint ở handler hoặc xem request, rồi chỉ ra chỗ chuyển status sang truy vấn.</p>
+<p><strong>Lỗi thường gặp</strong> Mentor tự chạy luôn ca thứ hai và coi cái gật đầu là bằng chứng người học làm được.</p>
+<p><strong>Ứng dụng production</strong> Kết thúc bằng một ca thực hành có đầu ra cụ thể. Dùng lỗi quan sát được để chọn nội dung cho lần trao đổi sau.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách làm</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Story points theo story tham chiếu</td><td>Lộ khác biệt về độ lớn và giả định giữa các hạng mục</td><td>Phụ thuộc thang đo team, không cho ngày giao trực tiếp</td><td>So lát đã đủ rõ trong một backlog</td></tr><tr><td>Dự báo theo năng lực và lịch sử</td><td>Tính được ngày nghỉ, phụ thuộc và độ dao động</td><td>Dữ liệu cũ có thể kém phù hợp khi team hoặc công việc đổi</td><td>Chọn phạm vi dự kiến cho kỳ giao</td></tr><tr><td>Feasibility spike</td><td>Giảm một ẩn số có thể làm đổi phương án</td><td>Tốn thời gian, kết luận có giới hạn theo corpus và phạm vi thử</td><td>Thư viện, dữ liệu hoặc tích hợp còn bất định</td></tr><tr><td>Pairing rồi thực hành độc lập</td><td>Thấy được bước người học tự giải thích và tự kiểm</td><td>Cần thời gian của cả hai và bài tập vừa sức</td><td>Onboarding luồng xuyên UI, API và dữ liệu</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Agile là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agile-scrum</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Agile là cách phát triển theo vòng phản hồi ngắn. Team giao phần mềm chạy được, lấy phản hồi rồi điều chỉnh ưu tiên hoặc cách làm khi học thêm về nhu cầu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kế hoạch và tài liệu vẫn có vai trò nếu giúp team giao giá trị. Ví dụ, khi bản demo bộ lọc cho thấy khách hàng cần tải cả tập kết quả, dùng dữ kiện đó để đổi backlog. <strong>Bẫy follow-up.</strong> Thích nghi không có nghĩa là thay mục tiêu mỗi ngày mà không xét hệ quả.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Scrum là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agile-scrum</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Scrum là một khung làm việc theo Sprint. Team dùng mục tiêu Sprint để tập trung, tạo Increment dùng được, rồi kiểm kết quả và điều chỉnh cách làm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Scrum Guide 2020 mô tả accountabilities, events, artifacts và commitments. Sprint Review xem kết quả và bước tiếp theo. Retrospective xem cách làm và chất lượng. <strong>Bẫy follow-up.</strong> Một Increment có thể giao trước Sprint Review nếu đạt tiêu chuẩn và thích hợp để giao.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Story point là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">estimation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Story point là đơn vị team dùng để so kích thước tương đối của công việc. Tôi sẽ so một story mới với story đã biết, rồi nói phần nào lớn hơn và vì sao.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Team có thể xét khối lượng, độ phức tạp và điều chưa rõ. Dự báo thời gian dùng thêm năng lực và lịch sử. <strong>Bẫy follow-up.</strong> Story 5 điểm không mặc định là 5 giờ, cũng không có cùng ý nghĩa ở hai team.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Bạn estimate một story như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">estimation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi làm rõ đầu ra và tiêu chuẩn hoàn tất trước. Sau đó tôi lần qua UI, API và dữ liệu, rồi so công việc với một story team đã làm và ghi điều kiện của estimate.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu có nhánh phát sinh đáng kể, nêu điều kiện và sizing lại khi có dữ kiện. <strong>Bẫy follow-up.</strong> Nếu hai estimate chênh nhau vì một bên tính migration còn bên kia chưa tính, chốt phạm vi trước khi chọn điểm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Spike kỹ thuật là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">feasibility</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Spike là một phép thăm dò có giới hạn thời gian để trả lời một câu hỏi kỹ thuật. Ví dụ, tôi sẽ thử một thư viện trên PDF text và scan trước khi chốt có hỗ trợ cả hai không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn mẫu, tiêu chí và quyết định trước khi thử. Ghi dữ kiện, điều chưa rõ và bước tiếp theo. <strong>Bẫy follow-up.</strong> Demo chạy một lần chưa chứng minh phương án đáp ứng mọi ràng buộc của production.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Ai estimate và ai quyết định thứ tự backlog trong Scrum?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agile-scrum</span><span class="chip chip-sm">estimation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Developers sẽ làm việc nên họ chịu trách nhiệm sizing. Product Owner chịu trách nhiệm sắp thứ tự Product Backlog và giúp làm rõ giá trị, ràng buộc và các đánh đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Product Owner có thể giao một số công việc quản lý backlog nhưng vẫn chịu trách nhiệm. Sizing phản ánh độ lớn, còn thứ tự còn xét giá trị và thời điểm. <strong>Bẫy follow-up.</strong> Việc có điểm nhỏ chưa chắc nên làm trước việc có giá trị lớn hơn. <a href="https://scrumguides.org/scrum-guide.html" target="_blank" rel="noopener noreferrer">Scrum Guide 2020</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Bạn làm gì khi phát hiện story lớn hơn dự kiến giữa Sprint?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">agile-scrum</span><span class="chip chip-sm">estimation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ nêu dữ kiện mới và tác động lên Sprint Goal. Sau đó tôi trao đổi với Product Owner để xem có thể điều chỉnh phạm vi mà vẫn đạt mục tiêu hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tách phần đã rõ và phần cần thêm quyết định. Giữ Definition of Done cho phần Increment giao được. <strong>Bẫy follow-up.</strong> Giảm phạm vi có thể hợp lý. Bỏ bước kiểm chất lượng khỏi phần đã giao sẽ làm thay đổi nghĩa «xong».</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Bạn hướng dẫn thành viên mới thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mentoring</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi có tham gia đào tạo thành viên mới. Nếu hướng dẫn một luồng lưu dữ liệu, tôi sẽ làm mẫu cách lần từ UI tới API, rồi để người học tự lần một luồng gần giống và giải thích lại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn mục tiêu đủ nhỏ, như xác định body và handler đúng. Hỏi họ dựa vào quan sát nào và phản hồi ở bước đang vướng. <strong>Bẫy follow-up.</strong> Khi kể một kết quả thật, chỉ bổ sung dữ kiện có thể xác nhận, kể cả khi kết quả chỉ là một quan sát định tính.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hai team đều dự báo 20 điểm, có suy ra năng lực giống nhau không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">estimation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem điểm trong thang đo riêng của từng team. Với mốc giao hàng, tôi nhìn năng lực kỳ tới, phần việc có thể giao và lịch sử công việc tương tự.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Team có thể định nghĩa story tham chiếu và cách tính phần đã hoàn thành khác nhau. Thay thành viên hoặc loại công việc cũng ảnh hưởng dữ liệu lịch sử. <strong>Bẫy follow-up.</strong> Dùng điểm làm chỉ tiêu dễ khuyến khích tăng giá trị điểm mà phần mềm giao được không đổi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Spike hết giờ mà một nhóm mẫu chưa được kiểm, bạn báo gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">feasibility</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi báo nhóm nào đã kiểm, nhóm nào còn thiếu và quyết định nào chưa có đủ cơ sở. Nếu phải giao sớm, tôi nêu phần phạm vi đã chứng minh và điều kiện để mở rộng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ghi cấu hình, bộ mẫu và lý do dừng để người khác tái hiện. Mở một quyết định tiếp theo nếu giá trị của thông tin còn thiếu xứng thời gian thử thêm. <strong>Bẫy follow-up.</strong> Kết quả chưa kiểm khác với kết quả đã thử và fail. Hai trạng thái dẫn tới bước tiếp theo khác nhau.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Dự báo Sprint có lịch nghỉ vẫn dùng năng lực của kỳ trước</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">estimation</span><span class="chip chip-sm">agile-scrum</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bảng kế hoạch có khoảng dự báo riêng cho Sprint đủ người và Sprint có lịch nghỉ. Phép kiểm scope vẫn lấy cố định khoảng của kỳ đủ người.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cả hai kỳ được báo đủ khả năng làm scope 8 điểm. Với kỳ có lịch nghỉ, ngay cả đầu trên của khoảng dự báo cũng chỉ là 6 điểm.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Công thức lấy khoảng mặc định thay vì khoảng gắn với Sprint đang xét. Dữ kiện đã điều chỉnh theo năng lực kỳ tới không được dùng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block. So cùng scope trên hai kỳ. Khoảng dự báo dùng điểm tương đối, là số giả định mà team đã đánh giá từ lịch sử và tình hình từng kỳ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem công thức và đối chiếu lịch làm việc, khối lượng đã hoàn thành, điều kiện khác nhau giữa hai kỳ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Bảng kế hoạch, lịch team và lịch sử Sprint có cùng loại công việc.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chọn khoảng dự báo theo Sprint đang tính. Giữ nguyên kích thước tương đối của backlog.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> backlogPoints = <span class="tk-num">8</span>;
+<span class="tk-kw">const</span> ranges = { normal: [<span class="tk-num">8</span>, <span class="tk-num">10</span>], withLeave: [<span class="tk-num">4</span>, <span class="tk-num">6</span>] };
+<span class="tk-kw">function</span> <span class="tk-fn">forecast</span>(sprint) {
+  <span class="tk-kw">const</span> [low, high] = ranges.normal;
+  <span class="tk-kw">if</span> (backlogPoints &gt; high) <span class="tk-kw">return</span> <span class="tk-str">&quot;adjust scope&quot;</span>;
+  <span class="tk-kw">if</span> (backlogPoints &lt;= low) <span class="tk-kw">return</span> <span class="tk-str">&quot;fits lower bound&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;at risk&quot;</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">forecast</span>(<span class="tk-str">&quot;normal&quot;</span>), <span class="tk-fn">forecast</span>(<span class="tk-str">&quot;withLeave&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fits lower bound fits lower bound</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> backlogPoints = <span class="tk-num">8</span>;
+<span class="tk-kw">const</span> ranges = { normal: [<span class="tk-num">8</span>, <span class="tk-num">10</span>], withLeave: [<span class="tk-num">4</span>, <span class="tk-num">6</span>] };
+<span class="tk-kw">function</span> <span class="tk-fn">forecast</span>(sprint) {
+  <span class="tk-kw">const</span> [low, high] = ranges[sprint];
+  <span class="tk-kw">if</span> (backlogPoints &gt; high) <span class="tk-kw">return</span> <span class="tk-str">&quot;adjust scope&quot;</span>;
+  <span class="tk-kw">if</span> (backlogPoints &lt;= low) <span class="tk-kw">return</span> <span class="tk-str">&quot;fits lower bound&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;at risk&quot;</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">forecast</span>(<span class="tk-str">&quot;normal&quot;</span>), <span class="tk-fn">forecast</span>(<span class="tk-str">&quot;withLeave&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fits lower bound adjust scope</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khoảng dự báo diễn tả bất định và cần cập nhật khi có thông tin. Dữ liệu ít hoặc work mix đổi làm khoảng có độ tin cậy thấp hơn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khi review forecast, hỏi dữ liệu lịch sử và giả định năng lực nào đứng sau mỗi khoảng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ giữ ước lượng tương đối của story và cập nhật dự báo theo năng lực kỳ tới. Nếu lịch nghỉ ảnh hưởng khả năng hoàn thành, tôi sẽ thảo luận điều chỉnh phạm vi và ghi rủi ro còn lại.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Estimate nút tải file bỏ sót đường kiểm quyền ở API</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">estimation</span><span class="chip chip-sm">feasibility</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI đã hiển thị danh sách lọc. Khi trao đổi, người dùng yêu cầu tải toàn bộ kết quả họ có quyền xem, nhưng brief chỉ ghi thêm nút tải và nhận file. Estimate ban đầu dựa trên nút và thao tác tải blob.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Phát hiện chưa có endpoint cho toàn bộ tập lọc khi UI hoàn tất. Endpoint danh sách hiện tại chỉ trả từng trang.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Brief bỏ acceptance criterion về dữ liệu tải và quyền truy cập. Người estimate so với một thay đổi chỉ ở UI.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đọc hai brief dưới đây và vẽ đường đáp ứng yêu cầu. Với bản đầu, cách làm dễ chọn là tải trang đang mở. So với tình huống người dùng có kết quả hợp lệ ở nhiều trang.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Trace từ UI qua endpoint đang có. Hỏi nơi chọn phạm vi dòng, nơi áp dụng quyền và bộ test cho người dùng có quyền khác nhau.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Brief ticket, API contract và một fixture danh sách lọc nhiều trang.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm tiêu chí về tập dữ liệu và quyền vào cùng lát công việc trước khi estimate lại.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">Khi người dùng bấm Tải, trình duyệt nhận một file danh sách.</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">Khi người dùng bấm Tải, trình duyệt nhận một file danh sách.
+File chứa toàn bộ kết quả của bộ lọc mà người dùng có quyền xem, kể cả các trang chưa mở.</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Brief đầy đủ có thể làm hạng mục lớn hơn. Nếu cần giao một lát nhỏ, chỉ tải trang hiện tại khi yêu cầu đã chốt theo phạm vi đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trước lúc chọn story tham chiếu, yêu cầu ví dụ đầu ra đi xuyên từ thao tác UI đến dữ liệu có quyền truy cập.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm nút tải thực sự cần dữ liệu nào. Nếu chỉ có API phân trang mà khách cần toàn bộ tập lọc, tôi sẽ tính phần truy xuất đủ dữ liệu và kiểm quyền. Cách lấy dữ liệu qua API hiện có hay endpoint tải riêng còn phụ thuộc giới hạn và hợp đồng của luồng tải.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Spike tính ca hết thời gian là ca đạt</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">feasibility</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Team thử một phương án tạo bản xem trước cho tệp 1 MB và 20 MB. Một tiêu chí khả thi là mỗi mẫu phải tạo được bản xem trước trong thời hạn của phép thử. Mẫu lớn hết thời gian mà chưa có kết quả.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Báo cáo kết luận đạt dù phép thử tệp lớn vẫn ở trạng thái <code>timeout</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Phép tổng hợp coi mọi trạng thái khác <code>failed</code> là bằng chứng đạt. Nó gộp trường hợp hết thời gian với trường hợp đã có kết quả phù hợp.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với cùng kết quả cho hai kích thước. Bản sau phải báo chưa đủ bằng chứng đạt cả khi mẫu lớn hết thời gian lẫn khi không có bản ghi kết quả nào.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So từng trạng thái trong log runner với điều kiện dùng để kết luận. Với bản ghi hết thời gian, tìm lần quan sát cuối cùng và xác định đã có đầu ra để chấm chưa.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Bộ mẫu giả lập theo kích thước, giới hạn chạy từng mẫu và log runner.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ kết luận đạt khi mỗi mẫu bắt buộc có kết quả <code>passed</code>. Giữ timeout trong báo cáo để người phụ trách quyết định có cần thử phương án khác hoặc thu hẹp phạm vi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> samples = [
+  { sizeMb: <span class="tk-num">1</span>, status: <span class="tk-str">&quot;passed&quot;</span> },
+  { sizeMb: <span class="tk-num">20</span>, status: <span class="tk-str">&quot;timeout&quot;</span> },
+];
+console.<span class="tk-fn">log</span>(samples.<span class="tk-fn">every</span>((sample) =&gt; sample.status !== <span class="tk-str">&quot;failed&quot;</span>) ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;needs evidence&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">pass</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> samples = [
+  { sizeMb: <span class="tk-num">1</span>, status: <span class="tk-str">&quot;passed&quot;</span> },
+  { sizeMb: <span class="tk-num">20</span>, status: <span class="tk-str">&quot;timeout&quot;</span> },
+];
+<span class="tk-kw">const</span> requiredSizes = [<span class="tk-num">1</span>, <span class="tk-num">20</span>];
+<span class="tk-kw">function</span> <span class="tk-fn">assess</span>(results) {
+  <span class="tk-kw">const</span> passed = requiredSizes.<span class="tk-fn">every</span>((sizeMb) =&gt;
+    results.<span class="tk-fn">some</span>((sample) =&gt; sample.sizeMb === sizeMb &amp;&amp; sample.status === <span class="tk-str">&quot;passed&quot;</span>)
+  );
+  <span class="tk-kw">return</span> passed ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;needs evidence&quot;</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">assess</span>(samples));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">assess</span>([]));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">needs evidence
+needs evidence</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Điều kiện chặt giúp tránh nhận phương án quá sớm. Nếu giới hạn chỉ nhằm giữ timebox của spike, timeout cho biết chưa có kết quả. Nếu đó cũng là deadline bắt buộc của sản phẩm trong điều kiện thử đại diện, mẫu đã vi phạm tiêu chí thời gian.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm các nhánh đã đạt, thất bại, chưa chạy và hết thời gian. Xác nhận danh sách mẫu bắt buộc có đủ kết quả trước khi dùng <code>every</code>.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ hỏi deadline đó là giới hạn của Spike hay yêu cầu của sản phẩm. Ở cả hai trường hợp, timeout không đủ để báo pass. Tôi ghi riêng mẫu 20 MB rồi chốt có thu hẹp phạm vi hay cần thử hướng khác.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Buổi onboarding kết thúc khi mentor vẫn tự làm toàn bộ trace</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">mentoring</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một buổi onboarding về luồng lưu dữ liệu kết thúc sau khi mentor demo. Bài tập tiếp theo yêu cầu xác định API được gọi khi đổi bộ lọc.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lúc làm bài tập, người học dừng ở component và chưa chỉ ra cách tìm request trong môi trường test.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện kết thúc chỉ ghi mentor đã demo. Người học chưa thực hành đường tương tự để lộ điểm vướng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng hai mô tả buổi học dưới. Demo ca đầu rồi giao ca khác, để người học tự mở công cụ theo dõi request và giải thích kết quả.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Hỏi họ đang tìm từ điểm nào và dựa vào dấu hiệu nào. Xác định bước thiếu là nhận biết handler hay quan sát request thực tế.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Checkout test, DevTools Network, debugger và bài tập ngắn có đầu ra mong đợi.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ phần demo. Thêm một lượt thực hành do người học điều khiển, với tiêu chí đầu ra rõ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">Mentor demo từ nút Lưu đến request và handler.
+Kết thúc khi mentor đã demo xong.</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">text</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-text">Mentor demo từ nút Lưu đến request và handler.
+Kết thúc khi người học tự tìm request đổi bộ lọc và chỉ đúng handler cùng dữ liệu gửi.</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Thực hành mất thêm thời gian nhưng giúp quan sát chỗ cần hỗ trợ. Nếu ca quá khó, giảm phạm vi còn một thao tác và một endpoint.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đặt một tiêu chí có thể quan sát cho mỗi buổi. Dùng nhiệm vụ gần giống để kiểm khả năng chuyển cách làm sang tình huống khác.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu hướng dẫn đường gọi từ UI, tôi sẽ làm mẫu một lần rồi để người học tự trace một request khác. Tôi xem họ tìm đúng handler và dữ liệu chưa, rồi phản hồi ở bước họ đang kẹt.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Agile/Scrum</td><td>Technical Skills</td><td>—</td><td>Có trong Technical Skills. CV không ghi nghi thức Scrum cụ thể theo dự án.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về Scrum Guide, roles và events.</td></tr><tr><td>Estimation</td><td>Technical Skills + Experience</td><td>—</td><td>Estimate công việc bằng story points tại TPS Software, không gắn dự án cụ thể.</td><td>Có minh chứng dự án</td><td>Kể cách ước lượng tương đối. Chỉ điền ví dụ thực tế khi nhớ rõ phạm vi và giả định.</td></tr><tr><td>Technical Feasibility Analysis</td><td>Technical Skills</td><td>—</td><td>Có trong Technical Skills, không gắn dự án cụ thể.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về spike, corpus và tiêu chí quyết định.</td></tr><tr><td>Mentoring</td><td>Technical Skills + Experience</td><td>—</td><td>Đào tạo thành viên mới tại TPS Software, không gắn dự án cụ thể.</td><td>Có minh chứng dự án</td><td>Nêu cách hướng dẫn và xác nhận hiểu bài. Chuẩn bị chi tiết thật nếu muốn kể một buổi cụ thể.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is a story point?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Story point là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>A story point helps a team compare the size of work items. I would compare a new item with one the team already knows.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Story point giúp team so kích thước các hạng mục. Tôi sẽ so một mục mới với mục team đã biết.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>size /saɪz/ kích thước, compare /kəmˈpɛr/ so sánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Help + tân ngữ + động từ nguyên mẫu</code> diễn tả hỗ trợ làm một việc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What is the purpose of a Sprint Goal?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Sprint Goal dùng để làm gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It gives the team one goal for the Sprint. The team can use it when it needs to adjust the plan.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho team một mục tiêu cho Sprint. Team có thể dùng mục tiêu đó khi cần điều chỉnh kế hoạch.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>purpose /ˈpɝpəs/ mục đích, adjust /əˈdʒʌst/ điều chỉnh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Give + người nhận + vật</code> trong <code>gives the team one goal</code> diễn tả điều team nhận được.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How would you estimate work across the UI and API?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ ước lượng việc trải qua cả UI và API thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would first agree on what the user should see. Then I would check the UI, API, and data changes before comparing the task with a known story.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ thống nhất trước người dùng cần thấy gì. Sau đó tôi sẽ kiểm các thay đổi ở UI, API và dữ liệu trước khi so với một story đã biết.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>estimate /ˈɛstəˌmeɪt/ ước lượng, agree /əˈɡri/ thống nhất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> nối hai bước theo thứ tự.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What should a technical spike deliver?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Một spike kỹ thuật cần giao đầu ra gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It should answer a clear question in a short time. I would share the samples, the results, and what the team can decide from them.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cần trả lời một câu hỏi rõ trong thời gian ngắn. Tôi sẽ chia sẻ mẫu, kết quả và điều team có thể quyết định dựa trên chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>sample /ˈsæmpəl/ mẫu, decide /dɪˈsaɪd/ quyết định</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Should + động từ nguyên mẫu</code> diễn tả kỳ vọng.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How do you explain a change to a delivery forecast?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn giải thích thế nào khi dự báo giao hàng thay đổi?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would explain what we learned and how it affects the plan. For example, a missing API may delay an otherwise small task.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ giải thích điều team vừa biết và điều đó ảnh hưởng kế hoạch thế nào. Ví dụ, thiếu API có thể làm chậm một task vốn nhỏ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>forecast /ˈfɔrˌkæst/ dự báo, delay /dɪˈleɪ/ trì hoãn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ</code> chỉ hệ quả có khả năng xảy ra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check that a new team member can trace a request?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm thành viên mới đã tự lần được một request như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would show one example and give them a similar task. I would ask them to find the request and explain which handler receives it.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ làm mẫu một ví dụ rồi giao cho họ bài tương tự. Tôi sẽ yêu cầu họ tìm request và giải thích handler nào nhận request đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>trace /treɪs/ lần theo, similar /ˈsɪmələr/ tương tự</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Ask + người + to + động từ</code> nêu hành động được yêu cầu.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Agile dùng phản hồi để điều chỉnh. Scrum có Sprint Goal, Increment và tiêu chuẩn hoàn tất để kiểm tiến độ và chất lượng.</li><li>Story points so độ lớn tương đối trong một team. Dự báo còn dựa vào năng lực, lịch sử và phụ thuộc của kỳ giao.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Từ kết quả người dùng cần thấy, lần qua UI, API, dữ liệu và phần kiểm. Dùng story tham chiếu để so khác biệt.</li><li>Spike chốt câu hỏi, timebox, corpus và tiêu chí trước khi chạy. Ghi đủ cả bằng chứng và phần chưa biết.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Quy đổi điểm thành giờ bằng một hệ số cố định rồi bỏ qua năng lực của kỳ tới.</li><li>Đếm nút mới trên UI và bỏ sót hành vi dữ liệu cùng quyền tại API.</li><li>Vội kết luận sau khi thử mẫu thuận lợi hoặc mentor đã demo xong.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Ghi giả định kèm estimate. Khi phát hiện ẩn số giữa Sprint, thảo luận phạm vi với Product Owner dựa trên Sprint Goal.</li><li>Dùng mẫu đại diện theo nhóm rủi ro và xác định phần nào đã được kiểm trước khi chọn phương án.</li><li>Khi mentoring, làm mẫu một ca và để người học tự giải thích một ca khác có đầu ra quan sát được.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Scrum accountabilities, Sprint Goal, Definition of Done, relative sizing, delivery forecast, timeboxed spike, mentoring.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu scope kỹ thuật và điểm không đổi nhưng người review API nghỉ, cập nhật dự báo thế nào?</li><li>Liệu một spike chỉ đủ kiểm tài liệu text có thể giúp chốt một lát sản phẩm hẹp hơn? Bạn cần bằng chứng gì?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 10.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="10.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 10: AI Engineering &amp; Teamwork</span>
+              <span data-part-progress-text="10">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="10" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">10.4 — AI-generated Test, Code Review và AI-assisted Backend</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/11-project-system-design/01-smart-hub.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">11.1 — Project Interview: Smart Hub</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

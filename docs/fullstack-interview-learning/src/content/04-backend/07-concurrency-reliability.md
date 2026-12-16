@@ -64,7 +64,7 @@ Xét một API tạo phiếu trong PostgreSQL, sử dụng transaction `READ COM
 | 1. Giữ chỗ | `INSERT ... ON CONFLICT DO NOTHING RETURNING ...` vào bảng có unique key theo scope | Chỉ request lấy được hàng trả về mới chạy nhánh tạo phiếu |
 | 2. Xử lý xung đột | Insert thứ hai có thể chờ transaction đang giữ key quyết định | Nếu request đầu rollback, request thứ hai có thể giành được chỗ. Nếu request đầu commit, request thứ hai không insert |
 | 3. Chốt tác động | Request thắng ghi phiếu và lưu status, body cùng header có ý nghĩa như `Location` trong cùng transaction | Sau commit, kết quả còn tồn tại dù API chết trước khi trả response |
-| 4. Phát lại | Request không insert đọc hàng đã lưu bằng statement mới ở `READ COMMITTED` rồi so fingerprint | Cùng fingerprint thì phát lại kết quả. Khác fingerprint thì trả lỗi mà không tạo thêm phiếu |
+| 4. Phát lại | Request không insert đọc hàng đã lưu bằng statement mới ở `READ COMMITTED` rồi so fingerprint | Cùng fingerprint thì phát lại kết quả. Khác fingerprint thì trả lỗi mà không tạo thêm phiếu. Nếu hàng đã bị dọn trong lúc chờ, xử lý theo chính sách key hết hạn |
 | 5. Hết thời hạn | API xóa dữ liệu theo thời gian giữ đã công bố, tránh xóa một key còn trong cửa sổ retry | Sau khi hết hạn, cần tra cứu kết quả nghiệp vụ theo ID nếu chưa rõ kết quả. Gửi lại sau TTL có thể tạo thao tác mới |
 
 Tại bước 4, một statement mới quan trọng vì `ON CONFLICT DO NOTHING` có thể bị ảnh hưởng bởi transaction khác mà hàng xung đột chưa xuất hiện trong snapshot của statement đó. Nếu chính sách ưu tiên trả lời sớm thay vì chờ, cần thiết kế trạng thái in-flight quan sát được, hoặc giới hạn thời gian chờ rồi xử lý rollback và trả kết quả theo hợp đồng. Với kết quả lỗi, công bố loại nào được lưu. Ví dụ lưu kết quả nghiệp vụ đã chốt, còn lỗi tạm thời trước commit có thể rollback cả key để cho phép lần thử hợp lệ kế tiếp. [PostgreSQL 17, Read Committed](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED), [PostgreSQL 17, INSERT](https://www.postgresql.org/docs/17/sql-insert.html)
@@ -265,7 +265,7 @@ Hai client cùng cửa sổ đầu là 100 ms nhưng có độ chờ khác nhau.
 ### Q: POST tạo thanh toán bị timeout, bạn cho UI làm gì?
 > type: practical | difficulty: middle | priority: P0 | skills: payment-flow, rest-api | project: -
 
-**Ngắn:** Tôi cho UI hiện trạng thái đang xác minh. Nếu backend cam kết dedupe, UI giữ operation ID, tra cứu hoặc thử lại với cùng key trong thời hạn cho phép. Nếu backend chưa có hợp đồng đó, tôi sẽ tra trạng thái trước khi gửi thêm lệnh tạo.
+**Ngắn:** Tôi cho UI hiện trạng thái đang xác minh. Nếu backend cam kết dedupe, UI giữ operation ID, tra cứu hoặc thử lại với cùng key trong thời hạn cho phép. Nếu backend chưa có hợp đồng đó, tôi chỉ gửi thêm lệnh tạo khi nguồn có thẩm quyền xác nhận lần trước chưa tạo tác động và cũng không còn đang xử lý.
 
 **Sâu:** UI cần lưu danh tính thao tác đủ lâu cho lần quay lại phù hợp và phân biệt ý định mới với retry. Backend cần đường đối soát khi phía cung cấp thanh toán có thể đã thực hiện nhưng response bị mất. **Bẫy follow-up.** Vô hiệu nút gửi giúp giảm double click. Reload, timeout hoặc retry qua gateway vẫn có thể tạo bản gửi lặp.
 
@@ -451,16 +451,16 @@ Tôi sẽ xem key của hai request trước. Nếu client sinh key khác sau ti
 > group: reliability | tech: rest-api | priority: P1 | project: -
 
 #### Scenario
-Case minh họa: Service đọc trạng thái bằng GET và có thể retry khi timeout. Màn hình có deadline tổng 250 ms. Lần đầu đã dùng 180 ms.
+Case minh họa: Service đọc trạng thái bằng GET và có thể retry khi timeout. Màn hình có deadline tổng 250 ms. Khi lần gọi đầu timeout, tổng thời gian đã dùng là 180 ms, gồm 60 ms chuẩn bị và 120 ms chờ upstream.
 
 #### Symptom
-Client vẫn chờ thêm 50 ms rồi mở lần thử mới với timeout 120 ms. Kết quả cuối có thể tới lúc 350 ms.
+Client vẫn chờ thêm 50 ms rồi mở lần thử mới với timeout 120 ms. Nếu lần này cũng timeout, client nhận lỗi cuối lúc 350 ms.
 
 #### Root Cause
 Vòng retry dùng timeout ban đầu cho lượt sau dù deadline chỉ còn 20 ms sau backoff.
 
 #### Reproduction
-Chạy hai block trên Node.js. Đồng hồ giả lập tăng theo ba bước để kiểm quyết định retry mà không phụ thuộc scheduler. Giả sử có thể nhận response nếu upstream cần 25 ms hoặc hơn để xử lý.
+Chạy hai block trên Node.js. Đồng hồ giả lập tăng theo ba bước để kiểm quyết định retry mà không phụ thuộc scheduler. Fixture yêu cầu còn ít nhất 25 ms cho một lần thử sau khi chờ backoff.
 
 #### Debugging
 Theo dõi start, delay, timeout theo từng attempt và thời lượng còn lại. Kiểm từng tầng có tự retry hay reset timeout riêng không.
@@ -677,9 +677,9 @@ Tôi sẽ tìm mốc ack và mốc lưu kết quả. Nếu worker ack ngay lúc 
 
 **VI:** Client nên làm gì sau khi nhận response 202?
 
-**Answer:** The client can show that the job is pending. It can use the job ID to check when the result is ready.
+**Answer:** The client can show that the job is pending. If the response includes a job ID, the client can use it to check the status.
 
-**Answer VI:** Client có thể hiển thị job đang chờ. Client dùng job ID để kiểm tra khi nào có kết quả.
+**Answer VI:** Client có thể hiển thị job đang chờ. Nếu response kèm job ID, client có thể dùng ID đó để kiểm tra trạng thái.
 
 **Vocabulary:** pending /ˈpɛndɪŋ/ đang chờ; ready /ˈrɛdi/ sẵn sàng
 
@@ -691,7 +691,7 @@ Tôi sẽ tìm mốc ack và mốc lưu kết quả. Nếu worker ack ngay lúc 
 
 - Hai ý định khác nhau có thể tranh cùng một tài nguyên. Hai lần gửi của một ý định cần cùng danh tính để phát lại kết quả.
 - Timeout phía gọi có thể đến trước hoặc sau commit. UI cần thể hiện trạng thái chưa xác nhận được và có đường tra cứu.
-- Job được nhận bền vững trước `202`. Ack sau khi có kết quả bền vững và chuẩn bị cho khả năng giao lại.
+- Với API cam kết job sống qua restart, lưu việc chấp nhận job một cách bền vững trước khi trả `202`. Ack sau khi có kết quả bền vững và chuẩn bị cho khả năng giao lại.
 
 ### Mechanisms
 

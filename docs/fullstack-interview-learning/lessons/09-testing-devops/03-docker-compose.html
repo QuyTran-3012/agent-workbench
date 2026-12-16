@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9.3 Docker và Docker Compose — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="9.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson is-current" data-lesson-link="9.3" aria-current="page"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 9: Testing &amp; DevOps</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 9.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 9.3</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="9.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Docker và Docker Compose</h1>
+      <div class="lesson-summary"><p>Dựng một app chạy được trên máy mình mới là bước đầu. Khi đóng gói, cần giải thích image được tạo thế nào, process nhận tín hiệu dừng ở đâu, và vì sao DB đã chạy mà app vẫn báo lỗi kết nối. CV có việc đóng gói app Node.js và PostgreSQL bằng Docker Compose ở DNA Explorer. Các ví dụ dùng môi trường lab riêng để luyện cách kiểm từng lớp.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân biệt được image, container, writable layer và named volume qua một lần tạo lại container.</li><li>Dự đoán được bước nào mất cache khi sửa mã nguồn hoặc thay lockfile.</li><li>Đọc được Dockerfile multi-stage chạy Node với user thường và process nhận tín hiệu đúng.</li><li>Dùng service name trong Compose và xác định khi nào cần publish port ra host.</li><li>Dùng healthcheck để điều phối startup và chỉ ra failure còn có thể xảy ra sau startup.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=docker" class="chip chip-link">Docker</a><a href="../../cv-skill-mapping.html?skill=docker-compose" class="chip chip-link">Docker Compose</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-image"><td>image</td><td>/ˈɪmɪdʒ/</td><td>ảnh đóng gói</td><td>Tập lớp filesystem và metadata dùng để tạo container</td></tr><tr id="term-container"><td>container</td><td>/kənˈteɪnɚ/</td><td>môi trường chạy cô lập</td><td>Instance có filesystem và trạng thái chạy riêng, dùng image làm nền</td></tr><tr id="term-layer"><td>layer</td><td>/ˈleɪɚ/</td><td>lớp filesystem</td><td>Thay đổi filesystem được Docker lưu theo lớp</td></tr><tr id="term-build-context"><td>build context</td><td>/bɪld ˈkɑntɛkst/</td><td>ngữ cảnh build</td><td>Tập tệp builder có thể đọc theo các quy tắc Dockerfile và ignore</td></tr><tr id="term-cache-invalidation"><td>cache invalidation</td><td>/kæʃ ɪnˌvæləˈdeɪʃən/</td><td>mất hiệu lực cache</td><td>Lần build cần tính lại bước do input liên quan thay đổi</td></tr><tr id="term-multi-stage-build"><td>multi-stage build</td><td>/ˈmʌlti steɪdʒ bɪld/</td><td>build nhiều giai đoạn</td><td>Chọn artifact từ stage build cho một stage runtime riêng</td></tr><tr id="term-volume"><td>volume</td><td>/ˈvɑljum/</td><td>vùng lưu trữ</td><td>Storage do Docker quản lý, mount vào đường dẫn của container</td></tr><tr id="term-bind-mount"><td>bind mount</td><td>/baɪnd maʊnt/</td><td>mount thư mục host</td><td>Ánh xạ một đường dẫn cụ thể của host vào container</td></tr><tr id="term-network-namespace"><td>network namespace</td><td>/ˈnɛtˌwɝk ˈneɪmˌspeɪs/</td><td>không gian mạng riêng</td><td>Container bridge thông thường có interface và loopback riêng</td></tr><tr id="term-health-check"><td>health check</td><td>/ˈhɛlθ tʃɛk/</td><td>kiểm tra sức khỏe</td><td>Lệnh probe cập nhật trạng thái health của container</td></tr><tr id="term-signal"><td>signal</td><td>/ˈsɪɡnəl/</td><td>tín hiệu tiến trình</td><td>Cơ chế hệ điều hành dùng để yêu cầu process phản ứng, ví dụ SIGTERM</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-image-la-dau-vao-cua-container">WHAT: Image là đầu vào của container</h3>
+<p>Docker image chứa các lớp filesystem chỉ đọc và cấu hình như user, working directory, entrypoint hay command. Khi tạo container, Docker dùng image làm nền và cấp một writable layer, cộng các mount đã cấu hình. Container vẫn có writable layer nếu chỉ stop rồi start lại. Khi xóa container, writable layer đó mất. Named volume có vòng đời riêng, nên container mới có thể mount lại cùng volume. Bind mount trỏ thẳng vào đường dẫn của host hoặc host của daemon khi dùng Docker từ xa.</p>
+<h3 id="why-build-storage-va-routing-co-failure-mode-rieng">WHY: Build, storage và routing có failure mode riêng</h3>
+<p>Khi build chậm sau mỗi lần sửa code, nhìn thứ tự <code>COPY</code> và <code>RUN npm ci</code>. Khi mất dữ liệu sau recreate, xem đường dẫn dữ liệu thật có nằm trong mount không. Khi app báo <code>ECONNREFUSED</code> tới <code>localhost</code>, kiểm địa chỉ từ chính app container. Loopback của container app chỉ trỏ về không gian mạng của chính nó trong cấu hình bridge thông thường. Nếu DB là service <code>db</code>, container app và DB cùng network dùng <code>db:5432</code>. Cấu hình publish <code>5433:5432</code> đưa cổng 5432 của DB ra cổng 5433 trên host. Các container cùng network vẫn dùng cổng DB lắng nghe là 5432. <a href="https://docs.docker.com/compose/how-tos/networking/" target="_blank" rel="noopener noreferrer">Docker, Networking in Compose</a></p>
+<h3 id="how-chia-build-theo-du-lieu-dau-vao-va-runtime-theo-trach-nhiem">HOW: Chia build theo dữ liệu đầu vào và runtime theo trách nhiệm</h3>
+<p>Với dự án npm có lockfile, copy manifest và lockfile trước rồi chạy <code>npm ci</code>. Sau đó copy nguồn và build. Nếu workspace dùng nhiều manifest hoặc script install đọc mã nguồn, đưa các input đó vào đúng bước trước install. Dùng <code>.dockerignore</code> để loại <code>node_modules</code>, đầu ra build trên host và nội dung không cần thiết. <code>npm ci</code> cần lockfile hợp lệ và cài theo lockfile, nên khi dependency đổi phải cập nhật lockfile rồi build lại.</p>
+<p>Tách stage build có toolchain khỏi stage chạy bằng <code>COPY --from</code>. Nếu artifact còn import package ngoài, cài production dependencies trong stage runtime hoặc copy bộ dependency tương thích. Cùng họ base image và kiến trúc giúp tránh lệch ABI với native addon. Đặt <code>USER</code> cho app và chuẩn bị quyền file với <code>COPY --chown</code> hay thư mục ghi rõ ràng. Dùng exec form như <code>CMD [&quot;node&quot;, &quot;dist/server.js&quot;]</code> để Node nhận tín hiệu trực tiếp khi không có entrypoint wrapper. App cần handler shutdown nếu phải ngừng nhận request và đóng pool trước hạn. <a href="https://docs.docker.com/build/building/multi-stage/" target="_blank" rel="noopener noreferrer">Docker, Multi-stage builds</a>, <a href="https://docs.docker.com/reference/dockerfile/" target="_blank" rel="noopener noreferrer">Docker, Dockerfile reference</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng Compose khi nhóm cần chạy app, DB và fixture service như một stack trên một Docker host. Chốt rõ môi trường đang chạy và những đầu vào nào cần cấp.</li><li>Dùng named volume cho dữ liệu cần giữ qua recreate. Dùng bind mount khi sửa source trên host và container cần thấy sửa đổi tức thời. Kiểm quyền host khi bind mount.</li><li>Dùng healthcheck cho điều kiện startup có thể đo được. Với connection đã đứt sau startup, app vẫn cần reconnect, retry có giới hạn hoặc báo lỗi theo hợp đồng.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>EXPOSE</code> mô tả cổng image dự kiến dùng. Publish cổng ra host là cấu hình runtime.</li><li><code>depends_on</code> dạng ngắn chỉ sắp thứ tự startup và đợi dependency chạy. Dạng dài với <code>service_healthy</code> mới đợi trạng thái healthy của healthcheck đã cấu hình.</li><li><code>USER node</code> xác định user chạy bước <code>RUN</code> sau đó trong stage và process runtime tương ứng. File do <code>COPY</code> tạo mặc định vẫn cần xem ownership riêng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Theo một lần Compose tạo app và PostgreSQL. Ví dụ dùng Docker Engine chạy Linux containers, Docker Compose v2 và Dockerfile build bằng BuildKit.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Điều có thể quan sát</th></tr></thead><tbody><tr><td>1. Giải input build</td><td>Builder đọc Dockerfile, context đã lọc và base image</td><td>Manifest đã sửa có thể đổi cache của <code>COPY</code> tương ứng</td></tr><tr><td>2. Tạo artifact</td><td>Các bước theo dependency trong build graph. Stage runtime chọn file từ stage build</td><td>Log BuildKit hiển thị <code>CACHED</code> theo bước và stage</td></tr><tr><td>3. Tạo container</td><td>Engine gắn writable layer, mount và network. Process chạy theo cấu hình image và Compose</td><td><code>docker compose ps</code> cho trạng thái, <code>docker inspect</code> cho mount và network</td></tr><tr><td>4. Chờ dependency</td><td>Compose điều phối startup theo <code>depends_on</code>. <code>service_healthy</code> cần probe thành công</td><td>DB có thể ở trạng thái starting trước healthy</td></tr><tr><td>5. App kết nối</td><td>DNS nội bộ phân giải <code>db</code> trên network chung. Client mở TCP tới cổng container</td><td>Phân biệt lỗi DNS, lỗi TCP và lỗi xác thực SQL</td></tr><tr><td>6. Dừng</td><td>Docker gửi stop signal, mặc định SIGTERM nếu không cấu hình khác, tới process chính rồi có thể SIGKILL khi hết grace period</td><td>Log handler shutdown, thời gian dừng và trạng thái process</td></tr></tbody></table></div>
+<p>Với <code>COPY</code>, cache lấy dữ liệu từ inputs tương ứng. Chỉ đổi mtime file không đủ để làm mất cache của <code>COPY</code>. Với một <code>RUN npm ci</code> thông thường, builder so instruction và input build, không tự tra registry để biết có dữ liệu mới. Khi một bước mất cache, các bước phụ thuộc vào kết quả của nó cần được xét lại theo graph. Stage độc lập vẫn có thể reuse. Cache mount cho npm cache tải xuống khác với reuse kết quả của cả bước <code>RUN</code>. <a href="https://docs.docker.com/build/cache/invalidation/" target="_blank" rel="noopener noreferrer">Docker, Build cache invalidation</a></p>
+<p>Linux xử lý PID 1 trong namespace với quy tắc signal riêng. Exec form loại shell wrapper khi gọi thẳng app. Nếu app cần dọn request và tài nguyên thì app phải cài handler tương ứng và để mọi handle cần thiết kết thúc. Nếu dùng script bao ngoài, <code>exec node ...</code> thay shell bằng Node. Nếu cần process con được thu gom khi mồ côi, có thể dùng init nhỏ qua <code>init: true</code>, khi đó init là PID 1 có nhiệm vụ chuyển tiếp tín hiệu. Xem entrypoint thực tế trước khi kết luận process nào nhận signal. <a href="https://docs.docker.com/reference/cli/docker/container/stop/" target="_blank" rel="noopener noreferrer">Docker, Stop a container</a>, <a href="https://docs.docker.com/engine/containers/multi-service_container/" target="_blank" rel="noopener noreferrer">Docker, Run multiple processes</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể dự đoán cache theo «lệnh + input copy + bước cha» trong một Dockerfile tuyến tính. BuildKit thực tế dùng graph nên xử lý được stage độc lập, mount và các phụ thuộc khác. Cách Docker lưu lớp trên host còn tùy storage driver và nền tảng. Trong lab, coi <code>db</code> là tên phân giải trên mạng Compose. Container DB có thể được thay và đổi IP, nên client reconnect lại qua tên khi kết nối cũ mất. Healthcheck chỉ chứng minh probe cụ thể đã pass ở một thời điểm.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ build app đến thử lại sau recreate</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Build image</span></button><p class="flow-step-desc">Xem npm ci có dùng cache khi chỉ đổi source không.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Mount dữ liệu</span></button><p class="flow-step-desc">Xác nhận đường dẫn data của DB nằm dưới volume.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Chờ probe DB</span></button><p class="flow-step-desc">Đọc tình trạng health trước lúc app mở kết nối.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Kết nối theo tên</span></button><p class="flow-step-desc">Từ app dùng db và cổng container của PostgreSQL.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Tạo lại app</span></button><p class="flow-step-desc">Kiểm app kết nối lại và đọc đúng dữ liệu trên DB.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Build image</div><p class="flow-active-desc" data-flow-active-desc>Xem npm ci có dùng cache khi chỉ đổi source không.</p></div></figure>
+<p>Đi từ build tới recreate để tách lỗi từng tầng. Trong <strong>Docker: layer cache, volume và Compose network</strong>, build hai lần rồi bấm <strong>Sửa src</strong> và build lại với từng thứ tự Dockerfile. Tiếp theo chạy container, ghi một bản ghi, xóa rồi chạy lại với cùng lựa chọn volume. Cuối cùng đổi host từ <code>localhost</code> sang <code>db</code> và bỏ chọn network chung để thấy hai failure mode khác nhau. Thời gian build trong simulator là số giả định.</p>
+      <div class="sim-stack"><div class="sim" data-sim="docker-lab"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-build-artifact-roi-chay-bang-user-thuong">Ví dụ 1: Build artifact rồi chạy bằng user thường</h3>
+<p>Trong thư mục lab mới, tạo <code>package.json</code> và <code>server.js</code> như dưới. Chạy <code>npm install --package-lock-only</code> để tạo lockfile, rồi lưu Dockerfile và chạy <code>docker build -t interview-app .</code> và <code>docker run --rm -p 127.0.0.1:3000:3000 interview-app</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;interview-app&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;private&quot;</span>: <span class="tk-kw">true</span>,
+  <span class="tk-prop">&quot;scripts&quot;</span>: {
+    <span class="tk-prop">&quot;build&quot;</span>: <span class="tk-str">&quot;node --check server.js &amp;&amp; node -e \&quot;require(&#39;node:fs&#39;).mkdirSync(&#39;dist&#39;,{recursive:true});require(&#39;node:fs&#39;).copyFileSync(&#39;server.js&#39;,&#39;dist/server.js&#39;)\&quot;&quot;</span>
+  }
+}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> http = <span class="tk-fn">require</span>(<span class="tk-str">&quot;node:http&quot;</span>);
+<span class="tk-kw">const</span> server = http.<span class="tk-fn">createServer</span>((_req, res) =&gt; res.<span class="tk-fn">end</span>(<span class="tk-str">&quot;ready\n&quot;</span>));
+server.<span class="tk-fn">listen</span>(<span class="tk-num">3000</span>, <span class="tk-str">&quot;0.0.0.0&quot;</span>);
+process.<span class="tk-fn">on</span>(<span class="tk-str">&quot;SIGTERM&quot;</span>, () =&gt; {
+  server.<span class="tk-fn">close</span>((error) =&gt; { process.exitCode = error ? <span class="tk-num">1</span> : <span class="tk-num">0</span>; });
+});</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">dockerfile</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-dockerfile"><span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim <span class="tk-kw">AS</span> build
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span> package.json package-lock.json ./
+<span class="tk-kw">RUN</span> <span class="tk-kw">npm</span> ci
+<span class="tk-kw">COPY</span> server.js ./
+<span class="tk-kw">RUN</span> <span class="tk-kw">npm</span> run build
+
+<span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim <span class="tk-kw">AS</span> runtime
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span><span class="tk-prop"> --from</span>=build<span class="tk-prop"> --chown</span>=<span class="tk-kw">node</span>:<span class="tk-kw">node</span> /app/dist/server.js ./dist/server.js
+<span class="tk-kw">USER</span> <span class="tk-kw">node</span>
+<span class="tk-kw">EXPOSE</span> <span class="tk-num">3000</span>
+<span class="tk-kw">CMD</span> [<span class="tk-str">&quot;node&quot;</span>, <span class="tk-str">&quot;dist/server.js&quot;</span>]</code></pre></div>
+<p>Kết quả mong đợi: request tới <code>http://127.0.0.1:3000</code> trả <code>ready</code>. Stage build kiểm syntax và chép artifact. Stage cuối chỉ copy artifact của app từ stage build và chạy với user <code>node</code>, với base runtime vẫn có các file có sẵn của nó. Lab dùng Node built-in nên runtime không cần cài package. Entrypoint có sẵn của image dùng <code>exec</code> để thay chính nó bằng Node. <code>docker stop</code> cho handler cơ hội đóng HTTP server trong hạn. Khi vận hành, chọn tag hoặc digest base theo chính sách tái lập build và cập nhật bản vá. <a href="https://github.com/nodejs/docker-node/blob/main/docker-entrypoint.sh" target="_blank" rel="noopener noreferrer">Node Docker, entrypoint</a></p>
+<p><strong>Lỗi thường gặp</strong> Copy artifact có import production dependency mà không copy hoặc cài các dependency đó ở runtime.</p>
+<p><strong>Ứng dụng production</strong> Kiểm runtime image riêng trong pipeline. Một build stage thành công vẫn có thể cho image thiếu file, sai quyền hoặc sai kiến trúc.</p>
+<h3 id="vi-du-2-doi-postgresql-roi-mo-ket-noi-trong-network-compose">Ví dụ 2: Đợi PostgreSQL rồi mở kết nối trong network Compose</h3>
+<p>Lưu thành <code>compose.yaml</code> trong lab. Password dưới đây là giá trị minh họa cục bộ. Ví dụ pin PostgreSQL 17 để dùng đường mount dữ liệu của tag này. Chạy <code>docker compose up -d</code>, <code>docker compose ps -a</code> và <code>docker compose logs probe</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-yaml"><span class="tk-prop">services</span>:
+<span class="tk-prop">  db</span>:
+<span class="tk-prop">    image</span>: postgres:<span class="tk-num">17</span>
+<span class="tk-prop">    environment</span>:
+<span class="tk-prop">      POSTGRES_USER</span>: lab
+<span class="tk-prop">      POSTGRES_DB</span>: lab
+<span class="tk-prop">      POSTGRES_PASSWORD</span>: local-lab-password
+<span class="tk-prop">    volumes</span>:
+<span class="tk-prop">      - pgdata</span>:/var/lib/postgresql/data
+<span class="tk-prop">    healthcheck</span>:
+<span class="tk-prop">      test</span>: [<span class="tk-str">&quot;CMD&quot;</span>, <span class="tk-str">&quot;pg_isready&quot;</span>, <span class="tk-str">&quot;-h&quot;</span>, <span class="tk-str">&quot;127.0.0.1&quot;</span>, <span class="tk-str">&quot;-U&quot;</span>, <span class="tk-str">&quot;lab&quot;</span>, <span class="tk-str">&quot;-d&quot;</span>, <span class="tk-str">&quot;lab&quot;</span>]
+<span class="tk-prop">      interval</span>: 2s
+<span class="tk-prop">      timeout</span>: 1s
+<span class="tk-prop">      retries</span>: <span class="tk-num">20</span>
+<span class="tk-prop">  probe</span>:
+<span class="tk-prop">    image</span>: node:<span class="tk-num">22</span>-bookworm-slim
+<span class="tk-prop">    depends_on</span>:
+<span class="tk-prop">      db</span>:
+<span class="tk-prop">        condition</span>: service_healthy
+<span class="tk-prop">    command</span>:
+      - node
+      - -e
+      - |
+        const socket = require(<span class="tk-str">&#39;node:net&#39;</span>).connect(<span class="tk-num">5432</span>, <span class="tk-str">&#39;db&#39;</span>);
+        socket.setTimeout(<span class="tk-num">3000</span>, () =&gt; socket.destroy(new Error(<span class="tk-str">&#39;timeout&#39;</span>)));
+        socket.once(<span class="tk-str">&#39;connect&#39;</span>, () =&gt; {
+          console.log(<span class="tk-str">&#39;TCP connected&#39;</span>);
+          socket.end();
+        });
+        socket.once(<span class="tk-str">&#39;error&#39;</span>, (error) =&gt; {
+          console.error(error.code || error.message);
+          process.exitCode = <span class="tk-num">1</span>;
+        });
+<span class="tk-prop">volumes</span>:
+<span class="tk-prop">  pgdata</span>:</code></pre></div>
+<p>Kết quả mong đợi là DB healthy, probe in <code>TCP connected</code> và thoát 0. Compose đợi healthcheck, sau đó probe phân giải <code>db</code> trên mạng mặc định rồi kết nối TCP. <code>pg_isready</code> cho biết server nhận kết nối theo probe, và probe Node chỉ kiểm TCP. Muốn kiểm credential hoặc schema, chạy query thật bằng thông tin kết nối của ứng dụng. <a href="https://www.postgresql.org/docs/17/app-pg-isready.html" target="_blank" rel="noopener noreferrer">PostgreSQL, pg_isready</a>, <a href="https://docs.docker.com/compose/how-tos/startup-order/" target="_blank" rel="noopener noreferrer">Docker, Compose startup order</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng cổng publish của host ở client chạy trong container.</p>
+<p><strong>Ứng dụng production</strong> Đặt probe tương ứng với điều kiện startup cần thiết. Tách retry hoặc reconnect của app khỏi việc sắp thứ tự startup của Compose.</p>
+<h3 id="vi-du-3-mo-phong-input-cua-lop-install">Ví dụ 3: Mô phỏng input của lớp install</h3>
+<p>Đoán khóa nào đổi nếu chỉ thay một dòng trong source. Mô hình này minh họa sự phụ thuộc giữa ba bước, không tái tạo checksum của BuildKit.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">keys</span>(lock, source) {
+  <span class="tk-kw">const</span> manifests = JSON.<span class="tk-fn">stringify</span>([<span class="tk-str">&quot;COPY manifests&quot;</span>, lock]);
+  <span class="tk-kw">const</span> install = JSON.<span class="tk-fn">stringify</span>([manifests, <span class="tk-str">&quot;RUN npm ci&quot;</span>]);
+  <span class="tk-kw">const</span> buildSource = JSON.<span class="tk-fn">stringify</span>([install, <span class="tk-str">&quot;COPY source&quot;</span>, source]);
+  <span class="tk-kw">return</span> [manifests, install, buildSource];
+}
+
+<span class="tk-kw">const</span> first = <span class="tk-fn">keys</span>(<span class="tk-str">&quot;lock-v1&quot;</span>, <span class="tk-str">&quot;source-v1&quot;</span>);
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> [label, lock, source] <span class="tk-kw">of</span> [
+  [<span class="tk-str">&quot;source edit&quot;</span>, <span class="tk-str">&quot;lock-v1&quot;</span>, <span class="tk-str">&quot;source-v2&quot;</span>],
+  [<span class="tk-str">&quot;lock edit&quot;</span>, <span class="tk-str">&quot;lock-v2&quot;</span>, <span class="tk-str">&quot;source-v1&quot;</span>],
+]) {
+  <span class="tk-kw">const</span> next = <span class="tk-fn">keys</span>(lock, source);
+  console.<span class="tk-fn">log</span>(label + <span class="tk-str">&quot;:&quot;</span>, next.<span class="tk-fn">map</span>((value, i) =&gt; value === first[i] ? <span class="tk-str">&quot;hit&quot;</span> : <span class="tk-str">&quot;miss&quot;</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">source edit: hit hit miss
+lock edit: miss miss miss</code></pre></div>
+<p>Khóa bước install tham chiếu kết quả copy manifest. Khóa bước cuối có source và kết quả install. Sửa source chỉ đổi bước cuối theo mô hình, còn đổi lockfile ảnh hưởng cả ba bước.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>--no-cache</code> trong mọi lần build để sửa một lỗi stale cache chưa được xác định.</p>
+<p><strong>Ứng dụng production</strong> Chạy lại với <code>--progress=plain</code> để xác định input thực sự làm miss rồi điều chỉnh Dockerfile.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Nơi ghi</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Writable layer</td><td>Có sẵn cho mỗi container</td><td>Mất khi xóa container</td><td>File tạm tái tạo được</td></tr><tr><td>Named volume</td><td>Tách vòng đời dữ liệu khỏi container và dễ dùng lại theo tên</td><td>Cần kế hoạch backup, quyền truy cập và quản lý xóa volume</td><td>Data directory của DB cục bộ</td></tr><tr><td>Bind mount</td><td>Thấy file host ngay và chỉnh trực tiếp được</td><td>Phụ thuộc đường dẫn và quyền trên host, có thể che file có sẵn tại mount point</td><td>Dev loop, file config được quản lý trên host</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Kiểu build</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Một stage</td><td>Dễ đọc, dễ có sẵn công cụ debug</td><td>Toolchain và file build có thể nằm trong image cuối</td><td>Lab hoặc image chuyên build</td></tr><tr><td>Multi-stage</td><td>Chỉ chọn artifact cần thiết sang stage cuối</td><td>Cần xác định đủ dependency, quyền và ABI tương thích</td><td>Runtime app cần footprint và phạm vi file nhỏ</td></tr><tr><td>Cache mount cho npm</td><td>Reuse dữ liệu tải xuống ngay cả khi bước cài phải chạy lại</td><td>Cache có thể bị evict và không thay lockfile</td><td>Build lặp trên builder có lưu cache</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Docker image và container khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Image là bộ filesystem và cấu hình đóng gói. Container là một instance được tạo từ image, có lớp ghi và cấu hình chạy của nó. Hai container có thể dùng chung image và ghi ra hai trạng thái khác nhau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thay tag lúc build lại không tự thay filesystem nền của container cũ. Tạo lại container mới để dùng image mới và mount lại dữ liệu cần giữ. Bẫy follow-up là nhầm stop/start với remove/recreate. Stop/start giữ writable layer.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Docker volume là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Volume là storage do Docker quản lý, được mount vào container. Tôi dùng named volume cho dữ liệu cần giữ qua recreate. Khi thay container DB, tôi gắn lại đúng volume ở đúng data directory.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm <code>docker inspect</code> để thấy source và destination thực tế. Với tag image DB khác, xác nhận data directory tương ứng. Bẫy follow-up: volume tồn tại chỉ chứng minh mount có thể dùng lại, chưa chứng minh có backup hoặc dữ liệu hiện tại ghi đúng vào mount đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Docker Compose dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Compose mô tả nhiều service, network và volume bằng một cấu hình. Ví dụ, tôi bật app và DB cùng lúc, đặt chúng vào cùng network, rồi gọi DB qua tên service. Cấu hình startup có thể đợi healthcheck của DB.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Compose điều phối service trên môi trường Docker đang chọn. <code>build</code> mô tả cách tạo image và <code>image</code> nhận image đã đóng gói. Bẫy follow-up: publish cổng DB không cần cho app container cùng network, nhưng có thể cần cho client trên host.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Multi-stage build là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi build ở một stage có toolchain rồi copy artifact cần chạy sang stage runtime. Như vậy image app giữ đúng phần cần thiết để chạy. Tôi kiểm luôn production dependencies, quyền file và native addon ở stage cuối.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>COPY --from</code> lấy artifact từ stage đã đặt tên. Nếu copy native addon từ Alpine sang runtime Debian, ABI hoặc libc có thể bất tương thích. Bẫy follow-up là nghĩ multi-stage tự loại tất cả bí mật khỏi build. Bí mật cần đường truyền phù hợp từ đầu, xem bài 8.4.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao đặt COPY package-lock.json trước COPY source?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi copy manifest và lockfile trước để lớp cài dependency chỉ phụ thuộc các đầu vào cần cài. Sửa source phía sau vẫn có thể reuse kết quả npm ci. Khi lockfile đổi, bước install phải được tính lại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Input cần gồm cả các manifest workspace và file cấu hình install thực sự dùng. <code>.dockerignore</code> tránh đưa node_modules và file thay đổi thường xuyên vào context. Bẫy follow-up: build script hoặc npm lifecycle script có thể phụ thuộc source, làm thứ tự tối ưu kia cần điều chỉnh.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Container gọi PostgreSQL qua localhost bị từ chối, bạn kiểm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem app đang chạy bên host hay trong container. Nếu app nằm trong container riêng, localhost trỏ về chính nó. Tôi kiểm hai service có chung network rồi dùng tên DB và cổng nó lắng nghe trong container.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với lỗi DNS, kiểm tên service, network và alias. Nếu đã phân giải mà TCP bị từ chối, kiểm bind address, cổng và startup. Bẫy follow-up: host dùng cổng publish 5433 nhưng app nội bộ vẫn gọi 5432 trong ví dụ <code>5433:5432</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">depends_on có đợi DB sẵn sàng không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Dạng ngắn đợi service dependency bắt đầu chạy. Nếu cần đợi healthcheck pass, tôi khai báo <code>condition: service_healthy</code>. App vẫn cần xử lý mất kết nối sau startup.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Probe có thể chỉ kiểm server chấp nhận kết nối, trong khi credential hoặc migration chưa phù hợp với app. Với job migration chạy một lần, có thể dùng dependency <code>service_completed_successfully</code> và thiết kế migration idempotent ở nơi phù hợp. Bẫy follow-up: healthy khi startup không bảo đảm DB luôn healthy về sau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao docker stop chưa cho app chạy cleanup?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem process nào là PID 1, có shell bọc Node không và signal nào được cấu hình. Nếu wrapper chỉ cần chuẩn bị rồi chạy app, tôi dùng <code>exec</code> để Node thay thế shell và nhận tín hiệu trực tiếp. Sau đó tôi kiểm handler có đóng server và pool trước khi hết grace period không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Exec form chỉ mô tả cách khởi chạy. Nếu entrypoint là một script vẫn tạo child mà không exec, phải sửa script hoặc dùng init phù hợp. Bẫy follow-up: bắt SIGTERM mà quên đóng handle có thể kéo dài đến lúc Docker dùng SIGKILL.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao chạy non-root vẫn gặp EACCES ở thư mục dữ liệu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm UID của process và quyền thư mục ở runtime. File trong image có thể đúng owner, nhưng volume hoặc bind mount lại che thư mục đó. Tôi sửa quyền ở đúng vùng mount mà app cần ghi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>COPY --chown</code> ảnh hưởng file copy trong image. Bind mount dùng quyền của source trên host daemon. Bẫy follow-up: chạy root để xem lỗi biến mất có thể hỗ trợ chẩn đoán, nhưng hợp đồng runtime cần xác định quyền tối thiểu và thư mục phải ghi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Thay image rồi dữ liệu DB biến mất, bạn khoanh vùng thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">docker</span><span class="chip chip-sm">docker-compose</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem DB đang ghi ở path nào và container mới mount volume nào vào path đó. Nếu trước đó dữ liệu nằm ở writable layer hoặc đang dùng volume khác tên, container mới có thể khởi tạo data directory rỗng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So mount destination, Compose project name và phiên bản image. Nâng major PostgreSQL còn cần quy trình tương thích dữ liệu riêng. Bẫy follow-up: khi thấy DB rỗng, dừng các bước có thể ghi hay xóa volume trước khi kiểm volume cũ và bản backup.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Sửa HTTP handler làm npm ci chạy lại</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">docker</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Dockerfile image Node chép cả <code>server.js</code> cùng <code>package.json</code> và lockfile trước <code>npm ci</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Build lần hai chỉ sửa chuỗi trong <code>server.js</code> vẫn chạy lại <code>npm ci</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Source nằm trong input của <code>COPY</code> đứng trước install, nên đổi source đổi đầu vào của bước install.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng thư mục của ví dụ 1 và thay Dockerfile bằng từng bản. Build mỗi bản một lần, sửa response của <code>server.js</code>, build lại với <code>docker build --progress=plain -t cache-lab .</code>. Giữ cùng builder và base image.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem dòng <code>npm ci</code> có <code>CACHED</code> và bước copy nào có cache miss đầu tiên.</p></div>
+<div class="case-field"><h4>Tools</h4><p>BuildKit plain progress và diff hai lần build context.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Copy hai manifest trước install, rồi copy file app cần ở sau.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">dockerfile</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-dockerfile"><span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span> package.json package-lock.json server.js ./
+<span class="tk-kw">RUN</span> <span class="tk-kw">npm</span> ci
+<span class="tk-kw">CMD</span> [<span class="tk-str">&quot;node&quot;</span>, <span class="tk-str">&quot;server.js&quot;</span>]</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">dockerfile</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-dockerfile"><span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span> package.json package-lock.json ./
+<span class="tk-kw">RUN</span> <span class="tk-kw">npm</span> ci
+<span class="tk-kw">COPY</span> server.js ./
+<span class="tk-kw">CMD</span> [<span class="tk-str">&quot;node&quot;</span>, <span class="tk-str">&quot;server.js&quot;</span>]</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tách input giúp reuse cache cho module đơn. Project có workspaces hoặc postinstall dùng source cần copy thêm input tương ứng trước install.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hai lần build với thay đổi source và thay đổi lockfile. Ghi lại bước nào cần miss trong mỗi trường hợp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi nhìn bước mất cache đầu tiên. Source đang đi vào lớp trước npm ci, nên tôi chuyển nó xuống dưới sau khi kiểm script cài thật sự cần những file nào.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: TCP probe quay vào loopback của chính app container</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">docker-compose</span><span class="chip chip-sm">docker</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Lab Compose ở ví dụ 2 đang có DB healthy. Một probe chạy trong service app cùng network.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Kết nối <code>127.0.0.1:5432</code> báo <code>ECONNREFUSED</code> dù DB đã nhận kết nối.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Địa chỉ đó là loopback của container probe. PostgreSQL đang lắng nghe trong container <code>db</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Từ thư mục Compose ở ví dụ 2, chạy <code>docker compose up -d db</code> và đợi DB healthy. Chạy từng lệnh trong Bash. Probe trước thoát 1, probe sau in <code>connected</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So đích được in trong lỗi với cấu hình network. Kiểm <code>docker compose ps</code> và thử phân giải <code>db</code> từ image probe.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>docker compose run</code>, TCP socket Node và trạng thái health.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ đổi host của TCP socket sang tên service của DB.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">docker</span> compose run<span class="tk-prop"> --rm</span><span class="tk-prop"> --no-deps</span> probe <span class="tk-kw">node</span><span class="tk-prop"> -e</span> <span class="tk-str">&#39;
+  const s = require(&quot;node:net&quot;).connect(5432, &quot;127.0.0.1&quot;);
+  s.on(&quot;connect&quot;, () =&gt; { console.log(&quot;connected&quot;); s.end(); });
+  s.on(&quot;error&quot;, (e) =&gt; { console.log(e.code); process.exitCode = 1; });
+&#39;</span></code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">docker</span> compose run<span class="tk-prop"> --rm</span><span class="tk-prop"> --no-deps</span> probe <span class="tk-kw">node</span><span class="tk-prop"> -e</span> <span class="tk-str">&#39;
+  const s = require(&quot;node:net&quot;).connect(5432, &quot;db&quot;);
+  s.on(&quot;connect&quot;, () =&gt; { console.log(&quot;connected&quot;); s.end(); });
+  s.on(&quot;error&quot;, (e) =&gt; { console.log(e.code); process.exitCode = 1; });
+&#39;</span></code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tên service cho phép container DB đổi IP. Client vẫn phải tạo kết nối mới khi socket hiện tại bị đóng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Dùng riêng cấu hình kết nối của host và container. Chạy probe từ đúng nơi app chạy trước khi phân tích credential.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ probe từ container app. Nếu nó đang gọi chính loopback của nó, tôi đổi sang db:5432 trên mạng chung rồi kiểm kết nối tiếp tới lớp SQL.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Shell wrapper giữ tín hiệu dừng trước khi tới Node</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">docker</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: App Node cần log khi nhận SIGTERM. Lệnh <code>CMD</code> dạng shell chạy thêm một bước sau khi Node thoát.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Container bắt đầu chạy nhưng <code>docker stop -t 3</code> không thấy log <code>TERM received</code> từ Node ở bản shell wrapper thông thường.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Shell là process chính và đang đợi Node. Script không chuyển tiếp signal tới child.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong thư mục Bash lab, lưu fixture Node bên dưới. Build từng Dockerfile với tag <code>signal-lab</code>. Chạy <code>docker run -d --name signal-lab-run signal-lab</code>, đợi log <code>running</code>, rồi <code>docker stop -t 3 signal-lab-run</code> và <code>docker logs signal-lab-run</code>. Xóa container lab đã dừng bằng <code>docker rm signal-lab-run</code> trước khi chạy bản kế tiếp.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-cmt">// worker.js</span>
+<span class="tk-kw">const</span> timer = <span class="tk-fn">setInterval</span>(() =&gt; {}, <span class="tk-num">1000</span>);
+process.<span class="tk-fn">on</span>(<span class="tk-str">&quot;SIGTERM&quot;</span>, () =&gt; {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;TERM received&quot;</span>);
+  <span class="tk-fn">clearInterval</span>(timer);
+});
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;running&quot;</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm <code>docker top signal-lab-run</code> khi còn chạy. So cây process và log tại thời điểm Engine yêu cầu dừng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Docker Linux containers, <code>docker top</code>, <code>docker stop</code> và <code>docker logs</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt Node làm process trực tiếp bằng exec form. Dòng echo trong shell fixture chỉ giúp giữ wrapper sống, không thuộc quy trình shutdown của app.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">dockerfile</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-dockerfile"><span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span> worker.js ./
+<span class="tk-kw">CMD</span> <span class="tk-kw">node</span> worker.js; <span class="tk-kw">echo</span> <span class="tk-str">&quot;wrapper complete&quot;</span></code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">dockerfile</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-dockerfile"><span class="tk-kw">FROM</span> <span class="tk-kw">node</span>:<span class="tk-num">22</span>-bookworm-slim
+<span class="tk-kw">WORKDIR</span> /app
+<span class="tk-kw">COPY</span> worker.js ./
+<span class="tk-kw">CMD</span> [<span class="tk-str">&quot;node&quot;</span>, <span class="tk-str">&quot;worker.js&quot;</span>]</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Gọi Node trực tiếp làm signal dễ lần theo. Nếu wrapper cần công việc hậu kỳ, có thể để app xử lý shutdown hoặc dùng một parent được viết để forward signal và đợi child đúng cách.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test dừng image cuối sau khi handler đã cài. So log cleanup và hạn stop trong cấu hình chạy thật.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm cây process rồi xem signal dừng đến ai. Với worker này tôi chạy thẳng Node, sau đó xác nhận handler nhận TERM và kết thúc công việc trong hạn.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bản ghi import mất sau khi thay container tiện ích</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">docker</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Container ghi file trạng thái import vào <code>/data</code> rồi thoát. Lần chạy kế tiếp cần đọc lại file ấy.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lần đọc báo <code>cat: can&#39;t open &#39;/data/import.txt&#39;</code> sau khi container ghi đã được xóa.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>File chỉ nằm trong writable layer của container ghi. <code>--rm</code> xóa container đó sau khi thoát.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai cặp lệnh Bash trong lab. Bản trước báo thiếu file ở lệnh đọc. Bản sau dùng một named volume riêng mang tên <code>interview-import-data</code> và in <code>done</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So source và destination của mount ở lệnh ghi và lệnh đọc. Kiểm chính xác path mà app ghi.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>docker run</code>, <code>docker volume inspect</code> và đường dẫn file trong container.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Mount cùng named volume vào cùng path ở cả hai lần chạy.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">docker</span> run<span class="tk-prop"> --rm</span> alpine:<span class="tk-num">3</span> sh<span class="tk-prop"> -c</span> <span class="tk-str">&#39;mkdir -p /data &amp;&amp; echo done &gt; /data/import.txt&#39;</span>
+<span class="tk-kw">docker</span> run<span class="tk-prop"> --rm</span> alpine:<span class="tk-num">3</span> <span class="tk-kw">cat</span> /data/import.txt</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">docker</span> run<span class="tk-prop"> --rm</span><span class="tk-prop"> -v</span> interview-import-data:/data alpine:<span class="tk-num">3</span> sh<span class="tk-prop"> -c</span> <span class="tk-str">&#39;mkdir -p /data &amp;&amp; echo done &gt; /data/import.txt&#39;</span>
+<span class="tk-kw">docker</span> run<span class="tk-prop"> --rm</span><span class="tk-prop"> -v</span> interview-import-data:/data alpine:<span class="tk-num">3</span> <span class="tk-kw">cat</span> /data/import.txt</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Volume giữ dữ liệu qua container mới và chiếm dung lượng đến khi được dọn. Môi trường nhiều host cần xem loại storage và chiến lược backup phù hợp.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Lập danh sách đường dẫn ghi bền và thực hiện một lần recreate trong lab để kiểm dữ liệu vẫn đọc được.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi nhìn vào đường dẫn ghi và mount của hai lần chạy. Khi file đang sống trong writable layer, tôi đưa path đó vào volume rồi thử lại bằng một container mới.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Docker</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói app Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dẫn phạm vi đóng gói. Trình bày Dockerfile thực tế nếu có, còn multi-stage và PID 1 trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Docker Compose</td><td>Experience</td><td>DNA Explorer</td><td>Đóng gói app Node.js và PostgreSQL với Docker Compose.</td><td>Có minh chứng dự án</td><td>Nói rõ các service theo dữ kiện đã ghi. Chỉ mô tả network, volume hoặc probe của dự án nếu có cấu hình thật để đối chiếu.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How does an image become a running container?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Image trở thành container đang chạy thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>Docker uses the image files and configuration to create a container. It gives the container a writable layer and starts the configured process.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Docker dùng file và cấu hình image để tạo container. Nó cấp một lớp ghi và khởi chạy process đã cấu hình.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>writable /ˈraɪtəbəl/ ghi được, process /ˈprɑˌsɛs/ tiến trình</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To create</code> chỉ mục đích trong <code>uses the image ... to create</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Why copy dependency files before application code?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao copy file dependency trước mã ứng dụng?</p></div><div class="en-field"><strong>Answer:</strong> <p>Docker can reuse the install step if those files stay the same. When I change only the source, the build can start again from the source copy step.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Docker có thể dùng lại bước cài nếu các file đó giữ nguyên. Khi tôi chỉ đổi source, build có thể chạy lại từ bước copy source.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reuse /ˌriˈjuz/ dùng lại, dependency /dɪˈpɛndənsi/ thành phần phụ thuộc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> nêu điều kiện dùng lại.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why does the app use db as the host name?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao app dùng db làm hostname?</p></div><div class="en-field"><strong>Answer:</strong> <p>The app and database share a Compose network. Docker resolves the service name on that network, so the app can reach the database through that name.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>App và database dùng chung mạng Compose. Docker phân giải tên service trên mạng đó, nên app tìm được database qua tên này.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>resolve /rɪˈzɑlv/ phân giải, reach /ritʃ/ kết nối tới</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So</code> nối nguyên nhân với kết quả.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What does a health check tell Compose?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Healthcheck cho Compose biết điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It tells Compose whether a probe has passed. With a healthy dependency condition, Compose can wait for the database before starting the app.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho Compose biết probe đã pass hay chưa. Với điều kiện dependency healthy, Compose có thể đợi database trước khi chạy app.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>probe /proʊb/ phép thăm dò, healthy /ˈhɛlθi/ đang khỏe</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> chỉ thứ tự giữa hai bước.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How can a container keep its data after recreation?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Container giữ dữ liệu sau khi tạo lại bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I mount a named volume where the app writes its data. The new container mounts the same volume and reads the saved files.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi mount named volume ở nơi app ghi dữ liệu. Container mới mount lại cùng volume và đọc các file đã lưu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>mount /maʊnt/ gắn vùng lưu, saved /seɪvd/ đã lưu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Where the app writes its data</code> xác định vị trí mount.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Why use exec form for a Node command?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao dùng exec form cho lệnh chạy Node?</p></div><div class="en-field"><strong>Answer:</strong> <p>It lets Docker start Node directly when there is no wrapper. Node can then receive the stop signal and close the resources it owns.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó giúp Docker khởi chạy Node trực tiếp khi không có wrapper. Node có thể nhận tín hiệu dừng và đóng tài nguyên của nó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>directly /dəˈrɛktli/ trực tiếp, resource /ˈriˌsɔrs/ tài nguyên</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The resources it owns</code> lược đại từ quan hệ trước <code>it owns</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Image cung cấp filesystem nền và cấu hình. Container có lớp ghi riêng, còn named volume giữ dữ liệu ngoài vòng đời container.</li><li>Compose nối service bằng network và sắp xếp dependency khởi động. Service name có nghĩa trên mạng chung.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Copy manifest trước install để thay đổi source không đụng input install. Chép đủ workspace manifest và config nếu install dùng chúng.</li><li>Multi-stage chọn artifact cho runtime. <code>USER</code> xác định user chạy app, và quyền của file hoặc mount cần kiểm riêng.</li><li>Exec form giúp bỏ shell wrapper. Process nhận stop signal cần kết thúc trong grace period và dọn tài nguyên phù hợp.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Gọi <code>localhost</code> từ app container để tìm DB container. Kiểm service name và cổng nội bộ.</li><li>Xem DB running là DB sẵn sàng nhận request của app. So tình trạng container, health probe và query thật.</li><li>Recreate DB với volume sai path hoặc sai tên. Kiểm mount và phiên bản data directory trước khi tạo lại.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đọc build log theo từng bước khi cache miss. Kiểm image runtime riêng bằng smoke test và lệnh stop.</li><li>Sử dụng healthcheck cho startup, cùng timeout và retry/reconnect của app cho gián đoạn lúc đang chạy.</li><li>Tách storage bền, kiểm quyền user tại mount và thử phục hồi dữ liệu bằng container mới.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Build context, layer cache, multi-stage, non-root, exec form, PID 1, stop signal, named volume, Compose DNS, service_healthy.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Khi image runtime chạy được trên máy dev nhưng lỗi native addon ở môi trường khác, bạn so kiến trúc, distro và stage nào trước?</li><li>Nếu DB probe pass nhưng app lỗi ngay câu query đầu, bằng chứng nào tách được lỗi credential, schema và mạng?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 9.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="9.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 9: Testing &amp; DevOps</span>
+              <span data-part-progress-text="9">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="9" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">9.2 — Playwright E2E, Auto-waiting và Flaky Test</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/09-testing-devops/04-git-cicd.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">9.4 — Git Workflow và CI/CD</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/docker-lab.js"></script>
+</body>
+</html>

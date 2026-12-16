@@ -40,7 +40,7 @@ Worker có thể mất kết nối ngay sau commit. Nếu cùng batch được �
 
 Sau khi đọc một lô, kiểm cấu trúc đầu vào. Chuẩn hóa bằng quy tắc rõ ràng như locale, tiền tệ và cách đọc ô trống. Validate sớm phần cấu trúc để bắt schema drift, validate sau transform để kiểm kiểu và luật của mô hình đích. Nếu chỉ một dòng sai dữ liệu, ghi dòng đó vào quarantine kèm stage ID và mã lỗi. Nếu nguồn bị lỗi hệ thống hoặc phần lớn dòng trượt cùng một cấu trúc, dừng và điều tra trước khi công nhận batch là đã xử lý.
 
-Chỉ nâng checkpoint của consumer khi mọi dòng trước mốc đã được ghi thành công hoặc đã cách ly bền vững theo chính sách. Khi đích, bảng quarantine và checkpoint nằm cùng database, đặt chúng trong cùng transaction nếu hợp đồng yêu cầu mốc phản ánh chính xác kết quả của batch. Nếu đích nằm ngoài transaction, chờ nhận xác nhận đáng tin cậy rồi mới lưu mốc, và thiết kế thao tác ghi để chịu được lần chạy lại khi worker dừng giữa hai bước. Chi tiết transaction xem bài 5.3, retry và background job xem bài 4.7.
+Chỉ nâng checkpoint của consumer khi đến hết mốc đó mọi dòng đã được ghi, đã cách ly bền vững hoặc đã được xác nhận có thể bỏ qua theo chính sách, chẳng hạn revision cũ hơn bản đã lưu. Khi đích, bảng quarantine và checkpoint nằm cùng database, đặt chúng trong cùng transaction nếu hợp đồng yêu cầu mốc phản ánh chính xác kết quả của batch. Nếu đích nằm ngoài transaction, chờ nhận xác nhận đáng tin cậy rồi mới lưu mốc, và thiết kế thao tác ghi để chịu được lần chạy lại khi worker dừng giữa hai bước. Chi tiết transaction xem bài 5.3, retry và background job xem bài 4.7.
 
 ### Khi nào dùng, khi nào không
 
@@ -67,9 +67,9 @@ Một batch mẫu có hai dòng của feed giá. `A7` hợp lệ. `B8` có ô gi
 | 5. Load | Trong transaction, upsert có điều kiện cho `A7`, ghi quarantine cho `B8`, cập nhật checkpoint rồi commit | Sau commit, có thể xác nhận cả hai kết quả cùng mốc. Nếu rollback, mốc cũ còn nguyên |
 | 6. Resume hoặc sửa | Worker tiếp tục bản ghi sau cursor. Nếu người dùng sửa dòng cách ly, chạy lại dòng với bản sửa và lưu quan hệ tới stage ID gốc | Batch tiếp theo không bị kẹt bởi `B8`, vẫn tìm được bản ghi lỗi để sửa |
 
-Khóa chống trùng phải bền qua các lần chạy. `batchId` khác nhau ở mỗi lần nhập nên không đại diện cho một sản phẩm. Có thể dùng `(sourceId, sku)` nếu mỗi nguồn có SKU ổn định, và thêm unique constraint tại đích để hai worker không cùng tạo hai dòng. Với PostgreSQL, `INSERT ... ON CONFLICT DO UPDATE` xử lý xung đột bằng unique constraint hoặc unique index phù hợp. Điều kiện cập nhật có thể xét version của dòng đích và của dữ liệu mới ngay trong câu lệnh. Nếu một batch có hai hàng cùng khóa cho cùng câu `ON CONFLICT DO UPDATE`, cần chọn bản ghi chuẩn trước hoặc nạp theo lệnh có thứ tự rõ ràng. [PostgreSQL 17, INSERT](https://www.postgresql.org/docs/17/sql-insert.html)
+Khóa chống trùng phải bền qua các lần chạy. `batchId` khác nhau ở mỗi lần nhập nên không đại diện cho một sản phẩm. Có thể dùng `(sourceId, sku)` nếu mỗi nguồn có SKU ổn định, và thêm unique constraint tại đích để hai worker không cùng tạo hai dòng. Với PostgreSQL, `INSERT ... ON CONFLICT DO UPDATE` xử lý xung đột bằng unique constraint hoặc unique index phù hợp. Điều kiện cập nhật có thể xét version của dòng đích và của dữ liệu mới ngay trong câu lệnh. Một câu `ON CONFLICT DO UPDATE` không được tác động tới cùng một hàng đích hai lần. Nếu một batch có nhiều hàng cùng khóa, chọn bản ghi chuẩn trước hoặc nạp bằng các lệnh riêng có thứ tự rõ ràng. [PostgreSQL 17, INSERT](https://www.postgresql.org/docs/17/sql-insert.html)
 
-Checkpoint chỉ biểu diễn tiến độ. Quarantine biểu diễn kết quả thất bại có thể xử lý lại. Hai thứ cần khóa và vòng đời riêng. Nếu lỗi tạm thời ở đích thì giữ mốc cũ, retry có giới hạn và cảnh báo khi vượt ngưỡng. Nếu lỗi do dữ liệu, giữ giá trị gốc ở staging được bảo vệ và lưu mã lỗi dễ đếm. Chỉ rõ liệu một bản ghi đã cách ly được tính là «đã xử lý» đối với batch, dù chưa có trong đích.
+Checkpoint chỉ biểu diễn tiến độ. Quarantine biểu diễn kết quả thất bại có thể xử lý lại. Hai thứ cần khóa và vòng đời riêng. Nếu ghi thất bại trước commit thì giữ mốc cũ, retry có giới hạn và cảnh báo khi vượt ngưỡng. Nếu mất xác nhận commit, đọc lại checkpoint bền vững trước khi quyết định đọc tiếp hay phát lại. Nếu lỗi do dữ liệu, giữ giá trị gốc ở staging được bảo vệ và lưu mã lỗi dễ đếm. Chỉ rõ liệu một bản ghi đã cách ly được tính là «đã xử lý» đối với batch, dù chưa có trong đích.
 
 ### Mô hình đơn giản hóa và implementation thực tế
 
@@ -206,6 +206,7 @@ Lần đầu tạo dòng. Lần chạy lại cùng revision giữ giá cũ. Phi�
 Pseudocode dưới đây giả định đích, quarantine và checkpoint dùng chung một database. Staging bền vững đã có từ bước trước. Chạy một worker cho mỗi partition, hoặc khóa và kiểm mốc khi bắt đầu ghi.
 
 ```pseudo
+committedCheckpoint = checkpoint.read(partition)
 batch = staging.readAfter(partition, committedCheckpoint)
 if batch.isEmpty(): return
 outcomes = transformAndValidate(batch, batch.schemaVersion)
@@ -269,7 +270,7 @@ Kỳ vọng sau commit: mốc tăng đúng tới cuối batch, dòng hợp lệ 
 ### Q: Checkpoint là gì?
 > type: mechanism | difficulty: junior | priority: P0 | skills: etl | project: -
 
-**Ngắn:** Checkpoint đánh dấu pipeline đã xử lý xong đến đâu. Tôi chỉ lưu mốc mới khi các dòng tới mốc đó đã ghi vào đích hoặc đã được lưu ở quarantine. Nếu worker dừng giữa chừng, lần sau đọc tiếp từ mốc đã lưu.
+**Ngắn:** Checkpoint đánh dấu pipeline đã xử lý xong đến đâu. Tôi chỉ lưu mốc mới khi các dòng tới mốc đó đã ghi vào đích, được lưu ở quarantine hoặc được xác nhận bỏ qua theo chính sách, ví dụ revision cũ hơn bản đã lưu. Nếu worker dừng giữa chừng, lần sau đọc tiếp từ mốc đã lưu.
 
 **Sâu:** Khi checkpoint và kết quả cùng database, một transaction có thể gắn tiến độ với ghi đích. Nếu mốc ở hệ khác, lưu mốc sau khi đích xác nhận và chấp nhận replay an toàn qua idempotency. **Bẫy follow-up.** Với batch song song, mốc lớn nhất đã hoàn thành có thể vượt qua một đoạn chưa xử lý. Theo dõi đoạn liên tục hoặc một mốc riêng cho mỗi partition.
 
@@ -627,13 +628,13 @@ Tôi sẽ hỏi batch được phép nhập từng phần không. Nếu được
 
 **VI:** Bạn giữ gì từ nguồn trước khi transform một dòng?
 
-**Answer:** I keep the raw row, its location and the schema version. This lets me check the same input again when the parser changes.
+**Answer:** I would keep the raw row, its location and the schema version. I would also keep the original file or page, or a reference to a fixed copy, so I could run the parser again on the same input.
 
-**Answer VI:** Tôi giữ dòng thô, vị trí và phiên bản schema. Nhờ vậy tôi có thể kiểm lại đúng đầu vào khi parser đổi.
+**Answer VI:** Tôi sẽ giữ dòng thô, vị trí và phiên bản schema. Tôi cũng sẽ giữ tệp hoặc trang gốc, hoặc tham chiếu tới một bản cố định, để có thể chạy lại parser trên đúng đầu vào.
 
 **Vocabulary:** raw /rɔ/ thô, location /loʊˈkeɪʃən/ vị trí
 
-**Grammar:** `Let + tân ngữ + động từ nguyên mẫu` trong `lets me check` diễn tả khả năng thực hiện một việc.
+**Grammar:** `So I could + động từ nguyên mẫu` nêu mục đích của việc giữ bản gốc trong tình huống giả định.
 
 ### EN: Why would you check a price before converting it to a number?
 
@@ -651,9 +652,9 @@ Tôi sẽ hỏi batch được phép nhập từng phần không. Nếu được
 
 **VI:** Bạn bảo vệ dữ liệu đích thế nào khi cùng một dòng tồn kho đến hai lần?
 
-**Answer:** I use a stable key for the row. If the feed sends the current stock count, I set the count to that value each time.
+**Answer:** I use a stable key for the row. If the feed sends the current stock count, I set the count from the snapshot. I check its revision as part of the write so an older snapshot cannot overwrite a newer one.
 
-**Answer VI:** Tôi dùng khóa ổn định cho dòng. Nếu feed gửi số lượng tồn hiện tại, tôi gán số lượng theo giá trị đó ở mỗi lần xử lý.
+**Answer VI:** Tôi dùng khóa ổn định cho dòng. Nếu feed gửi số lượng tồn hiện tại, tôi gán số lượng từ snapshot. Tôi kiểm revision ngay trong thao tác ghi để bản cũ không ghi đè giá trị mới hơn.
 
 **Vocabulary:** stable /ˈsteɪbəl/ ổn định, stock /stɑk/ hàng tồn kho
 
@@ -663,9 +664,9 @@ Tôi sẽ hỏi batch được phép nhập từng phần không. Nếu được
 
 **VI:** Khi nào worker có thể lưu checkpoint kế tiếp?
 
-**Answer:** The worker can save it after it records the result for every row in that range. If the worker stops before then, it should start again from the old checkpoint.
+**Answer:** The worker can save it once the result for every row in that range is durable, or save it in the same transaction. After a restart, the worker reads the last committed checkpoint.
 
-**Answer VI:** Worker có thể lưu mốc sau khi ghi kết quả cho mọi dòng trong đoạn đó. Nếu worker dừng trước lúc ấy, nó nên bắt đầu lại từ mốc cũ.
+**Answer VI:** Worker có thể lưu mốc khi kết quả của mọi dòng trong đoạn đó đã được lưu bền vững, hoặc lưu mốc trong cùng transaction. Sau khi khởi động lại, worker đọc checkpoint đã commit gần nhất.
 
 **Vocabulary:** range /reɪndʒ/ đoạn, record /rɪˈkɔrd/ ghi lại
 

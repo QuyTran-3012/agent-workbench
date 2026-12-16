@@ -30,7 +30,7 @@ Khi mở một URL Next.js, nội dung đã có từ lúc build, phải dựng t
 
 CSR, SSR, SSG và ISR mô tả **nơi và thời điểm** dựng phần nội dung đang bàn. Với CSR, browser chạy JavaScript để dựng nội dung, có thể sau khi tự gọi API. Với SSR theo nghĩa dùng trong bài, server dựng HTML theo request. Với SSG, build tạo sẵn kết quả để phục vụ nhiều lượt tải. ISR phục vụ kết quả tĩnh và cho phép tạo lại từng route sau build. Một URL có thể kết hợp nhiều cơ chế. Ví dụ trang bài viết được dựng tĩnh, nút lưu có handler ở browser, còn khung xem trước lấy dữ liệu sau khi người dùng mở.
 
-RSC mô tả **component nào thực thi ở đâu** và React chuyển kết quả của phần chạy trên server qua ranh giới thế nào. Trong App Router, `page` và `layout` là Server Components theo mặc định. Một Server Component có thể chạy lúc build, khi tái tạo route hoặc theo request. Phần tương tác được dựng từ Client Components. Ở lần tải tài liệu đầu tiên của App Router, Next.js cũng dùng Client Components để tạo HTML phía server nếu phần đó tham gia prerender. [Next.js, Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+RSC mô tả **component nào thực thi ở đâu** và React chuyển kết quả của phần chạy trên server qua ranh giới thế nào. Trong App Router, `page` và `layout` là Server Components theo mặc định. Một Server Component có thể chạy lúc build, khi tái tạo route hoặc theo request. Phần tương tác được dựng từ Client Components. Next.js mặc định cũng render Client Components trên server để tạo HTML cho lần tải tài liệu đầu, cả khi dựng trước lẫn khi dựng theo request. [Next.js, Server and Client Components](https://nextjs.org/docs/15/app/getting-started/server-and-client-components)
 
 ### WHY: Mỗi cách dựng đưa chi phí về một chỗ khác
 
@@ -43,7 +43,7 @@ RSC mô tả **component nào thực thi ở đâu** và React chuyển kết qu
 
 Đầu tiên hỏi kết quả có giống nhau giữa các người xem không. Nếu kết quả phụ thuộc từng request, đọc dữ liệu ở phạm vi request cho vùng tương ứng. Nếu dùng chung được, hỏi dữ liệu có sẵn lúc build không, người dùng chấp nhận nội dung cũ bao lâu và thay đổi nào phải có hiệu lực ngay. Sau khi quyết định thời điểm, giữ code lấy dữ liệu và phép biến đổi thuần server trong Server Component. Chuyển state tương tác, sự kiện và API trình duyệt vào Client Component ở vị trí cần dùng.
 
-Các ví dụ dùng Next.js 15 App Router, mô hình cache trước Cache Components. Ví dụ cần render theo request dùng `connection()` hoặc `cache: 'no-store'` rõ ràng. Đọc `params` của page bằng `await` từ Next.js 15. Từ Next.js 16, nếu bật `cacheComponents: true`, phần tĩnh hoặc cached có thể vào shell còn phần runtime được đặt dưới Suspense. Khi bật chế độ này, chuyển các cấu hình segment như `revalidate` trong ví dụ sang cơ chế `'use cache'` và `cacheLife`. Xem bài 2.7 để phân biệt Data Cache với cache của route. [Next.js 15 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15), [Next.js, Migrating to Cache Components](https://nextjs.org/docs/app/guides/migrating-to-cache-components)
+Các ví dụ dùng Next.js 15 App Router, mô hình cache trước Cache Components. Ví dụ cần render theo request dùng `connection()` rõ ràng. Đọc `params` của page bằng `await` từ Next.js 15. Từ Next.js 16, nếu bật `cacheComponents: true`, phần tĩnh hoặc cached có thể vào shell còn phần runtime được đặt dưới Suspense. Khi chuyển các ví dụ sang chế độ này, bỏ các export `dynamic`, `dynamicParams` và `revalidate`. Dùng `'use cache'` và `cacheLife` cho phần cần cache và làm mới. Với slug thiếu dữ liệu, kiểm tra trong page và gọi `notFound()`. Xem bài 2.7 để phân biệt Data Cache với cache của route. [Next.js 15 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15), [Next.js, Migrating to Cache Components](https://nextjs.org/docs/app/guides/migrating-to-cache-components)
 
 ### Khi nào dùng, khi nào không
 
@@ -93,7 +93,7 @@ note: Browser tải module client và hydrate phần cần tương tác.
 
 Đọc từ trên xuống. Mũi tên trả shell diễn ra trong khi vùng gợi ý vẫn chờ dữ liệu. So ba mốc khi debug là byte đầu, nội dung gợi ý xuất hiện và nút thao tác được. Ba mốc có thể lệch đáng kể trên mạng chậm.
 
-Trong simulator **Render Strategies & ISR Stale-While-Revalidate**, giữ Network cố định rồi tăng Server time. So **CSR**, **SSR** và **Streaming RSC** ở mốc nội dung thấy được. Ở chế độ **ISR**, để revalidate 5 giây và khoảng cách request 3 giây, gửi bốn request liên tiếp để thấy MISS → HIT → STALE → HIT sau khi tạo lại xong (với Server time mặc định). Mốc FCP trong simulator là ước lượng theo thời điểm nội dung trong mô hình đến, có thể bỏ qua shell hoặc spinner đã vẽ trước đó. Các giả định về RTT, bundle và hydrate dùng để so đường đi, không dùng để dự báo chỉ số của một trang thật.
+Trong simulator **Render Strategies & ISR Stale-While-Revalidate**, giữ Network cố định rồi tăng Server time. So **CSR**, **SSR** và **Streaming RSC** ở mốc nội dung thấy được. Ở chế độ **ISR**, để revalidate 5 giây và khoảng cách request 3 giây, gửi bốn request liên tiếp để thấy MISS → HIT → STALE → HIT sau khi tạo lại xong (với Server time mặc định). Mốc «Nội dung dữ liệu thấy được» ước lượng lúc dữ liệu đến. FCP có thể xảy ra sớm hơn nếu shell hoặc spinner đã được vẽ. Các giả định về RTT, bundle và hydrate dùng để so đường đi, không dùng để dự báo chỉ số của một trang thật.
 
 ## code
 
@@ -534,7 +534,7 @@ Trong request trực tiếp vào server ứng dụng, tiêu đề và nội dung
 Page chờ `getSuggestion()` trước khi trả JSX. React chưa gặp boundary khi lời đọc đang chờ, nên boundary chưa thể cung cấp fallback.
 
 #### Reproduction
-Lưu từng bản vào `app/suggestions/page.tsx`. Dùng `npm run build`, `npm run start` rồi `curl -N --trace-time --trace-ascii - http://localhost:3000/suggestions`. So thời điểm nhận markup tiêu đề và đoạn `<p>Đèn bàn</p>`. Có thể dùng Network và throttling để quan sát giao diện. Chạy trực tiếp với `next start` để giảm ảnh hưởng từ proxy.
+Lưu từng bản vào `app/suggestions/page.tsx`. Dùng `npm run build`, `npm run start` rồi `curl -N --trace-time --trace-ascii - --output suggestions.html http://localhost:3000/suggestions`. So thời điểm nhận các thẻ HTML có `id="suggestion-title"` và `id="suggestion-result"` trong trace ASCII. Có thể dùng Network và throttling để quan sát giao diện. Chạy trực tiếp với `next start` để giảm ảnh hưởng từ proxy.
 
 #### Debugging
 Đặt marker trước và sau `await`. Vẽ vị trí của `await` theo cây JSX. Kiểm tra phản hồi có đến theo nhiều đợt trực tiếp từ server hay bị gộp trên đường đến client.
@@ -560,9 +560,9 @@ export default async function Page() {
   const suggestion = await getSuggestion()
   return (
     <main>
-      <h1>Chi tiết</h1>
+      <h1 id="suggestion-title">Chi tiết</h1>
       <Suspense fallback={<p>Đang tải gợi ý…</p>}>
-        <p>{suggestion}</p>
+        <p id="suggestion-result">{suggestion}</p>
       </Suspense>
     </main>
   )
@@ -581,14 +581,14 @@ async function getSuggestion() {
 
 async function Suggestion() {
   const suggestion = await getSuggestion()
-  return <p>{suggestion}</p>
+  return <p id="suggestion-result">{suggestion}</p>
 }
 
 export default async function Page() {
   await connection()
   return (
     <main>
-      <h1>Chi tiết</h1>
+      <h1 id="suggestion-title">Chi tiết</h1>
       <Suspense fallback={<p>Đang tải gợi ý…</p>}>
         <Suggestion />
       </Suspense>

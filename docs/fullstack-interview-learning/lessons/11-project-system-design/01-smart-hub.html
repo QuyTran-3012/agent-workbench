@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11.1 Project Interview: Smart Hub — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="11.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson is-current" data-lesson-link="11.1" aria-current="page"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 11: Project Interview &amp; System Design</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 11.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 11.1</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">55 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="11.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Project Interview: Smart Hub</h1>
+      <div class="lesson-summary"><p>Smart Hub là ví dụ trong CV có cả UI Next.js lẫn API NestJS cho cùng một tính năng. Bài này luyện cách kể phần bạn phụ trách và bảo vệ một thiết kế tìm sản phẩm bằng ảnh khi được hỏi về tọa độ, chất lượng kết quả và chuyển search engine. Luồng tạo ảnh và màn hình đối chiếu báo giá PDF giúp chuẩn bị hai câu chuyện khác về cách người dùng kiểm tra kết quả AI.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giới thiệu domain, team và phạm vi đóng góp trong khoảng một phút.</li><li>Vẽ luồng từ ảnh đến polygon và từ vùng được chọn đến kết quả sản phẩm.</li><li>Tính đúng tọa độ overlay khi ảnh preview có khoảng đệm.</li><li>Đặt điều kiện kiểm chứng trước khi chuyển lượt đọc sang Elasticsearch.</li><li>Mô tả cách bảo toàn phiên bản ảnh đầu vào và bản sửa báo giá trong thiết kế tham chiếu.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=monorepo" class="chip chip-link">Monorepo (pnpm workspaces)</a><a href="../../cv-skill-mapping.html?skill=image-search" class="chip chip-link">Image-based Search, Polygon Detection UI</a><a href="../../cv-skill-mapping.html?skill=ai-image-generation" class="chip chip-link">AI Image Generation Workflow</a><a href="../../cv-skill-mapping.html?skill=pdf-extraction-ui" class="chip chip-link">PDF Extraction UI, PDF Viewer</a><a href="../../cv-skill-mapping.html?skill=search-migration" class="chip chip-link">OpenSearch → Elasticsearch Migration</a><a href="../../cv-skill-mapping.html?skill=nextjs" class="chip chip-link">Next.js</a><a href="../../cv-skill-mapping.html?skill=nestjs" class="chip chip-link">NestJS</a><a href="../../cv-skill-mapping.html?skill=mui" class="chip chip-link">MUI</a><a href="../../cv-skill-mapping.html?skill=tailwind" class="chip chip-link">Tailwind CSS</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="chip chip-link">2.7 Next.js Routing, Hydration, Caching và Data Fetching</a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="chip chip-link">5.5 OpenSearch, Migration và Reindexing</a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="chip chip-link">6.4 Monorepo với pnpm Workspaces</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-monorepo"><td>monorepo</td><td>/ˈmɑnoʊˌrɛpoʊ/</td><td>kho mã chung</td><td>Một repo chứa nhiều package hoặc ứng dụng</td></tr><tr id="term-workspace"><td>workspace</td><td>/ˈwɝkˌspeɪs/</td><td>nhóm package làm việc chung</td><td>pnpm dùng cấu hình workspace để nhận diện và liên kết package cục bộ</td></tr><tr id="term-polygon"><td>polygon</td><td>/ˈpɑliˌɡɑn/</td><td>đa giác</td><td>Danh sách đỉnh biểu diễn biên vùng vật thể</td></tr><tr id="term-overlay"><td>overlay</td><td>/ˈoʊvɚˌleɪ/</td><td>lớp phủ</td><td>Lớp hiển thị được căn vào hệ tọa độ của ảnh</td></tr><tr id="term-aspect-ratio"><td>aspect ratio</td><td>/ˈæspɛkt ˌreɪʃioʊ/</td><td>tỷ lệ khung hình</td><td>Tỷ lệ chiều rộng trên chiều cao</td></tr><tr id="term-embedding"><td>embedding</td><td>/ɪmˈbɛdɪŋ/</td><td>biểu diễn vector</td><td>Một lựa chọn để truy hồi ảnh tương tự trong thiết kế tham chiếu</td></tr><tr id="term-relevance"><td>relevance</td><td>/ˈrɛləvəns/</td><td>độ liên quan</td><td>Mức phù hợp giữa kết quả và nhu cầu tìm</td></tr><tr id="term-cutover"><td>cutover</td><td>/ˈkʌtˌoʊvɚ/</td><td>thời điểm chuyển luồng</td><td>Bắt đầu phục vụ lượt đọc qua đích mới</td></tr><tr id="term-rollback"><td>rollback</td><td>/ˈroʊlˌbæk/</td><td>quay về phiên bản trước</td><td>Chuyển lại đích cũ khi điều kiện vận hành cho phép</td></tr><tr id="term-revision"><td>revision</td><td>/rɪˈvɪʒən/</td><td>bản sửa đổi</td><td>Định danh một trạng thái của ảnh, bản bố trí hoặc tài liệu</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-smart-hub-va-phan-viec-theo-cv">WHAT: Smart Hub và phần việc theo CV</h3>
+<div class="table-wrap"><table><thead><tr><th>Mục</th><th>Dữ kiện</th></tr></thead><tbody><tr><td>Dự án và domain</td><td>Nền tảng AI cho thiết kế nội thất tại Nhật Bản, từ tháng 7/2025 đến tháng 4/2026</td></tr><tr><td>Vai trò</td><td>Frontend developer, backend developer và frontend reviewer</td></tr><tr><td>Team</td><td>2 frontend, 2 backend, 2 QC</td></tr><tr><td>Stack có căn cứ</td><td>Next.js, NestJS, pnpm workspaces, MUI, Tailwind CSS, OpenSearch và Elasticsearch</td></tr><tr><td>Nền tảng frontend</td><td>Đề xuất và triển khai kiến trúc frontend, gồm quyết định kỹ thuật và thư viện. Thiết lập Next.js monorepo với shared components, API layer và common styles dùng lại giữa các tính năng, đồng thời review code frontend</td></tr><tr><td>Tìm sản phẩm bằng ảnh</td><td>Làm end to end từ UI Next.js hiển thị kết quả polygon detection đến API NestJS. Chuyển backend visual search từ OpenSearch sang Elasticsearch với AI coding agents và các bước kiểm chứng đã định</td></tr><tr><td>Các workflow còn lại</td><td>Làm giao diện đối chiếu và sửa bảng báo giá trích từ PDF bên cạnh tài liệu gốc. Triển khai luồng tạo ảnh có upload mặt bằng, chỉ định vị trí nội thất và chỉnh ảnh bằng prompt. Dùng AI coding agents làm UI với MUI và Tailwind CSS rồi review đầu ra</td></tr></tbody></table></div>
+<h3 id="why-loi-vien-anh-va-loi-xep-hang-can-hai-phep-kiem">WHY: Lỗi viền ảnh và lỗi xếp hạng cần hai phép kiểm</h3>
+<p>Polygon trả lời «vùng nào trên ảnh?». Kết quả tìm sản phẩm trả lời «mặt hàng nào phù hợp với vùng này?». Một khung lệch vài chục pixel có thể đến từ phép chiếu UI dù dịch vụ detection trả đúng. Kết quả đúng vùng nhưng sai mặt hàng lại cần so input của truy hồi, danh sách ID và thứ hạng. Hai phép kiểm này cần fixture cùng một ảnh và vùng có ID ổn định.</p>
+<h3 id="how-thiet-ke-tham-chieu-cho-ranh-gioi-ui-api">HOW: Thiết kế tham chiếu cho ranh giới UI–API</h3>
+<p>Next.js giữ trạng thái chọn vùng, hiển thị polygon và gọi API qua một lớp dùng chung. NestJS xác thực định dạng input, điều phối detection và ánh xạ kết quả từ adapter tìm kiếm sang contract của UI. Một lựa chọn cho truy hồi là tạo embedding cho vùng crop rồi tìm sản phẩm gần trong không gian vector với bộ lọc catalog. Khi ứng viên được hỏi model, thuật toán xếp hạng hay topology thật, điền [điền chi tiết thực tế] từ phần đã kiểm chứng.</p>
+<p>Một workspace có thể chia package UI và package contract. App khai báo phụ thuộc cục bộ bằng <code>workspace:</code>. Nếu app Next.js cần biên dịch nguồn trong package, <code>transpilePackages</code> là tùy chọn từ Next.js 13. Đặt chiều phụ thuộc từ feature tới package dùng chung. Xem bài 6.4 về link và exports, bài 2.7 về biên server/client. <a href="https://pnpm.io/workspaces/" target="_blank" rel="noopener noreferrer">pnpm Workspace</a>, <a href="https://nextjs.org/docs/pages/api-reference/config/next-config-js/transpilePackages" target="_blank" rel="noopener noreferrer">Next.js transpilePackages</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Chia package khi nhiều feature đã có cùng contract hoặc cùng component. Giữ logic riêng trong feature khi mới có một caller và API component còn thay đổi.</li><li>Dùng MUI cho component tương tác và theme, dùng Tailwind cho bố cục quanh component trong thiết kế tham chiếu. Với tích hợp Tailwind v4 theo hướng dẫn MUI, cấu hình cascade layer và kiểm precedence của utility trên thuộc tính bị trùng. Phiên bản và quy ước đã dùng ở dự án cần xác nhận. <a href="https://mui.com/material-ui/integrations/tailwindcss/tailwindcss-v4/" target="_blank" rel="noopener noreferrer">MUI Tailwind CSS v4 integration</a></li><li>Dùng job có trạng thái nếu tạo ảnh kéo dài qua vòng đời request. Nếu xử lý luôn xong trong ngân sách request và kết quả rẻ để tính lại, phản hồi đồng bộ giảm chi phí vận hành.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Điểm chuẩn hóa theo ảnh detection chỉ dùng trực tiếp được khi UI hiển thị đúng khung và hướng của ảnh đó. Backend resize, crop hoặc chuẩn hóa hướng ảnh đều có thể thêm một phép biến đổi.</li><li>Index đích có đủ số bản ghi vẫn có thể trả sai thứ hạng, thiếu filter hoặc trả DTO khác. Xem bài 5.5 về cơ chế reindex và migration.</li><li>Model báo cáo đã hoàn thành phần code là một đầu vào cho review. Điều kiện chấp nhận cần dựa trên diff và hành vi chạy được.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <h3 id="thiet-ke-tham-chieu-tu-anh-den-ket-qua-tim">Thiết kế tham chiếu: Từ ảnh đến kết quả tìm</h3>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Dữ liệu tại ranh giới</th><th>Điều cần kiểm</th></tr></thead><tbody><tr><td>1. Tiếp nhận</td><td><code>imageId</code>, kích thước và hướng sau chuẩn hóa</td><td>Detector và preview cùng tham chiếu một revision ảnh</td></tr><tr><td>2. Detection</td><td><code>objectId</code>, polygon, hệ tọa độ và kích thước ảnh tham chiếu</td><td>Đỉnh hữu hạn và vùng có thể chọn qua cả overlay lẫn danh sách</td></tr><tr><td>3. Chiếu lên preview</td><td>Kích thước vùng ảnh thực sự chiếm và offset trong container</td><td>Resize cửa sổ vẫn giữ trùng biên</td></tr><tr><td>4. Chọn vật thể</td><td>Cặp <code>imageId</code> và <code>objectId</code></td><td>Bộ truy hồi xác định đúng vùng mà người dùng chọn</td></tr><tr><td>5. Truy hồi</td><td>ID sản phẩm, thứ tự và trường trình bày đã chuẩn hóa</td><td>So DTO và thứ hạng theo bộ truy vấn có kỳ vọng</td></tr><tr><td>6. Hiển thị</td><td>Kết quả kèm định danh vùng đã yêu cầu</td><td>UI gắn kết quả với đúng lựa chọn hiện tại</td></tr></tbody></table></div>
+<p>Với preview <code>contain</code> căn giữa, scale là min của hai tỷ lệ khung trên ảnh, mỗi offset bằng nửa phần dư trên trục tương ứng. SVG có thể đặt <code>viewBox=&quot;0 0 W H&quot;</code> với <code>preserveAspectRatio=&quot;xMidYMid meet&quot;</code>. Khi SVG và ảnh chia cùng hộp, ảnh căn giữa và không có padding khác nhau, cả hai cùng áp dụng phép co dãn đồng nhất. <a href="https://drafts.csswg.org/css-images-3/#the-object-fit" target="_blank" rel="noopener noreferrer">CSS Images, object-fit</a>, <a href="https://www.w3.org/TR/SVG2/coords.html#PreserveAspectRatioAttribute" target="_blank" rel="noopener noreferrer">SVG 2, preserveAspectRatio</a></p>
+<p>Ở luồng tạo ảnh, snapshot tham chiếu gồm revision mặt bằng, bố trí và prompt. Mỗi job có danh tính riêng vì cùng input có thể tạo nhiều biến thể. Khi job xong, UI có thể mở lại đúng biến thể qua ID, sau đó dùng biến thể đó làm nguồn cho lượt chỉnh bằng prompt. Ở luồng báo giá, giữ tham chiếu PDF và dòng trích xuất cùng bản nháp chỉnh sửa. Khi lưu, gửi phiên bản bản nháp mà người dùng đã mở để backend có thể báo xung đột nếu nguồn chỉnh sửa đã đổi.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Bảng mô tả contract và điểm chẩn đoán của một thiết kế tham chiếu. Case chạy Node chỉ mô phỏng phép chiếu, lựa chọn và ánh xạ dữ liệu. <code>object-fit</code> và phép biến đổi SVG là hành vi trình duyệt theo đặc tả. Cách dự án triển khai detection, lưu job, lập chỉ mục, xếp hạng và phát hành nằm ở [điền chi tiết thực tế]. Elasticsearch <code>_reindex</code> cần <code>_source</code> ở index nguồn và không sao chép mapping hay settings. Tài liệu Elastic mô tả remote reindex từ Elasticsearch. Khi nguồn là OpenSearch, kiểm tương thích theo phiên bản cụ thể trước khi chọn cách chuyển. Tạo mapping và settings đích trước, rồi kiểm chứng bằng query đại diện. <a href="https://www.elastic.co/docs/api/elasticsearch/operation/operation-reindex" target="_blank" rel="noopener noreferrer">Elasticsearch Reindex API</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Thiết kế tham chiếu cho tìm sản phẩm theo vùng ảnh</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-21" viewBox="0 0 783 616" width="783" height="616" class="diagram-svg diagram-seq"><title id="diag-title-seq-21">Thiết kế tham chiếu cho tìm sản phẩm theo vùng ảnh</title><defs><marker id="seq-arrow-21" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="562" class="diag-lifeline"/><line x1="307" y1="54" x2="307" y2="562" class="diag-lifeline"/><line x1="513" y1="54" x2="513" y2="562" class="diag-lifeline"/><line x1="683" y1="54" x2="683" y2="562" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Next.js UI</tspan></text></g><g class="seq-actor"><rect x="252" y="16" width="110" height="38" rx="8" class="diag-node-box"/><text x="307" y="40" text-anchor="middle" class="diag-node-text"><tspan x="307" dy="0">NestJS API</tspan></text></g><g class="seq-actor"><rect x="459" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="513" y="40" text-anchor="middle" class="diag-node-text"><tspan x="513" dy="0">Detector</tspan></text></g><g class="seq-actor"><rect x="611" y="16" width="144" height="38" rx="8" class="diag-node-box"/><text x="683" y="40" text-anchor="middle" class="diag-node-text"><tspan x="683" dy="0">Search adapter</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="303" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-21)"/><rect x="99" y="76" width="191" height="36" rx="4" class="diag-label-bg"/><text x="194.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="194.5" dy="0">Gửi ảnh để phát hiện vật</tspan><tspan x="194.5" dy="16">thể</tspan></text></g><g class="seq-msg"><line x1="307" y1="182" x2="509" y2="182" class="diag-arrow" marker-end="url(#seq-arrow-21)"/><rect x="324" y="140" width="172" height="36" rx="4" class="diag-label-bg"/><text x="410" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="410" dy="0">Gửi ảnh theo hướng đã</tspan><tspan x="410" dy="16">chuẩn hóa</tspan></text></g><g class="seq-msg"><line x1="513" y1="246" x2="311" y2="246" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-21)"/><rect x="324.5" y="204" width="171" height="36" rx="4" class="diag-label-bg"/><text x="410" y="217" text-anchor="middle" class="diag-edge-text"><tspan x="410" dy="0">Trả polygon cùng kích</tspan><tspan x="410" dy="16">thước tham chiếu</tspan></text></g><g class="seq-msg"><line x1="307" y1="310" x2="86" y2="310" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-21)"/><rect x="109" y="268" width="171" height="36" rx="4" class="diag-label-bg"/><text x="194.5" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="194.5" dy="0">Trả ảnh tham chiếu và</tspan><tspan x="194.5" dy="16">vùng có ID</tspan></text></g><g class="seq-msg"><line x1="82" y1="374" x2="303" y2="374" class="diag-arrow" marker-end="url(#seq-arrow-21)"/><rect x="118" y="332" width="153" height="36" rx="4" class="diag-label-bg"/><text x="194.5" y="345" text-anchor="middle" class="diag-edge-text"><tspan x="194.5" dy="0">Tìm theo imageId và</tspan><tspan x="194.5" dy="16">objectId</tspan></text></g><g class="seq-msg"><line x1="307" y1="422" x2="679" y2="422" class="diag-arrow" marker-end="url(#seq-arrow-21)"/><rect x="383.5" y="396" width="223" height="20" rx="4" class="diag-label-bg"/><text x="495" y="409" text-anchor="middle" class="diag-edge-text"><tspan x="495" dy="0">Truy hồi theo đặc trưng vùng</tspan></text></g><g class="seq-msg"><line x1="683" y1="470" x2="311" y2="470" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-21)"/><rect x="393" y="444" width="204" height="20" rx="4" class="diag-label-bg"/><text x="495" y="457" text-anchor="middle" class="diag-edge-text"><tspan x="495" dy="0">Trả kết quả theo thứ hạng</tspan></text></g><g class="seq-msg"><line x1="307" y1="534" x2="86" y2="534" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-21)"/><rect x="103.5" y="492" width="182" height="36" rx="4" class="diag-label-bg"/><text x="194.5" y="505" text-anchor="middle" class="diag-edge-text"><tspan x="194.5" dy="0">Trả danh sách sản phẩm</tspan><tspan x="194.5" dy="16">chuẩn hóa</tspan></text></g><g class="seq-actor"><rect x="28" y="562" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="586" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Next.js UI</tspan></text></g><g class="seq-actor"><rect x="252" y="562" width="110" height="38" rx="8" class="diag-node-box"/><text x="307" y="586" text-anchor="middle" class="diag-node-text"><tspan x="307" dy="0">NestJS API</tspan></text></g><g class="seq-actor"><rect x="459" y="562" width="108" height="38" rx="8" class="diag-node-box"/><text x="513" y="586" text-anchor="middle" class="diag-node-text"><tspan x="513" dy="0">Detector</tspan></text></g><g class="seq-actor"><rect x="611" y="562" width="144" height="38" rx="8" class="diag-node-box"/><text x="683" y="586" text-anchor="middle" class="diag-node-text"><tspan x="683" dy="0">Search adapter</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Nửa đầu kết thúc khi người dùng nhìn thấy các vùng chọn được. Nửa sau bắt đầu tại thao tác chọn vùng. Khi phỏng vấn, chỉ vào chỗ adapter trả dữ liệu để giải thích cách giữ contract UI khi đổi engine. Với job tạo ảnh, thay phần tìm sản phẩm bằng xác nhận job, trạng thái xử lý và lần lấy kết quả theo job ID.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-dua-hai-dinh-chuan-hoa-ve-pixel-cua-anh">Ví dụ 1: Đưa hai đỉnh chuẩn hóa về pixel của ảnh</h3>
+<p>UI nhận hai đỉnh tạo thành một cạnh polygon. Contract giả định trục X hướng sang phải, trục Y hướng xuống và mỗi trục được chuẩn hóa riêng theo kích thước ảnh.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">toImagePixels</span>(point, width, height) {
+  <span class="tk-kw">return</span> { x: point.x * width, y: point.y * height };
+}
+
+<span class="tk-kw">const</span> edge = [{ x: <span class="tk-num">0.25</span>, y: <span class="tk-num">0.5</span> }, { x: <span class="tk-num">0.75</span>, y: <span class="tk-num">0.5</span> }];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> point <span class="tk-kw">of</span> edge) {
+  <span class="tk-kw">const</span> { x, y } = <span class="tk-fn">toImagePixels</span>(point, <span class="tk-num">800</span>, <span class="tk-num">400</span>);
+  console.<span class="tk-fn">log</span>(x, y);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">200 200
+600 200</code></pre></div>
+<p>Đổi từng trục trong cùng hệ ảnh nguồn. Cặp điểm này có cùng tung độ, nên tạo cạnh ngang trên ảnh. Bước này cung cấp tọa độ để dựng polygon trong SVG có viewBox theo kích thước ảnh. Trình duyệt sẽ thực hiện phép biến đổi từ viewBox ra viewport.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng chiều ngang cho cả hai trục, kết quả tình cờ đúng trên ảnh vuông. Nếu detector đã crop vùng, cần thêm phép dịch từ crop về ảnh gốc trước khi so với preview.</p>
+<p><strong>Ứng dụng production</strong> Lưu cùng fixture ảnh rộng và ảnh cao, kiểm đỉnh biên ở góc trước khi kiểm ảnh có nhiều vật thể.</p>
+<h3 id="vi-du-2-so-chat-luong-chuyen-engine-bang-id-ky-vong">Ví dụ 2: So chất lượng chuyển engine bằng ID kỳ vọng</h3>
+<p>Một truy vấn fixture yêu cầu mặt hàng <code>chair-A</code> xuất hiện trong hai kết quả đầu. Danh sách của hai engine có cùng số lượng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">rankOf</span>(ids, expectedId) {
+  <span class="tk-kw">const</span> index = ids.<span class="tk-fn">indexOf</span>(expectedId);
+  <span class="tk-kw">return</span> index === -<span class="tk-num">1</span> ? <span class="tk-kw">null</span> : index + <span class="tk-num">1</span>;
+}
+
+<span class="tk-kw">const</span> expectedId = <span class="tk-str">&quot;chair-A&quot;</span>;
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> [engine, hits] <span class="tk-kw">of</span> [
+  [<span class="tk-str">&quot;old&quot;</span>, [<span class="tk-str">&quot;chair-A&quot;</span>, <span class="tk-str">&quot;chair-B&quot;</span>, <span class="tk-str">&quot;chair-C&quot;</span>]],
+  [<span class="tk-str">&quot;new&quot;</span>, [<span class="tk-str">&quot;chair-B&quot;</span>, <span class="tk-str">&quot;chair-C&quot;</span>, <span class="tk-str">&quot;chair-A&quot;</span>]],
+]) {
+  <span class="tk-kw">const</span> rank = <span class="tk-fn">rankOf</span>(hits, expectedId);
+  console.<span class="tk-fn">log</span>(engine, hits.length, rank ?? <span class="tk-str">&quot;missing&quot;</span>, rank !== <span class="tk-kw">null</span> &amp;&amp; rank &lt;= <span class="tk-num">2</span>);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">old 3 1 true
+new 3 3 false</code></pre></div>
+<p>Tìm ID kỳ vọng trong mỗi danh sách, chuyển index từ gốc 0 sang hạng từ gốc 1, rồi áp dụng tiêu chí top 2. Ngưỡng này thuộc fixture minh họa. Bộ kiểm rộng hơn cần vùng có nhiều mặt hàng hợp lệ, trường hợp bộ lọc loại kết quả và vùng không có sản phẩm phù hợp.</p>
+<p><strong>Lỗi thường gặp</strong> So trực tiếp điểm số từ hai engine như cùng một thang hoặc bắt mọi danh sách trùng thứ tự dù nghiệp vụ chấp nhận đồng hạng.</p>
+<p><strong>Ứng dụng production</strong> Chọn trước bộ truy vấn và tiêu chí chấp nhận với người phụ trách tìm kiếm. Dùng cùng phiên bản catalog và cùng điều kiện filter khi so sánh.</p>
+<h3 id="vi-du-3-giu-nguon-trich-xuat-khi-nguoi-dung-sua-bao-gia">Ví dụ 3: Giữ nguồn trích xuất khi người dùng sửa báo giá</h3>
+<p>Giả sử một dòng trích xuất có ID riêng, số trang và dữ liệu đọc từ PDF. UI cần hiện giá đã sửa và vẫn giữ giá gốc để người dùng đối chiếu.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> extracted = { id: <span class="tk-str">&quot;row-3&quot;</span>, page: <span class="tk-num">2</span>, price: <span class="tk-str">&quot;1,200&quot;</span> };
+<span class="tk-kw">const</span> draftById = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-str">&quot;row-3&quot;</span>, { price: <span class="tk-str">&quot;1,280&quot;</span> }]]);
+
+<span class="tk-kw">function</span> <span class="tk-fn">displayRow</span>(source) {
+  <span class="tk-kw">return</span> { ...source, ...draftById.<span class="tk-kw">get</span>(source.id) };
+}
+
+<span class="tk-kw">const</span> shown = <span class="tk-fn">displayRow</span>(extracted);
+console.<span class="tk-fn">log</span>(shown.page, shown.price);
+console.<span class="tk-fn">log</span>(extracted.price);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2 1,280
+1,200</code></pre></div>
+<p>Đọc patch bằng ID dòng rồi ghép vào bản hiển thị. Dữ liệu gốc vẫn giữ giá ban đầu để người dùng đối chiếu. UI giữ giá dạng chuỗi khi người dùng đang gõ và kiểm định dạng khi họ lưu.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng vị trí trong mảng làm khóa patch. Sau khi lọc hoặc sắp xếp, patch có thể áp sang dòng khác.</p>
+<p><strong>Ứng dụng production</strong> Gửi bản sửa theo ID và phiên bản tài liệu. Khi backend báo xung đột, hiện bản vừa mở và bản mới để người dùng quyết định cách gộp.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Quyết định trong thiết kế tham chiếu</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Tách package UI và contract dùng chung</td><td>Nhiều feature dùng cùng contract và có một nơi sửa</td><td>Thay đổi API package cần kiểm các consumer</td><td>Có nhu cầu dùng lại đã rõ</td></tr><tr><td>Giữ logic chọn polygon trong feature</td><td>Thay đổi nhanh cùng UX tìm ảnh</td><td>Feature thứ hai có thể cần rút phần dùng chung về sau</td><td>Tọa độ hoặc hành vi riêng với ảnh search</td></tr><tr><td>Đọc thử hai engine trước cutover</td><td>So được cùng fixture, thu thêm tín hiệu về sai khác thứ hạng</td><td>Tăng chi phí chạy và cần giữ dữ liệu tương đương</td><td>Cần xác nhận relevance trước khi đổi đích đọc</td></tr><tr><td>Chuyển sau khi tạm dừng ghi</td><td>Đối chiếu snapshot đơn giản hơn</td><td>Gián đoạn cập nhật catalog trong lúc chuyển</td><td>Nghiệp vụ chấp nhận cửa sổ dừng ghi</td></tr><tr><td>Job tạo ảnh có ID riêng</td><td>Theo dõi lần tạo và giữ kết quả theo đúng input</td><td>Phải quản lý trạng thái, retry và dọn kết quả</td><td>Tạo ảnh lâu hoặc cần mở lại kết quả</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Smart Hub làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span><span class="chip chip-sm">image-search</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Smart Hub là nền tảng AI cho thiết kế nội thất tại Nhật Bản. Tôi phụ trách cả frontend và backend, đồng thời review frontend. Ví dụ dễ hình dung nhất là tìm sản phẩm bằng ảnh. Tôi làm UI hiện vùng vật thể và viết API NestJS phía sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Team có 2 frontend, 2 backend và 2 QC. Nếu chỉ có một phút, dành phần lớn thời gian cho một luồng có đầu vào, thao tác người dùng và kết quả, sau đó nêu phần bạn trực tiếp làm. <strong>Bẫy follow-up.</strong> Nếu được hỏi bạn có xây model detection không, câu trả lời có căn cứ là phần UI và API đã làm. Với phần model, nói rõ mức tham gia [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Vì sao dùng monorepo?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Monorepo là một repo chứa nhiều package hoặc app. Ở Smart Hub, tôi thiết lập Next.js monorepo để các feature dùng lại component, lớp API và style chung. Khi sửa phần dùng chung, cùng một thay đổi có thể được kiểm với các feature đang dùng nó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Monorepo quyết định cách tổ chức source. pnpm workspaces nhận diện các package và protocol <code>workspace:</code> yêu cầu resolve dependency đó từ workspace. <strong>Bẫy follow-up.</strong> Tách package chưa quyết định app và API deploy cùng nhau. Hãy chuẩn bị dependency graph và cấu hình build thật nếu interviewer hỏi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Tìm kiếm bằng ảnh hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">image-search</span><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ tách hai bước. Hệ thống phát hiện vùng vật thể, UI vẽ polygon để người dùng chọn. Sau đó backend tìm sản phẩm tương ứng với vùng đã chọn. Phần tôi làm ở Smart Hub là UI Next.js và API NestJS của tính năng đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham chiếu, dùng đặc trưng của crop làm truy vấn, lấy ứng viên gần và áp tiêu chí catalog. Trả dữ liệu chuẩn hóa cho UI để renderer chỉ cần biết sản phẩm và vùng nào tạo ra kết quả. <strong>Bẫy follow-up.</strong> Chất lượng crop và chất lượng xếp hạng cần được kiểm riêng, với câu hỏi «tọa độ đầu vào đúng chưa?» đặt trước câu hỏi về ranking.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Tại sao lại chuyển từ OpenSearch sang Elasticsearch?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đã thực hiện phần chuyển backend visual search với AI coding agents và có các bước kiểm chứng được định trước. Lý do chọn đích là [điền chi tiết thực tế]. Tôi sẽ nêu yêu cầu dẫn tới quyết định đó trước khi nói về khâu chuyển dữ liệu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị ai quyết định, ràng buộc tại thời điểm đó và vì sao cần thay đổi. Nếu bạn phụ trách triển khai, có thể nói «Tôi phụ trách phần chuyển đổi và kiểm chứng. Để nói chính xác vì sao đội chọn Elasticsearch, tôi cần xác nhận lại tiêu chí lúc đó». <strong>Bẫy follow-up.</strong> Nếu interviewer hỏi hiệu năng, hãy nêu phép đo và điều kiện so sánh đã xác nhận [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Bạn căn polygon lên ảnh responsive như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">image-search</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm hợp đồng tọa độ trước. Hệ detection phải cho biết polygon thuộc ảnh nào và ảnh đó rộng cao bao nhiêu. Với ảnh vừa khung và căn giữa, tôi áp cùng scale và cùng phần đệm cho ảnh lẫn polygon.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thiết kế tham chiếu dùng SVG với viewBox theo ảnh và cùng tỷ lệ căn như preview. Nếu ảnh trước đó đã xoay hoặc crop, áp biến đổi tương ứng trước khi dựng overlay. <strong>Bẫy follow-up.</strong> Với <code>cover</code>, dùng max thay min cho scale đồng đều và phần dư có thể âm. Kiểm cả click vào vùng và vị trí hiển thị sau resize.</p>
+<p><strong>Khung STAR cho tính năng tìm bằng ảnh.</strong> <strong>S</strong> Tác vụ người dùng cần thực hiện trên ảnh [điền chi tiết thực tế]. <strong>T</strong> Phần UI Next.js và API NestJS tôi phụ trách. <strong>A</strong> Một quyết định tại ranh giới UI–API mà tôi trực tiếp triển khai, cùng cách kiểm với ảnh mẫu [điền chi tiết thực tế]. <strong>R</strong> Hành vi đã được QC hoặc người dùng xác nhận [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Bạn review UI do agent viết thế nào khi dùng cả MUI và Tailwind?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mui</span><span class="chip chip-sm">tailwind</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng coding agents để triển khai UI với MUI và Tailwind rồi review đầu ra. Nếu nhận một diff tương tự, tôi sẽ kiểm component dùng chung trước, sau đó chạy màn hình ở các kích thước chính và kiểm những trạng thái thao tác như focus, lỗi và đang tải.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm token màu, spacing và trạng thái từ theme, rồi xem CSS computed khi utility và component cùng ghi một thuộc tính. Nếu project theo mô hình Tailwind v4 và MUI có CSS layer, thứ tự layer ảnh hưởng kết quả. <strong>Bẫy follow-up.</strong> Hai breakpoint có cùng tên vẫn có thể dùng giá trị khác nếu mỗi hệ được cấu hình riêng. Kiểm giá trị thật.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Bạn thiết kế luồng tạo ảnh và sửa bằng prompt ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-image-generation</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở dự án, tôi triển khai các bước upload mặt bằng, chỉ định vị trí nội thất và chỉnh ảnh bằng prompt. Nếu được yêu cầu thiết kế lại, tôi sẽ lưu revision đầu vào cho mỗi lượt tạo. Khi sửa, request sẽ tham chiếu đúng ảnh mà người dùng đang mở.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham chiếu, trạng thái job có các nhánh chờ, đang chạy, xong và lỗi. UI dùng job ID để mở kết quả, còn một lần thử lại vì timeout dùng định danh của cùng yêu cầu nếu backend có hợp đồng idempotency. <strong>Bẫy follow-up.</strong> Nút «tạo biến thể mới» phải khởi tạo lượt khác, kể cả nếu prompt giữ nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Bạn làm gì nếu bảng báo giá trích xuất có ô sai?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">pdf-extraction-ui</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Smart Hub, tôi làm giao diện để người dùng đối chiếu và sửa bảng cạnh PDF nguồn. Nếu thiết kế bản nháp, tôi sẽ giữ dữ liệu trích xuất để đối chiếu và lưu các giá trị đã sửa theo ID dòng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt liên kết từ dòng tới trang nguồn và ghi phiên bản đang chỉnh. Trước khi áp dụng thay đổi, kiểm kiểu dữ liệu và các quy tắc nghiệp vụ liên quan. <strong>Bẫy follow-up.</strong> Khi phiên bản PDF hoặc kết quả trích xuất thay đổi, cần xác định lại ID dòng có còn trỏ cùng dữ liệu không trước khi mang bản sửa sang.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hai index có cùng số bản ghi, bạn cần kiểm gì trước cutover?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ chạy tập ảnh và vùng tiêu biểu trên cùng snapshot catalog rồi so ID, thứ hạng và bộ lọc. Tôi cũng kiểm response mà UI nhận để bắt lỗi chuyển đổi dữ liệu. Sau đó mới xem đích mới đã theo kịp các lượt ghi và xóa chưa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thiết kế tham chiếu kiểm mapping, lỗi từng item trong batch, truy vấn không có hit và ảnh có nhiều kết quả tương tự. Chốt ngưỡng chấp nhận và cách quay lại trước khi chuyển. <strong>Bẫy follow-up.</strong> Alias Elasticsearch trỏ vào index trong cluster của nó. Nếu đích cũ và mới là hai engine riêng, có thể đổi đích đọc ở cấu hình adapter của ứng dụng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Nếu cần quay về OpenSearch sau khi đã chuyển lượt ghi thì sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm đích cũ đã nhận đủ cập nhật và xóa trong thời gian phục vụ trên đích mới chưa. Nếu còn lệch, cần đồng bộ phần chênh hoặc phục hồi từ nguồn dữ liệu chuẩn trước khi chuyển lại lượt đọc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu thiết kế dựa trên nhật ký thay đổi, lưu mốc xử lý, replay theo thứ tự có nghĩa với từng sản phẩm và xác nhận cả thao tác xóa. Nếu chỉ có snapshot, phải nêu thời gian phục hồi và mức dữ liệu cũ mà nghiệp vụ có thể chấp nhận. <strong>Bẫy follow-up.</strong> Ghi hai nơi có thể thành công một phía. Cần có cách phát hiện và sửa phần lệch.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Bạn kể phần migration do mình làm theo STAR thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kể việc chuyển visual search từ OpenSearch sang Elasticsearch. Phần tôi làm là chuyển backend visual search với coding agents và các bước kiểm chứng đã định. Tôi sẽ lấy một thay đổi cụ thể để cho thấy mình đã review diff và xác nhận hành vi ra sao.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><strong>S</strong> Nhu cầu và ràng buộc migration [điền chi tiết thực tế]. <strong>T</strong> Phạm vi backend visual search tôi phụ trách [điền chi tiết thực tế]. <strong>A</strong> Dùng agent, nêu một thay đổi đã review và phép kiểm thực sự dùng [điền chi tiết thực tế]. <strong>R</strong> Kết quả quan sát được [điền chi tiết thực tế]. <strong>Bẫy follow-up.</strong> Nếu hỏi agent từng sai gì, chỉ kể một diff bạn đã trực tiếp đọc và nhớ được lỗi cùng bước kiểm.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Viền ghế trượt vào khoảng đệm của ảnh preview</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">rendering</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">image-search</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một preview vuông hiển thị ảnh ngang bằng <code>contain</code> căn giữa. Polygon đầu ra ở hệ pixel ảnh gốc.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Đỉnh có <code>y=0</code> bị vẽ ở mép trên container thay vì mép trên phần ảnh thực.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hàm đã dùng đúng scale đồng đều nhưng bỏ offset dọc do căn giữa.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block riêng trên Node. Ảnh 800×400 hiển thị trong 400×400. Đỉnh đầu ra phải nằm tại <code>(100, 100)</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So chiều cao hộp với chiều cao ảnh sau scale. Phần dư là 200 pixel, chia đều hai phía.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js để kiểm phép chiếu. DevTools kiểm kích thước content box và giá trị <code>object-position</code> của preview thật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cộng offset căn giữa theo trục Y. Phép chiếu trục X đã có offset và được giữ nguyên.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> image = { width: <span class="tk-num">800</span>, height: <span class="tk-num">400</span> };
+<span class="tk-kw">const</span> box = { width: <span class="tk-num">400</span>, height: <span class="tk-num">400</span> };
+<span class="tk-kw">const</span> point = { x: <span class="tk-num">200</span>, y: <span class="tk-num">0</span> };
+<span class="tk-kw">const</span> scale = <span class="tk-type">Math</span>.<span class="tk-fn">min</span>(box.width / image.width, box.height / image.height);
+<span class="tk-kw">const</span> left = (box.width - image.width * scale) / <span class="tk-num">2</span>;
+<span class="tk-kw">const</span> top = (box.height - image.height * scale) / <span class="tk-num">2</span>;
+console.<span class="tk-fn">log</span>(point.x * scale + left, point.y * scale);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">100 0</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> image = { width: <span class="tk-num">800</span>, height: <span class="tk-num">400</span> };
+<span class="tk-kw">const</span> box = { width: <span class="tk-num">400</span>, height: <span class="tk-num">400</span> };
+<span class="tk-kw">const</span> point = { x: <span class="tk-num">200</span>, y: <span class="tk-num">0</span> };
+<span class="tk-kw">const</span> scale = <span class="tk-type">Math</span>.<span class="tk-fn">min</span>(box.width / image.width, box.height / image.height);
+<span class="tk-kw">const</span> left = (box.width - image.width * scale) / <span class="tk-num">2</span>;
+<span class="tk-kw">const</span> top = (box.height - image.height * scale) / <span class="tk-num">2</span>;
+console.<span class="tk-fn">log</span>(point.x * scale + left, point.y * scale + top);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">100 100</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Công thức dễ kiểm khi ảnh căn giữa. Nếu thêm crop, zoom hoặc đổi điểm neo, nên biểu diễn đầy đủ phép biến đổi và dùng chung cho vẽ lẫn hit test.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thêm fixture ảnh đứng và ảnh ngang trong hộp vuông. Kiểm góc và tâm sau resize.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đo phần ảnh thực sự chiếm trong khung. Trong ví dụ này nó cao 200 pixel trong hộp cao 400, vậy cần cộng 100 pixel vào tọa độ dọc. Tôi kiểm tiếp ảnh đứng để bắt lỗi tương tự trên trục ngang.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Ẩn vùng độ tin cậy thấp khiến UI tìm nhầm chiếc bàn</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">image-search</span><span class="chip chip-sm">nextjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI bỏ vùng có điểm detection thấp. Danh sách gốc vẫn được dùng khi dựng yêu cầu tìm.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Người dùng chọn vùng ghế đầu tiên đang hiện nhưng payload chứa ID bàn đã bị ẩn.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Chỉ số của dòng trong danh sách đã lọc được dùng để tra lại danh sách gốc.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. Vùng bàn có điểm <code>0.2</code>, vùng ghế có <code>0.9</code>. Sau lọc, kiểm ID trong payload của dòng đầu.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint khi xây body. So ID của item tại render với ID trước khi gửi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js cho fixture, Network panel của browser cho request body đã gửi.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Lấy ID từ dòng hiện có. Trong UI, truyền trực tiếp ID từ item được bấm.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> detected = [{ id: <span class="tk-str">&quot;table&quot;</span>, score: <span class="tk-num">0.2</span> }, { id: <span class="tk-str">&quot;chair&quot;</span>, score: <span class="tk-num">0.9</span> }];
+<span class="tk-kw">const</span> visible = detected.<span class="tk-fn">filter</span>((item) =&gt; item.score &gt;= <span class="tk-num">0.5</span>);
+<span class="tk-kw">const</span> clicked = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> request = { objectId: detected[clicked].id };
+console.<span class="tk-fn">log</span>(visible[clicked].id, request.objectId);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">chair table</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> detected = [{ id: <span class="tk-str">&quot;table&quot;</span>, score: <span class="tk-num">0.2</span> }, { id: <span class="tk-str">&quot;chair&quot;</span>, score: <span class="tk-num">0.9</span> }];
+<span class="tk-kw">const</span> visible = detected.<span class="tk-fn">filter</span>((item) =&gt; item.score &gt;= <span class="tk-num">0.5</span>);
+<span class="tk-kw">const</span> clicked = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> request = { objectId: visible[clicked].id };
+console.<span class="tk-fn">log</span>(visible[clicked].id, request.objectId);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">chair chair</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>ID ổn định tách payload khỏi thứ tự hiển thị. ID cần phạm vi cụ thể, chẳng hạn theo ảnh hoặc theo lần detection.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm click sau khi lọc và đổi thứ tự. Assert ID gửi tới API cùng ID hiển thị.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Renderer hiện ghế, còn handler lấy vị trí của ghế để tra danh sách chưa lọc. Tôi sẽ lấy ID ngay từ item được bấm, rồi kiểm payload sau khi lọc và sắp xếp.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Nút tạo biến thể trả về ảnh của lần tạo trước</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">ai-image-generation</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Service cho phép retry an toàn với cùng request ID. UI cũng có nút tạo biến thể khác từ cùng bản bố trí.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm tạo biến thể lần hai với cùng bản bố trí vẫn nhận job đầu tiên.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Service dùng ID bản bố trí làm khóa dedupe. Khóa đó dùng chung cho cả retry và yêu cầu biến thể mới.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Gửi hai lần cùng request ID, sau đó gửi request ID khác với bố trí giữ nguyên. So ba ID job.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo dõi khóa lookup và request ID cho từng lần bấm. Xác nhận lần ba là thao tác mới.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js và log tương quan request/job với fixture dùng map trong bộ nhớ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng request ID làm khóa trong fixture một người dùng. Trong hệ thống thật, định phạm vi theo người dùng và loại thao tác, đồng thời kiểm payload khớp khi dùng lại khóa.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> jobs = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">start</span>(input) {
+  <span class="tk-kw">const</span> key = input.layoutId;
+  <span class="tk-kw">if</span> (!jobs.<span class="tk-fn">has</span>(key)) jobs.<span class="tk-kw">set</span>(key, <span class="tk-str">&quot;job-&quot;</span> + (jobs.size + <span class="tk-num">1</span>));
+  <span class="tk-kw">return</span> jobs.<span class="tk-kw">get</span>(key);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> requestId <span class="tk-kw">of</span> [<span class="tk-str">&quot;run-a&quot;</span>, <span class="tk-str">&quot;run-a&quot;</span>, <span class="tk-str">&quot;run-b&quot;</span>]) {
+  console.<span class="tk-fn">log</span>(<span class="tk-fn">start</span>({ requestId, layoutId: <span class="tk-str">&quot;room-1&quot;</span> }));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">job-1
+job-1
+job-1</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> jobs = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">start</span>(input) {
+  <span class="tk-kw">const</span> key = input.requestId;
+  <span class="tk-kw">if</span> (!jobs.<span class="tk-fn">has</span>(key)) jobs.<span class="tk-kw">set</span>(key, <span class="tk-str">&quot;job-&quot;</span> + (jobs.size + <span class="tk-num">1</span>));
+  <span class="tk-kw">return</span> jobs.<span class="tk-kw">get</span>(key);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> requestId <span class="tk-kw">of</span> [<span class="tk-str">&quot;run-a&quot;</span>, <span class="tk-str">&quot;run-a&quot;</span>, <span class="tk-str">&quot;run-b&quot;</span>]) {
+  console.<span class="tk-fn">log</span>(<span class="tk-fn">start</span>({ requestId, layoutId: <span class="tk-str">&quot;room-1&quot;</span> }));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">job-1
+job-1
+job-2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Cần giữ thông tin dedupe đủ lâu và tạo job một cách nguyên tử theo khóa khi có nhiều worker. Map chỉ biểu diễn hành vi của một tiến trình.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hai đường riêng: gửi lại cùng ID sau timeout và tạo biến thể với ID mới từ cùng mặt bằng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm khóa mà backend dùng để tìm lại job. Cùng bố trí có thể có nhiều lượt tạo, nên tôi giữ cùng request ID khi retry và cấp ID mới khi người dùng yêu cầu biến thể khác.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Adapter trả mã document thay cho mã sản phẩm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">search</span>
+              <span class="badge badge-project">Smart Hub</span>
+              <span class="chip chip-sm">search-migration</span><span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Index đích gán ID riêng cho document của từng hình đại diện. UI vẫn cần mã sản phẩm để mở chi tiết.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Danh sách có kết quả nhưng ID được truyền sang chi tiết là <code>photo-17</code> thay cho <code>sku-9</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Adapter ánh xạ metadata <code>_id</code> sang trường ID sản phẩm dù contract đích chuẩn hóa ID sản phẩm từ <code>_source.productId</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block với ID document khác ID nghiệp vụ. Kiểm giá trị trả cho UI.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So raw hit, DTO gửi ra và ID mà link chi tiết nhận. Tái hiện với fixture có hai ID khác nhau.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, test adapter và Network panel tại response API của môi trường thử nghiệm.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chọn đúng trường nghiệp vụ. Bản thực tế cần validate việc trường đó tồn tại tại ranh giới adapter.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">asProduct</span>(hit) {
+  <span class="tk-kw">return</span> { id: hit._id, name: hit._source.name };
+}
+
+<span class="tk-kw">const</span> hit = { _id: <span class="tk-str">&quot;photo-17&quot;</span>, _source: { productId: <span class="tk-str">&quot;sku-9&quot;</span>, name: <span class="tk-str">&quot;Chair&quot;</span> } };
+console.<span class="tk-fn">log</span>(<span class="tk-fn">asProduct</span>(hit).id);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">photo-17</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">asProduct</span>(hit) {
+  <span class="tk-kw">return</span> { id: hit._source.productId, name: hit._source.name };
+}
+
+<span class="tk-kw">const</span> hit = { _id: <span class="tk-str">&quot;photo-17&quot;</span>, _source: { productId: <span class="tk-str">&quot;sku-9&quot;</span>, name: <span class="tk-str">&quot;Chair&quot;</span> } };
+console.<span class="tk-fn">log</span>(<span class="tk-fn">asProduct</span>(hit).id);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">sku-9</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lấy ID theo cách này yêu cầu <code>productId</code> có trong <code>_source</code> được trả về. Nếu nhiều hình ứng với một sản phẩm, cần thêm quy tắc gộp theo ID nghiệp vụ khi màn hình muốn hiện mỗi sản phẩm một lần.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Dùng fixture có <code>_id</code> khác <code>productId</code> và test chọn sản phẩm từ kết quả tìm. Thử thêm dữ liệu thiếu ID trong test contract.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so ID trong response với ID route chi tiết cần. Trong ví dụ này, adapter đang lấy mã document tìm kiếm. Tôi sẽ trả mã sản phẩm và thêm fixture có hai mã khác nhau để kiểm.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Monorepo (pnpm workspaces)</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập monorepo Next.js.</td><td>Có minh chứng dự án</td><td>Nêu cách tái sử dụng shared components, API layer, common styles.</td></tr><tr><td>Image-based Search, Polygon Detection UI</td><td>Experience</td><td>Smart Hub</td><td>Làm tính năng tìm bằng ảnh end to end, gồm UI polygon detection.</td><td>Có minh chứng dự án</td><td>Kể luồng từ vùng ảnh tới danh sách sản phẩm.</td></tr><tr><td>AI Image Generation Workflow</td><td>Experience</td><td>Smart Hub</td><td>Triển khai upload mặt bằng, đặt nội thất và chỉnh bằng prompt.</td><td>Có minh chứng dự án</td><td>Giải thích thao tác UI, dùng snapshot job như kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>PDF Extraction UI, PDF Viewer</td><td>Experience</td><td>Smart Hub</td><td>Xây màn hình đối chiếu và sửa bảng báo giá trích từ PDF.</td><td>Có minh chứng dự án</td><td>Mô tả thao tác đối chiếu với tài liệu nguồn.</td></tr><tr><td>OpenSearch → Elasticsearch Migration</td><td>Experience</td><td>Smart Hub</td><td>Chuyển backend visual search với coding agents và bước kiểm chứng.</td><td>Có minh chứng dự án</td><td>Chuẩn bị phép kiểm thật và phần diff mình review.</td></tr><tr><td>Next.js</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập monorepo và xây UI tìm bằng ảnh.</td><td>Có minh chứng dự án</td><td>Mô tả app và các phần dùng chung đã làm.</td></tr><tr><td>NestJS</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Xây API phía sau tìm sản phẩm theo ảnh.</td><td>Có minh chứng dự án</td><td>Giải thích contract đầu vào và đầu ra mình phụ trách.</td></tr><tr><td>MUI</td><td>Experience</td><td>Smart Hub</td><td>Dùng agent triển khai UI rồi review.</td><td>Có minh chứng dự án</td><td>Chuẩn bị một ví dụ review component.</td></tr><tr><td>Tailwind CSS</td><td>Experience</td><td>Smart Hub</td><td>Dùng agent triển khai UI rồi review.</td><td>Có minh chứng dự án</td><td>Chuẩn bị một ví dụ review layout hoặc CSS.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What was Smart Hub built for?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Smart Hub được xây để làm gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>Smart Hub is an AI platform for interior design in Japan. I worked on the frontend and backend, and I reviewed frontend code.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Smart Hub là nền tảng AI cho thiết kế nội thất tại Nhật Bản. Tôi làm cả frontend và backend, đồng thời review code frontend.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>interior /ɪnˈtɪriɚ/ nội thất, review /rɪˈvju/ rà soát</p></div><div class="en-field"><strong>Grammar:</strong> <p>Dùng hiện tại đơn với <code>is</code> để mô tả sản phẩm và quá khứ đơn với <code>worked</code> để kể phần việc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What did you share across features in the monorepo?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn dùng chung những gì giữa các feature trong monorepo?</p></div><div class="en-field"><strong>Answer:</strong> <p>I set up the Next.js monorepo. The features shared components, an API layer, and common styles.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi thiết lập monorepo Next.js. Các feature dùng chung component, lớp API và style.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>share /ʃɛr/ dùng chung, layer /ˈleɪɚ/ lớp</p></div><div class="en-field"><strong>Grammar:</strong> <p>Trong <code>The features shared ...</code>, dùng quá khứ đơn để kể cách các feature dùng chung thành phần trong dự án.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Which parts of image search did you build?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xây những phần nào của tính năng tìm kiếm bằng ảnh?</p></div><div class="en-field"><strong>Answer:</strong> <p>I built the Next.js screen that showed detected areas as polygons. I also built the NestJS API behind that screen.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi xây màn Next.js hiển thị các vùng phát hiện dưới dạng đa giác. Tôi cũng xây API NestJS phía sau màn hình đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>detect /dɪˈtɛkt/ phát hiện, polygon /ˈpɑliˌɡɑn/ đa giác</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That showed detected areas</code> bổ nghĩa cho <code>screen</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How would you check the search results after a migration?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm tra kết quả tìm kiếm sau migration thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would run the same examples on both search engines. I would compare the product IDs, the order, and the filters.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ chạy cùng bộ ví dụ trên cả hai search engine. Tôi sẽ so ID sản phẩm, thứ tự và bộ lọc.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>migration /maɪˈɡreɪʃən/ chuyển đổi, filter /ˈfɪltɚ/ bộ lọc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Both + danh từ số nhiều</code> chỉ cả hai engine.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What could users do with the quotation PDF?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Người dùng có thể làm gì với PDF báo giá?</p></div><div class="en-field"><strong>Answer:</strong> <p>They could view the source PDF next to the extracted table. They could also review and edit the table.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Họ có thể xem PDF nguồn bên cạnh bảng trích xuất. Họ cũng có thể rà soát và sửa bảng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>quotation /kwoʊˈteɪʃən/ báo giá, extract /ɪkˈstrækt/ trích xuất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Could + động từ nguyên mẫu</code> diễn tả khả năng mà màn hình đã cung cấp.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How could users prepare an image generation request?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Người dùng chuẩn bị yêu cầu tạo ảnh như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>They could upload a floor plan and choose where to place furniture. They could then edit an image with a text prompt.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Họ có thể upload mặt bằng và chọn chỗ đặt nội thất. Sau đó họ có thể chỉnh ảnh bằng prompt văn bản.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>furniture /ˈfɝnɪtʃɚ/ đồ nội thất, prompt /prɑmpt/ chỉ dẫn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Where to + động từ</code> diễn tả việc chọn vị trí làm gì.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">What would you do if a search result opened the wrong product?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ làm gì nếu kết quả tìm mở nhầm sản phẩm?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the ID in the API response. Then I would compare it with the product ID used on the details page.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm ID trong response của API. Sau đó tôi sẽ so với ID sản phẩm mà trang chi tiết dùng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>response /rɪˈspɑns/ phản hồi, compare /kəmˈpɛr/ so sánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Used on the details page</code> là cụm rút gọn bổ nghĩa cho <code>product ID</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Mở bài bằng nền tảng AI thiết kế nội thất, team 2 frontend, 2 backend, 2 QC và vai trò frontend/backend kiêm frontend reviewer.</li><li>Giải thích visual search theo hai thao tác người dùng nhìn thấy: chọn vùng vật thể và xem sản phẩm phù hợp với vùng đó.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Ảnh và polygon cần cùng hướng, cùng không gian tọa độ. Tính scale rồi tính offset cho cả hai trục.</li><li>Giữ contract giữa NestJS adapter và Next.js khi đổi index. So danh sách kết quả có nghĩa với nghiệp vụ, gồm ID, hạng và filter.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Tra ID từ index của danh sách đã lọc hoặc đồng nhất ID document ảnh với ID sản phẩm.</li><li>Dùng cùng khóa cho retry và tạo biến thể mới. Ghi rõ request nào đại diện cho từng thao tác.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng fixture ảnh ngang, ảnh đứng và trường hợp nhiều vật thể để tách lỗi overlay khỏi lỗi ranking.</li><li>Kiểm điều kiện chuyển và điều kiện quay lại. Ghi lại trạng thái dữ liệu ở cả hai đích, đặc biệt là cập nhật và xóa.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Workspace dependency, polygon coordinate space, search adapter, relevance, cutover, revision, verification checks.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu hai phiên bản ảnh có chung kích thước nhưng khác phép xoay, contract nào giúp phát hiện overlay đang gắn vào sai ảnh?</li><li>Chuẩn bị các dữ kiện thật trước buổi phỏng vấn:<ul><li>Một package dùng chung, các consumer của nó và quyết định MUI/Tailwind bạn trực tiếp review [điền chi tiết thực tế].</li><li>Một request/response tìm sản phẩm đã rút gọn, hệ tọa độ thật và phạm vi backend bạn phụ trách [điền chi tiết thực tế].</li><li>Lý do migration, bước kiểm agent, tiêu chí nghiệm thu và kết quả có thể xác nhận [điền chi tiết thực tế].</li><li>Một thao tác báo giá và một thao tác tạo hoặc sửa ảnh, nêu việc bạn trực tiếp làm và điều UI hiển thị khi lỗi [điền chi tiết thực tế].</li></ul></li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 11.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="11.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 11: Project Interview &amp; System Design</span>
+              <span data-part-progress-text="11">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="11" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">10.5 — Agile, Estimation, Feasibility và Mentoring</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/11-project-system-design/02-pim.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">11.2 — Project Interview: PIM</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

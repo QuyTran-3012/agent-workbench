@@ -42,7 +42,7 @@ Component điều phối giao diện. Composable như `usePreview` có thể nh�
 
 ### Khi nào dùng, khi nào không
 
-- Giữ state cục bộ khi đóng panel cũng phải bỏ bản nháp. Đưa state lên cha gần nhất khi hai con phải phối hợp. Nếu nhiều màn hình cần đọc và ghi chung, xem bài 3.3 để chọn phạm vi store.
+- Giữ draft cục bộ nếu nó thuộc panel. Khi yêu cầu đóng panel đồng nghĩa bỏ draft, unmount panel hoặc reset draft tường minh nếu instance vẫn được giữ, chẳng hạn khi dùng `v-show` hoặc `KeepAlive`. Đưa state lên cha gần nhất khi hai con phải phối hợp. Nếu nhiều màn hình cần đọc và ghi chung, xem bài 3.3 để chọn phạm vi store.
 - Truyền getter `() => props.id` hoặc ref cho composable cần đọc ID mới. Truyền chuỗi ngay nếu nó chỉ cần ID khởi tạo. Nêu rõ hợp đồng đó trong chữ ký.
 - Đăng ký hook trong lượt `setup` đồng bộ. Tạo side effect chỉ cần DOM trong `onMounted` và thu hồi nó khi tháo. Với watcher, dùng cleanup theo lượt để thu hồi việc đã khởi động từ lần chạy trước.
 

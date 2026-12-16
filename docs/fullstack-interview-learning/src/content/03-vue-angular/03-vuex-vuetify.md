@@ -35,7 +35,7 @@ Trong Vuex 4, `dispatch` gọi action, phù hợp để điều phối API và c
 
 ### HOW: Kết nối UI và đo đúng đường chậm
 
-Vuetify 3 cung cấp UI components, grid và theme. Root `v-app` cùng layout components giúp bố trí khung ứng dụng. Theme dùng tên màu ngữ nghĩa như `primary` để các màn hình dùng cùng thiết lập. `v-text-field` nhận `rules`, `v-form` tổng hợp kết quả từ các field. Khi lưu, kiểm kết quả của lần validate thực tế, đưa lỗi nghiệp vụ từ server về UI và giữ draft ở phạm vi phù hợp. Tuân theo API của major version đang dùng. [Vuetify, VForm API](https://vuetifyjs.com/en/api/v-form/), [Vuetify, Theme](https://vuetifyjs.com/en/features/theme/)
+Vuetify 3 cung cấp UI components, grid và theme. Root `v-app` cùng layout components giúp bố trí khung ứng dụng. Theme dùng tên màu ngữ nghĩa như `primary` để các màn hình dùng cùng thiết lập. `v-text-field` nhận `rules`, `v-form` tổng hợp kết quả từ các field. Khi lưu, kiểm kết quả của lần validate thực tế, đưa lỗi nghiệp vụ từ server về UI và giữ draft ở phạm vi phù hợp. Tuân theo API của major version đang dùng. [Vuetify 3, VForm API](https://v3.vuetifyjs.com/en/api/v-form/), [Vuetify 3, Theme](https://v3.vuetifyjs.com/en/features/theme/)
 
 Khi màn hình chậm, ghi một trace theo đúng thao tác. Nếu chậm lúc vào route, xem tải và thực thi bundle rồi cân nhắc lazy route. Nếu chậm lúc đổi một dòng, xem component update và độ ổn định của props. Nếu có quá nhiều DOM node dù mỗi hàng nhẹ, giới hạn số hàng bằng phân trang hoặc virtualization. Layout và paint nằm trong trace trình duyệt. Một lần render Vue nhanh vẫn có thể dẫn tới layout đắt. [Vue, Performance](https://vuejs.org/guide/best-practices/performance.html)
 
@@ -58,7 +58,7 @@ Theo một thao tác tải danh sách quyền. Store giữ bản sao của các 
 | Bước | Cơ chế | Dấu vết để kiểm |
 |---|---|---|
 | 1. Bấm tải | View gọi action theo module và giữ Promise nếu cần chờ | Type đúng namespace và tham số API đúng bộ lọc |
-| 2. Action đợi API | Action thực hiện side effect rồi chọn dữ liệu sẽ commit | Promise được return hoặc await để caller thấy kết quả và lỗi |
+| 2. Action đợi API | Action thực hiện side effect rồi chọn dữ liệu sẽ commit | Return hoặc await Promise để caller chờ công việc và nhận lỗi chưa được xử lý. Caller chỉ nhận dữ liệu mà action trả về |
 | 3. Commit | Mutation thay state ngay trong phạm vi commit | Subscriber nhận type, payload và state sau mutation |
 | 4. Tính dẫn xuất | Getter property đọc qua computed ở Vuex 4.1.0 | Getter trả cùng kết quả đã cache khi không cần tính lại |
 | 5. Đổi giao diện | Vue schedule update. Kiểm tra prop nào đổi và công việc theo sau | Component update, DOM patch, rồi công việc của browser khi vẽ |
@@ -575,7 +575,7 @@ Tôi sẽ kiểm vì sao dữ liệu bên trong đã đổi mà effect không ch
 |---|---|---|---|---|---|
 | Vuex | Technical Skills + Experience | Attainia | Xây tính năng Vue và Vuex cho quản lý người dùng, thiết lập vai trò, giới hạn theo phòng ban và quyền theo dự án. | Có minh chứng dự án | Dẫn phần việc này khi kể về state dùng chung. Phiên bản store và chi tiết module cần dữ kiện thực tế nếu được hỏi. |
 | Vuetify | Technical Skills | - | Skill được liệt kê, CV không gắn dự án. | Chỉ có trong Technical Skills | Kiến thức bổ trợ phỏng vấn về `v-form`, theme và API theo major. |
-| Vue 3 | Technical Skills + Experience | Smart Exchange, Attainia | Smart Exchange dùng Vue 3 và TypeScript. Attainia dùng Vue và Vuex, CV không ghi phiên bản Vue ở Attainia. | Có minh chứng dự án | Minh họa UI có dashboard và thiết lập theo cặp tiền với Smart Exchange. Các case profiling là kiến thức bổ trợ phỏng vấn. |
+| Vue 3 | Technical Skills + Experience | Smart Exchange | Smart Exchange dùng Vue 3 và TypeScript. Attainia dùng Vue và Vuex, CV không ghi phiên bản Vue ở Attainia. | Có minh chứng dự án | Minh họa UI có dashboard và thiết lập theo cặp tiền với Smart Exchange. Các case profiling là kiến thức bổ trợ phỏng vấn. |
 
 ## english
 
@@ -595,9 +595,9 @@ Tôi sẽ kiểm vì sao dữ liệu bên trong đã đổi mà effect không ch
 
 **VI:** Vì sao mutation Vuex nên đồng bộ?
 
-**Answer:** Vuex records the state change at commit time. An action can wait for the API and then commit the result.
+**Answer:** Vuex notifies mutation subscribers after the synchronous handler runs. An action can wait for the API and then commit the result.
 
-**Answer VI:** Vuex ghi nhận thay đổi state tại lúc commit. Action có thể đợi API rồi commit kết quả.
+**Answer VI:** Vuex thông báo cho mutation subscriber sau khi handler đồng bộ chạy xong. Action có thể đợi API rồi commit kết quả.
 
 **Vocabulary:** synchronous /ˈsɪŋkrənəs/ đồng bộ, commit /kəˈmɪt/ commit thay đổi
 

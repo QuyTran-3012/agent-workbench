@@ -57,9 +57,9 @@ Theo dõi một lần ghi tên `Oak Chair` và lượt tìm `chair` trên Elasti
 
 | Bước | Cơ chế trong Elasticsearch và Lucene | Dấu hiệu kiểm tra |
 |---|---|---|
-| 1. Định tuyến ghi | Elasticsearch xác định primary shard theo routing. Hoạt động ghi được chuyển tới các bản sao đang đồng bộ theo cơ chế replication | Kiểm tra index thực, `_id` và routing khi đọc lại |
+| 1. Định tuyến ghi | Elasticsearch dùng routing để xác định shard rồi chuyển thao tác ghi tới primary | Kiểm tra index thực, `_id` và routing khi đọc lại |
 | 2. Xử lý field | Mapping chọn kiểu field. Analyzer sinh term cho `title` và field con `title.raw` được lập chỉ mục độc lập theo kiểu `keyword` | Dùng `_mapping` và `_analyze` để kiểm cấu hình và token |
-| 3. Ghi thao tác | Lucene xử lý document và shard ghi thao tác vào translog. Với mặc định `index.translog.durability=request`, acknowledgement chờ translog được fsync và commit trên primary cùng các replica được phân bổ | Request có thể thành công trước khi `_search` thấy thay đổi |
+| 3. Ghi thao tác | Primary xử lý document trong Lucene, ghi thao tác vào translog rồi chuyển thao tác tới replica trong tập in-sync. Mỗi replica thực thi ghi cục bộ. Với mặc định `index.translog.durability=request`, acknowledgement chờ translog được fsync và commit trên primary cùng các replica được phân bổ. [Elastic 8.19, Reading and writing documents](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-replication.html) | Request có thể thành công trước khi `_search` thấy thay đổi |
 | 4. Refresh | Searcher mở view có các segment mới để `_search` sử dụng | Tìm đúng `_id` qua `_search` sau refresh để kiểm khả năng hiển thị |
 | 5. Query trên shard | Điều phối gửi truy vấn tới một bản sao của mỗi shard cần tìm. Full-text query phân tích input, đọc postings và thu top hits của shard | `_explain` giải thích cách một document khớp và được tính điểm |
 | 6. Gộp và fetch | Node điều phối gộp top hits và lấy dữ liệu cho các hit cần trả về | Đối chiếu `_score`, thứ tự và `_source` ở response |
@@ -198,7 +198,7 @@ POST /_analyze
 {"analyzer":"standard","text":"Cha"}
 ```
 
-Kết quả mong đợi lần lượt là `ch`, `cha`, `chai`, `chair` và `cha`. Nếu cấu hình field lúc index theo bước đầu, `match` dùng `standard` lúc search có thể tra đúng term `cha`. Với cấu hình này, truy vấn dài hơn `max_gram` có thể thiếu term tương ứng. [Elastic 8.19, edge n-gram token filter](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/analysis-edgengram-tokenfilter.html)
+Kết quả mong đợi lần lượt là `ch`, `cha`, `chai`, `chair` và `cha`. Nếu cấu hình field lúc index theo bước đầu, `match` dùng `standard` lúc search có thể tra đúng term `cha`. Với cấu hình này, một token truy vấn dài hơn `max_gram` không có term tiền tố dài tương ứng trong index. Giới hạn áp dụng cho từng token, kể cả khi truy vấn có nhiều từ. [Elastic 8.19, edge n-gram token filter](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/analysis-edgengram-tokenfilter.html)
 
 **Lỗi thường gặp** Dùng lại n-gram lúc search rồi gặp nhiều kết quả chỉ chung tiền tố rất ngắn.
 
@@ -551,13 +551,13 @@ Tôi sẽ dùng một ID mới để thử cả GET lẫn `_search`. Nếu GET t
 
 **VI:** Bạn đặt điều kiện chỉ lấy sản phẩm active ở đâu trong `bool` query?
 
-**Answer:** I would put it in `filter`. It decides which products can appear without changing their scores.
+**Answer:** I would put it in `filter`. It decides which products can appear. The filter itself adds no score.
 
-**Answer VI:** Tôi sẽ đặt điều kiện trong `filter`. Nó quyết định sản phẩm nào được xuất hiện mà không đổi điểm của chúng.
+**Answer VI:** Tôi sẽ đặt điều kiện trong `filter`. Nó quyết định sản phẩm nào được xuất hiện. Điều kiện lọc không cộng điểm.
 
 **Vocabulary:** rule /rul/ quy tắc, score /skɔr/ điểm
 
-**Grammar:** `Without + V-ing` mô tả thao tác được bỏ qua ở bước lọc.
+**Grammar:** `Itself` nhấn mạnh chính điều kiện lọc.
 
 ### EN: Why can a new document be visible by ID before search finds it?
 

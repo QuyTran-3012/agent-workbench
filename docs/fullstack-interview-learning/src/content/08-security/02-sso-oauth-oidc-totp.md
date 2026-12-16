@@ -68,9 +68,9 @@ TOTP tạo mã từ shared secret và counter theo Unix time. Authenticator và 
 
 Dùng cặp `(iss, sub)` để nhận diện chủ thể tại RP. Với pairwise subject, cùng một người có thể có `sub` khác nhau tại các sector khác nhau. Kiểm `aud` chứa client ID của RP và từ chối audience bổ sung mà RP không tin cậy. Áp yêu cầu `azp` theo extension và profile đã chọn. Email có thể thay đổi. [OpenID Connect Core, ID Token Validation](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
 
-Với RP-initiated logout, RP điều hướng browser tới `end_session_endpoint` của OP. `id_token_hint` giúp OP xác định phiên cần kết thúc. Nếu yêu cầu quay về ứng dụng, OP kiểm `post_logout_redirect_uri` đã đăng ký; RP có thể dùng `state` để liên kết lượt quay về với yêu cầu logout. Sau đó việc OP thông báo tới từng RP đi theo kênh đã cấu hình. [OIDC RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
+Với RP-initiated logout, RP điều hướng browser tới `end_session_endpoint` của OP. `id_token_hint` giúp OP xác định phiên cần kết thúc. OP gửi thông báo tới các RP theo kênh đã cấu hình. Sau khi gửi xong, OP mới chuyển browser về `post_logout_redirect_uri` đã đăng ký nếu đủ điều kiện. RP có thể dùng `state` để liên kết lượt quay về với yêu cầu logout. Lượt quay về tự nó không chứng minh mọi RP đã thu hồi phiên. [OIDC RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)
 
-Khi front-channel logout, OP tải URI logout đã đăng ký của RP qua browser bằng iframe. Nếu gửi `iss` hoặc `sid`, OP phải gửi cả hai để RP có thể đối chiếu phiên. Trạng thái RP trong iframe có thể bị hạn chế bởi chính sách third-party. Back-channel dùng HTTP POST từ OP với `logout_token`. RP kiểm chữ ký và thuật toán, `iss`, `aud`, `iat`, `exp` theo đặc tả, và đúng event back-channel logout trong `events`. Token phải có `sid` hoặc `sub` hoặc cả hai, và vắng `nonce`. `jti` có thể dùng để phát hiện thông báo trùng. Với `sid`, tìm phiên trong phạm vi issuer; nếu chỉ có `sub`, kết thúc các phiên phù hợp của chủ thể tại RP. [OIDC Front-Channel Logout](https://openid.net/specs/openid-connect-frontchannel-1_0.html), [OIDC Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html)
+Khi front-channel logout, OP tải URI logout đã đăng ký của RP qua browser bằng iframe. Nếu gửi `iss` hoặc `sid`, OP phải gửi cả hai để RP có thể đối chiếu phiên. Trạng thái RP trong iframe có thể bị hạn chế bởi chính sách third-party. Back-channel dùng HTTP POST từ OP với `logout_token`. RP kiểm chữ ký và thuật toán, `iss`, `aud`, `iat`, `exp` theo đặc tả, và đúng event back-channel logout trong `events`. Token phải có `sid` hoặc `sub` hoặc cả hai, đồng thời phải có `jti` và không có `nonce`. Kiểm `jti` đã nhận gần đây để phát hiện thông báo trùng là tùy chọn. Với `sid`, tìm phiên trong phạm vi issuer; nếu chỉ có `sub`, kết thúc các phiên phù hợp của chủ thể tại RP. [OIDC Front-Channel Logout](https://openid.net/specs/openid-connect-frontchannel-1_0.html), [OIDC Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html)
 
 TOTP tính `T = floor((time - T0) / X)`, encode counter thành 8 byte big-endian, tính HMAC, lấy dynamic offset từ 4 bit thấp của byte cuối, trích 31 bit rồi lấy modulo theo số chữ số. RFC 6238 dùng mặc định 30 giây và khuyên giới hạn độ trễ truyền thông thường ở tối đa một bước. Cửa sổ cho drift phụ thuộc policy, chẳng hạn xét step trước và hiện tại khi phù hợp. Mở rộng cửa sổ làm tăng số mã hợp lệ đồng thời, vì vậy cần rate limit và chống replay. [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)
 
@@ -257,7 +257,7 @@ Server ở giây 61 tính step 2 và thử step 1. Mã sinh ở giây 29 thuộc
 > group: auth | tech: sso | priority: P0 | project: -
 
 #### Scenario
-Case minh họa: Hai tab khởi tạo hai lượt đăng nhập. Adapter lưu mọi giao dịch callback vào một slot chung.
+Case minh họa: Hai tab trong cùng phiên browser khởi tạo hai lượt đăng nhập. Adapter lưu mọi giao dịch callback vào một slot chung.
 
 #### Symptom
 Tab mở trước nhận lỗi đối chiếu state sau khi tab thứ hai bắt đầu luồng.
@@ -266,7 +266,7 @@ Tab mở trước nhận lỗi đối chiếu state sau khi tab thứ hai bắt 
 Ghi giao dịch mới vào cùng key ghi đè giao dịch cũ.
 
 #### Reproduction
-Chạy từng block. Tạo giao dịch A rồi B, sau đó kiểm tra giao dịch dùng cho callback A.
+Chạy từng block. Tạo giao dịch A rồi B, sau đó xử lý callback A, callback B và lượt gửi lại callback A.
 
 #### Debugging
 Theo correlation ID của giao dịch và xem thời điểm cấu hình ghi đè slot.
@@ -275,7 +275,7 @@ Theo correlation ID của giao dịch và xem thời điểm cấu hình ghi đ�
 Fixture in-memory và browser test mở hai tab; lọc giá trị state, nonce và verifier khỏi log.
 
 #### Solution
-Lưu và đọc theo state trong namespace của session khởi tạo. Ví dụ chỉ có một session owner.
+Lưu theo state trong namespace của session khởi tạo và tiêu thụ giao dịch khi tìm thấy. Ví dụ chỉ có một session owner.
 
 #### Code Before
 ```js run
@@ -284,14 +284,16 @@ const key = state => "login";
 function begin(state, tx) { pending.set(key(state), { state, tx }); }
 function match(state) {
   const row = pending.get(key(state));
-  return row?.state === state ? row.tx : "missing";
+  if (row?.state !== state) return "missing";
+  pending.delete(key(state));
+  return row.tx;
 }
 begin("state-A", "tab-A");
 begin("state-B", "tab-B");
-console.log(match("state-A"));
+console.log(match("state-A"), match("state-B"), match("state-A"));
 ```
 ```output
-missing
+missing tab-B missing
 ```
 
 #### Code After
@@ -301,21 +303,23 @@ const key = state => state;
 function begin(state, tx) { pending.set(key(state), { state, tx }); }
 function match(state) {
   const row = pending.get(key(state));
-  return row?.state === state ? row.tx : "missing";
+  if (row?.state !== state) return "missing";
+  pending.delete(key(state));
+  return row.tx;
 }
 begin("state-A", "tab-A");
 begin("state-B", "tab-B");
-console.log(match("state-A"));
+console.log(match("state-A"), match("state-B"), match("state-A"));
 ```
 ```output
-tab-A
+tab-A tab-B missing
 ```
 
 #### Trade-off
-Nhiều giao dịch cùng tồn tại, nên cần TTL, giới hạn lưu và tiêu thụ đúng một lần ở adapter thật.
+Nhiều giao dịch cùng tồn tại, nên cần TTL và giới hạn lưu. Với kho dùng chung, lấy và xóa giao dịch trong một thao tác nguyên tử.
 
 #### Prevention
-Kiểm hai callback về theo cả hai thứ tự và kiểm giao dịch đã hết hạn.
+Kiểm hai callback về theo cả hai thứ tự, callback đã xử lý và giao dịch đã hết hạn.
 
 #### Interview Answer
 Tôi sẽ so lượt callback với lượt tạo state. Nếu mỗi tab ghi cùng một slot, lượt mở sau đè lượt trước. Tôi lưu riêng theo giao dịch và kiểm cả hai thứ tự callback.
@@ -333,7 +337,7 @@ Fixture test yêu cầu 43 ký tự base64url, còn adapter trả 64 ký tự he
 Digest SHA-256 giống bytes mong đợi, nhưng biểu diễn văn bản không đúng S256.
 
 #### Reproduction
-Chạy hai phiên bản với cùng verifier công khai. So với challenge trong ví dụ 1.
+Chạy hai phiên bản với cùng verifier công khai. Kiểm cả độ dài và kết quả so toàn chuỗi với challenge trong ví dụ 1.
 
 #### Debugging
 Kiểm chiều dài và cách biểu diễn digest ngay sau hàm băm.
@@ -348,20 +352,24 @@ Kiểm chiều dài và cách biểu diễn digest ngay sau hàm băm.
 ```js run
 import { createHash } from "node:crypto";
 const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-console.log(createHash("sha256").update(verifier, "ascii").digest("hex").length);
+const challenge = createHash("sha256").update(verifier, "ascii").digest("hex");
+const expected = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+console.log(challenge.length, challenge === expected);
 ```
 ```output
-64
+64 false
 ```
 
 #### Code After
 ```js run
 import { createHash } from "node:crypto";
 const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-console.log(createHash("sha256").update(verifier, "ascii").digest("base64url").length);
+const challenge = createHash("sha256").update(verifier, "ascii").digest("base64url");
+const expected = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+console.log(challenge.length, challenge === expected);
 ```
 ```output
-43
+43 true
 ```
 
 #### Trade-off
@@ -483,7 +491,7 @@ true false
 Lưu theo counter hỗ trợ các step đến không theo thứ tự nếu cửa sổ cho phép. Chỉ giữ bản ghi đến khi step không còn được xét theo policy, tính cả drift đã cấu hình.
 
 #### Prevention
-Test sát ranh giới time step và xác nhận chỉ một transaction ghi được cùng cặp enrollment-counter. Nếu nhiều step trong cửa sổ tình cờ tạo cùng mã, chọn matched counter theo thứ tự cố định; tránh bỏ qua counter đã dùng để thử nhận cùng mã qua step khác.
+Test sát ranh giới time step và xác nhận chỉ một transaction ghi được cùng cặp enrollment-counter. Nếu cùng mã khớp nhiều step trong cửa sổ, đừng chọn counter chưa dùng để chấp nhận lại mã đã khớp counter đã dùng. Có thể từ chối trường hợp khớp nhiều step theo policy.
 
 #### Interview Answer
 Tôi sẽ so mã trước, rồi coi counter đã match là dữ liệu cần tiêu thụ đúng một lần. Khi có nhiều instance, kho chung phải thắng một lượt ghi và từ chối lượt còn lại.

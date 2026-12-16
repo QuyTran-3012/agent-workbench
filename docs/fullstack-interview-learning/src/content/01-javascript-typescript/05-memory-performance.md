@@ -32,7 +32,7 @@ Khi code tạo object, engine quản lý việc cấp phát và thu hồi phần
 
 ### WHY: Giá trị cao, cấp phát nhiều và giữ sai vòng đời là ba tín hiệu khác nhau
 
-Mở một màn hình lớn có thể tăng heap vì màn hình thực sự dùng dữ liệu. Tăng rồi giảm về mức tương đương sau khi đóng cho thấy các phần được đo đã được thu hồi. Nếu baseline sau các chu kỳ tương đương tăng đều, tìm đường giữ object đã hết vòng đời. Nếu baseline ổn định mà CPU profile cho thấy thời gian lặp lại ở cấp phát và GC, điều tra churn. Tài nguyên như timer, socket và subscription cần cleanup theo hợp đồng API ngay khi chủ sở hữu hoàn tất.
+Mở một màn hình lớn có thể tăng heap vì màn hình thực sự dùng dữ liệu. Tăng rồi giảm về mức tương đương sau khi đóng chỉ cho biết tổng heap đang dùng đã giảm. Muốn biết object nào còn sống, cần so heap snapshot. Nếu baseline sau các chu kỳ tương đương tăng đều, tìm đường giữ object đã hết vòng đời. Nếu baseline ổn định mà CPU profile cho thấy thời gian lặp lại ở cấp phát và GC, điều tra churn. Tài nguyên như timer, socket và subscription cần cleanup theo hợp đồng API ngay khi chủ sở hữu hoàn tất.
 
 ### HOW: Đo theo cùng workload, rồi lần ngược từ đối tượng còn sống
 
@@ -62,7 +62,7 @@ Giả sử module giữ một `Map` index phiên, trong đó một phiên đã �
 | 4. Xét đường khác | Nếu còn subscription giữ phiên, nó vẫn có đường sống | Snapshot chỉ ra retainer thứ hai cần xử lý |
 | 5. Thu hồi | Khi đối tượng đủ điều kiện, engine có thể tái dùng chỗ của nó | So baseline sau nhiều chu kỳ, tránh chờ một callback GC cụ thể |
 
-`WeakMap` xử lý cặp key và value theo liveness của key. Giữ `WeakMap` sống không tự giữ một key sống. Nếu key còn sống, metadata liên quan có thể được lấy. Việc value trỏ ngược tới key trong chính entry không đủ để cứu key. Một tham chiếu mạnh độc lập tới value vẫn có thể giữ key sống qua cạnh ngược đó. `WeakRef.deref()` trả object hoặc `undefined`. Nếu nhận được object, engine giữ nó sống đến hết lượt job theo cơ chế kept objects. `FinalizationRegistry` giữ mạnh held value. Held value trỏ ngược gián tiếp tới target có thể làm target tiếp tục sống. Ghi mã định danh nhỏ làm held value nếu cần thông báo tùy chọn. [ECMAScript, Managing memory](https://tc39.es/ecma262/multipage/managing-memory.html)
+`WeakMap` xử lý cặp key và value theo liveness của key. Giữ `WeakMap` sống không tự giữ một key sống. Nếu key còn sống, metadata liên quan có thể được lấy. Việc value trỏ ngược tới key trong chính entry không đủ để cứu key. Một tham chiếu mạnh độc lập tới value vẫn có thể giữ key sống qua cạnh ngược đó. `WeakRef.deref()` trả target (object hoặc symbol không đăng ký) nếu còn truy cập được, hoặc `undefined` nếu đã bị xóa. Khi trả target, engine giữ nó trong danh sách kept objects cho tới khi host gọi `ClearKeptObjects`. `FinalizationRegistry` giữ mạnh held value. Held value trỏ ngược gián tiếp tới target có thể làm target tiếp tục sống. Ghi mã định danh nhỏ làm held value nếu cần thông báo tùy chọn. [ECMAScript, Managing memory](https://tc39.es/ecma262/multipage/managing-memory.html), [HTML, Microtask checkpoint](https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint)
 
 Trong Node.js 22, `process.memoryUsage()` báo `heapUsed` và `heapTotal` của V8, `external` cho bộ nhớ C++ gắn với object JS và `arrayBuffers` cho bộ nhớ `ArrayBuffer`/`SharedArrayBuffer`, gồm Node `Buffer`. `arrayBuffers` đã nằm trong `external`. RSS đo bộ nhớ resident của cả tiến trình. So các mẫu lúc workload tương đương. Nếu chỉ đo heap, một view nhỏ giữ backing buffer lớn có thể khó phát hiện. [Node.js 22, `process.memoryUsage()`](https://nodejs.org/docs/latest-v22.x/api/process.html#processmemoryusage)
 
@@ -205,7 +205,7 @@ Ba lần quét kiểm `3 + 2 + 3` hàng. Bản index tạo ba entry và thực h
 
 **Ngắn:** `WeakRef` cho cơ hội lấy lại object nếu nó còn sống. `FinalizationRegistry` có thể thông báo sau khi target đã được thu gom. Tôi chỉ dùng cho tối ưu tùy chọn, còn việc đóng tài nguyên cần API cleanup rõ ràng.
 
-**Sâu:** `deref()` thành công giữ target trong danh sách kept objects tới hết lượt job. Callback finalization có thể chạy muộn hoặc không chạy. **Bẫy follow-up.** Buộc GC trong thử nghiệm không làm callback này thành cơ chế xác định thứ tự cho bài test.
+**Sâu:** `deref()` thành công giữ target trong danh sách kept objects cho tới mốc mà host dọn danh sách này. Trong browser, HTML đặt mốc đó ở cuối microtask checkpoint. Callback finalization có thể chạy muộn hoặc không chạy. **Bẫy follow-up.** Buộc GC trong thử nghiệm không làm callback này thành cơ chế xác định thứ tự cho bài test.
 
 ### Q: Bạn tìm memory leak trong Chrome DevTools thế nào?
 > type: practical | difficulty: middle | priority: P2 | skills: javascript | project: -
@@ -479,7 +479,7 @@ console.log(header[0], header.byteLength, header.buffer.byteLength);
 Copy thêm hai byte để cache không giữ cả tệp. View hợp lý khi consumer ngắn hạn và backing buffer vốn còn cần. Node `Buffer.slice()` có semantics view, nên đừng áp dụng sửa này nguyên xi cho `Buffer`.
 
 #### Prevention
-Test backing buffer lossless theo kiểu input thật. Nếu nhận cả `Buffer`, dùng phép copy tường minh theo API của `Buffer` và thử cả hai kiểu.
+Test nội dung header và xác nhận nó dùng backing buffer mới có đúng hai byte. Nếu nhận cả `Buffer` và `Uint8Array`, có thể dùng `new Uint8Array(bytes.subarray(0, 2))` để copy vùng chọn vào một `Uint8Array` độc lập cho cả hai kiểu. [Node.js 22, Buffer và TypedArray](https://nodejs.org/docs/latest-v22.x/api/buffer.html#buffers-and-typedarrays)
 
 #### Interview Answer
 Tôi sẽ xem header là bản sao hay view. `subarray` dùng lại backing buffer, nên hai byte đang giữ cả tệp. Tôi copy đúng vùng cần giữ rồi kiểm kích thước buffer của header.

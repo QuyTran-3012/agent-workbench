@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11.3 Project Interview: Smart Exchange — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="11.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson is-current" data-lesson-link="11.3" aria-current="page"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 11: Project Interview &amp; System Design</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 11.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 11.3</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">55 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="11.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Project Interview: Smart Exchange</h1>
+      <div class="lesson-summary"><p>Smart Exchange là ví dụ trong CV về frontend tài chính, tích hợp cổng đăng nhập và kiểm thử end to end. Bài này giúp bạn trình bày phần mình đã làm với Vue 3, TypeScript và amCharts, rồi giải thích cách một thiết kế tham chiếu giữ đúng cặp tiền, phiên đăng nhập và dữ liệu test.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giới thiệu chính xác domain, vai trò và phạm vi công việc frontend.</li><li>Mô tả contract dữ liệu và vòng đời của chart hiển thị forecast band.</li><li>Thiết kế khóa lưu cấu hình sao cho chiều cặp tiền và phạm vi người dùng được bảo toàn.</li><li>Phân biệt trạng thái logout cục bộ, logout toàn cổng và reset TOTP.</li><li>Mô tả một kịch bản quản lý tổ chức thành viên kiểm được bằng Playwright.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=vue3" class="chip chip-link">Vue 3</a><a href="../../cv-skill-mapping.html?skill=typescript" class="chip chip-link">TypeScript</a><a href="../../cv-skill-mapping.html?skill=amcharts5" class="chip chip-link">amCharts 5</a><a href="../../cv-skill-mapping.html?skill=sso" class="chip chip-link">SSO, Password Management, Coordinated Logout</a><a href="../../cv-skill-mapping.html?skill=totp" class="chip chip-link">TOTP Reset</a><a href="../../cv-skill-mapping.html?skill=playwright" class="chip chip-link">Playwright</a><a href="../../cv-skill-mapping.html?skill=frontend-architecture" class="chip chip-link">Frontend Architecture</a><a href="../../cv-skill-mapping.html?skill=chart-settings" class="chip chip-link">Forecast bands, saved settings per currency pair</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="chip chip-link">3.2 Vue Composition API, Lifecycle và Composables</a><a href="../../lessons/07-performance/04-data-visualization.html" class="chip chip-link">7.4 Data Visualization: amCharts 5 và ApexCharts</a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="chip chip-link">8.2 SSO, OAuth 2.0, OpenID Connect và TOTP</a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="chip chip-link">9.2 Playwright E2E, Auto-waiting và Flaky Test</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-foreign-exchange"><td>foreign exchange</td><td>/ˈfɔrən ɪksˈtʃeɪndʒ/</td><td>ngoại hối</td><td>Giao dịch và tỷ giá giữa các đồng tiền</td></tr><tr id="term-currency-pair"><td>currency pair</td><td>/ˈkɝənsi pɛr/</td><td>cặp tiền tệ</td><td>Cặp có chiều base/quote với giá theo đơn vị quote trên một base</td></tr><tr id="term-forecast-band"><td>forecast band</td><td>/ˈfɔrˌkæst bænd/</td><td>dải dự báo</td><td>Vùng giữa hai biên tại các mốc thời gian</td></tr><tr id="term-timestamp"><td>timestamp</td><td>/ˈtaɪmˌstæmp/</td><td>mốc thời gian</td><td>Giá trị có hợp đồng đơn vị và cách diễn giải rõ</td></tr><tr id="term-session"><td>session</td><td>/ˈsɛʃən/</td><td>phiên</td><td>Trạng thái xác thực có vòng đời tại cổng hoặc ứng dụng</td></tr><tr id="term-single-sign-on"><td>single sign-on</td><td>/ˈsɪŋɡəl ˈsaɪn ˌɑn/</td><td>đăng nhập một lần</td><td>Cơ chế dùng lần xác thực chung để vào các ứng dụng đã tích hợp</td></tr><tr id="term-enrollment"><td>enrollment</td><td>/ɪnˈroʊlmənt/</td><td>ghi danh</td><td>Thiết lập yếu tố xác thực mới và xác nhận trước khi kích hoạt</td></tr><tr id="term-time-step"><td>time step</td><td>/ˈtaɪm ˌstɛp/</td><td>bước thời gian</td><td>Khoảng thời gian dùng để suy ra bộ đếm cho TOTP</td></tr><tr id="term-assertion"><td>assertion</td><td>/əˈsɝʃən/</td><td>điều kiện kiểm thử</td><td>Điều kiện mà test yêu cầu hệ thống thỏa mãn</td></tr><tr id="term-isolation"><td>isolation</td><td>/ˌaɪsəˈleɪʃən/</td><td>cô lập</td><td>Tách trạng thái browser và kiểm soát dữ liệu dùng giữa các test</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-smart-exchange-va-phan-viec-theo-cv">WHAT: Smart Exchange và phần việc theo CV</h3>
+<div class="table-wrap"><table><thead><tr><th>Mục</th><th>Dữ kiện</th></tr></thead><tbody><tr><td>Dự án và domain</td><td>SaaS quản lý rủi ro ngoại hối cho các công ty và ngân hàng Nhật Bản, từ tháng 1/2023 đến hiện tại theo CV</td></tr><tr><td>Vai trò</td><td>Frontend developer và reviewer</td></tr><tr><td>Team</td><td>4 frontend, 5 backend, 2 QC</td></tr><tr><td>Stack có căn cứ</td><td>Vue 3, TypeScript, amCharts 5 và Playwright, có tích hợp cổng SSO</td></tr><tr><td>Nền tảng frontend</td><td>Thiết lập cấu trúc dự án frontend ban đầu. Đề xuất và triển khai kiến trúc frontend, gồm quyết định kỹ thuật và thư viện</td></tr><tr><td>Dashboard</td><td>Phát triển dashboard amCharts có AI-vote forecast bands và lưu cấu hình theo từng cặp tiền</td></tr><tr><td>Tích hợp và kiểm thử</td><td>Tích hợp cổng SSO, gồm quản lý mật khẩu, coordinated logout và TOTP reset. Viết Playwright E2E cho quản lý tổ chức thành viên</td></tr></tbody></table></div>
+<h3 id="why-bieu-do-co-the-hop-le-ve-hinh-thuc-nhung-sai-du-lieu">WHY: Biểu đồ có thể hợp lệ về hình thức nhưng sai dữ liệu</h3>
+<p><code>USD/JPY</code> thể hiện số JPY trên một USD. Đổi chiều cặp tạo đại lượng khác với đơn vị khác. Chart và cấu hình cần giữ đúng chiều cặp. Dải dự báo cần có nhãn và thời điểm để người xem phân biệt dữ liệu quan sát với đầu ra dự báo. «AI-vote forecast band» là phần CV mô tả. Cách tính vote, biên và ý nghĩa xác suất của dải cần xác nhận với nguồn dữ liệu trước khi mô tả trong phỏng vấn.</p>
+<h3 id="how-thiet-ke-tham-chieu-cho-chart-phien-va-du-lieu-kiem-thu">HOW: Thiết kế tham chiếu cho chart, phiên và dữ liệu kiểm thử</h3>
+<ul><li><strong>Dashboard và chart.</strong> Một view hoặc composable nhận dữ liệu theo cặp và khoảng thời gian. Adapter kiểm runtime trước khi trả kiểu TypeScript nội bộ. Chart component dựng instance amCharts khi host DOM đã mount, cập nhật series bằng dữ liệu chuẩn và hủy root khi rời view. Có thể dùng một biến cục bộ cho instance, hoặc <code>shallowRef</code> khi cần theo dõi việc thay instance. <a href="https://vuejs.org/api/composition-api-lifecycle.html" target="_blank" rel="noopener noreferrer">Vue Lifecycle Hooks</a>, <a href="https://vuejs.org/api/reactivity-advanced.html#shallowref" target="_blank" rel="noopener noreferrer">Vue shallowRef</a></li><li><strong>Cổng và ứng dụng.</strong> Xác định app quản lý phiên gì, thao tác nào chuyển sang cổng, khi nào cần xác thực lại và phản hồi nào đủ để báo thành công. Đặt quản lý mật khẩu và TOTP reset ở màn portal hoặc đường chuyển tiếp tương ứng với hợp đồng của cổng.</li><li><strong>Trình duyệt và test data.</strong> Playwright browser context tách cookie và Web Storage. Các test vẫn có thể cùng gọi một backend. Fixture cho việc sửa tổ chức cần ID và dữ liệu riêng để chạy song song an toàn. Xem bài 9.2 về locator và auto-waiting. <a href="https://playwright.dev/docs/browser-contexts" target="_blank" rel="noopener noreferrer">Playwright Isolation</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Giữ instance chart khi chỉ đổi dữ liệu của series. Tạo lại khi cấu hình chart có thay đổi cần thay toàn bộ cấu trúc, và gọi dispose với instance cũ trước khi tạo lại trên cùng host.</li><li>Khóa theo cặp tiền phù hợp với cấu hình như series hiển thị theo từng cặp. Nếu cùng một cặp có nhiều dashboard riêng, thêm định danh dashboard khi thiết lập phải độc lập.</li><li>Dùng E2E để kiểm luồng thành viên, gồm kết quả phía người dùng sau lưu. Dùng test nhỏ hơn cho hàm chuẩn hóa timestamp, kiểm dữ liệu band và chọn khóa cấu hình.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>TypeScript chỉ kiểm ở thời điểm phát triển. Response mạng vẫn cần runtime validation trước khi đưa timestamp hoặc biên vào chart.</li><li>Auto-waiting của Playwright kiểm điều kiện của thao tác, chẳng hạn nút có thể bấm. Kết quả lưu thành công cần assertion riêng trên UI hoặc trạng thái đã truy xuất.</li><li>Cổng xác nhận yêu cầu logout và tất cả ứng dụng đã chấm dứt phiên là hai trạng thái cần phân biệt theo hợp đồng logout. Chi tiết giao thức xem bài 8.2.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <h3 id="thiet-ke-tham-chieu-chu-ky-du-lieu-cua-dashboard">Thiết kế tham chiếu: Chu kỳ dữ liệu của dashboard</h3>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Ranh giới</th><th>Điều cần kiểm</th></tr></thead><tbody><tr><td>1. Chọn cặp</td><td>View dùng ID cặp có chiều base/quote và khoảng thời gian</td><td>Tiêu đề, truy vấn và cấu hình đang nói cùng một cặp</td></tr><tr><td>2. Nạp cấu hình</td><td>Đọc theo người dùng, dashboard và cặp nếu ba phạm vi đều cần độc lập</td><td>Quay lại cặp cũ lấy đúng cấu hình đã lưu</td></tr><tr><td>3. Chuẩn hóa nguồn</td><td>Kiểm cặp, timestamp, đơn vị và các biên hữu hạn theo hợp đồng</td><td><code>low &lt;= high</code>, xử lý dữ liệu thiếu theo quy tắc đã định</td></tr><tr><td>4. Đưa lên chart</td><td>Sắp tăng theo thời gian, cấp timestamp ms cho DateAxis và trường high/low cho series</td><td>Nhãn trục, tooltip và biên dùng đúng mốc</td></tr><tr><td>5. Cập nhật hoặc dọn</td><td>Cập nhật data của series khi đổi dữ liệu, dispose root khi rời view</td><td>Mount lại trên host cũ có đúng một root</td></tr></tbody></table></div>
+<p>amCharts 5 dùng trường số cho trục ngày. Với <code>LineSeries</code>, đặt <code>valueYField</code> và <code>openValueYField</code> khi tạo series để phần fill trải từ một biên tới biên còn lại. Cách lấy mẫu, xử lý khoảng trống và ý nghĩa của tooltip phụ thuộc vào contract. Chẳng hạn một ngày thiếu điểm có thể cần hiện khoảng đứt nếu nối qua ngày đó khiến người dùng tưởng đã có dự báo. Xem bài 7.4 về tối ưu dữ liệu chart. <a href="https://docs.amcharts.com/v5/charts/xy-chart/axes/date-axis/" target="_blank" rel="noopener noreferrer">amCharts 5 DateAxis</a>, <a href="https://www.amcharts.com/docs/v5/charts/xy-chart/series/line-series/" target="_blank" rel="noopener noreferrer">amCharts 5 Line series</a></p>
+<p><strong>Thiết kế tham chiếu cho SSO và TOTP.</strong> Giả sử cổng dùng OpenID Connect với phiên tại OpenID Provider và phiên riêng tại mỗi Relying Party. RP-initiated logout có đường yêu cầu logout tại provider. Nếu dùng Back-Channel Logout, provider gửi thông báo trực tiếp đến các RP có hỗ trợ. Sau khi xác nhận Logout Token hợp lệ, mỗi RP xóa trạng thái phiên đúng phạm vi. TOTP theo RFC 6238 dựa trên secret chia sẻ và bước thời gian, mặc định 30 giây. Reset là quy trình quản lý yếu tố xác thực. Một thiết kế có thể yêu cầu xác thực lại hoặc một phương án khôi phục đã duyệt, tạo enrollment chờ xác nhận, kích hoạt yếu tố mới khi kiểm mã đầu thành công và vô hiệu hóa yếu tố cũ lúc chuyển. Chính sách giữ hoặc kết thúc các phiên sau reset phụ thuộc hệ thống. <a href="https://openid.net/specs/openid-connect-rpinitiated-1_0.html" target="_blank" rel="noopener noreferrer">OpenID Connect RP-Initiated Logout</a>, <a href="https://openid.net/specs/openid-connect-backchannel-1_0.html" target="_blank" rel="noopener noreferrer">OpenID Connect Back-Channel Logout</a>, <a href="https://www.rfc-editor.org/rfc/rfc6238.html" target="_blank" rel="noopener noreferrer">RFC 6238</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Browser, ứng dụng và cổng là các bên trong một thiết kế tham chiếu. Vue 3 và amCharts 5 là implementation với API được dẫn nguồn. OIDC logout và TOTP có tài liệu giao thức riêng. CV xác nhận phần frontend tích hợp, chưa cho biết giao thức, IdP, cách sinh forecast band, backend tài chính hoặc nơi lưu thiết lập của Smart Exchange. Các ví dụ dùng mốc và cặp tiền giả định. Chúng kiểm kiểu dữ liệu, ranh giới quyền sở hữu và trạng thái giao diện ở quy mô fixture.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Thiết kế tham chiếu cho dashboard khi đổi cặp tiền</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-22" viewBox="0 0 725 524" width="725" height="524" class="diagram-svg diagram-seq"><title id="diag-title-seq-22">Thiết kế tham chiếu cho dashboard khi đổi cặp tiền</title><defs><marker id="seq-arrow-22" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="470" class="diag-lifeline"/><line x1="303" y1="54" x2="303" y2="470" class="diag-lifeline"/><line x1="473" y1="54" x2="473" y2="470" class="diag-lifeline"/><line x1="643" y1="54" x2="643" y2="470" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Vue View</tspan></text></g><g class="seq-actor"><rect x="242.5" y="16" width="121" height="38" rx="8" class="diag-node-box"/><text x="303" y="40" text-anchor="middle" class="diag-node-text"><tspan x="303" dy="0">Settings API</tspan></text></g><g class="seq-actor"><rect x="418" y="16" width="110" height="38" rx="8" class="diag-node-box"/><text x="473" y="40" text-anchor="middle" class="diag-node-text"><tspan x="473" dy="0">Market API</tspan></text></g><g class="seq-actor"><rect x="589" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="643" y="40" text-anchor="middle" class="diag-node-text"><tspan x="643" dy="0">amCharts</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="299" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-22)"/><rect x="99" y="76" width="187" height="36" rx="4" class="diag-label-bg"/><text x="192.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">Đọc cấu hình theo người</tspan><tspan x="192.5" dy="16">dùng và cặp</tspan></text></g><g class="seq-msg"><line x1="82" y1="166" x2="469" y2="166" class="diag-arrow" marker-end="url(#seq-arrow-22)"/><rect x="126" y="140" width="303" height="20" rx="4" class="diag-label-bg"/><text x="277.5" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="277.5" dy="0">Đọc dữ liệu theo cặp và khoảng thời gian</tspan></text></g><g class="seq-msg"><line x1="303" y1="230" x2="86" y2="230" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-22)"/><rect x="109" y="188" width="167" height="36" rx="4" class="diag-label-bg"/><text x="192.5" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="192.5" dy="0">Trả cấu hình của cặp</tspan><tspan x="192.5" dy="16">được yêu cầu</tspan></text></g><g class="seq-msg"><line x1="473" y1="278" x2="86" y2="278" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-22)"/><rect x="156" y="252" width="243" height="20" rx="4" class="diag-label-bg"/><text x="277.5" y="265" text-anchor="middle" class="diag-edge-text"><tspan x="277.5" dy="0">Trả thời điểm và hai biên dự báo</tspan></text></g><g class="seq-note"><rect x="206" y="300" width="313" height="50" rx="6" class="diag-note-box"/><text x="362.5" y="318" text-anchor="middle" class="diag-note-text"><tspan x="362.5" dy="0">Vue View kiểm dữ liệu thuộc lựa chọn hiện</tspan><tspan x="362.5" dy="17">tại rồi chuẩn hóa</tspan></text></g><g class="seq-msg"><line x1="82" y1="394" x2="639" y2="394" class="diag-arrow" marker-end="url(#seq-arrow-22)"/><rect x="223" y="368" width="279" height="20" rx="4" class="diag-label-bg"/><text x="362.5" y="381" text-anchor="middle" class="diag-edge-text"><tspan x="362.5" dy="0">Cập nhật series và tùy chọn hiển thị</tspan></text></g><g class="seq-msg"><line x1="643" y1="442" x2="86" y2="442" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-22)"/><rect x="291.5" y="416" width="142" height="20" rx="4" class="diag-label-bg"/><text x="362.5" y="429" text-anchor="middle" class="diag-edge-text"><tspan x="362.5" dy="0">Vẽ dải và chú giải</tspan></text></g><g class="seq-actor"><rect x="28" y="470" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="494" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Vue View</tspan></text></g><g class="seq-actor"><rect x="242.5" y="470" width="121" height="38" rx="8" class="diag-node-box"/><text x="303" y="494" text-anchor="middle" class="diag-node-text"><tspan x="303" dy="0">Settings API</tspan></text></g><g class="seq-actor"><rect x="418" y="470" width="110" height="38" rx="8" class="diag-node-box"/><text x="473" y="494" text-anchor="middle" class="diag-node-text"><tspan x="473" dy="0">Market API</tspan></text></g><g class="seq-actor"><rect x="589" y="470" width="108" height="38" rx="8" class="diag-node-box"/><text x="643" y="494" text-anchor="middle" class="diag-node-text"><tspan x="643" dy="0">amCharts</tspan></text></g></svg></div></figure>
+<p>Đọc hai request đầu như các nhánh có thể hoàn tất theo thứ tự khác nhau. View gắn dữ liệu với cặp và khoảng thời gian của request. Nếu người dùng đổi A → B → A, hai request cho A có thể cùng khóa, nên view còn kiểm lượt tải hiện hành để response cũ không ghi đè lượt mới. Header, chart và thiết lập chỉ nên mô tả cùng một lựa chọn đã được nạp.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-chuyen-du-lieu-vao-chart-theo-thu-tu-x-tang-dan">Ví dụ 1: Chuyển dữ liệu vào chart theo thứ tự X tăng dần</h3>
+<p>Fixture kiểm các điểm dự báo của tháng 1/2024 theo contract millisecond. UI có thể dùng danh sách điểm bị loại để báo dữ liệu chưa hoàn chỉnh, chẳng hạn khi biên trên nhỏ hơn biên dưới.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> payload = [
+  { atMs: <span class="tk-num">1704153600000</span>, low: <span class="tk-num">140</span>, high: <span class="tk-num">146</span> },
+  { atMs: <span class="tk-num">1704067200000</span>, low: <span class="tk-num">138</span>, high: <span class="tk-num">145</span> },
+  { atMs: <span class="tk-num">1704240000000</span>, low: <span class="tk-num">149</span>, high: <span class="tk-num">142</span> },
+];
+<span class="tk-kw">const</span> start = <span class="tk-type">Date</span>.<span class="tk-fn">UTC</span>(<span class="tk-num">2024</span>, <span class="tk-num">0</span>, <span class="tk-num">1</span>);
+<span class="tk-kw">const</span> end = <span class="tk-type">Date</span>.<span class="tk-fn">UTC</span>(<span class="tk-num">2024</span>, <span class="tk-num">1</span>, <span class="tk-num">1</span>);
+<span class="tk-kw">const</span> valid = (row) =&gt; <span class="tk-type">Number</span>.<span class="tk-fn">isSafeInteger</span>(row.atMs) &amp;&amp; start &lt;= row.atMs &amp;&amp; row.atMs &lt; end &amp;&amp;
+  <span class="tk-type">Number</span>.<span class="tk-fn">isFinite</span>(row.low) &amp;&amp; <span class="tk-type">Number</span>.<span class="tk-fn">isFinite</span>(row.high) &amp;&amp; row.low &lt;= row.high;
+
+<span class="tk-kw">const</span> points = payload.<span class="tk-fn">filter</span>(valid).<span class="tk-fn">sort</span>((a, b) =&gt; a.atMs - b.atMs);
+<span class="tk-kw">const</span> rejected = payload.<span class="tk-fn">filter</span>((row) =&gt; !<span class="tk-fn">valid</span>(row));
+console.<span class="tk-fn">log</span>(points.<span class="tk-fn">map</span>((row) =&gt; <span class="tk-kw">new</span> <span class="tk-type">Date</span>(row.atMs).<span class="tk-fn">toISOString</span>().<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">10</span>)).<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;rejected:&quot;</span>, rejected.length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2024-01-01 2024-01-02
+rejected: 1</code></pre></div>
+<p>Giữ các điểm trong khoảng yêu cầu có hai biên hợp lệ, rồi sắp theo thời gian. Giới hạn ngày cũng bắt được giá trị tính bằng giây vô tình đưa vào trường millisecond. Ứng dụng cần chính sách riêng khi cùng timestamp có nhiều revision hoặc khi thiếu dữ liệu một ngày.</p>
+<p><strong>Lỗi thường gặp</strong> Đổi chỗ <code>low</code> và <code>high</code> khi thấy dữ liệu đảo mà không biết lỗi nằm ở adapter hay upstream.</p>
+<p><strong>Ứng dụng production</strong> Trả lỗi theo timestamp và cặp để tái hiện. Giữ tên đơn vị ở type nội bộ, đồng thời validate input ở runtime.</p>
+<h3 id="vi-du-2-gan-va-huy-chart-trong-component-vue-3">Ví dụ 2: Gắn và hủy chart trong component Vue 3</h3>
+<p>Dùng block này làm <code>App.vue</code> trong app Vue 3 đã cài <code>@amcharts/amcharts5</code>. Đây là fixture tĩnh. Chart hiện dải giữa hai biên tại hai ngày. Khi unmount component, root được dispose.</p>
+<div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup lang=<span class="tk-str">&quot;ts&quot;</span>&gt;
+<span class="tk-kw">import</span> { onMounted, onUnmounted, ref } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+<span class="tk-kw">import</span> * <span class="tk-kw">as</span> am5 <span class="tk-kw">from</span> <span class="tk-str">&quot;@amcharts/amcharts5&quot;</span>;
+<span class="tk-kw">import</span> * <span class="tk-kw">as</span> am5xy <span class="tk-kw">from</span> <span class="tk-str">&quot;@amcharts/amcharts5/xy&quot;</span>;
+
+<span class="tk-kw">const</span> host = ref&lt;<span class="tk-type">HTMLDivElement</span> | <span class="tk-kw">null</span>&gt;(<span class="tk-kw">null</span>);
+<span class="tk-kw">let</span> root: am5.<span class="tk-type">Root</span> | <span class="tk-kw">undefined</span>;
+
+<span class="tk-fn">onMounted</span>(() =&gt; {
+  <span class="tk-kw">if</span> (!host.value) <span class="tk-kw">return</span>;
+  <span class="tk-kw">const</span> chartRoot = am5.<span class="tk-type">Root</span>.<span class="tk-kw">new</span>(host.value);
+  root = chartRoot;
+  <span class="tk-kw">const</span> chart = chartRoot.container.children.<span class="tk-fn">push</span>(am5xy.<span class="tk-type">XYChart</span>.<span class="tk-kw">new</span>(chartRoot, {}));
+  <span class="tk-kw">const</span> xAxis = chart.xAxes.<span class="tk-fn">push</span>(am5xy.<span class="tk-type">DateAxis</span>.<span class="tk-kw">new</span>(chartRoot, {
+    baseInterval: { timeUnit: <span class="tk-str">&quot;day&quot;</span>, count: <span class="tk-num">1</span> },
+    renderer: am5xy.<span class="tk-type">AxisRendererX</span>.<span class="tk-kw">new</span>(chartRoot, {}),
+  }));
+  <span class="tk-kw">const</span> yAxis = chart.yAxes.<span class="tk-fn">push</span>(am5xy.<span class="tk-type">ValueAxis</span>.<span class="tk-kw">new</span>(chartRoot, {
+    renderer: am5xy.<span class="tk-type">AxisRendererY</span>.<span class="tk-kw">new</span>(chartRoot, {}),
+  }));
+  <span class="tk-kw">const</span> band = chart.series.<span class="tk-fn">push</span>(am5xy.<span class="tk-type">LineSeries</span>.<span class="tk-kw">new</span>(chartRoot, {
+    xAxis, yAxis, valueXField: <span class="tk-str">&quot;atMs&quot;</span>, valueYField: <span class="tk-str">&quot;high&quot;</span>, openValueYField: <span class="tk-str">&quot;low&quot;</span>,
+  }));
+  band.fills.template.<span class="tk-fn">setAll</span>({ visible: <span class="tk-kw">true</span>, fillOpacity: <span class="tk-num">0.3</span> });
+  band.data.<span class="tk-fn">setAll</span>([
+    { atMs: <span class="tk-type">Date</span>.<span class="tk-fn">UTC</span>(<span class="tk-num">2024</span>, <span class="tk-num">0</span>, <span class="tk-num">1</span>), low: <span class="tk-num">138</span>, high: <span class="tk-num">145</span> },
+    { atMs: <span class="tk-type">Date</span>.<span class="tk-fn">UTC</span>(<span class="tk-num">2024</span>, <span class="tk-num">0</span>, <span class="tk-num">2</span>), low: <span class="tk-num">140</span>, high: <span class="tk-num">146</span> },
+  ]);
+});
+
+<span class="tk-fn">onUnmounted</span>(() =&gt; root?.<span class="tk-fn">dispose</span>());
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;div ref=<span class="tk-str">&quot;host&quot;</span> style=<span class="tk-str">&quot;width: 100%; height: 300px&quot;</span> /&gt;
+&lt;/template&gt;</code></pre></div>
+<p>Mount tạo host DOM, root sở hữu chart và series, series nhận dữ liệu hai biên. Biến <code>root</code> giữ tham chiếu của instance, không cần tham gia render. Khi thêm dữ liệu động, giữ tham chiếu tới series và gọi <code>series.data.setAll</code> sau khi dữ liệu đã qua parser. Axis labels ở ví dụ dùng định dạng mặc định của chart. <a href="https://docs.amcharts.com/v5/getting-started/root-element/" target="_blank" rel="noopener noreferrer">amCharts 5 Root element</a></p>
+<p><strong>Lỗi thường gặp</strong> Tạo lại root trong mỗi lần nhận dữ liệu. Điều đó làm mất tương tác hiện có và cần dọn root cũ trước khi dùng lại host.</p>
+<p><strong>Ứng dụng production</strong> Để adapter quản lý chart lifecycle, còn view quản lý cặp, thông báo lỗi và hành vi tải dữ liệu.</p>
+<h3 id="vi-du-3-playwright-cho-thong-bao-luu-thanh-cong">Ví dụ 3: Playwright chờ thông báo lưu thành công</h3>
+<p>Chạy block trong file <code>member-organization.spec.ts</code> của một project đã cài <code>@playwright/test</code> và browser. Đây là fixture độc lập có thay đổi UI bất đồng bộ để thử cách assertion chờ trạng thái sau khi bấm. Khi chạy đúng, test pass.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { test, expect } <span class="tk-kw">from</span> <span class="tk-str">&quot;@playwright/test&quot;</span>;
+
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;shows the saved organization name&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;label&gt;Organization name &lt;input value=&quot;Sample A&quot;&gt;&lt;/label&gt;
+    &lt;button type=&quot;button&quot;&gt;Save&lt;/button&gt;
+    &lt;p role=&quot;status&quot;&gt;Ready&lt;/p&gt;
+    &lt;script&gt;
+      document.querySelector(&quot;button&quot;).onclick = () =&gt; {
+        const value = document.querySelector(&quot;input&quot;).value;
+        setTimeout(() =&gt; {
+          document.querySelector(&quot;[role=status]&quot;).textContent = &quot;Saved: &quot; + value;
+        }, 50);
+      };
+    &lt;/script&gt;
+  `</span>);
+
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;textbox&quot;</span>, { name: <span class="tk-str">&quot;Organization name&quot;</span> }).<span class="tk-fn">fill</span>(<span class="tk-str">&quot;Sample B&quot;</span>);
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Save&quot;</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Saved: Sample B&quot;</span>);
+});</code></pre></div>
+<p>Fixture giữ tên lúc bấm rồi đổi nội dung thông báo sau 50 ms. Test xác nhận banner hiển thị đúng tên trong fixture; bước này không có request lưu. <code>click</code> chờ nút sẵn sàng, <code>toHaveText</code> thử lại assertion cho đến khi trạng thái đúng hoặc hết timeout. Trong E2E thật, thêm đọc lại bản ghi sau reload nếu cần xác nhận persistence. <a href="https://playwright.dev/docs/actionability" target="_blank" rel="noopener noreferrer">Playwright Auto-waiting and Assertions</a></p>
+<p><strong>Lỗi thường gặp</strong> Xong <code>click</code> rồi đọc text đúng một lần. Browser có thể đã gửi yêu cầu nhưng UI chưa nhận xong kết quả.</p>
+<p><strong>Ứng dụng production</strong> Tạo bản ghi tổ chức riêng cho mỗi test. Dùng vai trò và accessible name trong locator khi chúng diễn tả đúng thao tác của người dùng.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Lựa chọn trong thiết kế tham chiếu</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Cập nhật dữ liệu vào series hiện có</td><td>Giữ instance và giảm phần khởi tạo</td><td>Phải xác định trạng thái zoom có cần reset theo cặp</td><td>Thay dữ liệu với cùng cấu trúc trục và series</td></tr><tr><td>Dựng lại chart khi đổi cấu trúc</td><td>Cấu hình mới bắt đầu nhất quán</td><td>Cần dispose đúng lúc, có thể mất zoom và tooltip</td><td>Đổi loại chart hoặc cấu trúc trục</td></tr><tr><td>Lưu cấu hình trên trình duyệt theo user và cặp</td><td>Đọc nhanh, phù hợp tùy chọn cục bộ</td><td>Khó đồng bộ giữa thiết bị, cần version hóa format</td><td>Tùy chọn hiển thị chỉ cần trên trình duyệt hiện tại</td></tr><tr><td>Lưu cấu hình qua API theo user và cặp</td><td>Khôi phục trên nhiều thiết bị</td><td>Thêm request, chính sách xử lý xung đột và lỗi lưu</td><td>Tùy chọn cần theo tài khoản</td></tr><tr><td>Thông báo logout qua browser</td><td>Dùng đường tương tác sẵn của người dùng</td><td>Phụ thuộc vào điều kiện browser và cách tích hợp từng RP</td><td>Cổng và các RP hỗ trợ cơ chế front-channel tương ứng</td></tr><tr><td>Thông báo logout trực tiếp tới RP</td><td>Có thể xóa phiên khi RP không mở tab</td><td>Hai phía phải hỗ trợ giao thức và vận hành endpoint</td><td>Kiến trúc có back-channel logout được các bên hỗ trợ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Smart Exchange giải quyết bài toán gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Smart Exchange là SaaS quản lý rủi ro ngoại hối cho công ty và ngân hàng Nhật Bản. Tôi làm frontend và review. Tôi thiết lập cấu trúc frontend ban đầu rồi phát triển các phần như dashboard, tích hợp SSO và test quản lý tổ chức thành viên.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Team có 4 frontend, 5 backend và 2 QC. Lấy một ví dụ dashboard để nói người dùng chọn cặp, thấy dải dự báo và có thiết lập được nhớ theo cặp. <strong>Bẫy follow-up.</strong> Nếu interviewer hỏi kỹ thuật phòng hộ hay tính biên forecast, nói phần dữ liệu bạn đưa lên UI và phạm vi hiểu biết nghiệp vụ có thể xác nhận [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Vì sao dùng Vue 3 với TypeScript?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đã dùng Vue 3 và TypeScript ở Smart Exchange. Khi giải thích một thiết kế như vậy, tôi sẽ dùng Vue để tổ chức view và logic phản ứng theo cặp tiền, còn TypeScript làm rõ kiểu dữ liệu mà API adapter, cấu hình và chart trao đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham chiếu, composable điều phối dữ liệu và chart component nhận mảng điểm đã chuẩn hóa. TypeScript giúp buộc consumer dùng đúng trường như <code>atMs</code>, nhưng parser runtime cần kiểm response. <strong>Bẫy follow-up.</strong> Lý do thực tế của quyết định Vue và TypeScript còn tùy ràng buộc lúc đó. Chuẩn bị điều bạn trực tiếp đề xuất [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">SSO hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi app cần xác thực, nó chuyển người dùng sang cổng đăng nhập. Nếu phiên ở cổng còn hiệu lực và chính sách cho phép, người dùng có thể quay về app mà không nhập lại mật khẩu. Ở Smart Exchange, tôi làm phần tích hợp cổng trên frontend.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham chiếu OIDC, cổng xác thực người dùng, app nhận thông tin định danh theo giao thức rồi quản lý phiên của app. Việc app nào dùng được còn phụ thuộc quyền và phiên của app đó. <strong>Bẫy follow-up.</strong> Nếu được hỏi dùng OIDC, SAML hay nhà cung cấp nào, trả lời theo contract thật mà bạn đã làm việc cùng [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">TOTP khác HOTP thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">totp</span><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>HOTP dùng bộ đếm sự kiện. TOTP dùng cùng phép tính HOTP với bộ đếm suy ra từ thời gian, nên thiết bị và hệ xác minh phải đồng thuận về bước thời gian. Hai cách đều dùng secret chia sẻ với phía xác minh.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>RFC 6238 dùng thời gian để suy ra bộ đếm cho HOTP. Phía xác minh chọn cửa sổ chấp nhận phù hợp với độ lệch thời gian và chính sách bảo mật, đồng thời từ chối dùng lại OTP đã xác minh thành công. <strong>Bẫy follow-up.</strong> Sang bước thời gian mới, bộ đếm đổi và thiết bị tính lại mã. Reset là thay hoặc ghi danh lại yếu tố theo luồng quản lý tài khoản.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Playwright dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Playwright giúp tôi chạy thao tác trên browser như người dùng thật. Ở Smart Exchange, tôi viết E2E cho quản lý tổ chức thành viên. Với một test lưu, tôi sẽ bấm qua UI và kiểm kết quả người dùng thực sự thấy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Locator tìm phần tử và action chờ điều kiện tương tác phù hợp. Assertion web-first thử lại điều kiện kết quả. <strong>Bẫy follow-up.</strong> Browser context mới giúp tách cookie hoặc local storage, nhưng test vẫn có thể đụng cùng bản ghi trên server. Chuẩn bị fixture và cleanup phù hợp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Bạn vẽ forecast band bằng amCharts 5 như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">amcharts5</span><span class="chip chip-sm">chart-settings</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Trong thiết kế tham chiếu, mỗi điểm có thời gian, biên trên và biên dưới. Tôi đưa thời gian vào DateAxis rồi dùng hai trường Y của series để tô phần giữa hai biên. Tooltip hiển thị cặp, mốc thời gian và giá trị theo cùng đơn vị.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với amCharts 5, tạo <code>LineSeries</code> cùng <code>valueYField</code> và <code>openValueYField</code>, bật fill, cấp dữ liệu có trật tự thời gian. Tách forecast khỏi dữ liệu quan sát bằng nhãn và cách trình bày. <strong>Bẫy follow-up.</strong> Khi nguồn thiếu một mốc, xác nhận có được nối qua khoảng trống theo yêu cầu nghiệp vụ hay không. Nếu interviewer hỏi ý nghĩa thống kê của dải, hãy yêu cầu định nghĩa biên của chính nguồn dự báo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Bạn lưu thiết lập riêng cho mỗi cặp tiền thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">chart-settings</span><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đã làm phần lưu cấu hình theo cặp ở Smart Exchange. Trong thiết kế tham chiếu, tôi sẽ dùng ID cặp theo đúng chiều, rồi thêm user và dashboard nếu các phạm vi đó cần độc lập. Quay lại cặp cũ thì đọc đúng cấu hình của cặp đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Định nghĩa schema cấu hình có version và mặc định khi chưa có dữ liệu. Khi đọc hoặc ghi bất đồng bộ, gắn thao tác với khóa lấy lúc bắt đầu. <strong>Bẫy follow-up.</strong> Nếu user đổi cặp khi request cũ đang về, response phải đi vào cache của khóa cũ hoặc bị bỏ, tùy thiết kế, để chart hiện tại không bị đổi cấu hình. Nếu hai lượt đọc có cùng khóa, dùng thứ tự lượt tải hoặc version dữ liệu để tránh ghi đè bằng response cũ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Coordinated logout có một ứng dụng báo timeout thì UI nói gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ phân biệt ứng dụng hiện tại đã kết thúc phiên với trạng thái ở các ứng dụng khác. Nếu hệ thống chưa xác nhận được toàn bộ, UI chỉ nên nói điều đã biết và hướng dẫn xử lý phần chưa xác nhận theo contract của cổng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong thiết kế tham chiếu, local logout có thể hoàn tất trước. Trạng thái logout ở cổng và các RP cần lấy từ cơ chế mà hệ thống thực sự cung cấp. Mô hình có kết quả theo app dùng được khi cổng có thông tin đó. <strong>Bẫy follow-up.</strong> Nếu callback chỉ báo người dùng đã quay lại app, xem đặc tả và contract trước khi diễn giải callback đó thành trạng thái của các phiên khác.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Người dùng mất điện thoại, bạn tích hợp luồng reset TOTP ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">totp</span><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ theo luồng khôi phục đã được đội xác thực phê duyệt. UI cần phân biệt chờ xác minh danh tính, đang đăng ký thiết bị mới và đã hoàn tất. Tôi hiển thị thành công khi dịch vụ xác nhận yếu tố mới được kích hoạt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thiết kế tham chiếu có bước xác minh khôi phục tại cổng, sau đó người dùng enroll yếu tố mới và trình mã đầu tiên để xác nhận. Việc vô hiệu hóa yếu tố cũ và xử lý các phiên thuộc phía xác thực. <strong>Bẫy follow-up.</strong> Nếu dịch vụ đổi mật khẩu và reset TOTP cho kết quả khác nhau, mỗi luồng cần phản hồi xác nhận riêng. CV ghi phần tích hợp portal, còn chính sách cụ thể cần xác nhận.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Vì sao test sửa tổ chức thành viên pass khi chạy riêng nhưng fail khi chạy song song?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm hai test có đang sửa chung một tổ chức hay không. Mỗi browser context có cookie riêng, nhưng hai test vẫn có thể ghi cùng một ID trên backend. Tôi sẽ tạo dữ liệu riêng và dùng assertion chờ kết quả sau lưu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So trace và log theo ID bản ghi. Nếu test B đổi tên sau khi test A lưu, lỗi sẽ lộ khi A đọc lại dù A không có vấn đề ở thao tác bấm. <strong>Bẫy follow-up.</strong> Nếu hai test sửa những bản ghi riêng mà vẫn fail, kiểm dữ liệu global dùng trong tìm kiếm, thứ tự kết quả và điều kiện cleanup.</p>
+<p><strong>Khung STAR cho E2E quản lý tổ chức thành viên.</strong> <strong>S</strong> Tác vụ hoặc quy tắc quản lý tổ chức cần bảo vệ [điền chi tiết thực tế]. <strong>T</strong> Tôi viết test E2E Playwright cho luồng này. <strong>A</strong> Dữ liệu setup, thao tác browser và assertion tôi thực sự viết [điền chi tiết thực tế]. <strong>R</strong> Hành vi test đã xác nhận [điền chi tiết thực tế].</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Bạn kể quyết định frontend ban đầu ở Smart Exchange theo STAR thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ chọn một quyết định trong cấu trúc frontend ban đầu mà tôi trực tiếp tham gia. Tôi muốn nói rõ vấn đề lúc đó, lựa chọn của tôi và một kết quả có thể kiểm bằng cách dùng hoặc bảo trì một feature cụ thể.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><strong>S</strong> Yêu cầu và ràng buộc frontend ban đầu [điền chi tiết thực tế]. <strong>T</strong> Phạm vi tôi phụ trách trong cấu trúc hoặc quyết định thư viện [điền chi tiết thực tế]. <strong>A</strong> So các lựa chọn thực sự cân nhắc và nêu cách triển khai [điền chi tiết thực tế]. <strong>R</strong> Hành vi hoặc kết quả có thể xác nhận [điền chi tiết thực tế]. <strong>Bẫy follow-up.</strong> Khi interviewer chuyển sang kiến trúc backend hoặc giao thức phía cổng, hãy nêu phần bạn biết từ integration và xin nói tiếp bằng thiết kế tham chiếu nếu họ muốn.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Trục thời gian đưa dự báo tháng 1/2024 về năm 1970</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">rendering</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">amcharts5</span><span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một API trả Unix time dạng giây, còn chart adapter cung cấp timestamp millisecond cho trục ngày.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tooltip hiển thị một ngày của năm 1970 dù bản ghi là đầu năm 2024.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Adapter chép trực tiếp số giây vào trường mong đợi millisecond. Kiểu TypeScript <code>number</code> chấp nhận cả hai đơn vị.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block với <code>1704067200</code> giây và in ngày UTC. Bản sau phải ra <code>2024-01-01</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So payload API với dữ liệu sau adapter. Dùng UTC để cô lập lỗi đơn vị khỏi khác biệt timezone.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js cho adapter, Network panel để kiểm payload, tooltip hoặc dữ liệu series để kiểm điểm sau khi ánh xạ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi giây sang millisecond tại adapter. Truyền giá trị đã đổi tới series.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> apiPoint = { atSeconds: <span class="tk-num">1704067200</span>, low: <span class="tk-num">138</span>, high: <span class="tk-num">145</span> };
+<span class="tk-kw">const</span> point = { atMs: apiPoint.atSeconds, low: apiPoint.low, high: apiPoint.high };
+console.<span class="tk-fn">log</span>(<span class="tk-kw">new</span> <span class="tk-type">Date</span>(point.atMs).<span class="tk-fn">toISOString</span>().<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">10</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1970-01-20</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> apiPoint = { atSeconds: <span class="tk-num">1704067200</span>, low: <span class="tk-num">138</span>, high: <span class="tk-num">145</span> };
+<span class="tk-kw">const</span> point = { atMs: apiPoint.atSeconds * <span class="tk-num">1000</span>, low: apiPoint.low, high: apiPoint.high };
+console.<span class="tk-fn">log</span>(<span class="tk-kw">new</span> <span class="tk-type">Date</span>(point.atMs).<span class="tk-fn">toISOString</span>().<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">10</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2024-01-01</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Một adapter duy nhất làm phép đổi dễ test. Dịch vụ cần khai báo rõ đơn vị. Suy luận đơn vị bằng số chữ số khó bảo trì khi dữ liệu lịch sử hoặc fixture khác phạm vi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm mốc UTC đã biết, giá trị bất hợp lệ và giới hạn khoảng ngày theo contract của dashboard.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm số timestamp ở API và điểm đưa vào series. Trong ví dụ này API trả giây, trục đọc millisecond nên ngày rơi về 1970. Tôi chuẩn hóa tại adapter rồi kiểm một mốc UTC đã biết.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Cặp tiền đảo chiều vô tình dùng chung cấu hình</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">chart-settings</span><span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Dashboard hỗ trợ cả <code>USD/JPY</code> và <code>JPY/USD</code>. Hai cặp cần ghi nhớ khoảng thời gian độc lập.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lưu “1 day” cho <code>JPY/USD</code> ghi đè “1 month” đã lưu cho <code>USD/JPY</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hàm khóa sắp xếp tên hai đồng tiền trước khi nối. Chiều base/quote bị mất.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu cấu hình cho hai chiều rồi đọc theo cả hai khóa. Bản đúng trả hai khoảng khác nhau.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>In ID cặp và khóa phát sinh ở cả hai đường đọc/ghi, trước và sau khi lưu.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js với map fixture. Trong browser có thể xem payload API hoặc khóa Web Storage tùy nơi lưu.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ thứ tự base rồi quote trong khóa. Trong sản phẩm ưu tiên ID cặp chuẩn từ nguồn dữ liệu nếu đã có.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> settings = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> key = (base, quote) =&gt; [base, quote].<span class="tk-fn">sort</span>().<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>);
+settings.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>), <span class="tk-str">&quot;1 month&quot;</span>);
+settings.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;JPY&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>), <span class="tk-str">&quot;1 day&quot;</span>);
+console.<span class="tk-fn">log</span>(settings.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>)), settings.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;JPY&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 day 1 day</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> settings = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> key = (base, quote) =&gt; [base, quote].<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>);
+settings.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>), <span class="tk-str">&quot;1 month&quot;</span>);
+settings.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;JPY&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>), <span class="tk-str">&quot;1 day&quot;</span>);
+console.<span class="tk-fn">log</span>(settings.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>)), settings.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(<span class="tk-str">&quot;JPY&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 month 1 day</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khóa theo chiều bảo toàn cấu hình độc lập. Nếu cần đổi cấu trúc khóa đã lưu, lập cách đọc dữ liệu cũ. Một giá trị từng ghi đè cho hai chiều cần quy tắc nghiệp vụ khi phục hồi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Dùng test có hai chiều trong cùng phiên và tải lại. Xác nhận cả tiêu đề, khóa lưu và dữ liệu chart cùng một cặp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm khóa sinh ra cho hai chiều. Khi sắp xếp hai đồng tiền, hai cặp tạo cùng một khóa. Tôi giữ thứ tự base và quote rồi thử lưu hai khoảng khác nhau.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Dashboard báo đăng xuất toàn bộ khi cổng vẫn đang xử lý</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">sso</span><span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một contract giả định báo phiên cục bộ đã kết thúc và cổng đang xử lý coordinated logout.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>UI hiện “Signed out everywhere” dù trạng thái phối hợp vẫn là <code>pending</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>View lấy cờ thành công ở app hiện tại như kết quả chung của toàn bộ quy trình.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với ba kịch bản trả từ service giả: cục bộ chưa xong, cục bộ xong nhưng cổng đang xử lý và xác nhận toàn bộ hoàn tất.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So message hiển thị với từng trạng thái trong hợp đồng của cổng. Xác định ai chịu trách nhiệm cung cấp trạng thái hoàn tất.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js cho logic hiển thị và stub phản hồi trong test frontend. Khi cần log để đối chiếu, dùng mã thao tác và trạng thái do cổng báo.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ báo hoàn tất toàn bộ khi cả local status và trạng thái phối hợp đã được xác nhận.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">message</span>(status) {
+  <span class="tk-kw">if</span> (!status.localDone) <span class="tk-kw">return</span> <span class="tk-str">&quot;Signing out&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;Signed out everywhere&quot;</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> status <span class="tk-kw">of</span> [
+  { localDone: <span class="tk-kw">false</span>, coordination: <span class="tk-str">&quot;pending&quot;</span> },
+  { localDone: <span class="tk-kw">true</span>, coordination: <span class="tk-str">&quot;pending&quot;</span> },
+  { localDone: <span class="tk-kw">true</span>, coordination: <span class="tk-str">&quot;complete&quot;</span> },
+]) console.<span class="tk-fn">log</span>(<span class="tk-fn">message</span>(status));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Signing out
+Signed out everywhere
+Signed out everywhere</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">message</span>(status) {
+  <span class="tk-kw">if</span> (!status.localDone) <span class="tk-kw">return</span> <span class="tk-str">&quot;Signing out&quot;</span>;
+  <span class="tk-kw">if</span> (status.coordination === <span class="tk-str">&quot;complete&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;Signed out everywhere&quot;</span>;
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;Signed out here. Checking other apps.&quot;</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> status <span class="tk-kw">of</span> [
+  { localDone: <span class="tk-kw">false</span>, coordination: <span class="tk-str">&quot;pending&quot;</span> },
+  { localDone: <span class="tk-kw">true</span>, coordination: <span class="tk-str">&quot;pending&quot;</span> },
+  { localDone: <span class="tk-kw">true</span>, coordination: <span class="tk-str">&quot;complete&quot;</span> },
+]) console.<span class="tk-fn">log</span>(<span class="tk-fn">message</span>(status));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Signing out
+Signed out here. Checking other apps.
+Signed out everywhere</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>UI diễn đạt chính xác hơn nhưng cần trạng thái mà backend thực sự cung cấp. Nếu cổng chỉ báo cục bộ, thông báo chỉ nên xác nhận phần cục bộ. Thiết kế thật cần thêm xử lý timeout hoặc thất bại theo contract.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm màn hình với phản hồi thành công toàn bộ và phản hồi đang xử lý. Kiểm thêm luồng lỗi nếu contract có trạng thái tương ứng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đọc trạng thái mà cổng trả về trước khi chọn thông báo. Nếu chỉ xác nhận app này đã logout, tôi sẽ báo đúng phạm vi đó. Khi cổng xác nhận phần phối hợp xong, UI mới hiển thị kết quả toàn bộ.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Hai Playwright worker giẫm lên tên tổ chức của nhau</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">testing</span>
+              <span class="badge badge-project">Smart Exchange</span>
+              <span class="chip chip-sm">playwright</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai test sửa tên tổ chức qua browser context khác nhau. Fixture cấp cùng ID tổ chức cho cả hai.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau khi test B lưu, test A đọc lại thấy tên do B đặt. Chạy A độc lập thì pass.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Context chỉ cô lập trạng thái browser. Cả hai test vẫn cập nhật một bản ghi trong cùng backend test.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy fixture Node theo thứ tự A lưu, B lưu, A đọc. Lịch này mô phỏng một thứ tự xảy ra khi hai worker chạy song song.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So ID tương ứng trong request lưu và request đọc lại của hai test. Xác nhận lỗi do cùng bản ghi trước khi tăng timeout.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js để cố định thứ tự. Playwright Trace Viewer để đối chiếu thao tác và request. Dùng log ID của fixture kiểm thử khi truy dấu.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cấp bản ghi riêng cho mỗi test. Trong fixture nhỏ, mỗi test có ID khác theo tên.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> organizations = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> fixtureId = () =&gt; <span class="tk-str">&quot;shared-org&quot;</span>;
+<span class="tk-kw">const</span> idA = <span class="tk-fn">fixtureId</span>(<span class="tk-str">&quot;test-a&quot;</span>);
+<span class="tk-kw">const</span> idB = <span class="tk-fn">fixtureId</span>(<span class="tk-str">&quot;test-b&quot;</span>);
+
+organizations.<span class="tk-kw">set</span>(idA, <span class="tk-str">&quot;Finance A&quot;</span>);
+organizations.<span class="tk-kw">set</span>(idB, <span class="tk-str">&quot;Finance B&quot;</span>);
+console.<span class="tk-fn">log</span>(organizations.<span class="tk-kw">get</span>(idA) === <span class="tk-str">&quot;Finance A&quot;</span>, organizations.<span class="tk-kw">get</span>(idB));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false Finance B</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> organizations = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> fixtureId = (testId) =&gt; testId + <span class="tk-str">&quot;-org&quot;</span>;
+<span class="tk-kw">const</span> idA = <span class="tk-fn">fixtureId</span>(<span class="tk-str">&quot;test-a&quot;</span>);
+<span class="tk-kw">const</span> idB = <span class="tk-fn">fixtureId</span>(<span class="tk-str">&quot;test-b&quot;</span>);
+
+organizations.<span class="tk-kw">set</span>(idA, <span class="tk-str">&quot;Finance A&quot;</span>);
+organizations.<span class="tk-kw">set</span>(idB, <span class="tk-str">&quot;Finance B&quot;</span>);
+console.<span class="tk-fn">log</span>(organizations.<span class="tk-kw">get</span>(idA) === <span class="tk-str">&quot;Finance A&quot;</span>, organizations.<span class="tk-kw">get</span>(idB));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true Finance B</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tạo dữ liệu riêng tăng chi phí chuẩn bị và dọn. Test chạy đồng thời qua nhiều job cần ID riêng giữa cả các lượt chạy hoặc backend test tách biệt.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy các kịch bản ghi với ít nhất hai worker và kiểm lại sau reload. Cleanup theo ID bản ghi của chính fixture.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so ID tổ chức trong trace của hai worker. Hai cookie riêng vẫn có thể gọi API sửa cùng một ID. Tôi cấp dữ liệu riêng rồi kiểm cả trạng thái sau lưu lẫn kết quả sau reload.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Vue 3</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Phát triển frontend Vue 3.</td><td>Có minh chứng dự án</td><td>Kể ranh giới giữa view dashboard và logic dữ liệu mình đã làm.</td></tr><tr><td>TypeScript</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Phát triển frontend bằng Vue 3 và TypeScript.</td><td>Có minh chứng dự án</td><td>Nêu một contract hoặc kiểu dữ liệu đã dùng nếu nhớ chính xác.</td></tr><tr><td>amCharts 5</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Xây dashboard amCharts có forecast bands và thiết lập theo cặp.</td><td>Có minh chứng dự án</td><td>Giải thích data flow và tương tác của người dùng.</td></tr><tr><td>SSO, Password Management, Coordinated Logout</td><td>Experience</td><td>Smart Exchange</td><td>Tích hợp cổng SSO, gồm quản lý mật khẩu và coordinated logout.</td><td>Có minh chứng dự án</td><td>Mô tả từ thao tác ở app đến phản hồi cổng mà UI cần xử lý.</td></tr><tr><td>TOTP Reset</td><td>Experience</td><td>Smart Exchange</td><td>Tích hợp TOTP reset qua cổng.</td><td>Có minh chứng dự án</td><td>Trình bày phần frontend, dùng RFC như kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Playwright</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Viết E2E quản lý tổ chức thành viên.</td><td>Có minh chứng dự án</td><td>Nêu một test thật, dữ liệu setup và assertion.</td></tr><tr><td>Frontend Architecture</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Đề xuất và triển khai cấu trúc frontend, gồm quyết định kỹ thuật và thư viện.</td><td>Có minh chứng dự án</td><td>Kể một quyết định đã tham gia với trade-off thật.</td></tr><tr><td>Forecast bands, saved settings per currency pair</td><td>Experience</td><td>Smart Exchange</td><td>Dashboard AI-vote forecast bands và cấu hình lưu theo cặp tiền.</td><td>Có minh chứng dự án</td><td>Chuẩn bị định nghĩa band, thao tác cấu hình và cách quan sát kết quả.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is your role on Smart Exchange?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vai trò của bạn ở Smart Exchange là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>I work as a frontend developer and reviewer. I set up the initial frontend structure and worked on dashboards, SSO integration, and end-to-end tests.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi là frontend developer và reviewer. Tôi thiết lập cấu trúc frontend ban đầu và làm dashboard, tích hợp SSO và test end to end.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>initial /ɪˈnɪʃəl/ ban đầu, structure /ˈstrʌktʃɚ/ cấu trúc</p></div><div class="en-field"><strong>Grammar:</strong> <p>Dùng hiện tại đơn với <code>I work</code> để nói vai trò hiện tại và quá khứ đơn với <code>I set up</code> để kể việc đã làm.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How would you draw a forecast band on a chart?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ vẽ dải dự báo trên biểu đồ thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use a lower value and an upper value for each time point. The chart would fill the area between the two values over time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng biên dưới và biên trên cho mỗi mốc thời gian. Biểu đồ sẽ tô vùng giữa hai biên theo thời gian.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>lower /ˈloʊɚ/ thấp hơn, upper /ˈʌpɚ/ phía trên</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Between</code> trong <code>between the two values</code> chỉ vị trí nằm giữa hai biên.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why would you save chart settings for each currency pair?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn lưu thiết lập chart cho từng cặp tiền?</p></div><div class="en-field"><strong>Answer:</strong> <p>Users may want a different view for each pair. When they return to a pair, the dashboard can load the settings for that pair.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Người dùng có thể muốn chế độ xem khác nhau cho mỗi cặp. Khi quay lại một cặp, dashboard có thể nạp đúng cấu hình của cặp đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>currency /ˈkɝənsi/ tiền tệ, setting /ˈsɛtɪŋ/ thiết lập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> diễn tả một khả năng.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What did you integrate with the sign-on portal?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đã tích hợp những phần nào với cổng đăng nhập?</p></div><div class="en-field"><strong>Answer:</strong> <p>I integrated the single sign-on portal. My work included password management, coordinated logout, and TOTP reset.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi tích hợp cổng đăng nhập một lần. Công việc gồm quản lý mật khẩu, đăng xuất phối hợp và reset TOTP.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>password /ˈpæsˌwɝd/ mật khẩu, logout /ˈlɔɡˌaʊt/ đăng xuất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Included + danh sách</code> dùng để nêu các phần việc trong quá khứ.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">When would you show a successful TOTP reset?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn sẽ hiển thị reset TOTP thành công?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would show success after the service confirms the new factor is active. Before that, I would show the current step.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ báo thành công sau khi dịch vụ xác nhận yếu tố mới đã được kích hoạt. Trước đó, tôi sẽ hiện bước hiện tại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>confirm /kənˈfɝm/ xác nhận, factor /ˈfæktɚ/ yếu tố</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After + mệnh đề</code> đặt điều kiện thời điểm cho thông báo thành công.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you test an organization update in Playwright?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ test việc cập nhật tổ chức bằng Playwright thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would give the test its own organization. Then I would edit it in the browser and check that the new value is still there after a reload.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ cấp cho test một tổ chức riêng. Sau đó tôi sửa trên trình duyệt và kiểm giá trị mới vẫn còn sau khi tải lại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>organization /ˌɔrɡənəˈzeɪʃən/ tổ chức, reload /ˌriˈloʊd/ tải lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its own + danh từ</code> nhấn mạnh dữ liệu của riêng test đó.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">What would you check if a chart showed dates from 1970?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm gì nếu chart hiện ngày của năm 1970?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the time unit in the API response. If the API sends seconds and the chart expects milliseconds, I would convert the value in the adapter.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm đơn vị thời gian trong response API. Nếu API gửi giây còn chart mong đợi millisecond, tôi sẽ đổi giá trị ở adapter.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>unit /ˈjunɪt/ đơn vị, millisecond /ˈmɪləˌsɛkənd/ mili giây</p></div><div class="en-field"><strong>Grammar:</strong> <p>Trong giả định nêu cách xử lý, <code>I would check</code> giới thiệu hành động. Mệnh đề <code>If the API sends ...</code> chỉ điều kiện cụ thể cần xác minh.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Smart Exchange là SaaS quản lý rủi ro ngoại hối. Phần việc có căn cứ là cấu trúc frontend, dashboard, portal SSO và Playwright E2E quản lý tổ chức thành viên.</li><li>Mỗi cặp tiền có chiều base/quote. Forecast band có hai biên theo thời gian. Nêu ý nghĩa xác suất chỉ khi nguồn xác nhận.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Vue mount host trước khi tạo amCharts root. Adapter chuẩn hóa timestamp và biên. Dispose khi component rời vòng đời.</li><li>Phân biệt phiên app và phiên cổng. Đọc trạng thái của cả luồng trước khi báo coordinated logout hoặc TOTP reset đã hoàn tất.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đưa Unix seconds vào DateAxis nhận millisecond, sắp xếp hai đồng tiền khi tạo khóa theo cặp.</li><li>Cho rằng Playwright click xong đồng nghĩa dữ liệu đã lưu, hoặc context riêng sẽ tự tạo dữ liệu server riêng.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm đổi cặp hai chiều, giữ đúng nhãn, biên và cấu hình. Kiểm lần mount lại để xác nhận chart được dọn.</li><li>Làm fixture E2E theo test và kiểm cả trạng thái sau reload. Tách mô tả giao thức tham chiếu khỏi contract SSO thực tế khi trình bày.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Currency pair, forecast band, DateAxis, Vue lifecycle, coordinated logout, TOTP enrollment, web-first assertion.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu người dùng tải lại dashboard đúng lúc vừa đổi cặp và lưu cấu hình, điều kiện nào để hai lần ghi không giẫm nhau?</li><li>Chuẩn bị các dữ kiện thật:<ul><li>Một quyết định Vue 3/TypeScript hoặc cấu trúc frontend ban đầu mà bạn trực tiếp đề xuất [điền chi tiết thực tế].</li><li>Đơn vị dữ liệu, cách diễn giải AI-vote forecast band, thiết lập được lưu và nơi lưu thực tế [điền chi tiết thực tế].</li><li>Contract portal, thao tác password management, phạm vi coordinated logout và các trạng thái TOTP reset đã tích hợp [điền chi tiết thực tế].</li><li>Một kịch bản Playwright cho tổ chức thành viên, dữ liệu khởi tạo, assertion và cách xử lý lỗi đã gặp [điền chi tiết thực tế].</li></ul></li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 11.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="11.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 11: Project Interview &amp; System Design</span>
+              <span data-part-progress-text="11">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="11" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/11-project-system-design/02-pim.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">11.2 — Project Interview: PIM</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">11.4 — Project Interview: DNA Explorer</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

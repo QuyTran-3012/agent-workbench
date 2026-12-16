@@ -59,12 +59,12 @@ Giả sử người dùng mở kênh A, chuyển sang B rồi rời màn hình. 
 | Bước | React hoặc ứng dụng làm gì | Hệ quả |
 |---|---|---|
 | 1. Render A | Hàm component đọc `channelId = "A"` và tạo setup của render A | Chưa đăng ký nguồn ngoài trong lúc tính JSX |
-| 2. Commit A | React áp dụng kết quả render rồi chạy setup theo lịch Effect | Kết nối A giữ callback của lượt A |
+| 2. Sau commit A | React chạy setup theo lịch của `useEffect` | Kết nối A giữ callback của lượt A |
 | 3. Setter chọn B | React xếp update và tính snapshot mới khi render | Handler đang chạy vẫn thấy snapshot lúc nó được tạo |
-| 4. Commit B | React đã xác định dependency đổi bằng `Object.is`, rồi chạy cleanup A trước setup B | Cleanup đọc đúng ID và tài nguyên mà setup A đã giữ |
+| 4. Sau commit B | Vì dependency đã đổi theo `Object.is`, React chạy cleanup A trước setup B theo lịch của `useEffect` | Cleanup đọc đúng ID và tài nguyên mà setup A đã giữ |
 | 5. Unmount | React chạy cleanup của lượt đồng bộ B | Kết nối B kết thúc |
 
-Với mỗi ô state, `setCount(7)` là một yêu cầu thay giá trị bằng 7. `setCount(c => c + 1)` biểu diễn phép chuyển từ giá trị đang chờ. Ví dụ, bắt đầu từ 0, thay bằng 5 rồi cộng 1 cho kết quả 6. Updater phải thuần. React có thể gọi kiểm tra thêm trong development và bỏ kết quả của một lần gọi. React cũng có thể bỏ qua cập nhật con khi state mới giống state cũ theo `Object.is`. [React, Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates), [React, useState](https://react.dev/reference/react/useState)
+Với mỗi ô state, `setCount(7)` là một yêu cầu thay giá trị bằng 7. `setCount(c => c + 1)` biểu diễn phép chuyển từ giá trị đang chờ. Ví dụ, bắt đầu từ 0, thay bằng 5 rồi cộng 1 cho kết quả 6. Updater phải thuần. React có thể gọi kiểm tra thêm trong development và bỏ kết quả của một lần gọi. Nếu state mới bằng state cũ theo `Object.is`, React có thể bỏ qua render lại component và các con của nó. Trong một số trường hợp, React vẫn gọi component trước khi bỏ qua các con. [React, Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates), [React, useState](https://react.dev/reference/react/useState)
 
 Bỏ đối số dependency thì Effect chạy lại sau mỗi commit mà component render. Dùng `[]` thì React không có giá trị nào để so khi component cập nhật. Dùng `[channelId, intervalMs]` thì từng phần tử được so với lượt trước bằng `Object.is`. Danh sách có số phần tử cố định, viết inline. Cleanup có thể chạy dù DOM của component vẫn còn, vì nó kết thúc một lượt đồng bộ.
 
@@ -212,7 +212,7 @@ Lúc chưa tắt chuông, event in `play sound`. Sau khi tắt, cùng listener g
 ### Q: useEffect và useLayoutEffect khác nhau thế nào?
 > type: fundamental | difficulty: middle | priority: P0 | skills: react | project: -
 
-**Ngắn:** Cả hai chạy với dữ liệu của một lượt đã commit. Tôi dùng layout Effect nếu phải đo DOM và sửa vị trí trước khi browser vẽ. Với timer hay socket, tôi dùng Effect thường để tránh chặn paint bằng công việc đó.
+**Ngắn:** Layout Effect chạy trong commit, sau khi DOM liên quan đã được cập nhật và trước khi browser vẽ. Tôi dùng nó nếu phải đo DOM và sửa vị trí ngay. Với timer hay socket, tôi dùng Effect thường chạy sau commit.
 
 **Sâu:** Layout Effect và cập nhật state đồng bộ phát sinh từ nó có thể chặn browser repaint. Effect thường có lịch linh hoạt hơn tùy nguyên nhân cập nhật. **Bẫy follow-up.** Server render không có layout của browser để đo. Một cuộc đo cần thực hiện sau khi component chạy ở client.
 
@@ -478,7 +478,7 @@ Cờ chặn ghi sau cleanup nhưng tác vụ cũ vẫn tiêu tốn tài nguyên.
 Kiểm thứ tự phản hồi đảo ngược, unmount trước khi response về, và xử lý lỗi theo đúng lượt request.
 
 #### Interview Answer
-Tôi ép B về trước A để lỗi xuất hiện ổn định. Khi chuyển danh mục, cleanup đánh dấu lượt A đã hết hiệu lực. Tôi kiểm tra cờ ngay trước setter để response đến sau không ghi đè B.
+Trong ví dụ này, tôi sẽ ép B về trước A để lỗi xuất hiện ổn định. Khi chuyển danh mục, cleanup đánh dấu lượt A đã hết hiệu lực. Tôi sẽ kiểm tra cờ ngay trước setter để response đến sau cleanup không ghi đè B.
 
 ### Case: Số lượng chỉ nhảy lên khi một nút khác làm component render
 > group: state | tech: react | priority: P0 | project: -

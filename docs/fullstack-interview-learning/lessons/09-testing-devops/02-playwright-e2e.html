@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9.2 Playwright E2E, Auto-waiting và Flaky Test — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="9.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson is-current" data-lesson-link="9.2" aria-current="page"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson" data-lesson-link="10.4"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 9: Testing &amp; DevOps</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 9.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 9.2</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="9.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Playwright E2E, Auto-waiting và Flaky Test</h1>
+      <div class="lesson-summary"><p>Khi một test Playwright đỏ trên CI nhưng xanh ở máy cá nhân, bạn cần phân biệt phần tử chưa thao tác được, kết quả chưa xuất hiện và dữ liệu bị test khác sửa. Bài này tập trung vào các dấu hiệu dùng để phân biệt ba nguyên nhân đó. CV ghi việc viết Playwright E2E cho quản lý tổ chức thành viên ở Smart Exchange. Bạn có thể kể phạm vi công việc đó rồi dùng các fixture trong bài để giải thích cơ chế.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn được một hành trình cần E2E và xác định điểm kiểm kết quả cuối của hành trình.</li><li>Viết locator theo role và accessible name, rồi thu hẹp đúng phạm vi khi có nhiều phần tử trùng tên.</li><li>Phân biệt thời điểm click đủ điều kiện với thời điểm assertion về kết quả có thể pass.</li><li>Tạo context từ <code>storageState</code> và giải thích vì sao test dùng cùng tài khoản vẫn có thể đụng dữ liệu.</li><li>Đọc trace để tìm lỗi locator, lỗi chờ sự kiện và lỗi từ response của ứng dụng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=playwright" class="chip chip-link">Playwright</a><a href="../../cv-skill-mapping.html?skill=e2e-testing" class="chip chip-link">E2E Testing</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="chip chip-link">9.1 Testing Strategy, Unit, Integration và Jest</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-end-to-end-test"><td>end-to-end test</td><td>/ˌɛnd tə ˈɛnd tɛst/</td><td>kiểm thử đầu cuối</td><td>Kiểm một hành trình qua các thành phần thật trong phạm vi đã chọn</td></tr><tr id="term-locator"><td>locator</td><td>/ˈloʊˌkeɪtɚ/</td><td>bộ định vị</td><td>Truy vấn có thể phân giải lại phần tử tại lúc thao tác</td></tr><tr id="term-accessible-name"><td>accessible name</td><td>/əkˈsɛsəbəl neɪm/</td><td>tên truy cập</td><td>Tên phần tử trong mô hình accessibility, dùng cùng role</td></tr><tr id="term-strictness"><td>strictness</td><td>/ˈstrɪktnəs/</td><td>yêu cầu khớp duy nhất</td><td>Thao tác cần một đích sẽ báo lỗi khi locator khớp nhiều</td></tr><tr id="term-actionability"><td>actionability</td><td>/ˌækʃənəˈbɪləti/</td><td>điều kiện thao tác</td><td>Tập kiểm tra áp dụng cho từng loại action</td></tr><tr id="term-assertion"><td>assertion</td><td>/əˈsɝʃən/</td><td>phép xác nhận</td><td>Matcher kiểu web-first kiểm lại cho đến khi đạt hoặc hết hạn</td></tr><tr id="term-browser-context"><td>browser context</td><td>/ˈbraʊzɚ ˈkɑntɛkst/</td><td>ngữ cảnh trình duyệt</td><td>Phiên cô lập cookie và storage giữa các context</td></tr><tr id="term-storage-state"><td>storage state</td><td>/ˈstɔrɪdʒ steɪt/</td><td>snapshot trạng thái lưu</td><td>Dữ liệu có thể nạp vào context mới để tái sử dụng phiên</td></tr><tr id="term-flaky-test"><td>flaky test</td><td>/ˈfleɪki tɛst/</td><td>test lúc qua lúc lỗi</td><td>Cùng phiên bản có kết quả thay đổi theo điều kiện chạy</td></tr><tr id="term-trace"><td>trace</td><td>/treɪs/</td><td>vết thực thi</td><td>Dữ liệu theo dõi action, snapshot và request để debug sau khi chạy</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-mot-hanh-trinh-hai-loai-cho">WHAT: Một hành trình, hai loại chờ</h3>
+<p>E2E kiểm một đường đi mà người dùng thực hiện qua browser và các lớp ứng dụng có mặt trong môi trường test. Ví dụ, mở danh sách thành viên, thêm một người vào tổ chức và kiểm người đó xuất hiện sau khi tải lại. Bước reload xác nhận thay đổi còn quan sát được qua lần tải lại. Nếu intercept mọi request, hãy nói rõ phạm vi của test đã thu hẹp tới hành vi browser và contract giả đã dựng. So sánh E2E với unit/integration xem bài 9.1.</p>
+<p>Playwright dùng locator để mô tả đích, chẳng hạn button có accessible name «Lưu». Action <code>click</code> chờ đích đủ điều kiện thao tác. Web-first assertion như <code>await expect(status).toHaveText(&quot;Đã lưu&quot;)</code> chờ biểu hiện trạng thái sau thao tác. Hai điều kiện có thể cách nhau một request và một lần render.</p>
+<h3 id="why-cho-dung-dieu-kien-de-giu-thong-tin-khi-loi">WHY: Chờ đúng điều kiện để giữ thông tin khi lỗi</h3>
+<p>Nếu click thành công mà trạng thái không chuyển, trace của click đã làm xong việc. Đọc network và snapshot sau click để biết server trả lỗi, UI render nhầm trạng thái, hay locator status đang trỏ sai khu vực. Một khoảng sleep cố định vừa cộng thời gian khi app nhanh, vừa có thể hết trước lúc app hoàn tất. Matcher trên locator có thể báo giá trị gần nhất cùng trạng thái mong đợi, giúp khoanh lỗi tốt hơn.</p>
+<h3 id="how-viet-theo-diem-nguoi-dung-nhin-thay">HOW: Viết theo điểm người dùng nhìn thấy</h3>
+<p>Bắt đầu bằng role và accessible name. Trên bảng có hai nút «Sửa», tìm row theo ô chứa mã thành viên rồi tìm button trong row. Locator phân giải lại tại mỗi thao tác, hữu ích khi framework thay node trong lần render. Nếu UI thiếu nhãn ổn định và nó thuộc hợp đồng test, thống nhất <code>data-testid</code> thay vì CSS theo thứ tự layout. Các thao tác nhiều phần tử như <code>count()</code> có ý nghĩa riêng. Một click cần xác định đúng một đích.</p>
+<p>Dựng dữ liệu test có danh tính riêng. Có thể đăng nhập trong setup project rồi dùng <code>storageState</code> cho context mới. Cookie và local storage được nạp theo phạm vi tương ứng. Với Playwright 1.51 trở lên, bật <code>indexedDB: true</code> khi chụp state nếu xác thực lưu ở IndexedDB. <code>sessionStorage</code> cần cơ chế riêng. Giữ file state ngoài git và artifact công khai vì nó có thể chứa dữ liệu dùng để mạo danh tài khoản test. <a href="https://playwright.dev/docs/auth" target="_blank" rel="noopener noreferrer">Playwright, Authentication</a>, <a href="https://playwright.dev/docs/api/class-browsercontext#browser-context-storage-state" target="_blank" rel="noopener noreferrer">Playwright, BrowserContext.storageState</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng E2E cho kết quả cần phối hợp trình duyệt, session, API và dữ liệu lưu. Ưu tiên một số luồng quan trọng rồi đưa tổ hợp nghiệp vụ xuống unit hoặc integration.</li><li>Dùng web-first assertion cho trạng thái DOM có thể đến muộn. Khi mục tiêu là kiểm API trả đúng hợp đồng, dùng request hoặc integration test chuyên cho API.</li><li>Chia sẻ state đăng nhập chỉ khi tài khoản và dữ liệu server phù hợp với mức cô lập. Nếu test thay đổi trạng thái theo tài khoản, cấp tài khoản riêng theo worker hoặc fixture riêng theo test.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>isVisible()</code> trả kết quả tại thời điểm gọi. Bọc nó bằng <code>expect(...).toBe(true)</code> vẫn là assertion một lần trên boolean.</li><li>Strictness violation cho biết locator khớp nhiều đích lúc thao tác. Chọn <code>.first()</code> chỉ hợp lý khi vị trí đầu tiên thật sự là yêu cầu.</li><li>Retry có thể phân loại test flaky và thu thêm trace. Một lượt retry pass vẫn cần tìm điều kiện thay đổi giữa hai lượt.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét <code>await row.getByRole(&quot;button&quot;, { name: &quot;Lưu&quot; }).click()</code> rồi kiểm một vùng có role <code>status</code>. Các bước dưới đây mô tả Playwright Test và thư viện Playwright, còn ý nghĩa role và accessible name dựa trên semantic của tài liệu.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Điều Playwright kiểm hoặc thực hiện</th><th>Tín hiệu khi sai</th></tr></thead><tbody><tr><td>1. Phân giải đích</td><td>Tìm phần tử theo locator hiện tại trong phạm vi row</td><td>Không thấy đích có thể chờ tới timeout. Khớp nhiều đích có thể báo strictness violation</td></tr><tr><td>2. Kiểm click</td><td>Đích cần visible, stable, nhận được pointer event và enabled</td><td>Overlay có thể chặn hit target dù nút nhìn thấy</td></tr><tr><td>3. Thực hiện action</td><td>Cuộn vào vùng nhìn nếu cần và phát tương tác chuột lên vị trí đích</td><td>Log action cho biết action kẹt ở điều kiện nào hoặc đã gửi click</td></tr><tr><td>4. Ứng dụng xử lý</td><td>Handler có thể gửi request, cập nhật state rồi render</td><td>Network và snapshot cho biết phần xảy ra sau thao tác</td></tr><tr><td>5. Kiểm kết quả</td><td>Matcher trên locator truy vấn lại và so điều kiện đến khi đạt hoặc hết assertion timeout</td><td>Failure log cho biết matcher, giá trị nhận và thời gian đã chờ</td></tr></tbody></table></div>
+<p>Visible theo actionability có thể đúng với phần tử có <code>opacity: 0</code> nếu nó có hộp bao khác rỗng và không bị <code>visibility: hidden</code>. Stable là giữ cùng bounding box qua ít nhất hai animation frame liên tiếp. Receives Events liên quan đến hit target tại điểm thao tác dự kiến. <code>force</code> bỏ qua một số kiểm tra không thiết yếu cho action, ví dụ check nhận pointer event khi click. Overlay còn hiện thì event thật vẫn có thể trúng overlay. Các action có ma trận kiểm tra khác nhau, như <code>fill</code> cần editable và <code>click</code> cần stable. <a href="https://playwright.dev/docs/actionability" target="_blank" rel="noopener noreferrer">Playwright, Auto-waiting</a></p>
+<p>Timeout của assertion web-first mặc định là 5 giây trong Playwright Test và cấu hình riêng với timeout test. Action cũng có thể có timeout riêng. Deadline của test vẫn giới hạn test đang chạy. Nếu matcher đợi status sai tên, tăng timeout chỉ kéo dài lỗi. Nếu UI có bước xử lý lâu theo hợp đồng, chọn timeout của matcher ứng với bước đó và đọc trace để biết runtime thực tế bị chậm ở đâu. <a href="https://playwright.dev/docs/test-assertions" target="_blank" rel="noopener noreferrer">Playwright, Assertions</a>, <a href="https://playwright.dev/docs/test-timeouts" target="_blank" rel="noopener noreferrer">Playwright, Timeouts</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Mô hình «locator tìm → action chờ → assertion chờ» đủ để đọc test. Trên trình duyệt thật, DOM có thể thay node hoặc overlay có thể xuất hiện lại. Kết quả phụ thuộc loại action, timeout và trạng thái DOM tại các lần thử. Simulator tách thời điểm mỗi điều kiện bật lên và dùng lịch thử cố định để dễ quan sát. Hãy dựa vào log action và trace của bản Playwright đang chạy để debug thời điểm thực tế.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Lần ngược một test lưu thành viên</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Dựng dữ liệu</span></button><p class="flow-step-desc">Tạo thành viên có mã riêng và context theo phiên cần thử.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Chọn đúng đích</span></button><p class="flow-step-desc">Thu hẹp locator vào row chứa mã thành viên.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Thực hiện lưu</span></button><p class="flow-step-desc">Đọc action log nếu click kẹt vì overlay hoặc nút bị disabled.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Đợi kết quả</span></button><p class="flow-step-desc">Kiểm status hoặc bản ghi người dùng thấy sau thao tác.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Mở trace</span></button><p class="flow-step-desc">Đối chiếu snapshot, action và network tại bước lỗi đầu tiên.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Dựng dữ liệu</div><p class="flow-active-desc" data-flow-active-desc>Tạo thành viên có mã riêng và context theo phiên cần thử.</p></div></figure>
+<p>Đọc sơ đồ từ trên xuống khi viết test. Khi debug, bắt đầu từ bước đỏ rồi đi ngược đến tín hiệu đầu tiên không đúng. Với <strong>Playwright auto-wait so với waitForTimeout</strong>, cho <code>enabled</code> đến sau mốc sleep và trước timeout của click, rồi so click thường với click ép. Tiếp theo đặt <code>receives events</code> thành không bao giờ đạt. Quan sát nút có thể đã visible nhưng vẫn bị che. Tên và thời điểm trong simulator là dữ liệu minh họa. Trong test thật, dùng action thông thường và đợi điều kiện quan sát được.</p>
+      <div class="sim-stack"><div class="sim" data-sim="auto-wait"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Các block Playwright có thể lưu thành từng file <code>.spec.js</code> trong project CommonJS đã cài <code>@playwright/test</code> và Chromium qua <code>npx playwright install chromium</code>. Chạy bằng <code>npx playwright test &lt;file&gt; --workers=1</code>. Fixture dùng <code>setContent</code> hoặc route nội bộ để tập cơ chế mà không cần một app đang chạy.</p>
+<h3 id="vi-du-1-chon-mot-nut-theo-dung-hang">Ví dụ 1: Chọn một nút theo đúng hàng</h3>
+<p>Hai hàng có cùng tên nút. Đích cần gắn với mã thành viên.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;opens the selected member&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;table&gt;
+      &lt;tr&gt;&lt;td&gt;M-417&lt;/td&gt;&lt;td&gt;&lt;button data-id=&quot;M-417&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;M-931&lt;/td&gt;&lt;td&gt;&lt;button data-id=&quot;M-931&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;/table&gt;
+    &lt;p role=&quot;status&quot;&gt;&lt;/p&gt;
+    &lt;script&gt;
+      document.addEventListener(&quot;click&quot;, (e) =&gt; {
+        if (e.target.dataset.id) {
+          document.querySelector(&quot;[role=status]&quot;).textContent = e.target.dataset.id;
+        }
+      });
+    &lt;/script&gt;
+  `</span>);
+  <span class="tk-kw">const</span> member = page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;row&quot;</span>).<span class="tk-fn">filter</span>({
+    has: page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;cell&quot;</span>, { name: <span class="tk-str">&quot;M-931&quot;</span>, exact: <span class="tk-kw">true</span> }),
+  });
+  <span class="tk-kw">await</span> member.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Sửa&quot;</span>, exact: <span class="tk-kw">true</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;M-931&quot;</span>);
+});</code></pre></div>
+<p>Test pass. <code>filter</code> chọn row có cell theo đúng mã rồi locator con tìm button trong row. Status xác nhận lựa chọn. Nếu đổi vị trí hai row, điều kiện lựa chọn vẫn gắn với mã thành viên.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng locator toàn trang rồi thêm <code>.nth(1)</code> dù thứ tự hàng có thể đổi.</p>
+<p><strong>Ứng dụng production</strong> Scope thao tác ở dialog đang mở hoặc ở bản ghi chứa mã nghiệp vụ ổn định.</p>
+<h3 id="vi-du-2-locator-doc-lai-khi-node-da-bi-thay">Ví dụ 2: Locator đọc lại khi node đã bị thay</h3>
+<p>Giữ locator trước lúc app thay node. Dòng kiểm sau phải đọc node đang tồn tại.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;reads the replacement status&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">&#39;&lt;p role=&quot;status&quot;&gt;Đang xử lý&lt;/p&gt;&#39;</span>);
+  <span class="tk-kw">const</span> status = page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>);
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(status).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Đang xử lý&quot;</span>);
+  <span class="tk-kw">await</span> page.<span class="tk-fn">evaluate</span>(() =&gt; {
+    <span class="tk-kw">const</span> previous = document.<span class="tk-fn">querySelector</span>(<span class="tk-str">&quot;[role=status]&quot;</span>);
+    <span class="tk-kw">const</span> next = document.<span class="tk-fn">createElement</span>(<span class="tk-str">&quot;p&quot;</span>);
+    next.<span class="tk-fn">setAttribute</span>(<span class="tk-str">&quot;role&quot;</span>, <span class="tk-str">&quot;status&quot;</span>);
+    next.textContent = <span class="tk-str">&quot;Đã lưu&quot;</span>;
+    previous.<span class="tk-fn">replaceWith</span>(next);
+  });
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(status).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Đã lưu&quot;</span>);
+});</code></pre></div>
+<p>Test pass. Matcher đầu đọc node ban đầu. Lệnh evaluate thay node để tạo fixture. Matcher sau phân giải cùng locator và đọc node mới.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng một reference đến node cũ rồi kỳ vọng nó theo phiên bản DOM do framework dựng lại.</p>
+<p><strong>Ứng dụng production</strong> Giữ locator theo ý nghĩa, nhất là với status đổi từ skeleton sang kết quả hoặc dialog được render lại.</p>
+<h3 id="vi-du-3-mo-phong-dieu-kien-click-va-dieu-kien-luu">Ví dụ 3: Mô phỏng điều kiện click và điều kiện lưu</h3>
+<p>Mô hình JavaScript thuần dùng các mốc giả định để thấy hai bước đủ điều kiện ở hai thời điểm. Đây là bài tập timeline, không chạy trình duyệt.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> events = [
+  [<span class="tk-num">0</span>, <span class="tk-str">&quot;visible&quot;</span>],
+  [<span class="tk-num">30</span>, <span class="tk-str">&quot;enabled&quot;</span>],
+  [<span class="tk-num">90</span>, <span class="tk-str">&quot;receivesEvents&quot;</span>],
+  [<span class="tk-num">160</span>, <span class="tk-str">&quot;saved&quot;</span>],
+];
+<span class="tk-kw">const</span> requirements = [<span class="tk-str">&quot;visible&quot;</span>, <span class="tk-str">&quot;enabled&quot;</span>, <span class="tk-str">&quot;receivesEvents&quot;</span>];
+<span class="tk-kw">const</span> observed = <span class="tk-kw">new</span> <span class="tk-type">Set</span>();
+<span class="tk-kw">let</span> clicked = <span class="tk-kw">false</span>;
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> [time, event] <span class="tk-kw">of</span> events) {
+  observed.<span class="tk-fn">add</span>(event);
+  <span class="tk-kw">if</span> (!clicked &amp;&amp; requirements.<span class="tk-fn">every</span>((item) =&gt; observed.<span class="tk-fn">has</span>(item))) {
+    clicked = <span class="tk-kw">true</span>;
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;click&quot;</span>, time);
+  }
+  <span class="tk-kw">if</span> (clicked &amp;&amp; observed.<span class="tk-fn">has</span>(<span class="tk-str">&quot;saved&quot;</span>)) console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;assertion&quot;</span>, time);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">click 90
+assertion 160</code></pre></div>
+<p>Đến 30, nút hiện và enabled. Mốc 90 mới đủ ba điều kiện trong fixture. Kết quả lưu đến ở mốc 160. Mô hình bỏ bước stable và giả sử mọi điều kiện đã đạt sẽ giữ nguyên. Trong Playwright, dùng matcher web-first để đợi mốc kết quả.</p>
+<p><strong>Lỗi thường gặp</strong> Cho rằng await click đã đợi mỗi request mà handler khởi động.</p>
+<p><strong>Ứng dụng production</strong> Kiểm trạng thái thực tế sau mutation. Nếu cần theo dõi response chính xác, đăng ký đợi response trước action và vẫn kiểm UI khi UI là hợp đồng.</p>
+<h3 id="vi-du-4-bat-trace-de-doc-lai-loi">Ví dụ 4: Bật trace để đọc lại lỗi</h3>
+<p>Giữ lần chạy có lỗi khi đang điều tra. Trong project có spec cần chạy, dùng lệnh sau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">npx</span> playwright test member.spec.js<span class="tk-prop"> --trace</span> on<span class="tk-prop"> --workers</span>=<span class="tk-num">1</span><span class="tk-prop"> --reporter</span>=html
+<span class="tk-kw">npx</span> playwright show-report</code></pre></div>
+<p>Khi có lỗi, mở trace từ HTML report được tạo bởi <code>--reporter=html</code>, hoặc dùng <code>npx playwright show-trace &lt;đường dẫn trace.zip&gt;</code> với file mà runner tạo. Kết quả mong đợi là timeline cho phép chọn action lỗi, xem DOM snapshot và đối chiếu request. Trong cấu hình thường trực, <code>trace: &quot;on-first-retry&quot;</code> thu ở lần retry đầu khi có retry. Nếu cần giữ lần lỗi ban đầu, chọn chế độ retention phù hợp như <code>retain-on-failure</code>. <a href="https://playwright.dev/docs/trace-viewer" target="_blank" rel="noopener noreferrer">Playwright, Trace viewer</a></p>
+<p><strong>Lỗi thường gặp</strong> Mở trace của retry đã pass rồi suy ra lần chạy đầu có cùng DOM và dữ liệu.</p>
+<p><strong>Ứng dụng production</strong> Giữ trace nội bộ theo chính sách lưu artifact vì trace có thể ghi dữ liệu từ UI và network của môi trường test.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách định vị</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Role + accessible name</td><td>Gắn cùng ý nghĩa người dùng và công cụ hỗ trợ thấy</td><td>Nhãn trùng cần thêm scope, bản địa hóa có thể đổi tên</td><td>Button, dialog, textbox, table row</td></tr><tr><td><code>getByTestId</code></td><td>Ổn định qua thay đổi copy và CSS</td><td>Cần thêm hợp đồng test id, tự nó không kiểm semantics</td><td>Đích đặc thù thiếu nhãn ổn định</td></tr><tr><td>CSS theo cấu trúc</td><td>Có thể chạm tới markup của widget khó sửa</td><td>Dễ gãy khi thêm wrapper hoặc đổi layout</td><td>Tình huống cần selector kỹ thuật và phạm vi đã rõ</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách đợi</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Locator action</td><td>Tự đợi điều kiện thao tác của action</td><td>Hoàn tất action chưa xác nhận kết quả nghiệp vụ</td><td>Click, fill, thao tác chọn</td></tr><tr><td>Web-first assertion</td><td>Đọc lại trạng thái tới khi đạt và báo giá trị thực tế</td><td>Cần chọn điểm quan sát đúng và timeout phù hợp</td><td>Status, URL, nội dung, số phần tử</td></tr><tr><td>Event waiter</td><td>Đồng bộ với response hoặc sự kiện cụ thể</td><td>Phải đăng ký trước, predicate cần phân biệt request tương tự</td><td>Chẩn đoán request bắt đầu đúng lúc hoặc đánh giá response</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">E2E test là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">e2e-testing</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>E2E test đi qua một hành trình như người dùng thực hiện rồi kiểm kết quả quan sát được. Ví dụ, tôi thêm một thành viên qua giao diện, tải lại danh sách và kiểm đúng thành viên đó còn ở đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn các lớp chạy thật theo mục tiêu, gồm browser, API, quyền truy cập và dữ liệu nếu việc lưu là trọng tâm. Stub hệ thống thứ ba vẫn hợp lý khi test contract ở ranh giới khác. Bẫy follow-up là gọi một test UI với toàn bộ API giả là bằng chứng backend đã lưu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Locator là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Locator mô tả cách tìm một phần tử hoặc nhóm phần tử. Playwright phân giải nó khi thao tác. Tôi thường bắt đầu bằng role và accessible name, rồi thu hẹp vào dialog hoặc hàng cần thao tác.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Locator giữ biểu thức tìm kiếm và có thể kết hợp locator con. Khi UI render lại, lần thao tác tiếp theo có thể dùng node mới phù hợp cùng biểu thức. Bẫy follow-up: locator không đảm bảo luôn khớp một node. Tính duy nhất phụ thuộc DOM tại thời điểm action.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Auto-waiting là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Auto-waiting là Playwright tự đợi đích đủ điều kiện trước khi làm action. Với click, nó kiểm nút nhìn thấy, ổn định, có thể nhận event và đang bật. Kết quả lưu thì tôi kiểm ở assertion sau click.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hành động có ma trận kiểm tra riêng. Overlay có thể vô hiệu hit target trong khi visible vẫn đạt. Bẫy follow-up: <code>force: true</code> bỏ qua một số check của Playwright, còn trình duyệt vẫn phân phối event theo đích thực sự dưới con trỏ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Flaky test là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">e2e-testing</span><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Flaky là cùng code mà lúc pass lúc fail. Tôi sẽ chạy lặp để thu bằng chứng rồi xem có lệch thời điểm, dữ liệu dùng chung hay lỗi thật của app. Retry giúp bắt dấu vết, còn cách sửa tùy theo nguyên nhân.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So lần lỗi với lần pass ở cùng bước. Nếu cả hai click thành công nhưng lần lỗi nhận 409, điều tra fixture hoặc dữ liệu xung đột. Bẫy follow-up: khi sản phẩm có race condition, test có thể đang phát hiện bug thật chứ không chỉ tự gây nhiễu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao expect(await locator.isVisible()).toBe(true) dễ đỏ?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lệnh <code>isVisible</code> đọc một lần rồi trả boolean. Nếu UI sắp hiện ở lần render kế tiếp, boolean đã được lấy vẫn là false. Tôi dùng <code>await expect(locator).toBeVisible()</code> để matcher đọc lại locator.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Matcher web-first thử lại trong timeout của assertion. Nếu app có thể hiện banner thoáng qua rồi lỗi, cần chọn điểm kết thúc nghiệp vụ bền hơn. Bẫy follow-up: thêm <code>await</code> bên ngoài expect boolean không biến boolean thành locator được truy vấn lại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Locator khớp hai nút giống nhau thì bạn sửa thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi tìm container gắn với đối tượng người dùng chọn, ví dụ row có mã thành viên, rồi tìm nút bên trong. Nếu yêu cầu là hàng có mã M-931, tôi dùng mã đó. Thứ tự hàng chỉ đáng dùng khi nó là chính yêu cầu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xem snapshot lúc action để phát hiện nút thứ hai trong dialog khác hoặc row khác. Dùng tên exact khi tên chung dễ khớp thêm. Bẫy follow-up: <code>count()</code> có thể đọc số phần tử khớp, trong khi click trên cùng locator có thể báo strictness violation.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">storageState lưu những gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nó lưu cookie và local storage để nạp lại vào context mới. Nếu app dùng IndexedDB cho đăng nhập, tôi bật tùy chọn chụp IndexedDB trên bản Playwright hỗ trợ. Tôi giữ snapshot như dữ liệu nhạy cảm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>browser.newContext({ storageState })</code>, mỗi context có trạng thái browser riêng được khởi tạo từ cùng snapshot. Session phía server vẫn có thể cùng tài khoản và hết hạn. Bẫy follow-up: sessionStorage không tự được chụp bằng <code>storageState</code>, và phục hồi cookie chưa chắc server còn chấp nhận.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Bạn đọc Trace Viewer từ đâu khi thao tác lưu bị timeout?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chọn action đỏ đầu tiên và đọc action log. Nếu click đã xong, tôi xem network và snapshot ở assertion kế tiếp để biết request có lỗi hay UI đã nhận response nhưng chưa cập nhật.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chú ý trace đến từ lần chạy đầu hay retry và giữ đúng artifact của worker. Đối chiếu tên đích, route, status code rồi mới điều chỉnh test. Bẫy follow-up: HTTP 200 cho biết request thành công theo hợp đồng của endpoint. Để biết dữ liệu đã lưu, kiểm nội dung phản hồi theo hợp đồng hoặc đọc lại bản ghi. Một thông báo UI cho biết điều người dùng thấy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hai worker có context riêng, vì sao vẫn giẫm dữ liệu nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span><span class="chip chip-sm">e2e-testing</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Context chỉ cô lập dữ liệu browser. Nếu cả hai đăng nhập cùng tài khoản rồi sửa cùng bản ghi, server vẫn thấy hai thao tác trên một đối tượng. Tôi cấp fixture hoặc tài khoản riêng tùy phạm vi dữ liệu bị đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu test đặt lại một tùy chọn toàn tài khoản, chỉ tách ID bản ghi chưa đủ. Cấp tài khoản theo worker, reset trước test và chọn cleanup chịu được thất bại giữa chừng. Bẫy follow-up: chạy serial có thể làm lỗi biến mất, nhưng vẫn để test dựa vào dữ liệu cũ giữa các lượt.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Khi nào cần đăng ký page.waitForResponse trước click?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">playwright</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi click có thể phát request ngay, tôi tạo Promise đợi response trước click rồi await sau đó. Nếu đăng ký muộn, response nhanh có thể đã đi qua. Tôi lọc đúng method và đường dẫn để tránh bắt nhầm request.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể dùng waiter cùng action trong <code>Promise.all</code> với waiter đứng trước. Nếu API tự retry hoặc route bị dùng chung, lọc thêm dữ liệu nhận dạng thao tác. Bẫy follow-up: đợi response chỉ đồng bộ theo network. Sau đó vẫn cần assertion về DOM nếu mục tiêu là kết quả người dùng thấy.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Nút sửa trùng tên sau khi danh sách thêm hàng thứ hai</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">playwright</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trang có hai thành viên, mỗi hàng có nút «Sửa».</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Click báo strictness violation ngay khi locator nhìn thấy cả hai nút.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Locator tìm theo tên trên toàn trang, trong khi hành vi muốn sửa đúng hàng của Minh.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu mỗi bản thành một spec và chạy. Bản trước đỏ tại click. Bản sau đặt status thành <code>Minh</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đọc danh sách phần tử khớp trong lỗi rồi xem node cha của từng button trong snapshot.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Playwright Inspector, Trace Viewer và locator <code>getByRole</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tìm hàng có ô tên Minh, sau đó định vị button trong phạm vi hàng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;edits Minh&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;table&gt;
+      &lt;tr&gt;&lt;td&gt;An&lt;/td&gt;&lt;td&gt;&lt;button data-member=&quot;An&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;Minh&lt;/td&gt;&lt;td&gt;&lt;button data-member=&quot;Minh&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;/table&gt;
+    &lt;p role=&quot;status&quot;&gt;&lt;/p&gt;
+    &lt;script&gt;
+      document.querySelector(&quot;table&quot;).onclick = (e) =&gt; {
+        document.querySelector(&quot;[role=status]&quot;).textContent = e.target.dataset.member;
+      };
+    &lt;/script&gt;
+  `</span>);
+  <span class="tk-kw">const</span> scope = page;
+  <span class="tk-kw">await</span> scope.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Sửa&quot;</span>, exact: <span class="tk-kw">true</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Minh&quot;</span>);
+});</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;edits Minh&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;table&gt;
+      &lt;tr&gt;&lt;td&gt;An&lt;/td&gt;&lt;td&gt;&lt;button data-member=&quot;An&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;Minh&lt;/td&gt;&lt;td&gt;&lt;button data-member=&quot;Minh&quot;&gt;Sửa&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;/table&gt;
+    &lt;p role=&quot;status&quot;&gt;&lt;/p&gt;
+    &lt;script&gt;
+      document.querySelector(&quot;table&quot;).onclick = (e) =&gt; {
+        document.querySelector(&quot;[role=status]&quot;).textContent = e.target.dataset.member;
+      };
+    &lt;/script&gt;
+  `</span>);
+  <span class="tk-kw">const</span> scope = page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;row&quot;</span>).<span class="tk-fn">filter</span>({
+    has: page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;cell&quot;</span>, { name: <span class="tk-str">&quot;Minh&quot;</span>, exact: <span class="tk-kw">true</span> }),
+  });
+  <span class="tk-kw">await</span> scope.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Sửa&quot;</span>, exact: <span class="tk-kw">true</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Minh&quot;</span>);
+});</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Scope bằng tên đủ cho fixture. Với dữ liệu thật có tên trùng, chọn mã thành viên hoặc kết hợp trường theo hợp đồng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong fixture của bảng, tạo ít nhất hai hàng có cùng action. Kiểm kết quả theo danh tính hàng được chọn.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đọc các match trong trace rồi tìm hàng đúng theo danh tính thành viên. Sau click tôi kiểm giao diện mở đúng dữ liệu của hàng đó.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Banner xác nhận đến sau phép đọc DOM một lần</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">playwright</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Click gửi yêu cầu lưu. Fixture dùng độ trễ 1200 ms để đại diện cho xử lý bất đồng bộ trước khi hiển thị banner.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Click hoàn tất, nhưng <code>isVisible()</code> thường nhận false trước khi banner xuất hiện.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Assertion boolean chụp trạng thái một lần ngay sau click.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng bản với assertion timeout mặc định. Trên lần chạy thông thường, bản trước đỏ tại boolean và bản sau đợi banner xuất hiện. Nếu driver bị tạm dừng qua mốc 1200 ms, bản trước có thể xanh.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem thời điểm click hoàn tất và trạng thái banner trong snapshot trước lỗi. Sau khi lỗi, banner có thể xuất hiện đúng như handler đã lên lịch.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Trace Viewer và matcher <code>toBeVisible</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Để Playwright kiểm lại locator trong thời gian đợi assertion.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;shows the save confirmation&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;button onclick=&quot;setTimeout(() =&gt; document.querySelector(&#39;p&#39;).hidden = false, 1200)&quot;&gt;
+      Lưu
+    &lt;/button&gt;
+    &lt;p role=&quot;status&quot; hidden&gt;Đã lưu&lt;/p&gt;
+  `</span>);
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Lưu&quot;</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">const</span> status = page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>);
+  <span class="tk-fn">expect</span>(<span class="tk-kw">await</span> status.<span class="tk-fn">isVisible</span>()).<span class="tk-fn">toBe</span>(<span class="tk-kw">true</span>);
+});</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;shows the save confirmation&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`
+    &lt;button onclick=&quot;setTimeout(() =&gt; document.querySelector(&#39;p&#39;).hidden = false, 1200)&quot;&gt;
+      Lưu
+    &lt;/button&gt;
+    &lt;p role=&quot;status&quot; hidden&gt;Đã lưu&lt;/p&gt;
+  `</span>);
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Lưu&quot;</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">const</span> status = page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;status&quot;</span>);
+  <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(status).<span class="tk-fn">toBeVisible</span>();
+});</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Matcher đợi giúp hấp thụ độ trễ hợp lệ. Nếu cần phân biệt banner thành công với banner lỗi dùng cùng role, kiểm cả nội dung.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Với luồng async, thêm một fixture phản hồi chậm và kiểm kết quả qua locator matcher.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so thời điểm click và lúc banner hiện. Assertion đang đọc quá sớm, nên tôi đợi banner bằng matcher rồi giữ timeout đủ cho luồng được thiết kế.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Listener mở quá muộn nên bỏ qua popup báo cáo</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">playwright</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một nút mở cửa sổ mới. Fixture có listener chẩn đoán ghi nhận chính lần mở đó.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Listener chẩn đoán nhận popup, nhưng waiter của test hết hạn.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Waiter được cài sau khi event đã phát. Event emitter không phát lại popup cũ cho waiter mới.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai spec riêng. <code>seen</code> bảo đảm event đã xảy ra trước khi waiter muộn bắt đầu, giúp tái hiện ổn định. Bản sau cài waiter trước click.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đọc thứ tự action và event. Log số page trong context hoặc ghi nhận event ở listener đã cài trước.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>page.waitForEvent</code>, listener <code>once</code> và Trace Viewer.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo Promise đợi popup trước click. Giữ listener chẩn đoán trong fixture để so cùng một lần phát.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;opens the report popup&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`&lt;button onclick=&quot;window.open(&#39;about:blank&#39;)&quot;&gt;Mở báo cáo&lt;/button&gt;`</span>);
+  <span class="tk-kw">const</span> seen = <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; page.<span class="tk-fn">once</span>(<span class="tk-str">&quot;popup&quot;</span>, resolve));
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Mở báo cáo&quot;</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> seen;
+  <span class="tk-kw">const</span> popupPromise = page.<span class="tk-fn">waitForEvent</span>(<span class="tk-str">&quot;popup&quot;</span>, { timeout: <span class="tk-num">1000</span> });
+  <span class="tk-fn">expect</span>(<span class="tk-kw">await</span> popupPromise).<span class="tk-fn">toBe</span>(<span class="tk-kw">await</span> seen);
+});</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;opens the report popup&quot;</span>, <span class="tk-kw">async</span> ({ page }) =&gt; {
+  <span class="tk-kw">await</span> page.<span class="tk-fn">setContent</span>(<span class="tk-str">`&lt;button onclick=&quot;window.open(&#39;about:blank&#39;)&quot;&gt;Mở báo cáo&lt;/button&gt;`</span>);
+  <span class="tk-kw">const</span> seen = <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; page.<span class="tk-fn">once</span>(<span class="tk-str">&quot;popup&quot;</span>, resolve));
+  <span class="tk-kw">const</span> popupPromise = page.<span class="tk-fn">waitForEvent</span>(<span class="tk-str">&quot;popup&quot;</span>, { timeout: <span class="tk-num">1000</span> });
+  <span class="tk-kw">await</span> page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Mở báo cáo&quot;</span> }).<span class="tk-fn">click</span>();
+  <span class="tk-kw">await</span> seen;
+  <span class="tk-fn">expect</span>(<span class="tk-kw">await</span> popupPromise).<span class="tk-fn">toBe</span>(<span class="tk-kw">await</span> seen);
+});</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chờ popup kiểm đúng hành vi mở cửa sổ, nhưng trang đích còn cần assertion riêng nếu URL hoặc nội dung là yêu cầu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đặt event waiter ngay trên dòng action kích hoạt. Giới hạn scope hoặc predicate khi trang có nhiều thao tác tương tự.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đặt waiter trước click rồi kiểm cửa sổ nhận được. Listener chẩn đoán cho thấy popup đã mở, nên kéo dài timeout của waiter cũ vẫn không lấy lại được event.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Context mới mở trang thành viên nhưng thiếu cookie</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">playwright</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Setup đã tạo cookie phiên <code>HttpOnly</code>. Test tạo context riêng và dùng route giả để hiển thị trang theo header <code>Cookie</code> của request.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang hiển thị yêu cầu đăng nhập dù setup có snapshot chứa cookie phiên.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Test tạo context trống, bỏ qua snapshot. Cookie của context đã đăng nhập không tự chuyển sang context mới.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block trong một spec. URL được route fulfill nội bộ. Bản trước đỏ với heading «Đăng nhập», bản sau thấy «Thành viên».</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So cookie theo đúng origin ở hai context bằng <code>context.cookies(url)</code>. Chỉ log tên và thuộc tính cần thiết, giữ kín giá trị.</p></div>
+<div class="case-field"><h4>Tools</h4><p>BrowserContext, storage snapshot và Trace Viewer.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Truyền state lúc tạo context mới. Fixture giữ snapshot trong bộ nhớ để chạy độc lập.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;opens members with a saved session&quot;</span>, <span class="tk-kw">async</span> ({ browser, context }) =&gt; {
+  <span class="tk-kw">const</span> url = <span class="tk-str">&quot;http://portal.test/members&quot;</span>;
+  <span class="tk-kw">await</span> context.<span class="tk-fn">addCookies</span>([{ name: <span class="tk-str">&quot;sid&quot;</span>, value: <span class="tk-str">&quot;fixture&quot;</span>, url, httpOnly: <span class="tk-kw">true</span> }]);
+  <span class="tk-kw">const</span> state = <span class="tk-kw">await</span> context.<span class="tk-fn">storageState</span>();
+  <span class="tk-kw">const</span> session = <span class="tk-kw">await</span> browser.<span class="tk-fn">newContext</span>();
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> session.<span class="tk-fn">newPage</span>();
+    <span class="tk-kw">await</span> page.<span class="tk-fn">route</span>(url, <span class="tk-kw">async</span> (route) =&gt; {
+      <span class="tk-kw">const</span> { cookie = <span class="tk-str">&quot;&quot;</span> } = <span class="tk-kw">await</span> route.<span class="tk-fn">request</span>().<span class="tk-fn">allHeaders</span>();
+      <span class="tk-kw">const</span> signedIn = cookie.<span class="tk-fn">split</span>(<span class="tk-str">&quot;;&quot;</span>).<span class="tk-fn">some</span>((entry) =&gt; entry.<span class="tk-fn">trim</span>() === <span class="tk-str">&quot;sid=fixture&quot;</span>);
+      <span class="tk-kw">await</span> route.<span class="tk-fn">fulfill</span>({
+        contentType: <span class="tk-str">&quot;text/html; charset=utf-8&quot;</span>,
+        body: <span class="tk-str">`&lt;h1&gt;${signedIn ? &quot;Thành viên&quot; : &quot;Đăng nhập&quot;}&lt;/h1&gt;`</span>,
+      });
+    });
+    <span class="tk-kw">await</span> page.<span class="tk-fn">goto</span>(url);
+    <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;heading&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Thành viên&quot;</span>);
+  } <span class="tk-kw">finally</span> {
+    <span class="tk-kw">await</span> session.<span class="tk-fn">close</span>();
+  }
+});</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { test, expect } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@playwright/test&quot;</span>);
+<span class="tk-fn">test</span>(<span class="tk-str">&quot;opens members with a saved session&quot;</span>, <span class="tk-kw">async</span> ({ browser, context }) =&gt; {
+  <span class="tk-kw">const</span> url = <span class="tk-str">&quot;http://portal.test/members&quot;</span>;
+  <span class="tk-kw">await</span> context.<span class="tk-fn">addCookies</span>([{ name: <span class="tk-str">&quot;sid&quot;</span>, value: <span class="tk-str">&quot;fixture&quot;</span>, url, httpOnly: <span class="tk-kw">true</span> }]);
+  <span class="tk-kw">const</span> state = <span class="tk-kw">await</span> context.<span class="tk-fn">storageState</span>();
+  <span class="tk-kw">const</span> session = <span class="tk-kw">await</span> browser.<span class="tk-fn">newContext</span>({ storageState: state });
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> session.<span class="tk-fn">newPage</span>();
+    <span class="tk-kw">await</span> page.<span class="tk-fn">route</span>(url, <span class="tk-kw">async</span> (route) =&gt; {
+      <span class="tk-kw">const</span> { cookie = <span class="tk-str">&quot;&quot;</span> } = <span class="tk-kw">await</span> route.<span class="tk-fn">request</span>().<span class="tk-fn">allHeaders</span>();
+      <span class="tk-kw">const</span> signedIn = cookie.<span class="tk-fn">split</span>(<span class="tk-str">&quot;;&quot;</span>).<span class="tk-fn">some</span>((entry) =&gt; entry.<span class="tk-fn">trim</span>() === <span class="tk-str">&quot;sid=fixture&quot;</span>);
+      <span class="tk-kw">await</span> route.<span class="tk-fn">fulfill</span>({
+        contentType: <span class="tk-str">&quot;text/html; charset=utf-8&quot;</span>,
+        body: <span class="tk-str">`&lt;h1&gt;${signedIn ? &quot;Thành viên&quot; : &quot;Đăng nhập&quot;}&lt;/h1&gt;`</span>,
+      });
+    });
+    <span class="tk-kw">await</span> page.<span class="tk-fn">goto</span>(url);
+    <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(page.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;heading&quot;</span>)).<span class="tk-fn">toHaveText</span>(<span class="tk-str">&quot;Thành viên&quot;</span>);
+  } <span class="tk-kw">finally</span> {
+    <span class="tk-kw">await</span> session.<span class="tk-fn">close</span>();
+  }
+});</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tái sử dụng snapshot giảm số lần login, nhưng cần tạo lại state khi phiên hết hạn. Fixture kiểm <code>Cookie</code> từ request trong route handler và giả lập phản hồi của server. App thật còn cần kiểm tra phiên tại server.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khai báo state ở fixture hoặc cấu hình project. Giữ một bước kiểm điểm nhận dạng người dùng trước khi test sửa dữ liệu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm cookie ở context đang mở trang. Nếu context mới chưa nạp state, tôi truyền snapshot vào lúc tạo rồi kiểm trang nhận đúng phiên. Sau đó mới debug thời hạn phiên phía server nếu còn lỗi.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Playwright</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Viết test Playwright end-to-end cho quản lý tổ chức thành viên.</td><td>Có minh chứng dự án</td><td>Mở bằng phạm vi có trong CV rồi mô tả locator và assertion từ một test thực tế có thể trình bày.</td></tr><tr><td>E2E Testing</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Viết Playwright E2E cho luồng quản lý tổ chức thành viên.</td><td>Có minh chứng dự án</td><td>Giải thích một điểm kiểm cuối theo hành vi đã test. Trace và state trong bài là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does an end-to-end test cover?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>E2E test bao phủ điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It covers a user journey through the parts of the system under test. For example, I can add a member in the browser and check that the member is still there after a reload.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó bao phủ một hành trình người dùng qua các phần hệ thống đang được test. Ví dụ, tôi có thể thêm một thành viên trong trình duyệt và kiểm thành viên đó vẫn còn sau khi tải lại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>journey /ˈdʒɝni/ hành trình, reload /ˌriˈloʊd/ tải lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After + danh từ</code> trong <code>after a reload</code> chỉ thời điểm kiểm.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How do you choose between two Edit buttons?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Làm sao chọn đúng giữa hai nút Sửa?</p></div><div class="en-field"><strong>Answer:</strong> <p>I find the row for the member I want to edit. Then I look for the Edit button inside that row.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi tìm row của thành viên cần sửa. Sau đó tôi tìm nút Sửa trong row đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>row /roʊ/ hàng, inside /ɪnˈsaɪd/ bên trong</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The member I want to edit</code> lược đại từ quan hệ <code>that</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What does Playwright check before a click?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Playwright kiểm gì trước click?</p></div><div class="en-field"><strong>Answer:</strong> <p>The target must be visible, stable, and enabled. Playwright also checks whether the target can receive the click.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Đích phải nhìn thấy được, ổn định và đang bật. Playwright cũng kiểm đích có thể nhận click hay không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>stable /ˈsteɪbəl/ ổn định, enabled /ɪˈneɪbəld/ được bật</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Whether + mệnh đề</code> diễn tả câu hỏi có hay không.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why use a web-first assertion for a status message?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao dùng assertion web-first cho thông báo trạng thái?</p></div><div class="en-field"><strong>Answer:</strong> <p>The message may appear after the click returns. A web-first assertion checks the locator again until the message matches or the time runs out.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Thông báo có thể xuất hiện sau khi click đã trả về. Assertion web-first kiểm lại locator cho tới khi nội dung khớp hoặc hết thời gian.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>appear /əˈpɪr/ xuất hiện, match /mætʃ/ khớp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Until + mệnh đề</code> đánh dấu lúc việc chờ kết thúc.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">When should two parallel tests use different accounts?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào hai test song song nên dùng tài khoản khác nhau?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use different accounts when the tests change shared account settings. Each browser context has its own cookies, but the server can still see the same account.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng tài khoản khác nhau khi các test thay đổi cài đặt chung theo tài khoản. Mỗi browser context có cookie riêng, nhưng server vẫn có thể thấy cùng một tài khoản.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>account /əˈkaʊnt/ tài khoản, parallel /ˈpærəˌlɛl/ song song</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its own + danh từ</code> nói dữ liệu riêng của một đối tượng.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How do you use a trace to debug a failed save?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn dùng trace để debug lần lưu thất bại thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I open the failed step and check the action log. If the click finished, I look at network requests and the page snapshot around that step.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi mở bước lỗi và kiểm action log. Nếu click đã xong, tôi xem request mạng và snapshot của trang quanh bước đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>failed /feɪld/ thất bại, snapshot /ˈsnæpˌʃɑt/ ảnh chụp trạng thái</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Around + danh từ</code> trong <code>around that step</code> chỉ khoảng gần bước đó.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>E2E đi qua hành trình người dùng và kiểm điểm kết thúc có ý nghĩa. Dùng unit hoặc integration cho tổ hợp quy tắc ở phía dưới.</li><li>Locator mô tả đích theo role, tên và phạm vi. Strictness giúp phát hiện thao tác thiếu danh tính.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Click chờ các điều kiện actionability của click. Matcher web-first chờ DOM đạt điều kiện sau thao tác. Timeout của test vẫn giới hạn toàn bộ quá trình.</li><li>Event waiter phải được đăng ký trước action kích hoạt. Locator được phân giải lại ở các lần thao tác hoặc lần thử assertion.</li><li><code>storageState</code> khởi tạo cookie và storage vào context mới. Tài khoản phía server, thời hạn phiên và dữ liệu bản ghi vẫn cần quản lý riêng.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng sleep cố định hoặc click ép để đi qua overlay. Kiểm nguyên nhân overlay vẫn nhận hit trước.</li><li>Dùng <code>isVisible()</code> với expect boolean để đợi trạng thái đến muộn. Dùng matcher trên locator.</li><li>Dùng chung bản ghi giữa worker rồi diễn giải xung đột dữ liệu thành lỗi timing.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dựng fixture theo danh tính ổn định, scope locator theo hàng hoặc dialog, kiểm kết quả bằng trạng thái người dùng thấy.</li><li>Giữ trace có lần lỗi, đối chiếu action log, snapshot và network. Khi retry xanh, kiểm bản ghi khác nhau giữa hai lượt trước khi kết luận.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Actionability, strictness, accessible name, web-first assertion, event waiter, browser context, storageState, trace.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu response đã về nhưng UI vẫn báo đang lưu, bằng chứng nào giúp phân biệt state chưa cập nhật với việc test đang quan sát vùng DOM khác?</li><li>Nếu hai test dùng tài khoản riêng vẫn đụng nhau, fixture nào còn có phạm vi toàn môi trường?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 9.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="9.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 9: Testing &amp; DevOps</span>
+              <span data-part-progress-text="9">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="9" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/09-testing-devops/01-testing-jest.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">9.1 — Testing Strategy, Unit, Integration và Jest</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/09-testing-devops/03-docker-compose.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">9.3 — Docker và Docker Compose</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/auto-wait.js"></script>
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10.4 AI-generated Test, Code Review và AI-assisted Backend — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="10.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="nav-lesson" data-lesson-link="9.1"><span class="nav-status" data-lesson-status="9.1" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/02-playwright-e2e.html" class="nav-lesson" data-lesson-link="9.2"><span class="nav-status" data-lesson-status="9.2" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/09-testing-devops/03-docker-compose.html" class="nav-lesson" data-lesson-link="9.3"><span class="nav-status" data-lesson-status="9.3" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/09-testing-devops/04-git-cicd.html" class="nav-lesson" data-lesson-link="9.4"><span class="nav-status" data-lesson-status="9.4" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/09-testing-devops/05-sonarqube-code-review.html" class="nav-lesson" data-lesson-link="9.5"><span class="nav-status" data-lesson-status="9.5" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="10" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><a href="../../lessons/10-ai-engineering/01-ai-coding-agents.html" class="nav-lesson" data-lesson-link="10.1"><span class="nav-status" data-lesson-status="10.1" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/02-multi-agent-adlc.html" class="nav-lesson" data-lesson-link="10.2"><span class="nav-status" data-lesson-status="10.2" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="nav-lesson" data-lesson-link="10.3"><span class="nav-status" data-lesson-status="10.3" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/04-ai-testing-backend.html" class="nav-lesson is-current" data-lesson-link="10.4" aria-current="page"><span class="nav-status" data-lesson-status="10.4" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="nav-lesson" data-lesson-link="10.5"><span class="nav-status" data-lesson-status="10.5" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/11-project-system-design/01-smart-hub.html" class="nav-lesson" data-lesson-link="11.1"><span class="nav-status" data-lesson-status="11.1" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/02-pim.html" class="nav-lesson" data-lesson-link="11.2"><span class="nav-status" data-lesson-status="11.2" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/03-smart-exchange.html" class="nav-lesson" data-lesson-link="11.3"><span class="nav-status" data-lesson-status="11.3" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/11-project-system-design/04-dna-explorer.html" class="nav-lesson" data-lesson-link="11.4"><span class="nav-status" data-lesson-status="11.4" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/05-attainia-kardsys.html" class="nav-lesson" data-lesson-link="11.5"><span class="nav-status" data-lesson-status="11.5" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/11-project-system-design/06-system-design-behavioral.html" class="nav-lesson" data-lesson-link="11.6"><span class="nav-status" data-lesson-status="11.6" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></a></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 10: AI Engineering &amp; Teamwork</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 10.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 10.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="10.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>AI-generated Test, Code Review và AI-assisted Backend</h1>
+      <div class="lesson-summary"><p>Khi agent chuyển test case của QC thành Jest hoặc viết backend, bạn kiểm thế nào để code và test không cùng hiểu sai yêu cầu? Bài này theo một quy tắc từ case nghiệp vụ tới assertion, rồi đọc diff backend qua các đường thành công và thất bại. CV ghi việc viết skill sinh test case theo định dạng QC, chuyển thành Jest, nghiên cứu thiết kế backend và review diff do agent tạo.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chuyển được các bước QC thành arrange, act và assert với một expected result độc lập.</li><li>Chọn được tầng test dựa trên hành vi cần quan sát ở hàm, adapter hoặc kho dữ liệu.</li><li>Nhận ra được assertion tự tính đáp án, ca test bỏ qua kết quả bất đồng bộ và fixture thiếu biên.</li><li>Review được một diff backend về API contract, dữ liệu hiện có và đường lỗi.</li><li>Đề xuất được phép kiểm thất bại trước sửa và thành công sau sửa, kèm lý do thất bại.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=ai-testing" class="chip chip-link">AI-generated Test Cases</a><a href="../../cv-skill-mapping.html?skill=ai-backend" class="chip chip-link">AI-assisted Backend Development</a><a href="../../cv-skill-mapping.html?skill=jest" class="chip chip-link">Jest</a><a href="../../cv-skill-mapping.html?skill=code-review" class="chip chip-link">Code Review</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/09-testing-devops/01-testing-jest.html" class="chip chip-link">9.1 Testing Strategy, Unit, Integration và Jest</a><a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="chip chip-link">10.3 Agent Rules, Memory, Permission và Approval Gate</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-test-oracle"><td>test oracle</td><td>/ˈtɛst ˌɔrəkəl/</td><td>nguồn xác định đáp án</td><td>Căn cứ độc lập để đánh giá hành vi quan sát được</td></tr><tr id="term-precondition"><td>precondition</td><td>/ˌprikənˈdɪʃən/</td><td>điều kiện trước</td><td>Trạng thái phải có trước khi thực hiện bước kiểm</td></tr><tr id="term-assertion"><td>assertion</td><td>/əˈsɝʃən/</td><td>phép khẳng định</td><td>So kết quả quan sát với kỳ vọng</td></tr><tr id="term-regression"><td>regression</td><td>/rɪˈɡrɛʃən/</td><td>lỗi hồi quy</td><td>Hành vi đã đúng bị hỏng sau thay đổi</td></tr><tr id="term-boundary-value"><td>boundary value</td><td>/ˈbaʊndəri ˌvælju/</td><td>giá trị biên</td><td>Giá trị ở hoặc gần chỗ quy tắc đổi kết quả</td></tr><tr id="term-parameterized-test"><td>parameterized test</td><td>/pəˈræməˌtəˌraɪzd ˈtɛst/</td><td>test theo bộ tham số</td><td>Chạy cùng logic kiểm trên nhiều dòng dữ liệu</td></tr><tr id="term-integration-test"><td>integration test</td><td>/ˌɪntəˈɡreɪʃən ˈtɛst/</td><td>test tích hợp</td><td>Kiểm hành vi khi nhiều thành phần thực sự nối với nhau</td></tr><tr id="term-code-review"><td>code review</td><td>/ˈkoʊd rɪˌvju/</td><td>rà soát mã</td><td>Đối chiếu thay đổi với yêu cầu, caller và rủi ro</td></tr><tr id="term-partial-update"><td>partial update</td><td>/ˈpɑrʃəl ˈʌpˌdeɪt/</td><td>cập nhật một phần</td><td>Chỉ đổi các trường được chỉ định theo hợp đồng</td></tr><tr id="term-invariant"><td>invariant</td><td>/ɪnˈvɛriənt/</td><td>bất biến</td><td>Điều kiện phải được giữ qua các đường thực thi</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-sinh-case-va-viet-test-la-hai-phep-bien-doi">WHAT: Sinh case và viết test là hai phép biến đổi</h3>
+<p>Từ yêu cầu nghiệp vụ, tạo các case có mã, điều kiện trước, dữ liệu, thao tác và kết quả mong đợi. Sau khi chốt ý nghĩa từng case, mới chuyển các trường đó sang mã Jest. Chẳng hạn, «phí bằng 0 khi tổng đơn từ 100 trở lên» cho ba đầu vào 99, 100 và 101. Đáp án đến từ quy tắc đã được xác nhận. Đọc implementation để tìm điểm gọi và thiết lập fixture.</p>
+<h3 id="why-code-va-test-co-the-cung-sai">WHY: Code và test có thể cùng sai</h3>
+<p>Nếu agent sinh cả implementation và test từ một giả định sai, hai phần vẫn có thể khớp. Ví dụ, code dùng <code>total &gt; 100</code> và test chỉ thử 99, 101. Suite xanh dù đơn 100 tính phí sai. Tương tự, khi tạo expected bằng chính helper đang test, lỗi sẽ xuất hiện đồng thời ở cả actual và expected. Một oracle độc lập và phép thử phá một điều kiện cụ thể giúp reviewer biết assertion thực sự bắt được lỗi.</p>
+<h3 id="how-giao-nghien-cuu-backend-truoc-khi-giao-ban-va">HOW: Giao nghiên cứu backend trước khi giao bản vá</h3>
+<p>Yêu cầu agent đọc tài liệu thư viện và phiên bản đang dùng, caller, schema dữ liệu và các ca thật có thể chia sẻ. Chốt interface giữa module, hợp đồng API, nghĩa của field vắng mặt và cách xử lý lỗi. Nhắc rõ việc nào cần nguyên tử và dữ liệu cũ nào vẫn phải đọc được. Sau đó giao từng phần có điểm kiểm, chẳng hạn thay adapter cập nhật ghi chú mà giữ field vắng mặt. Phần thiết kế module và API xem bài 4.6. Bài này tập trung vào bằng chứng để nhận diff.</p>
+<p>Khi review, bắt đầu từ input đi qua validation, service, persistence rồi tới response. Chọn tầng test ở nơi quan sát được lỗi. Unit test xác nhận quy tắc tính phí. Test đường request xác nhận validation và cách ánh xạ lỗi. Test với storage thật trong môi trường test xác nhận hành vi phụ thuộc persistence. Xem bài 9.1 về chiến lược unit, integration và mock. Gate của bài 10.3 đảm bảo các phép kiểm có bằng chứng trên bản dùng để duyệt.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Giao agent chuyển case đã duyệt thành bảng <code>test.each</code> khi mỗi dòng có đầu vào và kỳ vọng cụ thể.</li><li>Giao agent đề xuất dữ liệu biên khi có rule nhưng chưa có test. Chốt case nào đúng với nghiệp vụ trước khi sinh assertion.</li><li>Khi tính nguyên tử phụ thuộc database hoặc giao tác thật, dùng integration test phù hợp. Mock có thể kiểm lời gọi của service và lỗi đã giả lập.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Coverage cao cho biết code đã được thực thi theo phép đo của runner. Khả năng phát hiện lỗi còn phụ thuộc fixture và assertion.</li><li>Có <code>expect</code> bên trong hàm async chưa đủ. Runner phải đợi kết quả qua promise được trả về hoặc <code>await</code>.</li><li>Code review có thể bắt giả định sai về contract dù lint và test đều xanh. Ưu tiên caller bị ảnh hưởng và đường lỗi quan trọng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét case từ QC về API phí giao hàng. Quy ước minh họa dùng tổng nguyên tính theo đơn vị tiền nhỏ nhất, phí <code>5</code> cho tổng dưới <code>100</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Dữ liệu vào</th><th>Kết quả và kiểm tra</th></tr></thead><tbody><tr><td>1. Đọc rule</td><td>Đơn từ 100 trở lên được miễn phí</td><td>Chốt <code>100</code> thuộc nhánh phí bằng 0</td></tr><tr><td>2. Chọn precondition</td><td>Giỏ hàng hợp lệ, tổng đã tính bằng số nguyên</td><td>Test phí nhận trực tiếp tổng, validation của request kiểm riêng</td></tr><tr><td>3. Lập case</td><td>99, 100, 101, mỗi đầu vào có ID riêng</td><td>Giá trị mong đợi lần lượt là 5, 0, 0</td></tr><tr><td>4. Sinh Jest</td><td>Mỗi dòng có action và expected riêng</td><td><code>test.each</code> gọi hàm thật, assertion đọc kết quả trả về</td></tr><tr><td>5. Kiểm sức bắt lỗi</td><td>Đổi tạm ngưỡng từ <code>&gt;=</code> thành <code>&gt;</code> trong bản thử</td><td>Ca 100 đỏ đúng vì phí 5 khác kỳ vọng 0</td></tr><tr><td>6. Review backend</td><td>Xem API dùng hàm và xử lý dữ liệu bất hợp lệ thế nào</td><td>Kiểm cả hành vi qua điểm vào trước khi nhận diff</td></tr></tbody></table></div>
+<p>Các bước QC như «mở trang, nhấn Lưu, thấy thông báo thành công» đôi khi bao trùm nhiều thành phần. Nếu chuyển thành unit test service, cần ghi rõ assertion nào được kiểm ở service và phần UI nào còn cần test khác. Giữ ID case để reviewer nối về yêu cầu. Dùng fixture tách riêng cho từng test nếu có thao tác ghi. Tránh dùng dữ liệu từ một test để thiết lập kết quả của test khác.</p>
+<p>Với backend, xem phần nào bị thay thế trong test. Ví dụ test gọi thẳng service bằng patch chỉ có <code>title</code>, nên có thể bỏ qua mapper HTTP đang chèn thêm <code>note: null</code>. Chốt nghĩa từng giá trị ở hợp đồng HTTP và kiểm patch được truyền tới kho lưu. JSON biểu diễn được <code>null</code> và cho phép bỏ hẳn trường. Dùng record đã có ghi chú để thấy rõ hai thao tác giữ nguyên và xóa.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Ví dụ chức năng thuần và storage trong bộ nhớ tách riêng từng điều kiện cần kiểm. Runtime Jest thật quản lý lifecycle, mock và trạng thái bất đồng bộ của test. Đoạn dùng Jest chạy trong project test đã cấu hình module phù hợp. Một phép kiểm cần database hoặc HTTP thật phải chạy cùng adapter và cấu hình test tương ứng. <a href="https://jestjs.io/docs/api" target="_blank" rel="noopener noreferrer">Jest, API</a>, <a href="https://jestjs.io/docs/expect" target="_blank" rel="noopener noreferrer">Jest, Expect</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Từ yêu cầu QC tới review bản vá backend</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chốt yêu cầu</span></button><p class="flow-step-desc">Xác nhận quy tắc tính phí và nghĩa chính xác của giá trị biên.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Ghi case QC</span></button><p class="flow-step-desc">Gắn ID cho fixture, thao tác và expected result từ yêu cầu.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Sinh Jest</span></button><p class="flow-step-desc">Chuyển mỗi case thành test gọi đúng tầng và đọc được kết quả.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Kiểm ca đỏ</span></button><p class="flow-step-desc">Chạy trên bản lỗi để thấy mismatch đúng với tình huống QC.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Kiểm ca xanh</span></button><p class="flow-step-desc">Chạy trên bản sửa và thử lại các hành vi cũ liên quan.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Review diff</span></button><p class="flow-step-desc">Kiểm đường gọi công khai và dữ liệu ghi trước quyết định merge.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chốt yêu cầu</div><p class="flow-active-desc" data-flow-active-desc>Xác nhận quy tắc tính phí và nghĩa chính xác của giá trị biên.</p></div></figure>
+<p>Đọc từ trên xuống. Nếu ca đỏ báo <code>module not found</code>, hãy làm cho phép kiểm chạy được trước khi kết luận đã tái hiện. Nếu ca 100 đỏ đúng vì phí sai, reviewer có bằng chứng để tập trung vào ngưỡng. Khi review bản ghép, kiểm cả nơi API gọi hàm và quy tắc cho đầu vào không hợp lệ.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-chuyen-bang-qc-thanh-jest">Ví dụ 1: Chuyển bảng QC thành Jest</h3>
+<p>Đặt đoạn sau trong <code>fee.test.cjs</code> ở một project có Jest hỗ trợ test CommonJS và cấu hình nhận file đó. Chạy bằng runner Jest của project. Các trường expected lấy từ tiêu chí đã duyệt. Hàm được đặt cùng file để ví dụ tự đủ, còn test dự án sẽ import code cần kiểm.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { expect, test } = <span class="tk-fn">require</span>(<span class="tk-str">&quot;@jest/globals&quot;</span>);
+
+<span class="tk-kw">function</span> <span class="tk-fn">shippingFee</span>(total) {
+  <span class="tk-kw">return</span> total &gt;= <span class="tk-num">100</span> ? <span class="tk-num">0</span> : <span class="tk-num">5</span>;
+}
+
+test.<span class="tk-fn">each</span>([
+  [<span class="tk-str">&quot;QC-01&quot;</span>, <span class="tk-num">99</span>, <span class="tk-num">5</span>],
+  [<span class="tk-str">&quot;QC-02&quot;</span>, <span class="tk-num">100</span>, <span class="tk-num">0</span>],
+  [<span class="tk-str">&quot;QC-03&quot;</span>, <span class="tk-num">101</span>, <span class="tk-num">0</span>],
+])(<span class="tk-str">&quot;%s: total %i has fee %i&quot;</span>, (_id, total, expected) =&gt; {
+  <span class="tk-fn">expect</span>(<span class="tk-fn">shippingFee</span>(total)).<span class="tk-fn">toBe</span>(expected);
+});</code></pre></div>
+<p>Kết quả mong đợi là ba test pass. Mỗi hàng tạo một test với mã dễ đối chiếu, gọi hàm trên một tổng cụ thể và so phí. Khi thử <code>&gt;</code> trong bản tái hiện lỗi, QC-02 sẽ fail.</p>
+<p><strong>Lỗi thường gặp</strong> Viết expected bằng cùng biểu thức đã sao chép từ hàm tính phí.</p>
+<p><strong>Ứng dụng production</strong> Giữ ID khi chuyển case QC sang mã và review mọi thay đổi kỳ vọng dựa trên thay đổi nghiệp vụ.</p>
+<h3 id="vi-du-2-kiem-mot-thay-doi-sai-co-chu-dich-tren-nguong">Ví dụ 2: Kiểm một thay đổi sai có chủ đích trên ngưỡng</h3>
+<p>Mô phỏng việc kiểm chất lượng bộ case bằng một thay đổi nhỏ đối với điều kiện qua biên. Chạy Node để quan sát ca nào phát hiện sai lệch.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> fixtures = [
+  { id: <span class="tk-str">&quot;QC-01&quot;</span>, total: <span class="tk-num">99</span>, expected: <span class="tk-num">5</span> },
+  { id: <span class="tk-str">&quot;QC-02&quot;</span>, total: <span class="tk-num">100</span>, expected: <span class="tk-num">0</span> },
+  { id: <span class="tk-str">&quot;QC-03&quot;</span>, total: <span class="tk-num">101</span>, expected: <span class="tk-num">0</span> },
+];
+<span class="tk-kw">const</span> candidate = (total) =&gt; total &gt; <span class="tk-num">100</span> ? <span class="tk-num">0</span> : <span class="tk-num">5</span>;
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> { id, total, expected } <span class="tk-kw">of</span> fixtures) {
+  <span class="tk-kw">const</span> actual = <span class="tk-fn">candidate</span>(total);
+  <span class="tk-kw">if</span> (actual !== expected) console.<span class="tk-fn">log</span>(id, <span class="tk-str">&quot;expected&quot;</span>, expected, <span class="tk-str">&quot;actual&quot;</span>, actual);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">QC-02 expected 0 actual 5</code></pre></div>
+<p>99 và 101 cho cùng kết quả ở cả hai điều kiện. 100 phân biệt được <code>&gt;=</code> với <code>&gt;</code>. Giữ phép thử sai có chủ đích trong bản tái hiện riêng. Khi đổi code sản phẩm thật, test chạy với implementation đã sửa.</p>
+<p><strong>Lỗi thường gặp</strong> Chọn lại fixture trong lúc đổi code, rồi mất trường hợp tách được hai hành vi.</p>
+<p><strong>Ứng dụng production</strong> Với thay đổi quan trọng, thử một đột biến nhỏ hoặc chạy lại test trên bản gốc để xem phép kiểm có phát hiện sai khác.</p>
+<h3 id="vi-du-3-di-qua-ca-duong-loi-cua-adapter">Ví dụ 3: Đi qua cả đường lỗi của adapter</h3>
+<p>Service trả API response từ kết quả lưu. Chỉ báo thành công khi adapter hoàn tất. Mẫu không giả định mọi lỗi storage đều được ánh xạ cùng mã trong hệ thống thật.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">saveNote</span>(store, input) {
+  <span class="tk-kw">const</span> row = <span class="tk-kw">await</span> store.<span class="tk-fn">save</span>(input);
+  <span class="tk-kw">return</span> { status: <span class="tk-num">200</span>, id: row.id };
+}
+
+<span class="tk-kw">const</span> working = { save: <span class="tk-kw">async</span> (row) =&gt; row };
+<span class="tk-kw">const</span> failing = { save: <span class="tk-kw">async</span> () =&gt; { <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;write failed&quot;</span>); } };
+<span class="tk-kw">const</span> input = { id: <span class="tk-str">&quot;R1&quot;</span>, note: <span class="tk-str">&quot;updated&quot;</span> };
+
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-kw">await</span> <span class="tk-fn">saveNote</span>(working, input)));
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">await</span> <span class="tk-fn">saveNote</span>(failing, input);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;failure:&quot;</span>, error.message);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;status&quot;:200,&quot;id&quot;:&quot;R1&quot;}
+failure: write failed</code></pre></div>
+<p>Ca đầu xác nhận thành công sau khi <code>store.save</code> resolve. Ca hai gây lỗi tại ranh giới phụ thuộc và quan sát promise reject. Nếu handler thật có middleware ánh xạ lỗi, chạy thêm test request để quan sát status mà client nhận.</p>
+<p><strong>Lỗi thường gặp</strong> Mock luôn resolve rồi coi toàn bộ behavior của endpoint đã được kiểm.</p>
+<p><strong>Ứng dụng production</strong> Kiểm cả lỗi từ dependency và trạng thái còn lại sau lỗi. Với kho dữ liệu thật, dùng fixture test tách khỏi dữ liệu production.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách kiểm bản vá</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Jest unit theo bảng case QC</td><td>Đọc dễ, chạy nhanh, xác định hàng nào sai</td><td>Chỉ kiểm điểm gọi trong test</td><td>Giá trị biên và quy tắc tính toán</td></tr><tr><td>Test qua HTTP hoặc adapter</td><td>Kiểm validation, mapping và kiểu dữ liệu qua điểm vào thật</td><td>Cần thêm fixture và môi trường phù hợp</td><td>API contract, lỗi từ dependency và request cũ</td></tr><tr><td>Test tích hợp persistence</td><td>Thấy trạng thái dữ liệu sau tác động thật</td><td>Cần cô lập dữ liệu, setup và cleanup</td><td>Hợp đồng cập nhật một phần, constraints và transaction</td></tr><tr><td>Review diff theo luồng nghiệp vụ</td><td>Tìm giả định sai và chỗ test còn thiếu</td><td>Cần hiểu caller và dẫn chứng bổ sung</td><td>Bản vá agent đổi nhiều tầng hoặc có side effect</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Test case tốt gồm những gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-testing</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cần điều kiện trước, input, thao tác và kết quả quan sát được. Ví dụ, tổng đơn đúng 100 là input, tính phí là thao tác và phí bằng 0 là kỳ vọng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Gắn mã case với nguồn yêu cầu. Nếu kết quả phụ thuộc ngày hoặc trạng thái lưu, cố định điều kiện đó. <strong>Bẫy follow-up.</strong> «Hiển thị đúng» quá mơ hồ. Cần nói giá trị nào, ở đâu và trong trạng thái nào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Test oracle là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-testing</span><span class="chip chip-sm">jest</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Oracle là căn cứ để biết kết quả nào đúng. Khi kiểm phí giao hàng, tôi lấy expected từ quy tắc đã duyệt hoặc ví dụ được xác nhận trong spec.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một oracle có thể là đáp án cố định hoặc một bất biến độc lập, như trường không được gửi vẫn giữ giá trị sau update. <strong>Bẫy follow-up.</strong> Nếu expected gọi lại hàm đang test, test có thể pass dù chính hàm đó sai.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Jest dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">jest</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Jest chạy test JavaScript và cho mình viết assertion, mô phỏng dependency và đọc kết quả. Tôi có thể dùng một bảng trong <code>test.each</code> để mỗi test case QC thành một lần kiểm dễ tìm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khả năng chạy TypeScript, browser-like environment hoặc các kiểu module phụ thuộc cấu hình. <strong>Bẫy follow-up.</strong> Khi Jest báo một test pass, kiểm xem phần async đã được chờ và assertion đã chạy đúng đường chưa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Bạn nhìn gì khi code review?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đọc yêu cầu rồi lần từ điểm vào qua phần thay đổi. Tôi xem hành vi với dữ liệu cũ, đường lỗi và mức bao phủ của test trước khi dành thời gian cho style.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với backend, xem contract, validate và persistence có chung giả định không. Nêu nhận xét ở dòng liên quan với cách tái hiện. <strong>Bẫy follow-up.</strong> Một diff nhỏ đổi hành vi mặc định có thể ảnh hưởng nhiều caller.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Bạn chuyển test case của QC sang Jest như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-testing</span><span class="chip chip-sm">jest</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đã viết skill tạo test case theo định dạng QC và chuyển chúng thành Jest. Khi giải thích cách chuyển, tôi sẽ nối precondition với setup, action với lời gọi, rồi expected với assertion.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giữ mã case để so lại nguồn. Nếu một bước thao tác UI chuyển thành unit test, nêu chính xác logic nào được kiểm ở tầng đó. <strong>Bẫy follow-up.</strong> Thay một bước UI bằng gọi service làm thay đổi phạm vi bằng chứng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Làm sao biết test do agent sinh bắt đúng lỗi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-testing</span><span class="chip chip-sm">jest</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ chạy cùng fixture trên code lỗi và code sửa. Tôi muốn ca đầu fail vì sai hành vi cần kiểm, rồi pass khi chỉ thay đúng chỗ gây lỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể đưa lỗi nhỏ có chủ đích vào bản thử cô lập, ví dụ đổi dấu so sánh ở ngưỡng. Đọc message assertion để biết test bắt được đúng chênh lệch. <strong>Bẫy follow-up.</strong> Một lỗi import có thể làm ca đỏ trước cả khi vào mã cần kiểm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào bạn dùng mock cho một backend test?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-backend</span><span class="chip chip-sm">jest</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ mock dependency khi muốn ép một nhánh của service, chẳng hạn lưu thất bại, và kiểm cách service phản ứng. Nếu yêu cầu liên quan cách database ghi thật, tôi sẽ thêm test tích hợp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt mock tại ranh giới phụ thuộc. Để phần logic cần chứng minh tiếp tục chạy và kiểm trạng thái hoặc kết quả ý nghĩa với caller. <strong>Bẫy follow-up.</strong> Mock trả thành công theo lập trình chưa chứng minh rollback hoặc constraint thật hoạt động.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Bạn giao agent viết backend khi chưa quen thư viện thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-backend</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ nghiên cứu thư viện và tình huống production trước, rồi chốt đường đi qua module, API và dữ liệu. Khi giao phần code, tôi đưa hợp đồng và các ca cần kiểm, sau đó đọc diff.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đây là điểm liên hệ với mục Engineering Productivity. Với ví dụ mới, chọn một luồng nhỏ và kiểm cả hành vi thành công lẫn lỗi. <strong>Bẫy follow-up.</strong> Một API thư viện có trong tài liệu phiên bản khác có thể chưa dùng được trong project. Đối chiếu phiên bản repo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">API PATCH nhận field thiếu và field null, reviewer cần kiểm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-backend</span><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ đọc hợp đồng để biết khi nào giữ giá trị cũ và khi nào xóa. Nếu field thiếu nghĩa là giữ, còn null nghĩa là xóa, test cần hai ca riêng trên một record đang có dữ liệu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Lần từ request qua validation và mapping đến storage. Một fallback như <code>input.note ?? old.note</code> gộp null với vắng mặt. <strong>Bẫy follow-up.</strong> Với media type hoặc endpoint khác, nghĩa có thể khác. Kiểm contract cụ thể.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Test async bị quên await có thể xanh như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">jest</span><span class="chip chip-sm">code-review</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu hàm test trả về trước khi promise assertion hoàn tất, runner có thể ghi xong test quá sớm. Tôi sẽ return chuỗi assertion hoặc await kết quả.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một lỗi đến sau còn có thể xuất hiện dưới dạng unhandled rejection hoặc bị gán sai test tùy môi trường. Giữ chuỗi promise trong vòng đời của test. <strong>Bẫy follow-up.</strong> Đánh dấu hàm test <code>async</code> tự nó vẫn có thể trả quá sớm nếu promise bên trong không được chờ.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Bộ kiểm số lượng chấp nhận chuỗi có ký tự thừa</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">ai-testing</span><span class="chip chip-sm">jest</span><span class="chip chip-sm">ai-backend</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Adapter đọc số lượng từ tệp nhập liệu. Hợp đồng yêu cầu chuỗi chữ số thập phân biểu diễn số nguyên trong khoảng 1 đến 20. Các fixture ban đầu gồm chuỗi hợp lệ và chuỗi hoàn toàn là chữ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Chuỗi <code>&quot;2x&quot;</code> đi qua validation và trở thành số <code>2</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>parseInt</code> đọc tiền tố số hợp lệ và dừng khi gặp ký tự ngoài hệ cơ số. Phép kiểm khoảng sau đó chỉ thấy giá trị 2. Fixture toàn chữ cho <code>NaN</code>, nên không lộ việc bỏ qua hậu tố.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với <code>&quot;2&quot;</code>, <code>&quot;2x&quot;</code>, <code>&quot;xx&quot;</code>, <code>&quot;21&quot;</code> và số <code>2</code>. Bản sửa phải từ chối hậu tố và giá trị sai kiểu, đồng thời vẫn nhận chuỗi hợp lệ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ngay sau phép parse. So chuỗi đầu vào với số đã parse để biết lúc nào chữ <code>x</code> biến mất.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node cho ca tái hiện, hợp đồng file nhập và test theo từng hàng dữ liệu.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm kiểu chuỗi trước khi dùng regex, vì <code>RegExp.test</code> có thể ép đầu vào thành chuỗi. Kiểm toàn bộ chuỗi là chữ số rồi giữ phép kiểm khoảng sau khi parse.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">quantity</span>(raw) {
+  <span class="tk-kw">const</span> value = <span class="tk-type">Number</span>.<span class="tk-fn">parseInt</span>(raw, <span class="tk-num">10</span>);
+  <span class="tk-kw">return</span> value &gt;= <span class="tk-num">1</span> &amp;&amp; value &lt;= <span class="tk-num">20</span> ? value : <span class="tk-str">&quot;invalid&quot;</span>;
+}
+console.<span class="tk-fn">log</span>([<span class="tk-str">&quot;2&quot;</span>, <span class="tk-str">&quot;2x&quot;</span>, <span class="tk-str">&quot;xx&quot;</span>, <span class="tk-str">&quot;21&quot;</span>, <span class="tk-num">2</span>].<span class="tk-fn">map</span>(quantity).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2, 2, invalid, invalid, 2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">quantity</span>(raw) {
+  <span class="tk-kw">if</span> (<span class="tk-kw">typeof</span> raw !== <span class="tk-str">&quot;string&quot;</span> || !/^\d+$/.<span class="tk-fn">test</span>(raw)) <span class="tk-kw">return</span> <span class="tk-str">&quot;invalid&quot;</span>;
+  <span class="tk-kw">const</span> value = <span class="tk-type">Number</span>.<span class="tk-fn">parseInt</span>(raw, <span class="tk-num">10</span>);
+  <span class="tk-kw">return</span> value &gt;= <span class="tk-num">1</span> &amp;&amp; value &lt;= <span class="tk-num">20</span> ? value : <span class="tk-str">&quot;invalid&quot;</span>;
+}
+console.<span class="tk-fn">log</span>([<span class="tk-str">&quot;2&quot;</span>, <span class="tk-str">&quot;2x&quot;</span>, <span class="tk-str">&quot;xx&quot;</span>, <span class="tk-str">&quot;21&quot;</span>, <span class="tk-num">2</span>].<span class="tk-fn">map</span>(quantity).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2, invalid, invalid, invalid, invalid</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kiểm chuỗi trước giúp làm rõ định dạng được hỗ trợ. Nếu hợp đồng cho phép khoảng trắng ở hai đầu, chốt bước trim tường minh và kiểm riêng hành vi đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Giữ nhóm ca toàn chữ, toàn số, vừa số vừa chữ và số ngoài khoảng. So hợp đồng định dạng ở adapter với các fixture trước khi review code.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ in cả input lẫn kết quả parse. Nếu <code>2x</code> thành 2 thì kiểm khoảng vẫn cho qua. Tôi kiểm toàn chuỗi trước rồi chạy lại cả ca hợp lệ, sai định dạng và vượt giới hạn.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Expected checksum lấy từ hàm đang bị kiểm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">ai-testing</span><span class="chip chip-sm">jest</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Quy tắc đã duyệt tính checksum bằng tổng hai số. Agent sinh phép kiểm nhưng dùng cùng hàm cho cả actual lẫn expected.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Hàm trả 2 khi input là 3 và 1, trong khi probe báo pass.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Tính expected bằng cùng phép trừ sai. Assertion chỉ xác nhận hai lời gọi đồng nhất.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block với cùng implementation lỗi. Bản sau sửa oracle phải báo fail, vì lúc này mục tiêu là sửa bộ kiểm trước.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lần ngược nguồn của expected. Xác nhận kết quả đúng với bảng ví dụ đã duyệt.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Bảng case QC và phép so dùng Node. Trong Jest, phép so tương đương dùng <code>toBe(expected)</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng expected cố định từ case. Sau khi có ca đỏ đúng nguyên nhân, mới sửa hàm tính checksum.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> checksum = (a, b) =&gt; a - b;
+<span class="tk-kw">const</span> actual = <span class="tk-fn">checksum</span>(<span class="tk-num">3</span>, <span class="tk-num">1</span>);
+<span class="tk-kw">const</span> expected = <span class="tk-fn">checksum</span>(<span class="tk-num">3</span>, <span class="tk-num">1</span>);
+console.<span class="tk-fn">log</span>(actual === expected ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;fail&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">pass</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> checksum = (a, b) =&gt; a - b;
+<span class="tk-kw">const</span> actual = <span class="tk-fn">checksum</span>(<span class="tk-num">3</span>, <span class="tk-num">1</span>);
+<span class="tk-kw">const</span> expected = <span class="tk-num">4</span>;
+console.<span class="tk-fn">log</span>(actual === expected ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;fail&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fail</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đáp án tường minh giúp kiểm quyết định ở từng case. Nếu hợp đồng đổi, cập nhật fixtures sau khi người phụ trách xác nhận kết quả mới.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Review nguồn của từng expected. Chạy lại phép kiểm trên bản lỗi để chứng minh fixture phân biệt được hành vi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem expected đến từ đâu. Nếu nó gọi cùng hàm, hai phía có thể cùng sai. Tôi lấy đáp án từ case đã duyệt để test bắt được lỗi, rồi mới sửa implementation.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Test kết thúc trước assertion của tác vụ lưu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">jest</span><span class="chip chip-sm">code-review</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một test gọi hàm kiểm kết quả lưu bất đồng bộ, nhưng callback test bỏ quên promise trả về.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Runner mô phỏng ghi <code>test finished</code> trước khi assertion được quan sát.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Callback trả <code>undefined</code>. Runner chỉ đợi được kết quả callback thực sự trả.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. Fixture dùng một promise được mở sau khi runner gọi callback. So thứ tự hai dòng log.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm kiểu giá trị trả về của callback và thời điểm promise resolve. Trong Jest thật, tìm <code>return</code> hoặc <code>await</code> tại nơi gọi assertion async.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Probe thứ tự microtask bằng Node. Đối chiếu cách báo hoàn thành test async của Jest. <a href="https://jestjs.io/docs/asynchronous" target="_blank" rel="noopener noreferrer">Jest, Testing asynchronous code</a></p></div>
+<div class="case-field"><h4>Solution</h4><p>Return promise của <code>verify</code> để runner chờ xong. Trong test async có thể dùng <code>await verify()</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> finishSave;
+<span class="tk-kw">const</span> save = <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; { finishSave = resolve; });
+<span class="tk-kw">const</span> verify = () =&gt; save.<span class="tk-fn">then</span>((status) =&gt; {
+  <span class="tk-kw">if</span> (status !== <span class="tk-str">&quot;saved&quot;</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;save failed&quot;</span>);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;assertion checked&quot;</span>);
+});
+<span class="tk-kw">const</span> testBody = () =&gt; { <span class="tk-fn">verify</span>(); };
+<span class="tk-kw">const</span> execution = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>(<span class="tk-fn">testBody</span>()).<span class="tk-fn">then</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;test finished&quot;</span>));
+<span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-fn">finishSave</span>(<span class="tk-str">&quot;saved&quot;</span>);
+<span class="tk-kw">await</span> execution;</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">test finished
+assertion checked</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> finishSave;
+<span class="tk-kw">const</span> save = <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; { finishSave = resolve; });
+<span class="tk-kw">const</span> verify = () =&gt; save.<span class="tk-fn">then</span>((status) =&gt; {
+  <span class="tk-kw">if</span> (status !== <span class="tk-str">&quot;saved&quot;</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;save failed&quot;</span>);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;assertion checked&quot;</span>);
+});
+<span class="tk-kw">const</span> testBody = () =&gt; { <span class="tk-kw">return</span> <span class="tk-fn">verify</span>(); };
+<span class="tk-kw">const</span> execution = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>(<span class="tk-fn">testBody</span>()).<span class="tk-fn">then</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;test finished&quot;</span>));
+<span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-fn">finishSave</span>(<span class="tk-str">&quot;saved&quot;</span>);
+<span class="tk-kw">await</span> execution;</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">assertion checked
+test finished</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chờ promise làm lộ thao tác bị treo, thường biểu hiện qua timeout của runner. Fixture cần tự thiết lập đầu vào để không chờ tài nguyên ngoài không xác định.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Rà các assert async trong review. Khi phù hợp, dùng cơ chế lint bắt promise bị bỏ quên.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm callback có return hoặc await promise cần xác minh không. Nếu runner hoàn thành trước assertion thì kết quả xanh không nói được phép kiểm async đã qua.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: PATCH quên ghi chú vẫn xóa ghi chú đã lưu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">ai-backend</span><span class="chip chip-sm">code-review</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Endpoint nhận tiêu đề bắt buộc và field <code>note</code> tùy chọn. Khi <code>note</code> vắng mặt, hợp đồng yêu cầu giữ nguyên ghi chú. Client gửi request chỉ đổi tiêu đề.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tiêu đề đổi đúng nhưng <code>note</code> chuyển từ <code>&quot;keep&quot;</code> thành <code>null</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Adapter dựng patch mặc định trường vắng mặt thành <code>null</code>. Storage xem <code>null</code> là lệnh xóa.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với bản ghi có ghi chú. Thử body đổi tiêu đề, rồi body gửi <code>note: null</code> tường minh.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm DTO sau parse và log patch ghi trong fixture. Xác nhận <code>note</code> vắng trước mapping nhưng xuất hiện sau mapping.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture Node mô phỏng update và test tích hợp với storage test riêng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ đưa <code>note</code> vào patch khi body thật sự có field đó. Giữ hợp đồng xóa bằng giá trị <code>null</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> row = { title: <span class="tk-str">&quot;Draft&quot;</span>, note: <span class="tk-str">&quot;keep&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">apply</span>(body) {
+  <span class="tk-kw">const</span> patch = { title: body.title };
+  patch.note = body.note ?? <span class="tk-kw">null</span>;
+  <span class="tk-kw">return</span> { ...row, ...patch };
+}
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">apply</span>({ title: <span class="tk-str">&quot;Ready&quot;</span> })));
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">apply</span>({ title: <span class="tk-str">&quot;Ready&quot;</span>, note: <span class="tk-kw">null</span> })));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;title&quot;:&quot;Ready&quot;,&quot;note&quot;:null}
+{&quot;title&quot;:&quot;Ready&quot;,&quot;note&quot;:null}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> row = { title: <span class="tk-str">&quot;Draft&quot;</span>, note: <span class="tk-str">&quot;keep&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">apply</span>(body) {
+  <span class="tk-kw">const</span> patch = { title: body.title };
+  <span class="tk-kw">if</span> (<span class="tk-type">Object</span>.<span class="tk-fn">hasOwn</span>(body, <span class="tk-str">&quot;note&quot;</span>)) patch.note = body.note;
+  <span class="tk-kw">return</span> { ...row, ...patch };
+}
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">apply</span>({ title: <span class="tk-str">&quot;Ready&quot;</span> })));
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">apply</span>({ title: <span class="tk-str">&quot;Ready&quot;</span>, note: <span class="tk-kw">null</span> })));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;title&quot;:&quot;Ready&quot;,&quot;note&quot;:&quot;keep&quot;}
+{&quot;title&quot;:&quot;Ready&quot;,&quot;note&quot;:null}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mapping rõ field giữ được nghĩa của partial update. Với nhiều field, dùng một schema có thể biểu diễn rõ vắng mặt, null và giá trị hợp lệ thay vì nhân bản tùy tiện.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test qua handler bằng JSON thiếu field, JSON gửi null và JSON gửi chuỗi. Kiểm dữ liệu sau ghi, không chỉ status.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đặt một record có ghi chú rồi gửi request chỉ đổi tiêu đề. Nếu note biến thành null ở lúc dựng patch, tôi sẽ sửa để field vắng mặt đi qua mà không phát sinh lệnh ghi.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>AI-generated Test Cases</td><td>Engineering Productivity</td><td>Engineering Productivity</td><td>Viết skill sinh test case theo định dạng chuẩn của QC và chuyển sang test tự động.</td><td>Có minh chứng dự án</td><td>Mô tả nguồn case và quy trình chuyển. Chuẩn bị ví dụ thật có thể chia sẻ.</td></tr><tr><td>AI-assisted Backend Development</td><td>Engineering Productivity</td><td>Engineering Productivity</td><td>Nghiên cứu thư viện, tình huống production và thiết kế module, API, database để định nghĩa skill viết backend và review code.</td><td>Có minh chứng dự án</td><td>Nêu cách chốt yêu cầu trước khi giao và kiểm đầu ra.</td></tr><tr><td>Jest</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Chuyển các case theo định dạng QC thành test Jest.</td><td>Có minh chứng dự án</td><td>Kiến thức bổ trợ phỏng vấn về test theo bảng, ca biên và assertion async.</td></tr><tr><td>Code Review</td><td>Technical Skills + Experience</td><td>Smart Hub, Engineering Productivity</td><td>Review frontend ở Smart Hub, giao code cho agent và xem từng diff. CV cũng ghi review và merge PR.</td><td>Có minh chứng dự án</td><td>Giải thích điểm kiểm khi nhận diff. Dùng case minh họa cho phần lỗi giả định.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How do you turn a QC case into a Jest test?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn chuyển case QC thành test Jest thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use the setup and input from the case. Then I would call the code and compare the result with the expected value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng điều kiện chuẩn bị và đầu vào từ case. Sau đó tôi gọi code và so kết quả với giá trị mong đợi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>setup /ˈsɛtˌʌp/ bước chuẩn bị, expected /ɪkˈspɛktɪd/ mong đợi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Then</code> đứng đầu câu để nối bước tiếp theo.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where should a test get its expected result?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Test nên lấy kết quả mong đợi từ đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would take it from an agreed requirement or an approved example. That gives me a result I can check against the code.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ lấy nó từ yêu cầu đã thống nhất hoặc ví dụ đã duyệt. Nhờ đó tôi có kết quả để đối chiếu với code.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>requirement /rɪˈkwaɪrmənt/ yêu cầu, against /əˈɡɛnst/ đối chiếu với</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its</code> trong câu hỏi chỉ kết quả thuộc bài test đang nói đến.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why do you test the exact boundary value?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn thử giá trị đúng tại biên?</p></div><div class="en-field"><strong>Answer:</strong> <p>Two rules can give the same result on either side of a limit. The value at the limit can show which rule the code uses.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Hai quy tắc có thể cho cùng kết quả ở hai phía của ngưỡng. Giá trị tại ngưỡng có thể cho biết code đang dùng quy tắc nào.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>exact /ɪɡˈzækt/ chính xác, limit /ˈlɪmət/ ngưỡng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Which rule the code uses</code> là câu hỏi gián tiếp theo sau <code>show</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How do you make Jest wait for an async assertion?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Làm thế nào để Jest chờ một assertion bất đồng bộ?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would return the promise from the test or await it in an async test. Then the runner can wait for the assertion to finish.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ return promise từ test hoặc await nó trong một test async. Khi đó runner có thể chờ đến khi assertion hoàn tất.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>promise /ˈprɑmɪs/ promise, assertion /əˈsɝʃən/ phép khẳng định</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Wait for + danh từ + to + động từ</code> diễn tả chờ sự kiện hoàn tất.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What would you check in a partial update?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm gì ở một cập nhật một phần?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check what happens when a field is missing and when it is null. I would read the saved record after each request.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm chuyện gì xảy ra khi thiếu trường và khi trường là null. Tôi sẽ đọc bản ghi đã lưu sau mỗi request.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>missing /ˈmɪsɪŋ/ vắng mặt, record /ˈrɛkɚd/ bản ghi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After each request</code> nêu thời điểm lặp lại việc đọc.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What do you review before accepting an AI-generated backend change?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn review gì trước khi nhận thay đổi backend do agent sinh?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would follow the request from the API to the data store. I would check the error paths and read the tests for the main requirements.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ lần request từ API tới kho dữ liệu. Tôi kiểm các đường lỗi và đọc test cho các yêu cầu chính.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>accept /əkˈsɛpt/ chấp nhận, path /pæθ/ đường đi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>From A to B</code> diễn tả phạm vi của luồng đang xem.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Case QC giữ precondition, thao tác và expected. Test biến chúng thành setup, lời gọi và assertion ở một tầng xác định.</li><li>Oracle lấy từ yêu cầu hoặc bất biến độc lập. Code dùng oracle để so sau khi chạy, và một lần so đạt chỉ nói về ca đã thực hiện.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Dùng case ID để nối từng test với nguồn. Thử tại ngưỡng và hai phía khi quy tắc đổi nhánh.</li><li>Với async, return promise hoặc await để runner chờ. Kiểm đường lỗi, dữ liệu ghi và kết quả caller quan sát.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Sinh code và expected từ một giả định chung rồi chỉ kiểm chúng khớp nhau.</li><li>Test helper mà bỏ qua mapping ở adapter đang phục vụ request.</li><li>Dùng mock làm bằng chứng cho hành vi riêng của persistence.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Chạy đỏ trên bản tái hiện và đọc đúng nguyên nhân. Chạy xanh trên bản sửa, giữ ca cũ để kiểm hồi quy.</li><li>Review input, validation, service, persistence và response theo cùng contract.</li><li>Dùng bản ghi có giá trị đã lưu trong fixture test khi kiểm field thiếu so với null.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>QC case ID, oracle, boundary value, test.each, async assertion, integration, partial update.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu toàn bộ assertion cùng được sinh từ implementation, bạn sẽ lấy ví dụ độc lập ở đâu để xác minh oracle?</li><li>Nếu test service kiểm mock đúng nhưng API vẫn xóa note, điểm nào trong mapping có thể sinh thêm field?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 10.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="10.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 10: AI Engineering &amp; Teamwork</span>
+              <span data-part-progress-text="10">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="10" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/10-ai-engineering/03-agent-rules-approval.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">10.3 — Agent Rules, Memory, Permission và Approval Gate</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/10-ai-engineering/05-agile-estimation-mentoring.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">10.5 — Agile, Estimation, Feasibility và Mentoring</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

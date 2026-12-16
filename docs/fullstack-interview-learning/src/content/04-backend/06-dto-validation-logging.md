@@ -99,7 +99,7 @@ import "reflect-metadata";
 import { Body, Controller, Module, Post, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Type } from "class-transformer";
-import { ArrayNotEmpty, IsArray, IsInt, Min, ValidateNested } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsInt, IsObject, Min, ValidateNested } from "class-validator";
 
 class LineDto {
   @IsInt()
@@ -110,6 +110,7 @@ class LineDto {
 class DraftDto {
   @IsArray()
   @ArrayNotEmpty()
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => LineDto)
   lines!: LineDto[];
@@ -139,7 +140,7 @@ async function bootstrap() {
 void bootstrap();
 ```
 
-Gửi `POST /draft-previews` với `Content-Type: application/json` và body `{"lines":[{"quantity":2},{"quantity":3}]}`. Kết quả mong đợi là `201` với `{"total":5}` vì đây là handler `@Post()` dùng status mặc định của Nest. Gửi lại với `"quantity":"2"` hoặc thêm `"debug":true` vào một phần tử, cả hai đều ra `400`. Pipe tạo các `LineDto` nhờ `@Type`, rồi validator đi vào từng phần tử nhờ `@ValidateNested`. Không có phép chuyển từ chuỗi sang số cho `quantity` trong cấu hình này.
+Gửi `POST /draft-previews` với `Content-Type: application/json` và body `{"lines":[{"quantity":2},{"quantity":3}]}`. Kết quả mong đợi là `201` với `{"total":5}` vì đây là handler `@Post()` dùng status mặc định của Nest. Gửi lại với `"quantity":"2"`, thêm `"debug":true` vào một phần tử hoặc gửi `{"lines":[[{"quantity":2}]]}` đều ra `400`. Pipe tạo các `LineDto` nhờ `@Type`, rồi validator đi vào từng phần tử nhờ `@ValidateNested`. `@IsObject({ each: true })` từ chối mảng ở vị trí phần tử vì `@ValidateNested` cũng duyệt được mảng nhiều chiều. Không có phép chuyển từ chuỗi sang số cho `quantity` trong cấu hình này. [class-validator, Validating nested objects](https://github.com/typestack/class-validator#validating-nested-objects)
 
 **Lỗi thường gặp** Dùng type `LineDto[]` rồi kỳ vọng metadata mảng giữ được kiểu phần tử. Kiểm tra cả số thập phân, phần tử rỗng và trường thừa ở cấp con.
 
@@ -309,7 +310,7 @@ Hàm chọn mặc định khi biến vắng, kiểm dạng thập phân và ki�
 Case minh họa: Hợp đồng cập nhật cho phép bỏ qua `title` để giữ tên cũ. UI gửi `null` khi xóa nội dung ô nhập, còn API chỉ cho phép tiêu đề kiểu chuỗi.
 
 #### Symptom
-DTO nhận `{ title: null }` và đoạn map bên dưới truyền `null` xuống đường ghi.
+Pipe chấp nhận `{ title: null }` và trả DTO có `title` bằng `null`. Nếu đường ghi dùng giá trị đó, tiêu đề cũ có thể bị mất.
 
 #### Root Cause
 `@IsOptional()` bỏ qua validation khi trường là `null` hoặc `undefined`. `@IsString()` không chạy trong nhánh này.
@@ -401,7 +402,7 @@ Case minh họa: API sửa phiếu có nhánh báo `DRAFT_CLOSED` nếu phiếu 
 UI hiện lỗi nhập liệu và người dùng thử sửa lại nội dung. HTTP lẽ ra cho thấy xung đột trạng thái để UI tải lại phiếu.
 
 #### Root Cause
-Khối `catch` của handler thay mọi lỗi bằng một lỗi mới có status `400` trước khi lớp biên thấy mã gốc.
+Khối `catch` của handler thay mọi lỗi bằng `INPUT_INVALID`. Lớp biên chỉ còn thấy mã mới và ánh xạ nó thành `400`.
 
 #### Reproduction
 Chạy từng block độc lập. Bản JavaScript mô phỏng handler và lớp ánh xạ lỗi ở ngoài. Gọi sửa với phiếu đóng, sau đó thử với phiếu mở để thấy đường thành công vẫn trả `200`.

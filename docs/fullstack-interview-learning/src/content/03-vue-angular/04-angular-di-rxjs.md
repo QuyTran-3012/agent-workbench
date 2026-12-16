@@ -255,7 +255,7 @@ Với lỗi inner chưa được xử lý, pipeline có thể kết thúc trư�
 
 **Ngắn:** Nếu chỉ dùng giá trị để render, tôi dùng AsyncPipe để view sở hữu subscription. Nếu cần subscribe trong class, tôi dùng takeUntilDestroyed với đúng vòng đời hoặc lưu subscription để hủy ở nơi chịu trách nhiệm.
 
-**Sâu:** `takeUntilDestroyed()` lấy `DestroyRef` từ injection context. Khi gọi ngoài context, truyền `DestroyRef` đã inject. Đặt operator dọn sau phép flatten nếu mục tiêu là unsubscribe cả inner còn chạy. **Bẫy follow-up.** `takeUntilDestroyed` gắn với service root có tuổi thọ khác với component route. [Angular, takeUntilDestroyed](https://angular.dev/api/core/rxjs-interop/takeUntilDestroyed)
+**Sâu:** `takeUntilDestroyed()` lấy `DestroyRef` từ injection context. Khi gọi ngoài context, truyền `DestroyRef` đã inject. Đặt operator dọn sau phép flatten nếu mục tiêu là unsubscribe cả inner còn chạy. **Bẫy follow-up.** `takeUntilDestroyed` gắn với service root có tuổi thọ khác với component route. Nếu chiến lược reuse tách view để lưu lại, view vẫn sống và các subscription gắn với lúc hủy view có thể tiếp tục chạy sau khi điều hướng. [Angular, takeUntilDestroyed](https://angular.dev/api/core/rxjs-interop/takeUntilDestroyed), [Angular, Route reuse strategy](https://angular.dev/guide/routing/customizing-route-behavior#route-reuse-strategy)
 
 ### Q: Signals có thay thế RxJS không?
 > type: follow-up | difficulty: middle | priority: P1 | skills: angular | project: -
@@ -286,7 +286,7 @@ Bấm **Đổi nhãn** cập nhật vùng chỉnh sửa từ `Nháp` thành `Đ�
 Trang có provider `LabelDraft`. Preview khai báo thêm provider cùng token trên element của chính nó. Hai component đọc được signal, nhưng mỗi signal thuộc một instance khác.
 
 #### Reproduction
-Thay `main.ts` của một app Angular standalone có thẻ `app-root` bằng từng bản dưới đây. Tải lại trước mỗi lượt rồi bấm **Đổi nhãn** một lần.
+Thay `main.ts` của một app Angular standalone 21+ có thẻ `app-root` bằng từng bản dưới đây. Với Angular 20 dùng Zone.js, giữ polyfill Zone.js của app. Tải lại trước mỗi lượt rồi bấm **Đổi nhãn** một lần.
 
 #### Debugging
 Dừng trong field initializer `inject(LabelDraft)` của preview và chỗ ghi `draft.label.set(...)` của trang. So hai instance bằng `===`, rồi dò `providers` dọc cây component.
@@ -398,7 +398,7 @@ Tên ở cha hiện `Bình`, còn thẻ con giữ `An`.
 Event đánh dấu view cha. Cha đã sửa `profile.name`, nhưng binding `[profile]` vẫn thấy cùng object. View con sạch nên có thể được bỏ qua trong lượt kiểm này.
 
 #### Reproduction
-Dùng từng bản làm `main.ts` trong cùng app Angular standalone có thẻ `app-root`. Tải lại, bấm nút ở cha một lần và đọc hai dòng.
+Dùng từng bản làm `main.ts` trong cùng app Angular standalone 21+ có thẻ `app-root`. Với Angular 20 dùng Zone.js, giữ polyfill Zone.js của app. Tải lại, bấm nút ở cha một lần và đọc hai dòng.
 
 #### Debugging
 Lưu reference trước khi đổi rồi so với reference sau khi đổi. Đặt breakpoint trong `ngOnChanges` nếu thêm hook để chẩn đoán, hoặc xem thẻ có được kiểm trong lượt bấm ở cha không.

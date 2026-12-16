@@ -188,7 +188,7 @@ shortage: 3
 shortage: 0
 ```
 
-Workflow đợi kết quả tồn, tính phần thiếu rồi mới gọi thao tác ghi. Trong app, route gắn hai thao tác công khai vào workflow. Một tính năng chỉ đọc tồn có thể dùng API inventory độc lập. Nếu đề xuất cần tính nhất quán với tồn kho tại thời điểm ghi, backend phải kiểm lại điều kiện. Quy trình UI này chỉ dùng giá trị đã đọc.
+Workflow đợi kết quả tồn, tính phần thiếu rồi mới gọi thao tác ghi. Trong sơ đồ, module workflow import hai thao tác công khai. Ví dụ truyền chúng qua tham số để thử thứ tự gọi. Một tính năng chỉ đọc tồn có thể dùng API inventory độc lập. Nếu đề xuất cần tính nhất quán với tồn kho tại thời điểm ghi, backend phải kiểm lại điều kiện. Quy trình UI này chỉ dùng giá trị đã đọc.
 
 **Lỗi thường gặp** Cho hàm đọc tồn tự gọi thao tác mua khi số lượng thấp. Mọi caller chỉ muốn xem tồn cũng bị kéo vào hành vi ghi.
 
@@ -280,7 +280,7 @@ Workflow đợi kết quả tồn, tính phần thiếu rồi mới gọi thao t
 
 **Ngắn:** Ở Smart Exchange, tôi thiết lập cấu trúc frontend ban đầu và tham gia các quyết định về kỹ thuật và thư viện. Tôi cũng phát triển phần Vue 3 và TypeScript, trong đó có dashboard amCharts và chức năng lưu thiết lập theo cặp tiền.
 
-**Sâu:** CV xác nhận việc thiết lập cấu trúc và quyết định kỹ thuật. Chuẩn bị thêm từ trải nghiệm thật tên các module đã tham gia, một dependency từng cân nhắc và lý do chọn. **Bẫy follow-up.** Khi được hỏi về layered hay feature-based, nêu cấu trúc thực tế mình nhớ được và phân biệt với cách đề xuất cho tình huống giả định.
+**Sâu:** CV xác nhận việc thiết lập cấu trúc và quyết định kỹ thuật. Chuẩn bị tên các module đã tham gia, một dependency từng cân nhắc và lý do chọn ([điền chi tiết thực tế]). **Bẫy follow-up.** Khi được hỏi về layered hay feature-based, nêu cấu trúc thực tế mình nhớ được và phân biệt với cách đề xuất cho tình huống giả định.
 
 ## cases
 
@@ -432,7 +432,7 @@ CI vẫn cho phép cạnh import mới. Khi frontend thứ hai dùng module đ�
 Rule chỉ kiểm file đích có phải nội bộ hay entry point. Nó thiếu kiểm tra chiều phụ thuộc. Một entry point hợp lệ cho route vẫn là dependency sai từ `shared/` lên feature.
 
 #### Reproduction
-Chạy hai block để thử bốn cặp đường dẫn đã được resolver phân giải, viết tương đối từ gốc `src/`. Fixture giữ file nội bộ dưới `internal/`. So cạnh shared tới inventory, cạnh route tới public API, cạnh route tới file nội bộ và cạnh hợp lệ từ inventory xuống shared.
+Chạy hai block để thử năm cặp đường dẫn đã được resolver phân giải, viết tương đối từ gốc `src/`. Fixture giữ file nội bộ dưới `internal/`. So cạnh shared tới inventory và tới route, cạnh route tới public API và tới file nội bộ, cùng cạnh hợp lệ từ inventory xuống shared.
 
 #### Debugging
 Lần từ import lỗi ngược về file đầu tiên trong shared. Khi xem log của rule, kiểm cả loại module ở đầu đi và đầu đến. File đích là public chỉ trả lời được một trong hai điều kiện.
@@ -453,11 +453,13 @@ function allowed(from, to) {
 }
 
 console.log(allowed("shared/format.js", "features/inventory/index.js"));
+console.log(allowed("shared/format.js", "routes/report.js"));
 console.log(allowed("routes/report.js", "features/inventory/index.js"));
 console.log(allowed("routes/report.js", "features/inventory/internal/dto.js"));
 console.log(allowed("features/inventory/index.js", "shared/format.js"));
 ```
 ```output
+true
 true
 true
 false
@@ -470,16 +472,18 @@ function allowed(from, to) {
   const targetIsPrivate = /^features\/[^/]+\/internal\//.test(to);
   const ownsTarget = from.split("/").slice(0, 2).join("/") ===
     to.split("/").slice(0, 2).join("/");
-  if (from.startsWith("shared/") && to.startsWith("features/")) return false;
+  if (from.startsWith("shared/") && /^(features|routes)\//.test(to)) return false;
   return !targetIsPrivate || ownsTarget;
 }
 
 console.log(allowed("shared/format.js", "features/inventory/index.js"));
+console.log(allowed("shared/format.js", "routes/report.js"));
 console.log(allowed("routes/report.js", "features/inventory/index.js"));
 console.log(allowed("routes/report.js", "features/inventory/internal/dto.js"));
 console.log(allowed("features/inventory/index.js", "shared/format.js"));
 ```
 ```output
+false
 false
 true
 false
@@ -632,9 +636,9 @@ Phí đúng chỉ chứng minh phép tính. Tôi sẽ xem preview đã gọi tha
 
 **VI:** Bạn tìm import vượt ranh giới module như thế nào?
 
-**Answer:** I would follow the import to the real file. Then I would check whether that file is a public entry point.
+**Answer:** I would follow the import to the real file. Then I would check the entry point and the allowed dependency direction.
 
-**Answer VI:** Tôi sẽ lần theo import tới file thật. Sau đó tôi kiểm tra file đó có phải entry point công khai không.
+**Answer VI:** Tôi sẽ lần theo import tới file thật. Sau đó tôi kiểm tra điểm vào có công khai và chiều phụ thuộc có được phép hay không.
 
 **Vocabulary:** follow /ˈfɑloʊ/ lần theo, entry /ˈɛntri/ điểm vào
 

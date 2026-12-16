@@ -135,7 +135,7 @@ Console in `120 240`. `offsetWidth` ở đây cho chiều rộng layout theo CSS
 
 **Lỗi thường gặp** Dùng `offsetWidth` để tính vùng nhìn thấy sau khi zoom bằng CSS transform.
 
-**Ứng dụng production** Dùng rect nếu cần neo popover theo cạnh thật sự đang thấy. Đọc tọa độ trong cùng hệ quy chiếu với popover.
+**Ứng dụng production** Dùng rect nếu cần neo popover theo cạnh hộp bao sau transform. Hộp bao có thể gồm cả phần bị clip hoặc nằm ngoài viewport. Đọc tọa độ trong cùng hệ quy chiếu với popover.
 
 ### Ví dụ 3: Tách đổi style và thời điểm xem frame
 
@@ -324,7 +324,7 @@ Case minh họa: Trang chuyển script gắn handler từ cuối body lên head 
 Console in `TypeError` khi script được tải và nút không đổi nhãn khi bấm.
 
 #### Root Cause
-Classic script ngoài không có `defer` chặn parser ở vị trí thẻ script. Nút phía sau chưa được đưa vào DOM. Script đọc `null` rồi gọi method trên đó.
+Classic script ngoài do parser gặp trong HTML, thiếu cả `async` và `defer`, chặn parser ở vị trí thẻ script. Nút phía sau chưa được đưa vào DOM. Script đọc `null` rồi gọi method trên đó.
 
 #### Reproduction
 Lưu phần JS dùng chung dưới tên `settings.js`. Lưu từng bản HTML cùng thư mục, mở và bấm nút. Bản sau đổi nhãn thành «Đã mở».

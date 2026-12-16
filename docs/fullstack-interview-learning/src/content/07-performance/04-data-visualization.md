@@ -295,7 +295,7 @@ Chart hiện hai điểm ban đầu. Sau khi bấm, series có thêm một mốc
 Case minh họa: Panel demo giữ container trong DOM để mở lại. Khi đóng, code chỉ dispose chart con rồi bỏ reference trong view.
 
 #### Symptom
-Lần bấm dựng chart thứ hai báo lỗi tạo hai root trên cùng DOM node.
+Lần bấm «Dựng lại» đầu tiên báo lỗi vì đó là lần tạo root thứ hai trên cùng DOM node.
 
 #### Root Cause
 Root vẫn tồn tại dù chart con đã dispose. Container còn được root cũ dùng.
@@ -359,7 +359,7 @@ Dispose root đã tạo. Root sẽ dispose chart con cùng cây tài nguyên c�
 ```
 
 #### Trade-off
-Dispose root phù hợp lúc panel kết thúc vòng đời. Nếu chỉ cập nhật cặp tiền trên cùng chart, cập nhật series tránh mất zoom và chi phí dựng lại. Nếu view vẫn giữ root để mở lại nhanh thì cần giới hạn vòng đời và tài nguyên giữ lại.
+Dispose root phù hợp lúc panel kết thúc vòng đời. Nếu chỉ cập nhật cặp tiền trên cùng chart, cập nhật series tránh chi phí dựng lại. Kiểm riêng việc giữ zoom nếu sản phẩm yêu cầu. Nếu view vẫn giữ root để mở lại nhanh thì cần giới hạn vòng đời và tài nguyên giữ lại.
 
 #### Prevention
 Kiểm nút mở/đóng nhiều lần và so số root theo host. Dọn cả đăng ký do app sở hữu trong cleanup tương ứng.
@@ -433,7 +433,7 @@ Tôi sẽ nhìn các index được lấy quanh đỉnh. Ở đây lấy mỗi �
 Case minh họa: Một màn hình nhận tập dữ liệu mới sau khi chart đã render. Controller thay property trên object cấu hình giữ ở app.
 
 #### Symptom
-Log của controller có series mới. Chart vẫn hiện series ban đầu và không cập nhật sau click.
+Controller đã nhận series mới. Chart vẫn hiện series ban đầu và không cập nhật sau click.
 
 #### Root Cause
 Gán `options.series` sang mảng mới không gọi cơ chế cập nhật chart. Instance đang hiển thị dữ liệu đã nhận lúc khởi tạo.
@@ -625,9 +625,9 @@ Tôi sẽ tái hiện A, B, rồi A lần nữa để thấy lỗi mà so pair k
 
 **VI:** Chart có thể hiện chi tiết hơn sau khi zoom gần như thế nào?
 
-**Answer:** It can request data for a smaller time range. The server can send finer points for that range.
+**Answer:** When the user zooms in, the app can request data for a smaller time range. The server can send finer points for that range.
 
-**Answer VI:** Chart có thể yêu cầu dữ liệu trong khoảng thời gian nhỏ hơn. Server có thể trả các điểm có độ phân giải cao hơn cho vùng đó.
+**Answer VI:** Khi người dùng zoom gần, ứng dụng có thể yêu cầu dữ liệu trong khoảng thời gian nhỏ hơn. Server có thể trả các điểm có độ phân giải cao hơn cho vùng đó.
 
 **Vocabulary:** range /reɪndʒ/ khoảng, finer /ˈfaɪnɚ/ chi tiết hơn
 

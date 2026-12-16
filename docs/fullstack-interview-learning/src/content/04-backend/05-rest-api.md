@@ -133,7 +133,7 @@ Authorization: Bearer fixture-token
 Content-Type: application/json-patch+json
 Accept: application/json
 If-Match: "v7"
-Content-Length: 51
+Content-Length: 52
 
 [{"op":"replace","path":"/title","value":"Revised"}]
 ```
@@ -142,7 +142,7 @@ Content-Length: 51
 HTTP/1.1 204 No Content
 ```
 
-Body là 51 byte ASCII khi không tính dấu xuống dòng sau JSON. `Content-Type` hướng server tới bộ diễn giải JSON Patch và `Accept` nêu loại representation mà client muốn nếu response có body. Khi revision còn khớp và patch thành công, ví dụ này chọn `204`. Nếu gửi lại sau lần ghi với tag đã cũ, API có thể trả `412` theo chính sách ở phần internals.
+Body là 52 byte ASCII khi không tính dấu xuống dòng sau JSON. `Content-Type` hướng server tới bộ diễn giải JSON Patch và `Accept` nêu loại representation mà client muốn nếu response có body. Khi revision còn khớp và patch thành công, ví dụ này chọn `204`. Nếu gửi lại sau lần ghi với tag đã cũ, API có thể trả `412` theo chính sách ở phần internals.
 
 **Lỗi thường gặp** Gửi object `{"title":"Revised"}` trong khi khai báo JSON Patch. Dạng document của JSON Patch là một mảng operation. [RFC 6902, JSON Patch](https://www.rfc-editor.org/rfc/rfc6902.html#section-3)
 
@@ -198,7 +198,7 @@ Bước đầu giữ cặp `(90, 5)`. Ở bước tiếp, hàng 4 qua điều ki
 ### Q: Safe và idempotent khác nhau thế nào?
 > type: fundamental | difficulty: middle | priority: P0 | skills: rest-api | project: -
 
-**Ngắn:** Safe nói client chỉ yêu cầu đọc. Idempotent nói lặp cùng request có hiệu ứng dự kiến như gửi một lần. GET thuộc cả hai. DELETE có thể thay đổi trạng thái, nhưng gỡ cùng một URI thêm lần nữa vẫn để URI đó vắng mặt.
+**Ngắn:** Safe nói client không yêu cầu thay đổi trạng thái của server. Idempotent nói lặp cùng request có hiệu ứng dự kiến như gửi một lần. GET thuộc cả hai. DELETE có thể thay đổi trạng thái bằng cách gỡ liên kết của URI với chức năng hiện tại. Gửi lại cùng yêu cầu có cùng hiệu ứng dự kiến là liên kết đó đã được gỡ.
 
 **Sâu:** Semantics cho phép side effect phụ như log từng request. Nếu dùng GET để duyệt phiếu, crawler hoặc prefetch có thể kích hoạt việc duyệt. **Bẫy follow-up.** GET đọc hai giá trị khác nhau sau khi có cập nhật từ nơi khác vẫn có thể là safe và idempotent.
 
@@ -207,7 +207,7 @@ Bước đầu giữ cặp `(90, 5)`. Ở bước tiếp, hàng 4 qua điều ki
 
 **Ngắn:** Với PUT tôi gửi trạng thái muốn đặt tại URI đã biết. Với PATCH tôi gửi chỉ dẫn để sửa trạng thái hiện tại, theo định dạng API hỗ trợ. Tôi chọn PATCH nếu form chỉ gửi những thay đổi đã thực hiện.
 
-**Sâu:** PUT có thể trả 201 khi tạo thành công ở URI chưa tồn tại, hoặc 200 hay 204 khi sửa URI đã có. PATCH có thể idempotent tùy operation. **Bẫy follow-up.** JSON Patch thêm vào `/-` nối cuối mảng ở mỗi lần gửi. Việc dùng cùng payload chưa đủ để lặp an toàn.
+**Sâu:** Khi PUT tạo thành công representation cho tài nguyên đích chưa có representation hiện tại, origin server phải trả 201. Khi PUT sửa thành công representation hiện tại, origin server phải trả 200 hoặc 204. PATCH có thể idempotent tùy operation. **Bẫy follow-up.** JSON Patch với operation `add` vào `/items/-` nối thêm một phần tử vào cuối mảng `items` mỗi lần patch được áp dụng. Việc dùng cùng payload chưa đủ để lặp an toàn. [RFC 9110, PUT](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4), [RFC 6902, add](https://www.rfc-editor.org/rfc/rfc6902.html#section-4.1)
 
 ### Q: 401 và 403 khác nhau thế nào?
 > type: fundamental | difficulty: junior | priority: P0 | skills: rest-api | project: -
@@ -260,7 +260,7 @@ Bước đầu giữ cặp `(90, 5)`. Ở bước tiếp, hàng 4 qua điều ki
 
 ## cases
 
-### Case: Client gửi bản ghi thiếu trường qua PUT rồi mất giá trị mặc định
+### Case: Client gửi bản ghi thiếu trường qua PUT rồi dữ liệu trở về mặc định
 > group: data-consistency | tech: rest-api | priority: P0 | project: -
 
 #### Scenario
@@ -393,7 +393,7 @@ Người dùng đăng nhập lại nhưng vẫn bị trả về hộp đăng nh�
 Backend dùng cùng status cho credential vắng và quyền vắng. UI vì thế xử lý từ chối quyền như thất bại xác thực.
 
 #### Reproduction
-Chạy hai block với request vắng principal và request có principal chỉ được đọc. Fixture mô phỏng quyết định status của guard và nhánh UI.
+Chạy hai block với request thiếu principal, request có principal chỉ được đọc và request có principal được duyệt. Fixture mô phỏng status của API và nhánh UI.
 
 #### Debugging
 So kết quả kiểm credential với quyết định policy trước khi map sang HTTP. Đối chiếu status đó với nhánh xử lý ở interceptor phía client.
@@ -411,14 +411,15 @@ function status(principal) {
   if (!principal.canApprove) return 401;
   return 204;
 }
-for (const principal of [null, { canApprove: false }]) {
+for (const principal of [null, { canApprove: false }, { canApprove: true }]) {
   const code = status(principal);
-  console.log(code, code === 401 ? "sign-in" : "denied");
+  console.log(code, { 401: "sign-in", 403: "denied", 204: "approved" }[code]);
 }
 ```
 ```output
 401 sign-in
 401 sign-in
+204 approved
 ```
 
 #### Code After
@@ -428,14 +429,15 @@ function status(principal) {
   if (!principal.canApprove) return 403;
   return 204;
 }
-for (const principal of [null, { canApprove: false }]) {
+for (const principal of [null, { canApprove: false }, { canApprove: true }]) {
   const code = status(principal);
-  console.log(code, code === 401 ? "sign-in" : "denied");
+  console.log(code, { 401: "sign-in", 403: "denied", 204: "approved" }[code]);
 }
 ```
 ```output
 401 sign-in
 403 denied
+204 approved
 ```
 
 #### Trade-off
